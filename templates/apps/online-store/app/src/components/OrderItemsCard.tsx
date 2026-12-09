@@ -18,9 +18,17 @@ function OrderItemsCard({ items }: { items: OrderItem[] }) {
       (amount || 0) / 100,
     )
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>shopping_bag</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>shopping_bag</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t(
             'orderItemsCard.title',
@@ -29,7 +37,7 @@ function OrderItemsCard({ items }: { items: OrderItem[] }) {
           )}
         </h2>
       </div>
-      <div className={cm.cn('divide-y divide-border')}>
+      <div className={cm.cn(cm.divider('y'), cm.dividerColor('border'))}>
         {items.map((item) => (
           <div key={item.id} className={cm.cn(cm.flex({ align: 'center', gap: 6 }), cm.sp('p', 6))}>
             <div
@@ -37,26 +45,36 @@ function OrderItemsCard({ items }: { items: OrderItem[] }) {
                 cm.w(24),
                 cm.h(24),
                 cm.shrink0,
-                'rounded-lg bg-surface-secondary overflow-hidden border border-border',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-secondary'),
+                cm.overflow('hidden'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
               )}
             >
               {item.thumbnail ? (
                 <img
                   alt={item.name}
-                  className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                   src={item.thumbnail}
                 />
               ) : (
-                <div className={cm.cn(cm.w('full'), cm.h('full'), 'bg-surface-secondary')} />
+                <div
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.bgColor('surface-secondary'))}
+                />
               )}
             </div>
-            <div className={cm.cn('flex-grow')}>
+            <div className={cm.cn(cm.flexGrow())}>
               <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.sp('mb', 1))}>
                 {item.name}
               </h3>
               {item.variant && (
                 <p
-                  className={cm.cn(cm.textSize('sm'), cm.sp('mb', 2), 'text-foreground-secondary')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.sp('mb', 2),
+                    cm.textColor('foreground-secondary'),
+                  )}
                 >
                   {item.variant}
                 </p>
@@ -70,7 +88,7 @@ function OrderItemsCard({ items }: { items: OrderItem[] }) {
               </p>
             </div>
             <div className={cm.textRight}>
-              <p className={cm.cn(cm.fontWeight('bold'), 'tabular-nums')}>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
                 {formatPrice(item.price)}
               </p>
             </div>

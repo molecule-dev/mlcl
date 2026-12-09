@@ -432,12 +432,39 @@ export function Watch() {
   const durationLabel = useMemo(() => fmtTime(video.duration_seconds), [video.duration_seconds])
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8')}>
-        <div className={cm.cn('lg:col-span-2 space-y-5')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 6),
+        cm.sp('py', 6),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gap(8),
+        )}
+      >
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(5, 'vertical'))}
+        >
           <div
             className={cm.cn(
-              'relative overflow-hidden rounded-2xl shadow-2xl shadow-black/30 aspect-video flex items-center justify-center bg-foreground',
+              cm.position('relative'),
+              cm.overflow('hidden'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('2xl'),
+              cm.shadowColor('black', 30),
+              cm.aspectRatio('video'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.bgColor('foreground'),
             )}
           >
             {video.stream_url ? (
@@ -449,7 +476,7 @@ export function Watch() {
                 controls
                 playsInline
                 preload="metadata"
-                className={cm.cn('w-full h-full')}
+                className={cm.cn(cm.w('full'), cm.h('full'))}
                 onPlay={() => {
                   // Domain funnel: the video actually started playing.
                   if (id && playedTrackedRef.current !== id) {
@@ -497,7 +524,7 @@ export function Watch() {
               </video>
             ) : (
               <div
-                className={cm.cn('absolute inset-0')}
+                className={cm.cn(cm.position('absolute'), cm.inset(0))}
                 style={{
                   backgroundImage: `radial-gradient(circle at 30% 40%, ${BRAND_COLOR}55, transparent 50%), radial-gradient(circle at 75% 60%, ${ACCENT_COLOR}40, transparent 45%)`,
                 }}
@@ -505,7 +532,14 @@ export function Watch() {
               />
             )}
             {!video.stream_url && (
-              <p className={cm.cn('relative z-10 text-white/85 text-sm')}>
+              <p
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.zIndex(10),
+                  cm.textColor('white', 85),
+                  cm.textSize('sm'),
+                )}
+              >
                 {t(
                   'watch.notReady',
                   {},
@@ -515,14 +549,24 @@ export function Watch() {
             )}
           </div>
 
-          <div className={cm.cn('space-y-3')}>
+          <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {video.tags.length > 0 && (
               <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
                 {video.tags.slice(0, 4).map((tag) => (
                   <span
                     key={tag}
                     className={cm.cn(
-                      'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-surface-container-low text-on-surface-variant border border-outline-variant',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
                     )}
                   >
                     {tag}
@@ -531,7 +575,13 @@ export function Watch() {
               </div>
             )}
             <h1
-              className={cm.cn('text-2xl md:text-3xl font-extrabold tracking-tight leading-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.when({ from: 'md' }).textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+              )}
             >
               {video.title || t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </h1>
@@ -540,28 +590,50 @@ export function Watch() {
             >
               <Link
                 to={`/channel/${video.channel_id}`}
-                className={cm.cn('group flex items-center gap-3')}
+                className={cm.cn('group', cm.display('flex'), cm.alignItems('center'), cm.gap(3))}
               >
                 <div
                   className={cm.cn(
-                    'w-12 h-12 rounded-full flex items-center justify-center shadow',
+                    cm.w(12),
+                    cm.h(12),
+                    cm.cornerRadius('full'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.shadow(),
                   )}
                   style={{ background: channelAvatarGradient }}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[24px] text-white/90')}>
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 24 }),
+                      cm.textColor('white', 90),
+                    )}
+                  >
                     person
                   </span>
                 </div>
-                <div className={cm.cn('min-w-0')}>
+                <div className={cm.cn(cm.minW(0))}>
                   <p
                     className={cm.cn(
-                      'text-sm font-bold tracking-tight group-hover:text-primary transition-colors',
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing('tight'),
+                      cm.when({ group: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
                     {video.channel_name}
                   </p>
-                  <p className={cm.cn('text-xs text-on-surface-variant tabular-nums')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {t(
                       'watch.subscribersCount',
                       { count: fmtViews(video.channel_subscribers) },
@@ -573,16 +645,36 @@ export function Watch() {
 
               {/* flex-wrap: four pill actions exceed a 390px column — they
                   must wrap to a second row, not clip past the viewport. */}
-              <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.flexWrap('wrap'),
+                )}
+              >
                 <button
                   disabled={!video.channel_id}
                   type="button"
                   onClick={handleSubscribe}
                   className={cm.cn(
-                    'px-5 h-10 rounded-full text-sm font-bold uppercase tracking-widest transition-opacity shadow',
+                    cm.sp('px', 5),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('opacity'),
+                    cm.shadow(),
                     subscribed
-                      ? 'bg-surface-container-low text-on-surface border border-outline-variant'
-                      : 'text-white hover:opacity-90',
+                      ? cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                        )
+                      : cm.cn(cm.textColor('white'), cm.when({ on: 'hover' }).opacity(90)),
                   )}
                   style={
                     !subscribed
@@ -597,42 +689,70 @@ export function Watch() {
                 </button>
                 <div
                   className={cm.cn(
-                    'inline-flex items-center bg-surface-container-low rounded-full overflow-hidden border border-outline-variant',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('full'),
+                    cm.overflow('hidden'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
                   )}
                 >
                   <button
                     type="button"
                     onClick={() => handleReact('like')}
                     className={cm.cn(
-                      'inline-flex items-center gap-1.5 px-4 h-10 text-sm font-semibold transition-colors',
-                      reaction === 'like' ? 'text-primary' : 'text-on-surface hover:text-primary',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1.5),
+                      cm.sp('px', 4),
+                      cm.h(10),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.transition('colors'),
+                      reaction === 'like'
+                        ? cm.textColor('primary')
+                        : cm.cn(
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).textColor('primary'),
+                          ),
                     )}
                     aria-pressed={reaction === 'like'}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[20px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                       style={
                         reaction === 'like' ? { fontVariationSettings: "'FILL' 1" } : undefined
                       }
                     >
                       thumb_up
                     </span>
-                    <span className={cm.cn('tabular-nums')}>{fmtViews(video.like_count)}</span>
+                    <span className={cm.cn(cm.tabularNumbers)}>{fmtViews(video.like_count)}</span>
                   </button>
-                  <span className={cm.cn('w-px h-6 bg-outline-variant')} aria-hidden="true" />
+                  <span
+                    className={cm.cn(cm.w('px'), cm.h(6), cm.bgColor('outline-variant'))}
+                    aria-hidden="true"
+                  />
                   <button
                     type="button"
                     onClick={() => handleReact('dislike')}
                     className={cm.cn(
-                      'inline-flex items-center px-4 h-10 transition-colors',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.sp('px', 4),
+                      cm.h(10),
+                      cm.transition('colors'),
                       reaction === 'dislike'
-                        ? 'text-primary'
-                        : 'text-on-surface hover:text-primary',
+                        ? cm.textColor('primary')
+                        : cm.cn(
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).textColor('primary'),
+                          ),
                     )}
                     aria-pressed={reaction === 'dislike'}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[20px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                       style={
                         reaction === 'dislike' ? { fontVariationSettings: "'FILL' 1" } : undefined
                       }
@@ -645,11 +765,23 @@ export function Watch() {
                   type="button"
                   onClick={handleShare}
                   className={cm.cn(
-                    'inline-flex items-center gap-1.5 px-4 h-10 rounded-full text-sm font-semibold bg-surface-container-low border border-outline-variant hover:bg-surface-container transition-colors',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.sp('px', 4),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[20px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                     aria-hidden="true"
                   >
                     share
@@ -663,15 +795,32 @@ export function Watch() {
                   type="button"
                   onClick={handleSave}
                   className={cm.cn(
-                    'inline-flex items-center gap-1.5 px-4 h-10 rounded-full text-sm font-semibold border transition-colors',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.sp('px', 4),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     saved
-                      ? 'bg-primary/10 border-primary text-primary'
-                      : 'bg-surface-container-low border-outline-variant hover:bg-surface-container',
+                      ? cm.cn(
+                          cm.bgColor('primary', 10),
+                          cm.borderColor('primary'),
+                          cm.textColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                   aria-pressed={saved}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[20px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                     aria-hidden="true"
                   >
                     {saved ? 'bookmark_added' : 'bookmark_add'}
@@ -683,9 +832,24 @@ export function Watch() {
               </div>
             </div>
 
-            <div className={cm.cn('rounded-2xl bg-surface-container-lowest p-5 space-y-3')}>
-              <div className={cm.cn('flex items-center gap-3 text-xs text-on-surface-variant')}>
-                <span className={cm.cn('font-bold tabular-nums')}>
+            <div
+              className={cm.cn(
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('p', 5),
+                cm.spaceBetween(3, 'vertical'),
+              )}
+            >
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
+                <span className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
                   {t(
                     'common.countViews',
                     { count: fmtViews(video.view_count) },
@@ -695,17 +859,31 @@ export function Watch() {
                 <span aria-hidden="true">·</span>
                 <span>{timeAgo(video.published_at)}</span>
                 <span aria-hidden="true">·</span>
-                <span className={cm.cn('font-mono tabular-nums')}>
+                <span className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}>
                   {watchProgressLabel} / {durationLabel}
                 </span>
               </div>
-              <p className={cm.cn('text-sm leading-relaxed text-on-surface whitespace-pre-line')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface'),
+                  cm.whiteSpace('pre-line'),
+                )}
+              >
                 {video.description}
               </p>
               {progress > 0 && (
-                <div className={cm.cn('h-1 rounded-full bg-outline-variant overflow-hidden')}>
+                <div
+                  className={cm.cn(
+                    cm.h(1),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('outline-variant'),
+                    cm.overflow('hidden'),
+                  )}
+                >
                   <div
-                    className={cm.cn('h-full bg-primary')}
+                    className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
                     style={{ width: `${progress * 100}%` }}
                     aria-hidden="true"
                   />
@@ -714,36 +892,62 @@ export function Watch() {
             </div>
           </div>
 
-          <section className={cm.cn('space-y-4')}>
+          <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-              <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t(
                   'watch.commentsHeading',
                   { count: comments.length },
                   { defaultValue: '{{count}} comments' },
                 )}
               </h2>
-              <span className={cm.cn('text-xs text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('watch.commentsSort', {}, { defaultValue: 'Sort by Newest' })}
               </span>
             </div>
             <div
               className={cm.cn(
-                'flex items-start gap-3 p-3 rounded-2xl bg-surface-container-lowest border border-outline-variant',
+                cm.display('flex'),
+                cm.alignItems('start'),
+                cm.gap(3),
+                cm.sp('p', 3),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               <div
                 className={cm.cn(
-                  'w-9 h-9 rounded-full shrink-0 flex items-center justify-center shadow',
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('full'),
+                  cm.flexShrink(0),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.shadow(),
                 )}
                 style={{ background: AVATAR_GRADIENTS[0] }}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px] text-white/90')}>
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 18 }),
+                    cm.textColor('white', 90),
+                  )}
+                >
                   person
                 </span>
               </div>
-              <div className={cm.cn('flex-1 space-y-2')}>
+              <div className={cm.cn(cm.flexFactor(1), cm.spaceBetween(2, 'vertical'))}>
                 <textarea
                   value={composerBody}
                   onChange={(e) => setComposerBody(e.target.value)}
@@ -755,7 +959,13 @@ export function Watch() {
                   rows={2}
                   aria-label={t('watch.commentInputAria', {}, { defaultValue: 'Add a comment' })}
                   className={cm.cn(
-                    'w-full resize-none bg-transparent border-0 focus:outline-none text-sm placeholder:text-on-surface-variant',
+                    cm.w('full'),
+                    cm.resize('none'),
+                    cm.bgColor('transparent'),
+                    cm.borderWidth(0),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.textSize('sm'),
+                    cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
                   )}
                 />
                 <div className={cm.flex({ align: 'center', justify: 'end', gap: 'sm' })}>
@@ -763,7 +973,18 @@ export function Watch() {
                     type="button"
                     onClick={() => setComposerBody('')}
                     className={cm.cn(
-                      'px-3 h-8 rounded-full text-xs font-bold uppercase tracking-widest bg-surface-container-low border border-outline-variant hover:bg-surface-container transition-colors',
+                      cm.sp('px', 3),
+                      cm.h(8),
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -773,7 +994,17 @@ export function Watch() {
                     onClick={handlePostComment}
                     disabled={!composerBody.trim() || posting || !id}
                     className={cm.cn(
-                      'px-4 h-8 rounded-full text-xs font-bold uppercase tracking-widest text-white transition-opacity shadow disabled:opacity-50',
+                      cm.sp('px', 4),
+                      cm.h(8),
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('white'),
+                      cm.transition('opacity'),
+                      cm.shadow(),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       background: `linear-gradient(135deg, ${BRAND_COLOR}, ${ACCENT_COLOR})`,
@@ -786,13 +1017,14 @@ export function Watch() {
                 </div>
               </div>
             </div>
-            <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+            <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {subscribed && comments.length === 0 ? (
                 <li
                   className={cm.cn(
                     cm.sp('py', 8),
                     cm.textCenter,
-                    'text-on-surface-variant text-sm',
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('sm'),
                   )}
                 >
                   {t('watch.commentsEmpty', {}, { defaultValue: 'Be the first to comment.' })}
@@ -801,28 +1033,55 @@ export function Watch() {
                 comments.map((c) => {
                   const grad = AVATAR_GRADIENTS[c.author_avatar_index % AVATAR_GRADIENTS.length]
                   return (
-                    <li key={c.id} className={cm.cn('flex gap-3 py-4')}>
+                    <li key={c.id} className={cm.cn(cm.display('flex'), cm.gap(3), cm.sp('py', 4))}>
                       <div
                         className={cm.cn(
-                          'w-10 h-10 rounded-full shrink-0 flex items-center justify-center shadow',
+                          cm.w(10),
+                          cm.h(10),
+                          cm.cornerRadius('full'),
+                          cm.flexShrink(0),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.shadow(),
                         )}
                         style={{ background: grad }}
                         aria-hidden="true"
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-[20px] text-white/90')}
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize({ px: 20 }),
+                            cm.textColor('white', 90),
+                          )}
                         >
                           person
                         </span>
                       </div>
-                      <div className={cm.cn('min-w-0 flex-1')}>
-                        <div className={cm.cn('flex items-center gap-2')}>
-                          <p className={cm.cn('text-sm font-bold')}>{c.user_label}</p>
-                          <span className={cm.cn('text-[11px] text-on-surface-variant')}>
+                      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                        <div
+                          className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}
+                        >
+                          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
+                            {c.user_label}
+                          </p>
+                          <span
+                            className={cm.cn(
+                              cm.textSize({ px: 11 }),
+                              cm.textColor('on-surface-variant'),
+                            )}
+                          >
                             {timeAgo(c.posted_at)}
                           </span>
                         </div>
-                        <p className={cm.cn('text-sm leading-relaxed mt-1 whitespace-pre-line')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.lineHeight('relaxed'),
+                            cm.sp('mt', 1),
+                            cm.whiteSpace('pre-line'),
+                          )}
+                        >
                           {c.body}
                         </p>
                       </div>
@@ -834,17 +1093,28 @@ export function Watch() {
           </section>
         </div>
 
-        <aside className={cm.cn('space-y-6')}>
+        <aside className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           {video.chapters.length > 0 && (
-            <section className={cm.cn('rounded-2xl bg-surface-container-lowest p-5')}>
+            <section
+              className={cm.cn(
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('p', 5),
+              )}
+            >
               <h2
                 className={cm.cn(
-                  'text-sm font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                  cm.textSize('sm'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
                 )}
               >
                 {t('watch.chaptersHeading', {}, { defaultValue: 'Chapters' })}
               </h2>
-              <ul className={cm.cn('space-y-1')}>
+              <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
                 {video.chapters.map((ch, i) => {
                   const isActive = i === activeChapter
                   return (
@@ -853,25 +1123,45 @@ export function Watch() {
                         type="button"
                         onClick={() => handleChapterClick(i)}
                         className={cm.cn(
-                          'group w-full flex items-start gap-3 px-3 py-2.5 rounded-lg text-left transition-colors',
+                          'group',
+                          cm.w('full'),
+                          cm.display('flex'),
+                          cm.alignItems('start'),
+                          cm.gap(3),
+                          cm.sp('px', 3),
+                          cm.sp('py', 2.5),
+                          cm.cornerRadius('lg'),
+                          cm.textAlign('left'),
+                          cm.transition('colors'),
                           isActive
-                            ? 'bg-primary/10 text-on-surface'
-                            : 'hover:bg-surface-container text-on-surface',
+                            ? cm.cn(cm.bgColor('primary', 10), cm.textColor('on-surface'))
+                            : cm.cn(
+                                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                                cm.textColor('on-surface'),
+                              ),
                         )}
                         aria-current={isActive}
                       >
                         <span
                           className={cm.cn(
-                            'mt-0.5 text-xs font-mono tabular-nums shrink-0 w-12',
-                            isActive ? 'text-primary font-bold' : 'text-on-surface-variant',
+                            cm.sp('mt', 0.5),
+                            cm.textSize('xs'),
+                            cm.fontFamily('mono'),
+                            cm.tabularNumbers,
+                            cm.flexShrink(0),
+                            cm.w(12),
+                            isActive
+                              ? cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))
+                              : cm.textColor('on-surface-variant'),
                           )}
                         >
                           {fmtTime(ch.start_seconds)}
                         </span>
                         <span
                           className={cm.cn(
-                            'text-sm flex-1',
-                            isActive ? 'font-bold' : 'font-medium',
+                            cm.textSize('sm'),
+                            cm.flexFactor(1),
+                            isActive ? cm.fontWeight('bold') : cm.fontWeight('medium'),
                           )}
                         >
                           {ch.title}
@@ -885,20 +1175,35 @@ export function Watch() {
           )}
 
           {recs.length > 0 && (
-            <section className={cm.cn('space-y-3')}>
+            <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               <h2
                 className={cm.cn(
-                  'text-sm font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize('sm'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('status.upNext', {}, { defaultValue: 'Up next' })}
               </h2>
-              <div className={cm.cn('space-y-3')}>
+              <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                 {recs.map((r) => (
-                  <Link key={r.id} to={`/watch/${r.id}`} className={cm.cn('group flex gap-3')}>
+                  <Link
+                    key={r.id}
+                    to={`/watch/${r.id}`}
+                    className={cm.cn('group', cm.display('flex'), cm.gap(3))}
+                  >
                     <div
                       className={cm.cn(
-                        'w-32 aspect-video rounded-xl shrink-0 flex items-center justify-center shadow',
+                        cm.w(32),
+                        cm.aspectRatio('video'),
+                        cm.cornerRadius('xl'),
+                        cm.flexShrink(0),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.shadow(),
                       )}
                       style={{
                         background:
@@ -907,23 +1212,46 @@ export function Watch() {
                       aria-hidden="true"
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[28px] text-white/40')}
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 28 }),
+                          cm.textColor('white', 40),
+                        )}
                       >
                         play_circle
                       </span>
                     </div>
-                    <div className={cm.cn('min-w-0 flex-1')}>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                       <p
                         className={cm.cn(
-                          'text-xs font-semibold tracking-tight line-clamp-2 leading-snug group-hover:text-primary transition-colors',
+                          cm.textSize('xs'),
+                          cm.fontWeight('semibold'),
+                          cm.letterSpacing('tight'),
+                          cm.lineClamp(2),
+                          cm.lineHeight('snug'),
+                          cm.when({ group: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         {r.title}
                       </p>
-                      <p className={cm.cn('text-[11px] text-on-surface-variant truncate mt-1')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                          cm.sp('mt', 1),
+                        )}
+                      >
                         {r.channel_name}
                       </p>
-                      <p className={cm.cn('text-[11px] text-on-surface-variant tabular-nums')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                        )}
+                      >
                         {t(
                           'common.countViews',
                           { count: fmtViews(r.view_count) },
@@ -940,8 +1268,14 @@ export function Watch() {
       </div>
 
       {recs.length > 0 && (
-        <section className={cm.cn('space-y-4 pt-4')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'), cm.sp('pt', 4))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'watch.moreFromHeading',
               { name: video.channel_name },

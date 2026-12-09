@@ -42,34 +42,54 @@ export function BrandWordmark({
   const cm = getClassMap()
   const tileSize =
     size === 'sm'
-      ? 'h-7 w-7 rounded-lg'
+      ? cm.cn(cm.h(7), cm.w(7), cm.cornerRadius('lg'))
       : size === 'lg'
-        ? 'h-10 w-10 rounded-xl shadow-lg shadow-[var(--color-brand-gradient-from)]/30'
-        : 'h-8 w-8 rounded-lg shadow-md shadow-[var(--color-brand-gradient-from)]/30'
-  const glyphSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
-  const textSize = size === 'sm' ? 'text-lg' : 'text-xl'
+        ? cm.cn(
+            cm.h(10),
+            cm.w(10),
+            cm.cornerRadius('xl'),
+            cm.shadow('lg'),
+            cm.shadowColor({ var: '--color-brand-gradient-from' }, 30),
+          )
+        : cm.cn(
+            cm.h(8),
+            cm.w(8),
+            cm.cornerRadius('lg'),
+            cm.shadow('md'),
+            cm.shadowColor({ var: '--color-brand-gradient-from' }, 30),
+          )
+  const glyphSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
+  const textSize = size === 'sm' ? cm.textSize('lg') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'shrink-0 bg-gradient-to-br from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)]',
+          cm.flexShrink(0),
+          cm.gradientDirection('br'),
+          cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+          cm.gradientTo({ var: '--color-brand-gradient-to' }),
           tileSize,
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-white', glyphSize)}>graphic_eq</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('white'), glyphSize)}>
+          graphic_eq
+        </span>
       </span>
-      <span className="flex flex-col min-w-0">
+      <span className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'tracking-tight leading-none truncate',
+            cm.letterSpacing('tight'),
+            cm.lineHeight('none'),
+            cm.textTruncate,
             textSize,
-            invert ? 'text-white' : 'text-on-surface',
+            invert ? cm.textColor('white') : cm.textColor('on-surface'),
           )}
         >
           {APP_NAME}
@@ -77,8 +97,13 @@ export function BrandWordmark({
         {tagline ? (
           <span
             className={cm.cn(
-              'text-[10px] uppercase tracking-[0.2em] whitespace-nowrap mt-1 font-semibold',
-              invert ? 'text-white/60' : 'text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.whiteSpace('nowrap'),
+              cm.sp('mt', 1),
+              cm.fontWeight('semibold'),
+              invert ? cm.textColor('white', 60) : cm.textColor('on-surface-variant'),
             )}
           >
             {tagline}
@@ -89,7 +114,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))}>
       {mark}
     </Link>
   )

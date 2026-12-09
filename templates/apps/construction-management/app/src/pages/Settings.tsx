@@ -22,11 +22,17 @@ function Settings() {
   return (
     <div
       aria-label={pageTitle}
-      className={cm.cn(cm.maxW('4xl'), 'px-4 md:px-8', cm.sp('py', 8), 'space-y-10')}
+      className={cm.cn(
+        cm.maxW('4xl'),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.spaceBetween(10, 'vertical'),
+      )}
     >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>{pageTitle}</h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subheading',
             {},

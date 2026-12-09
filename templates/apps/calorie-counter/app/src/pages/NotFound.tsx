@@ -14,18 +14,24 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 6),
-        'bg-background text-on-surface text-center',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.textAlign('center'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-20 h-20 rounded-full bg-primary-container mb-6',
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary-container'),
+          cm.sp('mb', 6),
         )}
       >
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-4xl text-primary')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('primary'))}
         >
           ramen_dining
         </span>
@@ -34,15 +40,33 @@ export function NotFound() {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-primary mb-2',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
+          cm.sp('mb', 2),
         )}
       >
         404
       </p>
-      <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl md:text-4xl tracking-tight mb-3')}>
+      <h1
+        className={cm.cn(
+          cm.fontWeight('bold'),
+          cm.textSize('3xl'),
+          cm.when({ from: 'md' }).textSize('4xl'),
+          cm.letterSpacing('tight'),
+          cm.sp('mb', 3),
+        )}
+      >
         {t('nosh.notFound.heading', {}, { defaultValue: 'This plate is empty' })}
       </h1>
-      <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant max-w-md mb-8')}>
+      <p
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.textColor('on-surface-variant'),
+          cm.maxW('md'),
+          cm.sp('mb', 8),
+        )}
+      >
         {t(
           'nosh.notFound.body',
           { app: APP_NAME },
@@ -59,7 +83,12 @@ export function NotFound() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary-light transition-colors shadow-sm',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
         >
           {t('nosh.notFound.todayCta', {}, { defaultValue: 'Go to Today' })}
@@ -70,7 +99,13 @@ export function NotFound() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'rounded-full text-on-surface bg-surface border border-outline hover:bg-surface-variant transition-colors',
+            cm.cornerRadius('full'),
+            cm.textColor('on-surface'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.when({ on: 'hover' }).bgColor('surface-variant'),
+            cm.transition('colors'),
           )}
         >
           {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}

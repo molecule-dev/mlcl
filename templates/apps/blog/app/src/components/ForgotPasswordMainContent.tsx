@@ -67,21 +67,19 @@ export default function ForgotPasswordMainContent() {
         cm.sp('pb', 12),
         cm.sp('px', 6),
         cm.flex1,
-        'pt-24',
+        cm.sp('pt', 24),
       )}
     >
-      <div
-        className={cm.cn(
-          cm.w('full'),
-          'max-w-[440px]',
-          'animate-in fade-in slide-in-from-bottom-4 duration-700',
-        )}
-      >
+      <div className={cm.cn(cm.w('full'), cm.maxW({ px: 440 }), cm.enter(), cm.duration(700))}>
         <div className={cm.cn(cm.textCenter, cm.sp('mb', 10))}>
           <h1
             className={cm.cn(
               cm.sp('mb', 2),
-              'font-headline text-[2.5rem] leading-tight tracking-tight text-on-surface',
+              cm.fontFamily('headline'),
+              cm.textSize({ rem: 2.5 }),
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {sent
@@ -91,7 +89,9 @@ export default function ForgotPasswordMainContent() {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'font-sans-ui text-on-surface-variant tracking-wide',
+              'font-sans-ui',
+              cm.textColor('on-surface-variant'),
+              cm.letterSpacing('wide'),
             )}
           >
             {sent
@@ -116,7 +116,12 @@ export default function ForgotPasswordMainContent() {
                 setEmail('')
                 setError(null)
               }}
-              className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'font-sans-ui hover:underline')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textPrimary,
+                'font-sans-ui',
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t(
                 'forgotPassword.tryDifferent',
@@ -132,12 +137,16 @@ export default function ForgotPasswordMainContent() {
           </div>
         ) : (
           <form className={cm.stack(6)} onSubmit={onSubmit}>
-            <div className={cm.cn('space-y-1.5')}>
+            <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               <label
                 htmlFor="forgot-email"
                 className={cm.cn(
                   cm.sp('ml', 1),
-                  'font-sans-ui text-[0.7rem] uppercase tracking-widest text-on-surface-variant',
+                  'font-sans-ui',
+                  cm.textSize({ rem: 0.7 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -150,7 +159,15 @@ export default function ForgotPasswordMainContent() {
                   cm.sp('py', 3),
                   cm.textSize('base'),
                   cm.w('full'),
-                  'bg-transparent border-0 border-b border-outline-variant/30 focus:ring-0 focus:border-primary transition-all font-sans-ui placeholder:text-outline/50',
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.when({ on: 'focus' }).ring(0),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.transition('all'),
+                  'font-sans-ui',
+                  cm.when({ part: 'placeholder' }).textColor('outline', 50),
                 )}
                 placeholder={t(
                   'auth.passwordPlaceholderNameExample',
@@ -170,7 +187,7 @@ export default function ForgotPasswordMainContent() {
                 id="forgot-error"
                 role="alert"
                 aria-live="polite"
-                className={cm.cn(cm.textSize('xs'), 'font-sans-ui text-error')}
+                className={cm.cn(cm.textSize('xs'), 'font-sans-ui', cm.textColor('error'))}
               >
                 {error}
               </p>
@@ -183,8 +200,19 @@ export default function ForgotPasswordMainContent() {
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
                   cm.w('full'),
-                  'h-[48px]',
-                  'bg-gradient-to-br from-primary to-primary-container text-on-primary font-sans-ui tracking-wide shadow-lg shadow-primary/10 transition-transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed',
+                  cm.h({ px: 48 }),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('on-primary'),
+                  'font-sans-ui',
+                  cm.letterSpacing('wide'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('primary', 10),
+                  cm.transition('transform'),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.when({ on: 'disabled' }).opacity(60),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
                 disabled={loading}
                 type="submit"

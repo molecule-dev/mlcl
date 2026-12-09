@@ -22,7 +22,12 @@ function BotSettingsAppearanceSection({
   return (
     <section className={cm.stack(6)}>
       <h3
-        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-headline tracking-tight')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('bold'),
+          cm.fontFamily('headline'),
+          cm.letterSpacing('tight'),
+        )}
       >
         {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
       </h3>
@@ -30,18 +35,22 @@ function BotSettingsAppearanceSection({
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(10),
-          'bg-surface-container-lowest rounded-3xl ambient-shadow',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          'ambient-shadow',
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'start' }), 'gap-12')}>
+        <div className={cm.cn(cm.flex({ align: 'start' }), cm.gap(12))}>
           <div className={cm.cn(cm.flex1, cm.stack(8))}>
             <div className={cm.grid({ cols: 2, gap: 'xl' })}>
-              <div className={cm.cn('space-y-1.5')}>
+              <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
                 <label
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -55,7 +64,9 @@ function BotSettingsAppearanceSection({
                     cm.flex({ align: 'center' }),
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'gap-3 bg-surface-container-high rounded-2xl',
+                    cm.gap(3),
+                    cm.bgColor('surface-container-high'),
+                    cm.cornerRadius('2xl'),
                   )}
                 >
                   <div
@@ -63,25 +74,35 @@ function BotSettingsAppearanceSection({
                       cm.w(8),
                       cm.h(8),
                       cm.roundedFull,
-                      'bg-primary shadow-inner shadow-black/10',
+                      cm.bgColor('primary'),
+                      cm.shadow('inner'),
+                      cm.shadowColor('black', 10),
                     )}
                   ></div>
-                  <span className={cm.cn(cm.textSize('sm'), 'font-mono text-on-surface')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     #4648D4
                   </span>
                 </div>
               </div>
-              <div className={cm.cn('space-y-1.5')}>
+              <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
                 <label
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('botSettingsAppearance.positionLabel', {}, { defaultValue: 'Position' })}
                 </label>
-                <div className={cm.cn(cm.flex(), 'gap-2')}>
+                <div className={cm.cn(cm.flex(), cm.gap(2))}>
                   {(
                     [
                       ['nw', 'north_west'],
@@ -101,10 +122,19 @@ function BotSettingsAppearanceSection({
                         { defaultValue: pos },
                       )}
                       className={cm.cn(
-                        'w-10 h-10 rounded-lg flex items-center justify-center transition-colors',
+                        cm.w(10),
+                        cm.h(10),
+                        cm.cornerRadius('lg'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.transition('colors'),
                         position === pos
-                          ? 'bg-primary text-white'
-                          : 'bg-surface-container-high text-on-surface-variant',
+                          ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                          : cm.cn(
+                              cm.bgColor('surface-container-high'),
+                              cm.textColor('on-surface-variant'),
+                            ),
                       )}
                     >
                       <span
@@ -118,12 +148,14 @@ function BotSettingsAppearanceSection({
                 </div>
               </div>
             </div>
-            <div className={cm.cn('space-y-1.5')}>
+            <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wider text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -137,7 +169,15 @@ function BotSettingsAppearanceSection({
                   cm.input(),
                   cm.w('full'),
                   cm.sp('px', 5),
-                  'bg-surface-container-high border-none rounded-2xl py-3.5 text-on-surface font-medium focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                  cm.bgColor('surface-container-high'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('2xl'),
+                  cm.sp('py', 3.5),
+                  cm.textColor('on-surface'),
+                  cm.fontWeight('medium'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                  cm.transition('shadow'),
                 )}
                 type="text"
                 value={welcomeMessage}
@@ -148,14 +188,14 @@ function BotSettingsAppearanceSection({
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('py', 2))}
             >
               <div>
-                <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                   {t(
                     'botSettingsAppearance.typingIndicatorLabel',
                     {},
                     { defaultValue: 'Typing Indicator' },
                   )}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'botSettingsAppearance.typingIndicatorDescription',
                     {},
@@ -180,7 +220,14 @@ function BotSettingsAppearanceSection({
             className={cm.cn(
               cm.w(72),
               cm.sp('p', 4),
-              'bg-surface aspect-[3/4] rounded-3xl shadow-2xl relative border-8 border-surface-container-highest overflow-hidden',
+              cm.bgColor('surface'),
+              cm.aspectRatio([3, 4]),
+              cm.cornerRadius('3xl'),
+              cm.shadow('2xl'),
+              cm.position('relative'),
+              cm.borderWidth(8),
+              cm.borderColor('surface-container-highest'),
+              cm.overflow('hidden'),
             )}
           >
             <div
@@ -188,20 +235,26 @@ function BotSettingsAppearanceSection({
                 cm.h(8),
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('px', 4),
-                'bg-primary rounded-t-xl -mx-4 -mt-4',
+                cm.bgColor('primary'),
+                cm.cornerRadius('xl', 'top'),
+                cm.sp('mx', -4),
+                cm.sp('mt', -4),
               )}
             >
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] text-white uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('white'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('botSettingsAppearance.previewLabel', {}, { defaultValue: 'Preview' })}
               </span>
               <span
                 aria-hidden="true"
-                className={cm.cn(cm.textSize('xs'), 'material-symbols-outlined text-white')}
+                className={cm.cn(cm.textSize('xs'), cm.iconGlyphFont, cm.textColor('white'))}
               >
                 close
               </span>
@@ -210,7 +263,12 @@ function BotSettingsAppearanceSection({
               <div
                 className={cm.cn(
                   cm.w('3/4'),
-                  'p-2.5 rounded-2xl bg-surface-container-high text-[11px] text-on-surface leading-snug',
+                  cm.sp('p', 2.5),
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-high'),
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('snug'),
                 )}
               >
                 {welcomeMessage ||
@@ -224,7 +282,12 @@ function BotSettingsAppearanceSection({
                 <div
                   className={cm.cn(
                     cm.w('1/2'),
-                    'p-2.5 rounded-2xl bg-primary text-white text-[11px] leading-snug',
+                    cm.sp('p', 2.5),
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('primary'),
+                    cm.textColor('white'),
+                    cm.textSize({ px: 11 }),
+                    cm.lineHeight('snug'),
                   )}
                 >
                   {t(
@@ -239,7 +302,10 @@ function BotSettingsAppearanceSection({
                   className={cm.cn(
                     cm.w('2/3'),
                     cm.flex({ align: 'center' }),
-                    'p-2.5 rounded-2xl bg-surface-container-high gap-1',
+                    cm.sp('p', 2.5),
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-high'),
+                    cm.gap(1),
                   )}
                 >
                   <div
@@ -247,7 +313,8 @@ function BotSettingsAppearanceSection({
                       cm.w(1),
                       cm.h(1),
                       cm.roundedFull,
-                      'bg-on-surface-variant opacity-40',
+                      cm.bgColor('on-surface-variant'),
+                      cm.opacity(40),
                     )}
                   ></div>
                   <div
@@ -255,7 +322,8 @@ function BotSettingsAppearanceSection({
                       cm.w(1),
                       cm.h(1),
                       cm.roundedFull,
-                      'bg-on-surface-variant opacity-60',
+                      cm.bgColor('on-surface-variant'),
+                      cm.opacity(60),
                     )}
                   ></div>
                   <div
@@ -263,7 +331,8 @@ function BotSettingsAppearanceSection({
                       cm.w(1),
                       cm.h(1),
                       cm.roundedFull,
-                      'bg-on-surface-variant opacity-80',
+                      cm.bgColor('on-surface-variant'),
+                      cm.opacity(80),
                     )}
                   ></div>
                 </div>
@@ -272,11 +341,20 @@ function BotSettingsAppearanceSection({
             <div
               className={cm.cn(
                 cm.flex({ align: 'center' }),
-                'absolute bottom-4 left-4 right-4 gap-2',
+                cm.position('absolute'),
+                cm.offset('bottom', 4),
+                cm.offset('left', 4),
+                cm.offset('right', 4),
+                cm.gap(2),
               )}
             >
               <div
-                className={cm.cn(cm.flex1, cm.h(8), 'bg-surface-container-highest rounded-full')}
+                className={cm.cn(
+                  cm.flex1,
+                  cm.h(8),
+                  cm.bgColor('surface-container-highest'),
+                  cm.cornerRadius('full'),
+                )}
               ></div>
               <div
                 className={cm.cn(
@@ -284,7 +362,8 @@ function BotSettingsAppearanceSection({
                   cm.h(8),
                   cm.roundedFull,
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'bg-primary text-white',
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
                 )}
               >
                 <span

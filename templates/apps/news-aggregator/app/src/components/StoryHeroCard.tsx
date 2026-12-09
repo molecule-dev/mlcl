@@ -53,10 +53,10 @@ export function StoryHeroCard({
   const { t } = useTranslation()
   const eyebrowBg =
     eyebrowTone === 'breaking'
-      ? 'bg-error text-white'
+      ? cm.cn(cm.bgColor('error'), cm.textColor('white'))
       : eyebrowTone === 'trending'
-        ? 'bg-secondary-dark text-white'
-        : 'bg-surface/20 backdrop-blur-md text-white'
+        ? cm.cn(cm.bgColor('secondary-dark'), cm.textColor('white'))
+        : cm.cn(cm.bgColor('surface', 20), cm.backdropBlur('md'), cm.textColor('white'))
 
   return (
     <Link
@@ -64,19 +64,37 @@ export function StoryHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[360px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden group hover:shadow-2xl hover:shadow-primary/30 transition-all',
+        cm.minH({ px: 360 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        'group',
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('primary', 30),
+        cm.transition('all'),
       )}
     >
       {/* Cover image (if provided) sits behind the gradient at low opacity */}
       {imageUrl && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center opacity-30 mix-blend-overlay"
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.bgSize('cover'),
+            cm.bgPosition('center'),
+            cm.opacity(30),
+            cm.mixBlend('overlay'),
+          )}
           style={{ backgroundImage: `url(${imageUrl})` }}
         />
       )}
 
-      <div className="relative z-10">
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         {(eyebrow || topic) && (
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
             {eyebrow && (
@@ -86,7 +104,9 @@ export function StoryHeroCard({
                   cm.sp('py', 1),
                   cm.roundedFull,
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                   eyebrowBg,
                 )}
               >
@@ -100,7 +120,11 @@ export function StoryHeroCard({
                   cm.sp('py', 1),
                   cm.roundedFull,
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
                 )}
               >
                 {topic}
@@ -112,7 +136,12 @@ export function StoryHeroCard({
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'font-headline text-3xl md:text-4xl lg:text-5xl tracking-tight leading-[1.05]',
+            cm.fontFamily('headline'),
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.when({ from: 'lg' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
           )}
         >
           {headline}
@@ -121,7 +150,10 @@ export function StoryHeroCard({
           <p
             className={cm.cn(
               cm.textSize('lg'),
-              'text-white/85 max-w-2xl leading-relaxed line-clamp-3',
+              cm.textColor('white', 85),
+              cm.maxW('2xl'),
+              cm.lineHeight('relaxed'),
+              cm.lineClamp(3),
             )}
           >
             {excerpt}
@@ -133,7 +165,8 @@ export function StoryHeroCard({
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
           cm.sp('mt', 8),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         {sourceCount !== undefined && sourceCount > 0 && (
@@ -145,10 +178,11 @@ export function StoryHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               groups
             </span>
             {t(
@@ -162,7 +196,10 @@ export function StoryHeroCard({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-white/70 font-medium uppercase tracking-widest',
+              cm.textColor('white', 70),
+              cm.fontWeight('medium'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {fmtAgo(publishedAt)}
@@ -172,11 +209,18 @@ export function StoryHeroCard({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-white/80 font-bold ml-auto group-hover:translate-x-1 transition-transform inline-flex items-center gap-1',
+              cm.textColor('white', 80),
+              cm.fontWeight('bold'),
+              cm.sp('ml', 'auto'),
+              cm.when({ group: 'hover' }).translateX(1),
+              cm.transition('transform'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
             )}
           >
             {t('storyHeroCard.readStory', {}, { defaultValue: 'Read the spectrum' })}
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               arrow_forward
             </span>
           </span>
@@ -189,7 +233,12 @@ export function StoryHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-24 -bottom-24 bg-surface/10 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <div
@@ -197,7 +246,12 @@ export function StoryHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-secondary/30 blur-xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('secondary', 30),
+          cm.blur('xl'),
+          cm.pointerEvents('none'),
         )}
       />
     </Link>

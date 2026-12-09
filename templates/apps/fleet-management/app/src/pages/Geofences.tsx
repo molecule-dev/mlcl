@@ -20,11 +20,36 @@ interface Geofence {
 }
 
 const TYPE_COLOR: Record<Geofence['type'], string> = {
-  depot: 'bg-primary-container text-on-primary-container',
-  customer: 'bg-info-container text-on-info-container',
-  restricted: 'bg-error-container text-on-error-container',
-  service_area: 'bg-warning-container text-on-warning-container',
-  allowed: 'bg-success-container text-on-success-container',
+  get depot() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get customer() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get restricted() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get service_area() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get allowed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
 }
 
 export function Geofences() {
@@ -132,13 +157,23 @@ export function Geofences() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('geofences.heading', {}, { defaultValue: 'Geofences' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t('geofences.subheading', { count: list.length }, { defaultValue: '{{count}} zones' })}
           </p>
         </div>
@@ -150,7 +185,9 @@ export function Geofences() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('geofences.createLabel', {}, { defaultValue: 'New geofence' })}
@@ -159,7 +196,12 @@ export function Geofences() {
 
       {showAdd ? (
         <div
-          className={cm.cn('fixed inset-0 z-50', cm.flex({ align: 'center', justify: 'center' }))}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.flex({ align: 'center', justify: 'center' }),
+          )}
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-geofence-heading"
@@ -167,11 +209,18 @@ export function Geofences() {
           <div
             aria-hidden="true"
             onClick={() => setShowAdd(false)}
-            className={cm.cn('absolute inset-0 bg-foreground/40')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('foreground', 40))}
           />
           <form
             onSubmit={submitNew}
-            className={cm.cn(cm.card(), cm.sp('p', 6), 'relative max-w-md w-full', cm.stack(4))}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.position('relative'),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.stack(4),
+            )}
           >
             <h2
               id="add-geofence-heading"
@@ -191,7 +240,9 @@ export function Geofences() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -206,7 +257,9 @@ export function Geofences() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               >
@@ -241,7 +294,9 @@ export function Geofences() {
               </label>
             </div>
 
-            {submitError ? <p className={'text-error text-sm'}>{submitError}</p> : null}
+            {submitError ? (
+              <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}>{submitError}</p>
+            ) : null}
 
             <div className={cm.flex({ gap: 'sm', justify: 'end' })}>
               <button
@@ -251,7 +306,9 @@ export function Geofences() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -264,7 +321,10 @@ export function Geofences() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -278,7 +338,11 @@ export function Geofences() {
 
       {/* Map placeholder */}
       <div
-        className={'rounded relative overflow-hidden'}
+        className={cm.cn(
+          cm.cornerRadius('default'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+        )}
         style={{
           aspectRatio: '21/8',
           backgroundColor: 'var(--color-map-bg)',
@@ -287,7 +351,13 @@ export function Geofences() {
         }}
       >
         <p
-          className={cm.cn(cm.textSize('xs'), 'absolute top-3 left-3 font-mono')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.fontFamily('mono'),
+          )}
           style={{ color: '#cbd5e1' }}
         >
           {t(
@@ -299,37 +369,50 @@ export function Geofences() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : list.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('geofences.empty', {}, { defaultValue: 'No geofences yet.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {list.map((g) => (
             <li key={g.id}>
               <article
                 className={cm.cn(cm.card(), cm.sp('p', 4), cm.flex({ align: 'center', gap: 'md' }))}
               >
                 <span
-                  className="material-symbols-outlined text-primary shrink-0"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.flexShrink(0))}
                   aria-hidden="true"
                 >
                   fence
                 </span>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'truncate')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.fontWeight('semibold'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {g.name}
                   </p>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
-                      'truncate',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
                       cm.sp('mt', 1),
                     )}
                   >
@@ -344,7 +427,7 @@ export function Geofences() {
                   </p>
                 </div>
                 <div className={cm.cn(cm.shrink0, cm.textCenter)}>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('geofences.vehiclesLabel', {}, { defaultValue: 'Vehicles' })}
                   </p>
                   <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -356,13 +439,20 @@ export function Geofences() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.flexShrink(0),
                     TYPE_COLOR[g.type],
                   )}
                 >
                   {t(`geofences.type.${g.type}`, {}, { defaultValue: g.type.replace('_', ' ') })}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'shrink-0')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.flexShrink(0),
+                  )}
+                >
                   {g.active
                     ? t('geofences.activeLabel', {}, { defaultValue: 'Active' })
                     : t('status.off', {}, { defaultValue: 'Off' })}

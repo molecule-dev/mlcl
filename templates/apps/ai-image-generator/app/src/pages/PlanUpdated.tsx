@@ -127,7 +127,12 @@ export function PlanUpdated() {
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+                cm.sp('mx', 'auto'),
+                cm.h(16),
+                cm.w(16),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
               aria-hidden="true"
             >
@@ -139,7 +144,7 @@ export function PlanUpdated() {
               {t('planUpdated.thankYou')}
             </h2>
             {status === 'success' && planKey ? (
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                 {t(
                   'planUpdated.confirmed',
                   { planKey },
@@ -148,7 +153,7 @@ export function PlanUpdated() {
               </p>
             ) : null}
             {status === 'unpaid' ? (
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                 {t(
                   'planUpdated.unpaid',
                   {},
@@ -160,7 +165,7 @@ export function PlanUpdated() {
               </p>
             ) : null}
             {status === 'error' ? (
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                 {t(
                   'planUpdated.error',
                   {},

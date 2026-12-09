@@ -15,29 +15,61 @@ export function NotFound() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
-        'bg-[var(--anim-background)] text-[var(--anim-text)] font-body relative overflow-hidden text-center',
+        cm.bgColor({ var: '--anim-background' }),
+        cm.textColor({ var: '--anim-text' }),
+        cm.fontFamily('body'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.textAlign('center'),
       )}
     >
-      <div aria-hidden className={cm.cn('absolute inset-0 pointer-events-none')}>
+      <div
+        aria-hidden
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.pointerEvents('none'))}
+      >
         <div
           className={cm.cn(
-            'absolute -top-40 -right-40 w-[480px] h-[480px] rounded-full bg-[color-mix(in_srgb,var(--anim-primary)_15%,transparent)] blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('top', -40),
+            cm.offset('right', -40),
+            cm.w({ px: 480 }),
+            cm.h({ px: 480 }),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--anim-primary' }, 15),
+            cm.blur({ px: 120 }),
           )}
         />
         <div
           className={cm.cn(
-            'absolute -bottom-40 -left-40 w-[480px] h-[480px] rounded-full bg-[color-mix(in_srgb,var(--anim-secondary)_15%,transparent)] blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('bottom', -40),
+            cm.offset('left', -40),
+            cm.w({ px: 480 }),
+            cm.h({ px: 480 }),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--anim-secondary' }, 15),
+            cm.blur({ px: 120 }),
           )}
         />
       </div>
 
-      <div className={cm.cn('relative z-10 max-w-[520px] px-6')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.maxW({ px: 520 }),
+          cm.sp('px', 6),
+        )}
+      >
         <VivaceWordmark size="md" to="/" />
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 8),
-            'font-mono uppercase tracking-widest text-[var(--anim-primary)]',
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--anim-primary' }),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: '// 404 — frame not in timeline' })}
@@ -45,22 +77,37 @@ export function NotFound() {
         <h1
           className={cm.cn(
             cm.sp('mt', 3),
-            'font-headline font-extrabold text-6xl md:text-7xl tracking-tight',
+            cm.fontFamily('headline'),
+            cm.fontWeight('extrabold'),
+            cm.textSize('6xl'),
+            cm.when({ from: 'md' }).textSize('7xl'),
+            cm.letterSpacing('tight'),
           )}
         >
           <span
             className={cm.cn(
-              'bg-clip-text text-transparent bg-gradient-to-r from-[var(--anim-primary)] via-[var(--anim-primary)] to-[var(--anim-secondary)]',
+              cm.bgClip('text'),
+              cm.textColor('transparent'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--anim-primary' }),
+              cm.gradientVia({ var: '--anim-primary' }),
+              cm.gradientTo({ var: '--anim-secondary' }),
             )}
           >
             404
           </span>
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 4), 'text-[var(--anim-text)]')}>
+        <p
+          className={cm.cn(cm.textSize('lg'), cm.sp('mt', 4), cm.textColor({ var: '--anim-text' }))}
+        >
           {t('notFound.heading', {}, { defaultValue: 'This keyframe never landed.' })}
         </p>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-[var(--anim-text-secondary)]')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor({ var: '--anim-text-secondary' }),
+          )}
         >
           {t(
             'notFound.body',
@@ -81,10 +128,16 @@ export function NotFound() {
               cm.flex({ align: 'center', gap: 2 }),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-lg bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white hover:opacity-90 transition-opacity',
+              cm.cornerRadius('lg'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--anim-primary' }),
+              cm.gradientTo({ var: '--anim-secondary' }),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>home</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>home</span>
             <span>{t('auth.backToLanding', {}, { defaultValue: 'Back to landing' })}</span>
           </Link>
           <Link
@@ -94,10 +147,15 @@ export function NotFound() {
               cm.flex({ align: 'center', gap: 2 }),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-lg border border-[var(--anim-border)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] text-[var(--anim-text)] transition-colors',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--anim-border' }),
+              cm.when({ on: 'hover' }).borderColor({ var: '--anim-primary' }, undefined, 40),
+              cm.textColor({ var: '--anim-text' }),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>dashboard</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>dashboard</span>
             <span>{t('notFound.dashboard', {}, { defaultValue: 'Open dashboard' })}</span>
           </Link>
         </div>

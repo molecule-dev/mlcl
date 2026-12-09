@@ -25,7 +25,10 @@ export function LandingFooter() {
         cm.sp('px', 6),
         cm.sp('py', 8),
         cm.textSize('xs'),
-        'md:px-12 text-on-surface-variant border-t border-outline-variant/30',
+        cm.when({ from: 'md' }).sp('px', 12),
+        cm.textColor('on-surface-variant'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 30),
       )}
     >
       <span>
@@ -39,12 +42,18 @@ export function LandingFooter() {
         <Link
           data-mol-id="footer-about"
           to="/about"
-          className={'hover:text-on-surface transition-colors'}
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
         >
           {t('nav.about', {}, { defaultValue: 'About' })}
         </Link>
         <LegalModalLinks
-          linkClassName={'hover:text-on-surface transition-colors'}
+          linkClassName={cm.cn(
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
           appName={APP_NAME}
           loadContent={loadContent}
           privacyLabel={t('nav.privacy', {}, { defaultValue: 'Privacy' })}

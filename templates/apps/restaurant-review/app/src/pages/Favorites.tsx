@@ -159,13 +159,15 @@ export function Favorites() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.3em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.3 }),
+              cm.textColor('primary'),
             )}
           >
             {t('favorites.eyebrow', {}, { defaultValue: 'Your shortlist' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), 'leading-tight')}
+            className={cm.cn(cm.textSize('5xl'), cm.sp('mt', 2), cm.lineHeight('tight'))}
             style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
           >
             {t('favorites.heading', {}, { defaultValue: 'Saved spots' })}
@@ -175,7 +177,7 @@ export function Favorites() {
               cm.textSize('base'),
               cm.sp('mt', 2),
               cm.maxW('xl'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -193,7 +195,7 @@ export function Favorites() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'md' }),
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span data-testid="favorites-cuisine-count">
@@ -216,11 +218,11 @@ export function Favorites() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('favorites.loading', {}, { defaultValue: 'Loading saved spots…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : restaurants.length === 0 ? (
         <div
           data-testid="favorites-empty"
@@ -228,11 +230,18 @@ export function Favorites() {
             cm.sp('p', 10),
             cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <span
-            className="material-symbols-outlined text-5xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             heart_broken
@@ -240,7 +249,7 @@ export function Favorites() {
           <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'))}>
             {t('favorites.empty.heading', {}, { defaultValue: 'No favorites yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'favorites.empty.body',
               {},
@@ -254,7 +263,11 @@ export function Favorites() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('favorites.empty.cta', {}, { defaultValue: 'Browse spots' })}
@@ -263,7 +276,13 @@ export function Favorites() {
       ) : (
         <div
           data-testid="favorites-results"
-          className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
         >
           {restaurants.map((r) => (
             <RestaurantListingCard

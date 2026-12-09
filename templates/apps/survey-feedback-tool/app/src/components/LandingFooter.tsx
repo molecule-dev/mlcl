@@ -19,22 +19,47 @@ export function LandingFooter() {
   return (
     <footer
       data-mol-id="landing-footer"
-      className={cm.cn('border-t border-[color:var(--color-border)] bg-surface-container-low')}
+      className={cm.cn(
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor({ var: '--color-border' }),
+        cm.bgColor('surface-container-low'),
+      )}
     >
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center' }),
-          'mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-12 md:flex-row lg:px-8',
+          cm.sp('mx', 'auto'),
+          cm.display('flex'),
+          cm.w('full'),
+          cm.maxW('7xl'),
+          cm.flexDirection('col'),
+          cm.gap(6),
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'lg' }).sp('px', 8),
         )}
       >
         <BrandWordmark as="span" size="sm" footer />
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 6 }), 'flex-wrap justify-center')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 6 }),
+            cm.flexWrap('wrap'),
+            cm.justifyContent('center'),
+          )}
+        >
           <Link
             to="/about"
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant transition-colors hover:text-primary hover:underline underline-offset-4',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
             )}
           >
             {t('nav.about', {}, { defaultValue: 'About' })}
@@ -44,7 +69,13 @@ export function LandingFooter() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant transition-colors hover:text-primary hover:underline underline-offset-4',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
             )}
           >
             {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
@@ -54,7 +85,13 @@ export function LandingFooter() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant transition-colors hover:text-primary hover:underline underline-offset-4',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
             )}
           >
             {t('nav.terms', {}, { defaultValue: 'Terms' })}
@@ -64,7 +101,13 @@ export function LandingFooter() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant transition-colors hover:text-primary hover:underline underline-offset-4',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
             )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -74,13 +117,19 @@ export function LandingFooter() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-on-surface-variant transition-colors hover:text-primary hover:underline underline-offset-4',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
             )}
           >
             {t('landing.footer.startTrial', {}, { defaultValue: 'Start trial' })}
           </Link>
         </div>
-        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'landing.copyright',
             { year: new Date().getFullYear(), app: APP_NAME },
@@ -91,7 +140,10 @@ export function LandingFooter() {
             href="https://molecule.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium hover:underline"
+            className={cm.cn(
+              cm.fontWeight('medium'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             Molecule.dev
           </a>

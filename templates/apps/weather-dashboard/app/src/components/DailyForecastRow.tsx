@@ -69,27 +69,40 @@ export function DailyForecastRow({ day, minLow, maxHigh, unit = '°' }: DailyFor
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'rounded-xl hover:bg-surface-container/60 transition-colors',
+        cm.cornerRadius('xl'),
+        cm.when({ on: 'hover' }).bgColor('surface-container', 60),
+        cm.transition('colors'),
       )}
     >
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          'w-12 text-sm uppercase tracking-widest text-on-surface',
+          cm.w(12),
+          cm.textSize('sm'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface'),
         )}
       >
         {fmtDay(day.date)}
       </span>
       {/* Condition block: icon-only under sm (390px has no room for the
           text column), icon + truncated text from sm up. */}
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'sm:w-32 shrink-0')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'sm' }),
+          cm.when({ from: 'sm' }).w(32),
+          cm.flexShrink(0),
+        )}
+      >
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(8),
             cm.h(8),
             cm.roundedFull,
-            'bg-surface-container-low text-primary',
+            cm.bgColor('surface-container-low'),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -103,19 +116,27 @@ export function DailyForecastRow({ day, minLow, maxHigh, unit = '°' }: DailyFor
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant truncate hidden sm:inline min-w-0',
+            cm.textColor('on-surface-variant'),
+            cm.textTruncate,
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('inline'),
+            cm.minW(0),
           )}
         >
           {day.condition || '—'}
         </span>
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-1')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexFactor(1))}>
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'font-mono tabular-nums w-10 text-right text-on-surface-variant',
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.w(10),
+            cm.textAlign('right'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -126,13 +147,25 @@ export function DailyForecastRow({ day, minLow, maxHigh, unit = '°' }: DailyFor
         </span>
         <div
           className={cm.cn(
-            'flex-1 h-1.5 rounded-full bg-surface-container relative overflow-hidden',
+            cm.flexFactor(1),
+            cm.h(1.5),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
           aria-hidden="true"
         >
           <div
             className={cm.cn(
-              'absolute top-0 bottom-0 rounded-full bg-gradient-to-r from-primary via-warning to-error',
+              cm.position('absolute'),
+              cm.offset('top', 0),
+              cm.offset('bottom', 0),
+              cm.cornerRadius('full'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientVia('warning'),
+              cm.gradientTo('error'),
             )}
             style={{ left, right }}
           />
@@ -141,7 +174,10 @@ export function DailyForecastRow({ day, minLow, maxHigh, unit = '°' }: DailyFor
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'font-mono tabular-nums w-10 text-on-surface',
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.w(10),
+            cm.textColor('on-surface'),
           )}
         >
           {t(
@@ -157,8 +193,12 @@ export function DailyForecastRow({ day, minLow, maxHigh, unit = '°' }: DailyFor
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'tabular-nums w-12 text-right hidden sm:block',
-          precip >= 30 ? 'text-info' : 'text-on-surface-variant/60',
+          cm.tabularNumbers,
+          cm.w(12),
+          cm.textAlign('right'),
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('block'),
+          precip >= 30 ? cm.textColor('info') : cm.textColor('on-surface-variant', 60),
         )}
       >
         {t('dailyForecastRow.precip', { pct: precip }, { defaultValue: '{{pct}}%' })}

@@ -90,26 +90,49 @@ export function Feed() {
   })
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.sp('py', 8), 'lg:px-10 mx-auto w-full max-w-7xl')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('py', 8),
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('7xl'),
+      )}
+    >
       <header
-        className={cm.cn(cm.sp('mb', 6), cm.flex({ align: 'center', justify: 'between' }), 'gap-4')}
+        className={cm.cn(
+          cm.sp('mb', 6),
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.gap(4),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('feed.eyebrow', { appName: APP_NAME }, { defaultValue: 'Today, on {{appName}}' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight md:text-4xl mt-1')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.sp('mt', 1),
+            )}
           >
             {t('feed.heading', {}, { defaultValue: 'Your feed' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {loading
               ? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })
               : t(
@@ -126,11 +149,23 @@ export function Feed() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'shrink-0 self-start whitespace-nowrap rounded-full text-sm font-bold bg-primary text-on-primary hover:bg-primary/90 transition-colors inline-flex items-center gap-2',
+            cm.flexShrink(0),
+            cm.alignSelf('start'),
+            cm.whiteSpace('nowrap'),
+            cm.cornerRadius('full'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
           )}
           data-testid="compose-link"
         >
-          <span className={cm.cn('material-symbols-outlined text-[20px]')}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>add</span>
           {t('feed.compose', {}, { defaultValue: 'New post' })}
         </Link>
       </header>
@@ -138,7 +173,15 @@ export function Feed() {
       {error && (
         <div
           className={cm.cn(
-            'rounded-2xl border border-red-300 bg-error-light text-error px-4 py-3 mb-4 text-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('red-300'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
             '',
           )}
         >
@@ -146,28 +189,76 @@ export function Feed() {
         </div>
       )}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-8')}>
-        <div className={cm.cn('lg:col-span-8 xl:col-span-8')}>
-          <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.when({ from: 'xl' }).columnSpan(8),
+          )}
+        >
+          <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}>
             {loading && (
               <div
-                className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}
+                className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}
                 aria-hidden="true"
                 data-testid="feed-loading"
               >
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className="rounded-2xl border border-outline-variant/40 overflow-hidden bg-surface-container-lowest"
+                    className={cm.cn(
+                      cm.cornerRadius('2xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.overflow('hidden'),
+                      cm.bgColor('surface-container-lowest'),
+                    )}
                   >
                     <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('p', 4))}>
-                      <div className="w-10 h-10 rounded-full bg-surface-container animate-pulse" />
-                      <div className="flex-1 space-y-2">
-                        <div className="h-3 w-32 rounded bg-surface-container animate-pulse" />
-                        <div className="h-2.5 w-24 rounded bg-surface-container animate-pulse" />
+                      <div
+                        className={cm.cn(
+                          cm.w(10),
+                          cm.h(10),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container'),
+                          cm.animation('pulse'),
+                        )}
+                      />
+                      <div className={cm.cn(cm.flexFactor(1), cm.spaceBetween(2, 'vertical'))}>
+                        <div
+                          className={cm.cn(
+                            cm.h(3),
+                            cm.w(32),
+                            cm.cornerRadius('default'),
+                            cm.bgColor('surface-container'),
+                            cm.animation('pulse'),
+                          )}
+                        />
+                        <div
+                          className={cm.cn(
+                            cm.h(2.5),
+                            cm.w(24),
+                            cm.cornerRadius('default'),
+                            cm.bgColor('surface-container'),
+                            cm.animation('pulse'),
+                          )}
+                        />
                       </div>
                     </div>
-                    <div className="aspect-square bg-surface-container animate-pulse" />
+                    <div
+                      className={cm.cn(
+                        cm.aspectRatio('square'),
+                        cm.bgColor('surface-container'),
+                        cm.animation('pulse'),
+                      )}
+                    />
                   </div>
                 ))}
               </div>
@@ -176,14 +267,27 @@ export function Feed() {
             {!loading && posts.length === 0 && (
               <div
                 className={cm.cn(
-                  'rounded-2xl border border-dashed border-outline-variant px-6 py-12 text-center',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline-variant'),
+                  cm.sp('px', 6),
+                  cm.sp('py', 12),
+                  cm.textAlign('center'),
                 )}
                 data-testid="feed-empty-state"
               >
                 <p className={cm.cn(cm.fontWeight('semibold'), cm.textSize('lg'))}>
                   {t('feed.emptyTitle', {}, { defaultValue: 'Your feed is quiet for now.' })}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-2 mb-4')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 2),
+                    cm.sp('mb', 4),
+                  )}
+                >
                   {t(
                     'feed.emptyBody',
                     {},
@@ -199,7 +303,11 @@ export function Feed() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'rounded-full text-sm font-bold bg-primary text-on-primary',
+                      cm.cornerRadius('full'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {t('feed.compose', {}, { defaultValue: 'New post' })}
@@ -209,7 +317,11 @@ export function Feed() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'rounded-full text-sm font-bold border border-outline-variant',
+                      cm.cornerRadius('full'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
                     )}
                   >
                     {t('feed.exploreCta', {}, { defaultValue: 'Open Explore' })}
@@ -223,7 +335,12 @@ export function Feed() {
           </div>
         </div>
 
-        <div className={cm.cn('lg:col-span-4 xl:col-span-4')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.when({ from: 'xl' }).columnSpan(4),
+          )}
+        >
           <SuggestionsRail
             suggestions={(rawSuggestions ?? []).map((s) => ({
               author: {
@@ -238,7 +355,10 @@ export function Feed() {
               mutual_count: s.mutual_count,
             }))}
             hashtags={rawHashtags ?? []}
-            className={cm.cn('lg:sticky lg:top-8')}
+            className={cm.cn(
+              cm.when({ from: 'lg' }).position('sticky'),
+              cm.when({ from: 'lg' }).offset('top', 8),
+            )}
             onFollow={followSuggestion}
             followingIds={followedIds}
           />

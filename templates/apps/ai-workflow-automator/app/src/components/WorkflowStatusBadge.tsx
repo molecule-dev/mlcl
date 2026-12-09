@@ -74,14 +74,23 @@ export function WorkflowStatusBadge({ status, label, size = 'md' }: WorkflowStat
     <span
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
-        size === 'sm' ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-[11px]',
+        size === 'sm'
+          ? cm.cn(cm.sp('px', 2), cm.sp('py', 0.5), cm.textSize({ px: 10 }))
+          : cm.cn(cm.sp('px', 3), cm.sp('py', 1), cm.textSize({ px: 11 })),
         cm.fontWeight('bold'),
-        'rounded-full uppercase tracking-widest whitespace-nowrap',
+        cm.cornerRadius('full'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.whiteSpace('nowrap'),
       )}
       style={{ background: v.bg, color: v.text }}
     >
       <span
-        className={status === 'running' ? 'pulse-dot rounded-full' : 'rounded-full'}
+        className={
+          status === 'running'
+            ? cm.cn('pulse-dot', cm.cornerRadius('full'))
+            : cm.cornerRadius('full')
+        }
         style={{
           width: size === 'sm' ? 5 : 6,
           height: size === 'sm' ? 5 : 6,

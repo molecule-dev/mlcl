@@ -236,7 +236,13 @@ export function PTO() {
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+            )}
           >
             {t('pto.eyebrow', {}, { defaultValue: 'Time off' })}
           </p>
@@ -244,12 +250,20 @@ export function PTO() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('pto.heading', {}, { defaultValue: 'PTO calendar & requests' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'pto.subheading',
               {},
@@ -265,10 +279,19 @@ export function PTO() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             {composing ? 'close' : 'add'}
           </span>
           {composing
@@ -281,19 +304,41 @@ export function PTO() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('pto.compose.heading', {}, { defaultValue: 'New time-off request' })}
           </h2>
           {/* Single column on phones, two from sm — a fixed 2-col grid
               crushes date inputs at 390px. */}
-          <div className={cm.cn(cm.sp('mt', 4), 'grid gap-4 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.display('grid'),
+              cm.gap(4),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('pto.compose.employee', {}, { defaultValue: 'Employee' })}
@@ -304,7 +349,15 @@ export function PTO() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 <option value="">
@@ -320,7 +373,11 @@ export function PTO() {
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.type', {}, { defaultValue: 'Type' })}
@@ -331,7 +388,15 @@ export function PTO() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {PTO_TYPES.map((ty) => (
@@ -344,7 +409,11 @@ export function PTO() {
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.startDate', {}, { defaultValue: 'Start date' })}
@@ -356,14 +425,26 @@ export function PTO() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('pto.compose.end', {}, { defaultValue: 'End date' })}
@@ -375,14 +456,31 @@ export function PTO() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
-            <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'sm:col-span-2')}>
+            <label
+              className={cm.cn(
+                cm.flex({ direction: 'col', gap: 'sm' }),
+                cm.when({ from: 'sm' }).columnSpan(2),
+              )}
+            >
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('pto.compose.reason', {}, { defaultValue: 'Reason' })}
@@ -394,13 +492,28 @@ export function PTO() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
           </div>
           {submitError ? (
-            <p className={cm.cn(cm.sp('mt', 3), 'text-error text-sm font-semibold')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 3),
+                cm.textColor('error'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+              )}
+            >
               {submitError}
             </p>
           ) : null}
@@ -414,7 +527,14 @@ export function PTO() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -425,20 +545,33 @@ export function PTO() {
         </section>
       ) : null}
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
             // min-w-0: without it this grid item's min-content width is the
             // 640px scrolling calendar, stretching the whole page at 390px.
-            'min-w-0 lg:col-span-8 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.minW(0),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <header
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {monthLabel}
             </h2>
@@ -448,12 +581,21 @@ export function PTO() {
                   key={ty.value}
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn('inline-block h-2 w-2 rounded-full')}
+                    className={cm.cn(
+                      cm.display('inline-block'),
+                      cm.h(2),
+                      cm.w(2),
+                      cm.cornerRadius('full'),
+                    )}
                     style={{ backgroundColor: TYPE_COLOR[ty.value] }}
                   />
                   {t(`pto.legend.${ty.value}`, {}, { defaultValue: ty.defaultLabel })}
@@ -463,10 +605,18 @@ export function PTO() {
           </header>
           {/* The 7-col month grid cannot compress to a 390px column —
               scroll it instead of crushing the day chips. */}
-          <div className="overflow-x-auto">
+          <div className={cm.overflow('auto', 'x')}>
             <div
               className={cm.cn(
-                'grid min-w-[640px] grid-cols-7 gap-px rounded-xl bg-outline-variant/20 overflow-hidden border border-outline-variant/20',
+                cm.display('grid'),
+                cm.minW({ px: 640 }),
+                cm.gridColumns(7),
+                cm.gap({ px: 1 }),
+                cm.cornerRadius('xl'),
+                cm.bgColor('outline-variant', 20),
+                cm.overflow('hidden'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
               )}
             >
               {WEEKDAYS.map((d) => (
@@ -475,7 +625,12 @@ export function PTO() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'bg-surface-container-low text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.bgColor('surface-container-low'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(`pto.weekday.${d.key}`, {}, { defaultValue: d.defaultLabel })}
@@ -490,8 +645,13 @@ export function PTO() {
                     className={cm.cn(
                       cm.sp('px', 2),
                       cm.sp('py', 2),
-                      'min-h-[7.5rem] flex flex-col gap-1',
-                      isWeekend ? 'bg-surface-container-low' : 'bg-surface-container-lowest',
+                      cm.minH({ rem: 7.5 }),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.gap(1),
+                      isWeekend
+                        ? cm.bgColor('surface-container-low')
+                        : cm.bgColor('surface-container-lowest'),
                     )}
                   >
                     {cell.date ? (
@@ -499,19 +659,28 @@ export function PTO() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'text-on-surface-variant tabular-nums',
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {cell.date}
                       </span>
                     ) : null}
-                    <div className={cm.cn(cm.stack(1), 'flex-1')}>
+                    <div className={cm.cn(cm.stack(1), cm.flexFactor(1))}>
                       {blocks.slice(0, 3).map((b) => (
                         <span
                           key={`${cell.iso}-${b.id}`}
                           className={cm.cn(
                             cm.sp('px', 2),
-                            'h-6 rounded-md text-[10px] font-bold tracking-tight text-on-primary truncate flex items-center',
+                            cm.h(6),
+                            cm.cornerRadius('md'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('bold'),
+                            cm.letterSpacing('tight'),
+                            cm.textColor('on-primary'),
+                            cm.textTruncate,
+                            cm.display('flex'),
+                            cm.alignItems('center'),
                           )}
                           style={{ backgroundColor: TYPE_COLOR[b.type] }}
                           title={`${b.employee_name} · ${b.type_label}`}
@@ -522,7 +691,11 @@ export function PTO() {
                       {blocks.length > 3 ? (
                         <span
                           className={cm.cn(
-                            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {t(
@@ -543,14 +716,24 @@ export function PTO() {
         <aside
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <header
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('pto.requestsHeading', {}, { defaultValue: 'Requests' })}
             </h2>
@@ -563,10 +746,23 @@ export function PTO() {
                 onClick={() => setFilter(f.key)}
                 className={cm.cn(
                   cm.sp('px', 3),
-                  'inline-flex min-h-[36px] items-center rounded-full py-2 text-[10px] font-black uppercase tracking-widest transition-colors',
+                  cm.display('inline-flex'),
+                  cm.minH({ px: 36 }),
+                  cm.alignItems('center'),
+                  cm.cornerRadius('full'),
+                  cm.sp('py', 2),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   filter === f.key
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t(`pto.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -575,11 +771,11 @@ export function PTO() {
           </div>
 
           {loading ? (
-            <p className={cm.cn(cm.sp('mt', 4), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.sp('mt', 4), cm.textColor('on-surface-variant'))}>
               {t('pto.loading', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : error ? (
-            <p className={cm.cn(cm.sp('mt', 4), 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('mt', 4), cm.textColor('error'))}>{error}</p>
           ) : (
             <ul className={cm.cn(cm.sp('mt', 4), cm.stack(3))}>
               {filtered.length === 0 ? (
@@ -588,7 +784,7 @@ export function PTO() {
                     cm.sp('py', 6),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('pto.empty', {}, { defaultValue: 'Nothing here.' })}
@@ -600,37 +796,56 @@ export function PTO() {
                     className={cm.cn(
                       cm.sp('p', 4),
                       cm.accentCard({ tone: 'custom' }),
-                      'rounded-xl bg-surface-container-low border border-outline-variant/20',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 20),
                     )}
                     style={{ ['--mol-accent' as string]: STATUS_ACCENT[r.status] }}
                   >
                     <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
                       <span
                         className={cm.cn(
-                          'grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-primary-dark font-bold',
+                          cm.display('grid'),
+                          cm.h(9),
+                          cm.w(9),
+                          cm.placeItems('center'),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary-dark'),
+                          cm.fontWeight('bold'),
                         )}
                       >
                         {r.employee_initial}
                       </span>
-                      <div className={cm.cn('min-w-0 flex-1')}>
-                        <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+                      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('semibold'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
                           {r.employee_name}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {r.type_label} · {r.start_date} → {r.end_date}
                         </p>
                       </div>
                       <span
                         className={cm.cn(
                           cm.textSize('xl'),
-                          'font-extrabold tabular-nums text-on-surface',
+                          cm.fontWeight('extrabold'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {r.days}
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'font-medium text-on-surface-variant',
+                            cm.fontWeight('medium'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {' '}
@@ -642,7 +857,8 @@ export function PTO() {
                       className={cm.cn(
                         cm.sp('mt', 2),
                         cm.textSize('xs'),
-                        'leading-relaxed text-on-surface-variant',
+                        cm.lineHeight('relaxed'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {r.reason}
@@ -662,7 +878,17 @@ export function PTO() {
                             disabled={actingId === r.id}
                             className={cm.cn(
                               cm.sp('px', 3),
-                              'min-h-[36px] rounded-lg bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50',
+                              cm.minH({ px: 36 }),
+                              cm.cornerRadius('lg'),
+                              cm.bgColor('primary'),
+                              cm.sp('px', 4),
+                              cm.sp('py', 2),
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.textColor('on-primary'),
+                              cm.when({ on: 'hover' }).opacity(90),
+                              cm.transition('opacity'),
+                              cm.when({ on: 'disabled' }).opacity(50),
                             )}
                           >
                             {t('pto.approve', {}, { defaultValue: 'Approve' })}
@@ -672,14 +898,26 @@ export function PTO() {
                             onClick={() => deny(r.id)}
                             disabled={actingId === r.id}
                             className={cm.cn(
-                              'min-h-[36px] rounded-lg bg-error/10 px-4 py-2 text-xs font-bold text-error hover:bg-error/15 transition-colors disabled:opacity-50',
+                              cm.minH({ px: 36 }),
+                              cm.cornerRadius('lg'),
+                              cm.bgColor('error', 10),
+                              cm.sp('px', 4),
+                              cm.sp('py', 2),
+                              cm.textSize('xs'),
+                              cm.fontWeight('bold'),
+                              cm.textColor('error'),
+                              cm.when({ on: 'hover' }).bgColor('error', 15),
+                              cm.transition('colors'),
+                              cm.when({ on: 'disabled' }).opacity(50),
                             )}
                           >
                             {t('pto.deny', {}, { defaultValue: 'Deny' })}
                           </button>
                         </div>
                       ) : (
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t('pto.manager', { name: r.manager_name }, { defaultValue: '{{name}}' })}
                         </span>
                       )}

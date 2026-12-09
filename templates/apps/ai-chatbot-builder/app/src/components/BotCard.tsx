@@ -30,7 +30,16 @@ export default function BotCard({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'group bg-surface-container-lowest rounded-[1.5rem] border border-transparent hover:border-primary/20 hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-300',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius({ rem: 1.5 }),
+        cm.borderWidth(),
+        cm.borderColor('transparent'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 20),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.when({ on: 'hover' }).shadowColor('indigo-500', 5),
+        cm.transition('all'),
+        cm.duration(300),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
@@ -41,12 +50,16 @@ export default function BotCard({
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             cm.textPrimary,
-            'bg-indigo-100 border-4 border-surface shadow-sm overflow-hidden',
+            cm.bgColor('indigo-100'),
+            cm.borderWidth(4),
+            cm.borderColor('surface'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
           )}
         >
           <img
             alt={t('botCard.avatarAlt', {}, { defaultValue: 'Bot Avatar' })}
-            className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
             data-alt="Futuristic robot avatar icon with neon indigo accents and clean geometric minimalist lines"
             src={avatarUrl}
           />
@@ -56,18 +69,37 @@ export default function BotCard({
             cm.sp('px', 2),
             cm.roundedFull,
             cm.fontWeight('bold'),
-            'py-0.5 text-[10px] uppercase tracking-wide border',
+            cm.sp('py', 0.5),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+            cm.borderWidth(),
             isLive
-              ? 'bg-success-light text-success border-emerald-100'
-              : 'bg-surface-secondary text-foreground-secondary border-border',
+              ? cm.cn(
+                  cm.bgColor('success-light'),
+                  cm.textColor('success'),
+                  cm.borderColor('emerald-100'),
+                )
+              : cm.cn(
+                  cm.bgColor('surface-secondary'),
+                  cm.textColor('foreground-secondary'),
+                  cm.borderColor('border'),
+                ),
           )}
         >
           {statusLabel}
         </span>
       </div>
-      <h5 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 1), 'text-on-surface')}>{name}</h5>
+      <h5 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 1), cm.textColor('on-surface'))}>
+        {name}
+      </h5>
       <p
-        className={cm.cn(cm.textSize('xs'), cm.sp('mb', 4), 'text-on-surface-variant line-clamp-2')}
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.sp('mb', 4),
+          cm.textColor('on-surface-variant'),
+          cm.lineClamp(2),
+        )}
       >
         {description}
       </p>
@@ -76,10 +108,14 @@ export default function BotCard({
           cm.flex({ align: 'center' }),
           cm.sp('py', 3),
           cm.fontWeight('semibold'),
-          'gap-4 border-t border-surface-container text-[11px] text-on-surface-variant',
+          cm.gap(4),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('surface-container'),
+          cm.textSize({ px: 11 }),
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-1')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(1))}>
           <span className={cm.cn(cm.textSize('xs'), 'material-symbols-outlined')} data-icon="forum">
             forum
           </span>
@@ -89,7 +125,7 @@ export default function BotCard({
             { defaultValue: '{{count}} convos' },
           )}
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-1')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(1))}>
           <span
             className={cm.cn(cm.textSize('xs'), 'material-symbols-outlined')}
             data-icon="edit_calendar"
@@ -106,7 +142,13 @@ export default function BotCard({
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'bg-surface-container-low hover:bg-primary hover:text-white rounded-lg transition-colors group-hover:bg-primary group-hover:text-white',
+          cm.bgColor('surface-container-low'),
+          cm.when({ on: 'hover' }).bgColor('primary'),
+          cm.when({ on: 'hover' }).textColor('white'),
+          cm.cornerRadius('lg'),
+          cm.transition('colors'),
+          cm.when({ group: 'hover' }).bgColor('primary'),
+          cm.when({ group: 'hover' }).textColor('white'),
         )}
         onClick={() => (id ? navigate(`/bots/${id}/editor`) : undefined)}
       >

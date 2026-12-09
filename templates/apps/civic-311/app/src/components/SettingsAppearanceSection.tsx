@@ -56,7 +56,12 @@ function SettingsAppearanceSection({
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_-2px_rgba(19,27,46,0.04),0_12px_40px_-8px_rgba(19,27,46,0.08)]',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow([
+          { x: 0, y: 4, blur: 20, spread: -2, color: { rgb: [19, 27, 46], alpha: 0.04 } },
+          { x: 0, y: 12, blur: 40, spread: -8, color: { rgb: [19, 27, 46], alpha: 0.08 } },
+        ]),
       )}
     >
       <div
@@ -65,7 +70,7 @@ function SettingsAppearanceSection({
           cm.sp('mb', 8),
         )}
       >
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t(
             'settingsAppearance.sectionTitle',
             {},
@@ -80,7 +85,14 @@ function SettingsAppearanceSection({
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl shadow-lg transition-transform active:scale-95',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.shadow('lg'),
+            cm.transition('transform'),
+            cm.when({ on: 'active' }).scale(95),
           )}
         >
           {saving
@@ -88,13 +100,17 @@ function SettingsAppearanceSection({
             : t('common.save', {}, { defaultValue: 'Save Changes' })}
         </button>
       </div>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'md:grid-cols-3')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), cm.when({ from: 'md' }).gridColumns(3))}
+      >
         <div className={cm.stack(3)}>
           <label
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-on-surface-variant uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('settingsAppearance.themeLabel', {}, { defaultValue: 'Interface Theme' })}
@@ -105,19 +121,23 @@ function SettingsAppearanceSection({
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', gap: 2 }),
                 cm.sp('p', 2),
-                'rounded-lg',
+                cm.cornerRadius('lg'),
                 theme === 'light'
-                  ? 'bg-surface-container-high ring-2 ring-primary'
-                  : 'bg-surface-container-low',
+                  ? cm.cn(cm.bgColor('surface-container-high'), cm.ring(2), cm.ringColor('primary'))
+                  : cm.bgColor('surface-container-low'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.w('full'),
-                  'aspect-video bg-white rounded border-2 border-primary/20',
+                  cm.aspectRatio('video'),
+                  cm.bgColor('white'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(2),
+                  cm.borderColor('primary', undefined, 20),
                 )}
               ></div>
-              <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px]')}>
+              <span className={cm.cn(cm.fontWeight('bold'), cm.textSize({ px: 10 }))}>
                 {t('settingsAppearance.themeLight', {}, { defaultValue: 'Light' })}
               </span>
             </button>
@@ -126,14 +146,21 @@ function SettingsAppearanceSection({
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', gap: 2 }),
                 cm.sp('p', 2),
-                'rounded-lg',
+                cm.cornerRadius('lg'),
                 theme === 'dark'
-                  ? 'bg-surface-container-high ring-2 ring-primary'
-                  : 'bg-surface-container-low',
+                  ? cm.cn(cm.bgColor('surface-container-high'), cm.ring(2), cm.ringColor('primary'))
+                  : cm.bgColor('surface-container-low'),
               )}
             >
-              <div className={cm.cn(cm.w('full'), 'aspect-video bg-slate-900 rounded')}></div>
-              <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px]')}>
+              <div
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.aspectRatio('video'),
+                  cm.bgColor('slate-900'),
+                  cm.cornerRadius('default'),
+                )}
+              ></div>
+              <span className={cm.cn(cm.fontWeight('bold'), cm.textSize({ px: 10 }))}>
                 {t('settingsAppearance.themeDark', {}, { defaultValue: 'Dark' })}
               </span>
             </button>
@@ -142,19 +169,23 @@ function SettingsAppearanceSection({
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', gap: 2 }),
                 cm.sp('p', 2),
-                'rounded-lg',
+                cm.cornerRadius('lg'),
                 theme === 'system'
-                  ? 'bg-surface-container-high ring-2 ring-primary'
-                  : 'bg-surface-container-low',
+                  ? cm.cn(cm.bgColor('surface-container-high'), cm.ring(2), cm.ringColor('primary'))
+                  : cm.bgColor('surface-container-low'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.w('full'),
-                  'aspect-video bg-gradient-to-br from-white to-slate-900 rounded',
+                  cm.aspectRatio('video'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('white'),
+                  cm.gradientTo('slate-900'),
+                  cm.cornerRadius('default'),
                 )}
               ></div>
-              <span className={cm.cn(cm.fontWeight('bold'), 'text-[10px]')}>
+              <span className={cm.cn(cm.fontWeight('bold'), cm.textSize({ px: 10 }))}>
                 {t('settingsAppearance.themeSystem', {}, { defaultValue: 'System' })}
               </span>
             </button>
@@ -165,7 +196,9 @@ function SettingsAppearanceSection({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-on-surface-variant uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('settingsAppearance.languageLabel', {}, { defaultValue: 'System Language' })}
@@ -177,7 +210,9 @@ function SettingsAppearanceSection({
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.fontWeight('medium'),
-              'bg-surface-container-low border-none rounded-lg',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
             )}
             value={locale}
             onChange={(e) => {
@@ -201,14 +236,17 @@ function SettingsAppearanceSection({
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 3 }),
               cm.sp('p', 4),
-              'bg-surface-container-low rounded-xl',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
             )}
           >
             <div>
-              <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'block')}>
+              <span
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.display('block'))}
+              >
                 {t('settingsAppearance.compactModeLabel', {}, { defaultValue: 'Compact Mode' })}
               </span>
-              <span className={cm.cn('text-[10px] text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settingsAppearance.compactModeDescription',
                   {},
@@ -242,18 +280,19 @@ function SettingsAppearanceSection({
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 3 }),
             cm.sp('p', 4),
-            'bg-surface-container-low rounded-xl',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
           )}
         >
           <div>
-            <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'block')}>
+            <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.display('block'))}>
               {t(
                 'settingsAppearance.highContrastLabel',
                 {},
                 { defaultValue: 'High-Contrast Road Grid' },
               )}
             </span>
-            <span className={cm.cn('text-[10px] text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsAppearance.highContrastDescription',
                 {},
@@ -279,18 +318,19 @@ function SettingsAppearanceSection({
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 3 }),
             cm.sp('p', 4),
-            'bg-surface-container-low rounded-xl',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
           )}
         >
           <div>
-            <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'block')}>
+            <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.display('block'))}>
               {t(
                 'settingsAppearance.reducedMotionLabel',
                 {},
                 { defaultValue: 'Reduced Motion & Animation' },
               )}
             </span>
-            <span className={cm.cn('text-[10px] text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsAppearance.reducedMotionDescription',
                 {},

@@ -29,7 +29,12 @@ function FeatureCard({
     <div
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-surface-container-low ghost-border rounded-xl hover:bg-surface-container transition-colors duration-300',
+        cm.bgColor('surface-container-low'),
+        'ghost-border',
+        cm.cornerRadius('xl'),
+        cm.when({ on: 'hover' }).bgColor('surface-container'),
+        cm.transition('colors'),
+        cm.duration(300),
       )}
     >
       <div
@@ -39,7 +44,8 @@ function FeatureCard({
           cm.h(12),
           cm.sp('mb', 6),
           cm.textPrimary,
-          'bg-primary-fixed rounded-xl',
+          cm.bgColor('primary-fixed'),
+          cm.cornerRadius('xl'),
         )}
       >
         <span className="material-symbols-outlined" data-weight="fill">
@@ -51,12 +57,18 @@ function FeatureCard({
           cm.textSize('lg'),
           cm.fontWeight('bold'),
           cm.sp('mb', 2),
-          'text-on-surface',
+          cm.textColor('on-surface'),
         )}
       >
         {title}
       </h3>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
+        )}
+      >
         {description}
       </p>
     </div>

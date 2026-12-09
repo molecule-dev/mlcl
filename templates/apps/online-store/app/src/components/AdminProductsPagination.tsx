@@ -33,10 +33,12 @@ function AdminProductsPagination({
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 8),
         cm.sp('py', 4),
-        'bg-surface border-t border-border',
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
       )}
     >
-      <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
         {t(
           'adminProductsPagination.itemsRange',
           { start: startItem, end: endItem, total: totalProducts },
@@ -47,7 +49,9 @@ function AdminProductsPagination({
         <button
           className={cm.cn(
             cm.sp('p', 2),
-            'text-foreground-tertiary hover:text-success disabled:opacity-50',
+            cm.textColor('foreground-tertiary'),
+            cm.when({ on: 'hover' }).textColor('success'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
@@ -58,7 +62,10 @@ function AdminProductsPagination({
         </button>
         {visiblePages.map((p, i) =>
           p === null ? (
-            <span key={`e${i}`} className={cm.cn(cm.sp('px', 2), 'text-foreground-tertiary')}>
+            <span
+              key={`e${i}`}
+              className={cm.cn(cm.sp('px', 2), cm.textColor('foreground-tertiary'))}
+            >
               {t('common.pagination.ellipsis', {}, { defaultValue: '...' })}
             </span>
           ) : (
@@ -70,11 +77,12 @@ function AdminProductsPagination({
                 cm.h(8),
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.textSize('sm'),
-                'rounded-md',
+                cm.cornerRadius('md'),
                 page === p
-                  ? cm.cn('bg-primary text-on-primary', cm.fontWeight('bold'))
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.fontWeight('bold'))
                   : cm.cn(
-                      'text-foreground-secondary hover:bg-surface-secondary',
+                      cm.textColor('foreground-secondary'),
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
                       cm.fontWeight('medium'),
                     ),
               )}
@@ -86,7 +94,9 @@ function AdminProductsPagination({
         <button
           className={cm.cn(
             cm.sp('p', 2),
-            'text-foreground-tertiary hover:text-success disabled:opacity-50',
+            cm.textColor('foreground-tertiary'),
+            cm.when({ on: 'hover' }).textColor('success'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}

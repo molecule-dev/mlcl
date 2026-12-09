@@ -73,7 +73,7 @@ export function EnablePushButton() {
 
   if (status === 'unsupported') {
     return (
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t('push.unsupported', undefined, {
           defaultValue: 'Your browser does not support push notifications.',
         })}
@@ -156,7 +156,7 @@ export function EnablePushButton() {
 
   if (status === 'enabled') {
     return (
-      <p className={cm.cn(cm.textSize('sm'), 'text-success')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}>
         {t('push.enabled', undefined, { defaultValue: 'Push notifications enabled' })}
       </p>
     )
@@ -164,7 +164,7 @@ export function EnablePushButton() {
 
   if (status === 'denied') {
     return (
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t('push.denied', undefined, {
           defaultValue: 'Push notifications were denied. Update browser settings to enable.',
         })}

@@ -27,23 +27,33 @@ function BotSettingsAccessSection({
   return (
     <section className={cm.stack(6)}>
       <h3
-        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-headline tracking-tight')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('bold'),
+          cm.fontFamily('headline'),
+          cm.letterSpacing('tight'),
+        )}
       >
         {t('botSettingsAccess.sectionTitle', {}, { defaultValue: 'Access & Security' })}
       </h3>
       <div
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-3xl ambient-shadow space-y-10',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          'ambient-shadow',
+          cm.spaceBetween(10, 'vertical'),
         )}
       >
         <div className={cm.grid({ cols: 2, gap: 'xl' })}>
-          <div className={cm.cn('space-y-1.5')}>
+          <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
             <label
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('botSettingsAccess.allowedDomainsLabel', {}, { defaultValue: 'Allowed Domains' })}
@@ -52,7 +62,15 @@ function BotSettingsAccessSection({
               className={cm.cn(
                 cm.w('full'),
                 cm.sp('px', 5),
-                'bg-surface-container-high border-none rounded-2xl py-3.5 text-on-surface font-medium focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                cm.bgColor('surface-container-high'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('2xl'),
+                cm.sp('py', 3.5),
+                cm.textColor('on-surface'),
+                cm.fontWeight('medium'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                cm.transition('shadow'),
               )}
               placeholder={t(
                 'botSettingsAccess.allowedDomainsPlaceholder',
@@ -64,12 +82,14 @@ function BotSettingsAccessSection({
               onChange={(e) => setAllowedDomains(e.target.value)}
             />
           </div>
-          <div className={cm.cn('space-y-1.5')}>
+          <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
             <label
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -82,7 +102,15 @@ function BotSettingsAccessSection({
               className={cm.cn(
                 cm.w('full'),
                 cm.sp('px', 5),
-                'bg-surface-container-high border-none rounded-2xl py-3.5 text-on-surface font-medium focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                cm.bgColor('surface-container-high'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('2xl'),
+                cm.sp('py', 3.5),
+                cm.textColor('on-surface'),
+                cm.fontWeight('medium'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                cm.transition('shadow'),
               )}
               type="number"
               value={rateLimit}
@@ -95,18 +123,19 @@ function BotSettingsAccessSection({
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('py', 2),
             cm.sp('pt', 8),
-            'border-t border-surface-container-high',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('surface-container-high'),
           )}
         >
           <div>
-            <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+            <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
               {t(
                 'botSettingsAccess.requireAuthTitle',
                 {},
                 { defaultValue: 'Require Authentication' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'botSettingsAccess.requireAuthDescription',
                 {},
@@ -130,7 +159,9 @@ function BotSettingsAccessSection({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('botSettingsAccess.apiKeyLabel', {}, { defaultValue: 'API Key' })}
@@ -140,11 +171,18 @@ function BotSettingsAccessSection({
               cm.flex({ align: 'center' }),
               cm.sp('p', 2),
               cm.sp('pl', 5),
-              'gap-4 bg-surface-container-high rounded-2xl',
+              cm.gap(4),
+              cm.bgColor('surface-container-high'),
+              cm.cornerRadius('2xl'),
             )}
           >
             <span
-              className={cm.cn(cm.flex1, 'text-on-surface-variant font-mono tracking-widest')}
+              className={cm.cn(
+                cm.flex1,
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
+                cm.letterSpacing('widest'),
+              )}
               data-mol-id="bot-api-key"
             >
               {apiKey ? `${apiKey.slice(0, 8)}${'•'.repeat(20)}` : '••••••••••••••••••••••••••••'}
@@ -158,7 +196,9 @@ function BotSettingsAccessSection({
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
                 cm.textPrimary,
-                'hover:bg-surface-container-highest rounded-xl transition-colors',
+                cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
               )}
               onClick={() => onRegenerateKey?.()}
             >

@@ -26,14 +26,16 @@ export function SSOButton() {
   }
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.w('full'), 'gap-3')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.w('full'), cm.gap(3))}>
       {notice && (
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'rounded-md bg-warning-light text-amber-950',
+            cm.cornerRadius('md'),
+            cm.bgColor('warning-light'),
+            cm.textColor('amber-950'),
           )}
         >
           {notice}
@@ -47,12 +49,18 @@ export function SSOButton() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w('full'),
           cm.sp('p', 3),
-          'rounded-lg',
+          cm.cornerRadius('lg'),
           cm.fontWeight('medium'),
           cm.textSize('sm'),
-          'gap-3 border-none bg-[var(--mol-color-primary-light)] text-[var(--mol-color-text)] transition hover:opacity-90',
-          'dark:bg-primary-container/50 dark:text-on-primary-container',
-          isLoading ? 'cursor-wait opacity-70' : cm.cursorPointer,
+          cm.gap(3),
+          cm.borderStyle('none'),
+          cm.bgColor({ var: '--mol-color-primary-light' }),
+          cm.textColor({ var: '--mol-color-text' }),
+          cm.transition(),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.when({ dark: true }).bgColor('primary-container', 50),
+          cm.when({ dark: true }).textColor('on-primary-container'),
+          isLoading ? cm.cn(cm.cursor('wait'), cm.opacity(70)) : cm.cursorPointer,
         )}
       >
         <span className={cm.cn('material-symbols-outlined')} data-icon="cloud">

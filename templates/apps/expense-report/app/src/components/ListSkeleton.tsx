@@ -18,18 +18,54 @@ export function ListSkeleton({ rows = 4, avatar = true }: { rows?: number; avata
       data-mol-id="list-skeleton"
       role="status"
       aria-label="Loading"
-      className={cm.cn('divide-y divide-outline-variant/40')}
+      className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}
     >
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'px-5 py-4')}>
+        <div
+          key={i}
+          className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('px', 5), cm.sp('py', 4))}
+        >
           {avatar ? (
-            <div className={cm.cn('h-10 w-10 shrink-0 rounded-xl bg-surface-container-high')} />
+            <div
+              className={cm.cn(
+                cm.h(10),
+                cm.w(10),
+                cm.flexShrink(0),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-high'),
+              )}
+            />
           ) : null}
-          <div className={cm.cn(cm.flex1, 'space-y-2')}>
-            <div className="h-3.5 w-1/3 animate-pulse rounded bg-surface-container-high" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-surface-container-high" />
+          <div className={cm.cn(cm.flex1, cm.spaceBetween(2, 'vertical'))}>
+            <div
+              className={cm.cn(
+                cm.h(3.5),
+                cm.w('1/3'),
+                cm.animation('pulse'),
+                cm.cornerRadius('default'),
+                cm.bgColor('surface-container-high'),
+              )}
+            />
+            <div
+              className={cm.cn(
+                cm.h(3),
+                cm.w('1/2'),
+                cm.animation('pulse'),
+                cm.cornerRadius('default'),
+                cm.bgColor('surface-container-high'),
+              )}
+            />
           </div>
-          <div className="h-3.5 w-16 shrink-0 animate-pulse rounded bg-surface-container-high" />
+          <div
+            className={cm.cn(
+              cm.h(3.5),
+              cm.w(16),
+              cm.flexShrink(0),
+              cm.animation('pulse'),
+              cm.cornerRadius('default'),
+              cm.bgColor('surface-container-high'),
+            )}
+          />
         </div>
       ))}
     </div>

@@ -74,12 +74,18 @@ export function Profile() {
   const chronotype = user?.chronotype ?? 'Hummingbird (mid-evening, 8h goal)'
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-8')}>
-      <header className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(8, 'vertical'))}>
+      <header className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexWrap('wrap'))}>
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-20 w-20 rounded-full bg-primary text-on-primary shadow-lg shrink-0',
+            cm.h(20),
+            cm.w(20),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('lg'),
+            cm.flexShrink(0),
             cm.fontWeight('extrabold'),
             cm.textSize('2xl'),
           )}
@@ -87,19 +93,36 @@ export function Profile() {
         >
           {displayName.charAt(0).toUpperCase()}
         </span>
-        <div className={cm.cn('min-w-0')}>
+        <div className={cm.cn(cm.minW(0))}>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('profile.eyebrow', {}, { defaultValue: 'Your sleep identity' })}
           </p>
-          <h1 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight truncate')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textTruncate,
+            )}
+          >
             {displayName}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.sp('mt', 1),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'profile.chronotype',
               { value: chronotype },
@@ -109,19 +132,34 @@ export function Profile() {
         </div>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 md:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+        )}
+      >
         {YEAR_STATS.map((s) => (
           <div
             key={s.label}
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface-container-lowest rounded-2xl shadow-sm text-center hover:-translate-y-0.5 transition-transform',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.textAlign('center'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('transform'),
               cm.accentCard({ tone: 'custom' }),
             )}
             style={{ ['--mol-accent' as string]: 'var(--color-border-focus)' }}
           >
             <p
-              className={cm.cn('text-3xl font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--color-border-focus)', fontVariantNumeric: 'tabular-nums' }}
             >
               {s.value}
@@ -131,7 +169,8 @@ export function Profile() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 cm.accentCardLabel({ tone: 'custom' }),
               )}
             >
@@ -145,15 +184,24 @@ export function Profile() {
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
           {t('profile.achievementsTitle', {}, { defaultValue: 'Achievements' })}
         </h2>
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {ACHIEVEMENTS.map((a) => (
             <article
               key={a.id}
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface-container-lowest rounded-2xl shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
                 cm.accentCard({ tone: 'custom' }),
-                a.earned ? '' : 'opacity-70',
+                a.earned ? '' : cm.opacity(70),
               )}
               style={{
                 ['--mol-accent' as string]: a.earned
@@ -167,7 +215,10 @@ export function Profile() {
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-12 w-12 rounded-xl shrink-0',
+                    cm.h(12),
+                    cm.w(12),
+                    cm.cornerRadius('xl'),
+                    cm.flexShrink(0),
                   )}
                   style={
                     a.earned
@@ -182,7 +233,7 @@ export function Profile() {
                   }
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-2xl')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
                     aria-hidden="true"
                     style={{ fontVariationSettings: a.earned ? "'FILL' 1" : "'FILL' 0" }}
                   >
@@ -194,7 +245,11 @@ export function Profile() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.fontWeight('bold'),
-                      'text-[10px] py-1 rounded-full uppercase tracking-widest',
+                      cm.textSize({ px: 10 }),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{
                       backgroundColor: 'var(--color-badge-green-bg)',
@@ -208,7 +263,11 @@ export function Profile() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.fontWeight('bold'),
-                      'text-[10px] py-1 rounded-full uppercase tracking-widest',
+                      cm.textSize({ px: 10 }),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{
                       backgroundColor: 'var(--color-badge-muted-bg)',
@@ -222,7 +281,13 @@ export function Profile() {
               <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
                 {t(`profile.achievement.${a.id}.title`, {}, { defaultValue: a.title })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 1),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   `profile.achievement.${a.id}.description`,
                   { appName: APP_NAME },
@@ -235,7 +300,9 @@ export function Profile() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.sp('mt', 3),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(

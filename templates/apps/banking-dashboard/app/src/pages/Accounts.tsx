@@ -21,9 +21,24 @@ interface Account {
 }
 
 const STATUS_BADGE: Record<Account['status'], string> = {
-  active: 'bg-success/10 text-success',
-  frozen: 'bg-warning/10 text-warning',
-  closed: 'bg-on-surface-variant/10 text-on-surface-variant',
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get frozen() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get closed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('on-surface-variant', 10),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 export function Accounts() {
@@ -64,12 +79,14 @@ export function Accounts() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('accounts.eyebrow', {}, { defaultValue: 'Linked institutions' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('accounts.heading', {}, { defaultValue: 'Accounts' })}
         </h1>
         {!loading && !error && accounts.length > 0 ? (
@@ -81,7 +98,11 @@ export function Accounts() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider tabular-nums',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.tabularNumbers,
               )}
             >
               {t(
@@ -99,7 +120,10 @@ export function Accounts() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-success-light text-success uppercase tracking-wider',
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -123,7 +147,7 @@ export function Accounts() {
           {t('accounts.empty', {}, { defaultValue: 'No accounts linked yet.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {accounts.map((a) => (
             <li key={a.id}>
               <Link
@@ -132,13 +156,19 @@ export function Accounts() {
                   cm.card(),
                   cm.sp('p', 5),
                   cm.flex({ align: 'center', justify: 'between' }),
-                  'block hover:shadow-md transition-shadow',
+                  cm.display('block'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
                 )}
               >
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <h2
-                      className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'truncate')}
+                      className={cm.cn(
+                        cm.textSize('base'),
+                        cm.fontWeight('semibold'),
+                        cm.textTruncate,
+                      )}
                     >
                       {a.name}
                     </h2>
@@ -148,19 +178,26 @@ export function Accounts() {
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
                         cm.roundedFull,
-                        'shrink-0',
+                        cm.flexShrink(0),
                         STATUS_BADGE[a.status],
                       )}
                     >
                       {t(`accounts.status.${a.status}`, {}, { defaultValue: a.status })}
                     </span>
                   </div>
-                  <p className={cm.cn(cm.textSize('xs'), cm.textMuted, 'font-mono truncate')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textMuted,
+                      cm.fontFamily('mono'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {t(`accounts.kind.${a.kind}`, {}, { defaultValue: a.kind })} · •••• {a.last4}
                   </p>
                 </div>
-                <div className={cm.cn(cm.textRight, 'shrink-0 pl-2')}>
-                  <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+                <div className={cm.cn(cm.textRight, cm.flexShrink(0), cm.sp('pl', 2))}>
+                  <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                     {formatMoney(a.balance_cents, a.currency)}
                   </p>
                   <p className={cm.cn(cm.textSize('xs'), cm.textMuted)}>

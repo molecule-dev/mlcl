@@ -22,7 +22,11 @@ function Login() {
         cm.flex({ direction: 'col' }),
         cm.w('full'),
         cm.minH('screen'),
-        'bg-mesh-gradient font-body text-on-surface antialiased overflow-hidden',
+        'bg-mesh-gradient',
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.overflow('hidden'),
       )}
       aria-label={t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
     >
@@ -32,7 +36,9 @@ function Login() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('p', 6),
-          'flex-grow relative z-10',
+          cm.flexGrow(),
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div
@@ -40,7 +46,9 @@ function Login() {
             cm.flex({ direction: 'col', align: 'center' }),
             cm.w('full'),
             cm.sp('p', 10),
-            'glass-card max-w-[440px] rounded-[12px]',
+            'glass-card',
+            cm.maxW({ px: 440 }),
+            cm.cornerRadius({ px: 12 }),
           )}
         >
           <LoginHeader />

@@ -136,11 +136,26 @@ export function Components() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-components">
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
-              'font-mono text-xs font-bold uppercase tracking-widest text-primary mb-2',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
             )}
           >
             {t(
@@ -149,10 +164,14 @@ export function Components() {
               { defaultValue: '$ {{app}} components --list' },
             )}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('components.heading', {}, { defaultValue: 'Components' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'components.subheading',
               {},
@@ -167,7 +186,19 @@ export function Components() {
           type="button"
           data-testid="add-component-btn"
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-all hover:opacity-90',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           style={{
             backgroundColor: 'var(--color-status-operational)',
@@ -175,7 +206,7 @@ export function Components() {
           }}
           onClick={() => setShowAdd((s) => !s)}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add_circle
           </span>
           {t('components.add', {}, { defaultValue: 'Add component' })}
@@ -186,7 +217,7 @@ export function Components() {
         <form
           onSubmit={onCreate}
           data-testid="add-component-form"
-          className={cm.cn('rounded-2xl p-6 mb-8')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6), cm.sp('mb', 8))}
           style={{
             backgroundColor: 'rgba(30, 41, 59, 0.65)',
             border: '1px solid var(--color-border-card)',
@@ -194,12 +225,25 @@ export function Components() {
         >
           <p
             className={cm.cn(
-              'font-mono text-[10px] font-black uppercase tracking-widest text-primary mb-3',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 3),
             )}
           >
             {t('components.addHeading', {}, { defaultValue: 'New component' })}
           </p>
-          <div className={cm.cn('grid gap-3 grid-cols-1 md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(3),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             <input
               required
               value={name}
@@ -210,7 +254,13 @@ export function Components() {
                 {},
                 { defaultValue: 'Name (e.g. API gateway)' },
               )}
-              className={cm.cn('px-3 py-2 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -226,7 +276,13 @@ export function Components() {
                 {},
                 { defaultValue: 'Group (e.g. platform)' },
               )}
-              className={cm.cn('px-3 py-2 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -242,7 +298,13 @@ export function Components() {
                 {},
                 { defaultValue: 'Description (optional)' },
               )}
-              className={cm.cn('px-3 py-2 rounded-md font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -254,18 +316,33 @@ export function Components() {
             <p
               role="alert"
               data-testid="add-component-error"
-              className={cm.cn('mt-3 font-mono text-[11px]')}
+              className={cm.cn(cm.sp('mt', 3), cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
               style={{ color: 'var(--color-error-text-vivid-on-dark)' }}
             >
               {addError}
             </p>
           ) : null}
-          <div className={cm.cn('mt-4 flex items-center justify-end gap-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(2),
+            )}
+          >
             <button
               type="button"
               onClick={() => setShowAdd(false)}
               className={cm.cn(
-                'px-3 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest',
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'rgba(30, 41, 59, 0.6)',
@@ -280,7 +357,16 @@ export function Components() {
               disabled={adding || !name.trim()}
               data-testid="add-component-submit"
               className={cm.cn(
-                'px-3 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50',
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{
                 backgroundColor: 'var(--color-status-operational)',
@@ -295,7 +381,15 @@ export function Components() {
         </form>
       ) : null}
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricKpiCard
           eyebrow={t('components.kpi.operational', {}, { defaultValue: 'Operational' })}
           value={String(counts.operational)}
@@ -331,13 +425,13 @@ export function Components() {
       </section>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('components.loading', {}, { defaultValue: 'Loading components…' })}
         </p>
       ) : services.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'components.empty',
             {},
@@ -345,11 +439,11 @@ export function Components() {
           )}
         </p>
       ) : (
-        <div className={cm.cn('space-y-6')}>
+        <div className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           {grouped.map(([group, list]) => (
             <section
               key={group}
-              className={cm.cn('rounded-2xl overflow-hidden')}
+              className={cm.cn(cm.cornerRadius('2xl'), cm.overflow('hidden'))}
               style={{
                 backgroundColor: 'rgba(15, 23, 42, 0.6)',
                 border: '1px solid var(--color-border-card)',
@@ -357,18 +451,31 @@ export function Components() {
             >
               <header
                 className={cm.cn(
-                  'px-5 py-3 border-b font-mono text-[10px] font-black uppercase tracking-widest flex items-center justify-between',
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
                 )}
                 style={{ borderColor: 'var(--mol-color-border)', color: 'var(--color-text-muted)' }}
               >
                 <span>
                   {group} · {list.length}
                 </span>
-                <Link to={`/components`} className={cm.cn('text-primary hover:opacity-80')}>
+                <Link
+                  to={`/components`}
+                  className={cm.cn(cm.textColor('primary'), cm.when({ on: 'hover' }).opacity(80))}
+                >
                   {t('common.manage', {}, { defaultValue: 'Manage' })}
                 </Link>
               </header>
-              <ul className={cm.cn('p-3 space-y-3')}>
+              <ul className={cm.cn(cm.sp('p', 3), cm.spaceBetween(3, 'vertical'))}>
                 {list.map((s) => (
                   <li key={s.id}>
                     <ServiceRow service={s} />

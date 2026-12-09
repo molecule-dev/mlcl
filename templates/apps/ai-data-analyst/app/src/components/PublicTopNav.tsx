@@ -21,9 +21,15 @@ export function PublicTopNav() {
   return (
     <nav
       data-mol-id="public-top-nav"
-      className={
-        'sticky top-0 z-30 backdrop-blur-md bg-background/70 border-b border-outline-variant/40'
-      }
+      className={cm.cn(
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(30),
+        cm.backdropBlur('md'),
+        cm.bgColor('background', 70),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
+      )}
     >
       <div
         className={cm.cn(
@@ -34,7 +40,7 @@ export function PublicTopNav() {
           cm.mxAuto,
         )}
       >
-        <SafeLink to="/" className={cm.cn('shrink-0')} aria-label={APP_NAME}>
+        <SafeLink to="/" className={cm.cn(cm.flexShrink(0))} aria-label={APP_NAME}>
           <BrandWordmark as="span" size="md" />
         </SafeLink>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))}>
@@ -43,7 +49,11 @@ export function PublicTopNav() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant hover:text-on-surface transition-colors hidden sm:inline',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('inline'),
             )}
           >
             {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
@@ -59,7 +69,13 @@ export function PublicTopNav() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.roundedFull,
-                'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm hover:opacity-90 transition-opacity',
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.textColor('on-primary'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -77,7 +93,9 @@ export function PublicTopNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -91,7 +109,13 @@ export function PublicTopNav() {
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
                   cm.roundedFull,
-                  'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm hover:opacity-90 transition-opacity',
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('on-primary'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
                 )}
               >
                 {t('landing.nav.tryFree', {}, { defaultValue: 'Try free' })}

@@ -16,7 +16,9 @@ function SettingsFooter({ onSave, onCancel, saving, savedAt, saveError }: Settin
       className={cm.cn(
         cm.sp('pt', 8),
         cm.flex({ align: 'center', justify: 'end' }),
-        'gap-6 border-t border-surface-container-high',
+        cm.gap(6),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('surface-container-high'),
       )}
     >
       <button
@@ -25,19 +27,25 @@ function SettingsFooter({ onSave, onCancel, saving, savedAt, saveError }: Settin
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'text-on-surface-variant hover:text-on-surface transition-colors',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
         )}
         onClick={onCancel}
       >
         {t('common.cancel', {}, { defaultValue: 'Cancel' })}
       </button>
       {savedAt && !saveError && (
-        <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-tertiary')}>
+        <span
+          className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), cm.textColor('tertiary'))}
+        >
           {t('common.saved', {}, { defaultValue: 'Saved' })}
         </span>
       )}
       {saveError && (
-        <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-error')}>
+        <span
+          className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), cm.textColor('error'))}
+        >
           {saveError}
         </span>
       )}
@@ -48,7 +56,13 @@ function SettingsFooter({ onSave, onCancel, saving, savedAt, saveError }: Settin
           cm.textSize('sm'),
           cm.fontWeight('bold'),
           cm.roundedFull,
-          'primary-gradient text-white shadow-xl shadow-primary/25 hover:scale-[1.03] active:scale-95 transition-all',
+          'primary-gradient',
+          cm.textColor('white'),
+          cm.shadow('xl'),
+          cm.shadowColor('primary', 25),
+          cm.when({ on: 'hover' }).scale({ ratio: 1.03 }),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('all'),
         )}
         onClick={onSave}
         disabled={saving}

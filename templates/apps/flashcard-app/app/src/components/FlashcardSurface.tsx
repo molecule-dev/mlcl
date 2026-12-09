@@ -34,12 +34,27 @@ export function FlashcardSurface({
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-on-surface-variant">
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {flipped
             ? t('common.back', {}, { defaultValue: 'Back' })
             : t('flashcardSurface.frontLabel', {}, { defaultValue: 'Front' })}
         </span>
-        <span className="text-[10px] font-bold tracking-wider text-on-surface-variant">
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'flashcardSurface.position',
             { current: cardIndex + 1, total: totalCards },
@@ -53,10 +68,26 @@ export function FlashcardSurface({
         onClick={onFlip}
         className={cm.cn(
           cm.sp('p', 12),
-          'group relative w-full text-center cursor-pointer select-none rounded-[1.5rem] shadow-md hover:shadow-lg transition-all duration-300 border border-outline-variant/40',
+          'group',
+          cm.position('relative'),
+          cm.w('full'),
+          cm.textAlign('center'),
+          cm.cursor('pointer'),
+          cm.userSelect('none'),
+          cm.cornerRadius({ rem: 1.5 }),
+          cm.shadow('md'),
+          cm.when({ on: 'hover' }).shadow('lg'),
+          cm.transition('all'),
+          cm.duration(300),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
           flipped
-            ? 'bg-gradient-to-br from-surface-container-low to-surface-container'
-            : 'bg-surface',
+            ? cm.cn(
+                cm.gradientDirection('br'),
+                cm.gradientFrom('surface-container-low'),
+                cm.gradientTo('surface-container'),
+              )
+            : cm.bgColor('surface'),
         )}
         style={{ minHeight: '320px' }}
         data-mol-id="flashcard-surface"
@@ -65,19 +96,31 @@ export function FlashcardSurface({
         <span
           aria-hidden="true"
           className={cm.cn(
-            'absolute top-0 left-1/2 -translate-x-1/2 h-1 w-24 rounded-b-full',
-            flipped ? 'bg-tertiary' : 'bg-primary',
+            cm.position('absolute'),
+            cm.offset('top', 0),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.h(1),
+            cm.w(24),
+            cm.cornerRadius('full', 'bottom'),
+            flipped ? cm.bgColor('tertiary') : cm.bgColor('primary'),
           )}
         />
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'lg' }),
-            'h-full min-h-[260px]',
+            cm.h('full'),
+            cm.minH({ px: 260 }),
           )}
         >
           <p
             className={cm.cn(
-              'text-3xl md:text-4xl leading-snug font-medium text-on-surface whitespace-pre-wrap',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.lineHeight('snug'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+              cm.whiteSpace('pre-wrap'),
             )}
             style={{ fontFamily: 'var(--mol-font-serif)' }}
           >
@@ -86,12 +129,27 @@ export function FlashcardSurface({
           {!flipped && (
             <p
               className={cm.cn(
-                'text-xs font-medium text-on-surface-variant inline-flex items-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity',
+                cm.textSize('xs'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface-variant'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.opacity(80),
+                cm.when({ group: 'hover' }).opacity(100),
+                cm.transition('opacity'),
               )}
             >
               <kbd
                 className={cm.cn(
-                  'rounded border border-outline-variant bg-surface-container-low px-1.5 py-0.5 text-[10px] font-mono',
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-low'),
+                  cm.sp('px', 1.5),
+                  cm.sp('py', 0.5),
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
                 )}
               >
                 Space
@@ -103,12 +161,18 @@ export function FlashcardSurface({
       </button>
 
       {tags && tags.length > 0 && (
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {tags.map((tag) => (
             <span
               key={tag}
               className={cm.cn(
-                'rounded-full bg-primary-container/40 text-on-primary-container px-3 py-1 text-[11px] font-semibold',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-container', 40),
+                cm.textColor('on-primary-container'),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('semibold'),
               )}
             >
               #{tag}

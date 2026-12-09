@@ -84,19 +84,44 @@ export function AuditLog() {
 
   return (
     <SecretsManagerLayout>
-      <div className={cm.cn('flex flex-col gap-5 p-6 pb-12 md:p-8')}>
-        <header className={cm.cn('flex flex-col gap-2')}>
-          <span className={cm.cn('font-mono text-[11px] uppercase tracking-widest text-muted')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(5),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
+        <header className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
+            )}
+          >
             {t(
               'nav.auditLog',
               { count: entries.length },
               { defaultValue: `${entries.length} events` },
             )}
           </span>
-          <h1 className={cm.cn('font-headline text-3xl font-extrabold tracking-tight text-text')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              'text-text',
+            )}
+          >
             {t('audit.heading', {}, { defaultValue: 'Audit log' })}
           </h1>
-          <p className={cm.cn('font-body text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'audit.subheading',
               {},
@@ -108,7 +133,14 @@ export function AuditLog() {
           </p>
         </header>
 
-        <div className={cm.cn('flex flex-wrap items-center gap-2')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.gap(2),
+          )}
+        >
           <input
             type="text"
             value={search}
@@ -120,7 +152,20 @@ export function AuditLog() {
               { defaultValue: 'Search by actor, action, or details…' },
             )}
             className={cm.cn(
-              'h-9 w-72 rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+              cm.h(9),
+              cm.w(72),
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('background'),
+              cm.sp('px', 3),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              'text-text',
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(1),
+              cm.when({ on: 'focus' }).ringColor('primary'),
             )}
           />
           <select
@@ -128,7 +173,19 @@ export function AuditLog() {
             onChange={(e) => setActionFilter(e.target.value)}
             data-mol-id="audit-action-filter"
             className={cm.cn(
-              'h-9 rounded-md border border-border bg-background px-3 font-mono text-xs text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+              cm.h(9),
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('background'),
+              cm.sp('px', 3),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-text',
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(1),
+              cm.when({ on: 'focus' }).ringColor('primary'),
             )}
           >
             {distinctActions.map((a) => (
@@ -143,7 +200,15 @@ export function AuditLog() {
           <div
             data-mol-id="audit-loading"
             className={cm.cn(
-              'rounded-lg border border-border bg-surface p-6 text-center font-mono text-xs text-muted',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-muted',
             )}
           >
             {t('audit.loading', {}, { defaultValue: 'Loading audit entries…' })}
@@ -152,7 +217,14 @@ export function AuditLog() {
           <div
             data-mol-id="audit-error"
             className={cm.cn(
-              'rounded-lg border border-error/40 bg-error/10 p-4 font-mono text-xs text-error',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error', 10),
+              cm.sp('p', 4),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -161,13 +233,26 @@ export function AuditLog() {
           <div
             data-mol-id="audit-empty"
             className={cm.cn(
-              'flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-surface p-10 text-center',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 10),
+              cm.textAlign('center'),
             )}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[28px] text-muted">
+            <span
+              aria-hidden="true"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }), 'text-muted')}
+            >
               history
             </span>
-            <p className={cm.cn('font-body text-sm text-muted')}>
+            <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
               {t(
                 'audit.empty',
                 {},
@@ -179,25 +264,58 @@ export function AuditLog() {
             </p>
           </div>
         ) : (
-          <section className={cm.cn('overflow-hidden rounded-xl border border-border bg-surface')}>
+          <section
+            className={cm.cn(
+              cm.overflow('hidden'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+            )}
+          >
             <header
               className={cm.cn(
-                'flex h-9 items-center gap-3 border-b border-border bg-surface-secondary px-4 font-mono text-[10px] font-black uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.h(9),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('border'),
+                cm.bgColor('surface-secondary'),
+                cm.sp('px', 4),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
-              <span className={cm.cn('w-24')}>
+              <span className={cm.cn(cm.w(24))}>
                 {t('audit.col.action', {}, { defaultValue: 'Action' })}
               </span>
-              <span className={cm.cn('flex-1')}>
+              <span className={cm.cn(cm.flexFactor(1))}>
                 {t('audit.col.target', {}, { defaultValue: 'Target' })}
               </span>
-              <span className={cm.cn('hidden w-48 md:inline')}>
+              <span
+                className={cm.cn(
+                  cm.display('hidden'),
+                  cm.w(48),
+                  cm.when({ from: 'md' }).display('inline'),
+                )}
+              >
                 {t('audit.col.actor', {}, { defaultValue: 'Actor' })}
               </span>
-              <span className={cm.cn('hidden w-32 md:inline')}>
+              <span
+                className={cm.cn(
+                  cm.display('hidden'),
+                  cm.w(32),
+                  cm.when({ from: 'md' }).display('inline'),
+                )}
+              >
                 {t('audit.col.ip', {}, { defaultValue: 'IP' })}
               </span>
-              <span className={cm.cn('w-44 text-right')}>
+              <span className={cm.cn(cm.w(44), cm.textAlign('right'))}>
                 {t('form.when', {}, { defaultValue: 'When' })}
               </span>
             </header>
@@ -214,24 +332,43 @@ export function AuditLog() {
                   <li
                     key={entry.id}
                     className={cm.cn(
-                      'flex items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('border', undefined, 60),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2.5),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                   >
-                    <span className={cm.cn('w-24')}>
+                    <span className={cm.cn(cm.w(24))}>
                       <SecretStatusPill
                         tone={ACTION_TONE[entry.action] ?? 'masked'}
                         label={entry.action.replace(/^(secret|vault)\./, '')}
                         compact
                       />
                     </span>
-                    <span className={cm.cn('flex-1 truncate font-mono text-xs text-text')}>
+                    <span
+                      className={cm.cn(
+                        cm.flexFactor(1),
+                        cm.textTruncate,
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        'text-text',
+                      )}
+                    >
                       {String(
                         (entry.details as Record<string, unknown> | null)?.key ?? target ?? '',
                       )}
                       {targetLink ? (
                         <Link
                           to={targetLink}
-                          className={cm.cn('ml-2 text-primary hover:underline')}
+                          className={cm.cn(
+                            cm.sp('ml', 2),
+                            cm.textColor('primary'),
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
+                          )}
                         >
                           {t('audit.open', {}, { defaultValue: 'open ↗' })}
                         </Link>
@@ -239,19 +376,39 @@ export function AuditLog() {
                     </span>
                     <span
                       className={cm.cn(
-                        'hidden w-48 truncate font-mono text-[11px] text-muted md:inline',
+                        cm.display('hidden'),
+                        cm.w(48),
+                        cm.textTruncate,
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        'text-muted',
+                        cm.when({ from: 'md' }).display('inline'),
                       )}
                     >
                       {entry.actor}
                     </span>
                     <span
                       className={cm.cn(
-                        'hidden w-32 truncate font-mono text-[11px] text-muted md:inline',
+                        cm.display('hidden'),
+                        cm.w(32),
+                        cm.textTruncate,
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        'text-muted',
+                        cm.when({ from: 'md' }).display('inline'),
                       )}
                     >
                       {entry.ip ?? '—'}
                     </span>
-                    <span className={cm.cn('w-44 text-right font-mono text-[11px] text-muted')}>
+                    <span
+                      className={cm.cn(
+                        cm.w(44),
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        'text-muted',
+                      )}
+                    >
                       {new Date(entry.timestamp).toLocaleString()}
                     </span>
                   </li>

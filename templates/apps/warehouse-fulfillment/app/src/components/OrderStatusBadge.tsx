@@ -84,7 +84,14 @@ export function OrderStatusBadge({ status, className }: OrderStatusBadgeProps) {
     <span
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
-        'inline-flex rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]',
+        cm.display('inline-flex'),
+        cm.cornerRadius('full'),
+        cm.sp('px', 3),
+        cm.sp('py', 1),
+        cm.textSize({ px: 10 }),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing({ em: 0.16 }),
         className,
       )}
       style={{ backgroundColor: variant.bg, color: variant.text }}
@@ -92,7 +99,7 @@ export function OrderStatusBadge({ status, className }: OrderStatusBadgeProps) {
     >
       <span
         aria-hidden="true"
-        className={cm.cn('inline-block h-1.5 w-1.5 rounded-full')}
+        className={cm.cn(cm.display('inline-block'), cm.h(1.5), cm.w(1.5), cm.cornerRadius('full'))}
         style={{ backgroundColor: variant.dot }}
       />
       {t(variant.labelKey, {}, { defaultValue: variant.labelDefault })}

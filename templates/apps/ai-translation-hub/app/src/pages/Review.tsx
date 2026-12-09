@@ -60,10 +60,30 @@ function adaptSegment(s: ApiSegmentRow, idx: number): ReviewItem {
 }
 
 const REASON_TONE: Record<ReviewItem['reason'], string> = {
-  tone: 'bg-warning-light text-warning',
-  glossary: 'bg-tertiary-container/15 text-tertiary',
-  grammar: 'bg-secondary-container text-on-secondary-container',
-  low_confidence: 'bg-error-container text-on-error-container',
+  get tone() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get glossary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container', 15),
+      getClassMap().textColor('tertiary'),
+    )
+  },
+  get grammar() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
+  get low_confidence() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 const REASON_LABEL: Record<ReviewItem['reason'], string> = {
@@ -152,7 +172,7 @@ export function Review() {
         cm.maxW('7xl'),
         cm.mxAuto,
         cm.minH('screen'),
-        'w-full',
+        cm.w('full'),
       )}
     >
       <PageHeading
@@ -166,7 +186,7 @@ export function Review() {
       />
 
       {loading && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('review.loading', {}, { defaultValue: 'Loading review queue\u2026' })}
         </p>
       )}
@@ -176,7 +196,10 @@ export function Review() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -188,7 +211,10 @@ export function Review() {
           role="status"
           className={cm.cn(
             cm.sp('p', 3),
-            'rounded-xl bg-primary-fixed/40 text-on-primary-fixed text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-fixed', 40),
+            cm.textColor('on-primary-fixed'),
+            cm.textSize('sm'),
           )}
         >
           {decision.kind === 'approved'
@@ -203,7 +229,7 @@ export function Review() {
             cm.textSize('sm'),
             cm.textCenter,
             cm.sp('py', 12),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('review.empty', {}, { defaultValue: 'No segments need review right now. Nice work.' })}
@@ -211,9 +237,21 @@ export function Review() {
       )}
 
       {queue.length > 0 && (
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-start')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.alignItems('start'),
+          )}
+        >
           {/* Queue list */}
-          <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'lg:col-span-4')}>
+          <ul
+            className={cm.cn(
+              cm.flex({ direction: 'col', gap: 'sm' }),
+              cm.when({ from: 'lg' }).columnSpan(4),
+            )}
+          >
             {queue.map((item) => {
               const isActive = item.id === activeId
               return (
@@ -224,10 +262,18 @@ export function Review() {
                     className={cm.cn(
                       cm.w('full'),
                       cm.sp('p', 4),
-                      'text-left rounded-xl border transition-colors',
+                      cm.textAlign('left'),
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.transition('colors'),
                       isActive
-                        ? 'border-primary bg-primary-fixed/40'
-                        : 'border-surface-container/50 bg-surface-container-lowest hover:border-primary/30 hover:bg-surface-container-low',
+                        ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-fixed', 40))
+                        : cm.cn(
+                            cm.borderColor('surface-container', undefined, 50),
+                            cm.bgColor('surface-container-lowest'),
+                            cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          ),
                     )}
                   >
                     <div
@@ -237,7 +283,8 @@ export function Review() {
                         className={cm.cn(
                           cm.fontWeight('bold'),
                           cm.textSize('sm'),
-                          'text-on-background line-clamp-1',
+                          cm.textColor('on-background'),
+                          cm.lineClamp(1),
                         )}
                       >
                         {item.project}
@@ -245,7 +292,14 @@ export function Review() {
                       <span
                         className={cm.cn(
                           cm.fontWeight('bold'),
-                          'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] uppercase tracking-widest',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           REASON_TONE[item.reason],
                         )}
                       >
@@ -263,7 +317,11 @@ export function Review() {
                         size="sm"
                       />
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {t(
                           'review.segmentRef',
@@ -276,7 +334,9 @@ export function Review() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 2),
-                        'text-on-surface-variant line-clamp-2 leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineClamp(2),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {item.source}
@@ -286,7 +346,8 @@ export function Review() {
                         cm.flex({ align: 'center', justify: 'between' }),
                         cm.sp('mt', 3),
                         cm.textSize('xs'),
-                        'text-on-surface-variant font-mono',
+                        cm.textColor('on-surface-variant'),
+                        cm.fontFamily('mono'),
                       )}
                     >
                       <span>{item.reviewer}</span>
@@ -304,7 +365,12 @@ export function Review() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.flex({ direction: 'col', gap: 'lg' }),
-                'lg:col-span-8 bg-surface-container-lowest rounded-2xl border border-surface-container/50 shadow-sm',
+                cm.when({ from: 'lg' }).columnSpan(8),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('surface-container', undefined, 50),
+                cm.shadow('sm'),
               )}
             >
               <header
@@ -316,7 +382,10 @@ export function Review() {
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-bold uppercase tracking-widest text-primary',
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t(
@@ -325,7 +394,14 @@ export function Review() {
                       { defaultValue: 'Segment {{number}}' },
                     )}
                   </p>
-                  <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight mt-1')}>
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.sp('mt', 1),
+                    )}
+                  >
                     {active.project}
                   </h2>
                 </div>
@@ -333,7 +409,14 @@ export function Review() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] uppercase tracking-widest',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.sp('px', 2.5),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 11 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       REASON_TONE[active.reason],
                     )}
                   >
@@ -346,12 +429,21 @@ export function Review() {
                 </div>
               </header>
 
-              <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+              <div
+                className={cm.cn(
+                  cm.grid({ gap: 'md' }),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                )}
+              >
                 <div
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.accentCard({ tone: 'custom' }),
-                    'bg-source-pane rounded-lg font-serif-content text-sm',
+                    'bg-source-pane',
+                    cm.cornerRadius('lg'),
+                    'font-serif-content',
+                    cm.textSize('sm'),
                   )}
                   style={{ ['--mol-accent' as string]: 'var(--color-secondary)' }}
                 >
@@ -364,7 +456,10 @@ export function Review() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.accentCard({ tone: 'warning' }),
-                    'bg-target-pane rounded-lg font-serif-content text-sm',
+                    'bg-target-pane',
+                    cm.cornerRadius('lg'),
+                    'font-serif-content',
+                    cm.textSize('sm'),
                   )}
                 >
                   <p className={cm.cn(cm.accentCardLabel({ tone: 'warning' }), cm.sp('mb', 2))}>
@@ -378,7 +473,10 @@ export function Review() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.accentCard({ tone: 'success' }),
-                  'bg-success-light rounded-lg font-serif-content text-sm',
+                  cm.bgColor('success-light'),
+                  cm.cornerRadius('lg'),
+                  'font-serif-content',
+                  cm.textSize('sm'),
                 )}
               >
                 <p className={cm.cn(cm.accentCardLabel({ tone: 'success' }), cm.sp('mb', 2))}>
@@ -392,7 +490,13 @@ export function Review() {
                   cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
                 )}
               >
-                <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'review.commentsCount',
                     { count: active.comments, reviewer: active.reviewer },
@@ -409,7 +513,12 @@ export function Review() {
                       cm.sp('py', 2),
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'rounded-full border border-outline-variant/40 text-on-surface hover:bg-surface-container-low transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('review.reject', {}, { defaultValue: 'Reject' })}
@@ -423,11 +532,22 @@ export function Review() {
                       cm.sp('py', 2),
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'rounded-full inline-flex items-center gap-1 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 transition-opacity shadow-sm shadow-primary/30',
+                      cm.cornerRadius('full'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.textColor('on-primary'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('primary-container'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.transition('opacity'),
+                      cm.shadow('sm'),
+                      cm.shadowColor('primary', 30),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       check

@@ -157,15 +157,21 @@ export function Scenes() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('nav.library', {}, { defaultValue: 'Library' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('scenes.heading', {}, { defaultValue: 'Scenes' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'scenes.subheading',
               {},
@@ -186,7 +192,11 @@ export function Scenes() {
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.roundedFull,
-            'uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
           {showNew
@@ -202,14 +212,18 @@ export function Scenes() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'bg-surface-container-lowest rounded-2xl',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
           )}
         >
           <label
             htmlFor="scene-name"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('scenes.new.name', {}, { defaultValue: 'Scene name' })}
@@ -229,14 +243,23 @@ export function Scenes() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
           <label
             htmlFor="scene-description"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.description', {}, { defaultValue: 'Description' })}
@@ -255,14 +278,23 @@ export function Scenes() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
           <label
             htmlFor="scene-icon"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('scenes.new.icon', {}, { defaultValue: 'Icon' })}
@@ -275,7 +307,13 @@ export function Scenes() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           >
             {ICON_OPTIONS.map((opt) => (
@@ -295,7 +333,12 @@ export function Scenes() {
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 cm.roundedFull,
-                'uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {creating
@@ -304,7 +347,7 @@ export function Scenes() {
             </button>
           </div>
           {createError ? (
-            <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {createError}
             </p>
           ) : null}
@@ -315,7 +358,10 @@ export function Scenes() {
         <p
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-warning-container text-on-warning-container rounded-xl text-sm',
+            cm.bgColor('warning-container'),
+            cm.textColor('on-warning-container'),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -323,7 +369,7 @@ export function Scenes() {
       ) : null}
 
       {loading && !hasFetched ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('scenes.loading', {}, { defaultValue: 'Loading scenes…' })}
         </p>
       ) : null}
@@ -334,7 +380,9 @@ export function Scenes() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -346,7 +394,12 @@ export function Scenes() {
       ) : (
         <section
           data-testid="scenes-list"
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
         >
           {scenes.map((scene, i) => (
             <SceneCard

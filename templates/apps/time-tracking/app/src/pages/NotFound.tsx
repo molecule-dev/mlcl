@@ -15,7 +15,12 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'bg-gradient-to-br from-blue-50 via-slate-50 to-emerald-50 antialiased text-foreground',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('blue-50'),
+        cm.gradientVia('slate-50'),
+        cm.gradientTo('emerald-50'),
+        cm.antialiased,
+        cm.textColor('foreground'),
       )}
     >
       <Link to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 12))}>
@@ -25,24 +30,64 @@ export function NotFound() {
       <div
         className={cm.cn(
           cm.sp('p', 12),
-          'bg-surface rounded-3xl shadow-xl shadow-blue-500/5 max-w-xl w-full text-center relative overflow-hidden',
+          cm.bgColor('surface'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('xl'),
+          cm.shadowColor('blue-500', 5),
+          cm.maxW('xl'),
+          cm.w('full'),
+          cm.textAlign('center'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
-        <p className={cm.cn('text-[11px] font-bold uppercase tracking-widest text-blue-600 mb-2')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('blue-600'),
+            cm.sp('mb', 2),
+          )}
+        >
           {t('notFound.eyebrow', {}, { defaultValue: 'Untracked territory' })}
         </p>
         <h1
           className={cm.cn(
-            'text-7xl md:text-8xl font-extrabold tracking-tighter font-mono tabular-nums text-transparent bg-clip-text bg-gradient-to-br from-blue-600 to-emerald-500',
+            cm.textSize('7xl'),
+            cm.when({ from: 'md' }).textSize('8xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.textColor('transparent'),
+            cm.bgClip('text'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('blue-600'),
+            cm.gradientTo('emerald-500'),
           )}
         >
           404
         </h1>
-        <h2 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight mt-4')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 4),
+          )}
+        >
           {t('notFound.title', {}, { defaultValue: 'This page is off the clock' })}
         </h2>
         <p
-          className={cm.cn(cm.textSize('base'), 'text-foreground-secondary max-w-md mx-auto mt-3')}
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.textColor('foreground-secondary'),
+            cm.maxW('md'),
+            cm.sp('mx', 'auto'),
+            cm.sp('mt', 3),
+          )}
         >
           {t(
             'notFound.body',
@@ -66,7 +111,13 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.home', {}, { defaultValue: 'Go home' })}
@@ -79,7 +130,14 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-md hover:shadow-lg transition-all',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('blue-600'),
+              cm.gradientTo('emerald-500'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>dashboard</span>
@@ -89,12 +147,28 @@ export function NotFound() {
 
         <div
           className={cm.cn(
-            'absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-blue-100/50 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('blue-100', 50),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
         />
         <div
           className={cm.cn(
-            'absolute -left-20 -top-20 w-56 h-56 rounded-full bg-success-light/50 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('left', -20),
+            cm.offset('top', -20),
+            cm.w(56),
+            cm.h(56),
+            cm.cornerRadius('full'),
+            cm.bgColor('success-light', 50),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
         />
       </div>

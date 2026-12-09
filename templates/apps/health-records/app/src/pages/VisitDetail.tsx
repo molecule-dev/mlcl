@@ -115,13 +115,17 @@ export function VisitDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('visitDetail.back', {}, { defaultValue: 'All visits' })}
         </Link>
-        <p className={cm.cn(cm.sp('py', 8), 'text-error font-bold')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textColor('error'), cm.fontWeight('bold'))}>
           {error ?? t('visitDetail.notFound', {}, { defaultValue: 'Visit not found.' })}
         </p>
       </div>
@@ -147,24 +151,37 @@ export function VisitDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('visitDetail.back', {}, { defaultValue: 'All visits' })}
         </Link>
-        <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 1),
+          )}
+        >
           {visit.completed_at
             ? t('visitDetail.completed', {}, { defaultValue: 'Completed visit' })
             : t('visitDetail.scheduled', {}, { defaultValue: 'Scheduled visit' })}
         </p>
         <h1
-          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           data-mol-id="visit-complaint"
         >
           {visit.chief_complaint ?? t('visitDetail.untitled', {}, { defaultValue: 'Visit' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {fmtDate(visit.scheduled_at ?? visit.completed_at)}
           {fmtTime(visit.scheduled_at) && ` · ${fmtTime(visit.scheduled_at)}`}
         </p>
@@ -174,14 +191,22 @@ export function VisitDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-primary-container text-on-primary-container rounded-2xl',
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.cornerRadius('2xl'),
             cm.sp('mb', 6),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
             <div
               className={cm.cn(
-                'w-12 h-12 rounded-full bg-on-primary-container/10 flex items-center justify-center',
+                cm.w(12),
+                cm.h(12),
+                cm.cornerRadius('full'),
+                cm.bgColor('on-primary-container', 10),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
             >
               <span className="material-symbols-outlined">person</span>
@@ -194,7 +219,7 @@ export function VisitDetail() {
                 {visit.provider_name ?? '—'}
               </p>
               {visit.clinic_name && (
-                <p className={cm.cn(cm.textSize('sm'), 'opacity-80')}>{visit.clinic_name}</p>
+                <p className={cm.cn(cm.textSize('sm'), cm.opacity(80))}>{visit.clinic_name}</p>
               )}
             </div>
           </div>
@@ -205,7 +230,9 @@ export function VisitDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('mb', 6),
           )}
         >
@@ -213,17 +240,24 @@ export function VisitDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('visitDetail.diagnoses', {}, { defaultValue: 'Diagnoses' })}
           </h2>
-          <ul className={cm.cn('space-y-2')} data-mol-id="visit-diagnoses">
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))} data-mol-id="visit-diagnoses">
             {visit.diagnoses.map((d, i) => (
               <li key={d.id ?? i} className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }))}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-base text-primary mt-0.5')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('base'),
+                    cm.textColor('primary'),
+                    cm.sp('mt', 0.5),
+                  )}
                   aria-hidden="true"
                 >
                   label
@@ -242,7 +276,9 @@ export function VisitDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('mb', 6),
           )}
         >
@@ -250,13 +286,18 @@ export function VisitDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('visitDetail.assessment', {}, { defaultValue: 'Assessment' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')} data-mol-id="visit-assessment">
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}
+            data-mol-id="visit-assessment"
+          >
             {visit.assessment}
           </p>
         </section>
@@ -266,7 +307,9 @@ export function VisitDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.sp('mb', 6),
           )}
         >
@@ -274,7 +317,9 @@ export function VisitDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
@@ -282,11 +327,15 @@ export function VisitDetail() {
           </h2>
           <ol
             className={cm.cn(
-              'space-y-2 list-decimal list-inside marker:text-primary marker:font-bold',
+              cm.spaceBetween(2, 'vertical'),
+              cm.listStyle('decimal'),
+              cm.listStyle('inside'),
+              cm.when({ part: 'marker' }).textColor('primary'),
+              cm.when({ part: 'marker' }).fontWeight('bold'),
             )}
           >
             {planLines.map((p, i) => (
-              <li key={i} className={cm.cn(cm.textSize('sm'), 'pl-2')}>
+              <li key={i} className={cm.cn(cm.textSize('sm'), cm.sp('pl', 2))}>
                 {p}
               </li>
             ))}
@@ -294,13 +343,21 @@ export function VisitDetail() {
         </section>
       )}
 
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+        )}
+      >
         {visit.follow_up_at && (
           <section
             className={cm.cn(
               cm.sp('p', 6),
               cm.accentCard({ tone: 'custom' }),
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
             )}
             style={{ ['--mol-accent' as string]: 'var(--color-clinical-info)' }}
           >
@@ -315,23 +372,34 @@ export function VisitDetail() {
 
         {visit.orders && visit.orders.length > 0 && (
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
               {t('visitDetail.orders', {}, { defaultValue: 'Orders' })}
             </h2>
-            <ul className={cm.cn('space-y-2')} data-mol-id="visit-orders">
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))} data-mol-id="visit-orders">
               {visit.orders.map((o, i) => (
                 <li key={o.id ?? i} className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                   <span
-                    className={cm.cn('material-symbols-outlined text-base text-primary')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('primary'),
+                    )}
                     aria-hidden="true"
                   >
                     {o.kind === 'lab'
@@ -348,7 +416,10 @@ export function VisitDetail() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant uppercase tracking-wider font-bold',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {o.status ?? '—'}
@@ -365,20 +436,30 @@ export function VisitDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.sp('mt', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
           )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('form.notes', {}, { defaultValue: 'Notes' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {visit.notes}
           </p>
         </section>

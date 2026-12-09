@@ -143,19 +143,35 @@ export function Settings() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(8))}>
       <div>
-        <p className="text-[10px] font-black uppercase tracking-widest text-primary">
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('settings.eyebrow', {}, { defaultValue: 'Workspace settings' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('settings.heading', {}, { defaultValue: 'Profile, preferences & notifications' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), 'font-medium text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {profile?.email
             ? t(
                 'settings.subheading',
@@ -172,7 +188,13 @@ export function Settings() {
           data-test="settings-error"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/30 bg-error/5 text-error text-sm font-semibold',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 5),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
           )}
         >
           {error}
@@ -184,18 +206,33 @@ export function Settings() {
           data-test="settings-saved"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-success/30 bg-success/5 text-success text-sm font-semibold',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('success', undefined, 30),
+            cm.bgColor('success', 5),
+            cm.textColor('success'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
           )}
         >
           {message}
         </div>
       ) : null}
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
         <nav
           className={cm.cn(
             cm.sp('p', 4),
-            'lg:col-span-3 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm self-start',
+            cm.when({ from: 'lg' }).columnSpan(3),
+            cm.minW(0),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
+            cm.alignSelf('start'),
           )}
           aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
         >
@@ -210,17 +247,35 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 3),
-                      'w-full text-left rounded-lg flex items-center gap-3 transition-colors',
+                      cm.w('full'),
+                      cm.textAlign('left'),
+                      cm.cornerRadius('lg'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.transition('colors'),
                       isActive
-                        ? 'bg-primary/10 text-primary font-extrabold'
-                        : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-semibold',
+                        ? cm.cn(
+                            cm.bgColor('primary', 10),
+                            cm.textColor('primary'),
+                            cm.fontWeight('extrabold'),
+                          )
+                        : cm.cn(
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            cm.when({ on: 'hover' }).textColor('on-surface'),
+                            cm.fontWeight('semibold'),
+                          ),
                     )}
                     data-test={`settings-section-${s.key}`}
                   >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                      aria-hidden="true"
+                    >
                       {s.icon}
                     </span>
-                    <span className={cm.cn('text-sm')}>
+                    <span className={cm.cn(cm.textSize('sm'))}>
                       {t(`settings.section.${s.key}`, {}, { defaultValue: s.defaultLabel })}
                     </span>
                   </button>
@@ -230,27 +285,48 @@ export function Settings() {
           </ul>
         </nav>
 
-        <section className={cm.cn('lg:col-span-9 min-w-0 space-y-6')}>
+        <section
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(9),
+            cm.minW(0),
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
             {loading ? (
-              <p className="text-sm text-on-surface-variant">
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('settings.loading', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : section === 'organization' ? (
               <div className={cm.stack(4)} data-test="settings-organization">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                  <p
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t('nav.identity', {}, { defaultValue: 'Identity' })}
                   </p>
                   <h2
                     className={cm.cn(
                       cm.textSize('xl'),
-                      'font-extrabold tracking-tight text-on-surface mt-1',
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                      cm.sp('mt', 1),
                     )}
                   >
                     {t('settings.org.heading', {}, { defaultValue: 'Profile + organization' })}
@@ -277,7 +353,10 @@ export function Settings() {
                   onChange={setOrganization}
                   testId="settings-org"
                 />
-                <p className="text-xs text-on-surface-variant" data-test="settings-current-name">
+                <p
+                  className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                  data-test="settings-current-name"
+                >
                   {t(
                     'settings.org.currentName',
                     { name: profile?.name ?? '—' },
@@ -288,13 +367,24 @@ export function Settings() {
             ) : section === 'preferences' ? (
               <div className={cm.stack(4)} data-test="settings-preferences">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                  <p
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t('settings.prefs.eyebrow', {}, { defaultValue: 'Display' })}
                   </p>
                   <h2
                     className={cm.cn(
                       cm.textSize('xl'),
-                      'font-extrabold tracking-tight text-on-surface mt-1',
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                      cm.sp('mt', 1),
                     )}
                   >
                     {t('settings.prefs.heading', {}, { defaultValue: 'Theme + language' })}
@@ -302,7 +392,15 @@ export function Settings() {
                 </div>
                 <div className={cm.grid({ cols: 2, gap: 'md' })}>
                   <label className={cm.stack(2)}>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                    <span
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {t('nav.theme', {}, { defaultValue: 'Theme' })}
                     </span>
                     <select
@@ -311,7 +409,15 @@ export function Settings() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 2),
-                        'rounded-lg border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('primary', 20),
+                        cm.outline('none'),
                       )}
                       data-test="settings-theme"
                     >
@@ -327,7 +433,15 @@ export function Settings() {
                     </select>
                   </label>
                   <label className={cm.stack(2)}>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                    <span
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {t('footer.language', {}, { defaultValue: 'Language' })}
                     </span>
                     <select
@@ -340,7 +454,15 @@ export function Settings() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 2),
-                        'rounded-lg border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('primary', 20),
+                        cm.outline('none'),
                       )}
                       data-test="settings-language"
                       data-mol-id="language-picker-select"
@@ -359,13 +481,24 @@ export function Settings() {
             ) : (
               <div className={cm.stack(4)} data-test="settings-notifications">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                  <p
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t('settings.notifs.eyebrow', {}, { defaultValue: 'Email + in-app' })}
                   </p>
                   <h2
                     className={cm.cn(
                       cm.textSize('xl'),
-                      'font-extrabold tracking-tight text-on-surface mt-1',
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                      cm.sp('mt', 1),
                     )}
                   >
                     {t(
@@ -413,7 +546,14 @@ export function Settings() {
               onClick={() => void save()}
               disabled={saving}
               className={cm.cn(
-                'px-5 py-3 rounded-xl bg-primary text-on-primary text-sm font-bold disabled:opacity-50',
+                cm.sp('px', 5),
+                cm.sp('py', 3),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               data-test="settings-save"
             >
@@ -444,7 +584,15 @@ function Field({
   const cm = getClassMap()
   return (
     <label className={cm.stack(2)}>
-      <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+      <span
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {label}
       </span>
       <input
@@ -455,7 +603,16 @@ function Field({
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.textSize('sm'),
-          'rounded-xl border border-outline-variant/30 bg-surface-container-lowest text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
+          cm.transition('all'),
         )}
         data-test={testId}
       />
@@ -479,15 +636,27 @@ function ToggleRow({
     <label
       className={cm.cn(
         cm.sp('p', 3),
-        'rounded-xl border border-outline-variant/20 flex items-center justify-between gap-4 cursor-pointer hover:bg-surface-container-low',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('between'),
+        cm.gap(4),
+        cm.cursor('pointer'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
       )}
     >
-      <span className="text-sm font-semibold text-on-surface">{label}</span>
+      <span
+        className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+      >
+        {label}
+      </span>
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className={cm.cn('accent-primary h-4 w-4')}
+        className={cm.cn(cm.accentColor('primary'), cm.h(4), cm.w(4))}
         data-test={testId}
       />
     </label>

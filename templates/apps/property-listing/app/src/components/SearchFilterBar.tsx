@@ -80,7 +80,15 @@ function SearchFilterBar({
           },
         ]}
       />
-      <div className={cm.cn(cm.h(8), 'w-px bg-outline-variant/30 hidden md:block')}></div>
+      <div
+        className={cm.cn(
+          cm.h(8),
+          cm.w('px'),
+          cm.bgColor('outline-variant', 30),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+        )}
+      ></div>
       <FilterPill
         label={priceLabel}
         active={!!(filters?.min_price || filters?.max_price)}
@@ -93,7 +101,8 @@ function SearchFilterBar({
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
                 cm.sp('mb', 1),
-                'text-on-surface-variant block',
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
               )}
             >
               {t('filter.minPrice', {}, { defaultValue: 'Min Price' })}
@@ -109,7 +118,9 @@ function SearchFilterBar({
                 cm.surface,
                 cm.textSize('sm'),
                 cm.w('full'),
-                'border border-outline-variant rounded-lg',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('lg'),
               )}
             />
           </div>
@@ -119,7 +130,8 @@ function SearchFilterBar({
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
                 cm.sp('mb', 1),
-                'text-on-surface-variant block',
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
               )}
             >
               {t('filter.maxPrice', {}, { defaultValue: 'Max Price' })}
@@ -135,7 +147,9 @@ function SearchFilterBar({
                 cm.surface,
                 cm.textSize('sm'),
                 cm.w('full'),
-                'border border-outline-variant rounded-lg',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('lg'),
               )}
             />
           </div>
@@ -151,10 +165,11 @@ function SearchFilterBar({
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'text-left rounded-lg',
+              cm.textAlign('left'),
+              cm.cornerRadius('lg'),
               filters?.bedrooms === num
-                ? 'bg-primary text-on-primary'
-                : 'hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('filter.bedroomCount', { count: num }, { defaultValue: '{{count}}+' })}
@@ -171,8 +186,12 @@ function SearchFilterBar({
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'text-left rounded-lg capitalize',
-              filters?.type === type ? 'bg-primary text-on-primary' : 'hover:bg-surface-container',
+              cm.textAlign('left'),
+              cm.cornerRadius('lg'),
+              cm.textTransform('capitalize'),
+              filters?.type === type
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t(
@@ -197,7 +216,8 @@ function SearchFilterBar({
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
                 cm.sp('mb', 2),
-                'text-on-surface-variant block',
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
               )}
             >
               {t('filter.bathrooms', {}, { defaultValue: 'Bathrooms' })}
@@ -213,8 +233,12 @@ function SearchFilterBar({
                     cm.roundedFull,
                     cm.textSize('xs'),
                     filters?.bathrooms === num
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface border border-outline-variant',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                        ),
                   )}
                 >
                   {t('filter.bathroomCount', { count: num }, { defaultValue: '{{count}}+' })}
@@ -228,7 +252,8 @@ function SearchFilterBar({
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
                 cm.sp('mb', 2),
-                'text-on-surface-variant block',
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
               )}
             >
               {t('filter.sortBy', {}, { defaultValue: 'Sort By' })}
@@ -242,7 +267,9 @@ function SearchFilterBar({
                 cm.surface,
                 cm.textSize('sm'),
                 cm.w('full'),
-                'border border-outline-variant rounded-lg',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('lg'),
               )}
             >
               <option value="">

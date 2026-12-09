@@ -75,7 +75,7 @@ export function Login() {
           <Link
             to="/signup"
             data-mol-id="login-signup-link"
-            className="font-bold transition-colors"
+            className={cm.cn(cm.fontWeight('bold'), cm.transition('colors'))}
             style={{ color: 'var(--color-accent-violet)' }}
           >
             {t('common.startFree', {}, { defaultValue: 'Start free' })}
@@ -88,7 +88,7 @@ export function Login() {
           <div
             role="alert"
             data-mol-id="login-error"
-            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-xl')}
+            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), cm.cornerRadius('xl'))}
             style={{
               background: 'var(--color-status-error-bg)',
               color: 'var(--color-status-error-fg)',
@@ -116,7 +116,8 @@ export function Login() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{ color: 'var(--color-status-muted-fg)' }}
             >
@@ -125,7 +126,11 @@ export function Login() {
             <Link
               to="/forgot-password"
               data-mol-id="login-forgot-link"
-              className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'hover:underline')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               style={{ color: 'var(--color-node-condition)' }}
             >
               {t('auth.login.forgotShort', {}, { defaultValue: 'Forgot?' })}
@@ -153,7 +158,11 @@ export function Login() {
             cm.textSize('base'),
             cm.fontWeight('bold'),
             cm.sp('mt', 2),
-            'rounded-xl text-white shadow-md transition-all active:scale-[0.98]',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.transition('all'),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
           )}
           style={{
             background:
@@ -208,7 +217,9 @@ function Field({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest block',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.display('block'),
           cm.sp('mb', 1),
         )}
         style={{ color: 'var(--color-status-muted-fg)' }}
@@ -220,12 +231,12 @@ function Field({
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-xl',
+          cm.cornerRadius('xl'),
         )}
         style={{ background: 'var(--mol-color-background)', border: '1px solid transparent' }}
       >
         <span
-          className={'material-symbols-outlined text-xl'}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
           style={{ color: 'var(--color-accent-violet-light)' }}
         >
           {icon}
@@ -239,9 +250,15 @@ function Field({
           onChange={(e) => onChange(e.target.value)}
           required={required}
           autoComplete={autoComplete}
-          className={
-            'flex-1 bg-transparent border-0 focus:ring-0 focus:outline-none text-foreground placeholder:text-foreground-tertiary'
-          }
+          className={cm.cn(
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.borderWidth(0),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.textColor('foreground'),
+            cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+          )}
         />
       </div>
     </div>
@@ -279,12 +296,12 @@ function PasswordInput({
         cm.sp('px', 4),
         cm.sp('py', 3),
         cm.sp('mt', 1),
-        'rounded-xl',
+        cm.cornerRadius('xl'),
       )}
       style={{ background: 'var(--mol-color-background)', border: '1px solid transparent' }}
     >
       <span
-        className={'material-symbols-outlined text-xl'}
+        className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
         style={{ color: 'var(--color-accent-violet-light)' }}
       >
         lock
@@ -298,24 +315,32 @@ function PasswordInput({
         placeholder={placeholder}
         required
         autoComplete="current-password"
-        className={
-          'flex-1 bg-transparent border-0 focus:ring-0 focus:outline-none text-foreground placeholder:text-foreground-tertiary'
-        }
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.bgColor('transparent'),
+          cm.borderWidth(0),
+          cm.when({ on: 'focus' }).ring(0),
+          cm.when({ on: 'focus' }).outline('none'),
+          cm.textColor('foreground'),
+          cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+        )}
       />
       <button
         type="button"
         data-mol-id={toggleMolId}
         onClick={onToggleShow}
-        className={
-          'text-[var(--color-accent-violet-light)] hover:text-[var(--color-accent-violet)] transition-colors'
-        }
+        className={cm.cn(
+          cm.textColor({ var: '--color-accent-violet-light' }),
+          cm.when({ on: 'hover' }).textColor({ var: '--color-accent-violet' }),
+          cm.transition('colors'),
+        )}
         aria-label={
           show
             ? t('login.hidePassword', {}, { defaultValue: 'Hide password' })
             : t('login.showPassword', {}, { defaultValue: 'Show password' })
         }
       >
-        <span className={'material-symbols-outlined text-xl'}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
           {show ? 'visibility_off' : 'visibility'}
         </span>
       </button>

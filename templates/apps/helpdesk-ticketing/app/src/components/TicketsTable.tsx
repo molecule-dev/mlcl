@@ -37,22 +37,107 @@ function timeAgo(dateStr: string, t: TranslateFn): string {
 }
 
 const PRIORITY_DOT: Record<string, string> = {
-  urgent: 'w-2.5 h-2.5 rounded-full bg-error inline-block ring-4 ring-error-container/30',
-  high: 'w-2.5 h-2.5 rounded-full bg-error inline-block',
-  medium: 'w-2.5 h-2.5 rounded-full bg-primary inline-block',
-  low: 'w-2.5 h-2.5 rounded-full bg-outline-variant inline-block',
+  get urgent() {
+    return getClassMap().cn(
+      getClassMap().w(2.5),
+      getClassMap().h(2.5),
+      getClassMap().cornerRadius('full'),
+      getClassMap().bgColor('error'),
+      getClassMap().display('inline-block'),
+      getClassMap().ring(4),
+      getClassMap().ringColor('error-container', 30),
+    )
+  },
+  get high() {
+    return getClassMap().cn(
+      getClassMap().w(2.5),
+      getClassMap().h(2.5),
+      getClassMap().cornerRadius('full'),
+      getClassMap().bgColor('error'),
+      getClassMap().display('inline-block'),
+    )
+  },
+  get medium() {
+    return getClassMap().cn(
+      getClassMap().w(2.5),
+      getClassMap().h(2.5),
+      getClassMap().cornerRadius('full'),
+      getClassMap().bgColor('primary'),
+      getClassMap().display('inline-block'),
+    )
+  },
+  get low() {
+    return getClassMap().cn(
+      getClassMap().w(2.5),
+      getClassMap().h(2.5),
+      getClassMap().cornerRadius('full'),
+      getClassMap().bgColor('outline-variant'),
+      getClassMap().display('inline-block'),
+    )
+  },
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  open: 'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-primary-fixed text-on-primary-fixed',
-  pending:
-    'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-surface-container-highest text-on-surface-variant',
-  on_hold:
-    'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-primary-fixed/25 text-primary',
-  resolved:
-    'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-tertiary-container text-on-tertiary-container',
-  closed:
-    'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-surface-container-highest text-on-surface-variant',
+  get open() {
+    return getClassMap().cn(
+      getClassMap().sp('px', 2.5),
+      getClassMap().sp('py', 1),
+      getClassMap().cornerRadius('full'),
+      getClassMap().textSize({ px: 10 }),
+      getClassMap().fontWeight('bold'),
+      getClassMap().textTransform('uppercase'),
+      getClassMap().bgColor('primary-fixed'),
+      getClassMap().textColor('on-primary-fixed'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().sp('px', 2.5),
+      getClassMap().sp('py', 1),
+      getClassMap().cornerRadius('full'),
+      getClassMap().textSize({ px: 10 }),
+      getClassMap().fontWeight('bold'),
+      getClassMap().textTransform('uppercase'),
+      getClassMap().bgColor('surface-container-highest'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get on_hold() {
+    return getClassMap().cn(
+      getClassMap().sp('px', 2.5),
+      getClassMap().sp('py', 1),
+      getClassMap().cornerRadius('full'),
+      getClassMap().textSize({ px: 10 }),
+      getClassMap().fontWeight('bold'),
+      getClassMap().textTransform('uppercase'),
+      getClassMap().bgColor('primary-fixed', 25),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get resolved() {
+    return getClassMap().cn(
+      getClassMap().sp('px', 2.5),
+      getClassMap().sp('py', 1),
+      getClassMap().cornerRadius('full'),
+      getClassMap().textSize({ px: 10 }),
+      getClassMap().fontWeight('bold'),
+      getClassMap().textTransform('uppercase'),
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
+  get closed() {
+    return getClassMap().cn(
+      getClassMap().sp('px', 2.5),
+      getClassMap().sp('py', 1),
+      getClassMap().cornerRadius('full'),
+      getClassMap().textSize({ px: 10 }),
+      getClassMap().fontWeight('bold'),
+      getClassMap().textTransform('uppercase'),
+      getClassMap().bgColor('surface-container-highest'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 interface TicketsTableProps {
@@ -67,14 +152,26 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   return (
     <div
-      className={cm.cn('bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden')}
+      className={cm.cn(
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
+      )}
       data-mol-id="ticket-table"
     >
       {/* 8 columns cannot fit 390px — scroll horizontally instead of overflowing. */}
-      <div className={cm.cn('overflow-x-auto')}>
-        <table className={cm.cn(cm.w('full'), 'text-left border-collapse min-w-[720px]')}>
+      <div className={cm.cn(cm.overflow('auto', 'x'))}>
+        <table
+          className={cm.cn(
+            cm.w('full'),
+            cm.textAlign('left'),
+            cm.tableBorders('collapse'),
+            cm.minW({ px: 720 }),
+          )}
+        >
           <TicketsTableHeader />
-          <tbody className={cm.cn('divide-y divide-surface-container-low')}>
+          <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container-low'))}>
             {loading
               ? Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i} aria-hidden="true">
@@ -82,7 +179,9 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                       <div
                         className={cm.cn(
                           cm.h(4),
-                          'rounded bg-surface-container-high animate-pulse',
+                          cm.cornerRadius('default'),
+                          cm.bgColor('surface-container-high'),
+                          cm.animation('pulse'),
                         )}
                       />
                     </td>
@@ -93,13 +192,15 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                     key={ticket.id}
                     className={cm.cn(
                       cm.cursorPointer,
-                      'hover:bg-primary-fixed/20 transition-colors group',
+                      cm.when({ on: 'hover' }).bgColor('primary-fixed', 20),
+                      cm.transition('colors'),
+                      'group',
                     )}
                     onClick={() => onRowClick?.(ticket)}
                   >
                     <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 5))}>
                       <input
-                        className={cm.cn('rounded', cm.textPrimary)}
+                        className={cm.cn(cm.cornerRadius('default'), cm.textPrimary)}
                         type="checkbox"
                         aria-label={t(
                           'ticketsTable.selectRow',
@@ -126,7 +227,13 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                       <span
                         className={
                           PRIORITY_DOT[ticket.priority] ??
-                          'w-2.5 h-2.5 rounded-full bg-outline-variant inline-block'
+                          cm.cn(
+                            cm.w(2.5),
+                            cm.h(2.5),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('outline-variant'),
+                            cm.display('inline-block'),
+                          )
                         }
                       />
                     </td>
@@ -136,7 +243,10 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('bold'),
-                            'text-on-surface leading-tight group-hover:text-primary transition-colors',
+                            cm.textColor('on-surface'),
+                            cm.lineHeight('tight'),
+                            cm.when({ group: 'hover' }).textColor('primary'),
+                            cm.transition('colors'),
                           )}
                         >
                           {ticket.subject}
@@ -145,7 +255,7 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.sp('mt', 1),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {t(
@@ -183,7 +293,12 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                                 {},
                                 { defaultValue: 'Avatar' },
                               )}
-                              className={cm.cn(cm.w(6), cm.h(6), cm.roundedFull, 'object-cover')}
+                              className={cm.cn(
+                                cm.w(6),
+                                cm.h(6),
+                                cm.roundedFull,
+                                cm.objectFit('cover'),
+                              )}
                               src={ticket.assignee_avatar}
                             />
                           ) : (
@@ -195,7 +310,8 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                                 cm.flex({ align: 'center', justify: 'center' }),
                                 cm.textSize('xs'),
                                 cm.fontWeight('bold'),
-                                'bg-primary text-on-primary',
+                                cm.bgColor('primary'),
+                                cm.textColor('on-primary'),
                               )}
                             >
                               {ticket.assignee_name.charAt(0).toUpperCase()}
@@ -206,7 +322,9 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                           </span>
                         </div>
                       ) : (
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t('common.notAvailable', {}, { defaultValue: '—' })}
                         </span>
                       )}
@@ -217,7 +335,7 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                         cm.sp('py', 5),
                         cm.textSize('xs'),
                         cm.textRight,
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {timeAgo(ticket.updated_at || ticket.created_at, t)}
@@ -232,15 +350,15 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                       )}
                     >
                       {ticket.sla === 'expired' ? (
-                        <span className={cm.cn('text-error')}>
+                        <span className={cm.cn(cm.textColor('error'))}>
                           {t('ticketsTable.sla.expired', {}, { defaultValue: 'EXPIRED' })}
                         </span>
                       ) : ticket.sla === 'on_track' ? (
-                        <span className={cm.cn('text-success')}>
+                        <span className={cm.cn(cm.textColor('success'))}>
                           {t('ticketsTable.sla.onTime', {}, { defaultValue: 'On time' })}
                         </span>
                       ) : (
-                        <span className={cm.cn('text-on-surface')}>
+                        <span className={cm.cn(cm.textColor('on-surface'))}>
                           {ticket.sla ?? t('common.notAvailable', {}, { defaultValue: '—' })}
                         </span>
                       )}
@@ -249,9 +367,16 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                 ))}
             {!loading && !tickets.length && (
               <tr>
-                <td colSpan={8} className={cm.cn(cm.sp('px', 6), cm.sp('py', 12), 'text-center')}>
+                <td
+                  colSpan={8}
+                  className={cm.cn(cm.sp('px', 6), cm.sp('py', 12), cm.textAlign('center'))}
+                >
                   <p
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {t(
                       'ticketsTable.emptyTitle',
@@ -260,7 +385,11 @@ function TicketsTable({ tickets, loading, onRowClick }: TicketsTableProps) {
                     )}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'ticketsTable.emptyBody',

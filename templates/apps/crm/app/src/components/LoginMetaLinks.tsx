@@ -14,7 +14,10 @@ function LoginMetaLinks() {
         className={cm.cn(
           cm.fontWeight('bold'),
           // outline (#94a3b8) was 2.5:1 on white (axe serious); on-surface-variant = 7.3:1
-          'text-[10px] uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('nav.security', {}, { defaultValue: 'Security' })}
@@ -30,7 +33,10 @@ function LoginMetaLinks() {
         className={cm.cn(
           cm.fontWeight('bold'),
           // outline (#94a3b8) was 2.5:1 on white (axe serious); on-surface-variant = 7.3:1
-          'text-[10px] uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('loginMetaLinks.version', { version: '2.4.0' }, { defaultValue: 'v{{version}}' })}

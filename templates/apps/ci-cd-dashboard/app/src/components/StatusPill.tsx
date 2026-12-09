@@ -95,8 +95,26 @@ export function StatusPill({ status, emphasis = false }: StatusPillProps) {
   return (
     <span
       className={cm.cn(
-        'inline-flex items-center gap-2 rounded-full font-mono uppercase tracking-widest',
-        emphasis ? 'px-3 py-1 text-[11px] font-extrabold' : 'px-2.5 py-0.5 text-[10px] font-black',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(2),
+        cm.cornerRadius('full'),
+        cm.fontFamily('mono'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        emphasis
+          ? cm.cn(
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('extrabold'),
+            )
+          : cm.cn(
+              cm.sp('px', 2.5),
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+            ),
       )}
       style={{
         backgroundColor: tint.bg,
@@ -106,7 +124,11 @@ export function StatusPill({ status, emphasis = false }: StatusPillProps) {
       data-mol-id={`status-pill-${status}`}
     >
       <span
-        className={cm.cn('inline-block rounded-full', isRunning && 'animate-pulse')}
+        className={cm.cn(
+          cm.display('inline-block'),
+          cm.cornerRadius('full'),
+          isRunning && cm.animation('pulse'),
+        )}
         style={{
           width: emphasis ? 8 : 6,
           height: emphasis ? 8 : 6,

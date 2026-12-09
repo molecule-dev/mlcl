@@ -37,28 +37,33 @@ export function BrandWordmark({
   const cm = getClassMap()
   const { t } = useTranslation()
   const glyphSize = size === 'sm' ? 18 : size === 'lg' ? 26 : 22
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-3xl' : 'text-2xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('2xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
-          'material-symbols-outlined shrink-0',
-          invert ? 'text-surface' : 'text-primary',
+          cm.iconGlyphFont,
+          cm.flexShrink(0),
+          invert ? cm.textColor('surface') : cm.textColor('primary'),
         )}
         style={{ fontSize: glyphSize, fontVariationSettings: "'FILL' 1" }}
       >
         lightbulb
       </span>
-      <span className={cm.cn('flex flex-col min-w-0')}>
+      <span className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
         <span
           className={cm.cn(
-            'font-black tracking-tighter leading-none truncate',
+            cm.fontWeight('black'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight('none'),
+            cm.textTruncate,
             textSize,
-            invert ? 'text-surface' : 'text-primary',
+            invert ? cm.textColor('surface') : cm.textColor('primary'),
           )}
         >
           {APP_NAME}
@@ -66,8 +71,12 @@ export function BrandWordmark({
         {withTagline ? (
           <span
             className={cm.cn(
-              'text-[10px] tracking-widest uppercase whitespace-nowrap mt-1',
-              'text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.whiteSpace('nowrap'),
+              cm.sp('mt', 1),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('brand.tagline', {}, { defaultValue: 'Question everything, master anything' })}
@@ -78,7 +87,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

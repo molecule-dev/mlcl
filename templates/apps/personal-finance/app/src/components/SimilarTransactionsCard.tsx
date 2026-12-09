@@ -22,7 +22,11 @@ function SimilarTransactionsCard({ similar, formatCurrency }: Props) {
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
       )}
     >
       <h2
@@ -31,7 +35,7 @@ function SimilarTransactionsCard({ similar, formatCurrency }: Props) {
           cm.fontWeight('bold'),
           cm.sp('mb', 6),
           cm.flex({ align: 'center', justify: 'between' }),
-          'font-headline',
+          cm.fontFamily('headline'),
         )}
       >
         {t('similarTransactionsCard.title', {}, { defaultValue: 'Similar Transactions' })}
@@ -39,7 +43,13 @@ function SimilarTransactionsCard({ similar, formatCurrency }: Props) {
         <Link
           to="/transactions"
           className={cm.cn(
-            'text-[10px] font-bold text-primary uppercase tracking-wider cursor-pointer hover:underline',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.cursor('pointer'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('common.viewAll', {}, { defaultValue: 'View All' })}
@@ -63,7 +73,12 @@ function SimilarTransactionsCard({ similar, formatCurrency }: Props) {
                 <div
                   className={cm.cn(
                     cm.sp('p', 3),
-                    'rounded-xl bg-surface-container-low text-foreground-tertiary group-hover:bg-primary-container group-hover:text-on-primary-container transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('foreground-tertiary'),
+                    cm.when({ group: 'hover' }).bgColor('primary-container'),
+                    cm.when({ group: 'hover' }).textColor('on-primary-container'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span className={cm.cn('material-symbols-outlined')} data-icon="shopping_basket">
@@ -72,11 +87,15 @@ function SimilarTransactionsCard({ similar, formatCurrency }: Props) {
                 </div>
                 <div>
                   <div
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {tx.description}
                   </div>
-                  <div className={cm.cn(cm.textSize('xs'), 'text-foreground-tertiary')}>
+                  <div className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-tertiary'))}>
                     {new Date(tx.date).toLocaleDateString('en-US', {
                       month: 'long',
                       day: 'numeric',
@@ -89,7 +108,8 @@ function SimilarTransactionsCard({ similar, formatCurrency }: Props) {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'font-headline text-on-surface',
+                  cm.fontFamily('headline'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {tx.amount < 0 ? '-' : '+'}
@@ -104,7 +124,7 @@ function SimilarTransactionsCard({ similar, formatCurrency }: Props) {
               cm.textSize('xs'),
               cm.textCenter,
               cm.sp('py', 4),
-              'text-foreground-tertiary',
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t(

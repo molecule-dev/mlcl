@@ -31,17 +31,29 @@ export function AgentProfileListingCard({ listing }: { listing: PublicListingSum
       type="button"
       className={cm.cn(
         cm.cursorPointer,
-        'w-full text-left group bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm border border-border transition-all',
+        cm.w('full'),
+        cm.textAlign('left'),
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
+        cm.transition('all'),
       )}
       onClick={() => listing?.id && navigate(`/property/${listing.id}`)}
     >
-      <div className={cm.cn(cm.h(72), 'relative overflow-hidden')}>
+      <div className={cm.cn(cm.h(72), cm.position('relative'), cm.overflow('hidden'))}>
         <img
           alt={address}
           className={cm.cn(
             cm.w('full'),
             cm.h('full'),
-            'object-cover transition-transform duration-500 group-hover:scale-105',
+            cm.objectFit('cover'),
+            cm.transition('transform'),
+            cm.duration(500),
+            cm.when({ group: 'hover' }).scale(105),
           )}
           data-alt="Modern minimalist house with large floor-to-ceiling glass windows at sunset, surrounded by pine trees."
           src={photo}
@@ -52,7 +64,12 @@ export function AgentProfileListingCard({ listing }: { listing: PublicListingSum
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textPrimary,
-            'glass-tag absolute top-4 right-4 rounded-md font-headline',
+            'glass-tag',
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('right', 4),
+            cm.cornerRadius('md'),
+            cm.fontFamily('headline'),
           )}
         >
           {price}
@@ -64,13 +81,14 @@ export function AgentProfileListingCard({ listing }: { listing: PublicListingSum
             cm.textSize('xl'),
             cm.textPrimary,
             cm.sp('mb', 1),
-            'block font-headline',
+            cm.display('block'),
+            cm.fontFamily('headline'),
             cm.fontWeight('bold'),
           )}
         >
           {address}
         </span>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {location}
         </p>
         <div
@@ -78,7 +96,7 @@ export function AgentProfileListingCard({ listing }: { listing: PublicListingSum
             cm.flex({ align: 'center', gap: 'md' }),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-outline',
+            cm.textColor('outline'),
           )}
         >
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>

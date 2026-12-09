@@ -351,7 +351,7 @@ export function SessionDetail() {
 
   if (!booking && !errored) {
     return (
-      <div className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('sessionDetail.loading', {}, { defaultValue: 'Loading session…' })}
       </div>
     )
@@ -368,7 +368,12 @@ export function SessionDetail() {
           onClick={() => navigate('/sessions')}
           className={cm.cn(
             cm.fontWeight('semibold'),
-            'self-center rounded-full px-5 py-2 bg-primary text-on-primary',
+            cm.alignSelf('center'),
+            cm.cornerRadius('full'),
+            cm.sp('px', 5),
+            cm.sp('py', 2),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
           )}
         >
           {t('sessionDetail.backToSessions', {}, { defaultValue: '← All sessions' })}
@@ -392,7 +397,11 @@ export function SessionDetail() {
     <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), cm.stack(8))}>
       <header
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-on-primary shadow-xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('on-primary'),
+          cm.shadow('xl'),
           cm.sp('p', 10),
         )}
         style={{
@@ -402,22 +411,47 @@ export function SessionDetail() {
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
         />
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full px-3 py-1 backdrop-blur-md uppercase tracking-widest',
+              cm.cornerRadius('full'),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.backdropBlur('md'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}
           >
             {status === 'in_progress' && (
               <span
-                className={cm.cn('inline-block w-1.5 h-1.5 rounded-full bg-surface animate-pulse')}
+                className={cm.cn(
+                  cm.display('inline-block'),
+                  cm.w(1.5),
+                  cm.h(1.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.animation('pulse'),
+                )}
               />
             )}
             {statusLabel}
@@ -427,12 +461,25 @@ export function SessionDetail() {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.sp('mt', 4),
-            'relative z-10 font-display text-4xl md:text-5xl tracking-tight',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.fontFamily('display'),
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
           )}
         >
           {subject}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'relative z-10 opacity-90')}>
+        <p
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.sp('mt', 2),
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.opacity(90),
+          )}
+        >
           {t(
             'sessionDetail.subtitle',
             { name: tutorName, when: startsAt, mins: durationMinutes },
@@ -440,7 +487,12 @@ export function SessionDetail() {
           )}
         </p>
         <div
-          className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'sm' }), cm.sp('mt', 6), 'relative z-10')}
+          className={cm.cn(
+            cm.flex({ wrap: 'wrap', gap: 'sm' }),
+            cm.sp('mt', 6),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
         >
           {status === 'upcoming' && (
             <button
@@ -451,11 +503,18 @@ export function SessionDetail() {
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full px-6 py-3 bg-surface shadow-lg hover:scale-[1.03] transition-transform disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.sp('px', 6),
+                cm.sp('py', 3),
+                cm.bgColor('surface'),
+                cm.shadow('lg'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.03 }),
+                cm.transition('transform'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               style={{ color: 'var(--mol-color-primary-dark)' }}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 video_call
               </span>
               {actionPending
@@ -472,11 +531,18 @@ export function SessionDetail() {
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full px-6 py-3 bg-surface shadow-lg hover:scale-[1.03] transition-transform disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.sp('px', 6),
+                cm.sp('py', 3),
+                cm.bgColor('surface'),
+                cm.shadow('lg'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.03 }),
+                cm.transition('transform'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               style={{ color: 'var(--mol-color-primary-dark)' }}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 stop_circle
               </span>
               {actionPending
@@ -490,10 +556,17 @@ export function SessionDetail() {
               cm.fontWeight('bold'),
               cm.textSize('sm'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-full px-6 py-3 backdrop-blur-md border border-surface/40 hover:bg-surface/15 transition-colors',
+              cm.cornerRadius('full'),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 40),
+              cm.when({ on: 'hover' }).bgColor('surface', 15),
+              cm.transition('colors'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               chat
             </span>
             {t('sessionDetail.openChat', {}, { defaultValue: 'Message tutor' })}
@@ -508,10 +581,18 @@ export function SessionDetail() {
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full px-6 py-3 backdrop-blur-md border border-surface/40 hover:bg-surface/15 transition-colors disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.sp('px', 6),
+                cm.sp('py', 3),
+                cm.backdropBlur('md'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 40),
+                cm.when({ on: 'hover' }).bgColor('surface', 15),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 cancel
               </span>
               {t('sessionDetail.cancel', {}, { defaultValue: 'Cancel booking' })}
@@ -526,7 +607,10 @@ export function SessionDetail() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-2xl bg-surface-container-low border border-outline-variant/20',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
           )}
         >
           {feedback}
@@ -539,7 +623,11 @@ export function SessionDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-2xl border border-outline-variant/20 bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
         >
           {existingReview ? (
@@ -548,7 +636,8 @@ export function SessionDetail() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('lg'),
-                  'font-display tracking-tight',
+                  cm.fontFamily('display'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t(
@@ -567,7 +656,9 @@ export function SessionDetail() {
                     aria-hidden="true"
                     className={cm.cn(
                       'material-symbols-outlined',
-                      n <= existingReview.rating ? 'text-warning' : 'text-on-surface-variant/40',
+                      n <= existingReview.rating
+                        ? cm.textColor('warning')
+                        : cm.textColor('on-surface-variant', 40),
                     )}
                   >
                     star
@@ -576,7 +667,7 @@ export function SessionDetail() {
                 <span className={cm.cn(cm.fontWeight('semibold'))}>{existingReview.rating}/5</span>
               </div>
               {existingReview.body && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {existingReview.body}
                 </p>
               )}
@@ -588,12 +679,13 @@ export function SessionDetail() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('lg'),
-                    'font-display tracking-tight',
+                    cm.fontFamily('display'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t('sessionDetail.reviewTitle', {}, { defaultValue: 'Leave a review' })}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'sessionDetail.reviewSubtitle',
                     { name: booking.tutor_name ?? 'your tutor' },
@@ -615,14 +707,22 @@ export function SessionDetail() {
                     aria-checked={reviewDraftRating === n}
                     aria-label={`${n} star${n === 1 ? '' : 's'}`}
                     onClick={() => setReviewDraftRating(n)}
-                    className={cm.cn('rounded-full p-1 hover:scale-110 transition-transform')}
+                    className={cm.cn(
+                      cm.cornerRadius('full'),
+                      cm.sp('p', 1),
+                      cm.when({ on: 'hover' }).scale(110),
+                      cm.transition('transform'),
+                    )}
                     data-testid={`review-star-${n}`}
                   >
                     <span
                       aria-hidden="true"
                       className={cm.cn(
-                        'material-symbols-outlined text-2xl',
-                        n <= reviewDraftRating ? 'text-warning' : 'text-on-surface-variant/40',
+                        cm.iconGlyphFont,
+                        cm.textSize('2xl'),
+                        n <= reviewDraftRating
+                          ? cm.textColor('warning')
+                          : cm.textColor('on-surface-variant', 40),
                       )}
                     >
                       star
@@ -642,11 +742,18 @@ export function SessionDetail() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.textSize('sm'),
-                  'rounded-xl border border-outline-variant/30 bg-surface min-h-[80px] focus:outline-none focus:ring-2 focus:ring-primary',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface'),
+                  cm.minH({ px: 80 }),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               />
               {reviewError && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
                   {reviewError}
                 </p>
               )}
@@ -659,7 +766,14 @@ export function SessionDetail() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'rounded-full px-6 py-3 bg-primary text-on-primary shadow hover:bg-primary-dark disabled:opacity-60',
+                    cm.cornerRadius('full'),
+                    cm.sp('px', 6),
+                    cm.sp('py', 3),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.shadow(),
+                    cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {reviewSubmitting
@@ -673,24 +787,43 @@ export function SessionDetail() {
       )}
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }))}>
-        <div className={cm.cn(cm.stack(8), 'col-span-1 sm:col-span-2 lg:col-span-6 xl:col-span-8')}>
+        <div
+          className={cm.cn(
+            cm.stack(8),
+            cm.columnSpan(1),
+            cm.when({ from: 'sm' }).columnSpan(2),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.when({ from: 'xl' }).columnSpan(8),
+          )}
+        >
           <section
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
+              cm.shadow('sm'),
             )}
           >
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xl'),
-                'font-display tracking-tight',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('sessionDetail.preNotes', {}, { defaultValue: 'Pre-session notes' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'leading-[1.7] text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.lineHeight({ ratio: 1.7 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'sessionDetail.preNotesBody',
                 {},
@@ -703,19 +836,31 @@ export function SessionDetail() {
           </section>
         </div>
 
-        <aside className={cm.cn('col-span-1 sm:col-span-2 lg:col-span-6 xl:col-span-4')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(1),
+            cm.when({ from: 'sm' }).columnSpan(2),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.when({ from: 'xl' }).columnSpan(4),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
+              cm.shadow('sm'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'font-display tracking-tight',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('sessionDetail.timeline', {}, { defaultValue: 'Status timeline' })}
@@ -767,12 +912,19 @@ export function SessionDetail() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.textCenter,
-                'text-on-surface-variant hover:text-primary',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
               )}
             >
               {t('sessionDetail.backToSessions', {}, { defaultValue: '← All sessions' })}
             </Link>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant text-center')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
+              )}
+            >
               {t('sessionDetail.idLine', { id: id ?? '' }, { defaultValue: 'Booking #{{id}}' })}
             </p>
           </div>
@@ -803,7 +955,8 @@ function TimelineRow({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(8),
           cm.h(8),
-          'rounded-full shrink-0',
+          cm.cornerRadius('full'),
+          cm.flexShrink(0),
         )}
         style={
           active
@@ -822,11 +975,11 @@ function TimelineRow({
                 }
         }
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>{icon}</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{icon}</span>
       </span>
       <div className={cm.flex1}>
         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>{label}</p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{when}</p>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{when}</p>
       </div>
     </li>
   )

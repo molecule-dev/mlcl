@@ -42,7 +42,16 @@ export function CompanyProfileCard({ company, variant = 'compact' }: CompanyProf
       to={`/companies/${company.id}`}
       className={cm.cn(
         cm.sp('p', 6),
-        'group block rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        'group',
+        cm.display('block'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'start', gap: 'md' }))}>
@@ -51,25 +60,47 @@ export function CompanyProfileCard({ company, variant = 'compact' }: CompanyProf
             src={company.logo_url}
             alt=""
             className={cm.cn(
-              'h-16 w-16 shrink-0 rounded-xl border border-outline-variant/30 object-cover',
+              cm.h(16),
+              cm.w(16),
+              cm.flexShrink(0),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.objectFit('cover'),
             )}
           />
         ) : (
           <span
             aria-hidden="true"
             className={cm.cn(
-              'shrink-0 grid place-items-center rounded-xl bg-gradient-to-br from-primary to-secondary font-extrabold text-on-primary shadow-md shadow-primary/20',
-              isFeature ? 'h-20 w-20 text-3xl' : 'h-16 w-16 text-2xl',
+              cm.flexShrink(0),
+              cm.display('grid'),
+              cm.placeItems('center'),
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
+              isFeature
+                ? cm.cn(cm.h(20), cm.w(20), cm.textSize('3xl'))
+                : cm.cn(cm.h(16), cm.w(16), cm.textSize('2xl')),
             )}
           >
             {initial}
           </span>
         )}
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <h3
             className={cm.cn(
-              'font-extrabold tracking-tight text-on-surface group-hover:text-primary transition-colors',
-              isFeature ? 'text-2xl' : 'text-xl',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              isFeature ? cm.textSize('2xl') : cm.textSize('xl'),
             )}
           >
             {company.name}
@@ -84,7 +115,16 @@ export function CompanyProfileCard({ company, variant = 'compact' }: CompanyProf
             {company.industry ? (
               <span
                 className={cm.cn(
-                  'inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-on-primary',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.cornerRadius('full'),
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary'),
                 )}
                 style={{ backgroundColor: 'var(--mol-color-secondary)' }}
               >
@@ -94,10 +134,17 @@ export function CompanyProfileCard({ company, variant = 'compact' }: CompanyProf
             {company.location ? (
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 font-semibold text-on-surface-variant',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   place
                 </span>
                 {company.location}
@@ -108,20 +155,41 @@ export function CompanyProfileCard({ company, variant = 'compact' }: CompanyProf
       </div>
 
       {company.description ? (
-        <p className={cm.cn('mt-4 line-clamp-3 text-sm leading-relaxed text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.lineClamp(3),
+            cm.textSize('sm'),
+            cm.lineHeight('relaxed'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {company.description}
         </p>
       ) : null}
 
       <div
         className={cm.cn(
-          'mt-5 flex items-center gap-4 text-xs font-semibold text-on-surface-variant',
+          cm.sp('mt', 5),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(4),
+          cm.textSize('xs'),
+          cm.fontWeight('semibold'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {typeof company.active_job_count === 'number' ? (
-          <span className={cm.cn('inline-flex items-center gap-1 tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.tabularNumbers,
+            )}
+          >
             <span
-              className={cm.cn('material-symbols-outlined text-[16px] text-primary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.textColor('primary'))}
               aria-hidden="true"
             >
               work
@@ -135,9 +203,16 @@ export function CompanyProfileCard({ company, variant = 'compact' }: CompanyProf
         ) : null}
         {company.employee_count ? (
           <>
-            <span className={cm.cn('opacity-50')}>·</span>
-            <span className={cm.cn('inline-flex items-center gap-1 tabular-nums')}>
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+            <span className={cm.cn(cm.opacity(50))}>·</span>
+            <span
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.tabularNumbers,
+              )}
+            >
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 groups
               </span>
               {t(

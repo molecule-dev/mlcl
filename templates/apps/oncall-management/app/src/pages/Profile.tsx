@@ -317,10 +317,26 @@ export function Profile() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('flex items-start gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <span
           className={cm.cn(
-            'h-16 w-16 rounded-full flex items-center justify-center font-bold text-2xl shrink-0',
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.fontWeight('bold'),
+            cm.textSize('2xl'),
+            cm.flexShrink(0),
           )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--color-primary) 18%, transparent)',
@@ -333,25 +349,39 @@ export function Profile() {
         </span>
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-1')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 1),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t('profile.eyebrow', {}, { defaultValue: '// profile' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             style={{ color: 'var(--color-text)' }}
           >
             {displayName}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'font-mono')}
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.fontFamily('mono'))}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {me?.email ?? '—'}
           </p>
           <h2
-            className={cm.cn('mt-2 font-mono text-[10px] font-black uppercase tracking-widest')}
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--color-text-tertiary)' }}
           >
             {t(
@@ -366,7 +396,7 @@ export function Profile() {
       {error ? (
         <p
           role="alert"
-          className={cm.cn('mb-4 font-mono text-xs')}
+          className={cm.cn(cm.sp('mb', 4), cm.fontFamily('mono'), cm.textSize('xs'))}
           style={{ color: 'var(--color-severity-critical)' }}
         >
           {error}
@@ -381,21 +411,33 @@ export function Profile() {
             {},
             { defaultValue: 'New API key — copy now' },
           )}
-          className={cm.cn('mb-6 rounded-xl p-4')}
+          className={cm.cn(cm.sp('mb', 6), cm.cornerRadius('xl'), cm.sp('p', 4))}
           style={{
             backgroundColor: 'var(--color-background-secondary)',
             border: '1px solid color-mix(in srgb, var(--color-primary) 40%, transparent)',
           }}
         >
           <p
-            className={cm.cn('font-mono text-[10px] font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t('profile.apiKeySecretEyebrow', {}, { defaultValue: '// new key — shown once' })}
           </p>
           <code
             data-testid="api-key-secret"
-            className={cm.cn('block font-mono text-sm break-all')}
+            className={cm.cn(
+              cm.display('block'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.wordBreak('all'),
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {revealedSecret}
@@ -404,7 +446,15 @@ export function Profile() {
             type="button"
             onClick={() => setRevealedSecret(null)}
             className={cm.cn(
-              'mt-3 px-3 py-1.5 rounded font-mono text-[10px] font-bold uppercase tracking-widest',
+              cm.sp('mt', 3),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('default'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
           >
@@ -413,8 +463,21 @@ export function Profile() {
         </div>
       ) : null}
 
-      <section className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-12')}>
-        <div className={cm.cn('min-w-0 lg:col-span-7 space-y-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.minW(0),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           <Card
             title={t(
               'profile.coreIdentity',
@@ -423,10 +486,23 @@ export function Profile() {
             )}
           >
             {editingDisplayName ? (
-              <div className={cm.cn('flex items-center gap-2 py-2.5')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('py', 2.5),
+                )}
+              >
                 <span
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest w-40 shrink-0',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.w(40),
+                    cm.flexShrink(0),
                   )}
                   style={{ color: 'var(--color-severity-muted)' }}
                 >
@@ -436,7 +512,14 @@ export function Profile() {
                   data-testid="profile-display-name-input"
                   value={displayNameDraft}
                   onChange={(e) => setDisplayNameDraft(e.target.value)}
-                  className={cm.cn('flex-1 px-2 py-1 rounded font-mono text-sm')}
+                  className={cm.cn(
+                    cm.flexFactor(1),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('default'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-background-secondary)',
                     color: 'var(--color-text)',
@@ -448,7 +531,15 @@ export function Profile() {
                   onClick={() => void saveDisplayName()}
                   disabled={savingDisplayName}
                   className={cm.cn(
-                    'font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded disabled:opacity-50',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('default'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
                 >
@@ -458,7 +549,15 @@ export function Profile() {
                   type="button"
                   onClick={() => setEditingDisplayName(false)}
                   className={cm.cn(
-                    'font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded hover:bg-surface/5',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('default'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 5),
                   )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
@@ -478,10 +577,23 @@ export function Profile() {
               />
             )}
             {editingEmail ? (
-              <div className={cm.cn('flex items-center gap-2 py-2.5')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('py', 2.5),
+                )}
+              >
                 <span
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest w-40 shrink-0',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.w(40),
+                    cm.flexShrink(0),
                   )}
                   style={{ color: 'var(--color-severity-muted)' }}
                 >
@@ -493,7 +605,14 @@ export function Profile() {
                   autoComplete="email"
                   value={emailDraft}
                   onChange={(e) => setEmailDraft(e.target.value)}
-                  className={cm.cn('flex-1 px-2 py-1 rounded font-mono text-sm')}
+                  className={cm.cn(
+                    cm.flexFactor(1),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('default'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-background-secondary)',
                     color: 'var(--color-text)',
@@ -506,7 +625,15 @@ export function Profile() {
                   onClick={() => void saveEmail()}
                   disabled={savingEmail}
                   className={cm.cn(
-                    'font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded disabled:opacity-50',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('default'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
                 >
@@ -516,7 +643,15 @@ export function Profile() {
                   type="button"
                   onClick={() => setEditingEmail(false)}
                   className={cm.cn(
-                    'font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded hover:bg-surface/5',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('default'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 5),
                   )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
@@ -615,7 +750,12 @@ export function Profile() {
             {tfMode ? (
               <div
                 data-testid="two-factor-panel"
-                className={cm.cn('mt-1 mb-2.5 rounded-lg p-3')}
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.sp('mb', 2.5),
+                  cm.cornerRadius('lg'),
+                  cm.sp('p', 3),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background-secondary)',
                   border: '1px solid var(--color-border)',
@@ -625,16 +765,22 @@ export function Profile() {
                   <p
                     role="alert"
                     data-testid="two-factor-error"
-                    className={cm.cn('font-mono text-xs mb-2')}
+                    className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.sp('mb', 2))}
                     style={{ color: 'var(--color-severity-critical)' }}
                   >
                     {tfError}
                   </p>
                 ) : null}
                 {tfMode === 'enable' && tfSetup?.QRImageUrl ? (
-                  <div className={cm.cn('mb-3 space-y-2 text-center')}>
+                  <div
+                    className={cm.cn(
+                      cm.sp('mb', 3),
+                      cm.spaceBetween(2, 'vertical'),
+                      cm.textAlign('center'),
+                    )}
+                  >
                     <p
-                      className={cm.cn('font-mono text-xs')}
+                      className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
                       {t(
@@ -649,11 +795,15 @@ export function Profile() {
                     <img
                       src={tfSetup.QRImageUrl}
                       alt={t('profile.twoFactorQrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-                      className={cm.cn('mx-auto w-40 h-40')}
+                      className={cm.cn(cm.sp('mx', 'auto'), cm.w(40), cm.h(40))}
                     />
                     {tfSetup.secret ? (
                       <p
-                        className={cm.cn('font-mono text-[10px] break-all')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.wordBreak('all'),
+                        )}
                         style={{ color: 'var(--color-text-tertiary)' }}
                       >
                         {tfSetup.secret}
@@ -663,7 +813,7 @@ export function Profile() {
                 ) : null}
                 {tfMode === 'enable' && !tfSetup && !tfError ? (
                   <p
-                    className={cm.cn('font-mono text-xs')}
+                    className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {t(
@@ -679,7 +829,7 @@ export function Profile() {
                       e.preventDefault()
                       void submitTwoFactor(tfMode === 'disable' ? 'disable' : 'enable')
                     }}
-                    className={cm.cn('flex items-center gap-2')}
+                    className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}
                   >
                     <input
                       data-testid="two-factor-code"
@@ -693,7 +843,14 @@ export function Profile() {
                         {},
                         { defaultValue: 'Authentication code' },
                       )}
-                      className={cm.cn('flex-1 px-2 py-1.5 rounded font-mono text-sm')}
+                      className={cm.cn(
+                        cm.flexFactor(1),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('default'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                      )}
                       style={{
                         backgroundColor: 'var(--color-surface)',
                         color: 'var(--color-text)',
@@ -705,7 +862,15 @@ export function Profile() {
                       data-testid="two-factor-submit"
                       disabled={tfLoading || !tfToken.trim() || !me?.user_id}
                       className={cm.cn(
-                        'px-3 py-1.5 rounded font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50',
+                        cm.sp('px', 3),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('default'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       style={{
                         backgroundColor:
@@ -726,7 +891,15 @@ export function Profile() {
                       type="button"
                       onClick={closeTwoFactor}
                       className={cm.cn(
-                        'px-3 py-1.5 rounded font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-surface/5',
+                        cm.sp('px', 3),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('default'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.when({ on: 'hover' }).bgColor('surface', 5),
                       )}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
@@ -734,12 +907,20 @@ export function Profile() {
                     </button>
                   </form>
                 ) : (
-                  <div className={cm.cn('mt-2')}>
+                  <div className={cm.cn(cm.sp('mt', 2))}>
                     <button
                       type="button"
                       onClick={closeTwoFactor}
                       className={cm.cn(
-                        'px-3 py-1.5 rounded font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-surface/5',
+                        cm.sp('px', 3),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('default'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.when({ on: 'hover' }).bgColor('surface', 5),
                       )}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
@@ -766,7 +947,7 @@ export function Profile() {
             {keys.length === 0 ? (
               <p
                 data-testid="api-keys-empty"
-                className={cm.cn('font-mono text-xs py-2')}
+                className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.sp('py', 2))}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {t(
@@ -778,38 +959,44 @@ export function Profile() {
             ) : (
               <ul
                 data-testid="api-keys-list"
-                className={cm.cn('divide-y')}
+                className={cm.cn(cm.divider('y'))}
                 style={{ borderColor: 'var(--color-border-subtle)' }}
               >
                 {keys.map((k) => (
                   <li
                     key={k.id}
                     data-testid="api-key-row"
-                    className={cm.cn('flex items-center gap-3 py-3 first:pt-0')}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.sp('py', 3),
+                      cm.when({ first: true }).sp('pt', 0),
+                    )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       style={{ color: BRAND_COLOR }}
                       aria-hidden="true"
                     >
                       key
                     </span>
-                    <div className={cm.cn('flex-1 min-w-0')}>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                       <p
-                        className={cm.cn('text-sm font-bold')}
+                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
                         style={{ color: 'var(--color-text)' }}
                       >
                         {k.name}
                       </p>
                       <p
-                        className={cm.cn('font-mono text-xs')}
+                        className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
                         <span style={{ color: 'var(--color-text-code)' }}>{k.prefix}</span>
-                        <span className={cm.cn('mx-1.5 opacity-50')}>·</span>
+                        <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
                         {t('profile.created', {}, { defaultValue: 'created' })}{' '}
                         {fmtRelative(k.created_at)}
-                        <span className={cm.cn('mx-1.5 opacity-50')}>·</span>
+                        <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
                         {t('profile.lastUsed', {}, { defaultValue: 'used' })}{' '}
                         {k.last_used_label ?? fmtRelative(k.last_used_at)}
                       </p>
@@ -819,7 +1006,15 @@ export function Profile() {
                       type="button"
                       data-testid="api-key-revoke"
                       className={cm.cn(
-                        'font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded hover:bg-surface/5',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 1),
+                        cm.cornerRadius('default'),
+                        cm.when({ on: 'hover' }).bgColor('surface', 5),
                       )}
                       style={{ color: 'var(--color-severity-critical)' }}
                     >
@@ -830,7 +1025,14 @@ export function Profile() {
               </ul>
             )}
             {creatingKey ? (
-              <div className={cm.cn('mt-3 flex items-center gap-2')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 3),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                )}
+              >
                 <input
                   data-testid="api-key-name-input"
                   value={newKeyName}
@@ -840,7 +1042,14 @@ export function Profile() {
                     {},
                     { defaultValue: 'Production ingest' },
                   )}
-                  className={cm.cn('flex-1 px-2 py-1.5 rounded font-mono text-sm')}
+                  className={cm.cn(
+                    cm.flexFactor(1),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('default'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-background-secondary)',
                     color: 'var(--color-text)',
@@ -852,7 +1061,14 @@ export function Profile() {
                   data-testid="api-key-create-confirm"
                   onClick={() => void createKey()}
                   className={cm.cn(
-                    'px-3 py-1.5 rounded font-mono text-[10px] font-bold uppercase tracking-widest',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('default'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
                 >
@@ -865,7 +1081,15 @@ export function Profile() {
                     setNewKeyName('')
                   }}
                   className={cm.cn(
-                    'px-3 py-1.5 rounded font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-surface/5',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('default'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 5),
                   )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
@@ -878,7 +1102,16 @@ export function Profile() {
                 data-testid="api-key-create-open"
                 onClick={() => setCreatingKey(true)}
                 className={cm.cn(
-                  'mt-3 px-3 py-1.5 rounded font-mono text-[10px] font-bold uppercase tracking-widest border',
+                  cm.sp('mt', 3),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
                 )}
                 style={{
                   borderColor: 'color-mix(in srgb, var(--color-primary) 40%, transparent)',
@@ -891,24 +1124,41 @@ export function Profile() {
           </Card>
         </div>
 
-        <aside className={cm.cn('min-w-0 lg:col-span-5 space-y-6')}>
+        <aside
+          className={cm.cn(
+            cm.minW(0),
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           <Card title={t('profile.connectedAccounts', {}, { defaultValue: 'Connected accounts' })}>
-            <ul data-testid="connected-accounts" className={cm.cn('space-y-2.5')}>
+            <ul
+              data-testid="connected-accounts"
+              className={cm.cn(cm.spaceBetween(2.5, 'vertical'))}
+            >
               {accounts.map((c) => (
-                <li key={c.provider} className={cm.cn('flex items-center gap-3')}>
+                <li
+                  key={c.provider}
+                  className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}
+                >
                   <span
-                    className={cm.cn('font-mono text-sm font-bold capitalize')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('capitalize'),
+                    )}
                     style={{ color: 'var(--color-text)' }}
                   >
                     {c.provider}
                   </span>
                   <span
-                    className={cm.cn('font-mono text-xs')}
+                    className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {c.provider_username ?? '—'}
                   </span>
-                  <span className={cm.cn('ml-auto')}>
+                  <span className={cm.cn(cm.sp('ml', 'auto'))}>
                     <SeverityPill
                       severity={c.connected ? 'resolved' : 'ignored'}
                       label={
@@ -923,7 +1173,12 @@ export function Profile() {
                     data-testid={`connect-${c.provider}`}
                     onClick={() => void toggleAccount(c.provider, !c.connected)}
                     className={cm.cn(
-                      'font-mono text-[10px] font-bold uppercase tracking-widest hover:opacity-80',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.when({ on: 'hover' }).opacity(80),
                     )}
                     style={{
                       color: c.connected
@@ -943,56 +1198,67 @@ export function Profile() {
           <Card title={t('nav.activeSessions', {}, { defaultValue: 'Active sessions' })}>
             {sessions.length === 0 ? (
               <p
-                className={cm.cn('font-mono text-xs')}
+                className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {t('profile.noSessions', {}, { defaultValue: 'No active sessions.' })}
               </p>
             ) : (
-              <ul data-testid="sessions-list" className={cm.cn('space-y-2.5')}>
+              <ul data-testid="sessions-list" className={cm.cn(cm.spaceBetween(2.5, 'vertical'))}>
                 {sessions.map((s) => (
                   <li
                     key={s.id}
                     data-testid="session-row"
                     data-current={s.is_current ? 'true' : 'false'}
-                    className={cm.cn('flex items-center gap-3 rounded-md px-3 py-2.5')}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2.5),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-background-tertiary)',
                       border: '1px solid var(--color-border)',
                     }}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       style={{ color: BRAND_COLOR }}
                       aria-hidden="true"
                     >
                       devices
                     </span>
-                    <div className={cm.cn('flex-1 min-w-0')}>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                       <p
-                        className={cm.cn('text-sm font-bold truncate')}
+                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textTruncate)}
                         style={{ color: 'var(--color-text)' }}
                       >
                         {s.user_agent ||
                           t('profile.unknownDevice', {}, { defaultValue: 'Unknown device' })}
                       </p>
                       <p
-                        className={cm.cn('font-mono text-xs')}
+                        className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
                         <span style={{ color: 'var(--color-text-code)' }}>
                           {s.ip_address ?? '—'}
                         </span>
-                        <span className={cm.cn('mx-1.5 opacity-50')}>·</span>
+                        <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
                         {s.city ?? t('profile.unknownLocation', {}, { defaultValue: 'unknown' })}
-                        <span className={cm.cn('mx-1.5 opacity-50')}>·</span>
+                        <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
                         {fmtRelative(s.last_seen_at ?? s.created_at)}
                       </p>
                     </div>
                     {s.is_current ? (
                       <span
                         className={cm.cn(
-                          'font-mono text-[10px] font-bold uppercase tracking-widest',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{ color: BRAND_COLOR }}
                       >
@@ -1004,7 +1270,12 @@ export function Profile() {
                         type="button"
                         data-testid="session-revoke"
                         className={cm.cn(
-                          'font-mono text-[10px] font-bold uppercase tracking-widest hover:opacity-80',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.when({ on: 'hover' }).opacity(80),
                         )}
                         style={{ color: 'var(--color-severity-critical)' }}
                       >
@@ -1043,11 +1314,18 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   const cm = getClassMap()
   return (
     <section
-      className={cm.cn('rounded-2xl p-6')}
+      className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
       style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
     >
       <h2
-        className={cm.cn('text-sm font-mono font-black uppercase tracking-widest mb-4')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontFamily('mono'),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.sp('mb', 4),
+        )}
         style={{ color: 'var(--color-text-secondary)' }}
       >
         {title}
@@ -1076,17 +1354,32 @@ function FieldRow({
 }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('flex items-center gap-3 py-2.5 first:pt-0 last:pb-0')}>
+    <div
+      className={cm.cn(
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(3),
+        cm.sp('py', 2.5),
+        cm.when({ first: true }).sp('pt', 0),
+        cm.when({ last: true }).sp('pb', 0),
+      )}
+    >
       <span
         className={cm.cn(
-          'font-mono text-[10px] font-black uppercase tracking-widest w-40 shrink-0',
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.w(40),
+          cm.flexShrink(0),
         )}
         style={{ color: 'var(--color-severity-muted)' }}
       >
         {label}
       </span>
       <span
-        className={mono ? 'font-mono text-sm' : 'text-sm'}
+        className={mono ? cm.cn(cm.fontFamily('mono'), cm.textSize('sm')) : cm.textSize('sm')}
         style={{ color: 'var(--color-text)', ...(valueStyle ?? {}) }}
       >
         {value}
@@ -1097,7 +1390,13 @@ function FieldRow({
           type="button"
           data-testid={actionTestId}
           className={cm.cn(
-            'ml-auto font-mono text-[10px] font-bold uppercase tracking-widest hover:opacity-80',
+            cm.sp('ml', 'auto'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).opacity(80),
           )}
           style={{ color: 'var(--color-text-code)' }}
         >

@@ -339,7 +339,7 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
   if (!loaded) {
     return (
       <div className={cm.cn(cm.sp('p', 8))}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('eventTypeEditor.loading', {}, { defaultValue: 'Loading event type…' })}
         </p>
       </div>
@@ -352,13 +352,18 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
         <p
           role="alert"
           data-testid="event-type-editor-load-error"
-          className={cm.cn(cm.textSize('base'), 'text-error font-semibold')}
+          className={cm.cn(cm.textSize('base'), cm.textColor('error'), cm.fontWeight('semibold'))}
         >
           {loadError}
         </p>
         <Link
           to="/event-types"
-          className={cm.cn(cm.textSize('sm'), 'text-primary font-bold hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('eventTypeEditor.back', {}, { defaultValue: 'Back to event types' })}
         </Link>
@@ -369,7 +374,7 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
   return (
     <form
       onSubmit={handleSave}
-      className={cm.cn(cm.stack(8), cm.sp('p', 8), 'max-w-[1200px] mx-auto')}
+      className={cm.cn(cm.stack(8), cm.sp('p', 8), cm.maxW({ px: 1200 }), cm.sp('mx', 'auto'))}
     >
       <header
         className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
@@ -380,18 +385,33 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
-              'font-bold text-primary hover:underline',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('eventTypeEditor.back', {}, { defaultValue: 'Back to event types' })}
           </Link>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {name || t('eventTypeEditor.untitled', {}, { defaultValue: 'New event type' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'font-mono tabular-nums text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontFamily('mono'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             /book/{liveSlug}
             {!isNew && id ? ` · ${id}` : ''}
           </p>
@@ -408,10 +428,22 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
               cm.fontWeight('bold'),
               cm.textSize('xs'),
               cm.roundedFull,
-              'uppercase tracking-widest border transition-colors disabled:opacity-50',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
               activeSwitch.value
-                ? 'bg-success-container border-success/40 text-on-success-container'
-                : 'bg-surface-container border-outline-variant text-on-surface-variant',
+                ? cm.cn(
+                    cm.bgColor('success-container'),
+                    cm.borderColor('success', undefined, 40),
+                    cm.textColor('on-success-container'),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                  ),
             )}
           >
             {activeSwitch.value
@@ -427,7 +459,14 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-full disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-md',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
+              cm.when({ on: 'hover' }).shadow('md'),
             )}
           >
             {saving
@@ -455,7 +494,7 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
         <p
           role="alert"
           data-testid="event-type-editor-save-error"
-          className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
         >
           {saveError}
         </p>
@@ -463,7 +502,7 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
       {savedAt && !saveError ? (
         <p
           data-testid="event-type-editor-saved-at"
-          className={cm.cn(cm.textSize('xs'), 'text-success font-semibold')}
+          className={cm.cn(cm.textSize('xs'), cm.textColor('success'), cm.fontWeight('semibold'))}
         >
           {t(
             'common.savedAt',
@@ -479,7 +518,9 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('px', 1),
-          'gap-1 border-b border-outline-variant/40',
+          cm.gap(1),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         {TABS.map((tab) => (
@@ -492,10 +533,15 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'border-b-2 transition-colors',
+              cm.borderWidth(2, 'bottom'),
+              cm.transition('colors'),
               activeTab === tab.key
-                ? 'border-primary text-primary'
-                : 'border-transparent text-on-surface-variant hover:text-on-surface',
+                ? cm.cn(cm.borderColor('primary'), cm.textColor('primary'))
+                : cm.cn(
+                    cm.borderColor('transparent'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             {t(`eventTypeEditor.tab.${tab.key}`, {}, { defaultValue: tab.label })}
@@ -504,19 +550,31 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
       </div>
 
       {activeTab === 'general' ? (
-        <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12')}>
+        <section
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+          )}
+        >
           <div
             className={cm.cn(
               cm.stack(6),
               cm.sp('p', 8),
-              'lg:col-span-8 bg-surface-container-lowest rounded-3xl shadow-sm',
+              cm.when({ from: 'lg' }).columnSpan(8),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('3xl'),
+              cm.shadow('sm'),
             )}
           >
             <div className={cm.stack(2)}>
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 htmlFor="ete-name"
               >
@@ -534,7 +592,15 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
                   cm.textSize('lg'),
-                  'bg-surface rounded-xl border border-outline-variant focus:ring-2 focus:ring-primary/40 focus:border-primary outline-none transition-all',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 40),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.transition('all'),
                 )}
               />
             </div>
@@ -543,7 +609,10 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 htmlFor="ete-slug"
               >
@@ -553,10 +622,23 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                 className={cm.cn(
                   cm.flex({ align: 'center' }),
                   cm.sp('px', 4),
-                  'bg-surface rounded-xl border border-outline-variant focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-primary transition-all',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus-within' }).ring(2),
+                  cm.when({ on: 'focus-within' }).ringColor('primary', 40),
+                  cm.when({ on: 'focus-within' }).borderColor('primary'),
+                  cm.transition('all'),
                 )}
               >
-                <span className={cm.cn(cm.textSize('sm'), 'font-mono text-on-surface-variant')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   /book/
                 </span>
                 <input
@@ -572,7 +654,12 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                     cm.w('full'),
                     cm.sp('py', 3),
                     cm.fontWeight('semibold'),
-                    'bg-transparent border-none focus:ring-0 focus:outline-none font-mono text-on-surface',
+                    cm.bgColor('transparent'),
+                    cm.borderStyle('none'),
+                    cm.when({ on: 'focus' }).ring(0),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
                   )}
                 />
               </div>
@@ -582,12 +669,15 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.duration', {}, { defaultValue: 'Duration' })}
               </p>
-              <div className={cm.cn(cm.flex({ wrap: 'wrap' }), 'gap-2')}>
+              <div className={cm.cn(cm.flex({ wrap: 'wrap' }), cm.gap(2))}>
                 {DURATION_PRESETS.map((d) => (
                   <button
                     key={d}
@@ -600,10 +690,21 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
                       cm.roundedFull,
-                      'border transition-colors',
+                      cm.borderWidth(),
+                      cm.transition('colors'),
                       duration === d
-                        ? 'bg-primary text-on-primary border-primary shadow-sm'
-                        : 'bg-surface text-on-surface-variant border-outline-variant hover:bg-surface-container-low',
+                        ? cm.cn(
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.borderColor('primary'),
+                            cm.shadow('sm'),
+                          )
+                        : cm.cn(
+                            cm.bgColor('surface'),
+                            cm.textColor('on-surface-variant'),
+                            cm.borderColor('outline-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          ),
                     )}
                   >
                     {d}m
@@ -616,7 +717,10 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 htmlFor="ete-location"
               >
@@ -632,7 +736,15 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'bg-surface rounded-xl border border-outline-variant focus:ring-2 focus:ring-primary/40 focus:border-primary outline-none transition-all',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 40),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.transition('all'),
                 )}
               >
                 {LOCATION_KINDS.map((k) => (
@@ -647,7 +759,10 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 htmlFor="ete-desc"
               >
@@ -663,7 +778,16 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                   cm.sp('p', 4),
                   cm.fontWeight('medium'),
                   cm.textSize('sm'),
-                  'bg-surface rounded-xl border border-outline-variant focus:ring-2 focus:ring-primary/40 focus:border-primary outline-none transition-all leading-relaxed',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 40),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.transition('all'),
+                  cm.lineHeight('relaxed'),
                 )}
               />
             </div>
@@ -673,13 +797,19 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
             className={cm.cn(
               cm.stack(4),
               cm.sp('p', 6),
-              'lg:col-span-4 bg-surface-container-lowest rounded-3xl shadow-sm',
+              cm.when({ from: 'lg' }).columnSpan(4),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('3xl'),
+              cm.shadow('sm'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('sm'),
-                'font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('eventTypeEditor.preview.heading', {}, { defaultValue: 'Booking link preview' })}
@@ -688,24 +818,54 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.stack(3),
-                'bg-gradient-to-br from-primary/10 to-primary-container/30 rounded-2xl border border-primary/20',
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary', 10),
+                cm.gradientTo('primary-container', 30),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 20),
               )}
             >
-              <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                )}
+              >
                 {window.location.host}
               </p>
-              <p className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>{name}</p>
-              <p className={cm.cn(cm.textSize('sm'), 'font-mono text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
+                {name}
+              </p>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 /book/{liveSlug}
               </p>
               <p
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   schedule
                 </span>
                 {duration} min
@@ -720,7 +880,10 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                 cm.roundedFull,
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'border border-outline-variant hover:bg-surface-container-low transition-colors',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               {copyState === 'copied'
@@ -729,21 +892,32 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
             </button>
 
             <div
-              className={cm.cn(cm.stack(3), cm.sp('pt', 4), 'border-t border-outline-variant/40')}
+              className={cm.cn(
+                cm.stack(3),
+                cm.sp('pt', 4),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
+              )}
             >
               <h4
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('eventTypeEditor.advanced.heading', {}, { defaultValue: 'Buffers + notice' })}
               </h4>
-              <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
                 <label
                   className={cm.cn(
                     cm.flex({ direction: 'col' }),
-                    'gap-1 text-xs flex-1 min-w-[120px]',
+                    cm.gap(1),
+                    cm.textSize('xs'),
+                    cm.flexFactor(1),
+                    cm.minW({ px: 120 }),
                   )}
                 >
                   {t(
@@ -761,14 +935,25 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'bg-surface rounded-lg border border-outline-variant focus:border-primary outline-none text-sm font-mono tabular-nums',
+                      cm.bgColor('surface'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.outline('none'),
+                      cm.textSize('sm'),
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
                     )}
                   />
                 </label>
                 <label
                   className={cm.cn(
                     cm.flex({ direction: 'col' }),
-                    'gap-1 text-xs flex-1 min-w-[120px]',
+                    cm.gap(1),
+                    cm.textSize('xs'),
+                    cm.flexFactor(1),
+                    cm.minW({ px: 120 }),
                   )}
                 >
                   {t(
@@ -786,14 +971,25 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'bg-surface rounded-lg border border-outline-variant focus:border-primary outline-none text-sm font-mono tabular-nums',
+                      cm.bgColor('surface'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.outline('none'),
+                      cm.textSize('sm'),
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
                     )}
                   />
                 </label>
                 <label
                   className={cm.cn(
                     cm.flex({ direction: 'col' }),
-                    'gap-1 text-xs flex-1 min-w-[120px]',
+                    cm.gap(1),
+                    cm.textSize('xs'),
+                    cm.flexFactor(1),
+                    cm.minW({ px: 120 }),
                   )}
                 >
                   {t(
@@ -811,7 +1007,15 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'bg-surface rounded-lg border border-outline-variant focus:border-primary outline-none text-sm font-mono tabular-nums',
+                      cm.bgColor('surface'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.outline('none'),
+                      cm.textSize('sm'),
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
                     )}
                   />
                 </label>
@@ -826,13 +1030,21 @@ function EventTypeEditorForm({ id }: { id: string | undefined }) {
           className={cm.cn(
             cm.sp('p', 8),
             cm.stack(4),
-            'bg-surface-container-lowest rounded-3xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('eventTypeEditor.reminders.heading', {}, { defaultValue: 'Reminders' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'eventTypeEditor.reminders.body',
               {},

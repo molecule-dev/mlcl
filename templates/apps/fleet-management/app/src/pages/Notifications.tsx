@@ -83,15 +83,17 @@ export function Notifications() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('notifications.eyebrow', {}, { defaultValue: 'Operations feed' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'notifications.subheading',
             {},
@@ -107,7 +109,10 @@ export function Notifications() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -124,7 +129,10 @@ export function Notifications() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-error-light text-error uppercase tracking-wider',
+                  cm.bgColor('error-light'),
+                  cm.textColor('error'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -142,7 +150,10 @@ export function Notifications() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-warning-light text-warning uppercase tracking-wider',
+                  cm.bgColor('warning-light'),
+                  cm.textColor('warning'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -156,9 +167,9 @@ export function Notifications() {
         ) : null}
       </header>
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
@@ -168,17 +179,23 @@ export function Notifications() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
               cm.sp('mb', 4),
-              'h-16 w-16 mx-auto bg-primary-container/40',
+              cm.h(16),
+              cm.w(16),
+              cm.sp('mx', 'auto'),
+              cm.bgColor('primary-container', 40),
             )}
           >
-            <span className="material-symbols-outlined text-3xl text-primary" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('primary'))}
+              aria-hidden="true"
+            >
               check_circle
             </span>
           </div>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 1))}>
             {t('notifications.emptyHeading', {}, { defaultValue: 'Fleet running smooth' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'notifications.empty',
               {},
@@ -190,7 +207,7 @@ export function Notifications() {
           </p>
         </div>
       ) : (
-        <div className="max-w-3xl">
+        <div className={cm.maxW('3xl')}>
           <NotificationFeed
             items={items}
             ariaLabel={t('settings.notifications', {}, { defaultValue: 'Notifications' })}

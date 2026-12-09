@@ -50,8 +50,13 @@ const NAV_ITEMS: Array<{ to: string; icon: string; key: string; defaultLabel: st
   { to: '/settings', icon: 'tune', key: 'settings', defaultLabel: 'Settings' },
 ]
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 /**
  * Signed-in shell — the shared `ResponsiveAppShell` (fleet standard): a
@@ -84,13 +89,21 @@ export function WhiteboardLayout({
   }
 
   if (variant === 'fullscreen') {
-    return <div className={cm.cn(cm.minH('screen'), 'bg-on-surface text-white')}>{children}</div>
+    return (
+      <div className={cm.cn(cm.minH('screen'), cm.bgColor('on-surface'), cm.textColor('white'))}>
+        {children}
+      </div>
+    )
   }
 
   // Canvas variant on a phone: the drawing surface is a fullscreen app view
   // with its own chrome (BoardCanvas header) — no shell, no drawer.
   if (isMobile && variant === 'canvas') {
-    return <div className={cm.cn('bg-surface text-on-surface antialiased')}>{children}</div>
+    return (
+      <div className={cm.cn(cm.bgColor('surface'), cm.textColor('on-surface'), cm.antialiased)}>
+        {children}
+      </div>
+    )
   }
 
   const isCanvas = variant === 'canvas'
@@ -116,11 +129,22 @@ export function WhiteboardLayout({
               cm.sp('py', 3),
               active ? cm.fontWeight('bold') : cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'min-h-[44px]',
+              cm.minH({ px: 44 }),
               active
-                ? 'bg-primary-fixed/40 text-primary-dark border-l-4 border-primary rounded-r-lg'
-                : 'text-on-surface-variant hover:bg-surface-container/50 rounded-lg transition-colors',
-              FOCUS_RING,
+                ? cm.cn(
+                    cm.bgColor('primary-fixed', 40),
+                    cm.textColor('primary-dark'),
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('primary'),
+                    cm.cornerRadius('lg', 'right'),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+                    cm.cornerRadius('lg'),
+                    cm.transition('colors'),
+                  ),
+              FOCUS_RING(),
             )}
           >
             <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')} aria-hidden>
@@ -152,7 +176,15 @@ export function WhiteboardLayout({
       </SidebarUserCard>
       {/* Theme toggle — styled so it doesn't render as a bare floating icon
           next to the user card. */}
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+        )}
+      >
         <ThemeToggle />
       </div>
       <button
@@ -163,8 +195,17 @@ export function WhiteboardLayout({
           cm.w('full'),
           cm.sp('py', 3),
           cm.fontWeight('bold'),
-          'bg-gradient-to-br from-primary to-primary-hover text-white rounded-xl shadow-md shadow-primary/30 active:scale-[0.98] transition-transform min-h-[44px]',
-          FOCUS_RING,
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-hover'),
+          cm.textColor('white'),
+          cm.cornerRadius('xl'),
+          cm.shadow('md'),
+          cm.shadowColor('primary', 30),
+          cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+          cm.transition('transform'),
+          cm.minH({ px: 44 }),
+          FOCUS_RING(),
         )}
       >
         <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>add</span>
@@ -179,8 +220,13 @@ export function WhiteboardLayout({
           cm.sp('py', 3),
           cm.fontWeight('semibold'),
           cm.textSize('sm'),
-          'w-full text-on-surface-variant hover:bg-surface-container/50 rounded-lg transition-colors min-h-[44px]',
-          FOCUS_RING,
+          cm.w('full'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+          cm.cornerRadius('lg'),
+          cm.transition('colors'),
+          cm.minH({ px: 44 }),
+          FOCUS_RING(),
         )}
       >
         <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')} aria-hidden>
@@ -199,8 +245,25 @@ export function WhiteboardLayout({
         cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
         isMobile ? cm.sp('px', 4) : cm.sp('px', 8),
         isMobile ? cm.sp('py', 3) : cm.sp('py', 5),
-        isMobile ? 'sticky top-[56px] z-30 bg-surface/90' : 'sticky top-0 z-30 bg-surface/80',
-        'backdrop-blur-xl border-b border-outline-variant/30 flex-wrap gap-y-2 shrink-0',
+        isMobile
+          ? cm.cn(
+              cm.position('sticky'),
+              cm.offset('top', { px: 56 }),
+              cm.zIndex(30),
+              cm.bgColor('surface', 90),
+            )
+          : cm.cn(
+              cm.position('sticky'),
+              cm.offset('top', 0),
+              cm.zIndex(30),
+              cm.bgColor('surface', 80),
+            ),
+        cm.backdropBlur('xl'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.flexWrap('wrap'),
+        cm.rowGap(2),
+        cm.flexShrink(0),
       )}
     >
       <div className={cm.stack(1)}>
@@ -208,7 +271,10 @@ export function WhiteboardLayout({
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {eyebrow}
@@ -217,7 +283,9 @@ export function WhiteboardLayout({
         <h1
           className={cm.cn(
             cm.textSize(isMobile ? 'xl' : '2xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {title ?? APP_NAME}
@@ -227,7 +295,9 @@ export function WhiteboardLayout({
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'flex-wrap justify-end min-w-0',
+            cm.flexWrap('wrap'),
+            cm.justifyContent('end'),
+            cm.minW(0),
           )}
         >
           {actions}
@@ -239,7 +309,10 @@ export function WhiteboardLayout({
   return (
     <ResponsiveAppShell
       sidebarWidth="md"
-      className={cm.cn('antialiased', isCanvas ? 'h-screen overflow-hidden' : '')}
+      className={cm.cn(
+        cm.antialiased,
+        isCanvas ? cm.cn(cm.h('screen'), cm.overflow('hidden')) : '',
+      )}
     >
       <ResponsiveAppShell.TopBar
         mobileOnly
@@ -253,33 +326,55 @@ export function WhiteboardLayout({
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
               cm.sp('px', 3),
-              'h-11 mr-1 bg-gradient-to-br from-primary to-primary-hover text-white rounded-xl shadow-md shadow-primary/30 active:scale-[0.98] transition-transform font-bold text-sm',
-              FOCUS_RING,
+              cm.h(11),
+              cm.sp('mr', 1),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-hover'),
+              cm.textColor('white'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              cm.transition('transform'),
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              FOCUS_RING(),
             )}
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden>
               add
             </span>
-            <span className="hidden sm:inline">
+            <span
+              className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}
+            >
               {t('mobileNav.new', {}, { defaultValue: 'New' })}
             </span>
           </button>
         }
       />
-      <ResponsiveAppShell.Sidebar className="bg-surface-container-low" footer={shellFooter}>
+      <ResponsiveAppShell.Sidebar
+        className={cm.bgColor('surface-container-low')}
+        footer={shellFooter}
+      >
         {brand}
         {nav}
       </ResponsiveAppShell.Sidebar>
       <ResponsiveAppShell.Drawer
-        className="bg-surface-container-lowest shadow-xl"
+        className={cm.cn(cm.bgColor('surface-container-lowest'), cm.shadow('xl'))}
         header={brandCompact}
         footer={shellFooter}
       >
         {nav}
       </ResponsiveAppShell.Drawer>
-      <ResponsiveAppShell.Content className={cm.cn(cm.flex({ direction: 'col' }), 'min-h-0')}>
+      <ResponsiveAppShell.Content className={cm.cn(cm.flex({ direction: 'col' }), cm.minH(0))}>
         {pageHeader}
-        <div className={cm.cn(cm.flex1, isCanvas ? 'min-h-0 overflow-hidden' : 'p-8')}>
+        <div
+          className={cm.cn(
+            cm.flex1,
+            isCanvas ? cm.cn(cm.minH(0), cm.overflow('hidden')) : cm.sp('p', 8),
+          )}
+        >
           {children}
         </div>
       </ResponsiveAppShell.Content>

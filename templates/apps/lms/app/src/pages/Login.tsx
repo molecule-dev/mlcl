@@ -12,7 +12,14 @@ function Login() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.surface, 'font-body text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.surface,
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       {/* Shell Suppression: This is a focused login page, so TopNavBar/SideNav are excluded as per Shell Visibility & Relevance */}
       <main
         className={cm.cn(
@@ -28,7 +35,11 @@ function Login() {
             cm.w('full'),
             cm.maxW('md'),
             cm.sp('p', 12),
-            'bg-surface-container-lowest scholar-shadow rounded-xl relative overflow-hidden',
+            cm.bgColor('surface-container-lowest'),
+            'scholar-shadow',
+            cm.cornerRadius('xl'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           {/* Branding Section */}

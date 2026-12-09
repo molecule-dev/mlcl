@@ -44,18 +44,84 @@ interface VendryOrderCardProps {
 }
 
 const statusToTokens: Record<VendryOrderStatus, { bg: string; text: string; label: string }> = {
-  pending: { bg: 'bg-warning/15', text: 'text-warning', label: 'Pending' },
-  paid: { bg: 'bg-info/15', text: 'text-sky-700 dark:text-info', label: 'Paid' },
-  processing: { bg: 'bg-info/15', text: 'text-sky-700 dark:text-info', label: 'Processing' },
-  shipped: { bg: 'bg-primary/15', text: 'text-primary', label: 'Shipped' },
-  delivered: { bg: 'bg-success/15', text: 'text-success', label: 'Delivered' },
-  cancelled: { bg: 'bg-error/15', text: 'text-error', label: 'Cancelled' },
-  refunded: { bg: 'bg-surface-container-high', text: 'text-on-surface-variant', label: 'Refunded' },
+  pending: {
+    get bg() {
+      return getClassMap().bgColor('warning', 15)
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+    label: 'Pending',
+  },
+  paid: {
+    get bg() {
+      return getClassMap().bgColor('info', 15)
+    },
+    get text() {
+      return getClassMap().cn(
+        getClassMap().textColor('sky-700'),
+        getClassMap().when({ dark: true }).textColor('info'),
+      )
+    },
+    label: 'Paid',
+  },
+  processing: {
+    get bg() {
+      return getClassMap().bgColor('info', 15)
+    },
+    get text() {
+      return getClassMap().cn(
+        getClassMap().textColor('sky-700'),
+        getClassMap().when({ dark: true }).textColor('info'),
+      )
+    },
+    label: 'Processing',
+  },
+  shipped: {
+    get bg() {
+      return getClassMap().bgColor('primary', 15)
+    },
+    get text() {
+      return getClassMap().textColor('primary')
+    },
+    label: 'Shipped',
+  },
+  delivered: {
+    get bg() {
+      return getClassMap().bgColor('success', 15)
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+    label: 'Delivered',
+  },
+  cancelled: {
+    get bg() {
+      return getClassMap().bgColor('error', 15)
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    label: 'Cancelled',
+  },
+  refunded: {
+    get bg() {
+      return getClassMap().bgColor('surface-container-high')
+    },
+    get text() {
+      return getClassMap().textColor('on-surface-variant')
+    },
+    label: 'Refunded',
+  },
 }
 
 const FALLBACK_STATUS_TOKEN = {
-  bg: 'bg-surface-container-high',
-  text: 'text-on-surface-variant',
+  get bg() {
+    return getClassMap().bgColor('surface-container-high')
+  },
+  get text() {
+    return getClassMap().textColor('on-surface-variant')
+  },
   label: 'Unknown',
 }
 
@@ -92,7 +158,13 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
   return (
     <article
       className={cm.cn(
-        'overflow-hidden rounded-2xl border border-outline-variant bg-surface transition-all hover:shadow-md',
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
     >
       <div
@@ -100,20 +172,27 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
           cm.flex({ justify: 'between', align: 'center', wrap: 'wrap', gap: 'md' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'bg-surface-container-low border-b border-outline-variant',
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
         )}
       >
         <div className={cm.cn(cm.stack(1))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant font-semibold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('semibold'),
             )}
           >
             {t('vendryOrderCard.idLabel', {}, { defaultValue: 'Order' })}{' '}
-            <span className="font-mono text-on-surface">{order.display_id}</span>
+            <span className={cm.cn(cm.fontFamily('mono'), cm.textColor('on-surface'))}>
+              {order.display_id}
+            </span>
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'vendryOrderCard.placedOn',
               { date: formatDate(order.placed_at) },
@@ -129,14 +208,22 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.roundedFull,
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               orderStatus.bg,
               orderStatus.text,
             )}
           >
             {statusLabel(order.status, orderStatus.label)}
           </span>
-          <span className={cm.cn(cm.fontWeight('bold'), 'text-lg text-on-surface tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('lg'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
+            )}
+          >
             {formatCents(order.total_cents)}
           </span>
         </div>
@@ -150,7 +237,8 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
               className={cm.cn(
                 cm.sp('px', 6),
                 cm.sp('py', 4),
-                idx > 0 && 'border-t border-outline-variant',
+                idx > 0 &&
+                  cm.cn(cm.borderWidth(undefined, 'top'), cm.borderColor('outline-variant')),
               )}
             >
               <div
@@ -162,11 +250,11 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
-                    'min-w-0',
+                    cm.minW(0),
                   )}
                 >
                   <span
-                    className="material-symbols-outlined text-info"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('info'))}
                     style={{ fontSize: '18px', fontVariationSettings: "'FILL' 1" }}
                     aria-hidden
                   >
@@ -177,21 +265,27 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
                       to={`/vendors/${group.vendor_slug}`}
                       className={cm.cn(
                         cm.fontWeight('semibold'),
-                        'text-sky-700 dark:text-info hover:underline',
+                        cm.textColor('sky-700'),
+                        cm.when({ dark: true }).textColor('info'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       {group.vendor_name}
                     </Link>
                   ) : (
                     <span
-                      className={cm.cn(cm.fontWeight('semibold'), 'text-sky-700 dark:text-info')}
+                      className={cm.cn(
+                        cm.fontWeight('semibold'),
+                        cm.textColor('sky-700'),
+                        cm.when({ dark: true }).textColor('info'),
+                      )}
                     >
                       {group.vendor_name}
                     </span>
                   )}
                   {group.vendor_verified && (
                     <span
-                      className="material-symbols-outlined text-secondary"
+                      className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
                       style={{ fontSize: '16px', fontVariationSettings: "'FILL' 1" }}
                       aria-label={t(
                         'vendryOrderCard.verifiedAria',
@@ -209,7 +303,8 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
                       cm.sp('px', 2),
                       cm.sp('py', 0),
                       cm.roundedFull,
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       groupStatus.bg,
                       groupStatus.text,
                     )}
@@ -217,7 +312,13 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
                     {statusLabel(group.status, groupStatus.label)}
                   </span>
                 </div>
-                <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface tabular-nums')}>
+                <span
+                  className={cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {formatCents(group.subtotal_cents)}
                 </span>
               </div>
@@ -229,16 +330,27 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
                         item.image_url ?? `https://picsum.photos/seed/vendry-order-${item.id}/72/72`
                       }
                       alt={item.name}
-                      className={
-                        'h-12 w-12 shrink-0 rounded-xl object-cover bg-surface-container-low'
-                      }
+                      className={cm.cn(
+                        cm.h(12),
+                        cm.w(12),
+                        cm.flexShrink(0),
+                        cm.cornerRadius('xl'),
+                        cm.objectFit('cover'),
+                        cm.bgColor('surface-container-low'),
+                      )}
                       loading="lazy"
                     />
-                    <div className={'min-w-0 flex-1'}>
-                      <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface truncate')}>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                      <p
+                        className={cm.cn(
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
+                        )}
+                      >
                         {item.name}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'vendryOrderCard.qty',
                           { count: item.quantity },
@@ -247,7 +359,11 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
                       </p>
                     </div>
                     <span
-                      className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface tabular-nums')}
+                      className={cm.cn(
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {formatCents(item.price_cents * item.quantity)}
                     </span>
@@ -260,7 +376,7 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
                     cm.textSize('xs'),
                     cm.sp('mt', 3),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span
@@ -292,10 +408,12 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
             cm.flex({ justify: 'between', align: 'center' }),
             cm.sp('px', 6),
             cm.sp('py', 3),
-            'border-t border-outline-variant bg-surface-container-low',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-low'),
           )}
         >
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'vendryOrderCard.vendorCount',
               { count: order.vendor_groups.length },
@@ -307,7 +425,11 @@ export function VendryOrderCard({ order, hideDetailLink = false }: VendryOrderCa
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-primary hover:underline inline-flex items-center gap-1',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
             )}
           >
             {t('vendryOrderCard.viewDetails', {}, { defaultValue: 'View details' })}

@@ -48,21 +48,26 @@ function AdminDashboardLowStockAlerts() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
       data-mol-id="low-stock-card"
     >
-      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 6), 'gap-2')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 6), cm.gap(2))}>
         <span className={cm.cn('material-symbols-outlined text-sale')} data-weight="fill">
           warning
         </span>
-        <h5 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+        <h5 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}>
           {t('adminDashboardLowStockAlerts.title', {}, { defaultValue: 'Low Stock Alerts' })}
         </h5>
       </div>
       <div className={cm.stack(4)} data-mol-id="low-stock-list">
         {!loading && items.length === 0 && (
           <p
-            className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}
             data-mol-id="low-stock-empty"
           >
             {t(
@@ -82,24 +87,35 @@ function AdminDashboardLowStockAlerts() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('p', 3),
-                'rounded-lg border',
-                isCritical ? 'bg-error-light border-red-100' : 'bg-warning-light border-amber-100',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                isCritical
+                  ? cm.cn(cm.bgColor('error-light'), cm.borderColor('red-100'))
+                  : cm.cn(cm.bgColor('warning-light'), cm.borderColor('amber-100')),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+              <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
                 <div
                   className={cm.cn(
                     cm.w(2),
                     cm.h(2),
                     cm.roundedFull,
-                    isCritical ? 'bg-sale animate-pulse' : 'bg-accent',
+                    isCritical ? cm.cn('bg-sale', cm.animation('pulse')) : cm.bgColor('accent'),
                   )}
                 ></div>
                 <div>
-                  <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-foreground')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('foreground'),
+                    )}
+                  >
                     {row.name}
                   </p>
-                  <p className={cm.cn('text-[10px] text-foreground-secondary')}>
+                  <p
+                    className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('foreground-secondary'))}
+                  >
                     {row.stock === 0
                       ? t(
                           'adminDashboardLowStockAlerts.outOfStock',
@@ -117,8 +133,12 @@ function AdminDashboardLowStockAlerts() {
               <button
                 data-mol-id={`restock-${row.id}`}
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-tighter underline',
-                  isCritical ? 'text-sale' : 'text-accent',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('tighter'),
+                  cm.textDecoration('underline'),
+                  isCritical ? 'text-sale' : cm.textColor('accent'),
                 )}
                 onClick={() => handleRestock(row.id)}
                 disabled={!!restocking[row.id]}

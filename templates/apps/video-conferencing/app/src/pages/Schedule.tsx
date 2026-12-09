@@ -181,22 +181,34 @@ export function Schedule() {
   return (
     <div className={cm.stack(8)}>
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 6 }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 6 }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(2)}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('status.thisWeek', {}, { defaultValue: 'This week' })}
           </span>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('nav.schedule', {}, { defaultValue: 'Schedule' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
             {t(
               'schedule.subtitle',
               {},
@@ -217,16 +229,29 @@ export function Schedule() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'bg-gradient-to-r from-primary to-secondary text-on-primary shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/45 transition-all',
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('on-primary'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).shadow('xl'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 45),
+            cm.transition('all'),
           )}
         >
-          <span className={'material-symbols-outlined text-lg'}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>add</span>
           {t('schedule.newMeeting', {}, { defaultValue: 'New meeting' })}
         </button>
       </header>
 
       <section
-        className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
       >
         <div className={cm.cn(cm.flex({ justify: 'between' }), cm.sp('mb', 4))}>
           {DAYS_OF_WEEK.map((day, i) => {
@@ -239,7 +264,9 @@ export function Schedule() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {day}
@@ -249,10 +276,23 @@ export function Schedule() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.mxAuto,
                     cm.sp('mt', 2),
-                    'w-10 h-10 rounded-full text-base font-bold transition-colors',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.transition('colors'),
                     isToday
-                      ? 'bg-primary text-on-primary shadow-lg shadow-primary/30'
-                      : 'text-on-surface hover:bg-surface-container',
+                      ? cm.cn(
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.shadow('lg'),
+                          cm.shadowColor('primary', 30),
+                        )
+                      : cm.cn(
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   {date.getDate()}
@@ -275,10 +315,19 @@ export function Schedule() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'transition-colors',
+              cm.transition('colors'),
               filter === option
-                ? 'bg-primary text-on-primary shadow-md shadow-primary/25'
-                : 'bg-surface-container text-on-surface-variant hover:text-on-surface',
+                ? cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
+                    cm.shadowColor('primary', 25),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             {option === 'upcoming'
@@ -296,10 +345,13 @@ export function Schedule() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 4 }),
               cm.sp('p', 4),
-              'rounded-xl bg-error/10 border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {t('schedule.loadError', {}, { defaultValue: 'Could not load your meetings.' })}
             </p>
             <button
@@ -311,7 +363,10 @@ export function Schedule() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'bg-error text-on-error hover:bg-error-active transition-colors',
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.when({ on: 'hover' }).bgColor('error-active'),
+                cm.transition('colors'),
               )}
             >
               {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -320,10 +375,22 @@ export function Schedule() {
         )}
         {!loadError && filteredMeetings.length === 0 ? (
           <div data-testid="no-meetings" className={cm.cn(cm.textCenter, cm.sp('py', 12))}>
-            <span className="material-symbols-outlined text-5xl text-on-surface-variant/40">
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('on-surface-variant', 40),
+              )}
+            >
               event_busy
             </span>
-            <p className={cm.cn(cm.sp('mt', 3), cm.textSize('base'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 3),
+                cm.textSize('base'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {filter === 'upcoming'
                 ? t('schedule.noUpcoming', {}, { defaultValue: 'No upcoming meetings.' })
                 : t('schedule.noPast', {}, { defaultValue: 'No past meetings.' })}
@@ -336,7 +403,9 @@ export function Schedule() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {day}
@@ -377,7 +446,10 @@ export function Schedule() {
           aria-label={t('schedule.newMeeting', {}, { defaultValue: 'New meeting' })}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'fixed inset-0 z-50 p-4',
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.sp('p', 4),
           )}
         >
           {/* Backdrop as a real button — keyboard-reachable dismissal, and
@@ -386,14 +458,26 @@ export function Schedule() {
             type="button"
             aria-label={t('schedule.closeDialog', {}, { defaultValue: 'Close dialog' })}
             onClick={() => setShowCreate(false)}
-            className={cm.cn('absolute inset-0 cursor-default bg-black/40')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.cursor('default'),
+              cm.bgColor('black', 40),
+            )}
           />
           <div
             data-testid="create-meeting-form"
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'relative bg-surface rounded-2xl shadow-2xl w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto',
+              cm.position('relative'),
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('2xl'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.maxH('[calc(100dvh-2rem)]'),
+              cm.overflow('auto', 'y'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
@@ -404,7 +488,9 @@ export function Schedule() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.title', {}, { defaultValue: 'Title' })}
@@ -417,7 +503,14 @@ export function Schedule() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </label>
@@ -426,7 +519,9 @@ export function Schedule() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('schedule.fieldStart', {}, { defaultValue: 'Starts at' })}
@@ -440,7 +535,14 @@ export function Schedule() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </label>
@@ -449,7 +551,9 @@ export function Schedule() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.duration', {}, { defaultValue: 'Duration' })}
@@ -462,7 +566,14 @@ export function Schedule() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               >
                 {DURATION_OPTIONS.map((d) => (
@@ -477,7 +588,9 @@ export function Schedule() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -495,12 +608,19 @@ export function Schedule() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </label>
             {createError && (
-              <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+              <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
                 {createError}
               </p>
             )}
@@ -514,7 +634,9 @@ export function Schedule() {
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
                   cm.roundedFull,
-                  'bg-surface-container text-on-surface hover:bg-surface-container-high',
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -530,7 +652,10 @@ export function Schedule() {
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {createSubmitting

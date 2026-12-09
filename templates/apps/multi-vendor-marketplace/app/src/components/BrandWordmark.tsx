@@ -30,20 +30,24 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tile = size === 'sm' ? 'h-8 w-8' : 'h-9 w-9'
-  const glyph = size === 'sm' ? 'text-base' : 'text-lg'
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const tile = size === 'sm' ? cm.cn(cm.h(8), cm.w(8)) : cm.cn(cm.h(9), cm.w(9))
+  const glyph = size === 'sm' ? cm.textSize('base') : cm.textSize('lg')
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           tile,
-          'rounded-xl bg-primary text-on-primary shrink-0',
+          cm.cornerRadius('xl'),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.flexShrink(0),
         )}
       >
         <span
@@ -55,7 +59,12 @@ export function BrandWordmark({
       </span>
       <span
         className={cm.cn(
-          '[font-family:var(--font-headline)] font-black tracking-tight text-primary leading-none truncate',
+          '[font-family:var(--font-headline)]',
+          cm.fontWeight('black'),
+          cm.letterSpacing('tight'),
+          cm.textColor('primary'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
           textSize,
         )}
       >
@@ -65,7 +74,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0 min-w-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0), cm.minW(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

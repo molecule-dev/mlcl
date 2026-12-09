@@ -4,6 +4,7 @@ import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as MoleculeReact from '@molecule/app-react'
+import type * as AppUi from '@molecule/app-ui'
 
 import { BoardVisibilityButton } from '../../../templates/apps/whiteboard/app/src/components/BoardVisibilityButton.js'
 
@@ -16,15 +17,11 @@ vi.mock('@molecule/app-react', async (original) => ({
     t: (_key: string, _values: unknown, options: { defaultValue: string }) => options.defaultValue,
   }),
 }))
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () => ({
-    cn: (...values: string[]) => values.join(' '),
-    flex: () => '',
-    sp: () => '',
-    fontWeight: () => '',
-    textSize: () => '',
-  }),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 afterEach(cleanup)
 beforeEach(() => vi.resetAllMocks())
 const board = { id: 'board-alpha', is_public: false, public_slug: null }

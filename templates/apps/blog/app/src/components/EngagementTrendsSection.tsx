@@ -104,16 +104,20 @@ function EngagementTrendsSection() {
       className={cm.cn(
         cm.sp('p', 8),
         cm.stack(6),
-        'bg-surface-container-lowest rounded-xl editorial-shadow',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        'editorial-shadow',
       )}
       data-mol-id="engagement-trends"
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
         <div>
-          <h3 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-headline')}>
+          <h3
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('headline'))}
+          >
             {t('engagementTrendsSection.title', {}, { defaultValue: 'Engagement Trends' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-secondary')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('secondary'))}>
             {t(
               'engagementTrendsSection.subtitleViews',
               { total: totalViews, days: 7 },
@@ -130,16 +134,18 @@ function EngagementTrendsSection() {
               cm.textPrimary,
               cm.sp('px', 3),
               cm.roundedFull,
-              'gap-1.5 py-1.5 bg-primary-fixed/30',
+              cm.gap(1.5),
+              cm.sp('py', 1.5),
+              cm.bgColor('primary-fixed', 30),
             )}
           >
-            <div className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-primary')}></div>
+            <div className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, cm.bgColor('primary'))}></div>
             {t('engagementTrendsSection.views', {}, { defaultValue: 'Views' })}
           </span>
         </div>
       </div>
       <div
-        className={cm.cn(cm.sp('pt', 4), cm.h(64), cm.w('full'), 'relative')}
+        className={cm.cn(cm.sp('pt', 4), cm.h(64), cm.w('full'), cm.position('relative'))}
         data-mol-id="engagement-chart"
       >
         {points === null ? (
@@ -148,7 +154,7 @@ function EngagementTrendsSection() {
               cm.flex({ justify: 'center', align: 'center' }),
               cm.h('full'),
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -159,7 +165,7 @@ function EngagementTrendsSection() {
               cm.flex({ justify: 'center', align: 'center' }),
               cm.h('full'),
               cm.textSize('sm'),
-              'text-error',
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -169,16 +175,51 @@ function EngagementTrendsSection() {
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col', justify: 'between' }),
-                'absolute inset-0',
+                cm.position('absolute'),
+                cm.inset(0),
               )}
             >
-              <div className={cm.cn(cm.h(0), cm.w('full'), 'border-t border-border')}></div>
-              <div className={cm.cn(cm.h(0), cm.w('full'), 'border-t border-border')}></div>
-              <div className={cm.cn(cm.h(0), cm.w('full'), 'border-t border-border')}></div>
-              <div className={cm.cn(cm.h(0), cm.w('full'), 'border-t border-border')}></div>
+              <div
+                className={cm.cn(
+                  cm.h(0),
+                  cm.w('full'),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('border'),
+                )}
+              ></div>
+              <div
+                className={cm.cn(
+                  cm.h(0),
+                  cm.w('full'),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('border'),
+                )}
+              ></div>
+              <div
+                className={cm.cn(
+                  cm.h(0),
+                  cm.w('full'),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('border'),
+                )}
+              ></div>
+              <div
+                className={cm.cn(
+                  cm.h(0),
+                  cm.w('full'),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('border'),
+                )}
+              ></div>
             </div>
             <svg
-              className={cm.cn(cm.w('full'), cm.h('full'), 'absolute inset-0 overflow-visible')}
+              className={cm.cn(
+                cm.w('full'),
+                cm.h('full'),
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.overflow('visible'),
+              )}
               viewBox="0 0 1000 200"
               preserveAspectRatio="none"
               data-mol-id="engagement-chart-svg"
@@ -239,7 +280,13 @@ function EngagementTrendsSection() {
                 cm.flex({ justify: 'between' }),
                 cm.sp('px', 2),
                 cm.fontWeight('bold'),
-                'absolute inset-x-0 -bottom-6 text-[10px] text-foreground-secondary uppercase tracking-widest',
+                cm.position('absolute'),
+                cm.inset(0, 'x'),
+                cm.offset('bottom', -6),
+                cm.textSize({ px: 10 }),
+                cm.textColor('foreground-secondary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {labels.map((label, i) => (

@@ -148,7 +148,7 @@ export function MenuItemDetail() {
           cm.maxW('5xl'),
           cm.mxAuto,
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -168,8 +168,17 @@ export function MenuItemDetail() {
           cm.stack(4),
         )}
       >
-        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-error')}>{error}</p>
-        <Link to="/menu" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textColor('error'))}>
+          {error}
+        </p>
+        <Link
+          to="/menu"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('menuItemDetail.backToMenu', {}, { defaultValue: 'Back to menu' })}
         </Link>
       </div>
@@ -186,21 +195,34 @@ export function MenuItemDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline inline-flex items-center gap-1',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-base align-middle')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
             aria-hidden="true"
           >
             arrow_back
           </span>
           {t('menuItemDetail.backToMenu', {}, { defaultValue: 'Back to menu' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
+          )}
+        >
           {form.name || t('menuItemDetail.untitled', {}, { defaultValue: 'Untitled item' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'menuItemDetail.subheading',
             { category: form.category || 'Item' },
@@ -209,22 +231,36 @@ export function MenuItemDetail() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-2 bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
             cm.stack(5),
           )}
         >
           <div
             className={cm.cn(
-              'aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-br from-primary/20 to-tertiary/20',
+              cm.aspectRatio([4, 3]),
+              cm.cornerRadius('xl'),
+              cm.overflow('hidden'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary', 20),
+              cm.gradientTo('tertiary', 20),
               cm.flex({ align: 'center', justify: 'center' }),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-7xl text-primary/40')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('7xl'), cm.textColor('primary', 40))}
               aria-hidden="true"
             >
               add_a_photo
@@ -243,7 +279,7 @@ export function MenuItemDetail() {
             onChange={(v) => update('description', v)}
             multiline
           />
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2')}>
+          <div className={cm.cn(cm.grid({ gap: 'md' }), cm.gridColumns(2))}>
             <Field
               id="price"
               label={t('menuItemDetail.price', {}, { defaultValue: 'Price (USD)' })}
@@ -263,7 +299,9 @@ export function MenuItemDetail() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
               cm.stack(4),
             )}
           >
@@ -272,17 +310,25 @@ export function MenuItemDetail() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
                 aria-hidden="true"
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-8 w-8 rounded-lg bg-primary/10 shrink-0',
+                  cm.h(8),
+                  cm.w(8),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary', 10),
+                  cm.flexShrink(0),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-lg text-primary')}>
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('primary'))}
+                >
                   health_and_safety
                 </span>
               </span>
@@ -304,10 +350,16 @@ export function MenuItemDetail() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'uppercase tracking-widest transition-colors',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
                       active
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                        : cm.cn(
+                            cm.bgColor('surface-container-low'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          ),
                     )}
                   >
                     {t(`menuItemDetail.dietary.${d}`, {}, { defaultValue: d.replace('_', ' ') })}
@@ -320,7 +372,9 @@ export function MenuItemDetail() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
               cm.stack(3),
             )}
           >
@@ -328,7 +382,9 @@ export function MenuItemDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('menuItemDetail.availability', {}, { defaultValue: 'Availability' })}
@@ -343,12 +399,18 @@ export function MenuItemDetail() {
           </div>
 
           {error ? (
-            <p data-testid="menuitem-error" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p
+              data-testid="menuitem-error"
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+            >
               {error}
             </p>
           ) : null}
           {statusMessage ? (
-            <p data-testid="menuitem-status" className={cm.cn(cm.textSize('sm'), 'text-primary')}>
+            <p
+              data-testid="menuitem-status"
+              className={cm.cn(cm.textSize('sm'), cm.textColor('primary'))}
+            >
               {statusMessage}
             </p>
           ) : null}
@@ -362,7 +424,12 @@ export function MenuItemDetail() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {saving
@@ -399,13 +466,15 @@ interface FieldProps {
 function Field({ id, label, value, onChange, multiline }: FieldProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-1.5')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(1.5))}>
       <label
         htmlFor={id}
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -419,7 +488,12 @@ function Field({ id, label, value, onChange, multiline }: FieldProps) {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'bg-surface-container-low rounded-lg border border-outline-variant focus:border-primary focus:ring-0',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(0),
           )}
         />
       ) : (
@@ -430,7 +504,12 @@ function Field({ id, label, value, onChange, multiline }: FieldProps) {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'bg-surface-container-low rounded-lg border border-outline-variant focus:border-primary focus:ring-0',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(0),
           )}
         />
       )}

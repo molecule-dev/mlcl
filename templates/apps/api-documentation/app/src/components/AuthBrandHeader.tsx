@@ -20,7 +20,8 @@ export function AuthBrandHeader({ subtitle }: { subtitle?: string } = {}) {
         className={cm.cn(
           cm.textSize('4xl'),
           cm.fontWeight('extrabold'),
-          'tracking-tight text-white',
+          cm.letterSpacing('tight'),
+          cm.textColor('white'),
         )}
       >
         {name === 'Prism' ? (

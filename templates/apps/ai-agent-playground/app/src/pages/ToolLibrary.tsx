@@ -17,10 +17,30 @@ interface ToolRow {
 }
 
 const TYPE_TONE: Record<string, string> = {
-  builtin: 'text-secondary border-secondary/40',
-  http: 'text-primary border-primary/40',
-  function: 'text-success border-emerald-500/40',
-  mcp: 'text-tertiary border-outline-variant/30',
+  get builtin() {
+    return getClassMap().cn(
+      getClassMap().textColor('secondary'),
+      getClassMap().borderColor('secondary', undefined, 40),
+    )
+  },
+  get http() {
+    return getClassMap().cn(
+      getClassMap().textColor('primary'),
+      getClassMap().borderColor('primary', undefined, 40),
+    )
+  },
+  get function() {
+    return getClassMap().cn(
+      getClassMap().textColor('success'),
+      getClassMap().borderColor('emerald-500', undefined, 40),
+    )
+  },
+  get mcp() {
+    return getClassMap().cn(
+      getClassMap().textColor('tertiary'),
+      getClassMap().borderColor('outline-variant', undefined, 30),
+    )
+  },
 }
 
 // Design "Tool Library" catalog: the orchestrator's always-available built-ins.
@@ -148,13 +168,18 @@ export function ToolLibrary() {
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
               cm.flex({ align: 'center', gap: 2 }),
-              'btn-primary-gradient rounded text-on-primary-fixed font-mono uppercase tracking-wider',
+              'btn-primary-gradient',
+              cm.cornerRadius('default'),
+              cm.textColor('on-primary-fixed'),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
             data-mol-id="tool-library-register"
             onClick={openRegister}
             type="button"
           >
-            <span className="material-symbols-outlined text-[16px]">add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>add</span>
             {t('toolLibrary.registerTool', {}, { defaultValue: 'Register Tool' })}
           </button>
         }
@@ -173,7 +198,10 @@ export function ToolLibrary() {
         className={cm.cn(
           cm.textSize('xs'),
           cm.sp('mb', 3),
-          'font-mono uppercase tracking-wider text-tertiary',
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('tertiary'),
         )}
         data-mol-id="tool-library-builtin-heading"
       >
@@ -185,7 +213,12 @@ export function ToolLibrary() {
             key={tool.nameKey}
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface-container-low rounded border border-outline-variant/15 hover:border-outline-variant/30 transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.when({ on: 'hover' }).borderColor('outline-variant', undefined, 30),
+              cm.transition('colors'),
             )}
             data-mol-id="tool-library-builtin-card"
           >
@@ -195,7 +228,9 @@ export function ToolLibrary() {
                   cm.w(10),
                   cm.h(10),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'rounded bg-surface-container-highest text-secondary',
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-container-highest'),
+                  cm.textColor('secondary'),
                 )}
               >
                 <span className="material-symbols-outlined">{tool.icon}</span>
@@ -205,7 +240,12 @@ export function ToolLibrary() {
                   cm.sp('px', 2),
                   cm.sp('py', 1),
                   cm.textSize('xs'),
-                  'font-mono uppercase tracking-wider rounded border bg-surface-container',
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.bgColor('surface-container'),
                   TYPE_TONE.builtin,
                 )}
               >
@@ -217,16 +257,28 @@ export function ToolLibrary() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.sp('mb', 1),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {t(tool.nameKey, {}, { defaultValue: tool.defaultName })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'font-mono text-tertiary mb-1')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('tertiary'),
+                cm.sp('mb', 1),
+              )}
+            >
               {t(tool.sigKey, {}, { defaultValue: tool.defaultSig })}
             </p>
             <p
-              className={cm.cn(cm.textSize('xs'), cm.sp('mb', 2), 'text-tertiary leading-relaxed')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mb', 2),
+                cm.textColor('tertiary'),
+                cm.lineHeight('relaxed'),
+              )}
             >
               {t(tool.descKey, {}, { defaultValue: tool.defaultDesc })}
             </p>
@@ -238,7 +290,10 @@ export function ToolLibrary() {
         className={cm.cn(
           cm.textSize('xs'),
           cm.sp('mb', 3),
-          'font-mono uppercase tracking-wider text-tertiary',
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('tertiary'),
         )}
       >
         {t('toolLibrary.registeredHeading', {}, { defaultValue: 'Registered Tools' })}
@@ -246,7 +301,12 @@ export function ToolLibrary() {
 
       {error && (
         <p
-          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error font-mono')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.fontFamily('mono'),
+          )}
           data-mol-id="tool-library-error"
           role="alert"
         >
@@ -255,7 +315,10 @@ export function ToolLibrary() {
       )}
 
       {loading ? (
-        <p className={'font-mono text-sm text-tertiary'} data-mol-id="tool-library-loading">
+        <p
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), cm.textColor('tertiary'))}
+          data-mol-id="tool-library-loading"
+        >
           {t('toolLibrary.loading', {}, { defaultValue: 'Loading tools…' })}
         </p>
       ) : rows.length === 0 ? (
@@ -263,7 +326,13 @@ export function ToolLibrary() {
           className={cm.cn(
             cm.sp('py', 12),
             cm.textCenter,
-            'rounded border border-dashed border-outline-variant/30 font-mono text-sm text-tertiary',
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.textColor('tertiary'),
           )}
           data-mol-id="tool-library-empty"
         >
@@ -282,7 +351,13 @@ export function ToolLibrary() {
                 key={tool.id}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'bg-surface-container-low rounded border border-outline-variant/15 hover:border-outline-variant/30 transition-colors group',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.when({ on: 'hover' }).borderColor('outline-variant', undefined, 30),
+                  cm.transition('colors'),
+                  'group',
                 )}
                 data-mol-id="tool-library-card"
               >
@@ -294,7 +369,9 @@ export function ToolLibrary() {
                       cm.w(10),
                       cm.h(10),
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'rounded bg-surface-container-highest text-primary',
+                      cm.cornerRadius('default'),
+                      cm.bgColor('surface-container-highest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     <span className="material-symbols-outlined">build</span>
@@ -304,7 +381,12 @@ export function ToolLibrary() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'font-mono uppercase tracking-wider rounded border bg-surface-container',
+                      cm.fontFamily('mono'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.bgColor('surface-container'),
                       tone,
                     )}
                   >
@@ -316,7 +398,8 @@ export function ToolLibrary() {
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
                     cm.sp('mb', 1),
-                    'font-mono text-on-surface',
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {tool.name}
@@ -325,7 +408,9 @@ export function ToolLibrary() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mb', 4),
-                    'text-tertiary leading-relaxed line-clamp-2',
+                    cm.textColor('tertiary'),
+                    cm.lineHeight('relaxed'),
+                    cm.lineClamp(2),
                   )}
                 >
                   {tool.description ?? ''}
@@ -336,7 +421,14 @@ export function ToolLibrary() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'font-mono uppercase tracking-wider rounded transition-colors bg-surface-container-highest text-tertiary hover:text-on-surface',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.cornerRadius('default'),
+                    cm.transition('colors'),
+                    cm.bgColor('surface-container-highest'),
+                    cm.textColor('tertiary'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
                   )}
                   data-mol-id="tool-library-uninstall"
                   onClick={() => uninstall(tool.id)}

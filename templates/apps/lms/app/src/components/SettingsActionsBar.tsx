@@ -15,13 +15,27 @@ function SettingsActionsBar({ onSave, onCancel, loading, savedAt }: SettingsActi
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('py', 6),
-        'fixed bottom-0 left-0 md:left-[260px] right-0 px-4 md:px-12 bg-surface/90 backdrop-blur-md border-t border-border z-40',
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', 0),
+        cm.when({ from: 'md' }).offset('left', { px: 260 }),
+        cm.offset('right', 0),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 12),
+        cm.bgColor('surface', 90),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
+        cm.zIndex(40),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 2 }),
-          'text-foreground-tertiary hidden md:flex min-w-0',
+          cm.textColor('foreground-tertiary'),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.minW(0),
         )}
       >
         <span
@@ -41,7 +55,9 @@ function SettingsActionsBar({ onSave, onCancel, loading, savedAt }: SettingsActi
       </div>
       <div className={cm.cn(cm.flex({ align: 'center', gap: 6 }))}>
         {savedAt && (
-          <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-success')}>
+          <span
+            className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), cm.textColor('success'))}
+          >
             {t('common.saved', {}, { defaultValue: 'Saved' })}
           </span>
         )}
@@ -49,7 +65,10 @@ function SettingsActionsBar({ onSave, onCancel, loading, savedAt }: SettingsActi
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'text-foreground-secondary hover:text-foreground font-headline transition-colors',
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('foreground'),
+            cm.fontFamily('headline'),
+            cm.transition('colors'),
           )}
           onClick={onCancel}
           type="button"
@@ -61,7 +80,15 @@ function SettingsActionsBar({ onSave, onCancel, loading, savedAt }: SettingsActi
             cm.sp('px', 10),
             cm.sp('py', 4),
             cm.fontWeight('bold'),
-            'primary-gradient text-on-primary rounded-xl shadow-xl shadow-blue-200 hover:scale-[1.02] active:scale-[0.98] transition-all font-headline',
+            'primary-gradient',
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.shadow('xl'),
+            cm.shadowColor('blue-200'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.fontFamily('headline'),
           )}
           onClick={onSave}
           disabled={loading}

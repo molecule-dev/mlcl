@@ -27,15 +27,65 @@ interface QuizRow {
 }
 
 const ANSWER_PALETTE = {
-  A: { bg: 'from-rose-500 to-rose-600', tile: 'bg-rose-500/15 text-rose-100 border-rose-400/40' },
-  B: { bg: 'from-blue-500 to-blue-600', tile: 'bg-blue-500/15 text-blue-100 border-blue-400/40' },
+  A: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().gradientFrom('rose-500'),
+        getClassMap().gradientTo('rose-600'),
+      )
+    },
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('rose-500', 15),
+        getClassMap().textColor('rose-100'),
+        getClassMap().borderColor('rose-400', undefined, 40),
+      )
+    },
+  },
+  B: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().gradientFrom('blue-500'),
+        getClassMap().gradientTo('blue-600'),
+      )
+    },
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('blue-500', 15),
+        getClassMap().textColor('blue-100'),
+        getClassMap().borderColor('blue-400', undefined, 40),
+      )
+    },
+  },
   C: {
-    bg: 'from-amber-500 to-amber-600',
-    tile: 'bg-amber-500/15 text-amber-100 border-amber-400/40',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().gradientFrom('amber-500'),
+        getClassMap().gradientTo('amber-600'),
+      )
+    },
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('amber-500', 15),
+        getClassMap().textColor('amber-100'),
+        getClassMap().borderColor('amber-400', undefined, 40),
+      )
+    },
   },
   D: {
-    bg: 'from-emerald-500 to-emerald-600',
-    tile: 'bg-emerald-500/15 text-emerald-100 border-emerald-400/40',
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().gradientFrom('emerald-500'),
+        getClassMap().gradientTo('emerald-600'),
+      )
+    },
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('emerald-500', 15),
+        getClassMap().textColor('emerald-100'),
+        getClassMap().borderColor('emerald-400', undefined, 40),
+      )
+    },
   },
 } as const
 
@@ -231,16 +281,36 @@ export function QuizPlay() {
         className={cm.cn(
           cm.minH('screen'),
           cm.flex({ align: 'center', justify: 'center' }),
-          'bg-gradient-to-br from-[var(--quiz-gradient-from)] via-primary to-[var(--quiz-gradient-to)] text-white',
+          cm.gradientDirection('br'),
+          cm.gradientFrom({ var: '--quiz-gradient-from' }),
+          cm.gradientVia('primary'),
+          cm.gradientTo({ var: '--quiz-gradient-to' }),
+          cm.textColor('white'),
         )}
       >
         <div className={cm.cn(cm.textCenter)} data-testid="quiz-loading">
           <div
             className={cm.cn(
-              'w-12 h-12 border-4 border-amber-300 border-t-transparent rounded-full animate-spin mx-auto mb-4',
+              cm.w(12),
+              cm.h(12),
+              cm.borderWidth(4),
+              cm.borderColor('amber-300'),
+              cm.borderColor('transparent', 'top'),
+              cm.cornerRadius('full'),
+              cm.animation('spin'),
+              cm.sp('mx', 'auto'),
+              cm.sp('mb', 4),
             )}
           />
-          <p className={cm.cn('text-sm font-bold uppercase tracking-widest opacity-80')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(80),
+            )}
+          >
             {t('quizPlay.loading', {}, { defaultValue: 'Loading quiz…' })}
           </p>
         </div>
@@ -254,21 +324,41 @@ export function QuizPlay() {
         className={cm.cn(
           cm.minH('screen'),
           cm.flex({ align: 'center', justify: 'center' }),
-          'bg-gradient-to-br from-[var(--quiz-gradient-from)] via-primary to-[var(--quiz-gradient-to)] text-white',
+          cm.gradientDirection('br'),
+          cm.gradientFrom({ var: '--quiz-gradient-from' }),
+          cm.gradientVia('primary'),
+          cm.gradientTo({ var: '--quiz-gradient-to' }),
+          cm.textColor('white'),
         )}
       >
         <div className={cm.cn(cm.textCenter, cm.maxW('md'), cm.sp('p', 8))}>
           <span
-            className={cm.cn('material-symbols-outlined text-amber-300 text-6xl mb-4 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textColor('amber-300'),
+              cm.textSize('6xl'),
+              cm.sp('mb', 4),
+              cm.display('inline-block'),
+            )}
           >
             error
           </span>
-          <p className={cm.cn('text-base font-bold mb-6')}>{error}</p>
+          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
+            {error}
+          </p>
           <button
             type="button"
             onClick={() => navigate(`/quiz/${quizId}`)}
             className={cm.cn(
-              'px-6 py-3 rounded-2xl bg-amber-400 text-amber-950 font-extrabold text-sm uppercase tracking-widest',
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('amber-400'),
+              cm.textColor('amber-950'),
+              cm.fontWeight('extrabold'),
+              cm.textSize('sm'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('quizPlay.back', {}, { defaultValue: 'Back to quiz' })}
@@ -289,19 +379,41 @@ export function QuizPlay() {
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-gradient-to-br from-[var(--quiz-gradient-from)] via-primary to-[var(--quiz-gradient-to)] text-white overflow-hidden relative',
+        cm.gradientDirection('br'),
+        cm.gradientFrom({ var: '--quiz-gradient-from' }),
+        cm.gradientVia('primary'),
+        cm.gradientTo({ var: '--quiz-gradient-to' }),
+        cm.textColor('white'),
+        cm.overflow('hidden'),
+        cm.position('relative'),
       )}
       data-testid="quiz-play"
     >
       <span
         className={cm.cn(
-          'absolute -top-32 -right-32 w-[480px] h-[480px] rounded-full bg-amber-400/20 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('right', -32),
+          cm.w({ px: 480 }),
+          cm.h({ px: 480 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('amber-400', 20),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
       <span
         className={cm.cn(
-          'absolute -bottom-40 -left-32 w-[520px] h-[520px] rounded-full bg-tertiary/30 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -40),
+          cm.offset('left', -32),
+          cm.w({ px: 520 }),
+          cm.h({ px: 520 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('tertiary', 30),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
@@ -309,31 +421,58 @@ export function QuizPlay() {
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 2 }),
-          'px-4 md:px-8',
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('px', 8),
           cm.sp('py', 5),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <SparqLogo size="sm" variant="onPrimary" />
         <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))}>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface/15 backdrop-blur-md text-[10px] font-black uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             data-testid="streak"
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               local_fire_department
             </span>
             {t('quizPlay.streak', { count: streak }, { defaultValue: '{{count}} streak' })}
           </span>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-400/25 backdrop-blur-md text-amber-100 border border-amber-300/30 text-[10px] font-black uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.bgColor('amber-400', 25),
+              cm.backdropBlur('md'),
+              cm.textColor('amber-100'),
+              cm.borderWidth(),
+              cm.borderColor('amber-300', undefined, 30),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             data-testid="score"
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               stars
             </span>
             {t(
@@ -346,7 +485,15 @@ export function QuizPlay() {
             type="button"
             onClick={() => navigate(`/quiz/${quizId}`)}
             className={cm.cn(
-              'inline-flex items-center min-h-[40px] px-2 text-xs font-semibold text-white/80 hover:text-white transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.minH({ px: 40 }),
+              cm.sp('px', 2),
+              cm.textSize('xs'),
+              cm.fontWeight('semibold'),
+              cm.textColor('white', 80),
+              cm.when({ on: 'hover' }).textColor('white'),
+              cm.transition('colors'),
             )}
           >
             {t('quizPlay.exit', {}, { defaultValue: 'Exit' })}
@@ -357,25 +504,36 @@ export function QuizPlay() {
       <main
         className={cm.cn(
           cm.maxW('2xl'),
-          'mx-auto',
+          cm.sp('mx', 'auto'),
           cm.sp('px', 8),
           cm.sp('py', 6),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 1 }), cm.sp('mb', 4))}>
           {Array.from({ length: total }).map((_, i) => {
-            let segCls = 'bg-surface/15'
-            if (i < questionIndex) segCls = 'bg-emerald-400'
-            else if (i === questionIndex) segCls = 'bg-amber-400 animate-pulse'
-            return <span key={i} className={cm.cn('flex-1 h-1.5 rounded-full', segCls)} />
+            let segCls = cm.bgColor('surface', 15)
+            if (i < questionIndex) segCls = cm.bgColor('emerald-400')
+            else if (i === questionIndex)
+              segCls = cm.cn(cm.bgColor('amber-400'), cm.animation('pulse'))
+            return (
+              <span
+                key={i}
+                className={cm.cn(cm.flexFactor(1), cm.h(1.5), cm.cornerRadius('full'), segCls)}
+              />
+            )
           })}
         </div>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('mb', 6),
-            'text-xs uppercase tracking-widest font-black opacity-80',
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('black'),
+            cm.opacity(80),
           )}
         >
           <span data-testid="question-counter">
@@ -387,8 +545,14 @@ export function QuizPlay() {
           </span>
           <span
             className={cm.cn(
-              'font-mono text-2xl tabular-nums',
-              isLow ? 'text-rose-300' : isMid ? 'text-amber-300' : 'text-emerald-300',
+              cm.fontFamily('mono'),
+              cm.textSize('2xl'),
+              cm.tabularNumbers,
+              isLow
+                ? cm.textColor('rose-300')
+                : isMid
+                  ? cm.textColor('amber-300')
+                  : cm.textColor('emerald-300'),
             )}
             data-testid="timer"
           >
@@ -396,15 +560,39 @@ export function QuizPlay() {
           </span>
         </div>
 
-        <div className={cm.cn('h-2 rounded-full bg-surface/10 overflow-hidden mb-10')}>
+        <div
+          className={cm.cn(
+            cm.h(2),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.overflow('hidden'),
+            cm.sp('mb', 10),
+          )}
+        >
           <div
             className={cm.cn(
-              'h-full transition-[width] duration-1000 ease-linear rounded-full',
+              cm.h('full'),
+              cm.transition('width'),
+              cm.duration(1000),
+              cm.ease('linear'),
+              cm.cornerRadius('full'),
               isLow
-                ? 'bg-gradient-to-r from-rose-500 to-rose-300'
+                ? cm.cn(
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('rose-500'),
+                    cm.gradientTo('rose-300'),
+                  )
                 : isMid
-                  ? 'bg-gradient-to-r from-amber-500 to-amber-300'
-                  : 'bg-gradient-to-r from-emerald-500 to-emerald-300',
+                  ? cm.cn(
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom('amber-500'),
+                      cm.gradientTo('amber-300'),
+                    )
+                  : cm.cn(
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom('emerald-500'),
+                      cm.gradientTo('emerald-300'),
+                    ),
             )}
             style={{ width: `${timerPct}%` }}
           />
@@ -412,20 +600,42 @@ export function QuizPlay() {
 
         <section
           className={cm.cn(
-            'relative overflow-hidden rounded-[2rem] bg-surface/10 backdrop-blur-md border border-surface/20 shadow-2xl',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.bgColor('surface', 10),
+            cm.backdropBlur('md'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 20),
+            cm.shadow('2xl'),
             cm.sp('p', 10),
             cm.sp('mb', 8),
           )}
         >
           <span
             className={cm.cn(
-              'absolute -right-12 -top-12 w-40 h-40 rounded-full bg-amber-400/20 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -12),
+              cm.offset('top', -12),
+              cm.w(40),
+              cm.h(40),
+              cm.cornerRadius('full'),
+              cm.bgColor('amber-400', 20),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <p
             className={cm.cn(
-              'text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight leading-snug text-center relative z-10',
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.when({ from: 'lg' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('snug'),
+              cm.textAlign('center'),
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
             data-testid="question-prompt"
           >
@@ -434,7 +644,7 @@ export function QuizPlay() {
         </section>
 
         <div
-          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}
+          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'md' }).gridColumns(2))}
           data-testid="answer-grid"
         >
           {choices.map((choice, idx) => {
@@ -453,36 +663,85 @@ export function QuizPlay() {
                 data-testid={`answer-${key}`}
                 data-correct={isWinner ? 'true' : 'false'}
                 className={cm.cn(
-                  'group relative overflow-hidden rounded-2xl border-2 px-6 py-5 text-left transition-all',
+                  'group',
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(2),
+                  cm.sp('px', 6),
+                  cm.sp('py', 5),
+                  cm.textAlign('left'),
+                  cm.transition('all'),
                   isWinner
-                    ? 'border-emerald-400 bg-emerald-500/30 shadow-lg shadow-emerald-500/20'
+                    ? cm.cn(
+                        cm.borderColor('emerald-400'),
+                        cm.bgColor('emerald-500', 30),
+                        cm.shadow('lg'),
+                        cm.shadowColor('emerald-500', 20),
+                      )
                     : isLoser
-                      ? 'border-rose-400 bg-rose-500/30 shadow-lg shadow-rose-500/20'
+                      ? cm.cn(
+                          cm.borderColor('rose-400'),
+                          cm.bgColor('rose-500', 30),
+                          cm.shadow('lg'),
+                          cm.shadowColor('rose-500', 20),
+                        )
                       : isMuted
-                        ? 'border-surface/10 bg-surface/5 opacity-60'
-                        : palette.tile + ' hover:scale-[1.02]',
+                        ? cm.cn(
+                            cm.borderColor('surface', undefined, 10),
+                            cm.bgColor('surface', 5),
+                            cm.opacity(60),
+                          )
+                        : palette.tile + ' ' + cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))}>
                   <span
                     className={cm.cn(
-                      'w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-lg shadow-md text-white bg-gradient-to-br',
+                      cm.w(12),
+                      cm.h(12),
+                      cm.cornerRadius('xl'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.fontWeight('extrabold'),
+                      cm.textSize('lg'),
+                      cm.shadow('md'),
+                      cm.textColor('white'),
+                      cm.gradientDirection('br'),
                       palette.bg,
                     )}
                   >
                     {key}
                   </span>
-                  <span className={cm.cn('text-base md:text-lg font-bold flex-1')}>{choice}</span>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.when({ from: 'md' }).textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.flexFactor(1),
+                    )}
+                  >
+                    {choice}
+                  </span>
                   {isWinner ? (
                     <span
-                      className={cm.cn('material-symbols-outlined text-emerald-300 text-3xl')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textColor('emerald-300'),
+                        cm.textSize('3xl'),
+                      )}
                       aria-hidden="true"
                     >
                       check_circle
                     </span>
                   ) : isLoser ? (
                     <span
-                      className={cm.cn('material-symbols-outlined text-rose-300 text-3xl')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textColor('rose-300'),
+                        cm.textSize('3xl'),
+                      )}
                       aria-hidden="true"
                     >
                       cancel
@@ -499,7 +758,7 @@ export function QuizPlay() {
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 8))}
             data-testid="answer-result"
           >
-            <p className={cm.cn('text-sm font-bold')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
               {lastAnswerCorrect
                 ? t(
                     'quizPlay.feedback.correct',
@@ -518,7 +777,19 @@ export function QuizPlay() {
               onClick={handleNext}
               data-testid="next-question"
               className={cm.cn(
-                'px-7 py-3 rounded-2xl bg-amber-400 text-amber-950 font-extrabold text-sm uppercase tracking-widest shadow-lg shadow-amber-400/30 hover:bg-amber-300 transition-colors',
+                cm.sp('px', 7),
+                cm.sp('py', 3),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('amber-400'),
+                cm.textColor('amber-950'),
+                cm.fontWeight('extrabold'),
+                cm.textSize('sm'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.shadow('lg'),
+                cm.shadowColor('amber-400', 30),
+                cm.when({ on: 'hover' }).bgColor('amber-300'),
+                cm.transition('colors'),
               )}
             >
               {questionIndex + 1 >= total

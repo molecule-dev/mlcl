@@ -17,13 +17,66 @@ interface ModelRow {
 }
 
 const ICON_BY_ACTION: Record<string, { icon: string; tone: string }> = {
-  uploaded: { icon: 'cloud_upload', tone: 'bg-primary/10 text-primary' },
-  rendered: { icon: 'visibility', tone: 'bg-secondary/10 text-secondary' },
-  shared: { icon: 'share', tone: 'bg-secondary/10 text-secondary' },
-  commented: { icon: 'chat_bubble', tone: 'bg-tertiary/10 text-tertiary' },
-  updated: { icon: 'edit', tone: 'bg-tertiary/10 text-tertiary' },
-  published: { icon: 'public', tone: 'bg-primary/10 text-primary' },
-  deleted: { icon: 'delete', tone: 'bg-error/10 text-error' },
+  uploaded: {
+    icon: 'cloud_upload',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary', 10),
+        getClassMap().textColor('primary'),
+      )
+    },
+  },
+  rendered: {
+    icon: 'visibility',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary', 10),
+        getClassMap().textColor('secondary'),
+      )
+    },
+  },
+  shared: {
+    icon: 'share',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary', 10),
+        getClassMap().textColor('secondary'),
+      )
+    },
+  },
+  commented: {
+    icon: 'chat_bubble',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary', 10),
+        getClassMap().textColor('tertiary'),
+      )
+    },
+  },
+  updated: {
+    icon: 'edit',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary', 10),
+        getClassMap().textColor('tertiary'),
+      )
+    },
+  },
+  published: {
+    icon: 'public',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary', 10),
+        getClassMap().textColor('primary'),
+      )
+    },
+  },
+  deleted: {
+    icon: 'delete',
+    get tone() {
+      return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+    },
+  },
 }
 
 function relativeTime(
@@ -119,19 +172,31 @@ function ActivityFeed() {
   return (
     <div
       data-mol-id="activity-feed"
-      className={cm.cn(cm.sp('p', 8), 'lg:col-span-2 bg-surface-container-low rounded-xl')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.when({ from: 'lg' }).columnSpan(2),
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('xl'),
+      )}
     >
-      <h3 className={cm.cn(cm.textSize('lg'), cm.sp('mb', 6), 'font-headline text-on-surface')}>
+      <h3
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.sp('mb', 6),
+          cm.fontFamily('headline'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {t('activityFeed.heading', {}, { defaultValue: 'Recent Activity' })}
       </h3>
       {loading ? (
-        <div role="status" className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <div role="status" className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       ) : rows.length === 0 ? (
         <div
           data-mol-id="activity-feed-empty"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
         >
           {t(
             'activityFeed.empty',
@@ -161,10 +226,12 @@ function ActivityFeed() {
                     cfg.tone,
                   )}
                 >
-                  <span className="material-symbols-outlined text-[18px]">{cfg.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                    {cfg.icon}
+                  </span>
                 </div>
                 <div>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                     <span className={cm.fontWeight('medium')}>
                       {t('nav.you', {}, { defaultValue: 'You' })}
                     </span>{' '}
@@ -177,7 +244,11 @@ function ActivityFeed() {
                     ) : null}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {relativeTime(row.created_at, t)}
                   </p>

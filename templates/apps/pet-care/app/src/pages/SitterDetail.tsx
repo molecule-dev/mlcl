@@ -133,7 +133,7 @@ export function SitterDetail() {
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
           {t('sitterDetail.notFound', {}, { defaultValue: 'Sitter not found.' })}
         </p>
-        <Link to="/sitters" className={cm.cn(cm.sp('mt', 4), 'text-primary')}>
+        <Link to="/sitters" className={cm.cn(cm.sp('mt', 4), cm.textColor('primary'))}>
           {t('sitterDetail.back', {}, { defaultValue: 'Back to sitters' })}
         </Link>
       </div>
@@ -169,22 +169,33 @@ export function SitterDetail() {
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
           cm.sp('mb', 4),
-          'inline-flex text-on-surface-variant hover:text-primary',
+          cm.display('inline-flex'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('sitterDetail.back', {}, { defaultValue: 'Back to sitters' })}
       </Link>
 
       <section
-        className={cm.cn(cm.sp('p', 8), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+        )}
       >
         <div className={cm.cn(cm.flex({ align: 'start', gap: 'lg', wrap: 'wrap' }))}>
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'overflow-hidden text-white text-2xl font-bold shadow-md',
+              cm.overflow('hidden'),
+              cm.textColor('white'),
+              cm.textSize('2xl'),
+              cm.fontWeight('bold'),
+              cm.shadow('md'),
             )}
             style={{
               width: '96px',
@@ -198,27 +209,37 @@ export function SitterDetail() {
               <img
                 src={sitter.photo_url}
                 alt={name}
-                className={cm.cn('w-full h-full object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               />
             ) : (
               initials
             )}
           </div>
-          <div className={cm.cn(cm.flex1, 'min-w-0')}>
+          <div className={cm.cn(cm.flex1, cm.minW(0))}>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-widest text-primary-dark dark:text-primary mb-1',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary-dark'),
+                cm.when({ dark: true }).textColor('primary'),
+                cm.sp('mb', 1),
               )}
             >
               {t('sitterDetail.eyebrow', {}, { defaultValue: 'Sitter profile' })}
             </p>
             <h1
-              className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
               data-mol-id="sitter-name"
             >
               {name}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {sitter.location_city || '—'}
               {sitter.is_verified
                 ? ` · ${t('sitterDetail.verified', {}, { defaultValue: 'Verified' })}`
@@ -230,7 +251,8 @@ export function SitterDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant tabular-nums',
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
                 )}
               >
                 {rating.toFixed(2)} · {reviewCount}{' '}
@@ -244,7 +266,8 @@ export function SitterDetail() {
                 className={cm.cn(
                   cm.textSize('2xl'),
                   cm.fontWeight('bold'),
-                  'text-primary tabular-nums',
+                  cm.textColor('primary'),
+                  cm.tabularNumbers,
                 )}
               >
                 ${hourlyRate}/hr
@@ -253,10 +276,15 @@ export function SitterDetail() {
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'px-3 py-1 text-[10px] uppercase tracking-widest rounded-full',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
                 isAvailable
-                  ? 'bg-success-container text-on-success-container'
-                  : 'bg-surface-container-high text-on-surface-variant',
+                  ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+                  : cm.cn(cm.bgColor('surface-container-high'), cm.textColor('on-surface-variant')),
               )}
             >
               {isAvailable
@@ -271,7 +299,8 @@ export function SitterDetail() {
             className={cm.cn(
               cm.textSize('base'),
               cm.sp('mt', 5),
-              'text-on-surface leading-relaxed',
+              cm.textColor('on-surface'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {sitter.bio}
@@ -286,7 +315,11 @@ export function SitterDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'px-3 py-1 rounded-full bg-primary-container text-on-primary-container',
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary-container'),
                 )}
               >
                 {sp}
@@ -306,7 +339,12 @@ export function SitterDetail() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               background:
@@ -314,7 +352,7 @@ export function SitterDetail() {
             }}
             data-mol-id="cta-book-sitter"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>event_available</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>event_available</span>
             {t('sitterDetail.bookCta', {}, { defaultValue: 'Book a visit' })}
           </button>
         </div>
@@ -330,7 +368,7 @@ export function SitterDetail() {
           )}
         </h2>
         {reviewsReady && reviews.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'sitterDetail.noReviews',
               {},
@@ -342,7 +380,12 @@ export function SitterDetail() {
             {reviews.map((r) => (
               <article
                 key={r.id}
-                className={cm.cn(cm.sp('p', 5), 'rounded-xl bg-surface-container-lowest shadow-sm')}
+                className={cm.cn(
+                  cm.sp('p', 5),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
+                )}
               >
                 <div
                   className={cm.cn(
@@ -358,7 +401,7 @@ export function SitterDetail() {
                     <StarRow rating={r.rating} />
                   </span>
                   {r.created_at && (
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {new Date(r.created_at).toLocaleDateString(undefined, {
                         month: 'short',
                         day: 'numeric',
@@ -366,7 +409,9 @@ export function SitterDetail() {
                     </span>
                   )}
                 </div>
-                {r.body && <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>{r.body}</p>}
+                {r.body && (
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>{r.body}</p>
+                )}
               </article>
             ))}
           </div>

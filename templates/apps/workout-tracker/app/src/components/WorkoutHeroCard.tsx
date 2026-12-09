@@ -55,36 +55,72 @@ export function WorkoutHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 8),
-        'relative overflow-hidden bg-gradient-to-br from-primary to-primary-dark text-on-primary shadow-lg',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-dark'),
+        cm.textColor('on-primary'),
+        cm.shadow('lg'),
       )}
       style={{ borderRadius: '2rem' }}
     >
       <div
         className={cm.cn(
-          'absolute -right-20 -top-20 w-64 h-64 rounded-full bg-surface/10 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('top', -20),
+          cm.w(64),
+          cm.h(64),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -left-16 -bottom-24 w-72 h-72 rounded-full bg-accent/30 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('bottom', -24),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('accent', 30),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
 
-      <div className={cm.cn('relative z-10', cm.flex({ direction: 'col', gap: 'sm' }))}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flex({ direction: 'col', gap: 'sm' }),
+        )}
+      >
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-primary/70 font-black uppercase tracking-[0.28em]',
+            cm.textColor('on-primary', 70),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
           )}
         >
           {eyebrow}
         </span>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <span
             className={cm.cn(
-              'text-6xl md:text-7xl font-extrabold tracking-tighter tabular-nums leading-none',
+              cm.textSize('6xl'),
+              cm.when({ from: 'md' }).textSize('7xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
             )}
           >
             {totalVolume.toLocaleString()}
@@ -93,7 +129,9 @@ export function WorkoutHeroCard({
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'text-on-primary/80 uppercase tracking-widest',
+              cm.textColor('on-primary', 80),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {unit}
@@ -107,19 +145,30 @@ export function WorkoutHeroCard({
               cm.sp('py', 1),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'inline-flex w-fit rounded-full bg-surface/20 backdrop-blur-md text-on-primary',
+              cm.display('inline-flex'),
+              cm.w('fit'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textColor('on-primary'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               {directionIcon}
             </span>
-            <span className="tabular-nums">{change.value}</span>
+            <span className={cm.tabularNumbers}>{change.value}</span>
           </div>
         ) : null}
       </div>
 
       <svg
-        className={cm.cn('relative z-10 w-full h-24 mt-6')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.w('full'),
+          cm.h(24),
+          cm.sp('mt', 6),
+        )}
         viewBox="0 0 100 32"
         preserveAspectRatio="none"
         aria-hidden="true"
@@ -139,18 +188,34 @@ export function WorkoutHeroCard({
       </svg>
 
       {setsLogged !== undefined || workouts !== undefined ? (
-        <div className={cm.cn('relative z-10 grid grid-cols-2 gap-4 mt-4')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.gap(4),
+            cm.sp('mt', 4),
+          )}
+        >
           {workouts !== undefined ? (
             <div>
               <div
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-primary/70 font-black uppercase tracking-[0.18em]',
+                  cm.textColor('on-primary', 70),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.18 }),
                 )}
               >
                 Workouts
               </div>
-              <div className={cm.cn('text-2xl font-extrabold tabular-nums')}>{workouts}</div>
+              <div
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
+                {workouts}
+              </div>
             </div>
           ) : null}
           {setsLogged !== undefined ? (
@@ -158,12 +223,17 @@ export function WorkoutHeroCard({
               <div
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-primary/70 font-black uppercase tracking-[0.18em]',
+                  cm.textColor('on-primary', 70),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.18 }),
                 )}
               >
                 Sets logged
               </div>
-              <div className={cm.cn('text-2xl font-extrabold tabular-nums')}>
+              <div
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
                 {setsLogged.toLocaleString()}
               </div>
             </div>

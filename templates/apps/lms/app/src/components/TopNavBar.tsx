@@ -27,28 +27,49 @@ function TopNavBar({ contextCrumb }: TopNavBarProps = {}) {
         cm.flex({ justify: 'between', align: 'center' }),
         cm.sp('px', 8),
         cm.h(16),
-        'fixed top-0 left-0 md:left-[260px] right-0 bg-surface/80 backdrop-blur-md border-b border-border z-40 hidden md:flex',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.offset('left', 0),
+        cm.when({ from: 'md' }).offset('left', { px: 260 }),
+        cm.offset('right', 0),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.zIndex(40),
+        cm.display('hidden'),
+        cm.when({ from: 'md' }).display('flex'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 2 }),
           cm.textSize('sm'),
-          'text-foreground-secondary min-w-0 flex-1 pr-4',
+          cm.textColor('foreground-secondary'),
+          cm.minW(0),
+          cm.flexFactor(1),
+          cm.sp('pr', 4),
         )}
       >
         <span
-          className={cm.cn(cm.fontWeight('medium'), 'text-foreground truncate')}
+          className={cm.cn(cm.fontWeight('medium'), cm.textColor('foreground'), cm.textTruncate)}
           title={contextCrumb}
         >
           {contextCrumb ?? t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
         </span>
       </div>
       <div className={cm.cn(cm.flex({ align: 'center', gap: 6 }))}>
-        <div className={cm.cn('relative group')}>
+        <div className={cm.cn(cm.position('relative'), 'group')}>
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary group-focus-within:text-primary-container transition-colors',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
+              cm.when({ group: 'focus-within' }).textColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             search
@@ -66,7 +87,12 @@ function TopNavBar({ contextCrumb }: TopNavBarProps = {}) {
               cm.sp('py', 2),
               cm.w(64),
               cm.roundedFull,
-              'bg-surface-container-low border-none focus:ring-2 focus:ring-primary/20 transition-all outline-none',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
+              cm.outline('none'),
             )}
             placeholder={t(
               'topNavBar.search',
@@ -88,7 +114,10 @@ function TopNavBar({ contextCrumb }: TopNavBarProps = {}) {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'text-foreground-secondary hover:bg-surface-secondary transition-colors relative',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
+              cm.position('relative'),
             )}
             data-mol-id="btn-notifications"
             aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
@@ -100,7 +129,12 @@ function TopNavBar({ contextCrumb }: TopNavBarProps = {}) {
                 cm.w(2),
                 cm.h(2),
                 cm.roundedFull,
-                'absolute top-2 right-2 bg-error border-2 border-surface',
+                cm.position('absolute'),
+                cm.offset('top', 2),
+                cm.offset('right', 2),
+                cm.bgColor('error'),
+                cm.borderWidth(2),
+                cm.borderColor('surface'),
               )}
             ></span>
           </button>
@@ -108,7 +142,9 @@ function TopNavBar({ contextCrumb }: TopNavBarProps = {}) {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'text-foreground-secondary hover:bg-surface-secondary transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
             data-mol-id="btn-theme-toggle"
             aria-label={t('theme.toggle', {}, { defaultValue: 'Toggle theme' })}

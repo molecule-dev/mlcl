@@ -33,13 +33,23 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
   const eyebrowLabel = eyebrow ?? t('aulaAuthShell.eyebrow', {}, { defaultValue: APP_TAGLINE })
 
   return (
-    <div className={cm.cn('min-h-screen bg-background text-on-surface antialiased flex flex-col')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.display('flex'),
+        cm.flexDirection('col'),
+      )}
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 5),
-          'border-b border-outline-variant/15',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 15),
         )}
       >
         <BrandWordmark />
@@ -50,7 +60,9 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant hover:text-primary transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {t('aulaAuthShell.backHome', {}, { defaultValue: '← Back home' })}
@@ -61,41 +73,82 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
       <main className={cm.cn(cm.flex1, cm.grid({ cols: 12, gap: 'none' }))}>
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-6 relative overflow-hidden text-on-primary p-12 hidden lg:flex flex-col justify-between',
-            'bg-gradient-to-br from-primary via-primary-dark to-tertiary',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.textColor('on-primary'),
+            cm.sp('p', 12),
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
+            cm.flexDirection('col'),
+            cm.justifyContent('between'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientVia('primary-dark'),
+            cm.gradientTo('tertiary'),
           )}
         >
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute -right-32 -top-32 h-96 w-96 rounded-full bg-secondary/40 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -32),
+              cm.offset('top', -32),
+              cm.h(96),
+              cm.w(96),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary', 40),
+              cm.blur('3xl'),
             )}
           ></div>
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute -left-32 -bottom-32 h-96 w-96 rounded-full bg-surface/15 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('left', -32),
+              cm.offset('bottom', -32),
+              cm.h(96),
+              cm.w(96),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.blur('3xl'),
             )}
           ></div>
-          <div className={cm.cn(cm.stack(4), 'relative z-10 max-w-md')}>
+          <div
+            className={cm.cn(cm.stack(4), cm.position('relative'), cm.zIndex(10), cm.maxW('md'))}
+          >
             <span
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'self-start rounded-full bg-surface/20 backdrop-blur-md text-[10px] uppercase tracking-widest',
+                cm.alignSelf('start'),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('aulaAuthShell.brandEyebrow', {}, { defaultValue: 'Where learning comes alive' })}
             </span>
-            <h2 className={cm.cn(cm.fontWeight('bold'), 'text-4xl tracking-tight leading-[1.1]')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('4xl'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.1 }),
+              )}
+            >
               {t(
                 'aulaAuthShell.brandTitle',
                 {},
                 { defaultValue: 'Live classrooms with the warmth of being in the room.' },
               )}
             </h2>
-            <p className={cm.cn(cm.textSize('base'), 'opacity-90 leading-relaxed')}>
+            <p className={cm.cn(cm.textSize('base'), cm.opacity(90), cm.lineHeight('relaxed'))}>
               {t(
                 'aulaAuthShell.brandBody',
                 { appName: APP_NAME },
@@ -109,7 +162,13 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'relative z-10 rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/15',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 15),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mb', 4))}>
@@ -119,16 +178,35 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-error/90 text-on-error text-[10px] uppercase tracking-widest',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('error', 90),
+                  cm.textColor('on-error'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 <span
-                  className={cm.cn('h-2 w-2 rounded-full bg-surface animate-pulse')}
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.w(2),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface'),
+                    cm.animation('pulse'),
+                  )}
                   aria-hidden="true"
                 ></span>
                 {t('aulaAuthShell.sampleLive', {}, { defaultValue: 'Live now' })}
               </span>
-              <span className={cm.cn('text-[11px] uppercase tracking-widest opacity-80 font-bold')}>
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.opacity(80),
+                  cm.fontWeight('bold'),
+                )}
+              >
                 {t('aulaAuthShell.sampleCourse', {}, { defaultValue: 'Calculus II · MTH 202' })}
               </span>
             </div>
@@ -136,7 +214,7 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
-                'leading-tight',
+                cm.lineHeight('tight'),
                 cm.sp('mb', 3),
               )}
             >
@@ -147,19 +225,32 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
               )}
             </p>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
-              <div className={cm.cn(cm.flex(), '-space-x-2')}>
+              <div className={cm.cn(cm.flex(), cm.spaceBetween(-2, 'horizontal'))}>
                 {['Aiyana', 'Kenji', 'Priya', 'Liam'].map((seed, i) => (
                   <img
                     key={seed}
                     alt=""
                     src={`https://picsum.photos/seed/aula-auth-${i}/120/120`}
                     className={cm.cn(
-                      'h-8 w-8 rounded-full border-2 border-surface/70 object-cover',
+                      cm.h(8),
+                      cm.w(8),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(2),
+                      cm.borderColor('surface', undefined, 70),
+                      cm.objectFit('cover'),
                     )}
                   />
                 ))}
               </div>
-              <span className={cm.cn('text-[11px] uppercase tracking-widest opacity-90 font-bold')}>
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.opacity(90),
+                  cm.fontWeight('bold'),
+                )}
+              >
                 {t('aulaAuthShell.sampleAttending', {}, { defaultValue: '+24 more attending' })}
               </span>
             </div>
@@ -168,14 +259,24 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
 
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-6 flex items-center justify-center',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
             cm.sp('p', 8),
           )}
         >
           <div className={cm.cn(cm.w('full'), cm.maxW('md'), cm.stack(6))}>
             <div className={cm.stack(2)}>
               <span
-                className={cm.cn('text-[11px] font-black uppercase tracking-widest text-primary')}
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                )}
               >
                 {eyebrowLabel}
               </span>
@@ -183,13 +284,21 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-on-surface leading-tight',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('tight'),
                 )}
               >
                 {title}
               </h1>
               {subtitle ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {subtitle}
                 </p>
               ) : null}
@@ -197,7 +306,11 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.shadow('sm'),
               )}
             >
               {children}
@@ -207,11 +320,14 @@ export function AulaAuthShell({ eyebrow, title, subtitle, children, footer }: Au
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <LegalModalLinks
-                linkClassName={cm.cn('hover:text-primary transition-colors')}
+                linkClassName={cm.cn(
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
                 appName={APP_NAME}
                 loadContent={loadContent}
                 privacyLabel={t('nav.privacy', {}, { defaultValue: 'Privacy' })}

@@ -219,10 +219,23 @@ export function Dashboard() {
       title={t('dashboard.title', {}, { defaultValue: 'Your projects' })}
       actions={
         <>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'relative hidden lg:flex')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center' }),
+              cm.position('relative'),
+              cm.display('hidden'),
+              cm.when({ from: 'lg' }).display('flex'),
+            )}
+          >
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize({ px: 18 }),
               )}
             >
               search
@@ -243,7 +256,15 @@ export function Dashboard() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'w-72 bg-surface-container-low border border-outline-variant/30 rounded-xl focus:ring-2 focus:ring-primary/30 transition-all outline-none',
+                cm.w(72),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.transition('all'),
+                cm.outline('none'),
               )}
             />
           </div>
@@ -255,7 +276,14 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'whitespace-nowrap bg-surface-container text-on-surface rounded-xl border border-outline-variant/40 hover:bg-surface-container-high transition-colors',
+              cm.whiteSpace('nowrap'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
           >
             {t('dashboard.startFromTemplate', {}, { defaultValue: 'Start from template' })}
@@ -271,10 +299,21 @@ export function Dashboard() {
               cm.fontWeight('bold'),
               cm.textSize('sm'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'whitespace-nowrap bg-gradient-to-br from-primary to-secondary text-white rounded-xl shadow-md shadow-primary/30 hover:scale-[1.02] active:scale-[0.98] transition-transform disabled:opacity-60',
+              cm.whiteSpace('nowrap'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              cm.transition('transform'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
             {creating
               ? t('common.creatingEllipsis', {}, { defaultValue: 'Creating…' })
               : t('nav.newProject', {}, { defaultValue: 'New project' })}
@@ -282,13 +321,23 @@ export function Dashboard() {
         </>
       }
     >
-      <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }), 'items-start')}>
-        <aside className={cm.cn('col-span-3 sticky top-24', cm.stack(2))}>
+      <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }), cm.alignItems('start'))}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(3),
+            cm.position('sticky'),
+            cm.offset('top', 24),
+            cm.stack(2),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 5),
               cm.stack(2),
-              'bg-surface-container-lowest rounded-xl border border-outline-variant/30',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
             data-mol-id="dashboard-folders"
           >
@@ -296,7 +345,10 @@ export function Dashboard() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.foldersLabel', {}, { defaultValue: 'Folders' })}
@@ -314,18 +366,30 @@ export function Dashboard() {
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
                   f.active
-                    ? 'bg-primary-fixed/40 text-on-primary-container rounded-lg'
-                    : 'text-on-surface-variant hover:bg-surface-container/60 rounded-lg transition-colors',
+                    ? cm.cn(
+                        cm.bgColor('primary-fixed', 40),
+                        cm.textColor('on-primary-container'),
+                        cm.cornerRadius('lg'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container', 60),
+                        cm.cornerRadius('lg'),
+                        cm.transition('colors'),
+                      ),
                 )}
               >
                 <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-                  <span className={cm.cn('material-symbols-outlined text-[18px]')}>{f.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>{f.icon}</span>
                   {t(`dashboard.folders.${f.name}`, {}, { defaultValue: f.name })}
                 </span>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {f.count}
@@ -338,19 +402,25 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.stack(3),
-              'bg-surface-container-lowest rounded-xl border border-outline-variant/30',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
             data-mol-id="dashboard-cursor-palette"
           >
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.cursorPaletteLabel', {}, { defaultValue: 'Your cursor color' })}
             </span>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
               {CURSOR_PALETTE.map((color) => (
                 <button
                   key={color}
@@ -367,7 +437,10 @@ export function Dashboard() {
                     cm.w(10),
                     cm.h(10),
                     cm.roundedFull,
-                    'border-2 transition-transform hover:scale-110 disabled:opacity-60',
+                    cm.borderWidth(2),
+                    cm.transition('transform'),
+                    cm.when({ on: 'hover' }).scale(110),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                   style={{
                     backgroundColor: color,
@@ -378,7 +451,7 @@ export function Dashboard() {
             </div>
             <span
               data-mol-id="dashboard-cursor-current"
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
               style={{ fontFamily: 'JetBrains Mono, monospace' }}
             >
               {cursorColor.toUpperCase()}
@@ -386,7 +459,7 @@ export function Dashboard() {
           </div>
         </aside>
 
-        <section className={cm.cn('col-span-9', cm.stack(8))}>
+        <section className={cm.cn(cm.columnSpan(9), cm.stack(8))}>
           {hero && (
             <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
               <ProjectHeroCard
@@ -404,7 +477,13 @@ export function Dashboard() {
                   cm.flex({ direction: 'col', justify: 'between' }),
                   cm.sp('p', 6),
                   cm.stack(4),
-                  'col-span-12 lg:col-span-4 bg-surface-container-lowest rounded-[2rem] shadow-sm border border-outline-variant/30',
+                  cm.columnSpan(12),
+                  cm.when({ from: 'lg' }).columnSpan(4),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius({ rem: 2 }),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
                 )}
                 data-mol-id="dashboard-activity-card"
               >
@@ -412,7 +491,10 @@ export function Dashboard() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
@@ -420,7 +502,9 @@ export function Dashboard() {
                   <h3
                     className={cm.cn(
                       cm.textSize('lg'),
-                      'font-extrabold tracking-tight text-on-surface',
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t('dashboard.activityTitle', {}, { defaultValue: 'What changed today' })}
@@ -428,7 +512,7 @@ export function Dashboard() {
                 </div>
                 {activity.length === 0 ? (
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                     data-mol-id="dashboard-activity-empty"
                   >
                     {t(
@@ -465,11 +549,12 @@ export function Dashboard() {
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'text-primary hover:underline',
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                 >
                   {t('dashboard.activityViewAll', {}, { defaultValue: 'See all notifications' })}
-                  <span className={cm.cn('material-symbols-outlined text-[16px]')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
                     arrow_forward
                   </span>
                 </Link>
@@ -479,7 +564,12 @@ export function Dashboard() {
 
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
             <h2
-              className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
               data-mol-id="dashboard-grid-title"
             >
               {loading
@@ -498,7 +588,7 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.sortedBy', {}, { defaultValue: 'Sorted by recently updated' })}
@@ -512,10 +602,21 @@ export function Dashboard() {
                 cm.sp('p', 12),
                 cm.textCenter,
                 cm.stack(3),
-                'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[40px] text-primary')}>
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 40 }),
+                  cm.textColor('primary'),
+                )}
+              >
                 draw
               </span>
               <p className={cm.cn(cm.fontWeight('semibold'))}>

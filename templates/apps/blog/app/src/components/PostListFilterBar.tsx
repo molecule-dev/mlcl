@@ -20,12 +20,20 @@ function PostListFilterBar({
     <div
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }),
-        'gap-y-2 border-b border-outline-variant/10 pb-0.5',
+        cm.rowGap(2),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.sp('pb', 0.5),
       )}
     >
       <div
         role="tablist"
-        className={cm.cn(cm.flex({ wrap: 'wrap' }), 'gap-x-4 md:gap-x-8 gap-y-1')}
+        className={cm.cn(
+          cm.flex({ wrap: 'wrap' }),
+          cm.columnGap(4),
+          cm.when({ from: 'md' }).columnGap(8),
+          cm.rowGap(1),
+        )}
       >
         <button
           role="tab"
@@ -37,13 +45,16 @@ function PostListFilterBar({
                   cm.sp('pb', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'relative text-primary-container',
+                  cm.position('relative'),
+                  cm.textColor('primary-container'),
                 )
               : cm.cn(
                   cm.sp('pb', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )
           }
         >
@@ -55,7 +66,10 @@ function PostListFilterBar({
               className={cm.cn(
                 cm.w('full'),
                 cm.h(0.5),
-                'absolute bottom-0 left-0 bg-primary-container',
+                cm.position('absolute'),
+                cm.offset('bottom', 0),
+                cm.offset('left', 0),
+                cm.bgColor('primary-container'),
               )}
             />
           )}
@@ -70,13 +84,16 @@ function PostListFilterBar({
                   cm.sp('pb', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'relative text-primary-container',
+                  cm.position('relative'),
+                  cm.textColor('primary-container'),
                 )
               : cm.cn(
                   cm.sp('pb', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )
           }
         >
@@ -86,7 +103,10 @@ function PostListFilterBar({
               className={cm.cn(
                 cm.w('full'),
                 cm.h(0.5),
-                'absolute bottom-0 left-0 bg-primary-container',
+                cm.position('absolute'),
+                cm.offset('bottom', 0),
+                cm.offset('left', 0),
+                cm.bgColor('primary-container'),
               )}
             />
           )}
@@ -101,13 +121,16 @@ function PostListFilterBar({
                   cm.sp('pb', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'relative text-primary-container',
+                  cm.position('relative'),
+                  cm.textColor('primary-container'),
                 )
               : cm.cn(
                   cm.sp('pb', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )
           }
         >
@@ -117,7 +140,10 @@ function PostListFilterBar({
               className={cm.cn(
                 cm.w('full'),
                 cm.h(0.5),
-                'absolute bottom-0 left-0 bg-primary-container',
+                cm.position('absolute'),
+                cm.offset('bottom', 0),
+                cm.offset('left', 0),
+                cm.bgColor('primary-container'),
               )}
             />
           )}
@@ -132,13 +158,16 @@ function PostListFilterBar({
                   cm.sp('pb', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'relative text-primary-container',
+                  cm.position('relative'),
+                  cm.textColor('primary-container'),
                 )
               : cm.cn(
                   cm.sp('pb', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )
           }
         >
@@ -148,13 +177,16 @@ function PostListFilterBar({
               className={cm.cn(
                 cm.w('full'),
                 cm.h(0.5),
-                'absolute bottom-0 left-0 bg-primary-container',
+                cm.position('absolute'),
+                cm.offset('bottom', 0),
+                cm.offset('left', 0),
+                cm.bgColor('primary-container'),
               )}
             />
           )}
         </button>
       </div>
-      <div className={cm.cn(cm.fvd683bc2b, 'w-full sm:w-auto')}>
+      <div className={cm.cn(cm.fvd683bc2b, cm.w('full'), cm.when({ from: 'sm' }).w('auto'))}>
         <span className={cm.fv634ea742}>search</span>
         <input
           className={cm.cn(
@@ -162,7 +194,14 @@ function PostListFilterBar({
             cm.sp('pr', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'w-full sm:w-64 bg-surface-container-low border-none rounded-xl focus:ring-1 focus:ring-primary/20 placeholder:text-on-surface-variant/40',
+            cm.w('full'),
+            cm.when({ from: 'sm' }).w(64),
+            cm.bgColor('surface-container-low'),
+            cm.borderStyle('none'),
+            cm.cornerRadius('xl'),
+            cm.when({ on: 'focus' }).ring(1),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 40),
           )}
           aria-label={t('postListFilterBar.searchLabel', {}, { defaultValue: 'Search posts' })}
           placeholder={t(

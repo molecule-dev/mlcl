@@ -114,7 +114,7 @@ function Lesson() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.surface, 'text-on-surface antialiased')}>
+      <div className={cm.cn(cm.surface, cm.textColor('on-surface'), cm.antialiased)}>
         <LessonTopNavBar courseId={courseId} />
         <main
           className={cm.cn(
@@ -122,17 +122,19 @@ function Lesson() {
             cm.mxAuto,
             cm.sp('px', 6),
             cm.sp('py', 12),
-            'md:py-20',
+            cm.when({ from: 'md' }).sp('py', 20),
           )}
           aria-label={t('lesson.loadingLabel', {}, { defaultValue: 'Loading lesson' })}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'py-20')}>
+          <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.sp('py', 20))}>
             <div
               className={cm.cn(
                 cm.roundedFull,
                 cm.h(10),
                 cm.w(10),
-                'animate-spin border-b-2 border-primary',
+                cm.animation('spin'),
+                cm.borderWidth(2, 'bottom'),
+                cm.borderColor('primary'),
               )}
             />
           </div>
@@ -147,7 +149,7 @@ function Lesson() {
 
   if (error) {
     return (
-      <div className={cm.cn(cm.surface, 'text-on-surface antialiased')}>
+      <div className={cm.cn(cm.surface, cm.textColor('on-surface'), cm.antialiased)}>
         <LessonTopNavBar courseId={courseId} />
         <main
           className={cm.cn(
@@ -155,13 +157,15 @@ function Lesson() {
             cm.mxAuto,
             cm.sp('px', 6),
             cm.sp('py', 12),
-            'md:py-20',
+            cm.when({ from: 'md' }).sp('py', 20),
           )}
         >
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-error-container text-on-error-container rounded-2xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('2xl'),
             )}
             role="alert"
             data-mol-id="lesson-error"
@@ -174,7 +178,7 @@ function Lesson() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, 'text-on-surface antialiased')}>
+    <div className={cm.cn(cm.surface, cm.textColor('on-surface'), cm.antialiased)}>
       <LessonTopNavBar
         courseId={courseId}
         courseName={lesson?.course_name ?? undefined}
@@ -199,7 +203,7 @@ function Lesson() {
           cm.mxAuto,
           cm.sp('px', 6),
           cm.sp('py', 12),
-          'md:py-20',
+          cm.when({ from: 'md' }).sp('py', 20),
         )}
       >
         <div className={cm.stack(10)}>

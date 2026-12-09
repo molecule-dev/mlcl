@@ -10,12 +10,19 @@ function OrderDetailActionBar({ orderId: _orderId }: { orderId?: string }) {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', gap: 4 }),
         cm.sp('pt', 4),
-        'sm:flex-row sm:justify-end',
+        cm.when({ from: 'sm' }).flexDirection('row'),
+        cm.when({ from: 'sm' }).justifyContent('end'),
       )}
     >
       <Link
         className={cm.cn(
-          'text-primary font-medium hover:text-primary-dark transition-colors flex items-center gap-1',
+          cm.textColor('primary'),
+          cm.fontWeight('medium'),
+          cm.when({ on: 'hover' }).textColor('primary-dark'),
+          cm.transition('colors'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
         )}
         to="/help"
       >

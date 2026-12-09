@@ -21,7 +21,15 @@ export function NotFound() {
   return (
     <div
       className={cm.cn(
-        'relative flex min-h-screen items-center justify-center overflow-hidden bg-background font-body antialiased',
+        cm.position('relative'),
+        cm.display('flex'),
+        cm.minH('screen'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.overflow('hidden'),
+        cm.bgColor('background'),
+        cm.fontFamily('body'),
+        cm.antialiased,
       )}
     >
       <div className="glow-green" aria-hidden="true" />
@@ -29,14 +37,35 @@ export function NotFound() {
 
       <main
         className={cm.cn(
-          'relative z-10 mx-6 flex w-full max-w-md flex-col items-center gap-6 rounded-lg border border-border bg-surface p-10 text-center shadow-2xl',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mx', 6),
+          cm.display('flex'),
+          cm.w('full'),
+          cm.maxW('md'),
+          cm.flexDirection('col'),
+          cm.alignItems('center'),
+          cm.gap(6),
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.bgColor('surface'),
+          cm.sp('p', 10),
+          cm.textAlign('center'),
+          cm.shadow('2xl'),
         )}
       >
         <QuarryBrandMark size="md" />
 
         <div
           aria-hidden="true"
-          className={cm.cn('font-mono text-7xl font-black tracking-tighter text-primary')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('7xl'),
+            cm.fontWeight('black'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('primary'),
+          )}
           style={{
             textShadow: '0 0 24px color-mix(in srgb, var(--color-primary) 35%, transparent)',
           }}
@@ -45,10 +74,17 @@ export function NotFound() {
         </div>
 
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
-          <h1 className={cm.cn('font-headline text-xl font-semibold text-text')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('xl'),
+              cm.fontWeight('semibold'),
+              'text-text',
+            )}
+          >
             {t('notFound.heading', {}, { defaultValue: 'Query returned no rows' })}
           </h1>
-          <p className={cm.cn('font-mono text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'notFound.subheading',
               {},
@@ -59,7 +95,17 @@ export function NotFound() {
 
         <pre
           className={cm.cn(
-            'w-full overflow-x-auto rounded border border-border bg-bg p-3 text-left font-mono text-[12px] text-muted',
+            cm.w('full'),
+            cm.overflow('auto', 'x'),
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            'bg-bg',
+            cm.sp('p', 3),
+            cm.textAlign('left'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 12 }),
+            'text-muted',
           )}
         >
           <code>
@@ -77,12 +123,28 @@ export function NotFound() {
           </code>
         </pre>
 
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap justify-center')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.flexWrap('wrap'),
+            cm.justifyContent('center'),
+          )}
+        >
           <Link
             to="/connections"
             className={cm.cn(
-              'inline-flex h-9 items-center gap-2 rounded bg-primary px-4 font-headline font-bold text-on-primary',
-              'transition-colors hover:bg-primary/90',
+              cm.display('inline-flex'),
+              cm.h(9),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('default'),
+              cm.bgColor('primary'),
+              cm.sp('px', 4),
+              cm.fontFamily('headline'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-primary'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
             )}
           >
             {t('notFound.goConnections', {}, { defaultValue: 'Go to connections' })}
@@ -91,8 +153,20 @@ export function NotFound() {
           <Link
             to="/history"
             className={cm.cn(
-              'inline-flex h-9 items-center gap-2 rounded border border-border bg-surface2 px-4 font-headline text-sm text-text',
-              'transition-colors hover:bg-surface',
+              cm.display('inline-flex'),
+              cm.h(9),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              'bg-surface2',
+              cm.sp('px', 4),
+              cm.fontFamily('headline'),
+              cm.textSize('sm'),
+              'text-text',
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface'),
             )}
           >
             {t('notFound.goQueries', {}, { defaultValue: 'Recent queries' })}

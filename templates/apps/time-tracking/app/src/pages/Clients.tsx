@@ -156,20 +156,33 @@ export function Clients() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(6), 'max-w-[1400px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(6), cm.maxW({ px: 1400 }), cm.sp('mx', 'auto'))}
       data-test="clients-page"
     >
       <section className={cm.flex({ justify: 'between', align: 'end', wrap: 'wrap' })}>
         <div className={cm.stack(2)}>
-          <p className={cm.cn('text-[11px] uppercase tracking-widest font-bold text-blue-600')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('blue-600'),
+            )}
+          >
             {t('clients.eyebrow', {}, { defaultValue: 'People who pay' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-foreground')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+            )}
           >
             {t('clients.title', {}, { defaultValue: 'Clients' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('foreground-secondary'))}>
             {t(
               'clients.subtitle',
               {},
@@ -189,7 +202,14 @@ export function Clients() {
             cm.sp('py', 2.5),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-md hover:shadow-lg transition-all',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('blue-600'),
+            cm.gradientTo('emerald-500'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
           )}
           data-test="new-client-toggle"
         >
@@ -203,7 +223,11 @@ export function Clients() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'text-error bg-rose-50 border border-rose-200 rounded-lg',
+            cm.textColor('error'),
+            cm.bgColor('rose-50'),
+            cm.borderWidth(),
+            cm.borderColor('rose-200'),
+            cm.cornerRadius('lg'),
           )}
           data-test="clients-error"
         >
@@ -220,20 +244,35 @@ export function Clients() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'bg-surface rounded-2xl shadow-sm border border-border',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
           )}
           data-test="new-client-form"
         >
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}
+          >
             {t('clients.formTitle', {}, { defaultValue: 'Add client' })}
           </h2>
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(4),
+            )}
+          >
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('clients.form.name', {}, { defaultValue: 'Client name' })}
@@ -246,7 +285,12 @@ export function Clients() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('blue-500', 30),
                 )}
                 data-test="client-name"
               />
@@ -256,7 +300,9 @@ export function Clients() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('clients.form.email', {}, { defaultValue: 'Billing email' })}
@@ -265,7 +311,13 @@ export function Clients() {
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'border border-border rounded-lg')}
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                )}
                 data-test="client-email"
               />
             </label>
@@ -274,7 +326,9 @@ export function Clients() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('clients.form.currency', {}, { defaultValue: 'Currency' })}
@@ -286,7 +340,13 @@ export function Clients() {
                   setForm((f) => ({ ...f, billing_currency: e.target.value.toUpperCase() }))
                 }
                 maxLength={3}
-                className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'border border-border rounded-lg')}
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                )}
                 data-test="client-currency"
               />
             </label>
@@ -295,7 +355,9 @@ export function Clients() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('clients.form.rate', {}, { defaultValue: 'Default hourly rate (USD)' })}
@@ -306,7 +368,13 @@ export function Clients() {
                 step="1"
                 value={form.hourly_rate}
                 onChange={(e) => setForm((f) => ({ ...f, hourly_rate: e.target.value }))}
-                className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'border border-border rounded-lg')}
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                )}
                 data-test="client-rate"
               />
             </label>
@@ -320,7 +388,12 @@ export function Clients() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-inverse-surface text-inverse-on-surface hover:bg-inverse-surface transition-colors disabled:opacity-60',
+                cm.cornerRadius('xl'),
+                cm.bgColor('inverse-surface'),
+                cm.textColor('inverse-on-surface'),
+                cm.when({ on: 'hover' }).bgColor('inverse-surface'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               data-test="client-submit"
             >
@@ -336,7 +409,13 @@ export function Clients() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.textColor('foreground'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -351,7 +430,7 @@ export function Clients() {
             cm.sp('py', 12),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-foreground-secondary',
+            cm.textColor('foreground-secondary'),
           )}
         >
           {t('clients.loading', {}, { defaultValue: 'Loading clients…' })}
@@ -362,7 +441,7 @@ export function Clients() {
             cm.sp('py', 12),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-foreground-secondary',
+            cm.textColor('foreground-secondary'),
           )}
           data-test="clients-empty"
         >
@@ -373,10 +452,26 @@ export function Clients() {
           )}
         </p>
       ) : (
-        <section className={cm.cn('bg-surface rounded-2xl shadow-sm overflow-hidden')}>
+        <section
+          className={cm.cn(
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
+          )}
+        >
           <div
             className={cm.cn(
-              'grid items-center bg-surface-secondary border-b border-border text-[10px] uppercase tracking-widest font-bold text-foreground-secondary',
+              cm.display('grid'),
+              cm.alignItems('center'),
+              cm.bgColor('surface-secondary'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('border'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('foreground-secondary'),
             )}
             style={{
               gridTemplateColumns:
@@ -409,7 +504,13 @@ export function Clients() {
                 to={`/clients/${c.id}`}
                 key={c.id}
                 className={cm.cn(
-                  'grid items-center border-b border-border last:border-b-0 hover:bg-surface-secondary transition-colors',
+                  cm.display('grid'),
+                  cm.alignItems('center'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('border'),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.transition('colors'),
                 )}
                 style={{
                   gridTemplateColumns:
@@ -430,23 +531,34 @@ export function Clients() {
                       cm.w(10),
                       cm.h(10),
                       cm.roundedFull,
-                      'shrink-0 text-white text-[12px] font-extrabold tracking-wider',
+                      cm.flexShrink(0),
+                      cm.textColor('white'),
+                      cm.textSize({ px: 12 }),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('wider'),
                     )}
                     style={{ backgroundColor: hueOf(c.name) }}
                   >
                     {initialsOf(c.name)}
                   </span>
-                  <div className={cm.cn('min-w-0')}>
+                  <div className={cm.cn(cm.minW(0))}>
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'text-foreground truncate',
+                        cm.textColor('foreground'),
+                        cm.textTruncate,
                       )}
                     >
                       {c.name}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('foreground-secondary'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {c.email ?? t('clients.noEmail', {}, { defaultValue: 'No billing email' })}
                     </p>
                   </div>
@@ -454,7 +566,10 @@ export function Clients() {
                 <div
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'tabular-nums font-mono font-semibold text-foreground',
+                    cm.tabularNumbers,
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('foreground'),
                   )}
                 >
                   {projectCount}
@@ -462,7 +577,10 @@ export function Clients() {
                 <div
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'tabular-nums font-mono font-semibold text-foreground',
+                    cm.tabularNumbers,
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('foreground'),
                   )}
                 >
                   {hoursMonth.toFixed(1)}h
@@ -470,8 +588,10 @@ export function Clients() {
                 <div
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'tabular-nums font-mono font-bold',
-                    outstanding > 0 ? 'text-warning' : 'text-foreground-tertiary',
+                    cm.tabularNumbers,
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    outstanding > 0 ? cm.textColor('warning') : cm.textColor('foreground-tertiary'),
                   )}
                 >
                   {outstanding > 0 ? formatCents(outstanding, c.billing_currency) : '—'}
@@ -481,7 +601,8 @@ export function Clients() {
                     cm.sp('pr', 6),
                     cm.textRight,
                     cm.textSize('sm'),
-                    'text-foreground-secondary font-semibold',
+                    cm.textColor('foreground-secondary'),
+                    cm.fontWeight('semibold'),
                   )}
                 >
                   {c.billing_currency}

@@ -14,7 +14,9 @@ function LoginCard() {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 6),
-        'flex-grow relative z-10',
+        cm.flexGrow(),
+        cm.position('relative'),
+        cm.zIndex(10),
       )}
     >
       <div
@@ -23,7 +25,10 @@ function LoginCard() {
           cm.sp('p', 8),
           cm.flex({ direction: 'col', align: 'center' }),
           cm.stack(8),
-          'max-w-[440px] glass-card ambient-glow rounded-lg md:p-10',
+          cm.maxW({ px: 440 }),
+          'glass-card ambient-glow',
+          cm.cornerRadius('lg'),
+          cm.when({ from: 'md' }).sp('p', 10),
         )}
       >
         {/* Logo Section */}

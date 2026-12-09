@@ -37,7 +37,9 @@ export function UserMenu() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant hover:text-on-surface transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
         >
           {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -50,7 +52,15 @@ export function UserMenu() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl bg-gradient-to-br from-primary to-primary-hover text-white shadow-md shadow-primary/30 hover:scale-[1.02] transition-transform',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-hover'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.transition('transform'),
           )}
         >
           {t('common.getStarted', {}, { defaultValue: 'Get started' })}

@@ -73,7 +73,12 @@ export function KpiStatCard({
       data-mol-id={`kpi-${tone}`}
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
       )}
       style={{ borderTop: `4px solid ${theme.border}` }}
     >

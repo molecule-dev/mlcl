@@ -45,7 +45,13 @@ export function Pricing() {
         renderLimits={(limits) => {
           const l = readLimits(limits)
           return (
-            <ul className={cm.cn('space-y-1 text-sm text-on-surface-variant')}>
+            <ul
+              className={cm.cn(
+                cm.spaceBetween(1, 'vertical'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               <li>
                 {formatNum(l.maxLogs)}{' '}
                 {t('pricing.feature.logs', {}, { defaultValue: 'log lines' })}
@@ -86,7 +92,15 @@ export function Pricing() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('shadow'),
           )}
         >
           {t('pricing.dashboardLink', {}, { defaultValue: 'Open dashboard →' })}

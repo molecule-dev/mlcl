@@ -27,12 +27,24 @@ const KIND_ICON: Record<RoomSummary['kind'], string> = {
 }
 
 const KIND_TINT: Record<RoomSummary['kind'], string> = {
-  living: 'text-primary',
-  kitchen: 'text-secondary',
-  bedroom: 'text-tertiary',
-  bath: 'text-info',
-  office: 'text-primary',
-  outdoor: 'text-success',
+  get living() {
+    return getClassMap().textColor('primary')
+  },
+  get kitchen() {
+    return getClassMap().textColor('secondary')
+  },
+  get bedroom() {
+    return getClassMap().textColor('tertiary')
+  },
+  get bath() {
+    return getClassMap().textColor('info')
+  },
+  get office() {
+    return getClassMap().textColor('primary')
+  },
+  get outdoor() {
+    return getClassMap().textColor('success')
+  },
 }
 
 /**
@@ -52,7 +64,13 @@ export function RoomTriad({ rooms }: RoomTriadProps) {
   if (featured.length === 0) return null
 
   return (
-    <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'md' }).gridColumns(3),
+      )}
+    >
       {featured.map((r) => (
         <Link
           key={r.id}
@@ -60,7 +78,12 @@ export function RoomTriad({ rooms }: RoomTriadProps) {
           className={cm.cn(
             cm.sp('p', 6),
             cm.cursorPointer,
-            'block bg-surface-container-low rounded-2xl hover:bg-surface-container-lowest transition-all group',
+            cm.display('block'),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('2xl'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+            cm.transition('all'),
+            'group',
           )}
         >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 6))}>
@@ -68,7 +91,11 @@ export function RoomTriad({ rooms }: RoomTriadProps) {
               className={cm.cn(
                 cm.sp('p', 3),
                 KIND_TINT[r.kind],
-                'bg-surface rounded-xl shadow-sm group-hover:scale-110 transition-transform',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.when({ group: 'hover' }).scale(110),
+                cm.transition('transform'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
@@ -77,7 +104,11 @@ export function RoomTriad({ rooms }: RoomTriadProps) {
             </div>
             <span
               className={cm.cn(
-                'font-bold text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('bold'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -92,19 +123,21 @@ export function RoomTriad({ rooms }: RoomTriadProps) {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('mb', 1),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {r.name}
           </p>
-          <p className={cm.cn(cm.textSize('3xl'), 'font-extrabold tabular-nums')}>
+          <p className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}>
             {t(
               'roomTriad.devicesOn',
               { on: r.devicesOn, total: r.devicesTotal },
               { defaultValue: '{{on}}/{{total}}' },
             )}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t('roomTriad.devicesLabel', {}, { defaultValue: 'devices on' })}
           </p>
         </Link>

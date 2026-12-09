@@ -6,7 +6,12 @@ export default function ProductShippingBadges() {
   const { t } = useTranslation()
   return (
     <div
-      className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), cm.sp('pt', 8), 'border-t border-border')}
+      className={cm.cn(
+        cm.grid({ cols: 2, gap: 'md' }),
+        cm.sp('pt', 8),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
+      )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
         <div
@@ -15,10 +20,10 @@ export default function ProductShippingBadges() {
             cm.h(10),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'bg-surface-secondary',
+            cm.bgColor('surface-secondary'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-foreground-secondary')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('foreground-secondary'))}>
             local_shipping
           </span>
         </div>
@@ -26,7 +31,7 @@ export default function ProductShippingBadges() {
           <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'))}>
             {t('productShippingBadges.freeDelivery', {}, { defaultValue: 'Free Delivery' })}
           </p>
-          <p className={cm.cn('text-[10px] text-foreground-tertiary')}>
+          <p className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('foreground-tertiary'))}>
             {t(
               'productShippingBadges.orderDeadline',
               { time: '2pm' },
@@ -42,10 +47,10 @@ export default function ProductShippingBadges() {
             cm.h(10),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'bg-surface-secondary',
+            cm.bgColor('surface-secondary'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-foreground-secondary')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('foreground-secondary'))}>
             verified_user
           </span>
         </div>
@@ -57,7 +62,7 @@ export default function ProductShippingBadges() {
               { defaultValue: '{{years}}-Year Warranty' },
             )}
           </p>
-          <p className={cm.cn('text-[10px] text-foreground-tertiary')}>
+          <p className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('foreground-tertiary'))}>
             {t(
               'productShippingBadges.coverageDetail',
               {},

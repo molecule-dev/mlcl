@@ -9,14 +9,15 @@ export default function LoginWelcomeHeader() {
       <h1
         className={cm.cn(
           cm.textSize('4xl'),
-          'font-extrabold',
+          cm.fontWeight('extrabold'),
           cm.sp('mb', 2),
-          'tracking-tight text-on-surface',
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
       >
         {t('login.title', {}, { defaultValue: 'Welcome Back' })}
       </h1>
-      <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
         {t(
           'login.subtitle',
           {},

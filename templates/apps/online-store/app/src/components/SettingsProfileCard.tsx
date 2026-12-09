@@ -27,30 +27,44 @@ function SettingsProfileCard({
   const { t } = useTranslation()
   return (
     <section
-      className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
       data-mol-id="section-profile"
       id="profile"
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>person</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>person</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('settingsProfileCard.sectionTitle', {}, { defaultValue: 'Personal Information' })}
         </h2>
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 10 }), 'md:flex-row')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 10 }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+        )}
+      >
         <div className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 4 }))}>
-          <div className={cm.cn('relative group')}>
+          <div className={cm.cn(cm.position('relative'), 'group')}>
             <div
               className={cm.cn(
                 cm.w(32),
                 cm.h(32),
                 cm.roundedFull,
-                'overflow-hidden border-4 border-surface-secondary shadow-inner',
+                cm.overflow('hidden'),
+                cm.borderWidth(4),
+                cm.borderColor('surface-secondary'),
+                cm.shadow('inner'),
               )}
             >
               <img
                 alt={t('settingsProfileCard.avatarAlt', {}, { defaultValue: 'Profile avatar' })}
-                className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                 src={avatarUrl(name || email)}
               />
             </div>
@@ -59,19 +73,31 @@ function SettingsProfileCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-foreground-secondary uppercase tracking-wider',
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('settingsProfileCard.avatarHint', {}, { defaultValue: 'Avatar (JPG/PNG)' })}
           </p>
         </div>
-        <div className={cm.cn(cm.flex1, cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.flex1,
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           <div>
             <label
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+                cm.display('block'),
+                cm.textColor('foreground-secondary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('settingsProfileCard.fullNameLabel', {}, { defaultValue: 'Full Name' })}
@@ -81,7 +107,11 @@ function SettingsProfileCard({
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
               )}
               data-mol-id="input-full-name"
               type="text"
@@ -94,7 +124,11 @@ function SettingsProfileCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+                cm.display('block'),
+                cm.textColor('foreground-secondary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('settingsProfileCard.emailLabel', {}, { defaultValue: 'Email Address' })}
@@ -104,7 +138,11 @@ function SettingsProfileCard({
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
               )}
               data-mol-id="input-email"
               type="email"
@@ -117,7 +155,11 @@ function SettingsProfileCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+                cm.display('block'),
+                cm.textColor('foreground-secondary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('settingsProfileCard.phoneLabel', {}, { defaultValue: 'Phone Number' })}
@@ -127,7 +169,11 @@ function SettingsProfileCard({
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
               )}
               data-mol-id="input-phone"
               type="tel"
@@ -140,7 +186,11 @@ function SettingsProfileCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+                cm.display('block'),
+                cm.textColor('foreground-secondary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.sp('mb', 1.5),
               )}
             >
               {t('form.location', {}, { defaultValue: 'Location' })}
@@ -150,7 +200,11 @@ function SettingsProfileCard({
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
               )}
               data-mol-id="input-location"
               type="text"

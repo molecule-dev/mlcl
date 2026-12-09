@@ -183,26 +183,40 @@ function Comments() {
       cm.sp('py', 2),
       cm.roundedFull,
       cm.textSize('sm'),
-      'transition-all',
+      cm.transition('all'),
       active
         ? cm.cn(
-            'bg-surface-container-lowest',
+            cm.bgColor('surface-container-lowest'),
             cm.textPrimary,
             cm.fontWeight('semibold'),
-            'shadow-sm',
+            cm.shadow('sm'),
           )
-        : cm.cn('text-on-surface-variant hover:text-on-surface', cm.fontWeight('medium')),
+        : cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.fontWeight('medium'),
+          ),
     )
 
   return (
-    <AppShell title={pageTitle} contentClassName={cm.cn(cm.sp('px', 4), 'md:px-8 pt-8 pb-16')}>
+    <AppShell
+      title={pageTitle}
+      contentClassName={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('pt', 8),
+        cm.sp('pb', 16),
+      )}
+    >
       {postFilter ? (
         <div
           data-mol-id="comments-post-filter-banner"
           className={cm.cn(
             cm.sp('p', 4),
             cm.sp('mb', 6),
-            'rounded-lg bg-surface-container-low text-on-surface',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface'),
           )}
         >
           {t(
@@ -216,7 +230,8 @@ function Comments() {
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between', gap: 'lg' }),
           cm.sp('mb', 10),
-          'md:flex-row md:items-center',
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('center'),
         )}
       >
         <div
@@ -224,7 +239,9 @@ function Comments() {
             cm.flex({ align: 'center', wrap: 'wrap', gap: 'xs' }),
             cm.sp('p', 1),
             cm.roundedFull,
-            'bg-surface-container-low w-fit max-w-full',
+            cm.bgColor('surface-container-low'),
+            cm.w('fit'),
+            cm.maxW('full'),
           )}
         >
           {(['all', 'pending', 'approved', 'spam'] as Filter[]).map((f) => (
@@ -241,7 +258,7 @@ function Comments() {
                 {},
                 { defaultValue: f.charAt(0).toUpperCase() + f.slice(1) },
               )}
-              <span className={cm.cn(cm.sp('ml', 1), 'opacity-60')}>{counts[f]}</span>
+              <span className={cm.cn(cm.sp('ml', 1), cm.opacity(60))}>{counts[f]}</span>
             </button>
           ))}
         </div>
@@ -255,7 +272,8 @@ function Comments() {
             cm.sp('p', 6),
             cm.sp('mb', 8),
             cm.stack(4),
-            'rounded-xl bg-surface-container-lowest',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -273,7 +291,10 @@ function Comments() {
               cm.sp('p', 3),
               cm.w('full'),
               cm.textSize('sm'),
-              'rounded border border-outline-variant bg-surface-container-low',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
             )}
             placeholder={t('comments.createPlaceholder', {}, { defaultValue: 'Write your reply…' })}
           />
@@ -281,7 +302,7 @@ function Comments() {
             <p
               role="alert"
               data-mol-id="comments-create-error"
-              className={cm.cn(cm.textSize('xs'), 'text-error')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
             >
               {createError}
             </p>
@@ -295,7 +316,10 @@ function Comments() {
               cm.sp('py', 2),
               cm.roundedFull,
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary disabled:opacity-50 w-fit',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.w('fit'),
             )}
           >
             {creating
@@ -312,7 +336,9 @@ function Comments() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.sp('mb', 6),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -321,7 +347,7 @@ function Comments() {
       {loading ? (
         <p
           data-mol-id="comments-loading"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
         >
           {t('comments.loading', {}, { defaultValue: 'Loading comments…' })}
         </p>
@@ -333,7 +359,11 @@ function Comments() {
             <li
               key={c.id}
               data-mol-id={`comment-${c.id}`}
-              className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface-container-lowest')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+              )}
             >
               {c.author_name ? (
                 <div
@@ -349,18 +379,23 @@ function Comments() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'bg-primary-container text-on-primary',
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {c.author_name.slice(0, 1).toUpperCase()}
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'font-headline')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.fontFamily('headline'),
+                    )}
                   >
                     {c.author_name}
                   </span>
                   {(c.created_at ?? c.createdAt) ? (
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {new Date(c.created_at ?? c.createdAt ?? '').toLocaleDateString(undefined, {
                         month: 'short',
                         day: 'numeric',
@@ -370,12 +405,22 @@ function Comments() {
                   ) : null}
                 </div>
               ) : null}
-              <p className={cm.cn(cm.textSize('sm'), 'font-body text-on-surface')}>{c.body}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontFamily('body'),
+                  cm.textColor('on-surface'),
+                )}
+              >
+                {c.body}
+              </p>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mt', 2),
-                  'text-on-surface-variant uppercase tracking-wide',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {c.post_title ? `${c.post_title} · ` : c.resourceType ? `${c.resourceType} · ` : ''}
@@ -393,7 +438,10 @@ function Comments() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
-                    'bg-primary text-on-primary hover:opacity-90 disabled:opacity-50',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('comments.approve', {}, { defaultValue: 'Approve' })}
@@ -409,7 +457,10 @@ function Comments() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
-                    'bg-surface-container text-on-surface hover:opacity-90 disabled:opacity-50',
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('comments.markSpam', {}, { defaultValue: 'Mark spam' })}
@@ -425,7 +476,10 @@ function Comments() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
-                    'bg-error-container text-on-error-container hover:opacity-90 disabled:opacity-50',
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('common.delete', {}, { defaultValue: 'Delete' })}

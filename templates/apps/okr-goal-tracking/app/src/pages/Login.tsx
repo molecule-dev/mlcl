@@ -65,7 +65,12 @@ export function Login() {
             className={cm.cn(
               // py: bare text link is ~16px tall — under the mobile tap-target
               // floor (fleet-qa 2026-09-22).
-              'inline-flex items-center py-2 font-bold text-indigo-700 hover:text-indigo-900',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.sp('py', 2),
+              cm.fontWeight('bold'),
+              cm.textColor('indigo-700'),
+              cm.when({ on: 'hover' }).textColor('indigo-900'),
             )}
           >
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
@@ -78,7 +83,10 @@ export function Login() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -93,7 +101,19 @@ export function Login() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'w-full rounded-xl border border-outline-variant bg-surface text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).borderColor('indigo-500'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(4),
+              cm.when({ on: 'focus' }).ringColor('indigo-100'),
+              cm.transition('all'),
             )}
           />
         </label>
@@ -102,7 +122,10 @@ export function Login() {
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -112,7 +135,13 @@ export function Login() {
               className={cm.cn(
                 // py: bare text link is ~16px tall — under the mobile
                 // tap-target floor (fleet-qa 2026-09-22).
-                'inline-flex items-center py-2 text-xs font-bold text-indigo-700 hover:text-indigo-900',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.sp('py', 2),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('indigo-700'),
+                cm.when({ on: 'hover' }).textColor('indigo-900'),
               )}
             >
               {t('auth.login.forgotShort', {}, { defaultValue: 'Forgot?' })}
@@ -128,7 +157,19 @@ export function Login() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'w-full rounded-xl border border-outline-variant bg-surface text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition-all',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+              cm.when({ on: 'focus' }).borderColor('indigo-500'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(4),
+              cm.when({ on: 'focus' }).ringColor('indigo-100'),
+              cm.transition('all'),
             )}
           />
         </label>
@@ -137,7 +178,11 @@ export function Login() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-lg bg-error-light text-error border border-red-200',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-light'),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('red-200'),
             )}
           >
             {error.message}
@@ -152,7 +197,14 @@ export function Login() {
             cm.textSize('sm'),
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'w-full rounded-xl text-white shadow-lg transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60',
+            cm.w('full'),
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+            cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             background:
@@ -168,13 +220,21 @@ export function Login() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'before:flex-1 before:h-px before:bg-outline-variant after:flex-1 after:h-px after:bg-outline-variant',
+            cm.when({ part: 'before' }).flexFactor(1),
+            cm.when({ part: 'before' }).h('px'),
+            cm.when({ part: 'before' }).bgColor('outline-variant'),
+            cm.when({ part: 'after' }).flexFactor(1),
+            cm.when({ part: 'after' }).h('px'),
+            cm.when({ part: 'after' }).bgColor('outline-variant'),
           )}
         >
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('login.orContinueWith', {}, { defaultValue: 'or continue with' })}
@@ -189,7 +249,10 @@ export function Login() {
             cm.fontWeight('semibold'),
             // py lifts the ~16px trigger buttons to the mobile tap-target floor
             // (fleet-qa 2026-09-22).
-            'py-2 text-on-surface-variant hover:text-on-surface transition-colors',
+            cm.sp('py', 2),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
           appName={APP_NAME}
           loadContent={loadContent}

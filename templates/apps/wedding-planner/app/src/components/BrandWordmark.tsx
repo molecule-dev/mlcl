@@ -43,19 +43,31 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0 min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0), cm.minW(0))}
     >
-      <span className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+      <span className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
         <span
           className={cm.cn(
-            'font-headline italic tracking-tight leading-none whitespace-nowrap',
+            cm.fontFamily('headline'),
+            cm.italic,
+            cm.letterSpacing('tight'),
+            cm.lineHeight('none'),
+            cm.whiteSpace('nowrap'),
             textSize,
-            invert ? '' : 'text-on-surface',
+            invert ? '' : cm.textColor('on-surface'),
           )}
         >
           {APP_NAME}
           <span
-            className="w-1.5 h-1.5 rounded-full bg-primary-container inline-block ml-1.5 mb-1"
+            className={cm.cn(
+              cm.w(1.5),
+              cm.h(1.5),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container'),
+              cm.display('inline-block'),
+              cm.sp('ml', 1.5),
+              cm.sp('mb', 1),
+            )}
             aria-hidden="true"
           />
         </span>
@@ -63,8 +75,11 @@ export function BrandWordmark({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'tracking-widest uppercase whitespace-nowrap mt-1',
-              invert ? 'text-white/70' : 'text-on-surface-variant',
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.whiteSpace('nowrap'),
+              cm.sp('mt', 1),
+              invert ? cm.textColor('white', 70) : cm.textColor('on-surface-variant'),
             )}
           >
             {t('brand.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -75,7 +90,11 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn(cm.flex({ align: 'center' }), 'shrink-0')} aria-label={APP_NAME}>
+    <Link
+      to="/"
+      className={cm.cn(cm.flex({ align: 'center' }), cm.flexShrink(0))}
+      aria-label={APP_NAME}
+    >
       {mark}
     </Link>
   )

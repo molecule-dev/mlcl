@@ -45,7 +45,7 @@ export function RelevancePill({ value, variant = 'pill' }: RelevancePillProps) {
     const offset = circumference * (1 - pct / 100)
     return (
       <span
-        className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'relative')}
+        className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.position('relative'))}
         style={{ width: 32, height: 32 }}
         aria-label={t(
           'relevancePill.ringAria',
@@ -77,7 +77,12 @@ export function RelevancePill({ value, variant = 'pill' }: RelevancePillProps) {
           />
         </svg>
         <span
-          className={cm.cn(cm.textSize('xs'), 'absolute font-semibold tabular-nums')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.position('absolute'),
+            cm.fontWeight('semibold'),
+            cm.tabularNumbers,
+          )}
           style={{ color }}
         >
           {Math.round(pct)}
@@ -93,7 +98,9 @@ export function RelevancePill({ value, variant = 'pill' }: RelevancePillProps) {
         cm.sp('px', 2),
         cm.sp('py', 1),
         cm.textSize('xs'),
-        'rounded-full font-semibold tabular-nums',
+        cm.cornerRadius('full'),
+        cm.fontWeight('semibold'),
+        cm.tabularNumbers,
       )}
       style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color }}
     >

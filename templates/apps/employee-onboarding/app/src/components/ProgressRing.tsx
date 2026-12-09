@@ -87,7 +87,14 @@ export function ProgressRing({
             {Math.round(safe)}%
           </span>
           {label && size >= 64 && (
-            <span className="text-[9px] uppercase tracking-[0.12em] text-on-surface-variant">
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 9 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.12 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {label}
             </span>
           )}

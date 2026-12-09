@@ -95,11 +95,23 @@ function ConversationList({
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 3 }),
           cm.sp('p', 4),
-          'border-b border-[color:var(--color-border)] sticky top-0 bg-surface z-10',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor({ var: '--color-border' }),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.bgColor('surface'),
+          cm.zIndex(10),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
           </h2>
           <button
@@ -108,9 +120,17 @@ function ConversationList({
             aria-label={t('inbox.newConversation', {}, { defaultValue: 'New conversation' })}
             className={cm.cn(
               cm.sp('px', 3),
-              'py-2 min-h-[36px]',
+              cm.sp('py', 2),
+              cm.minH({ px: 36 }),
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest rounded-full bg-primary text-white hover:opacity-90 transition',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition(),
             )}
           >
             {t('inbox.newConversation', {}, { defaultValue: '+ New' })}
@@ -120,11 +140,16 @@ function ConversationList({
           className={cm.cn(
             cm.flex({ align: 'center', gap: 2 }),
             cm.sp('px', 3),
-            'h-10 rounded-full bg-surface-secondary border border-[color:var(--color-border)] focus-within:border-primary',
+            cm.h(10),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-secondary'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
           )}
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 16 }}
             aria-hidden="true"
           >
@@ -137,7 +162,12 @@ function ConversationList({
               cm.flex1,
               cm.sp('p', 0),
               cm.textSize('sm'),
-              'bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface placeholder:text-on-surface-variant',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
             placeholder={t(
               'inbox.searchPlaceholder',
@@ -158,11 +188,15 @@ function ConversationList({
           />
         </div>
       ) : loading ? (
-        <div className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <div
+          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+        >
           {t('inbox.loading', {}, { defaultValue: 'Loading conversations…' })}
         </div>
       ) : rows.length === 0 ? (
-        <div className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <div
+          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'inbox.empty',
             {},
@@ -275,22 +309,37 @@ function NewConversationModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('newConversation.title', {}, { defaultValue: 'New conversation' })}
-      className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.sp('p', 4),
+      )}
     >
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={cm.cn('absolute inset-0 bg-foreground/50')}
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('foreground', 50))}
       />
       <form
         onSubmit={handleSubmit}
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 3 }),
           cm.sp('p', 6),
-          'relative bg-surface rounded-xl border border-[color:var(--color-border)] w-full max-w-lg shadow-xl',
+          cm.position('relative'),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
+          cm.w('full'),
+          cm.maxW('lg'),
+          cm.shadow('xl'),
         )}
       >
-        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}>
           {t('newConversation.title', {}, { defaultValue: 'New conversation' })}
         </h3>
         {error && (
@@ -299,7 +348,9 @@ function NewConversationModal({
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded bg-[var(--color-status-error-bg)] text-[var(--color-status-error-text)]',
+              cm.cornerRadius('default'),
+              cm.bgColor({ var: '--color-status-error-bg' }),
+              cm.textColor({ var: '--color-status-error-text' }),
             )}
           >
             {error}
@@ -310,7 +361,9 @@ function NewConversationModal({
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'text-on-surface-variant uppercase tracking-widest',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('newConversation.subject', {}, { defaultValue: 'Subject' })}
@@ -323,7 +376,13 @@ function NewConversationModal({
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary text-on-surface',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.bgColor('surface-secondary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.textColor('on-surface'),
             )}
             placeholder={t(
               'newConversation.subjectPlaceholder',
@@ -337,7 +396,9 @@ function NewConversationModal({
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'text-on-surface-variant uppercase tracking-widest',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('newConversation.visitorName', {}, { defaultValue: 'Visitor name' })}
@@ -349,7 +410,13 @@ function NewConversationModal({
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary text-on-surface',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.bgColor('surface-secondary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.textColor('on-surface'),
             )}
           />
         </label>
@@ -358,7 +425,9 @@ function NewConversationModal({
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'text-on-surface-variant uppercase tracking-widest',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('newConversation.visitorEmail', {}, { defaultValue: 'Visitor email' })}
@@ -371,7 +440,13 @@ function NewConversationModal({
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary text-on-surface',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.bgColor('surface-secondary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.textColor('on-surface'),
             )}
           />
         </label>
@@ -380,7 +455,9 @@ function NewConversationModal({
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'text-on-surface-variant uppercase tracking-widest',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('form.priority', {}, { defaultValue: 'Priority' })}
@@ -392,7 +469,13 @@ function NewConversationModal({
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary text-on-surface',
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.bgColor('surface-secondary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.textColor('on-surface'),
             )}
           >
             <option value="low">{t('priority.low', {}, { defaultValue: 'Low' })}</option>
@@ -410,7 +493,9 @@ function NewConversationModal({
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-md text-on-surface-variant hover:bg-surface-secondary',
+              cm.cornerRadius('md'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -423,7 +508,14 @@ function NewConversationModal({
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-md bg-gradient-to-r from-primary to-secondary text-white shadow-sm hover:shadow-md disabled:opacity-50',
+              cm.cornerRadius('md'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {submitting
@@ -454,12 +546,22 @@ function InboxOverview({
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-primary-dark',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('inboxOverview.eyebrow', {}, { defaultValue: 'Today at a glance' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('auth.login.signInTitle', {}, { defaultValue: 'Welcome back' })}
         </h1>
       </header>
@@ -473,7 +575,9 @@ function InboxOverview({
         slaPercent={billing?.isFree ? 90 : 99}
         avgFirstResponse={t('inboxOverview.firstReply', {}, { defaultValue: '—' })}
       />
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 4 }), cm.when({ from: 'sm' }).gridColumns(3))}
+      >
         <KpiStatCard
           label={t('inboxOverview.kpiOpen', {}, { defaultValue: 'Open conversations' })}
           value={String(open)}
@@ -511,16 +615,25 @@ function InboxOverview({
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 3 }),
           cm.sp('p', 6),
-          'bg-surface rounded-xl border border-[color:var(--color-border)]',
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('inboxOverview.queueTitle', {}, { defaultValue: 'Live queue' })}
           </h2>
           <StatusPill variant="online" />
         </header>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'inboxOverview.queueBody',
             {},

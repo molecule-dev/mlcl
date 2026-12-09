@@ -16,11 +16,46 @@ interface StatCardProps {
 }
 
 const TONE_CLASSES: Record<NonNullable<StatCardProps['tone']>, { bg: string; fg: string }> = {
-  primary: { bg: 'bg-primary-container/20', fg: 'text-primary' },
-  secondary: { bg: 'bg-secondary-fixed-dim/30', fg: 'text-secondary' },
-  success: { bg: 'bg-success-light/60', fg: 'text-success' },
-  info: { bg: 'bg-tertiary-fixed/30', fg: 'text-tertiary' },
-  warning: { bg: 'bg-warning-light/60', fg: 'text-warning' },
+  primary: {
+    get bg() {
+      return getClassMap().bgColor('primary-container', 20)
+    },
+    get fg() {
+      return getClassMap().textColor('primary')
+    },
+  },
+  secondary: {
+    get bg() {
+      return getClassMap().bgColor('secondary-fixed-dim', 30)
+    },
+    get fg() {
+      return getClassMap().textColor('secondary')
+    },
+  },
+  success: {
+    get bg() {
+      return getClassMap().bgColor('success-light', 60)
+    },
+    get fg() {
+      return getClassMap().textColor('success')
+    },
+  },
+  info: {
+    get bg() {
+      return getClassMap().bgColor('tertiary-fixed', 30)
+    },
+    get fg() {
+      return getClassMap().textColor('tertiary')
+    },
+  },
+  warning: {
+    get bg() {
+      return getClassMap().bgColor('warning-light', 60)
+    },
+    get fg() {
+      return getClassMap().textColor('warning')
+    },
+  },
 }
 
 /**
@@ -35,14 +70,30 @@ export function StatCard({ label, value, icon, tone = 'primary', suffix, trend }
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'group relative overflow-hidden rounded-[1.5rem] bg-surface-container-lowest shadow-ambient transition-transform duration-300 hover:-translate-y-1',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 1.5 }),
+        cm.bgColor('surface-container-lowest'),
+        'shadow-ambient',
+        cm.transition('transform'),
+        cm.duration(300),
+        cm.when({ on: 'hover' }).translateY(-1),
       )}
       data-mol-id={`stat-card-${label.toLowerCase().replace(/\s+/g, '-')}`}
     >
       {/* Decorative orb */}
       <div
         className={cm.cn(
-          'absolute -right-4 -top-4 w-24 h-24 rounded-full blur-2xl transition-colors group-hover:opacity-90',
+          cm.position('absolute'),
+          cm.offset('right', -4),
+          cm.offset('top', -4),
+          cm.w(24),
+          cm.h(24),
+          cm.cornerRadius('full'),
+          cm.blur('2xl'),
+          cm.transition('colors'),
+          cm.when({ group: 'hover' }).opacity(90),
           t.bg,
         )}
         aria-hidden="true"
@@ -54,7 +105,9 @@ export function StatCard({ label, value, icon, tone = 'primary', suffix, trend }
             cm.w(10),
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'relative z-10 rounded-xl',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.cornerRadius('xl'),
             t.bg,
           )}
         >
@@ -78,10 +131,10 @@ export function StatCard({ label, value, icon, tone = 'primary', suffix, trend }
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.roundedFull,
-                    'tabular-nums',
+                    cm.tabularNumbers,
                     positive
-                      ? 'bg-success-light/60 text-success'
-                      : 'bg-error-container text-on-error-container',
+                      ? cm.cn(cm.bgColor('success-light', 60), cm.textColor('success'))
+                      : cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container')),
                   )}
                 >
                   {label}
@@ -98,7 +151,11 @@ export function StatCard({ label, value, icon, tone = 'primary', suffix, trend }
           cm.sp('mb', 1),
           // tracking-wider, NOT widest: a 9-char label ("INCORRECT") in the
           // 3-up mobile KPI grid clips past overflow-hidden at widest.
-          'relative z-10 uppercase tracking-wider text-on-surface-variant',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -106,7 +163,11 @@ export function StatCard({ label, value, icon, tone = 'primary', suffix, trend }
       <h3
         className={cm.cn(
           cm.textSize('3xl'),
-          'relative z-10 font-extrabold tabular-nums text-on-surface',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.textColor('on-surface'),
         )}
       >
         {value}
@@ -115,7 +176,8 @@ export function StatCard({ label, value, icon, tone = 'primary', suffix, trend }
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('medium'),
-              'ml-1 text-on-surface-variant',
+              cm.sp('ml', 1),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {suffix}

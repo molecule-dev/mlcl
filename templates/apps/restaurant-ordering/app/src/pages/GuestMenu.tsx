@@ -114,15 +114,21 @@ export function GuestMenu() {
   }, [])
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background pb-32')}>
+    <div className={cm.cn(cm.minH('screen'), cm.bgColor('background'), cm.sp('pb', 32))}>
       <header
         className={cm.cn(
           cm.sp('px', 5),
           cm.sp('py', 6),
-          'bg-gradient-to-br from-primary via-tertiary to-primary text-on-primary relative overflow-hidden',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('tertiary'),
+          cm.gradientTo('primary'),
+          cm.textColor('on-primary'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
-        <div className={cm.cn(cm.maxW('lg'), cm.mxAuto, 'relative z-10')}>
+        <div className={cm.cn(cm.maxW('lg'), cm.mxAuto, cm.position('relative'), cm.zIndex(10))}>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
             <span
               className={cm.cn(
@@ -130,11 +136,12 @@ export function GuestMenu() {
                 cm.h(8),
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-surface/20 backdrop-blur-md',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-on-primary text-base')}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-primary'), cm.textSize('base'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
@@ -145,7 +152,9 @@ export function GuestMenu() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest opacity-80',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(80),
               )}
             >
               {tableNumber
@@ -161,12 +170,14 @@ export function GuestMenu() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.sp('mt', 3),
-              'font-extrabold tracking-tight font-display',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
             )}
           >
             {t('guestMenu.heading', {}, { defaultValue: 'Welcome — order from your table.' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'opacity-90')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.opacity(90))}>
             {t(
               'guestMenu.subheading',
               {},
@@ -176,7 +187,14 @@ export function GuestMenu() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-24 -bottom-24 w-64 h-64 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.w(64),
+            cm.h(64),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
@@ -188,7 +206,7 @@ export function GuestMenu() {
         {error ? (
           <p
             data-testid="guestmenu-error"
-            className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}
+            className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
           >
             {error}
           </p>
@@ -196,7 +214,7 @@ export function GuestMenu() {
 
         {categories.length > 1 ? (
           <nav
-            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'overflow-x-auto')}
+            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.overflow('auto', 'x'))}
             aria-label={t('guestMenu.categoryNavLabel', {}, { defaultValue: 'Menu categories' })}
           >
             {categories.map((c) => {
@@ -212,10 +230,14 @@ export function GuestMenu() {
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
-                    'whitespace-nowrap transition-colors',
+                    cm.whiteSpace('nowrap'),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container-low text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                        ),
                   )}
                 >
                   {c === 'all' ? t('status.all', {}, { defaultValue: 'All' }) : c}
@@ -226,13 +248,13 @@ export function GuestMenu() {
         ) : null}
 
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('guestMenu.loading', {}, { defaultValue: 'Loading menu…' })}
           </p>
         ) : filtered.length === 0 ? (
           <p
             data-testid="guestmenu-empty"
-            className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
           >
             {t(
               'guestMenu.empty',
@@ -249,7 +271,9 @@ export function GuestMenu() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('p', 3),
-                  'bg-surface-container-lowest rounded-xl shadow-sm',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                 )}
               >
                 <div
@@ -257,11 +281,19 @@ export function GuestMenu() {
                     cm.w(20),
                     cm.h(20),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-lg bg-gradient-to-br from-primary/20 to-tertiary/20 flex-shrink-0',
+                    cm.cornerRadius('lg'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary', 20),
+                    cm.gradientTo('tertiary', 20),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-3xl text-primary/40')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('3xl'),
+                      cm.textColor('primary', 40),
+                    )}
                     aria-hidden="true"
                   >
                     restaurant
@@ -272,7 +304,7 @@ export function GuestMenu() {
                     className={cm.cn(
                       cm.textSize('base'),
                       cm.fontWeight('semibold'),
-                      'font-display',
+                      cm.fontFamily('display'),
                     )}
                   >
                     {item.name}
@@ -282,7 +314,8 @@ export function GuestMenu() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant line-clamp-2',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineClamp(2),
                       )}
                     >
                       {item.description}
@@ -292,7 +325,9 @@ export function GuestMenu() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('mt', 1),
-                      'font-extrabold tabular-nums text-primary',
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.textColor('primary'),
                     )}
                   >
                     ${Number(item.price ?? 0).toFixed(2)}
@@ -307,7 +342,10 @@ export function GuestMenu() {
                     cm.w(10),
                     cm.h(10),
                     cm.roundedFull,
-                    'bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    cm.transition('colors'),
                   )}
                   aria-label={t(
                     'guestMenu.addToCart',
@@ -315,7 +353,7 @@ export function GuestMenu() {
                     { defaultValue: 'Add {{name}} to cart' },
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                     add
                   </span>
                 </button>
@@ -333,11 +371,22 @@ export function GuestMenu() {
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 5),
             cm.sp('py', 4),
-            'fixed bottom-4 left-1/2 -translate-x-1/2 w-[min(94vw,28rem)] rounded-full bg-primary text-on-primary shadow-2xl shadow-primary/30 hover:bg-primary/90 transition-colors',
+            cm.position('fixed'),
+            cm.offset('bottom', 4),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.w('[min(94vw,28rem)]'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('2xl'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.fontWeight('bold'))}>
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               shopping_basket
             </span>
             {t('guestMenu.viewCart', { count }, { defaultValue: 'View cart · {{count}} items' })}

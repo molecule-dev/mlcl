@@ -18,10 +18,18 @@ interface ExecutionLogPanelProps {
 }
 
 const LEVEL_COLOR: Record<LogLevel, string> = {
-  INFO: 'text-secondary',
-  WARN: 'text-primary',
-  ERROR: 'text-error',
-  SUCCESS: 'text-success',
+  get INFO() {
+    return getClassMap().textColor('secondary')
+  },
+  get WARN() {
+    return getClassMap().textColor('primary')
+  },
+  get ERROR() {
+    return getClassMap().textColor('error')
+  },
+  get SUCCESS() {
+    return getClassMap().textColor('success')
+  },
 }
 
 export function ExecutionLogPanel({ entries, live = false, title }: ExecutionLogPanelProps) {
@@ -33,7 +41,11 @@ export function ExecutionLogPanel({ entries, live = false, title }: ExecutionLog
     <div
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'bg-background rounded border border-outline-variant/15 overflow-hidden',
+        cm.bgColor('background'),
+        cm.cornerRadius('default'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.overflow('hidden'),
       )}
     >
       <div
@@ -41,18 +53,32 @@ export function ExecutionLogPanel({ entries, live = false, title }: ExecutionLog
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 4),
           cm.sp('py', 2),
-          'bg-surface-container-highest border-b border-surface/5',
+          cm.bgColor('surface-container-highest'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface', undefined, 5),
         )}
       >
         <span
-          className={cm.cn(cm.textSize('xs'), 'font-mono text-tertiary uppercase tracking-wider')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontFamily('mono'),
+            cm.textColor('tertiary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+          )}
         >
           {heading}
         </span>
         {live && (
           <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
             <span
-              className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-secondary animate-pulse')}
+              className={cm.cn(
+                cm.w(2),
+                cm.h(2),
+                cm.roundedFull,
+                cm.bgColor('secondary'),
+                cm.animation('pulse'),
+              )}
             />
           </div>
         )}
@@ -61,7 +87,10 @@ export function ExecutionLogPanel({ entries, live = false, title }: ExecutionLog
         className={cm.cn(
           cm.sp('p', 4),
           cm.textSize('xs'),
-          'font-mono space-y-1 overflow-y-auto max-h-[260px]',
+          cm.fontFamily('mono'),
+          cm.spaceBetween(1, 'vertical'),
+          cm.overflow('auto', 'y'),
+          cm.maxH({ px: 260 }),
         )}
       >
         {entries.map((entry, idx) => (
@@ -71,15 +100,31 @@ export function ExecutionLogPanel({ entries, live = false, title }: ExecutionLog
               cm.flex({}),
               cm.sp('px', 2),
               idx % 2 === 0
-                ? 'hover:bg-surface/5 py-0.5 rounded transition-colors'
-                : 'bg-surface-container-lowest py-0.5 rounded',
+                ? cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface', 5),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('default'),
+                    cm.transition('colors'),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface-container-lowest'),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('default'),
+                  ),
             )}
           >
-            <span className={cm.cn(cm.shrink0, 'w-[80px] text-tertiary tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.shrink0,
+                cm.w({ px: 80 }),
+                cm.textColor('tertiary'),
+                cm.tabularNumbers,
+              )}
+            >
               {entry.timestamp}
             </span>
             <span className={cm.cn(cm.sp('mr', 2), LEVEL_COLOR[entry.level])}>[{entry.level}]</span>
-            <span className="text-on-surface">{entry.message}</span>
+            <span className={cm.textColor('on-surface')}>{entry.message}</span>
           </div>
         ))}
       </div>

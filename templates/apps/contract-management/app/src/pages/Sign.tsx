@@ -92,7 +92,15 @@ export function Sign() {
   }
 
   const shell = (children: ReactNode) => (
-    <div className={cm.cn(cm.minH('screen'), cm.flex(), 'bg-surface text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.flex(),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <main
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
@@ -100,7 +108,7 @@ export function Sign() {
           cm.w('full'),
         )}
       >
-        <div className={cm.cn(cm.w('full'), 'max-w-[720px]')}>{children}</div>
+        <div className={cm.cn(cm.w('full'), cm.maxW({ px: 720 }))}>{children}</div>
       </main>
     </div>
   )
@@ -112,7 +120,7 @@ export function Sign() {
   }
   if (!view) {
     return shell(
-      <p className={cm.cn(cm.textSize('base'), 'text-error')}>
+      <p className={cm.cn(cm.textSize('base'), cm.textColor('error'))}>
         {error ??
           t('sign.loadError', {}, { defaultValue: 'This signing link is invalid or has expired.' })}
       </p>,
@@ -125,7 +133,9 @@ export function Sign() {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('extrabold'),
-          'text-on-surface-variant uppercase tracking-wide',
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
         )}
       >
         {t('sign.eyebrow', {}, { defaultValue: 'Signature requested' })}
@@ -133,7 +143,7 @@ export function Sign() {
       <h1 className={cm.cn(cm.sp('mt', 2), cm.textSize('2xl'), cm.fontWeight('extrabold'))}>
         {view.contract.title}
       </h1>
-      <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t('sign.for', { name: view.signerName }, { defaultValue: 'For {{name}}' })}
       </p>
 
@@ -141,19 +151,28 @@ export function Sign() {
         className={cm.cn(
           cm.sp('mt', 6),
           cm.sp('p', 5),
-          'rounded-lg border border-outline-variant/40 overflow-y-auto max-h-[420px]',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.overflow('auto', 'y'),
+          cm.maxH({ px: 420 }),
         )}
       >
         <SafeHtml
           html={view.contract.body_html}
-          className="prose prose-sm max-w-none text-on-surface"
+          className={cm.cn(
+            cm.appStyle('prose'),
+            cm.appStyle('prose-sm'),
+            cm.maxW('none'),
+            cm.textColor('on-surface'),
+          )}
           style={{ fontFamily: 'var(--mol-font-serif, "Source Serif 4", Georgia, serif)' }}
         />
       </article>
 
       <div className={cm.sp('mt', 6)}>
         {view.expired ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {t(
               'sign.expiredNotice',
               {},
@@ -163,7 +182,13 @@ export function Sign() {
             )}
           </p>
         ) : signed ? (
-          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-success')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('success'),
+            )}
+          >
             {t(
               'sign.done',
               {},
@@ -175,7 +200,9 @@ export function Sign() {
         ) : (
           <>
             {error && (
-              <p className={cm.cn(cm.sp('mb', 3), cm.textSize('sm'), 'text-error')}>{error}</p>
+              <p className={cm.cn(cm.sp('mb', 3), cm.textSize('sm'), cm.textColor('error'))}>
+                {error}
+              </p>
             )}
             <button
               type="button"
@@ -186,7 +213,10 @@ export function Sign() {
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'rounded-lg bg-primary text-on-primary disabled:opacity-60',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {signing

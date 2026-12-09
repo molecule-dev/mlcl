@@ -157,7 +157,13 @@ export function Export() {
     >
       {loadError && (
         <div
-          className={cm.cn('rounded-2xl border p-4 mb-6 text-sm')}
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.sp('p', 4),
+            cm.sp('mb', 6),
+            cm.textSize('sm'),
+          )}
           style={{
             borderColor: 'var(--color-error-container)',
             backgroundColor: 'color-mix(in srgb, var(--mol-color-error) 15%, transparent)',
@@ -171,7 +177,12 @@ export function Export() {
 
       {!loading && !selectedImage ? (
         <div
-          className={cm.cn('rounded-2xl border p-8 text-center')}
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.sp('p', 8),
+            cm.textAlign('center'),
+          )}
           style={{
             backgroundColor: 'var(--photo-panel-bg)',
             borderColor: 'var(--photo-panel-border)',
@@ -179,19 +190,27 @@ export function Export() {
           data-mol-id="export-empty"
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[48px]')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 48 }))}
             style={{ color: 'var(--photo-panel-text-muted)' }}
             aria-hidden="true"
           >
             image_not_supported
           </span>
           <h2
-            className={cm.cn('text-xl font-bold tracking-tight mt-3')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 3),
+            )}
             style={{ color: 'var(--photo-panel-text)' }}
           >
             {t('export.empty.title', {}, { defaultValue: 'Nothing to export yet' })}
           </h2>
-          <p className={cm.cn('text-sm mt-2')} style={{ color: 'var(--photo-panel-text-muted)' }}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2))}
+            style={{ color: 'var(--photo-panel-text-muted)' }}
+          >
             {t(
               'export.empty.body',
               {},
@@ -203,52 +222,95 @@ export function Export() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'mx-auto mt-4 inline-flex px-4 py-2 rounded-md text-sm text-white hover:opacity-90 transition-opacity uppercase tracking-widest font-mono',
+              cm.sp('mx', 'auto'),
+              cm.sp('mt', 4),
+              cm.display('inline-flex'),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.textSize('sm'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontFamily('mono'),
             )}
             style={{
               background: 'linear-gradient(to right, var(--photo-accent), var(--photo-danger))',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
               photo_library
             </span>
             {t('export.empty.cta', {}, { defaultValue: 'Open library' })}
           </Link>
         </div>
       ) : (
-        <div className={cm.cn('grid grid-cols-1 xl:grid-cols-12 gap-6')}>
-          <section className={cm.cn('xl:col-span-7')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'xl' }).gridColumns(12),
+            cm.gap(6),
+          )}
+        >
+          <section className={cm.cn(cm.when({ from: 'xl' }).columnSpan(7))}>
             <div
-              className={cm.cn('rounded-2xl overflow-hidden border')}
+              className={cm.cn(cm.cornerRadius('2xl'), cm.overflow('hidden'), cm.borderWidth())}
               style={{
                 backgroundColor: 'var(--photo-panel-bg)',
                 borderColor: 'var(--photo-panel-border)',
               }}
             >
               <div
-                className={cm.cn('px-5 py-3 border-b flex items-center justify-between')}
+                className={cm.cn(
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                )}
                 style={{ borderColor: 'var(--photo-panel-border)' }}
               >
                 <p
-                  className={cm.cn('text-[10px] font-mono font-bold uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: 'var(--photo-panel-text-accent)' }}
                 >
                   {t('export.preview.eyebrow', {}, { defaultValue: '// preview' })}
                 </p>
                 <span
-                  className={cm.cn('text-[10px] font-mono uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: 'var(--photo-panel-text-muted)' }}
                 >
                   {selectedDimensions.width}×{selectedDimensions.height}
                 </span>
               </div>
               <div
-                className={cm.cn('relative aspect-[3/2] flex items-center justify-center')}
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.aspectRatio([3, 2]),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
                 style={{ backgroundColor: 'var(--photo-canvas-bg)' }}
               >
                 <div
                   aria-hidden="true"
-                  className={cm.cn('absolute inset-0 opacity-90')}
+                  className={cm.cn(cm.position('absolute'), cm.inset(0), cm.opacity(90))}
                   style={{
                     backgroundImage:
                       'linear-gradient(45deg, var(--photo-slider-track) 25%, transparent 25%), linear-gradient(-45deg, var(--photo-slider-track) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--photo-slider-track) 75%), linear-gradient(-45deg, transparent 75%, var(--photo-slider-track) 75%)',
@@ -258,18 +320,31 @@ export function Export() {
                 />
                 <div
                   className={cm.cn(
-                    'relative max-w-[80%] max-h-[82%] aspect-[3/2] rounded-md overflow-hidden shadow-2xl shadow-black/60',
+                    cm.position('relative'),
+                    cm.maxW({ percent: 80 }),
+                    cm.maxH({ percent: 82 }),
+                    cm.aspectRatio([3, 2]),
+                    cm.cornerRadius('md'),
+                    cm.overflow('hidden'),
+                    cm.shadow('2xl'),
+                    cm.shadowColor('black', 60),
                   )}
                 >
                   {selectedImage?.current_url || selectedImage?.original_url ? (
                     <img
                       src={selectedImage.current_url || selectedImage.original_url}
                       alt={selectedImage.name}
-                      className={cm.cn('absolute inset-0 w-full h-full object-cover')}
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.inset(0),
+                        cm.w('full'),
+                        cm.h('full'),
+                        cm.objectFit('cover'),
+                      )}
                     />
                   ) : (
                     <div
-                      className={cm.cn('absolute inset-0')}
+                      className={cm.cn(cm.position('absolute'), cm.inset(0))}
                       style={{
                         background:
                           'linear-gradient(135deg, var(--color-secondary-container) 0%, var(--photo-accent) 30%, var(--color-error-container) 65%, var(--photo-danger) 100%)',
@@ -279,14 +354,40 @@ export function Export() {
                   )}
                   <span
                     className={cm.cn(
-                      'absolute top-3 left-3 px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest rounded bg-foreground/60 backdrop-blur text-white',
+                      cm.position('absolute'),
+                      cm.offset('top', 3),
+                      cm.offset('left', 3),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.textSize({ px: 10 }),
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('foreground', 60),
+                      cm.backdropBlur(),
+                      cm.textColor('white'),
                     )}
                   >
                     {photo?.title}
                   </span>
                   <span
                     className={cm.cn(
-                      'absolute bottom-3 right-3 px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest rounded bg-foreground/60 backdrop-blur text-white',
+                      cm.position('absolute'),
+                      cm.offset('bottom', 3),
+                      cm.offset('right', 3),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.textSize({ px: 10 }),
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('foreground', 60),
+                      cm.backdropBlur(),
+                      cm.textColor('white'),
                     )}
                   >
                     {format.toUpperCase()} · Q{quality}
@@ -295,7 +396,16 @@ export function Export() {
               </div>
               <div
                 className={cm.cn(
-                  'px-5 py-4 border-t grid grid-cols-3 gap-4 text-[11px] font-mono uppercase tracking-widest',
+                  cm.sp('px', 5),
+                  cm.sp('py', 4),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.display('grid'),
+                  cm.gridColumns(3),
+                  cm.gap(4),
+                  cm.textSize({ px: 11 }),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{ borderColor: 'var(--photo-panel-border)' }}
               >
@@ -304,7 +414,13 @@ export function Export() {
                     {t('form.format', {}, { defaultValue: 'Format' })}
                   </p>
                   <p
-                    className={cm.cn('text-sm tracking-tight font-bold mt-0.5 normal-case')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.letterSpacing('tight'),
+                      cm.fontWeight('bold'),
+                      cm.sp('mt', 0.5),
+                      cm.textTransform('normal'),
+                    )}
                     style={{ color: 'var(--photo-panel-text)' }}
                   >
                     {FORMATS.find((f) => f.id === format)!.ext}
@@ -316,7 +432,12 @@ export function Export() {
                   </p>
                   <p
                     className={cm.cn(
-                      'text-sm tabular-nums tracking-tight font-bold mt-0.5 normal-case',
+                      cm.textSize('sm'),
+                      cm.tabularNumbers,
+                      cm.letterSpacing('tight'),
+                      cm.fontWeight('bold'),
+                      cm.sp('mt', 0.5),
+                      cm.textTransform('normal'),
                     )}
                     style={{ color: 'var(--photo-panel-text-highlight)' }}
                   >
@@ -329,7 +450,12 @@ export function Export() {
                   </p>
                   <p
                     className={cm.cn(
-                      'text-sm tabular-nums tracking-tight font-bold mt-0.5 normal-case',
+                      cm.textSize('sm'),
+                      cm.tabularNumbers,
+                      cm.letterSpacing('tight'),
+                      cm.fontWeight('bold'),
+                      cm.sp('mt', 0.5),
+                      cm.textTransform('normal'),
                     )}
                     style={{ color: 'var(--photo-panel-text-cyan)' }}
                   >
@@ -341,7 +467,12 @@ export function Export() {
 
             {recentExports.length > 0 && (
               <div
-                className={cm.cn('rounded-2xl p-5 mt-6 border')}
+                className={cm.cn(
+                  cm.cornerRadius('2xl'),
+                  cm.sp('p', 5),
+                  cm.sp('mt', 6),
+                  cm.borderWidth(),
+                )}
                 style={{
                   backgroundColor: 'var(--photo-panel-bg)',
                   borderColor: 'var(--photo-panel-border)',
@@ -349,31 +480,47 @@ export function Export() {
                 data-mol-id="export-recent"
               >
                 <p
-                  className={cm.cn('text-[10px] font-mono font-bold uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: 'var(--photo-panel-text-accent)' }}
                 >
                   {t('export.recent.eyebrow', {}, { defaultValue: '// recent exports' })}
                 </p>
                 <ul
-                  className={cm.cn('divide-y mt-3')}
+                  className={cm.cn(cm.divider('y'), cm.sp('mt', 3))}
                   style={{ borderColor: 'var(--photo-panel-border)' }}
                 >
                   {recentExports.map((row) => (
                     <li
                       key={row.id}
-                      className={cm.cn('flex items-center justify-between py-2 text-xs')}
+                      className={cm.cn(
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('between'),
+                        cm.sp('py', 2),
+                        cm.textSize('xs'),
+                      )}
                       data-mol-id={`export-recent-${row.id}`}
                       data-status={row.status}
                     >
                       <div>
                         <p
-                          className={cm.cn('font-mono uppercase tracking-widest')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                          )}
                           style={{ color: 'var(--photo-panel-text)' }}
                         >
                           {row.format} · Q{row.quality} · {row.width}×{row.height}
                         </p>
                         <p
-                          className={cm.cn('text-[10px] mt-0.5')}
+                          className={cm.cn(cm.textSize({ px: 10 }), cm.sp('mt', 0.5))}
                           style={{ color: 'var(--photo-panel-text-muted)' }}
                         >
                           {new Date(row.created_at).toLocaleString()}
@@ -384,7 +531,12 @@ export function Export() {
                           href={row.output_url}
                           target="_blank"
                           rel="noopener"
-                          className={cm.cn('hover:underline font-bold uppercase tracking-widest')}
+                          className={cm.cn(
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
+                            cm.fontWeight('bold'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                          )}
                           style={{ color: 'var(--photo-panel-text-accent)' }}
                           download
                         >
@@ -392,7 +544,12 @@ export function Export() {
                         </a>
                       ) : (
                         <span
-                          className={cm.cn('font-mono uppercase tracking-widest text-[10px]')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textSize({ px: 10 }),
+                          )}
                           style={{ color: 'var(--photo-panel-text-muted)' }}
                         >
                           {row.status}
@@ -405,9 +562,14 @@ export function Export() {
             )}
           </section>
 
-          <section className={cm.cn('xl:col-span-5')}>
+          <section className={cm.cn(cm.when({ from: 'xl' }).columnSpan(5))}>
             <div
-              className={cm.cn('rounded-2xl p-5 space-y-6 border')}
+              className={cm.cn(
+                cm.cornerRadius('2xl'),
+                cm.sp('p', 5),
+                cm.spaceBetween(6, 'vertical'),
+                cm.borderWidth(),
+              )}
               style={{
                 backgroundColor: 'var(--photo-panel-bg)',
                 borderColor: 'var(--photo-panel-border)',
@@ -415,18 +577,36 @@ export function Export() {
             >
               <div>
                 <p
-                  className={cm.cn('text-[10px] font-mono font-bold uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: 'var(--photo-panel-text-accent)' }}
                 >
                   {t('export.format.eyebrow', {}, { defaultValue: '// format' })}
                 </p>
                 <h3
-                  className={cm.cn('text-base font-bold tracking-tight mt-1')}
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                    cm.sp('mt', 1),
+                  )}
                   style={{ color: 'var(--photo-panel-text)' }}
                 >
                   {t('export.format.title', {}, { defaultValue: 'Container & codec' })}
                 </h3>
-                <div className={cm.cn('grid grid-cols-2 gap-2 mt-3')}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(2),
+                    cm.gap(2),
+                    cm.sp('mt', 3),
+                  )}
+                >
                   {FORMATS.map((f) => {
                     const active = format === f.id
                     return (
@@ -436,7 +616,14 @@ export function Export() {
                         onClick={() => setFormat(f.id)}
                         data-mol-id={`export-format-${f.id}`}
                         data-active={active ? 'true' : 'false'}
-                        className={cm.cn('rounded-lg border px-3 py-3 text-left transition-colors')}
+                        className={cm.cn(
+                          cm.cornerRadius('lg'),
+                          cm.borderWidth(),
+                          cm.sp('px', 3),
+                          cm.sp('py', 3),
+                          cm.textAlign('left'),
+                          cm.transition('colors'),
+                        )}
                         style={{
                           borderColor: active ? 'var(--photo-accent)' : 'var(--photo-panel-border)',
                           backgroundColor: active
@@ -445,7 +632,11 @@ export function Export() {
                         }}
                       >
                         <p
-                          className={cm.cn('text-sm font-bold tracking-tight')}
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('bold'),
+                            cm.letterSpacing('tight'),
+                          )}
                           style={{
                             color: active
                               ? 'var(--photo-panel-text-highlight)'
@@ -455,7 +646,7 @@ export function Export() {
                           {f.ext}
                         </p>
                         <p
-                          className={cm.cn('text-[11px] mt-0.5')}
+                          className={cm.cn(cm.textSize({ px: 11 }), cm.sp('mt', 0.5))}
                           style={{ color: 'var(--photo-panel-text-muted)' }}
                         >
                           {t(`export.format.desc.${f.id}`, {}, { defaultValue: f.description })}
@@ -467,15 +658,28 @@ export function Export() {
               </div>
 
               <div>
-                <div className={cm.cn('flex items-center justify-between mb-2')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.sp('mb', 2),
+                  )}
+                >
                   <p
-                    className={cm.cn('text-[10px] font-mono font-bold uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--photo-panel-text-muted)' }}
                   >
                     {t('export.quality.label', {}, { defaultValue: 'Quality' })}
                   </p>
                   <span
-                    className={cm.cn('text-xs font-mono tabular-nums')}
+                    className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'), cm.tabularNumbers)}
                     style={{ color: 'var(--photo-panel-text-highlight)' }}
                   >
                     {quality}
@@ -490,7 +694,13 @@ export function Export() {
                   aria-label={t('export.quality.label', {}, { defaultValue: 'Quality' })}
                   data-mol-id="export-quality"
                   className={cm.cn(
-                    'lustra-slider w-full h-[14px] appearance-none bg-transparent cursor-pointer focus:outline-none',
+                    'lustra-slider',
+                    cm.w('full'),
+                    cm.h({ px: 14 }),
+                    cm.appearance,
+                    cm.bgColor('transparent'),
+                    cm.cursor('pointer'),
+                    cm.when({ on: 'focus' }).outline('none'),
                   )}
                   style={{
                     backgroundImage: trackBg,
@@ -504,13 +714,18 @@ export function Export() {
               <div>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-mono font-bold uppercase tracking-widest mb-2',
+                    cm.textSize({ px: 10 }),
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mb', 2),
                   )}
                   style={{ color: 'var(--photo-panel-text-muted)' }}
                 >
                   {t('export.size.label', {}, { defaultValue: 'Output size' })}
                 </p>
-                <div className={cm.cn('grid grid-cols-2 gap-2')}>
+                <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(2))}>
                   {SIZE_PRESETS.map((s) => {
                     const active = sizePreset === s.id
                     return (
@@ -521,7 +736,15 @@ export function Export() {
                         data-mol-id={`export-size-${s.id}`}
                         data-active={active ? 'true' : 'false'}
                         className={cm.cn(
-                          'rounded-md border px-3 py-2 text-[11px] font-mono uppercase tracking-widest transition-colors',
+                          cm.cornerRadius('md'),
+                          cm.borderWidth(),
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                          cm.textSize({ px: 11 }),
+                          cm.fontFamily('mono'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.transition('colors'),
                         )}
                         style={{
                           borderColor: active ? 'var(--photo-accent)' : 'var(--photo-panel-border)',
@@ -543,20 +766,29 @@ export function Export() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                  'cursor-pointer',
+                  cm.cursor('pointer'),
                 )}
               >
                 <span>
                   <span
                     className={cm.cn(
-                      'block text-[11px] font-mono font-bold uppercase tracking-widest',
+                      cm.display('block'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{ color: 'var(--photo-panel-text-muted)' }}
                   >
                     {t('export.exif.label', {}, { defaultValue: 'Strip EXIF metadata' })}
                   </span>
                   <span
-                    className={cm.cn('block text-[11px] mt-0.5')}
+                    className={cm.cn(
+                      cm.display('block'),
+                      cm.textSize({ px: 11 }),
+                      cm.sp('mt', 0.5),
+                    )}
                     style={{ color: 'var(--photo-panel-text-muted)' }}
                   >
                     {t(
@@ -577,7 +809,7 @@ export function Export() {
 
               {submitError && (
                 <p
-                  className={cm.cn('text-xs')}
+                  className={cm.cn(cm.textSize('xs'))}
                   style={{ color: 'var(--mol-color-error)' }}
                   data-mol-id="export-error"
                 >
@@ -593,16 +825,28 @@ export function Export() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-                  'w-full py-3.5 rounded-lg text-white text-sm uppercase tracking-widest font-mono',
-                  'hover:opacity-90 transition-opacity',
-                  'disabled:opacity-60 shadow-lg',
+                  cm.w('full'),
+                  cm.sp('py', 3.5),
+                  cm.cornerRadius('lg'),
+                  cm.textColor('white'),
+                  cm.textSize('sm'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontFamily('mono'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'disabled' }).opacity(60),
+                  cm.shadow('lg'),
                 )}
                 style={{
                   background: 'linear-gradient(to right, var(--photo-accent), var(--photo-danger))',
                   boxShadow: 'var(--shadow-md)',
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                  aria-hidden="true"
+                >
                   {submitting ? 'progress_activity' : 'ios_share'}
                 </span>
                 <span>
@@ -614,7 +858,7 @@ export function Export() {
 
               {lastExport?.output_url && (
                 <p
-                  className={cm.cn('text-[11px]')}
+                  className={cm.cn(cm.textSize({ px: 11 }))}
                   style={{ color: 'var(--mol-color-success)' }}
                   data-mol-id="export-success"
                 >
@@ -627,7 +871,7 @@ export function Export() {
               )}
 
               <p
-                className={cm.cn('text-[11px]')}
+                className={cm.cn(cm.textSize({ px: 11 }))}
                 style={{ color: 'var(--photo-panel-text-muted)' }}
               >
                 {t(
@@ -637,7 +881,10 @@ export function Export() {
                 )}{' '}
                 <Link
                   to="/library"
-                  className={cm.cn('hover:underline font-bold')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.fontWeight('bold'),
+                  )}
                   style={{ color: 'var(--photo-panel-text-accent)' }}
                 >
                   {t('export.gotoLibrary', {}, { defaultValue: 'Open library →' })}

@@ -13,21 +13,46 @@ export function NotFound() {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         cm.minH('screen'),
-        'bg-surface-container-lowest text-on-surface font-body relative overflow-hidden bg-terminal-pattern',
+        cm.bgColor('surface-container-lowest'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        'bg-terminal-pattern',
       )}
     >
       <div
         className={cm.cn(
           cm.roundedFull,
-          'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 blur-[120px] pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', '1/2'),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.translateY('-1/2'),
+          cm.w({ px: 800 }),
+          cm.h({ px: 800 }),
+          cm.bgColor('primary', 5),
+          cm.blur({ px: 120 }),
+          cm.pointerEvents('none'),
         )}
       />
-      <div className={cm.cn(cm.textCenter, cm.sp('px', 6), 'relative z-10 max-w-[480px]')}>
+      <div
+        className={cm.cn(
+          cm.textCenter,
+          cm.sp('px', 6),
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.maxW({ px: 480 }),
+        )}
+      >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mb', 4),
-            'font-mono uppercase tracking-widest text-secondary',
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('secondary'),
           )}
         >
           {t('notFound.code', {}, { defaultValue: '// route not found · 404' })}
@@ -37,7 +62,9 @@ export function NotFound() {
             cm.fontWeight('bold'),
             cm.textSize('4xl'),
             cm.sp('mb', 4),
-            'font-headline tracking-tighter text-on-surface',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('notFound.headline', {}, { defaultValue: 'Signal lost.' })}
@@ -46,7 +73,9 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mb', 6),
-            'font-body text-on-surface-variant leading-relaxed',
+            cm.fontFamily('body'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -61,11 +90,16 @@ export function NotFound() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-            'kinetic-gradient text-on-primary-fixed font-headline tracking-tight rounded-lg transition-all',
+            'kinetic-gradient',
+            cm.textColor('on-primary-fixed'),
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.cornerRadius('lg'),
+            cm.transition('all'),
           )}
           to="/dashboard"
         >
-          <span className="material-symbols-outlined text-[18px]">dashboard</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>dashboard</span>
           {t('notFound.cta', {}, { defaultValue: 'Return to Dashboard' })}
         </Link>
       </div>

@@ -100,7 +100,11 @@ function BotDeploy() {
     <>
       <Link
         className={cm.cn(
-          'text-foreground-secondary hover:text-primary transition-colors text-sm font-medium',
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
         )}
         to="/help"
       >
@@ -108,7 +112,16 @@ function BotDeploy() {
       </Link>
       <Link
         className={cm.cn(
-          'bg-primary px-5 py-2 rounded-lg text-on-primary font-semibold shadow-sm hover:opacity-90 active:opacity-80 transition-all',
+          cm.bgColor('primary'),
+          cm.sp('px', 5),
+          cm.sp('py', 2),
+          cm.cornerRadius('lg'),
+          cm.textColor('on-primary'),
+          cm.fontWeight('semibold'),
+          cm.shadow('sm'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.when({ on: 'active' }).opacity(80),
+          cm.transition('all'),
         )}
         to="/bots"
       >
@@ -119,18 +132,36 @@ function BotDeploy() {
   )
 
   return (
-    <AppShell className="bg-background text-on-surface" actions={shellActions}>
+    <AppShell
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'))}
+      actions={shellActions}
+    >
       {/* Main Content Area */}
-      <main className={cm.cn(cm.sp('p', 4), 'md:p-10 overflow-x-hidden')}>
-        <div className={cm.cn('max-w-6xl', cm.mxAuto)}>
+      <main
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 10),
+          cm.overflow('hidden', 'x'),
+        )}
+      >
+        <div className={cm.cn(cm.maxW('6xl'), cm.mxAuto)}>
           <BotDeployPageHeader />
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'xl' }),
+              cm.when({ from: 'lg' }).gridColumns(2),
+            )}
+          >
             {/* Section 1: Embed Widget */}
             <section
               className={cm.cn(
                 cm.sp('p', 8),
                 cm.flex({ direction: 'col', gap: 'xl' }),
-                'bg-surface-container-lowest rounded-[2rem] ambient-shadow relative overflow-hidden',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius({ rem: 2 }),
+                'ambient-shadow',
+                cm.position('relative'),
+                cm.overflow('hidden'),
               )}
             >
               <div className={cm.flex({ justify: 'between', align: 'start' })}>
@@ -140,12 +171,12 @@ function BotDeploy() {
                       cm.textSize('2xl'),
                       cm.fontWeight('bold'),
                       cm.sp('mb', 2),
-                      'font-headline',
+                      cm.fontFamily('headline'),
                     )}
                   >
                     {t('botDeploy.embedWidgetTitle', {}, { defaultValue: 'Embed Widget' })}
                   </h2>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant/60')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant', 60))}>
                     {t(
                       'botDeploy.embedWidgetDescription',
                       {},
@@ -158,7 +189,9 @@ function BotDeploy() {
                     cm.w(12),
                     cm.h(12),
                     cm.center,
-                    'bg-surface-container-high rounded-2xl text-primary',
+                    cm.bgColor('surface-container-high'),
+                    cm.cornerRadius('2xl'),
+                    cm.textColor('primary'),
                   )}
                 >
                   <span
@@ -169,15 +202,23 @@ function BotDeploy() {
                   </span>
                 </div>
               </div>
-              <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2')}>
+              <div
+                className={cm.cn(
+                  cm.grid({ cols: 1, gap: 'lg' }),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                )}
+              >
                 <div className={cm.stack(4)}>
-                  <label className={cm.cn('block')}>
+                  <label className={cm.cn(cm.display('block'))}>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.sp('mb', 2),
-                        'text-on-surface-variant/70 uppercase tracking-widest block',
+                        cm.textColor('on-surface-variant', 70),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.display('block'),
                       )}
                     >
                       {t('botDeploy.positionLabel', {}, { defaultValue: 'Position' })}
@@ -186,15 +227,25 @@ function BotDeploy() {
                       className={cm.cn(
                         cm.flex(),
                         cm.sp('p', 1),
-                        'gap-2 bg-surface-container-high rounded-xl',
+                        cm.gap(2),
+                        cm.bgColor('surface-container-high'),
+                        cm.cornerRadius('xl'),
                       )}
                     >
                       <button
                         className={cm.cn(
-                          'flex-1 py-2 text-xs font-bold rounded-lg transition-colors',
+                          cm.flexFactor(1),
+                          cm.sp('py', 2),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.cornerRadius('lg'),
+                          cm.transition('colors'),
                           position === 'bottom-right'
-                            ? 'bg-surface shadow-sm text-primary'
-                            : 'text-on-surface-variant/50 hover:text-on-surface',
+                            ? cm.cn(cm.bgColor('surface'), cm.shadow('sm'), cm.textColor('primary'))
+                            : cm.cn(
+                                cm.textColor('on-surface-variant', 50),
+                                cm.when({ on: 'hover' }).textColor('on-surface'),
+                              ),
                         )}
                         onClick={() => setPosition('bottom-right')}
                         aria-pressed={position === 'bottom-right'}
@@ -203,10 +254,18 @@ function BotDeploy() {
                       </button>
                       <button
                         className={cm.cn(
-                          'flex-1 py-2 text-xs font-bold rounded-lg transition-colors',
+                          cm.flexFactor(1),
+                          cm.sp('py', 2),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.cornerRadius('lg'),
+                          cm.transition('colors'),
                           position === 'bottom-left'
-                            ? 'bg-surface shadow-sm text-primary'
-                            : 'text-on-surface-variant/50 hover:text-on-surface',
+                            ? cm.cn(cm.bgColor('surface'), cm.shadow('sm'), cm.textColor('primary'))
+                            : cm.cn(
+                                cm.textColor('on-surface-variant', 50),
+                                cm.when({ on: 'hover' }).textColor('on-surface'),
+                              ),
                         )}
                         onClick={() => setPosition('bottom-left')}
                         aria-pressed={position === 'bottom-left'}
@@ -215,13 +274,16 @@ function BotDeploy() {
                       </button>
                     </div>
                   </label>
-                  <label className={cm.cn('block')}>
+                  <label className={cm.cn(cm.display('block'))}>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.sp('mb', 2),
-                        'text-on-surface-variant/70 uppercase tracking-widest block',
+                        cm.textColor('on-surface-variant', 70),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.display('block'),
                       )}
                     >
                       {t('botDeploy.themeColorLabel', {}, { defaultValue: 'Theme Color' })}
@@ -230,7 +292,9 @@ function BotDeploy() {
                       className={cm.cn(
                         cm.flex({ align: 'center' }),
                         cm.sp('p', 3),
-                        'gap-3 bg-surface-container-high rounded-xl',
+                        cm.gap(3),
+                        cm.bgColor('surface-container-high'),
+                        cm.cornerRadius('xl'),
                       )}
                     >
                       <input
@@ -246,7 +310,12 @@ function BotDeploy() {
                           cm.w(6),
                           cm.h(6),
                           cm.roundedFull,
-                          'appearance-none border-0 cursor-pointer ring-4 ring-primary/10 overflow-hidden',
+                          cm.appearance,
+                          cm.borderWidth(0),
+                          cm.cursor('pointer'),
+                          cm.ring(4),
+                          cm.ringColor('primary', 10),
+                          cm.overflow('hidden'),
                         )}
                         style={{ backgroundColor: themeColor, padding: 0 }}
                       />
@@ -254,27 +323,32 @@ function BotDeploy() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('medium'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {themeColor}
                       </span>
                       <span
                         className={cm.cn(
-                          'material-symbols-outlined ml-auto text-on-surface-variant/40',
+                          cm.iconGlyphFont,
+                          cm.sp('ml', 'auto'),
+                          cm.textColor('on-surface-variant', 40),
                         )}
                       >
                         colorize
                       </span>
                     </div>
                   </label>
-                  <label className={cm.cn('block')}>
+                  <label className={cm.cn(cm.display('block'))}>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.sp('mb', 2),
-                        'text-on-surface-variant/70 uppercase tracking-widest block',
+                        cm.textColor('on-surface-variant', 70),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.display('block'),
                       )}
                     >
                       {t('botDeploy.initialMessageLabel', {}, { defaultValue: 'Initial Message' })}
@@ -285,7 +359,11 @@ function BotDeploy() {
                         cm.sp('py', 3),
                         cm.sp('px', 4),
                         cm.textSize('sm'),
-                        'bg-surface-container-high border-none rounded-xl focus:ring-2 focus:ring-primary/20',
+                        cm.bgColor('surface-container-high'),
+                        cm.borderStyle('none'),
+                        cm.cornerRadius('xl'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('primary', 20),
                       )}
                       type="text"
                       value={initialMessage}
@@ -293,12 +371,17 @@ function BotDeploy() {
                     />
                   </label>
                 </div>
-                <div className={cm.cn('relative group')}>
+                <div className={cm.cn(cm.position('relative'), 'group')}>
                   <img
                     className={cm.cn(
                       cm.w('full'),
                       cm.h('full'),
-                      'object-cover rounded-2xl brightness-90 group-hover:brightness-100 transition-all duration-500',
+                      cm.objectFit('cover'),
+                      cm.cornerRadius('2xl'),
+                      cm.brightness(90),
+                      cm.when({ group: 'hover' }).brightness(100),
+                      cm.transition('all'),
+                      cm.duration(500),
                     )}
                     alt={t(
                       'botDeploy.previewImageAlt',
@@ -314,30 +397,53 @@ function BotDeploy() {
                     className={cm.cn(
                       cm.flex({ align: 'end' }),
                       cm.sp('p', 4),
-                      'absolute inset-0 bg-gradient-to-t from-on-surface/80 to-transparent',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.gradientDirection('t'),
+                      cm.gradientFrom('on-surface', 80),
+                      cm.gradientTo('transparent'),
                     )}
                   >
                     <div
                       className={cm.cn(
                         cm.sp('p', 3),
                         cm.w('full'),
-                        'bg-surface/10 backdrop-blur-md rounded-lg border border-surface/10',
+                        cm.bgColor('surface', 10),
+                        cm.backdropBlur('md'),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('surface', undefined, 10),
                       )}
                     >
-                      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 1), 'gap-2')}>
+                      <div
+                        className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 1), cm.gap(2))}
+                      >
                         <div
-                          className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'bg-green-400')}
+                          className={cm.cn(
+                            cm.w(2),
+                            cm.h(2),
+                            cm.roundedFull,
+                            cm.bgColor('green-400'),
+                          )}
                         ></div>
                         <span
                           className={cm.cn(
                             cm.fontWeight('bold'),
-                            'text-[10px] text-white uppercase',
+                            cm.textSize({ px: 10 }),
+                            cm.textColor('white'),
+                            cm.textTransform('uppercase'),
                           )}
                         >
                           {t('botDeploy.widgetPreview', {}, { defaultValue: 'Widget Preview' })}
                         </span>
                       </div>
-                      <p className={cm.cn('text-[10px] text-white/70 italic')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize({ px: 10 }),
+                          cm.textColor('white', 70),
+                          cm.italic,
+                        )}
+                      >
                         {t(
                           'botDeploy.previewCaption',
                           {},
@@ -348,7 +454,13 @@ function BotDeploy() {
                   </div>
                 </div>
               </div>
-              <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-highest rounded-2xl')}>
+              <div
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.bgColor('surface-container-highest'),
+                  cm.cornerRadius('2xl'),
+                )}
+              >
                 <div
                   className={cm.cn(
                     cm.flex({ justify: 'between', align: 'center' }),
@@ -360,7 +472,8 @@ function BotDeploy() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.textPrimary,
-                      'tracking-widest uppercase',
+                      cm.letterSpacing('widest'),
+                      cm.textTransform('uppercase'),
                     )}
                   >
                     {t('botDeploy.htmlSnippet', {}, { defaultValue: 'HTML Snippet' })}
@@ -373,7 +486,12 @@ function BotDeploy() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'gap-2 bg-primary text-white hover:scale-105 transition-transform active:scale-95',
+                      cm.gap(2),
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.when({ on: 'hover' }).scale(105),
+                      cm.transition('transform'),
+                      cm.when({ on: 'active' }).scale(95),
                     )}
                     onClick={handleCopyCode}
                   >
@@ -388,14 +506,22 @@ function BotDeploy() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('p', 5),
-                    'bg-on-surface text-cyan-100/90 font-mono rounded-xl leading-relaxed border-l-4 border-tertiary whitespace-pre-wrap break-all',
+                    cm.bgColor('on-surface'),
+                    cm.textColor('cyan-100', 90),
+                    cm.fontFamily('mono'),
+                    cm.cornerRadius('xl'),
+                    cm.lineHeight('relaxed'),
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('tertiary'),
+                    cm.whiteSpace('pre-wrap'),
+                    cm.wordBreak('all'),
                   )}
                 >
                   {widgetSnippet}
                 </pre>
                 {copyError && (
                   <p
-                    className={cm.cn(cm.sp('mt', 3), cm.textSize('xs'), 'text-error')}
+                    className={cm.cn(cm.sp('mt', 3), cm.textSize('xs'), cm.textColor('error'))}
                     data-mol-id="bot-deploy-copy-error"
                   >
                     {copyError}

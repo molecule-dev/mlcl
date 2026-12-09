@@ -14,7 +14,9 @@ const FEATURES = [
     defaultBody:
       'A glance-friendly board that turns chaos into a clean kanban — new, preparing, ready, served.',
     icon: 'soup_kitchen',
-    tint: 'text-primary',
+    get tint() {
+      return getClassMap().textColor('primary')
+    },
   },
   {
     key: 'tables',
@@ -22,7 +24,9 @@ const FEATURES = [
     defaultBody:
       'Drag a table, seat a party, watch ticket times tick. Available, occupied, reserved, dirty.',
     icon: 'table_restaurant',
-    tint: 'text-tertiary',
+    get tint() {
+      return getClassMap().textColor('tertiary')
+    },
   },
   {
     key: 'qr_ordering',
@@ -30,7 +34,9 @@ const FEATURES = [
     defaultBody:
       'Guests order from their phones, kitchen sees it instantly, payments split themselves.',
     icon: 'qr_code_2',
-    tint: 'text-secondary',
+    get tint() {
+      return getClassMap().textColor('secondary')
+    },
   },
   {
     key: 'analytics',
@@ -38,7 +44,9 @@ const FEATURES = [
     defaultBody:
       'Hourly revenue, top items, server leaderboards. Know which Sundays beat which Tuesdays.',
     icon: 'insights',
-    tint: 'text-info',
+    get tint() {
+      return getClassMap().textColor('info')
+    },
   },
 ] as const
 
@@ -51,8 +59,15 @@ const KANBAN_COLUMNS = [
     key: 'new',
     defaultLabel: 'New',
     count: 3,
-    card: 'bg-[var(--color-kanban-new-bg)] border-[var(--color-kanban-new-border)]',
-    strong: 'text-[var(--color-kanban-new-text)]',
+    get card() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-kanban-new-bg' }),
+        getClassMap().borderColor({ var: '--color-kanban-new-border' }),
+      )
+    },
+    get strong() {
+      return getClassMap().textColor({ var: '--color-kanban-new-text' })
+    },
     tickets: [
       {
         id: '#4012',
@@ -74,8 +89,15 @@ const KANBAN_COLUMNS = [
     key: 'preparing',
     defaultLabel: 'Preparing',
     count: 2,
-    card: 'bg-[var(--color-kanban-prep-bg)] border-[var(--color-kanban-prep-border)]',
-    strong: 'text-[var(--color-kanban-prep-text)]',
+    get card() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-kanban-prep-bg' }),
+        getClassMap().borderColor({ var: '--color-kanban-prep-border' }),
+      )
+    },
+    get strong() {
+      return getClassMap().textColor({ var: '--color-kanban-prep-text' })
+    },
     tickets: [
       {
         id: '#4009',
@@ -90,8 +112,15 @@ const KANBAN_COLUMNS = [
     key: 'ready',
     defaultLabel: 'Ready',
     count: 1,
-    card: 'bg-[var(--color-kanban-ready-bg)] border-[var(--color-kanban-ready-border)]',
-    strong: 'text-[var(--color-kanban-ready-text)]',
+    get card() {
+      return getClassMap().cn(
+        getClassMap().bgColor({ var: '--color-kanban-ready-bg' }),
+        getClassMap().borderColor({ var: '--color-kanban-ready-border' }),
+      )
+    },
+    get strong() {
+      return getClassMap().textColor({ var: '--color-kanban-ready-text' })
+    },
     tickets: [
       {
         id: '#4005',
@@ -118,10 +147,24 @@ export function Landing() {
   const [subscribed, setSubscribed] = useState(false)
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <nav
         className={cm.cn(
-          'sticky top-0 z-50 bg-surface/90 backdrop-blur-md border-b border-outline-variant/60 shadow-sm',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(50),
+          cm.bgColor('surface', 90),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.shadow('sm'),
         )}
       >
         <div
@@ -137,24 +180,39 @@ export function Landing() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'md' }),
-              'hidden md:flex text-sm font-medium',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
             )}
           >
             <a
               href="#features"
-              className="text-on-surface-variant hover:text-primary transition-colors"
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               {t('landing.navFeatures', {}, { defaultValue: 'Features' })}
             </a>
             <Link
               to="/menu/guest"
-              className="text-on-surface-variant hover:text-primary transition-colors"
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               {t('landing.tryGuestMenu', {}, { defaultValue: 'Guest menu demo' })}
             </Link>
             <Link
               to="/about"
-              className="text-on-surface-variant hover:text-primary transition-colors"
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               {t('landing.navAbout', {}, { defaultValue: 'About' })}
             </Link>
@@ -168,7 +226,12 @@ export function Landing() {
                   cm.sp('px', 5),
                   cm.sp('py', 2.5),
                   cm.fontWeight('medium'),
-                  'bg-primary text-on-primary rounded-full hover:bg-primary-hover transition-colors active:scale-95',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'active' }).scale(95),
                 )}
               >
                 {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -180,7 +243,10 @@ export function Landing() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant hover:text-on-surface hidden sm:block',
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.display('hidden'),
+                    cm.when({ from: 'sm' }).display('block'),
                   )}
                 >
                   {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -192,7 +258,12 @@ export function Landing() {
                     cm.sp('px', 5),
                     cm.sp('py', 2.5),
                     cm.fontWeight('medium'),
-                    'bg-primary text-on-primary rounded-full hover:bg-primary-hover transition-colors active:scale-95',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('full'),
+                    cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'active' }).scale(95),
                   )}
                 >
                   {t('landing.getStarted', {}, { defaultValue: 'Open your kitchen' })}
@@ -205,16 +276,37 @@ export function Landing() {
 
       <main>
         {/* Hero — headline left, kitchen kanban mockup right */}
-        <section className={cm.cn('relative overflow-hidden')}>
+        <section className={cm.cn(cm.position('relative'), cm.overflow('hidden'))}>
           <div
-            className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'py-20 lg:py-32 relative')}
+            className={cm.cn(
+              cm.maxW('7xl'),
+              cm.mxAuto,
+              cm.sp('px', 6),
+              cm.sp('py', 20),
+              cm.when({ from: 'lg' }).sp('py', 32),
+              cm.position('relative'),
+            )}
           >
-            <div className={cm.cn('grid grid-cols-1 lg:grid-cols-2 gap-16 items-center')}>
-              <div className={cm.cn('max-w-2xl')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'lg' }).gridColumns(2),
+                cm.gap(16),
+                cm.alignItems('center'),
+              )}
+            >
+              <div className={cm.cn(cm.maxW('2xl'))}>
                 <h1
                   className={cm.cn(
                     cm.sp('mb', 6),
-                    'text-5xl lg:text-7xl font-bold leading-[1.1] tracking-tight font-display text-on-surface',
+                    cm.textSize('5xl'),
+                    cm.when({ from: 'lg' }).textSize('7xl'),
+                    cm.fontWeight('bold'),
+                    cm.lineHeight({ ratio: 1.1 }),
+                    cm.letterSpacing('tight'),
+                    cm.fontFamily('display'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t(
@@ -227,7 +319,8 @@ export function Landing() {
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.sp('mb', 10),
-                    'text-on-surface-variant leading-relaxed',
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
                   )}
                 >
                   {t(
@@ -248,7 +341,11 @@ export function Landing() {
                       cm.sp('py', 4),
                       cm.textSize('lg'),
                       cm.fontWeight('medium'),
-                      'bg-primary text-on-primary rounded-full hover:bg-primary-hover transition-colors',
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.cornerRadius('full'),
+                      cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('landing.heroCta', {}, { defaultValue: 'Start a free 14-day kitchen' })}
@@ -261,7 +358,11 @@ export function Landing() {
                       cm.textSize('lg'),
                       cm.fontWeight('medium'),
                       cm.flex({ align: 'center', gap: 'sm' }),
-                      'text-on-surface bg-surface-container hover:bg-surface-container-high rounded-full transition-colors',
+                      cm.textColor('on-surface'),
+                      cm.bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      cm.cornerRadius('full'),
+                      cm.transition('colors'),
                     )}
                   >
                     <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -274,7 +375,8 @@ export function Landing() {
                   className={cm.cn(
                     cm.sp('pt', 8),
                     cm.sp('mt', 12),
-                    'border-t border-outline-variant/60',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 60),
                   )}
                 >
                   <p
@@ -282,7 +384,9 @@ export function Landing() {
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
                       cm.sp('mb', 4),
-                      'text-on-surface-variant uppercase tracking-wider',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                   >
                     {t('landing.socialProof', {}, { defaultValue: 'Loved by service teams at' })}
@@ -292,7 +396,10 @@ export function Landing() {
                       <span
                         key={b.key}
                         className={cm.cn(
-                          'font-display font-bold text-base text-on-surface-variant',
+                          cm.fontFamily('display'),
+                          cm.fontWeight('bold'),
+                          cm.textSize('base'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(`landing.${b.key}`, {}, { defaultValue: b.def })}
@@ -305,23 +412,46 @@ export function Landing() {
               {/* Kitchen kanban mockup */}
               <div
                 className={cm.cn(
-                  'relative bg-surface-container-low rounded-3xl p-6 shadow-xl border border-outline-variant/60 lg:mr-[-3rem]',
+                  cm.position('relative'),
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('3xl'),
+                  cm.sp('p', 6),
+                  cm.shadow('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 60),
+                  cm.when({ from: 'lg' }).sp('mr', { rem: -3 }),
                 )}
                 aria-hidden="true"
               >
-                <div className={cm.flex({ gap: 'md' }) + ' overflow-x-auto pb-2'}>
+                <div
+                  className={
+                    cm.flex({ gap: 'md' }) + ' ' + cm.cn(cm.overflow('auto', 'x'), cm.sp('pb', 2))
+                  }
+                >
                   {KANBAN_COLUMNS.map((col) => (
                     <div
                       key={col.key}
-                      className={
-                        'shrink-0 w-64 bg-surface rounded-2xl p-4 shadow-sm border border-outline-variant/40'
-                      }
+                      className={cm.cn(
+                        cm.flexShrink(0),
+                        cm.w(64),
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('2xl'),
+                        cm.sp('p', 4),
+                        cm.shadow('sm'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                      )}
                     >
-                      <div className={cm.flex({ align: 'center', justify: 'between' }) + ' mb-4'}>
+                      <div
+                        className={
+                          cm.flex({ align: 'center', justify: 'between' }) + ' ' + cm.sp('mb', 4)
+                        }
+                      >
                         <h3
                           className={cm.cn(
                             cm.fontWeight('semibold'),
-                            'font-display text-on-surface',
+                            cm.fontFamily('display'),
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {t(
@@ -336,7 +466,7 @@ export function Landing() {
                             cm.fontWeight('bold'),
                             cm.sp('px', 2),
                             cm.sp('py', 1),
-                            'rounded-full',
+                            cm.cornerRadius('full'),
                             col.card,
                             col.strong,
                           )}
@@ -348,18 +478,36 @@ export function Landing() {
                         {col.tickets.map((tk) => (
                           <div
                             key={tk.id}
-                            className={cm.cn(cm.sp('p', 3), 'rounded-lg border', col.card)}
+                            className={cm.cn(
+                              cm.sp('p', 3),
+                              cm.cornerRadius('lg'),
+                              cm.borderWidth(),
+                              col.card,
+                            )}
                           >
                             <div
-                              className={cm.flex({ align: 'center', justify: 'between' }) + ' mb-2'}
+                              className={
+                                cm.flex({ align: 'center', justify: 'between' }) +
+                                ' ' +
+                                cm.sp('mb', 2)
+                              }
                             >
-                              <span className={cm.cn('font-mono text-sm font-bold', col.strong)}>
+                              <span
+                                className={cm.cn(
+                                  cm.fontFamily('mono'),
+                                  cm.textSize('sm'),
+                                  cm.fontWeight('bold'),
+                                  col.strong,
+                                )}
+                              >
                                 {tk.id}
                               </span>
                               {tk.done ? (
                                 <span
                                   className={cm.cn(
-                                    'material-symbols-outlined text-sm text-success',
+                                    cm.iconGlyphFont,
+                                    cm.textSize('sm'),
+                                    cm.textColor('success'),
                                   )}
                                 >
                                   check_circle
@@ -375,7 +523,7 @@ export function Landing() {
                                 cm.textSize('sm'),
                                 cm.fontWeight('medium'),
                                 cm.sp('mb', 1),
-                                'text-on-surface',
+                                cm.textColor('on-surface'),
                               )}
                             >
                               {t(
@@ -384,7 +532,12 @@ export function Landing() {
                                 { defaultValue: tk.table.def },
                               )}
                             </div>
-                            <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                            <div
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {t(
                                 `landing.kanban.${tk.items.key}`,
                                 {},
@@ -404,13 +557,17 @@ export function Landing() {
 
         <section
           id="features"
-          className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'py-20')}
+          className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 20))}
         >
           <h2
             className={cm.cn(
               cm.sp('mb', 4),
               cm.textCenter,
-              'text-3xl md:text-4xl font-bold tracking-tight font-display',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
             )}
           >
             {t(
@@ -425,7 +582,7 @@ export function Landing() {
               cm.textCenter,
               cm.maxW('2xl'),
               cm.mxAuto,
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -438,24 +595,39 @@ export function Landing() {
             )}
           </p>
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
           >
             {FEATURES.map((f) => (
               <div
                 key={f.key}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'bg-surface rounded-xl border border-outline-variant/60 hover:shadow-lg transition-shadow group',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 60),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('shadow'),
+                  'group',
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.sp('p', 3),
-                    'inline-flex bg-surface-container-low rounded-lg group-hover:scale-110 transition-transform',
+                    cm.display('inline-flex'),
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('lg'),
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
                     f.tint,
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-3xl')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
                     {f.icon}
                   </span>
                 </div>
@@ -464,12 +636,19 @@ export function Landing() {
                     cm.textSize('lg'),
                     cm.sp('mt', 5),
                     cm.sp('mb', 2),
-                    'font-bold font-display',
+                    cm.fontWeight('bold'),
+                    cm.fontFamily('display'),
                   )}
                 >
                   {t(`landing.feature.${f.key}.title`, {}, { defaultValue: f.defaultTitle })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(`landing.feature.${f.key}.body`, {}, { defaultValue: f.defaultBody })}
                 </p>
               </div>
@@ -477,13 +656,28 @@ export function Landing() {
           </div>
         </section>
 
-        <section className={cm.cn('border-t border-outline-variant/60')}>
-          <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'py-16 text-center')}>
+        <section
+          className={cm.cn(
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 60),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.maxW('7xl'),
+              cm.mxAuto,
+              cm.sp('px', 6),
+              cm.sp('py', 16),
+              cm.textAlign('center'),
+            )}
+          >
             <h3
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.sp('mb', 4),
-                'font-bold tracking-tight font-display',
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('display'),
               )}
             >
               {t('landing.ctaHeading', {}, { defaultValue: 'Open your kitchen in under an hour' })}
@@ -492,7 +686,9 @@ export function Landing() {
               className={cm.cn(
                 cm.textSize('base'),
                 cm.sp('mb', 8),
-                'text-on-surface-variant max-w-xl mx-auto',
+                cm.textColor('on-surface-variant'),
+                cm.maxW('xl'),
+                cm.sp('mx', 'auto'),
               )}
             >
               {t(
@@ -512,11 +708,18 @@ export function Landing() {
                 cm.sp('py', 4),
                 cm.textSize('lg'),
                 cm.fontWeight('medium'),
-                'bg-primary text-on-primary rounded-full hover:bg-primary-hover transition-colors inline-flex items-center gap-2',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.transition('colors'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
               )}
             >
               {t('landing.heroCta', {}, { defaultValue: 'Start a free 14-day kitchen' })}
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
@@ -524,28 +727,47 @@ export function Landing() {
         </section>
       </main>
 
-      <footer className="bg-surface-container-low border-t border-outline-variant/60 rounded-t-2xl mt-20">
+      <footer
+        className={cm.cn(
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.cornerRadius('2xl', 'top'),
+          cm.sp('mt', 20),
+        )}
+      >
         <div
           className={cm.cn(
             cm.maxW('7xl'),
             cm.mxAuto,
-            'grid grid-cols-1 md:grid-cols-4 gap-12 px-8 py-16',
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.gap(12),
+            cm.sp('px', 8),
+            cm.sp('py', 16),
           )}
         >
           <div>
             {/* footer lockup: shared BrandWordmark (footer variant keeps the
                 per-page brand-wordmark e2e contract header-scoped) */}
-            <div className={cm.flex({ align: 'center', gap: 'sm' }) + ' mb-4'}>
+            <div className={cm.flex({ align: 'center', gap: 'sm' }) + ' ' + cm.sp('mb', 4)}>
               <BrandWordmark as="span" size="md" footer />
             </div>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-6')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 6),
+              )}
+            >
               {t(
                 'landing.footerBlurb',
                 {},
                 { defaultValue: 'Warmth in every order. Built for modern restaurants.' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {/* landing-scoped key: the shared `common.copyrightBuiltWithMolecule`
                   value already ends in plain-text "Built with Molecule.dev", which
                   would duplicate the linked sibling below. */}
@@ -559,7 +781,10 @@ export function Landing() {
                 href="https://molecule.dev"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:underline font-medium"
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.fontWeight('medium'),
+                )}
               >
                 Molecule.dev
               </a>
@@ -570,7 +795,8 @@ export function Landing() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'font-display text-on-surface',
+                cm.fontFamily('display'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('landing.footerCompany', {}, { defaultValue: 'Company' })}
@@ -579,7 +805,15 @@ export function Landing() {
               <li>
                 <Link
                   to="/about"
-                  className="text-sm text-on-surface-variant hover:text-on-surface underline decoration-tertiary underline-offset-4 transition-colors"
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.textDecoration('underline'),
+                    cm.decorationColor('tertiary'),
+                    cm.underlineOffset(4),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('landing.footerAboutUs', {}, { defaultValue: 'About Us' })}
                 </Link>
@@ -587,7 +821,15 @@ export function Landing() {
               <li>
                 <Link
                   to="/signup"
-                  className="text-sm text-on-surface-variant hover:text-on-surface underline decoration-tertiary underline-offset-4 transition-colors"
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.textDecoration('underline'),
+                    cm.decorationColor('tertiary'),
+                    cm.underlineOffset(4),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('landing.footerPartner', {}, { defaultValue: 'Partner with Us' })}
                 </Link>
@@ -595,7 +837,15 @@ export function Landing() {
               <li>
                 <Link
                   to="/menu/guest"
-                  className="text-sm text-on-surface-variant hover:text-on-surface underline decoration-tertiary underline-offset-4 transition-colors"
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.textDecoration('underline'),
+                    cm.decorationColor('tertiary'),
+                    cm.underlineOffset(4),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('landing.tryGuestMenu', {}, { defaultValue: 'Guest menu demo' })}
                 </Link>
@@ -607,7 +857,8 @@ export function Landing() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'font-display text-on-surface',
+                cm.fontFamily('display'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('landing.footerLegal', {}, { defaultValue: 'Legal' })}
@@ -616,7 +867,15 @@ export function Landing() {
               <li>
                 <Link
                   to="/privacy"
-                  className="text-sm text-on-surface-variant hover:text-on-surface underline decoration-tertiary underline-offset-4 transition-colors"
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.textDecoration('underline'),
+                    cm.decorationColor('tertiary'),
+                    cm.underlineOffset(4),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('landing.footerPrivacy', {}, { defaultValue: 'Privacy Policy' })}
                 </Link>
@@ -624,7 +883,15 @@ export function Landing() {
               <li>
                 <Link
                   to="/terms"
-                  className="text-sm text-on-surface-variant hover:text-on-surface underline decoration-tertiary underline-offset-4 transition-colors"
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.textDecoration('underline'),
+                    cm.decorationColor('tertiary'),
+                    cm.underlineOffset(4),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('landing.footerTerms', {}, { defaultValue: 'Terms of Service' })}
                 </Link>
@@ -632,7 +899,15 @@ export function Landing() {
               <li>
                 <a
                   href="mailto:hello@molecule.dev"
-                  className="text-sm text-on-surface-variant hover:text-on-surface underline decoration-tertiary underline-offset-4 transition-colors"
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.textDecoration('underline'),
+                    cm.decorationColor('tertiary'),
+                    cm.underlineOffset(4),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('landing.footerContact', {}, { defaultValue: 'Contact' })}
                 </a>
@@ -644,12 +919,19 @@ export function Landing() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'font-display text-on-surface',
+                cm.fontFamily('display'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('landing.footerSubscribe', {}, { defaultValue: 'Subscribe' })}
             </h4>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-4')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 4),
+              )}
+            >
               {t(
                 'landing.footerSubscribeBlurb',
                 {},
@@ -663,7 +945,7 @@ export function Landing() {
                 setSubscribed(true)
               }}
             >
-              <label className="sr-only" htmlFor="landing-subscribe-email">
+              <label className={cm.srOnly} htmlFor="landing-subscribe-email">
                 {t('landing.footerSubscribeLabel', {}, { defaultValue: 'Email address' })}
               </label>
               <input
@@ -675,13 +957,33 @@ export function Landing() {
                   {},
                   { defaultValue: 'Email address' },
                 )}
-                className="w-full px-4 py-2 rounded-lg bg-surface text-on-surface border border-outline-variant focus:outline-none focus:ring-2 focus:ring-primary"
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
+                )}
               />
               <button
                 type="submit"
                 data-mol-id="landing-footer-subscribe"
                 aria-label={t('landing.footerSubscribe', {}, { defaultValue: 'Subscribe' })}
-                className="bg-secondary text-on-secondary px-4 py-2 rounded-lg hover:opacity-90 transition-opacity"
+                className={cm.cn(
+                  cm.bgColor('secondary'),
+                  cm.textColor('on-secondary'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                )}
               >
                 <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
                   arrow_forward
@@ -689,7 +991,7 @@ export function Landing() {
               </button>
             </form>
             {subscribed && (
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-success')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('success'))}>
                 {t('landing.footerSubscribed', {}, { defaultValue: 'Subscribed — thank you!' })}
               </p>
             )}

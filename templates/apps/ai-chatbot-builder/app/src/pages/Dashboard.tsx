@@ -56,7 +56,7 @@ function Dashboard() {
 
   return (
     <AppShell>
-      <div className={cm.cn(cm.sp('p', 8), cm.stack(8), 'overflow-y-auto')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.stack(8), cm.overflow('auto', 'y'))}>
         {/* Page Header */}
         <DashboardPageHeader />
         {/* KPI Cards */}
@@ -64,7 +64,9 @@ function Dashboard() {
         {/* Content Area: Bento Style */}
         <div className={cm.grid({ cols: 12, gap: 'xl' })}>
           {/* My Bots Grid */}
-          <div className={cm.cn(cm.stack(6), 'col-span-12 lg:col-span-8')}>
+          <div
+            className={cm.cn(cm.stack(6), cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}
+          >
             <MyBotsSectionHeader />
             <BotsGrid bots={bots} loading={botsLoading} />
           </div>

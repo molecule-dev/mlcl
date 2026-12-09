@@ -86,7 +86,9 @@ export function Pricing() {
         data-mol-id="pricing-page"
       >
         <header className={cm.cn(cm.textCenter, cm.sp('mb', 10))}>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+          >
             {t('pricing.heading', { app: APP_NAME }, { defaultValue: 'Choose your {{app}} plan' })}
           </h1>
         </header>
@@ -113,7 +115,13 @@ export function Pricing() {
                   key={tier.key}
                   data-mol-id={`pricing-tier-${tier.key}`}
                   className={cm.cn(
-                    'rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm flex flex-col',
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow('sm'),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
                     cm.sp('p', 6),
                   )}
                   style={{ minWidth: 240, flex: '1 1 240px', maxWidth: 320 }}
@@ -124,7 +132,14 @@ export function Pricing() {
                       {monthPrice?.price ?? '—'}
                     </p>
                   </header>
-                  <ul className={cm.cn('flex-1', cm.sp('mb', 6), 'space-y-1', cm.textSize('sm'))}>
+                  <ul
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.sp('mb', 6),
+                      cm.spaceBetween(1, 'vertical'),
+                      cm.textSize('sm'),
+                    )}
+                  >
                     <li>
                       {t(
                         'pricing.reviews',
@@ -170,7 +185,10 @@ export function Pricing() {
                       cm.sp('px', 5),
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
-                      'rounded-full text-on-primary shadow-sm disabled:opacity-50',
+                      cm.cornerRadius('full'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('sm'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       background:

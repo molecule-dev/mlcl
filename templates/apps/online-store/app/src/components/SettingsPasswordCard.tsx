@@ -26,23 +26,35 @@ function SettingsPasswordCard({
   const [showPassword, setShowPassword] = useState(false)
   return (
     <section
-      className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
       data-mol-id="section-password"
       id="security"
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>lock</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>lock</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('settingsPasswordCard.title', {}, { defaultValue: 'Security & Password' })}
         </h2>
       </div>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'md' }).gridColumns(2))}
+      >
         <div className={cm.stack(2)}>
           <label
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t(
@@ -51,13 +63,17 @@ function SettingsPasswordCard({
               { defaultValue: 'Current Password' },
             )}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <input
               className={cm.cn(
                 cm.w('full'),
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
               )}
               data-mol-id="input-current-password"
               type={showPassword ? 'text' : 'password'}
@@ -66,7 +82,13 @@ function SettingsPasswordCard({
             />
             <button
               className={cm.cn(
-                'absolute right-3 top-1/2 -translate-y-1/2 text-foreground-tertiary hover:text-primary transition-colors',
+                cm.position('absolute'),
+                cm.offset('right', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('foreground-tertiary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               type="button"
               onClick={() => setShowPassword((v) => !v)}
@@ -82,7 +104,11 @@ function SettingsPasswordCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t('settings.changePasswordModal.newPassword', {}, { defaultValue: 'New Password' })}
@@ -92,7 +118,11 @@ function SettingsPasswordCard({
               cm.w('full'),
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+              cm.bgColor('surface-secondary'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('green-500'),
             )}
             data-mol-id="input-new-password"
             placeholder={t(
@@ -107,7 +137,7 @@ function SettingsPasswordCard({
         </div>
       </div>
       {error && (
-        <p className={cm.cn(cm.textSize('xs'), 'text-error')} role="alert">
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))} role="alert">
           {error}
         </p>
       )}
@@ -118,7 +148,12 @@ function SettingsPasswordCard({
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-white rounded-md shadow-sm hover:bg-primary-hover transition-all',
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.cornerRadius('md'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('all'),
           )}
           data-mol-id="save-password"
           onClick={onSave}

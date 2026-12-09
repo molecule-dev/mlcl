@@ -65,7 +65,7 @@ export function BrandWordmark({
       className={
         layout === 'stacked'
           ? cm.flex({ direction: 'col', align: 'center', gap: 3 })
-          : cm.cn(cm.flex({ align: 'center', gap: 2 }), 'min-w-0')
+          : cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.minW(0))
       }
     >
       <span
@@ -74,7 +74,12 @@ export function BrandWordmark({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.roundedFull,
           tile,
-          'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm shrink-0',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.shadow('sm'),
+          cm.flexShrink(0),
         )}
       >
         <span
@@ -86,7 +91,12 @@ export function BrandWordmark({
       </span>
       <span
         className={cm.cn(
-          'font-headline font-bold tracking-tight text-primary leading-none truncate',
+          cm.fontFamily('headline'),
+          cm.fontWeight('bold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('primary'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
           textSize,
         )}
       >
@@ -96,7 +106,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0 min-w-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0), cm.minW(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

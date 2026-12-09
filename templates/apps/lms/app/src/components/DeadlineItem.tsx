@@ -13,17 +13,45 @@ export type DeadlineItemProps = {
 }
 
 const toneIconWrap: Record<DeadlineTone, string> = {
-  error: 'bg-error-container text-error',
-  warning: 'bg-warning-light text-warning',
-  success: 'bg-success-light text-success',
-  neutral: 'bg-surface-container-high text-on-surface-variant',
+  get error() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('error'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get neutral() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 const toneDueText: Record<DeadlineTone, string> = {
-  error: 'text-error',
-  warning: 'text-warning',
-  success: 'text-success',
-  neutral: 'text-on-surface-variant',
+  get error() {
+    return getClassMap().textColor('error')
+  },
+  get warning() {
+    return getClassMap().textColor('warning')
+  },
+  get success() {
+    return getClassMap().textColor('success')
+  },
+  get neutral() {
+    return getClassMap().textColor('on-surface-variant')
+  },
 }
 
 function DeadlineItem({
@@ -67,7 +95,13 @@ function DeadlineItem({
       className={cm.cn(
         cm.flex({ align: 'center' }),
         cm.sp('p', 5),
-        'bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm transition-all hover:translate-x-1',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateX(1),
       )}
     >
       <div
@@ -77,7 +111,7 @@ function DeadlineItem({
           cm.h(12),
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mr', 6),
-          'rounded-xl',
+          cm.cornerRadius('xl'),
           toneIconWrap[tone],
         )}
       >
@@ -87,7 +121,7 @@ function DeadlineItem({
       </div>
       <div className={cm.flex1}>
         <h4 className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>{resolvedTitle}</h4>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t('deadlineItem.course', { name: resolvedCourse }, { defaultValue: '{{name}}' })}
         </p>
       </div>
@@ -97,7 +131,11 @@ function DeadlineItem({
         </p>
         <p
           className={cm.cn(
-            'text-[10px] uppercase font-label tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.fontFamily('label'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {resolvedStatus}

@@ -203,7 +203,10 @@ export function Tree() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'lg:p-8')} data-mol-id="page-tree">
+    <div
+      className={cm.cn(cm.sp('p', 6), cm.when({ from: 'lg' }).sp('p', 8))}
+      data-mol-id="page-tree"
+    >
       {/* Toolbar */}
       <div
         className={cm.cn(
@@ -212,10 +215,12 @@ export function Tree() {
         )}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('tree.title', {}, { defaultValue: 'Family tree' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'tree.stats',
               { people: tree.stats.people, generations: tree.stats.generations },
@@ -234,7 +239,12 @@ export function Tree() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-lg bg-surface-container-lowest border border-outline-variant/40 hover:bg-surface-container transition-colors',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -244,7 +254,10 @@ export function Tree() {
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'tabular-nums text-on-surface-variant w-12 text-center',
+              cm.tabularNumbers,
+              cm.textColor('on-surface-variant'),
+              cm.w(12),
+              cm.textAlign('center'),
             )}
             data-mol-id="tree-zoom-level"
           >
@@ -258,7 +271,12 @@ export function Tree() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-lg bg-surface-container-lowest border border-outline-variant/40 hover:bg-surface-container transition-colors',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -279,7 +297,12 @@ export function Tree() {
               cm.textSize('sm'),
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-lg bg-surface-container-lowest border border-outline-variant/40 hover:bg-surface-container transition-colors',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('tree.resetView', {}, { defaultValue: 'Reset view' })}
@@ -293,11 +316,14 @@ export function Tree() {
               cm.fontWeight('bold'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'text-white rounded-lg hover:shadow-lg transition-all',
+              cm.textColor('white'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
             )}
             style={{ background: 'linear-gradient(135deg, #15803d, #65a30d)' }}
           >
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               person_add
             </span>
             {t('tree.addPerson', {}, { defaultValue: 'Add person' })}
@@ -309,13 +335,20 @@ export function Tree() {
         <div
           className={cm.cn(
             cm.sp('p', 12),
-            'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/60 text-center',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.textAlign('center'),
           )}
         >
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), cm.sp('mb', 2))}>
             {t('tree.empty.title', {}, { defaultValue: 'Your tree starts with one person.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 6))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 6))}
+          >
             {t(
               'tree.empty.body',
               {},
@@ -332,7 +365,9 @@ export function Tree() {
               cm.fontWeight('bold'),
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'text-white rounded-xl inline-block',
+              cm.textColor('white'),
+              cm.cornerRadius('xl'),
+              cm.display('inline-block'),
             )}
             style={{ background: 'linear-gradient(135deg, #15803d, #65a30d)' }}
           >
@@ -342,8 +377,16 @@ export function Tree() {
       ) : (
         <div
           className={cm.cn(
-            'relative overflow-hidden rounded-2xl border border-outline-variant/30 bg-surface-container-lowest',
-            'touch-none select-none cursor-grab active:cursor-grabbing',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-lowest'),
+            cm.touchAction('none'),
+            cm.userSelect('none'),
+            cm.cursor('grab'),
+            cm.when({ on: 'active' }).cursor('grabbing'),
           )}
           style={{ height: '70vh' }}
           ref={canvasRef}
@@ -354,13 +397,23 @@ export function Tree() {
           data-mol-id="tree-canvas"
         >
           <div
-            className="absolute top-0 left-0 origin-top-left"
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('top', 0),
+              cm.offset('left', 0),
+              cm.transformOrigin('top-left'),
+            )}
             style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
           >
             <svg
               width={world.width}
               height={world.height}
-              className="absolute top-0 left-0 pointer-events-none"
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('top', 0),
+                cm.offset('left', 0),
+                cm.pointerEvents('none'),
+              )}
               data-mol-id="tree-connectors"
               aria-hidden="true"
             >
@@ -386,7 +439,7 @@ export function Tree() {
               return (
                 <div
                   key={n.id}
-                  className="absolute"
+                  className={cm.position('absolute')}
                   style={{ left: p.left, top: p.top, width: CARD_W }}
                 >
                   <PersonCard person={n.person} isRoot={n.id === tree.rootId} variant="tree" />
@@ -414,11 +467,30 @@ export function Tree() {
                       // 28px visual + a ::before extending the hit area to
                       // ~44px — the 24px original failed the mobile tap-target
                       // floor (×14 cards on screen).
-                      'absolute -top-2 -right-2 w-7 h-7 rounded-full bg-surface border border-outline-variant/60 shadow-sm flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary transition-colors',
-                      "before:content-[''] before:absolute before:-inset-1.5 before:rounded-full",
+                      cm.position('absolute'),
+                      cm.offset('top', -2),
+                      cm.offset('right', -2),
+                      cm.w(7),
+                      cm.h(7),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 60),
+                      cm.shadow('sm'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.when({ on: 'hover' }).borderColor('primary'),
+                      cm.transition('colors'),
+                      cm.when({ part: 'before' }).content(''),
+                      cm.when({ part: 'before' }).position('absolute'),
+                      cm.when({ part: 'before' }).inset(-1.5),
+                      cm.when({ part: 'before' }).cornerRadius('full'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                       my_location
                     </span>
                   </button>

@@ -279,7 +279,9 @@ export function Compose() {
       <div
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'h-full bg-surface-container-lowest overflow-hidden',
+          cm.h('full'),
+          cm.bgColor('surface-container-lowest'),
+          cm.overflow('hidden'),
         )}
         data-mol-id="page-compose"
       >
@@ -287,7 +289,11 @@ export function Compose() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 6),
-            'h-14 border-b border-outline-variant/40 bg-surface shrink-0',
+            cm.h(14),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
+            cm.flexShrink(0),
           )}
         >
           <Link
@@ -296,11 +302,13 @@ export function Compose() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
             data-mol-id="compose-back"
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('common.back', {}, { defaultValue: 'Back' })}
@@ -309,12 +317,12 @@ export function Compose() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             data-mol-id="compose-saving"
           >
             {savingStatus && (
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 cloud_done
               </span>
             )}
@@ -322,13 +330,19 @@ export function Compose() {
           </span>
         </header>
 
-        <div className={cm.cn(cm.flex1, cm.sp('p', 8), 'overflow-y-auto')}>
+        <div className={cm.cn(cm.flex1, cm.sp('p', 8), cm.overflow('auto', 'y'))}>
           <article
             className={cm.cn(
               cm.maxW('4xl'),
               cm.mxAuto,
               cm.flex({ direction: 'col' }),
-              'rounded-3xl bg-surface border border-outline-variant/40 shadow-xl shadow-primary/5 overflow-hidden',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('xl'),
+              cm.shadowColor('primary', 5),
+              cm.overflow('hidden'),
             )}
           >
             <div
@@ -336,7 +350,11 @@ export function Compose() {
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('px', 6),
                 cm.sp('py', 4),
-                'border-b border-outline-variant/40 bg-gradient-to-br from-primary/5 to-secondary/5',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary', 5),
+                cm.gradientTo('secondary', 5),
               )}
             >
               <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -345,7 +363,11 @@ export function Compose() {
                     cm.w(10),
                     cm.h(10),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-xl bg-gradient-to-br from-primary to-secondary text-white',
+                    cm.cornerRadius('xl'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('secondary'),
+                    cm.textColor('white'),
                   )}
                 >
                   <span
@@ -357,10 +379,16 @@ export function Compose() {
                   </span>
                 </span>
                 <span>
-                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {t('meridian.compose.title', {}, { defaultValue: 'New message' })}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {state.thread_id
                       ? t(
                           'meridian.compose.replyTo',
@@ -384,14 +412,19 @@ export function Compose() {
                   cm.flex({ align: 'start', gap: 'sm' }),
                   cm.sp('px', 6),
                   cm.sp('py', 4),
-                  'border-b border-outline-variant/40',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant w-12 mt-2',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.w(12),
+                    cm.sp('mt', 2),
                   )}
                 >
                   {t('meridian.compose.to', {}, { defaultValue: 'To' })}
@@ -400,7 +433,8 @@ export function Compose() {
                   className={cm.cn(
                     cm.flex({ wrap: 'wrap', gap: 'xs' }),
                     cm.flex1,
-                    'min-h-[40px] items-center',
+                    cm.minH({ px: 40 }),
+                    cm.alignItems('center'),
                   )}
                 >
                   {recipients.map((r) => (
@@ -413,7 +447,11 @@ export function Compose() {
                         cm.sp('py', 1),
                         cm.fontWeight('medium'),
                         cm.textSize('sm'),
-                        'rounded-full bg-primary/10 text-primary-dark border border-primary/20',
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary-dark'),
+                        cm.borderWidth(),
+                        cm.borderColor('primary', undefined, 20),
                       )}
                     >
                       <span
@@ -422,7 +460,12 @@ export function Compose() {
                           cm.h(5),
                           cm.flex({ align: 'center', justify: 'center' }),
                           cm.fontWeight('bold'),
-                          'rounded-full bg-gradient-to-br from-primary to-secondary text-white text-[10px]',
+                          cm.cornerRadius('full'),
+                          cm.gradientDirection('br'),
+                          cm.gradientFrom('primary'),
+                          cm.gradientTo('secondary'),
+                          cm.textColor('white'),
+                          cm.textSize({ px: 10 }),
                         )}
                       >
                         {r.initials}
@@ -431,10 +474,16 @@ export function Compose() {
                       <button
                         type="button"
                         onClick={() => removeRecipient(r.name)}
-                        className={'text-primary/60 hover:text-primary'}
+                        className={cm.cn(
+                          cm.textColor('primary', 60),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                        )}
                         aria-label={t('common.remove', {}, { defaultValue: 'Remove' })}
                       >
-                        <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
+                          aria-hidden="true"
+                        >
                           close
                         </span>
                       </button>
@@ -463,7 +512,12 @@ export function Compose() {
                       cm.flex1,
                       cm.sp('p', 1),
                       cm.textSize('sm'),
-                      'min-w-[200px] border-none bg-transparent focus:ring-0 focus:outline-none placeholder:text-on-surface-variant',
+                      cm.minW({ px: 200 }),
+                      cm.borderStyle('none'),
+                      cm.bgColor('transparent'),
+                      cm.when({ on: 'focus' }).ring(0),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
                     )}
                     data-mol-id="compose-to-input"
                   />
@@ -474,7 +528,9 @@ export function Compose() {
                     onClick={() => setShowCc(true)}
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant hover:text-on-surface mt-2',
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                      cm.sp('mt', 2),
                     )}
                   >
                     {t('meridian.compose.toggleCc', {}, { defaultValue: 'Cc/Bcc' })}
@@ -488,14 +544,19 @@ export function Compose() {
                     cm.flex({ align: 'start', gap: 'sm' }),
                     cm.sp('px', 6),
                     cm.sp('py', 4),
-                    'border-b border-outline-variant/40',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant w-12 mt-2',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.w(12),
+                      cm.sp('mt', 2),
                     )}
                   >
                     {t('meridian.compose.cc', {}, { defaultValue: 'Cc' })}
@@ -518,7 +579,11 @@ export function Compose() {
                       cm.flex1,
                       cm.sp('p', 1),
                       cm.textSize('sm'),
-                      'border-none bg-transparent focus:ring-0 focus:outline-none placeholder:text-on-surface-variant',
+                      cm.borderStyle('none'),
+                      cm.bgColor('transparent'),
+                      cm.when({ on: 'focus' }).ring(0),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
                     )}
                     data-mol-id="compose-cc-input"
                   />
@@ -531,14 +596,18 @@ export function Compose() {
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 6),
                   cm.sp('py', 4),
-                  'border-b border-outline-variant/40',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant w-12',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.w(12),
                   )}
                 >
                   {t('meridian.compose.subject', {}, { defaultValue: 'Subj' })}
@@ -557,7 +626,11 @@ export function Compose() {
                     cm.sp('p', 1),
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
-                    'border-none bg-transparent focus:ring-0 focus:outline-none text-on-surface',
+                    cm.borderStyle('none'),
+                    cm.bgColor('transparent'),
+                    cm.when({ on: 'focus' }).ring(0),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.textColor('on-surface'),
                   )}
                   data-mol-id="compose-subject"
                 />
@@ -579,7 +652,15 @@ export function Compose() {
                   cm.sp('px', 6),
                   cm.sp('py', 5),
                   cm.textSize('base'),
-                  'min-h-[320px] border-none bg-transparent focus:ring-0 focus:outline-none resize-none placeholder:text-on-surface-variant text-on-surface leading-relaxed',
+                  cm.minH({ px: 320 }),
+                  cm.borderStyle('none'),
+                  cm.bgColor('transparent'),
+                  cm.when({ on: 'focus' }).ring(0),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.resize('none'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('relaxed'),
                 )}
               />
 
@@ -588,17 +669,19 @@ export function Compose() {
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('px', 6),
                   cm.sp('py', 4),
-                  'border-t border-outline-variant/40 bg-surface',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.textSize('xs'))}>
                   {errors && (
-                    <span className="text-error" data-mol-id="compose-error">
+                    <span className={cm.textColor('error')} data-mol-id="compose-error">
                       {errors}
                     </span>
                   )}
                   {!errors && sendStatus && (
-                    <span className="text-success" data-mol-id="compose-status">
+                    <span className={cm.textColor('success')} data-mol-id="compose-status">
                       {sendStatus}
                     </span>
                   )}
@@ -611,7 +694,11 @@ export function Compose() {
                     className={cm.cn(
                       cm.sp('p', 2),
                       cm.cursorPointer,
-                      'rounded-full text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('error', 10),
+                      cm.when({ on: 'hover' }).textColor('error'),
+                      cm.transition('colors'),
                     )}
                     aria-label={t(
                       'meridian.compose.discard',
@@ -634,13 +721,27 @@ export function Compose() {
                       cm.sp('py', 3),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 disabled:opacity-50 disabled:cursor-not-allowed transition-shadow',
+                      cm.cornerRadius('full'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('secondary'),
+                      cm.textColor('white'),
+                      cm.shadow('md'),
+                      cm.shadowColor('primary', 20),
+                      cm.when({ on: 'hover' }).shadow('lg'),
+                      cm.when({ on: 'hover' }).shadowColor('primary', 30),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                      cm.transition('shadow'),
                     )}
                   >
                     {sending
                       ? t('common.sendingEllipsis', {}, { defaultValue: 'Sending…' })
                       : t('common.send', {}, { defaultValue: 'Send' })}
-                    <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                      aria-hidden="true"
+                    >
                       send
                     </span>
                   </button>

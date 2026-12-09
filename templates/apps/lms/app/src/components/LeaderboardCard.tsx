@@ -52,39 +52,43 @@ export default function LeaderboardCard() {
     `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(seed || 'student')}`
   const rankAccent = (rank: number) =>
     rank === 1
-      ? 'text-warning'
+      ? cm.textColor('warning')
       : rank === 2
-        ? 'text-foreground-tertiary'
+        ? cm.textColor('foreground-tertiary')
         : rank === 3
-          ? 'text-warning'
-          : 'text-on-surface-variant'
+          ? cm.textColor('warning')
+          : cm.textColor('on-surface-variant')
 
   return (
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
       data-mol-id="leaderboard-card"
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
-        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'font-headline')}>
+        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.fontFamily('headline'))}>
           {t('leaderboardCard.title', {}, { defaultValue: 'Leaderboard' })}
         </h3>
-        <span className={cm.cn('material-symbols-outlined text-outline')} data-icon="leaderboard">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('outline'))} data-icon="leaderboard">
           leaderboard
         </span>
       </div>
       {entries === null ? (
         <div
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-mol-id="leaderboard-loading"
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       ) : entries.length === 0 ? (
         <div
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           data-mol-id="leaderboard-empty"
         >
           {t(
@@ -111,7 +115,10 @@ export default function LeaderboardCard() {
                   isMe
                     ? cm.cn(
                         cm.accentCard({ tone: 'primary' }),
-                        'bg-primary-container/10 -mx-6 pr-6 py-3',
+                        cm.bgColor('primary-container', 10),
+                        cm.sp('mx', -6),
+                        cm.sp('pr', 6),
+                        cm.sp('py', 3),
                       )
                     : '',
                 )}
@@ -129,7 +136,7 @@ export default function LeaderboardCard() {
                 </div>
                 <img
                   alt={display}
-                  className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'object-cover')}
+                  className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, cm.objectFit('cover'))}
                   src={initialsAvatar(entry.userId || display)}
                 />
                 <div
@@ -146,7 +153,7 @@ export default function LeaderboardCard() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    isMe ? cm.textPrimary : 'text-on-surface-variant',
+                    isMe ? cm.textPrimary : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(

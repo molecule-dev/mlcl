@@ -149,7 +149,10 @@ export function PledgeCheckout() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           ←{' '}
@@ -159,10 +162,10 @@ export function PledgeCheckout() {
             { defaultValue: 'Back to {{title}}' },
           )}
         </Link>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('pledgeCheckout.heading', {}, { defaultValue: 'Confirm your pledge' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'pledgeCheckout.subheading',
             {},
@@ -172,17 +175,22 @@ export function PledgeCheckout() {
       </header>
 
       <form
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3 items-start')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.alignItems('start'),
+        )}
         onSubmit={handleSubmit}
       >
-        <div className={cm.cn('lg:col-span-2', cm.stack(6))}>
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.stack(6))}>
           <section className={cm.stack(3)}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('pledgeCheckout.tier.title', {}, { defaultValue: '1. Pick a reward' })}
             </h2>
             {tiers.length === 0 ? (
               <p
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                 data-mol-id="checkout-no-tiers"
               >
                 {t(
@@ -209,7 +217,11 @@ export function PledgeCheckout() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.shadow('sm'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -244,13 +256,17 @@ export function PledgeCheckout() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.shadow('sm'),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('pledgeCheckout.payment.title', {}, { defaultValue: '3. Payment method' })}
             </h2>
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-3')}>
+            <div className={cm.cn(cm.grid({ gap: 'md' }), cm.gridColumns(3))}>
               {(
                 [
                   {
@@ -277,15 +293,21 @@ export function PledgeCheckout() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-                    'rounded-lg border-2 transition-all',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(2),
+                    cm.transition('all'),
                     paymentMethod === m.id
-                      ? 'border-primary bg-primary/5'
-                      : 'border-outline-variant bg-surface-container-low hover:border-primary/40',
+                      ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5))
+                      : cm.cn(
+                          cm.borderColor('outline-variant'),
+                          cm.bgColor('surface-container-low'),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                        ),
                   )}
                   data-mol-id={`payment-${m.id}`}
                 >
                   <span
-                    className={cm.cn(cm.textSize('2xl'), 'material-symbols-outlined text-primary')}
+                    className={cm.cn(cm.textSize('2xl'), cm.iconGlyphFont, cm.textColor('primary'))}
                     aria-hidden="true"
                   >
                     {m.icon}
@@ -296,7 +318,7 @@ export function PledgeCheckout() {
                 </button>
               ))}
             </div>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'pledgeCheckout.payment.testNote',
                 {},
@@ -313,7 +335,13 @@ export function PledgeCheckout() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'lg:sticky lg:top-24 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-md',
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 24),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.shadow('md'),
           )}
           aria-label={t('pledgeCheckout.summary.label', {}, { defaultValue: 'Pledge summary' })}
           data-mol-id="pledge-summary"
@@ -322,7 +350,9 @@ export function PledgeCheckout() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('pledgeCheckout.summary.eyebrow', {}, { defaultValue: 'Pledge summary' })}
@@ -332,7 +362,8 @@ export function PledgeCheckout() {
             className={cm.cn(
               cm.flex({ align: 'baseline', justify: 'between' }),
               cm.sp('py', 3),
-              'border-t border-outline-variant',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span className={cm.textSize('sm')}>
@@ -349,7 +380,8 @@ export function PledgeCheckout() {
             className={cm.cn(
               cm.flex({ align: 'baseline', justify: 'between' }),
               cm.sp('py', 3),
-              'border-t border-outline-variant',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span className={cm.textSize('sm')}>
@@ -359,14 +391,15 @@ export function PledgeCheckout() {
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
-                'tabular-nums text-primary',
+                cm.tabularNumbers,
+                cm.textColor('primary'),
               )}
               data-mol-id="summary-total"
             >
               {tier ? fmt(tier.price_cents) : '$0'}
             </span>
           </div>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'pledgeCheckout.summary.disclaimer',
               {},
@@ -374,7 +407,10 @@ export function PledgeCheckout() {
             )}
           </p>
           {error ? (
-            <div className={cm.cn(cm.textSize('sm'), 'text-error')} data-mol-id="pledge-error">
+            <div
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+              data-mol-id="pledge-error"
+            >
               {error}
             </div>
           ) : null}
@@ -385,7 +421,14 @@ export function PledgeCheckout() {
               cm.sp('py', 4),
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'rounded-lg text-white shadow-md hover:shadow-lg active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none',
+              cm.cornerRadius('lg'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).pointerEvents('none'),
             )}
             style={{
               background:
@@ -426,7 +469,9 @@ function FieldRow({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -443,7 +488,16 @@ function FieldRow({
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.fontWeight('medium'),
-            'rounded-lg border border-outline-variant bg-surface-container-low resize-y text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-low'),
+            cm.resize('y'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.outline('none'),
           )}
         />
       ) : (
@@ -458,7 +512,15 @@ function FieldRow({
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.fontWeight('medium'),
-            'rounded-lg border border-outline-variant bg-surface-container-low text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.outline('none'),
           )}
         />
       )}

@@ -64,7 +64,7 @@ export function DigitalGoodsStoreLayout() {
   // wrap children in the nav landmark; a second one would duplicate it in
   // the a11y tree.
   const nav = (
-    <div className={cm.cn(cm.flex1, cm.sp('px', 4), cm.stack(1), 'overflow-y-auto')}>
+    <div className={cm.cn(cm.flex1, cm.sp('px', 4), cm.stack(1), cm.overflow('auto', 'y'))}>
       {NAV_KEYS.map((item) => {
         const isActive = item.to === activeTo
         return (
@@ -80,10 +80,19 @@ export function DigitalGoodsStoreLayout() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.roundedFull,
-              'min-h-[44px] transition-colors',
+              cm.minH({ px: 44 }),
+              cm.transition('colors'),
               isActive
-                ? 'bg-primary-light text-primary-dark font-semibold'
-                : 'text-on-surface-variant hover:bg-bg-secondary hover:text-on-surface',
+                ? cm.cn(
+                    cm.bgColor('primary-light'),
+                    cm.textColor('primary-dark'),
+                    cm.fontWeight('semibold'),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('bg-secondary'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             <span
@@ -108,13 +117,30 @@ export function DigitalGoodsStoreLayout() {
     <div
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-        'w-full border-t border-border pt-3',
+        cm.w('full'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
+        cm.sp('pt', 3),
       )}
     >
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+        )}
+      >
         <UserMenu side="left" />
       </div>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+        )}
+      >
         <ThemeToggle />
       </div>
     </div>
@@ -138,7 +164,7 @@ export function DigitalGoodsStoreLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <div className="min-w-0 truncate">
+          <div className={cm.cn(cm.minW(0), cm.textTruncate)}>
             <BrandWordmark to="/dashboard" size="sm" />
           </div>
         }
@@ -157,9 +183,9 @@ export function DigitalGoodsStoreLayout() {
       */}
       <ResponsiveAppShell.Drawer
         navLabel={navAriaLabel}
-        className="h-full"
+        className={cm.h('full')}
         header={
-          <div className="min-w-0 truncate">
+          <div className={cm.cn(cm.minW(0), cm.textTruncate)}>
             <BrandWordmark to="/dashboard" size="sm" />
           </div>
         }

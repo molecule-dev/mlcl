@@ -26,7 +26,13 @@ export function PublicNav() {
     <nav
       data-mol-id="public-nav"
       className={cm.cn(
-        'sticky top-0 z-50 bg-surface/85 backdrop-blur-md border-b border-outline-variant',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 85),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant'),
       )}
     >
       <div
@@ -59,7 +65,11 @@ export function PublicNav() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'text-white rounded-full shadow-md hover:shadow-lg transition-shadow',
+                cm.textColor('white'),
+                cm.cornerRadius('full'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.transition('shadow'),
               )}
               style={ctaGradient}
             >
@@ -73,7 +83,8 @@ export function PublicNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant hover:text-on-surface',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -86,7 +97,11 @@ export function PublicNav() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'text-white rounded-full shadow-md hover:shadow-lg transition-shadow',
+                  cm.textColor('white'),
+                  cm.cornerRadius('full'),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.transition('shadow'),
                 )}
                 style={ctaGradient}
               >

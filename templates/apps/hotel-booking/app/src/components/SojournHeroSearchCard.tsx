@@ -49,16 +49,25 @@ export function SojournHeroSearchCard() {
   }
 
   return (
-    <section className={cm.cn('relative w-full isolate flex flex-col')} aria-label="Hero search">
+    <section
+      className={cm.cn(
+        cm.position('relative'),
+        cm.w('full'),
+        cm.isolate,
+        cm.display('flex'),
+        cm.flexDirection('col'),
+      )}
+      aria-label="Hero search"
+    >
       {/* Background image + scrim */}
-      <div className={cm.cn('absolute inset-0 z-0')} aria-hidden="true">
+      <div className={cm.cn(cm.position('absolute'), cm.inset(0), cm.zIndex(0))} aria-hidden="true">
         <img
           alt=""
           src="https://picsum.photos/seed/sojourn-hero-coast/1920/1080"
-          className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
         />
         <div
-          className={cm.cn('absolute inset-0')}
+          className={cm.cn(cm.position('absolute'), cm.inset(0))}
           style={{
             backgroundImage:
               'linear-gradient(to bottom, color-mix(in oklab, var(--color-hero-scrim) 60%, transparent) 0%, color-mix(in oklab, var(--color-hero-scrim) 35%, transparent) 45%, color-mix(in oklab, var(--color-hero-scrim) 70%, transparent) 100%)',
@@ -69,16 +78,27 @@ export function SojournHeroSearchCard() {
       {/* Hero copy */}
       <div
         className={cm.cn(
-          'relative z-10 flex flex-col items-center',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.alignItems('center'),
           cm.sp('px', 4),
-          'pt-28 md:pt-40 pb-12 md:pb-28',
+          cm.sp('pt', 28),
+          cm.when({ from: 'md' }).sp('pt', 40),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('pb', 28),
         )}
       >
         <div className={cm.cn(cm.textCenter, cm.maxW('4xl'))}>
           <h1
             className={cm.cn(
               cm.sp('mb', 4),
-              'text-5xl md:text-7xl text-white font-medium tracking-tight',
+              cm.textSize('5xl'),
+              cm.when({ from: 'md' }).textSize('7xl'),
+              cm.textColor('white'),
+              cm.fontWeight('medium'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)', fontVariationSettings: "'opsz' 72" }}
           >
@@ -87,7 +107,11 @@ export function SojournHeroSearchCard() {
           <p
             className={cm.cn(
               cm.textSize('xl'),
-              'md:text-2xl text-white/90 font-light max-w-2xl mx-auto',
+              cm.when({ from: 'md' }).textSize('2xl'),
+              cm.textColor('white', 90),
+              cm.fontWeight('light'),
+              cm.maxW('2xl'),
+              cm.sp('mx', 'auto'),
             )}
           >
             {t(
@@ -107,11 +131,11 @@ export function SojournHeroSearchCard() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('sm'),
-                'text-white/85',
+                cm.textColor('white', 85),
               )}
             >
               <span
-                className="material-symbols-outlined text-accent"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -127,11 +151,11 @@ export function SojournHeroSearchCard() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('sm'),
-                'text-white/85',
+                cm.textColor('white', 85),
               )}
             >
               <span
-                className="material-symbols-outlined text-accent"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -143,11 +167,11 @@ export function SojournHeroSearchCard() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('sm'),
-                'text-white/85',
+                cm.textColor('white', 85),
               )}
             >
               <span
-                className="material-symbols-outlined text-accent"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -168,18 +192,45 @@ export function SojournHeroSearchCard() {
           onSubmit={search}
           className={cm.cn(
             cm.sp('p', 2),
-            'mt-10 md:mt-0 w-full max-w-5xl',
-            'md:absolute md:bottom-0 md:left-1/2 md:-translate-x-1/2 md:translate-y-1/2',
-            'relative z-20 flex flex-col md:flex-row items-stretch md:items-center gap-1 md:gap-0',
-            'bg-surface rounded-full shadow-[0_8px_30px] shadow-on-surface/15',
-            'divide-y divide-outline-variant/40 md:divide-y-0 md:divide-x',
+            cm.sp('mt', 10),
+            cm.when({ from: 'md' }).sp('mt', 0),
+            cm.w('full'),
+            cm.maxW('5xl'),
+            cm.when({ from: 'md' }).position('absolute'),
+            cm.when({ from: 'md' }).offset('bottom', 0),
+            cm.when({ from: 'md' }).offset('left', '1/2'),
+            cm.when({ from: 'md' }).translateX('-1/2'),
+            cm.when({ from: 'md' }).translateY('1/2'),
+            cm.position('relative'),
+            cm.zIndex(20),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.alignItems('stretch'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.gap(1),
+            cm.when({ from: 'md' }).gap(0),
+            cm.bgColor('surface'),
+            cm.cornerRadius('full'),
+            cm.shadow({ x: 0, y: 8, blur: 30 }),
+            cm.shadowColor('on-surface', 15),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 40),
+            cm.when({ from: 'md' }).divider('y', 0),
+            cm.when({ from: 'md' }).divider('x'),
           )}
         >
           <label
             className={cm.cn(
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'flex flex-col flex-1 rounded-full hover:bg-surface-container-low transition-colors text-left',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.flexFactor(1),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
+              cm.textAlign('left'),
             )}
           >
             <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
@@ -196,7 +247,12 @@ export function SojournHeroSearchCard() {
               )}
               className={cm.cn(
                 cm.textSize('base'),
-                'bg-transparent border-0 outline-none font-light text-on-surface placeholder:text-on-surface-variant/70',
+                cm.bgColor('transparent'),
+                cm.borderWidth(0),
+                cm.outline('none'),
+                cm.fontWeight('light'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 70),
               )}
               aria-label={t('sojournHeroSearchCard.destAria', {}, { defaultValue: 'Destination' })}
             />
@@ -205,7 +261,14 @@ export function SojournHeroSearchCard() {
             className={cm.cn(
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'flex flex-col flex-1 md:border-l md:border-outline-variant/40 rounded-full hover:bg-surface-container-low transition-colors',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.flexFactor(1),
+              cm.when({ from: 'md' }).borderWidth(undefined, 'left'),
+              cm.when({ from: 'md' }).borderColor('outline-variant', undefined, 40),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
@@ -217,7 +280,11 @@ export function SojournHeroSearchCard() {
               onChange={(e) => setCheckIn(e.target.value)}
               className={cm.cn(
                 cm.textSize('base'),
-                'bg-transparent border-0 outline-none font-light text-on-surface',
+                cm.bgColor('transparent'),
+                cm.borderWidth(0),
+                cm.outline('none'),
+                cm.fontWeight('light'),
+                cm.textColor('on-surface'),
               )}
               aria-label={t(
                 'sojournHeroSearchCard.checkInAria',
@@ -230,7 +297,14 @@ export function SojournHeroSearchCard() {
             className={cm.cn(
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'flex flex-col flex-1 md:border-l md:border-outline-variant/40 rounded-full hover:bg-surface-container-low transition-colors',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.flexFactor(1),
+              cm.when({ from: 'md' }).borderWidth(undefined, 'left'),
+              cm.when({ from: 'md' }).borderColor('outline-variant', undefined, 40),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
@@ -242,7 +316,11 @@ export function SojournHeroSearchCard() {
               onChange={(e) => setCheckOut(e.target.value)}
               className={cm.cn(
                 cm.textSize('base'),
-                'bg-transparent border-0 outline-none font-light text-on-surface',
+                cm.bgColor('transparent'),
+                cm.borderWidth(0),
+                cm.outline('none'),
+                cm.fontWeight('light'),
+                cm.textColor('on-surface'),
               )}
               aria-label={t(
                 'sojournHeroSearchCard.checkOutAria',
@@ -255,7 +333,14 @@ export function SojournHeroSearchCard() {
             className={cm.cn(
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'flex flex-col flex-1 md:border-l md:border-outline-variant/40 rounded-full hover:bg-surface-container-low transition-colors',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.flexFactor(1),
+              cm.when({ from: 'md' }).borderWidth(undefined, 'left'),
+              cm.when({ from: 'md' }).borderColor('outline-variant', undefined, 40),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
@@ -266,7 +351,11 @@ export function SojournHeroSearchCard() {
               onChange={(e) => setGuests(Number(e.target.value))}
               className={cm.cn(
                 cm.textSize('base'),
-                'bg-transparent border-0 outline-none font-light text-on-surface',
+                cm.bgColor('transparent'),
+                cm.borderWidth(0),
+                cm.outline('none'),
+                cm.fontWeight('light'),
+                cm.textColor('on-surface'),
               )}
               aria-label={t('nav.guests', {}, { defaultValue: 'Guests' })}
             >
@@ -277,17 +366,29 @@ export function SojournHeroSearchCard() {
               ))}
             </select>
           </label>
-          <div className={cm.cn(cm.sp('p', 2), 'w-full md:w-auto')}>
+          <div className={cm.cn(cm.sp('p', 2), cm.w('full'), cm.when({ from: 'md' }).w('auto'))}>
             <button
               type="submit"
               data-mol-id="landing-hero-search"
               aria-label={t('common.search', {}, { defaultValue: 'Search' })}
               className={cm.cn(
                 cm.w('full'),
-                'md:w-auto bg-accent text-on-accent p-4 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-105 shadow-md shadow-accent/30',
+                cm.when({ from: 'md' }).w('auto'),
+                cm.bgColor('accent'),
+                cm.textColor('on-accent'),
+                cm.sp('p', 4),
+                cm.cornerRadius('full'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.transition('all'),
+                cm.duration(300),
+                cm.when({ on: 'hover' }).scale(105),
+                cm.shadow('md'),
+                cm.shadowColor('accent', 30),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-2xl')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                 search
               </span>
             </button>

@@ -43,21 +43,24 @@ export function BrandWordmark({
   const cm = getClassMap()
   const textSize =
     size === 'sm'
-      ? 'text-xl'
+      ? cm.textSize('xl')
       : size === 'lg'
-        ? 'text-3xl'
+        ? cm.textSize('3xl')
         : size === 'xl'
-          ? 'text-5xl'
+          ? cm.textSize('5xl')
           : size === 'display'
-            ? 'text-[80px]'
-            : 'text-2xl'
+            ? cm.textSize({ px: 80 })
+            : cm.textSize('2xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
-        'font-black tracking-tighter leading-none select-none',
+        cm.fontWeight('black'),
+        cm.letterSpacing('tighter'),
+        cm.lineHeight('none'),
+        cm.userSelect('none'),
         textSize,
-        invert ? 'text-primary' : 'text-on-surface',
+        invert ? cm.textColor('primary') : cm.textColor('on-surface'),
       )}
     >
       {APP_NAME}
@@ -68,7 +71,7 @@ export function BrandWordmark({
     <Link
       to={to}
       aria-label={APP_NAME}
-      className={cm.cn(cm.displayInlineBlock, 'shrink-0 leading-none')}
+      className={cm.cn(cm.displayInlineBlock, cm.flexShrink(0), cm.lineHeight('none'))}
     >
       {mark}
     </Link>

@@ -29,11 +29,21 @@ const KIND_ICON: Record<Account['kind'], string> = {
 }
 
 const KIND_TINT: Record<Account['kind'], string> = {
-  checking: 'text-primary',
-  savings: 'text-secondary',
-  credit: 'text-tertiary',
-  brokerage: 'text-info',
-  loan: 'text-warning',
+  get checking() {
+    return getClassMap().textColor('primary')
+  },
+  get savings() {
+    return getClassMap().textColor('secondary')
+  },
+  get credit() {
+    return getClassMap().textColor('tertiary')
+  },
+  get brokerage() {
+    return getClassMap().textColor('info')
+  },
+  get loan() {
+    return getClassMap().textColor('warning')
+  },
 }
 
 /**
@@ -52,7 +62,13 @@ export function AccountsTriad({ accounts }: AccountsTriadProps) {
   if (featured.length === 0) return null
 
   return (
-    <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'md' }).gridColumns(3),
+      )}
+    >
       {featured.map((a) => (
         <Link
           key={a.id}
@@ -60,7 +76,12 @@ export function AccountsTriad({ accounts }: AccountsTriadProps) {
           className={cm.cn(
             cm.sp('p', 6),
             cm.cursorPointer,
-            'block bg-surface-container-low rounded-2xl hover:bg-surface-container-lowest transition-all group',
+            cm.display('block'),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('2xl'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+            cm.transition('all'),
+            'group',
           )}
         >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 6))}>
@@ -68,14 +89,26 @@ export function AccountsTriad({ accounts }: AccountsTriadProps) {
               className={cm.cn(
                 cm.sp('p', 3),
                 KIND_TINT[a.kind],
-                'bg-surface rounded-xl shadow-sm group-hover:scale-110 transition-transform',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.when({ group: 'hover' }).scale(110),
+                cm.transition('transform'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
                 {KIND_ICON[a.kind]}
               </span>
             </div>
-            <span className="font-bold text-[10px] uppercase tracking-widest text-on-surface-variant">
+            <span
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               •••• {a.last4}
             </span>
           </div>
@@ -84,7 +117,7 @@ export function AccountsTriad({ accounts }: AccountsTriadProps) {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('mb', 1),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -96,13 +129,16 @@ export function AccountsTriad({ accounts }: AccountsTriadProps) {
           <p
             className={cm.cn(
               cm.textSize('3xl'),
-              'font-extrabold tabular-nums',
-              a.kind === 'credit' || a.kind === 'loan' ? 'text-tertiary' : '',
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              a.kind === 'credit' || a.kind === 'loan' ? cm.textColor('tertiary') : '',
             )}
           >
             {formatMoney(a.balance_cents, a.currency)}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'accountsTriad.availableLabel',
               { amount: formatMoney(a.available_cents, a.currency) },

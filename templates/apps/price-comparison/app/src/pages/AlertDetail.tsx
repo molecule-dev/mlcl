@@ -177,7 +177,7 @@ export function AlertDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}
       data-test="alert-detail-page"
     >
       <nav>
@@ -187,10 +187,13 @@ export function AlertDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant hover:text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('alertDetail.backToAlerts', {}, { defaultValue: 'Back to alerts' })}
@@ -200,20 +203,40 @@ export function AlertDetail() {
       <header
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-tertiary to-primary text-on-primary',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('tertiary'),
+          cm.gradientTo('primary'),
+          cm.textColor('on-primary'),
         )}
       >
-        <div className={cm.cn('relative space-y-3 max-w-2xl')}>
+        <div
+          className={cm.cn(cm.position('relative'), cm.spaceBetween(3, 'vertical'), cm.maxW('2xl'))}
+        >
           <p
             data-test="alert-detail-status"
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-on-primary/80')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-primary', 80),
+            )}
           >
             {productBrand} ·{' '}
             {t(`alerts.status.${alert.status}`, {}, { defaultValue: alert.status })}
           </p>
           <h1
             data-test="alert-product-name"
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight leading-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('tight'),
+            )}
           >
             {productName || alert.product_id}
           </h1>
@@ -226,14 +249,24 @@ export function AlertDetail() {
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-primary/80',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary', 80),
                 )}
               >
                 {t('alertDetail.target', {}, { defaultValue: 'Target' })}
               </p>
               <p
                 data-test="alert-detail-target"
-                className={cm.cn('mt-1 text-3xl font-extrabold tabular-nums tracking-tighter')}
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tighter'),
+                )}
               >
                 {fmtUsd(alert.target_price)}
               </p>
@@ -241,14 +274,24 @@ export function AlertDetail() {
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-primary/80',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary', 80),
                 )}
               >
                 {t('alertDetail.current', {}, { defaultValue: 'Best now' })}
               </p>
               <p
                 data-test="alert-current"
-                className={cm.cn('mt-1 text-3xl font-extrabold tabular-nums tracking-tighter')}
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tighter'),
+                )}
               >
                 {fmtUsd(bestPrice)}
               </p>
@@ -262,10 +305,14 @@ export function AlertDetail() {
                   cm.sp('py', 2),
                   cm.fontWeight('extrabold'),
                   cm.textSize('xs'),
-                  'rounded-full bg-secondary text-on-secondary uppercase tracking-wider',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('secondary'),
+                  cm.textColor('on-secondary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   notifications_active
                 </span>
                 {t('alertDetail.firing', {}, { defaultValue: 'Firing now' })}
@@ -283,7 +330,14 @@ export function AlertDetail() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-surface/25 backdrop-blur-md uppercase tracking-wider hover:bg-surface/35 transition-colors disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 25),
+                cm.backdropBlur('md'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.when({ on: 'hover' }).bgColor('surface', 35),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {alert.status === 'paused'
@@ -301,7 +355,14 @@ export function AlertDetail() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-error/30 backdrop-blur-md uppercase tracking-wider hover:bg-error/40 transition-colors disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('error', 30),
+                cm.backdropBlur('md'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.when({ on: 'hover' }).bgColor('error', 40),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             />
           </div>
@@ -318,31 +379,56 @@ export function AlertDetail() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm space-y-3',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
+          cm.spaceBetween(3, 'vertical'),
         )}
       >
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-tertiary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('tertiary'),
+          )}
+        >
           {t('alertDetail.metaEyebrow', {}, { defaultValue: 'Meta' })}
         </p>
         <h2
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('extrabold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('alertDetail.metaHeading', {}, { defaultValue: 'Alert details' })}
         </h2>
-        <dl className={cm.cn('grid grid-cols-2 gap-4 text-sm')}>
+        <dl className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(4), cm.textSize('sm'))}>
           <div>
             <dt
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('alertDetail.alertType', {}, { defaultValue: 'Alert type' })}
             </dt>
-            <dd className={cm.cn(cm.fontWeight('semibold'), 'mt-1 text-on-surface uppercase')}>
+            <dd
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface'),
+                cm.textTransform('uppercase'),
+              )}
+            >
               {t(
                 `alertDetail.alertTypeValue.${alert.alert_type}`,
                 {},
@@ -353,36 +439,68 @@ export function AlertDetail() {
           <div>
             <dt
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('alertDetail.channel', {}, { defaultValue: 'Channel' })}
             </dt>
-            <dd className={cm.cn(cm.fontWeight('semibold'), 'mt-1 text-on-surface uppercase')}>
+            <dd
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface'),
+                cm.textTransform('uppercase'),
+              )}
+            >
               {t(`common.channel.${alert.channel}`, {}, { defaultValue: alert.channel })}
             </dd>
           </div>
           <div>
             <dt
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('alertDetail.timesTriggered', {}, { defaultValue: 'Times triggered' })}
             </dt>
-            <dd className={cm.cn(cm.fontWeight('semibold'), 'mt-1 text-on-surface tabular-nums')}>
+            <dd
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
+              )}
+            >
               {alert.times_triggered ?? 0}
             </dd>
           </div>
           <div>
             <dt
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('alertDetail.created', {}, { defaultValue: 'Created' })}
             </dt>
-            <dd className={cm.cn(cm.fontWeight('semibold'), 'mt-1 text-on-surface')}>
+            <dd
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface'),
+              )}
+            >
               {new Date(alert.created_at).toLocaleDateString()}
             </dd>
           </div>

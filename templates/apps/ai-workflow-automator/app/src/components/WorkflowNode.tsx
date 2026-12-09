@@ -68,7 +68,12 @@ export function WorkflowNode({
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 4), 'rounded-xl shadow-sm relative')}
+      className={cm.cn(
+        cm.sp('p', 4),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.position('relative'),
+      )}
       style={{
         width: 280,
         minHeight: 80,
@@ -81,7 +86,13 @@ export function WorkflowNode({
     >
       {/* Left accent stripe */}
       <span
-        className={'absolute top-0 left-0 bottom-0 rounded-l-xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 0),
+          cm.offset('left', 0),
+          cm.offset('bottom', 0),
+          cm.cornerRadius('xl', 'left'),
+        )}
         style={{ width: 4, background: v.border }}
         aria-hidden
       />
@@ -90,7 +101,8 @@ export function WorkflowNode({
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full shrink-0',
+            cm.cornerRadius('full'),
+            cm.flexShrink(0),
           )}
           style={{ width: 36, height: 36, background: v.iconBg }}
         >
@@ -101,21 +113,28 @@ export function WorkflowNode({
             {icon}
           </span>
         </div>
-        <div className={'min-w-0 flex-1'}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <div
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: v.border }}
           >
             {kind}
           </div>
           <div
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}
             style={{ color: 'var(--color-foreground)' }}
           >
             {title}
           </div>
           {subtitle && (
-            <div className={cm.cn(cm.textSize('xs'), cm.textMuted, 'truncate')}>{subtitle}</div>
+            <div className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.textTruncate)}>
+              {subtitle}
+            </div>
           )}
         </div>
       </div>
@@ -132,12 +151,13 @@ export function WorkflowNode({
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ color: 'var(--color-node-action)' }}
           >
             <span
-              className={'rounded-full'}
+              className={cm.cornerRadius('full')}
               style={{
                 width: 10,
                 height: 10,
@@ -152,12 +172,13 @@ export function WorkflowNode({
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ color: 'var(--color-run-failed-dot)' }}
           >
             <span
-              className={'rounded-full'}
+              className={cm.cornerRadius('full')}
               style={{
                 width: 10,
                 height: 10,

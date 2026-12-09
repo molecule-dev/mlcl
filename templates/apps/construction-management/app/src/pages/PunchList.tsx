@@ -172,13 +172,31 @@ export function PunchList() {
   }
 
   return (
-    <div className={cm.cn('px-4 md:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
-          <h1 className={cm.cn('text-2xl md:text-3xl', cm.fontWeight('bold'), 'wrap-anywhere')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('bold'),
+              cm.wordBreak('anywhere'),
+            )}
+          >
             {t('punch.heading', {}, { defaultValue: 'Punch list' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'punch.subheading',
               { open: items.filter((i) => i.status !== 'closed').length },
@@ -195,7 +213,9 @@ export function PunchList() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-md brand-gradient text-on-primary',
+            cm.cornerRadius('md'),
+            'brand-gradient',
+            cm.textColor('on-primary'),
           )}
         >
           {showForm
@@ -210,10 +230,15 @@ export function PunchList() {
         <form
           data-mol-id="punch-new-form"
           onSubmit={handleCreate}
-          className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         >
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
-            <label className={'block space-y-1'}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('punch.field.location', {}, { defaultValue: 'Location on plans' })}
               </span>
@@ -227,7 +252,11 @@ export function PunchList() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder={t(
                   'punch.field.locationPlaceholder',
@@ -236,7 +265,7 @@ export function PunchList() {
                 )}
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('punch.field.severity', {}, { defaultValue: 'Severity' })}
               </span>
@@ -249,7 +278,11 @@ export function PunchList() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               >
                 {SEVERITIES.map((s) => (
@@ -260,7 +293,7 @@ export function PunchList() {
               </select>
             </label>
           </div>
-          <label className={'block space-y-1'}>
+          <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               {t('punch.field.description', {}, { defaultValue: 'Description' })}
             </span>
@@ -275,12 +308,21 @@ export function PunchList() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'min-w-0 border border-outline-variant rounded-md bg-surface',
+                cm.minW(0),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface'),
               )}
             />
           </label>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
-            <label className={'block space-y-1'}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('punch.field.assignee', {}, { defaultValue: 'Assignee (optional)' })}
               </span>
@@ -293,11 +335,15 @@ export function PunchList() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('punch.field.photo', {}, { defaultValue: 'Photo URL (optional)' })}
               </span>
@@ -311,14 +357,18 @@ export function PunchList() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder="https://…"
               />
             </label>
           </div>
           {formError && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {formError}
             </p>
           )}
@@ -331,7 +381,10 @@ export function PunchList() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-md brand-gradient text-on-primary disabled:opacity-50',
+              cm.cornerRadius('md'),
+              'brand-gradient',
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -359,10 +412,15 @@ export function PunchList() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface border border-outline-variant text-on-surface-variant',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
             >
               {t(`punch.status.${s}`, {}, { defaultValue: s.replace(/_/g, ' ') })}
@@ -372,17 +430,24 @@ export function PunchList() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('punch.empty', {}, { defaultValue: 'No punch items match — the job is clean.' })}
         </p>
       ) : (
-        <ul className={'space-y-4'}>
+        <ul className={cm.spaceBetween(4, 'vertical')}>
           {visible.map((item) => (
             <li
               key={item.id}
@@ -399,13 +464,21 @@ export function PunchList() {
               >
                 <div>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-primary')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('primary'),
+                    )}
                   >
                     {item.location}
                   </p>
                   <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'))}>{item.description}</p>
                   <p
-                    className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('mt', 2),
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'punch.filed',
@@ -436,7 +509,13 @@ export function PunchList() {
                 <img
                   src={item.photo_url}
                   alt={t('punch.photoAlt', {}, { defaultValue: 'Punch item photo' })}
-                  className={cm.cn(cm.sp('mt', 3), 'rounded-md h-32 w-auto object-cover')}
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.cornerRadius('md'),
+                    cm.h(32),
+                    cm.w('auto'),
+                    cm.objectFit('cover'),
+                  )}
                 />
               ) : null}
 
@@ -457,7 +536,10 @@ export function PunchList() {
                         cm.sp('py', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'rounded-md border border-outline-variant hover:bg-surface-container',
+                        cm.cornerRadius('md'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
                       )}
                     >
                       {t('punch.start', {}, { defaultValue: 'Start work' })}
@@ -472,7 +554,10 @@ export function PunchList() {
                       cm.sp('py', 2),
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'rounded-md border border-outline-variant hover:bg-surface-container',
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     {item.assignee
@@ -488,7 +573,10 @@ export function PunchList() {
                       cm.sp('py', 2),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'rounded-md bg-primary text-on-primary hover:opacity-90',
+                      cm.cornerRadius('md'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).opacity(90),
                     )}
                   >
                     {t('punch.close', {}, { defaultValue: 'Close out' })}
@@ -504,7 +592,7 @@ export function PunchList() {
                     cm.flex({ gap: 'sm', align: 'end', wrap: 'wrap' }),
                   )}
                 >
-                  <label className={'block space-y-1'}>
+                  <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
                     <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
                       {t('punch.assignTo', {}, { defaultValue: 'Assign to' })}
                     </span>
@@ -517,7 +605,11 @@ export function PunchList() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'min-w-0 border border-outline-variant rounded-md bg-surface',
+                        cm.minW(0),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.bgColor('surface'),
                       )}
                     />
                   </label>
@@ -530,7 +622,9 @@ export function PunchList() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'rounded-md brand-gradient text-on-primary',
+                      cm.cornerRadius('md'),
+                      'brand-gradient',
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {t('punch.assignSave', {}, { defaultValue: 'Save' })}
@@ -551,7 +645,9 @@ export function PunchList() {
           <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {t('punch.matrix', {}, { defaultValue: 'Trade Accountability Matrix' })}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'punch.matrixHint',
               {},
@@ -561,7 +657,9 @@ export function PunchList() {
               },
             )}
           </p>
-          <ul className={cm.cn(cm.sp('mt', 4), 'divide-y divide-outline-variant')}>
+          <ul
+            className={cm.cn(cm.sp('mt', 4), cm.divider('y'), cm.dividerColor('outline-variant'))}
+          >
             {matrix.map((row) => (
               <li
                 key={row.assignee}
@@ -573,14 +671,23 @@ export function PunchList() {
                 })}
               >
                 <span
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'min-w-0 truncate')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.minW(0),
+                    cm.textTruncate,
+                  )}
                 >
                   {row.assignee === UNASSIGNED_KEY
                     ? t('punch.matrixUnassigned', {}, { defaultValue: 'Unassigned' })
                     : row.assignee}
                 </span>
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant whitespace-nowrap')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.whiteSpace('nowrap'),
+                  )}
                 >
                   {t(
                     'punch.matrixCounts',
@@ -604,7 +711,11 @@ export function PunchList() {
       <p>
         <Link
           to={projectId ? `/projects/${projectId}` : '/projects'}
-          className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('project.backToOverview', {}, { defaultValue: '← Back to project overview' })}
         </Link>

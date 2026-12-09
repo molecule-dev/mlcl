@@ -160,7 +160,11 @@ export function SessionPlayer() {
           eyebrow={
             <Link
               to="/library"
-              className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               ← {t('nav.library', {}, { defaultValue: 'Library' })}
             </Link>
@@ -168,7 +172,7 @@ export function SessionPlayer() {
         />
         <div
           data-testid="player-loading"
-          className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
@@ -184,7 +188,11 @@ export function SessionPlayer() {
           eyebrow={
             <Link
               to="/library"
-              className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               ← {t('nav.library', {}, { defaultValue: 'Library' })}
             </Link>
@@ -195,7 +203,11 @@ export function SessionPlayer() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('stillpoint.player.notFound', {}, { defaultValue: 'Session not found.' })}
@@ -218,7 +230,11 @@ export function SessionPlayer() {
           <>
             <Link
               to="/library"
-              className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               ← {t('nav.library', {}, { defaultValue: 'Library' })}
             </Link>
@@ -229,7 +245,12 @@ export function SessionPlayer() {
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   cm.textSize('xs'),
-                  'rounded-full bg-primary-container text-on-primary-container font-bold uppercase tracking-widest',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary-container'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {category.label}
@@ -242,7 +263,11 @@ export function SessionPlayer() {
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   cm.textSize('xs'),
-                  'rounded-full bg-accent-container text-on-accent-container font-bold uppercase tracking-widest',
+                  cm.cornerRadius('full'),
+                  'bg-accent-container text-on-accent-container',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t(
@@ -262,7 +287,11 @@ export function SessionPlayer() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
             cm.sp('p', 4),
-            'rounded-2xl bg-primary-container text-on-primary-container border border-primary',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.borderWidth(),
+            cm.borderColor('primary'),
           )}
         >
           <span className={cm.cn(cm.fontWeight('semibold'))}>
@@ -279,7 +308,11 @@ export function SessionPlayer() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-white hover:bg-primary/90 transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
             )}
           >
             {t('stillpoint.player.reflect', {}, { defaultValue: 'Reflect' })}
@@ -287,24 +320,55 @@ export function SessionPlayer() {
         </div>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('stretch'),
+        )}
+      >
         <div
           data-testid="player-stage"
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'lg' }),
             cm.sp('p', 10),
-            'lg:col-span-8 min-h-[460px] bg-gradient-to-br from-[var(--color-hero-from-alt)] via-primary to-[var(--color-cat-mindfulness)] rounded-[2rem] text-white relative overflow-hidden',
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.minH({ px: 460 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom({ var: '--color-hero-from-alt' }),
+            cm.gradientVia('primary'),
+            cm.gradientTo({ var: '--color-cat-mindfulness' }),
+            cm.cornerRadius({ rem: 2 }),
+            cm.textColor('white'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
             className={cm.cn(
-              'absolute -top-24 -left-20 w-80 h-80 bg-surface/10 rounded-full blur-3xl',
+              cm.position('absolute'),
+              cm.offset('top', -24),
+              cm.offset('left', -20),
+              cm.w(80),
+              cm.h(80),
+              cm.bgColor('surface', 10),
+              cm.cornerRadius('full'),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute -bottom-32 -right-20 w-96 h-96 bg-accent/30 rounded-full blur-3xl',
+              cm.position('absolute'),
+              cm.offset('bottom', -32),
+              cm.offset('right', -20),
+              cm.w(96),
+              cm.h(96),
+              cm.bgColor('accent', 30),
+              cm.cornerRadius('full'),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -322,16 +386,30 @@ export function SessionPlayer() {
             size={280}
           />
 
-          <div className={cm.cn('relative z-10 w-full max-w-md text-center')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.textAlign('center'),
+            )}
+          >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('mb', 2),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-white/70 font-bold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+                cm.fontWeight('bold'),
               )}
             >
-              <span data-testid="player-elapsed" className="font-mono tabular-nums">
+              <span
+                data-testid="player-elapsed"
+                className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}
+              >
                 {formatClock(elapsed)}
               </span>
               <span data-testid="player-chapter">
@@ -343,20 +421,43 @@ export function SessionPlayer() {
                     )
                   : ''}
               </span>
-              <span data-testid="player-duration" className="font-mono tabular-nums">
+              <span
+                data-testid="player-duration"
+                className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}
+              >
                 {formatClock(durationSeconds)}
               </span>
             </div>
-            <div className={cm.cn('w-full h-1 rounded-full bg-surface/20 overflow-hidden')}>
+            <div
+              className={cm.cn(
+                cm.w('full'),
+                cm.h(1),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 20),
+                cm.overflow('hidden'),
+              )}
+            >
               <div
                 data-testid="player-progress"
-                className={cm.cn('h-full bg-surface transition-all duration-1000 ease-linear')}
+                className={cm.cn(
+                  cm.h('full'),
+                  cm.bgColor('surface'),
+                  cm.transition('all'),
+                  cm.duration(1000),
+                  cm.ease('linear'),
+                )}
                 style={{ width: `${progress * 100}%` }}
               />
             </div>
           </div>
 
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'relative z-10')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'md' }),
+              cm.position('relative'),
+              cm.zIndex(10),
+            )}
+          >
             <button
               type="button"
               data-testid="player-skip-back"
@@ -364,7 +465,13 @@ export function SessionPlayer() {
               onClick={() => setElapsed((e) => Math.max(0, e - 15))}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'w-12 h-12 rounded-full bg-surface/10 text-white hover:bg-surface/20 transition-colors',
+                cm.w(12),
+                cm.h(12),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('surface', 20),
+                cm.transition('colors'),
               )}
             >
               <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -396,12 +503,19 @@ export function SessionPlayer() {
               }}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'w-20 h-20 rounded-full bg-surface text-primary hover:scale-105 transition-transform shadow-lg',
+                cm.w(20),
+                cm.h(20),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).scale(105),
+                cm.transition('transform'),
+                cm.shadow('lg'),
               )}
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-5xl')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 {playing ? 'pause' : 'play_arrow'}
@@ -418,7 +532,13 @@ export function SessionPlayer() {
               onClick={() => setElapsed((e) => Math.min(durationSeconds, e + 30))}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'w-12 h-12 rounded-full bg-surface/10 text-white hover:bg-surface/20 transition-colors',
+                cm.w(12),
+                cm.h(12),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('surface', 20),
+                cm.transition('colors'),
               )}
             >
               <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -428,24 +548,42 @@ export function SessionPlayer() {
           </div>
         </div>
 
-        <aside className={cm.cn('lg:col-span-4 flex flex-col gap-4')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(4),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline/30',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 30),
             )}
           >
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-lg text-on-surface tracking-tight mb-2',
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 2),
               )}
             >
               {t('stillpoint.player.aboutHeading', {}, { defaultValue: 'About this session' })}
             </h2>
             <p
               data-testid="player-description"
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
             >
               {session.description ??
                 t('stillpoint.player.noDescription', {}, { defaultValue: 'A guided practice.' })}
@@ -454,13 +592,20 @@ export function SessionPlayer() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline/30',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 30),
             )}
           >
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-lg text-on-surface tracking-tight mb-3',
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 3),
               )}
             >
               {t('stillpoint.player.chaptersHeading', {}, { defaultValue: 'Chapters' })}
@@ -469,7 +614,9 @@ export function SessionPlayer() {
               data-testid="player-chapters"
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xs' }),
-                'list-none divide-y divide-outline/30',
+                cm.listStyle('none'),
+                cm.divider('y'),
+                cm.dividerColor('outline', 30),
               )}
             >
               {chapters.map((c) => {
@@ -485,16 +632,29 @@ export function SessionPlayer() {
                         cm.sp('px', 3),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'w-full text-left rounded-lg transition-colors',
+                        cm.w('full'),
+                        cm.textAlign('left'),
+                        cm.cornerRadius('lg'),
+                        cm.transition('colors'),
                         active
-                          ? 'bg-primary-container text-on-primary-container font-semibold'
-                          : 'hover:bg-surface-variant',
+                          ? cm.cn(
+                              cm.bgColor('primary-container'),
+                              cm.textColor('on-primary-container'),
+                              cm.fontWeight('semibold'),
+                            )
+                          : cm.when({ on: 'hover' }).bgColor('surface-variant'),
                       )}
                     >
                       <span>
                         {t(`stillpoint.player.chapter.${c.key}`, {}, { defaultValue: c.title })}
                       </span>
-                      <span className={cm.cn('font-mono tabular-nums text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {formatClock(c.startSeconds)}
                       </span>
                     </button>

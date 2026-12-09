@@ -82,12 +82,26 @@ export function InstructorProfile() {
 
   if (loading) {
     return (
-      <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+      <div
+        className={cm.cn(
+          cm.minH('screen'),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.bgColor('background'),
+        )}
+      >
         <Header />
-        <main className={cm.cn('flex-1 flex items-center justify-center')}>
+        <main
+          className={cm.cn(
+            cm.flexFactor(1),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+          )}
+        >
           <p
             data-mol-id="instructor-profile-loading"
-            className={cm.cn('text-on-surface-variant text-sm')}
+            className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
           >
             {t('instructorProfile.loading', {}, { defaultValue: 'Loading instructor…' })}
           </p>
@@ -99,18 +113,46 @@ export function InstructorProfile() {
 
   if (!instructor || error) {
     return (
-      <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+      <div
+        className={cm.cn(
+          cm.minH('screen'),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.bgColor('background'),
+        )}
+      >
         <Header />
-        <main className={cm.cn('flex-1 flex flex-col items-center justify-center gap-4 px-6')}>
+        <main
+          className={cm.cn(
+            cm.flexFactor(1),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(4),
+            cm.sp('px', 6),
+          )}
+        >
           <h1
             data-mol-id="instructor-profile-error"
-            className={cm.cn('text-2xl font-extrabold text-on-surface')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('instructorProfile.notFound', {}, { defaultValue: 'Instructor not found' })}
           </h1>
           <Link
             to="/browse"
-            className={'bg-primary-container text-on-primary px-5 py-2.5 rounded-xl font-bold'}
+            className={cm.cn(
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary'),
+              cm.sp('px', 5),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+            )}
           >
             {t('instructorProfile.backToCatalog', {}, { defaultValue: 'Back to catalog' })}
           </Link>
@@ -144,42 +186,88 @@ export function InstructorProfile() {
   ]
 
   return (
-    <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('background'),
+      )}
+    >
       <Header />
-      <main className={cm.cn('flex-1')}>
+      <main className={cm.cn(cm.flexFactor(1))}>
         <section
           className={cm.cn(
-            'relative overflow-hidden bg-gradient-to-br from-primary to-primary-container text-white',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('white'),
           )}
         >
           <div
             className={cm.cn(
-              'absolute -top-40 -right-40 w-96 h-96 bg-surface/10 rounded-full blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('top', -40),
+              cm.offset('right', -40),
+              cm.w(96),
+              cm.h(96),
+              cm.bgColor('surface', 10),
+              cm.cornerRadius('full'),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
           ></div>
           <div
             className={cm.cn(
-              'absolute -bottom-40 -left-40 w-96 h-96 bg-secondary-container/20 rounded-full blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('bottom', -40),
+              cm.offset('left', -40),
+              cm.w(96),
+              cm.h(96),
+              cm.bgColor('secondary-container', 20),
+              cm.cornerRadius('full'),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
           ></div>
           <div
             className={cm.cn(
               cm.sp('px', 6),
               cm.sp('py', 16),
-              'max-w-7xl mx-auto relative z-10 grid lg:grid-cols-[180px_1fr] gap-10 items-center',
+              cm.maxW('7xl'),
+              cm.sp('mx', 'auto'),
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.display('grid'),
+              cm.when({ from: 'lg' }).gridTemplate([{ px: 180 }, { fr: 1 }]),
+              cm.gap(10),
+              cm.alignItems('center'),
             )}
           >
             <img
               src={avatar}
               alt={instructor.name}
               className={cm.cn(
-                'w-44 h-44 rounded-full object-cover border-[6px] border-surface/20 shadow-2xl',
+                cm.w(44),
+                cm.h(44),
+                cm.cornerRadius('full'),
+                cm.objectFit('cover'),
+                cm.borderWidth({ px: 6 }),
+                cm.borderColor('surface', undefined, 20),
+                cm.shadow('2xl'),
               )}
             />
             <div>
               <p
                 className={cm.cn(
-                  'text-[11px] font-black uppercase tracking-widest opacity-80 mb-2',
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.opacity(80),
+                  cm.sp('mb', 2),
                 )}
               >
                 {t('instructorProfile.eyebrow', {}, { defaultValue: 'Instructor' })}
@@ -187,7 +275,12 @@ export function InstructorProfile() {
               <h1
                 data-mol-id="instructor-profile-name"
                 className={cm.cn(
-                  'text-4xl md:text-5xl font-extrabold tracking-tighter leading-[1.05] mb-3',
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.lineHeight({ ratio: 1.05 }),
+                  cm.sp('mb', 3),
                 )}
               >
                 {instructor.name}
@@ -195,23 +288,37 @@ export function InstructorProfile() {
               {instructor.bio && (
                 <p
                   data-mol-id="instructor-profile-bio"
-                  className={cm.cn('text-lg text-white/85 max-w-xl mb-6')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.textColor('white', 85),
+                    cm.maxW('xl'),
+                    cm.sp('mb', 6),
+                  )}
                 >
                   {instructor.bio}
                 </p>
               )}
-              <div className={cm.cn('flex flex-wrap gap-8')}>
+              <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(8))}>
                 {stats.map((s) => (
                   <div key={s.label} data-mol-id={`instructor-stat-${s.label.toLowerCase()}`}>
                     <p
-                      className={cm.cn('text-3xl font-extrabold tracking-tighter')}
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tighter'),
+                      )}
                       style={{ fontVariantNumeric: 'tabular-nums' }}
                     >
                       {s.value}
                     </p>
                     <p
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest opacity-80 mt-1',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.opacity(80),
+                        cm.sp('mt', 1),
                       )}
                     >
                       {s.label}
@@ -223,21 +330,40 @@ export function InstructorProfile() {
           </div>
         </section>
 
-        <section className={cm.cn(cm.sp('px', 6), cm.sp('py', 16), 'max-w-7xl mx-auto')}>
-          <div className={cm.cn('grid lg:grid-cols-3 gap-10 items-start')}>
+        <section
+          className={cm.cn(cm.sp('px', 6), cm.sp('py', 16), cm.maxW('7xl'), cm.sp('mx', 'auto'))}
+        >
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(10),
+              cm.alignItems('start'),
+            )}
+          >
             <div
               className={cm.cn(
-                'bg-surface-container-lowest rounded-2xl shadow-sm p-8 lg:sticky lg:top-8',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.sp('p', 8),
+                cm.when({ from: 'lg' }).position('sticky'),
+                cm.when({ from: 'lg' }).offset('top', 8),
               )}
             >
               <h2
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
                 )}
               >
                 {t('nav.about', {}, { defaultValue: 'About' })}
               </h2>
-              <p className={cm.cn('text-on-surface leading-relaxed')}>
+              <p className={cm.cn(cm.textColor('on-surface'), cm.lineHeight('relaxed'))}>
                 {instructor.bio ??
                   t(
                     'instructorProfile.bioEmpty',
@@ -246,10 +372,29 @@ export function InstructorProfile() {
                   )}
               </p>
             </div>
-            <div className={cm.cn('lg:col-span-2 space-y-12')}>
+            <div
+              className={cm.cn(
+                cm.when({ from: 'lg' }).columnSpan(2),
+                cm.spaceBetween(12, 'vertical'),
+              )}
+            >
               <section>
-                <div className={cm.cn('flex items-baseline justify-between mb-6')}>
-                  <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('baseline'),
+                    cm.justifyContent('between'),
+                    cm.sp('mb', 6),
+                  )}
+                >
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {t(
                       'instructorProfile.coursesByName',
                       { name: instructor.name },
@@ -258,7 +403,7 @@ export function InstructorProfile() {
                   </h2>
                   <span
                     data-mol-id="instructor-courses-count"
-                    className={cm.cn('text-sm text-on-surface-variant')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                   >
                     {t(
                       'instructorProfile.coursesCount',
@@ -270,7 +415,7 @@ export function InstructorProfile() {
                 {courses.length === 0 ? (
                   <p
                     data-mol-id="instructor-courses-empty"
-                    className={cm.cn('text-on-surface-variant text-sm')}
+                    className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
                   >
                     {t(
                       'instructorProfile.coursesEmpty',
@@ -281,7 +426,12 @@ export function InstructorProfile() {
                 ) : (
                   <div
                     data-mol-id="instructor-courses-grid"
-                    className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-6')}
+                    className={cm.cn(
+                      cm.display('grid'),
+                      cm.gridColumns(1),
+                      cm.when({ from: 'sm' }).gridColumns(2),
+                      cm.gap(6),
+                    )}
                   >
                     {courses
                       .filter((c) => c.status === 'published')
@@ -302,22 +452,41 @@ export function InstructorProfile() {
                 )}
               </section>
               <section>
-                <div className={cm.cn('flex items-baseline justify-between mb-2')}>
-                  <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('baseline'),
+                    cm.justifyContent('between'),
+                    cm.sp('mb', 2),
+                  )}
+                >
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {t('instructorProfile.recentReviews', {}, { defaultValue: 'Recent reviews' })}
                   </h2>
                 </div>
                 {reviews.length === 0 ? (
                   <p
                     data-mol-id="instructor-reviews-empty"
-                    className={cm.cn('text-on-surface-variant text-sm')}
+                    className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
                   >
                     {t('instructorProfile.reviewsEmpty', {}, { defaultValue: 'No reviews yet.' })}
                   </p>
                 ) : (
                   <div
                     data-mol-id="instructor-reviews"
-                    className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm px-8')}
+                    className={cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.cornerRadius('2xl'),
+                      cm.shadow('sm'),
+                      cm.sp('px', 8),
+                    )}
                   >
                     {reviews.map((r) => (
                       <ReviewCard

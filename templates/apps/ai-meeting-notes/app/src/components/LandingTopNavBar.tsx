@@ -22,7 +22,13 @@ export function LandingTopNavBar() {
     <nav
       data-mol-id="landing-nav"
       className={cm.cn(
-        'sticky top-0 z-50 bg-surface/80 backdrop-blur border-b border-outline-variant/40',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur(),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <div
@@ -47,7 +53,11 @@ export function LandingTopNavBar() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg btn-primary-gradient text-on-primary hover:opacity-90 transition-opacity',
+                cm.cornerRadius('lg'),
+                'btn-primary-gradient',
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -60,7 +70,9 @@ export function LandingTopNavBar() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -73,7 +85,11 @@ export function LandingTopNavBar() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-lg btn-primary-gradient text-on-primary hover:opacity-90 transition-opacity',
+                  cm.cornerRadius('lg'),
+                  'btn-primary-gradient',
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
                 )}
               >
                 {t('landing.getStarted', {}, { defaultValue: 'Try free' })}

@@ -75,13 +75,13 @@ export function Favorites() {
       </h1>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : favorites.length === 0 ? (
-        <div className={cm.cn(cm.sp('py', 20), cm.textCenter, 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.sp('py', 20), cm.textCenter, cm.textColor('on-surface-variant'))}>
           <p className={cm.cn(cm.textSize('lg'))}>
             {t('favorites.empty', {}, { defaultValue: 'No saved properties yet.' })}
           </p>
@@ -92,7 +92,11 @@ export function Favorites() {
               cm.sp('py', 3),
               cm.sp('mt', 4),
               cm.fontWeight('semibold'),
-              'inline-block bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+              cm.display('inline-block'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
             )}
           >
             {t('nav.browseStays', {}, { defaultValue: 'Browse stays' })}
@@ -104,20 +108,30 @@ export function Favorites() {
             <article
               key={f.id}
               className={cm.cn(
-                'relative bg-surface rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden',
+                cm.position('relative'),
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('shadow'),
+                cm.overflow('hidden'),
               )}
             >
-              <Link to={`/property/${f.property_id}`} className="block">
-                <div className="aspect-[4/3] bg-surface-variant">
+              <Link to={`/property/${f.property_id}`} className={cm.display('block')}>
+                <div className={cm.cn(cm.aspectRatio([4, 3]), cm.bgColor('surface-variant'))}>
                   {f.thumbnail_url ? (
-                    <img src={f.thumbnail_url} alt="" className={'h-full w-full object-cover'} />
+                    <img
+                      src={f.thumbnail_url}
+                      alt=""
+                      className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
+                    />
                   ) : null}
                 </div>
                 <div className={cm.sp('p', 4)}>
                   <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                     {f.name}
                   </h2>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {f.city}, {f.country}
                   </p>
                   <div
@@ -129,7 +143,7 @@ export function Favorites() {
                   >
                     <span aria-hidden="true">★</span>
                     <span>{f.rating.toFixed(1)}</span>
-                    <span className="text-on-surface-variant">
+                    <span className={cm.textColor('on-surface-variant')}>
                       {t(
                         'favorites.reviewCount',
                         { count: f.review_count },
@@ -158,7 +172,15 @@ export function Favorites() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'absolute top-3 right-3 bg-surface/95 rounded-full shadow text-primary hover:bg-surface disabled:opacity-60',
+                  cm.position('absolute'),
+                  cm.offset('top', 3),
+                  cm.offset('right', 3),
+                  cm.bgColor('surface', 95),
+                  cm.cornerRadius('full'),
+                  cm.shadow(),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).bgColor('surface'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {removingId === f.property_id

@@ -11,20 +11,28 @@ export default function PinnedItemsEmpty() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 6),
         cm.textCenter,
-        'rounded-2xl border-2 border-dashed border-outline-variant/30',
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(2),
+        cm.borderStyle('dashed'),
+        cm.borderColor('outline-variant', undefined, 30),
       )}
     >
       <span
         className={cm.cn(
           cm.textSize('4xl'),
           cm.sp('mb', 2),
-          'material-symbols-outlined text-on-surface-variant/20',
+          cm.iconGlyphFont,
+          cm.textColor('on-surface-variant', 20),
         )}
       >
         push_pin
       </span>
       <p
-        className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-on-surface-variant/50')}
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface-variant', 50),
+        )}
       >
         {t('pinnedItemsEmpty.title', {}, { defaultValue: 'No items pinned yet.' })}
         <br />

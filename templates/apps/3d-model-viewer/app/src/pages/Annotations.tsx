@@ -237,7 +237,13 @@ function Annotations() {
     <div
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'bg-surface-container-low text-on-surface font-body h-screen w-screen overflow-hidden antialiased',
+        cm.bgColor('surface-container-low'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.h('screen'),
+        cm.w('screen'),
+        cm.overflow('hidden'),
+        cm.antialiased,
       )}
     >
       <header
@@ -245,7 +251,17 @@ function Annotations() {
           cm.flex({ justify: 'between', align: 'center' }),
           cm.sp('px', 6),
           cm.sp('py', 3),
-          'fixed top-0 w-full z-50 bg-surface-container-highest/60 backdrop-blur-xl border-b border-outline-variant/15 shadow-2xl shadow-black/40 h-[48px]',
+          cm.position('fixed'),
+          cm.offset('top', 0),
+          cm.w('full'),
+          cm.zIndex(50),
+          cm.bgColor('surface-container-highest', 60),
+          cm.backdropBlur('xl'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.shadow('2xl'),
+          cm.shadowColor('black', 40),
+          cm.h({ px: 48 }),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 6 })}>
@@ -254,7 +270,9 @@ function Annotations() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'tracking-tighter text-primary font-headline',
+              cm.letterSpacing('tighter'),
+              cm.textColor('primary'),
+              cm.fontFamily('headline'),
             )}
           >
             {t('common.brand', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -264,25 +282,38 @@ function Annotations() {
               cm.flex({ align: 'center', gap: 2 }),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             <Link
               to="/models"
-              className="text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cursor('pointer'),
+              )}
             >
               {t('nav.models', {}, { defaultValue: 'Models' })}
             </Link>
-            <span className="material-symbols-outlined text-[16px] text-outline">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.textColor('outline'))}
+            >
               chevron_right
             </span>
-            <span className="text-on-surface" data-mol-id="annotations-model-name">
+            <span className={cm.textColor('on-surface')} data-mol-id="annotations-model-name">
               {headerLabel}
             </span>
           </div>
         </div>
         <div className={cm.flex({ align: 'center', gap: 4 })}>
-          <div className="hidden md:flex gap-1">
+          <div
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.gap(1),
+            )}
+          >
             <button
               onClick={() => {
                 void copyTextWithFallback(window.location.href).then((copied) => {
@@ -296,7 +327,12 @@ function Annotations() {
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.roundedFull,
-                'py-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface/5 transition-all duration-300',
+                cm.sp('py', 1.5),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface', 5),
+                cm.transition('all'),
+                cm.duration(300),
               )}
             >
               {copied
@@ -308,7 +344,8 @@ function Annotations() {
             className={cm.cn(
               cm.flex({ gap: 2 }),
               cm.sp('pl', 4),
-              'border-l border-outline-variant/20',
+              cm.borderWidth(undefined, 'left'),
+              cm.borderColor('outline-variant', undefined, 20),
             )}
           >
             <Link
@@ -316,23 +353,50 @@ function Annotations() {
               aria-label={t('nav.settings', {}, { defaultValue: 'Settings' })}
               className={cm.cn(
                 cm.roundedFull,
-                'p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface/5 transition-all duration-300',
+                cm.sp('p', 1.5),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface', 5),
+                cm.transition('all'),
+                cm.duration(300),
               )}
             >
               <span className="material-symbols-outlined">settings</span>
             </Link>
             {/* Styled host for the shared control — bare, it reads as an
                 unstyled browser widget bolted onto the styled bar. */}
-            <div className="text-on-surface-variant hover:text-on-surface hover:bg-surface/5 rounded-lg transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface', 5),
+                cm.cornerRadius('lg'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
           </div>
         </div>
       </header>
 
-      <main className={cm.cn(cm.flex1, 'relative w-full h-full pt-[48px]')}>
+      <main
+        className={cm.cn(
+          cm.flex1,
+          cm.position('relative'),
+          cm.w('full'),
+          cm.h('full'),
+          cm.sp('pt', { px: 48 }),
+        )}
+      >
         <div
-          className={cm.cn(cm.w('full'), cm.h('full'), 'absolute inset-0 bg-surface-container-low')}
+          className={cm.cn(
+            cm.w('full'),
+            cm.h('full'),
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.bgColor('surface-container-low'),
+          )}
           style={{
             backgroundImage:
               'radial-gradient(circle at 50% 50%, rgba(40,40,61,0.5) 0%, rgba(26,26,46,1) 100%)',
@@ -352,7 +416,8 @@ function Annotations() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center' }),
               cm.cursorPointer,
-              'absolute group',
+              cm.position('absolute'),
+              'group',
             )}
             style={{ top: pin.top, left: pin.left }}
             onClick={() => setActivePin(pin.label)}
@@ -366,7 +431,15 @@ function Annotations() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'bg-tertiary border-2 border-surface text-on-tertiary font-label shadow-[0_0_15px_rgba(245,158,11,0.5)] z-10 group-hover:scale-110 transition-transform',
+                cm.bgColor('tertiary'),
+                cm.borderWidth(2),
+                cm.borderColor('surface'),
+                cm.textColor('on-tertiary'),
+                cm.fontFamily('label'),
+                cm.shadow({ x: 0, y: 0, blur: 15, color: { rgb: [245, 158, 11], alpha: 0.5 } }),
+                cm.zIndex(10),
+                cm.when({ group: 'hover' }).scale(110),
+                cm.transition('transform'),
               )}
             >
               {pin.label}
@@ -375,13 +448,25 @@ function Annotations() {
         ))}
 
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'absolute bottom-8 left-6 z-30')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 4 }),
+            cm.position('absolute'),
+            cm.offset('bottom', 8),
+            cm.offset('left', 6),
+            cm.zIndex(30),
+          )}
         >
           <div
             className={cm.cn(
               cm.sp('p', 2),
               cm.flex({ align: 'center', gap: 2 }),
-              'bg-surface-container-highest/70 backdrop-blur-lg border border-outline-variant/20 rounded-xl shadow-2xl shadow-black/50',
+              cm.bgColor('surface-container-highest', 70),
+              cm.backdropBlur('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.cornerRadius('xl'),
+              cm.shadow('2xl'),
+              cm.shadowColor('black', 50),
             )}
           >
             <button
@@ -393,7 +478,11 @@ function Annotations() {
               }
               className={cm.cn(
                 cm.sp('p', 2),
-                'text-on-surface hover:text-on-primary hover:bg-primary/80 rounded-lg transition-colors',
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 80),
+                cm.cornerRadius('lg'),
+                cm.transition('colors'),
               )}
             >
               <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
@@ -406,14 +495,20 @@ function Annotations() {
                 cm.h(1),
                 cm.roundedFull,
                 cm.sp('mx', 2),
-                'bg-surface-container-lowest relative overflow-hidden',
+                cm.bgColor('surface-container-lowest'),
+                cm.position('relative'),
+                cm.overflow('hidden'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.h('full'),
                   cm.roundedFull,
-                  'absolute top-0 left-0 bg-primary w-[35%]',
+                  cm.position('absolute'),
+                  cm.offset('top', 0),
+                  cm.offset('left', 0),
+                  cm.bgColor('primary'),
+                  cm.w({ percent: 35 }),
                 )}
               ></div>
             </div>
@@ -421,7 +516,10 @@ function Annotations() {
               className={cm.cn(
                 cm.textCenter,
                 cm.w(12),
-                'font-label text-[10px] text-on-surface-variant tabular-nums',
+                cm.fontFamily('label'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
               )}
             >
               00:14:02
@@ -429,14 +527,26 @@ function Annotations() {
           </div>
         </div>
 
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30">
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('bottom', 8),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.zIndex(30),
+          )}
+        >
           <div
             className={cm.cn(
               cm.roundedFull,
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.flex({ align: 'center', gap: 2 }),
-              'bg-surface-container-highest/60 backdrop-blur-xl border border-outline-variant/15 shadow-[0_8px_32px_rgba(0,0,0,0.5)]',
+              cm.bgColor('surface-container-highest', 60),
+              cm.backdropBlur('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.shadow({ x: 0, y: 8, blur: 32, color: { rgb: [0, 0, 0], alpha: 0.5 } }),
             )}
           >
             {(['360', 'pan_tool', 'zoom_in'] as const).map((tool) => (
@@ -444,7 +554,18 @@ function Annotations() {
                 key={tool}
                 onClick={() => setActiveTool(tool)}
                 aria-pressed={activeTool === tool}
-                className={`p-2.5 rounded-full transition-all ${activeTool === tool ? 'text-primary bg-primary/10' : 'text-on-surface-variant hover:text-on-surface hover:bg-white/5'}`}
+                className={[
+                  cm.sp('p', 2.5),
+                  cm.cornerRadius('full'),
+                  cm.transition('all'),
+                  activeTool === tool
+                    ? cm.cn(cm.textColor('primary'), cm.bgColor('primary', 10))
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('white', 5),
+                      ),
+                ].join(' ')}
               >
                 <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>
                   {tool}
@@ -457,13 +578,33 @@ function Annotations() {
         <aside
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'fixed right-0 top-[48px] h-[calc(100vh-48px)] w-[360px] bg-surface text-foreground border-l border-border z-40 shadow-[-8px_0_32px_rgba(0,0,0,0.25)]',
+            cm.position('fixed'),
+            cm.offset('right', 0),
+            cm.offset('top', { px: 48 }),
+            cm.h('[calc(100vh-48px)]'),
+            cm.w({ px: 360 }),
+            cm.bgColor('surface'),
+            cm.textColor('foreground'),
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('border'),
+            cm.zIndex(40),
+            cm.shadow({ x: -8, y: 0, blur: 32, color: { rgb: [0, 0, 0], alpha: 0.25 } }),
           )}
         >
-          <div className={cm.cn(cm.sp('p', 5), 'border-b border-border')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('border'),
+            )}
+          >
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
               <h2
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-foreground')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('foreground'),
+                )}
               >
                 {t('annotations.panelTitle', {}, { defaultValue: 'Annotations' })}
               </h2>
@@ -474,7 +615,11 @@ function Annotations() {
                   cm.sp('px', 2),
                   cm.sp('py', 1),
                   cm.roundedFull,
-                  'bg-warning-light text-warning font-label uppercase tracking-wider',
+                  cm.bgColor('warning-light'),
+                  cm.textColor('warning'),
+                  cm.fontFamily('label'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -484,7 +629,13 @@ function Annotations() {
                 )}
               </span>
             </div>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-foreground-secondary')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('foreground-secondary'),
+              )}
+            >
               {t(
                 'annotations.panelSubtitle',
                 {},
@@ -493,7 +644,14 @@ function Annotations() {
             </p>
           </div>
 
-          <div className={cm.cn(cm.flex1, cm.sp('p', 4), 'overflow-y-auto space-y-4')}>
+          <div
+            className={cm.cn(
+              cm.flex1,
+              cm.sp('p', 4),
+              cm.overflow('auto', 'y'),
+              cm.spaceBetween(4, 'vertical'),
+            )}
+          >
             {error ? (
               <div
                 data-mol-id="annotations-error"
@@ -501,7 +659,11 @@ function Annotations() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('p', 3),
-                  'rounded-md bg-error-container/20 text-error border border-error/30',
+                  cm.cornerRadius('md'),
+                  cm.bgColor('error-container', 20),
+                  cm.textColor('error'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 30),
                 )}
               >
                 {error}
@@ -510,7 +672,7 @@ function Annotations() {
             {annotations.length === 0 ? (
               <p
                 data-mol-id="annotations-empty"
-                className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}
               >
                 {t(
                   'annotations.empty',
@@ -536,10 +698,20 @@ function Annotations() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.cursorPointer,
-                    'rounded-lg border transition-colors',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     isActive
-                      ? 'border-tertiary bg-tertiary/10 shadow-sm'
-                      : 'border-border bg-surface hover:border-border-secondary',
+                      ? cm.cn(
+                          cm.borderColor('tertiary'),
+                          cm.bgColor('tertiary', 10),
+                          cm.shadow('sm'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('border'),
+                          cm.bgColor('surface'),
+                          cm.when({ on: 'hover' }).borderColor('border-secondary'),
+                        ),
                   )}
                   onClick={() => setActivePin(annotation.position)}
                   onKeyDown={(e) => {
@@ -561,7 +733,10 @@ function Annotations() {
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'bg-tertiary text-on-tertiary font-label shrink-0',
+                        cm.bgColor('tertiary'),
+                        cm.textColor('on-tertiary'),
+                        cm.fontFamily('label'),
+                        cm.flexShrink(0),
                       )}
                     >
                       #{annotation.position}
@@ -571,13 +746,15 @@ function Annotations() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'text-foreground',
+                          cm.textColor('foreground'),
                         )}
                         data-mol-id={`annotation-title-${annotation.id}`}
                       >
                         {annotation.title}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}
+                      >
                         {relativeTime(annotation.created_at, t)}
                       </span>
                     </div>
@@ -589,10 +766,15 @@ function Annotations() {
                         cm.sp('py', 1),
                         cm.roundedFull,
                         cm.fontWeight('medium'),
-                        'font-label uppercase tracking-wider',
+                        cm.fontFamily('label'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
                         isResolved
-                          ? 'bg-success-light text-success'
-                          : 'bg-surface-secondary text-foreground-secondary',
+                          ? cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
+                          : cm.cn(
+                              cm.bgColor('surface-secondary'),
+                              cm.textColor('foreground-secondary'),
+                            ),
                       )}
                     >
                       {isResolved
@@ -606,7 +788,10 @@ function Annotations() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mb', 3),
-                        'text-foreground leading-relaxed whitespace-pre-wrap font-body',
+                        cm.textColor('foreground'),
+                        cm.lineHeight('relaxed'),
+                        cm.whiteSpace('pre-wrap'),
+                        cm.fontFamily('body'),
                       )}
                     >
                       {annotation.description}
@@ -616,7 +801,8 @@ function Annotations() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mb', 3),
-                        'text-foreground-tertiary italic',
+                        cm.textColor('foreground-tertiary'),
+                        cm.italic,
                       )}
                     >
                       {t('annotations.noDescription', {}, { defaultValue: 'No description yet.' })}
@@ -647,7 +833,16 @@ function Annotations() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('xs'),
-                        'rounded-md border border-border bg-surface-secondary text-foreground placeholder:text-foreground-tertiary focus:outline-none focus:border-tertiary focus:ring-1 focus:ring-tertiary',
+                        cm.cornerRadius('md'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.bgColor('surface-secondary'),
+                        cm.textColor('foreground'),
+                        cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+                        cm.when({ on: 'focus' }).outline('none'),
+                        cm.when({ on: 'focus' }).borderColor('tertiary'),
+                        cm.when({ on: 'focus' }).ring(1),
+                        cm.when({ on: 'focus' }).ringColor('tertiary'),
                       )}
                     />
                     <button
@@ -666,7 +861,13 @@ function Annotations() {
                         cm.sp('py', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'rounded-md bg-tertiary text-on-tertiary hover:bg-tertiary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors',
+                        cm.cornerRadius('md'),
+                        cm.bgColor('tertiary'),
+                        cm.textColor('on-tertiary'),
+                        cm.when({ on: 'hover' }).bgColor('tertiary', 90),
+                        cm.when({ on: 'disabled' }).opacity(40),
+                        cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                        cm.transition('colors'),
                       )}
                     >
                       {t('common.reply', {}, { defaultValue: 'Reply' })}
@@ -682,7 +883,11 @@ function Annotations() {
                       className={cm.cn(
                         cm.sp('p', 2),
                         cm.roundedFull,
-                        'text-foreground-tertiary hover:text-success hover:bg-success-light transition-colors disabled:opacity-40',
+                        cm.textColor('foreground-tertiary'),
+                        cm.when({ on: 'hover' }).textColor('success'),
+                        cm.when({ on: 'hover' }).bgColor('success-light'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(40),
                       )}
                       aria-label={
                         isResolved
@@ -690,7 +895,7 @@ function Annotations() {
                           : t('annotations.markResolved', {}, { defaultValue: 'Mark resolved' })
                       }
                     >
-                      <span className="material-symbols-outlined text-[18px]">
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                         {isResolved ? 'check_circle' : 'check'}
                       </span>
                     </button>
@@ -704,7 +909,7 @@ function Annotations() {
                       <ConfirmButton
                         label={
                           <span
-                            className="material-symbols-outlined text-[18px]"
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                             aria-hidden="true"
                           >
                             delete_outline
@@ -732,7 +937,14 @@ function Annotations() {
             })}
           </div>
 
-          <div className={cm.cn(cm.sp('p', 4), 'border-t border-border bg-surface-secondary')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 4),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('border'),
+              cm.bgColor('surface-secondary'),
+            )}
+          >
             <button
               type="button"
               data-mol-id="annotation-new"
@@ -742,11 +954,19 @@ function Annotations() {
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-                'py-2.5 bg-tertiary text-on-tertiary hover:bg-tertiary/90 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-all duration-300',
+                cm.sp('py', 2.5),
+                cm.bgColor('tertiary'),
+                cm.textColor('on-tertiary'),
+                cm.when({ on: 'hover' }).bgColor('tertiary', 90),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                cm.cornerRadius('lg'),
+                cm.transition('all'),
+                cm.duration(300),
               )}
               onClick={createAnnotation}
             >
-              <span className="material-symbols-outlined text-[18px]">add</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
               {busy === 'create'
                 ? t('common.creatingEllipsis', {}, { defaultValue: 'Creating…' })
                 : t('annotations.newAnnotation', {}, { defaultValue: 'New Annotation' })}

@@ -23,17 +23,33 @@ import {
 } from '../lib/api.js'
 
 const PRIORITY_RING: Record<Priority, string> = {
-  1: 'border-error',
-  2: 'border-warning',
-  3: 'border-primary',
-  4: 'border-outline',
+  get 1() {
+    return getClassMap().borderColor('error')
+  },
+  get 2() {
+    return getClassMap().borderColor('warning')
+  },
+  get 3() {
+    return getClassMap().borderColor('primary')
+  },
+  get 4() {
+    return getClassMap().borderColor('outline')
+  },
 }
 
 const PRIORITY_BG: Record<Priority, string> = {
-  1: 'bg-error',
-  2: 'bg-warning',
-  3: 'bg-primary',
-  4: 'bg-outline',
+  get 1() {
+    return getClassMap().bgColor('error')
+  },
+  get 2() {
+    return getClassMap().bgColor('warning')
+  },
+  get 3() {
+    return getClassMap().bgColor('primary')
+  },
+  get 4() {
+    return getClassMap().bgColor('outline')
+  },
 }
 
 const PRIORITY_LABEL: Record<Priority, string> = {
@@ -44,10 +60,27 @@ const PRIORITY_LABEL: Record<Priority, string> = {
 }
 
 const PRIORITY_PILL: Record<Priority, string> = {
-  1: 'bg-error-light text-error',
-  2: 'bg-warning-light text-warning',
-  3: 'bg-indigo-50 text-indigo-700',
-  4: 'bg-surface-container-high text-on-surface-variant',
+  get 1() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
+  get 2() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get 3() {
+    return getClassMap().cn(
+      getClassMap().bgColor('indigo-50'),
+      getClassMap().textColor('indigo-700'),
+    )
+  },
+  get 4() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 function fmtFullDate(iso: string): string {
@@ -292,7 +325,7 @@ export function TaskDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -308,11 +341,14 @@ export function TaskDetail() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
             cm.sp('mb', 4),
-            'h-16 w-16 mx-auto bg-primary-container/40',
+            cm.h(16),
+            cm.w(16),
+            cm.sp('mx', 'auto'),
+            cm.bgColor('primary-container', 40),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-3xl text-primary')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('primary'))}
             aria-hidden="true"
           >
             search_off
@@ -321,7 +357,7 @@ export function TaskDetail() {
         <h1 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 1))}>
           {t('taskDetail.notFoundHeading', {}, { defaultValue: 'Task not found' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {error ??
             t(
               'taskDetail.notFound',
@@ -339,7 +375,10 @@ export function TaskDetail() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'inline-block bg-primary text-on-primary rounded-md',
+            cm.display('inline-block'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('taskDetail.backToToday', {}, { defaultValue: 'Back to Today' })}
@@ -354,7 +393,15 @@ export function TaskDetail() {
   const description = task.description?.trim() ?? ''
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
         <Link
           to={backTo}
@@ -362,12 +409,17 @@ export function TaskDetail() {
             cm.textSize('sm'),
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textPrimary,
-            'hover:underline group w-fit',
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            'group',
+            cm.w('fit'),
           )}
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-base group-hover:-translate-x-0.5 transition-transform',
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.when({ group: 'hover' }).translateX(-0.5),
+              cm.transition('transform'),
             )}
             aria-hidden="true"
           >
@@ -387,7 +439,13 @@ export function TaskDetail() {
             cm.sp('py', 2),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'rounded-md border border-outline-variant text-on-surface-variant hover:bg-error/10 hover:text-error hover:border-error',
+            cm.cornerRadius('md'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('error', 10),
+            cm.when({ on: 'hover' }).textColor('error'),
+            cm.when({ on: 'hover' }).borderColor('error'),
           )}
         />
       </div>
@@ -407,14 +465,26 @@ export function TaskDetail() {
           className={cm.cn(
             // Visual circle stays 28px; the `before` pseudo extends the hit
             // area to a 44px touch target without shifting the header.
-            "relative h-7 w-7 mt-1 rounded-full border-2 grid place-items-center shrink-0 before:content-[''] before:absolute before:-inset-2 before:rounded-full",
+            cm.position('relative'),
+            cm.h(7),
+            cm.w(7),
+            cm.sp('mt', 1),
+            cm.cornerRadius('full'),
+            cm.borderWidth(2),
+            cm.display('grid'),
+            cm.placeItems('center'),
+            cm.flexShrink(0),
+            cm.when({ part: 'before' }).content(''),
+            cm.when({ part: 'before' }).position('absolute'),
+            cm.when({ part: 'before' }).inset(-2),
+            cm.when({ part: 'before' }).cornerRadius('full'),
             PRIORITY_RING[task.priority],
             task.completed ? PRIORITY_BG[task.priority] : '',
           )}
         >
           {task.completed ? (
             <span
-              className={cm.cn('material-symbols-outlined text-on-primary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-primary'))}
               style={{ fontSize: '18px' }}
               aria-hidden="true"
             >
@@ -428,7 +498,9 @@ export function TaskDetail() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('taskDetail.eyebrow', {}, { defaultValue: 'Task' })}
@@ -451,20 +523,33 @@ export function TaskDetail() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'tracking-tight w-full bg-transparent border-b-2 border-primary outline-none',
+                cm.letterSpacing('tight'),
+                cm.w('full'),
+                cm.bgColor('transparent'),
+                cm.borderWidth(2, 'bottom'),
+                cm.borderColor('primary'),
+                cm.outline('none'),
               )}
             />
           ) : (
             <h1
-              className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
               data-mol-id="task-detail-title"
             >
               <button
                 type="button"
                 onClick={() => setEditingTitle(true)}
                 className={cm.cn(
-                  'w-full text-left cursor-text',
-                  task.completed ? 'line-through text-on-surface-variant' : '',
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.cursor('text'),
+                  task.completed
+                    ? cm.cn(cm.textDecoration('line-through'), cm.textColor('on-surface-variant'))
+                    : '',
                 )}
               >
                 {task.title}
@@ -482,7 +567,8 @@ export function TaskDetail() {
                 cm.fontWeight('bold'),
                 cm.roundedFull,
                 PRIORITY_PILL[task.priority],
-                'uppercase tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {PRIORITY_LABEL[task.priority]}
@@ -495,7 +581,10 @@ export function TaskDetail() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-success-light text-success uppercase tracking-wider',
+                  cm.bgColor('success-light'),
+                  cm.textColor('success'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 🔁{' '}
@@ -514,7 +603,10 @@ export function TaskDetail() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-success-light text-success uppercase tracking-wider',
+                  cm.bgColor('success-light'),
+                  cm.textColor('success'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('common.completed', {}, { defaultValue: 'Completed' })}
@@ -524,33 +616,53 @@ export function TaskDetail() {
         </div>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={cm.cn('lg:col-span-2 space-y-6')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(6, 'vertical'))}
+        >
           <div className={cm.cn(cm.card(), cm.sp('p', 6))}>
             <h2
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
               {t('nav.details', {}, { defaultValue: 'Details' })}
             </h2>
-            <dl className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+            <dl
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.gap(4),
+              )}
+            >
               <div>
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                     cm.sp('mb', 1),
                   )}
                 >
                   {t('form.due', {}, { defaultValue: 'Due' })}
                 </dt>
-                <dd className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'tabular-nums')}>
+                <dd
+                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.tabularNumbers)}
+                >
                   {editingDue ? (
                     <input
                       type="date"
@@ -566,7 +678,11 @@ export function TaskDetail() {
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 1),
-                        'border border-outline-variant rounded-md bg-surface text-sm',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.bgColor('surface'),
+                        cm.textSize('sm'),
                       )}
                     />
                   ) : (
@@ -574,12 +690,20 @@ export function TaskDetail() {
                       type="button"
                       onClick={() => setEditingDue(true)}
                       data-mol-id="task-detail-due"
-                      className={cm.cn('text-left hover:underline')}
+                      className={cm.cn(
+                        cm.textAlign('left'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {task.due_date ? (
                         fmtFullDate(task.due_date)
                       ) : (
-                        <span className={cm.cn('text-on-surface-variant font-normal')}>
+                        <span
+                          className={cm.cn(
+                            cm.textColor('on-surface-variant'),
+                            cm.fontWeight('normal'),
+                          )}
+                        >
                           {t('taskDetail.noDue', {}, { defaultValue: 'No due date' })}
                         </span>
                       )}
@@ -592,7 +716,9 @@ export function TaskDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -608,7 +734,11 @@ export function TaskDetail() {
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 1),
-                        'border border-outline-variant rounded-md bg-surface text-sm',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.bgColor('surface'),
+                        cm.textSize('sm'),
                       )}
                     >
                       <option value="">{t('nav.inbox', {}, { defaultValue: 'Inbox' })}</option>
@@ -623,10 +753,13 @@ export function TaskDetail() {
                       type="button"
                       onClick={() => setEditingProject(true)}
                       data-mol-id="task-detail-project"
-                      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'hover:underline')}
+                      className={cm.cn(
+                        cm.flex({ align: 'center', gap: 'xs' }),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       <span
-                        className={cm.cn('h-2.5 w-2.5 rounded-full')}
+                        className={cm.cn(cm.h(2.5), cm.w(2.5), cm.cornerRadius('full'))}
                         style={{ backgroundColor: task.project.color }}
                         aria-hidden="true"
                       />
@@ -637,7 +770,11 @@ export function TaskDetail() {
                       type="button"
                       onClick={() => setEditingProject(true)}
                       data-mol-id="task-detail-project"
-                      className={cm.cn('text-on-surface-variant font-normal hover:underline')}
+                      className={cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.fontWeight('normal'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
                     </button>
@@ -645,7 +782,12 @@ export function TaskDetail() {
                   {!editingProject && task.project && (
                     <Link
                       to={`/projects/${task.project.id}`}
-                      className={cm.cn('ml-2 text-xs text-on-surface-variant hover:underline')}
+                      className={cm.cn(
+                        cm.sp('ml', 2),
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                       data-mol-id="task-detail-project-open"
                     >
                       {t('taskDetail.openProject', {}, { defaultValue: 'open' })} ↗
@@ -658,7 +800,9 @@ export function TaskDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -674,7 +818,11 @@ export function TaskDetail() {
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 1),
-                        'border border-outline-variant rounded-md bg-surface text-sm',
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.bgColor('surface'),
+                        cm.textSize('sm'),
                       )}
                     >
                       <option value="">
@@ -701,12 +849,20 @@ export function TaskDetail() {
                       type="button"
                       onClick={() => setEditingRecurrence(true)}
                       data-mol-id="task-detail-recurrence"
-                      className={cm.cn('text-left hover:underline')}
+                      className={cm.cn(
+                        cm.textAlign('left'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {task.recurring ? (
                         <>🔁 {task.recurring}</>
                       ) : (
-                        <span className={cm.cn('text-on-surface-variant font-normal')}>
+                        <span
+                          className={cm.cn(
+                            cm.textColor('on-surface-variant'),
+                            cm.fontWeight('normal'),
+                          )}
+                        >
                           {t('taskDetail.noRecurrence', {}, { defaultValue: 'No recurrence' })}
                         </span>
                       )}
@@ -719,7 +875,9 @@ export function TaskDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -734,7 +892,10 @@ export function TaskDetail() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('sm'),
-                      'border border-outline-variant rounded-md bg-surface',
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                      cm.bgColor('surface'),
                     )}
                   >
                     {([1, 2, 3, 4] as Priority[]).map((p) => (
@@ -745,12 +906,14 @@ export function TaskDetail() {
                   </select>
                 </dd>
               </div>
-              <div className={cm.cn('sm:col-span-2')}>
+              <div className={cm.cn(cm.when({ from: 'sm' }).columnSpan(2))}>
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -759,7 +922,11 @@ export function TaskDetail() {
                 <dd className={cm.cn(cm.flex({ gap: 'sm', wrap: 'wrap', align: 'center' }))}>
                   {task.labels.length === 0 ? (
                     <span
-                      className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant font-normal')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.fontWeight('normal'),
+                      )}
                     >
                       {t('taskDetail.noLabels', {}, { defaultValue: 'No labels' })}
                     </span>
@@ -783,7 +950,12 @@ export function TaskDetail() {
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
                             cm.roundedFull,
-                            'py-0.5 bg-surface-container-high font-mono hover:bg-error-container hover:text-on-error-container disabled:opacity-60',
+                            cm.sp('py', 0.5),
+                            cm.bgColor('surface-container-high'),
+                            cm.fontFamily('mono'),
+                            cm.when({ on: 'hover' }).bgColor('error-container'),
+                            cm.when({ on: 'hover' }).textColor('on-error-container'),
+                            cm.when({ on: 'disabled' }).opacity(60),
                           )}
                         >
                           @{label} ×
@@ -792,7 +964,7 @@ export function TaskDetail() {
                     })
                   )}
                   {labelOptions.length > 0 && (
-                    <div className={cm.cn('relative inline-block')}>
+                    <div className={cm.cn(cm.position('relative'), cm.display('inline-block'))}>
                       <button
                         type="button"
                         onClick={() => setLabelMenuOpen((v) => !v)}
@@ -804,7 +976,12 @@ export function TaskDetail() {
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
                           cm.roundedFull,
-                          'py-0.5 border border-dashed border-outline-variant text-on-surface-variant hover:bg-surface-container-high',
+                          cm.sp('py', 0.5),
+                          cm.borderWidth(),
+                          cm.borderStyle('dashed'),
+                          cm.borderColor('outline-variant'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                         )}
                       >
                         + {t('taskDetail.addLabel', {}, { defaultValue: 'Add label' })}
@@ -816,7 +993,12 @@ export function TaskDetail() {
                           className={cm.cn(
                             cm.card(),
                             cm.sp('p', 2),
-                            'absolute z-10 mt-1 min-w-[12rem] space-y-1 shadow-lg',
+                            cm.position('absolute'),
+                            cm.zIndex(10),
+                            cm.sp('mt', 1),
+                            cm.minW({ rem: 12 }),
+                            cm.spaceBetween(1, 'vertical'),
+                            cm.shadow('lg'),
                           )}
                         >
                           {labelOptions.map((opt) => {
@@ -832,17 +1014,32 @@ export function TaskDetail() {
                                   cm.sp('px', 2),
                                   cm.sp('py', 1),
                                   cm.textSize('sm'),
-                                  'w-full flex items-center gap-2 rounded-md text-left hover:bg-surface-container-high disabled:opacity-60',
+                                  cm.w('full'),
+                                  cm.display('flex'),
+                                  cm.alignItems('center'),
+                                  cm.gap(2),
+                                  cm.cornerRadius('md'),
+                                  cm.textAlign('left'),
+                                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                                  cm.when({ on: 'disabled' }).opacity(60),
                                 )}
                               >
                                 <span
-                                  className={cm.cn('h-2.5 w-2.5 rounded-full shrink-0')}
+                                  className={cm.cn(
+                                    cm.h(2.5),
+                                    cm.w(2.5),
+                                    cm.cornerRadius('full'),
+                                    cm.flexShrink(0),
+                                  )}
                                   style={{ backgroundColor: opt.color }}
                                   aria-hidden="true"
                                 />
-                                <span className={cm.cn('font-mono')}>@{opt.name}</span>
+                                <span className={cm.cn(cm.fontFamily('mono'))}>@{opt.name}</span>
                                 <span
-                                  className={cm.cn('ml-auto text-on-surface-variant')}
+                                  className={cm.cn(
+                                    cm.sp('ml', 'auto'),
+                                    cm.textColor('on-surface-variant'),
+                                  )}
                                   aria-hidden="true"
                                 >
                                   {checked ? '✓' : ''}
@@ -867,8 +1064,9 @@ export function TaskDetail() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-wide',
-                  'text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.description', {}, { defaultValue: 'Description' })}
@@ -882,7 +1080,7 @@ export function TaskDetail() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.textPrimary,
-                    'hover:underline',
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                 >
                   {description
@@ -892,7 +1090,7 @@ export function TaskDetail() {
               )}
             </div>
             {editingDescription ? (
-              <div className={cm.cn('space-y-2')}>
+              <div className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                 <textarea
                   value={descDraft}
                   onChange={(e) => setDescDraft(e.target.value)}
@@ -902,10 +1100,14 @@ export function TaskDetail() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'w-full border border-outline-variant rounded-md leading-relaxed',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
+                    cm.lineHeight('relaxed'),
                   )}
                 />
-                <div className={cm.cn('flex justify-end gap-2')}>
+                <div className={cm.cn(cm.display('flex'), cm.justifyContent('end'), cm.gap(2))}>
                   <button
                     type="button"
                     onClick={() => {
@@ -916,7 +1118,9 @@ export function TaskDetail() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.textSize('sm'),
-                      'rounded-md text-on-surface-variant hover:bg-surface-container',
+                      cm.cornerRadius('md'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -930,7 +1134,9 @@ export function TaskDetail() {
                       cm.sp('py', 1),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'rounded-md bg-primary text-on-primary',
+                      cm.cornerRadius('md'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {t('common.save', {}, { defaultValue: 'Save' })}
@@ -938,11 +1144,19 @@ export function TaskDetail() {
                 </div>
               </div>
             ) : description ? (
-              <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed whitespace-pre-line')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.lineHeight('relaxed'),
+                  cm.whiteSpace('pre-line'),
+                )}
+              >
                 {description}
               </p>
             ) : (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.italic)}
+              >
                 {t(
                   'taskDetail.descriptionEmpty',
                   {},
@@ -953,34 +1167,48 @@ export function TaskDetail() {
           </div>
         </div>
 
-        <aside className={cm.cn('space-y-6')}>
+        <aside className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           <div className={cm.cn(cm.card(), cm.sp('p', 6))}>
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 chat_bubble
               </span>
               {t('taskDetail.activityComments', {}, { defaultValue: 'Activity & Comments' })}
             </h2>
-            <ol className={cm.cn('space-y-3')}>
+            <ol className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                 <span
-                  className={cm.cn('h-2 w-2 mt-1.5 rounded-full bg-primary shrink-0')}
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.w(2),
+                    cm.sp('mt', 1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.flexShrink(0),
+                  )}
                   aria-hidden="true"
                 />
-                <div className={cm.cn('min-w-0')}>
+                <div className={cm.cn(cm.minW(0))}>
                   <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
                     {t('taskDetail.activityCreated', {}, { defaultValue: 'Task created' })}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {fmtDateTime(task.created_at)}
                   </p>
                 </div>
@@ -988,14 +1216,27 @@ export function TaskDetail() {
               {task.due_date && (
                 <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                   <span
-                    className={cm.cn('h-2 w-2 mt-1.5 rounded-full bg-amber-500 shrink-0')}
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.w(2),
+                      cm.sp('mt', 1.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('amber-500'),
+                      cm.flexShrink(0),
+                    )}
                     aria-hidden="true"
                   />
-                  <div className={cm.cn('min-w-0')}>
+                  <div className={cm.cn(cm.minW(0))}>
                     <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
                       {t('taskDetail.activityDue', {}, { defaultValue: 'Due date set' })}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {fmtFullDate(task.due_date)}
                     </p>
                   </div>
@@ -1004,14 +1245,27 @@ export function TaskDetail() {
               {task.completed && task.completed_at && (
                 <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                   <span
-                    className={cm.cn('h-2 w-2 mt-1.5 rounded-full bg-emerald-500 shrink-0')}
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.w(2),
+                      cm.sp('mt', 1.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('emerald-500'),
+                      cm.flexShrink(0),
+                    )}
                     aria-hidden="true"
                   />
-                  <div className={cm.cn('min-w-0')}>
+                  <div className={cm.cn(cm.minW(0))}>
                     <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
                       {t('taskDetail.activityCompleted', {}, { defaultValue: 'Marked complete' })}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {fmtDateTime(task.completed_at)}
                     </p>
                   </div>
@@ -1020,18 +1274,23 @@ export function TaskDetail() {
             </ol>
 
             <div
-              className={cm.cn('border-t border-outline/40', cm.sp('pt', 4), cm.sp('mt', 4))}
+              className={cm.cn(
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline', undefined, 40),
+                cm.sp('pt', 4),
+                cm.sp('mt', 4),
+              )}
               data-mol-id="task-comments"
             >
               <h3 className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
                 {t('taskDetail.comments', {}, { defaultValue: 'Comments' })}
               </h3>
               {comments === null ? (
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
                 </p>
               ) : comments.length === 0 ? (
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'taskDetail.commentsEmpty',
                     {},
@@ -1039,23 +1298,34 @@ export function TaskDetail() {
                   )}
                 </p>
               ) : (
-                <ul className={cm.cn('space-y-3')}>
+                <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                   {comments.map((c) => (
                     <li key={c.id} className={cm.flex({ align: 'start', gap: 'sm' })}>
                       <span
                         aria-hidden="true"
-                        className={cm.cn('material-symbols-outlined text-base text-primary')}
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize('base'),
+                          cm.textColor('primary'),
+                        )}
                       >
                         chat_bubble
                       </span>
-                      <div className={cm.cn('min-w-0')}>
-                        <p className={cm.cn(cm.textSize('xs'), 'leading-relaxed break-words')}>
+                      <div className={cm.cn(cm.minW(0))}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.lineHeight('relaxed'),
+                            cm.wordBreak('words'),
+                          )}
+                        >
                           {c.body}
                         </p>
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant tabular-nums',
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {fmtDateTime(c.created_at)}
@@ -1072,7 +1342,7 @@ export function TaskDetail() {
                 }}
                 className={cm.cn(cm.sp('mt', 3), cm.stack(2))}
               >
-                <label htmlFor="task-comment-input" className="sr-only">
+                <label htmlFor="task-comment-input" className={cm.srOnly}>
                   {t('taskDetail.commentLabel', {}, { defaultValue: 'Add a comment' })}
                 </label>
                 <textarea
@@ -1088,7 +1358,19 @@ export function TaskDetail() {
                   className={cm.cn(
                     cm.sp('p', 3),
                     cm.textSize('sm'),
-                    'w-full rounded-lg border border-outline bg-surface text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-y',
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
+                    cm.transition('all'),
+                    cm.resize('y'),
                   )}
                 />
                 <button
@@ -1100,7 +1382,11 @@ export function TaskDetail() {
                     cm.sp('py', 2),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'rounded-md bg-primary text-on-primary disabled:opacity-50 self-start',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.alignSelf('start'),
                   )}
                 >
                   {postingComment

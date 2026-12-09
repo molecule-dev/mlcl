@@ -32,16 +32,63 @@ export interface StatPillProps {
 }
 
 const TONE_TO_TAILWIND: Record<StatPillTone, string> = {
-  draft: 'bg-warning-container text-on-warning-container',
-  published: 'bg-success-container text-on-success-container',
-  archived: 'bg-surface-container-high text-on-surface-variant',
-  locked: 'bg-error-container text-on-error-container',
-  owner: 'bg-primary text-on-primary',
-  editor: 'bg-secondary-container text-on-secondary-container',
-  viewer: 'bg-surface-container-high text-on-surface-variant',
-  public: 'bg-success-container text-on-success-container',
-  mention: 'bg-tertiary-container text-on-tertiary-container',
-  neutral: 'bg-surface-container-high text-on-surface-variant',
+  get draft() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get published() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get archived() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get locked() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get owner() {
+    return getClassMap().cn(getClassMap().bgColor('primary'), getClassMap().textColor('on-primary'))
+  },
+  get editor() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
+  get viewer() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get public() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get mention() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
+  get neutral() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 export function StatPill({ tone, icon, children, ...rest }: StatPillProps) {
@@ -53,12 +100,16 @@ export function StatPill({ tone, icon, children, ...rest }: StatPillProps) {
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.sp('px', 3),
         cm.sp('py', 1),
-        'rounded-full text-[10px] font-black uppercase tracking-widest',
+        cm.cornerRadius('full'),
+        cm.textSize({ px: 10 }),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
         TONE_TO_TAILWIND[tone],
       )}
     >
       {icon ? (
-        <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
           {icon}
         </span>
       ) : null}

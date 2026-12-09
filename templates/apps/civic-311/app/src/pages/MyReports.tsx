@@ -96,10 +96,17 @@ export function MyReportsPage() {
       className={cm.cn(
         cm.flex({ align: 'start', justify: 'between', gap: 4 }),
         cm.sp('p', 4),
-        'rounded-lg border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low transition-colors text-left w-full',
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 50),
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
+        cm.textAlign('left'),
+        cm.w('full'),
       )}
     >
-      <span className={cm.cn(cm.stack(1), 'min-w-0')}>
+      <span className={cm.cn(cm.stack(1), cm.minW(0))}>
         <span className={cm.flex({ align: 'center', gap: 2 })}>
           <span
             className="material-symbols-outlined"
@@ -113,14 +120,22 @@ export function MyReportsPage() {
           </span>
           <StatusBadge status={issue.status} />
         </span>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {issue.derived_address} · {timeAgo(issue.created_at, t)}
         </span>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant line-clamp-1')}>
+        <span
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.lineClamp(1))}
+        >
           {issue.description}
         </span>
       </span>
-      <span className={cm.cn(cm.textSize('xs'), 'whitespace-nowrap text-on-surface-variant')}>
+      <span
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.whiteSpace('nowrap'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t(
           'myReports.confirmations',
           { count: issue.confirmation_count },
@@ -131,11 +146,17 @@ export function MyReportsPage() {
   )
 
   return (
-    <div className={cm.cn(cm.surface, 'text-on-surface')}>
+    <div className={cm.cn(cm.surface, cm.textColor('on-surface'))}>
       <SideNavBar>
         <main className={cm.cn(cm.minH('screen'))}>
           <div
-            className={cm.cn(cm.mxAuto, 'max-w-4xl', cm.sp('px', 6), cm.sp('py', 8), cm.stack(6))}
+            className={cm.cn(
+              cm.mxAuto,
+              cm.maxW('4xl'),
+              cm.sp('px', 6),
+              cm.sp('py', 8),
+              cm.stack(6),
+            )}
           >
             <PageHeader
               molId="my-reports-title"
@@ -155,8 +176,14 @@ export function MyReportsPage() {
                   to="/report"
                   className={cm.cn(
                     cm.sp('px', 4),
-                    'rounded-lg py-2 text-sm font-semibold shrink-0',
-                    'bg-primary text-on-primary hover:opacity-90',
+                    cm.cornerRadius('lg'),
+                    cm.sp('py', 2),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.flexShrink(0),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).opacity(90),
                   )}
                 >
                   {t('myReports.newReport', {}, { defaultValue: 'New report' })}
@@ -166,18 +193,22 @@ export function MyReportsPage() {
 
             <div
               data-mol-id="my-reports-stats"
-              className={cm.cn(cm.flex({ gap: 6 }), cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(
+                cm.flex({ gap: 6 }),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               <span>
-                <strong className="text-on-surface">{counts.total}</strong>{' '}
+                <strong className={cm.textColor('on-surface')}>{counts.total}</strong>{' '}
                 {t('myReports.statTotal', {}, { defaultValue: 'total' })}
               </span>
               <span>
-                <strong className="text-on-surface">{counts.open}</strong>{' '}
+                <strong className={cm.textColor('on-surface')}>{counts.open}</strong>{' '}
                 {t('myReports.statOpen', {}, { defaultValue: 'still open' })}
               </span>
               <span>
-                <strong className="text-on-surface">{counts.resolved}</strong>{' '}
+                <strong className={cm.textColor('on-surface')}>{counts.resolved}</strong>{' '}
                 {t('myReports.statResolved', {}, { defaultValue: 'resolved' })}
               </span>
             </div>
@@ -196,7 +227,10 @@ export function MyReportsPage() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg border border-outline-variant bg-surface-container-lowest',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
                 )}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -214,12 +248,12 @@ export function MyReportsPage() {
 
             <section data-mol-id="my-reports-list" className={cm.stack(3)}>
               {loading ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
                 </p>
               ) : loadError ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'text-error')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
                   data-mol-id="my-reports-error"
                 >
                   {loadError}
@@ -238,7 +272,11 @@ export function MyReportsPage() {
                       )}
                     >
                       <span
-                        className="material-symbols-outlined text-[18px] text-primary"
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 18 }),
+                          cm.textColor('primary'),
+                        )}
                         aria-hidden
                       >
                         local_shipping
@@ -255,10 +293,14 @@ export function MyReportsPage() {
                         className={cm.cn(
                           cm.stack(3),
                           cm.sp('p', 8),
-                          'rounded-xl border border-dashed border-outline-variant text-center',
+                          cm.cornerRadius('xl'),
+                          cm.borderWidth(),
+                          cm.borderStyle('dashed'),
+                          cm.borderColor('outline-variant'),
+                          cm.textAlign('center'),
                         )}
                       >
-                        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                           {t(
                             'myReports.empty',
                             {},
@@ -270,8 +312,14 @@ export function MyReportsPage() {
                           to="/report"
                           className={cm.cn(
                             cm.sp('px', 4),
-                            'self-center rounded-lg py-2 text-sm font-semibold',
-                            'bg-primary text-on-primary hover:opacity-90',
+                            cm.alignSelf('center'),
+                            cm.cornerRadius('lg'),
+                            cm.sp('py', 2),
+                            cm.textSize('sm'),
+                            cm.fontWeight('semibold'),
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.when({ on: 'hover' }).opacity(90),
                           )}
                         >
                           {t('myReports.emptyCta', {}, { defaultValue: 'Report your first issue' })}
@@ -280,7 +328,7 @@ export function MyReportsPage() {
                     ) : activeRows.length > 0 ? (
                       activeRows.map(renderRow)
                     ) : (
-                      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'myReports.noActive',
                           {},
@@ -299,7 +347,11 @@ export function MyReportsPage() {
                       )}
                     >
                       <span
-                        className="material-symbols-outlined text-[18px] text-[var(--color-status-resolved)]"
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 18 }),
+                          cm.textColor({ var: '--color-status-resolved' }),
+                        )}
                         aria-hidden
                       >
                         task_alt
@@ -313,7 +365,7 @@ export function MyReportsPage() {
                     {resolvedRows.length > 0 ? (
                       resolvedRows.map(renderRow)
                     ) : (
-                      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'myReports.noResolved',
                           {},

@@ -136,15 +136,31 @@ export function Environments() {
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--color-text-link)' }}
           >
             {t('environments.kicker', {}, { defaultValue: '// /environments' })}
           </p>
-          <h1 className={cm.cn('mt-1 text-3xl font-extrabold tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('environments.heading', {}, { defaultValue: 'Environments' })}
           </h1>
-          <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'environments.subheading',
               {},
@@ -156,12 +172,21 @@ export function Environments() {
           type="button"
           onClick={() => setShowCreate((v) => !v)}
           className={cm.cn(
-            'inline-flex items-center gap-1.5 rounded-md px-4 py-2 font-mono text-sm font-bold transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1.5),
+            cm.cornerRadius('md'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.transition('colors'),
           )}
           style={{ backgroundColor: 'var(--color-primary)', color: 'var(--color-on-primary-cta)' }}
           data-mol-id="environments-new-btn"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {showCreate
@@ -173,7 +198,13 @@ export function Environments() {
       {showCreate ? (
         <form
           onSubmit={onCreate}
-          className={cm.cn('rounded-xl p-6 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto_auto]')}
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.sp('p', 6),
+            cm.display('grid'),
+            cm.gap(3),
+            cm.when({ from: 'sm' }).gridTemplate([{ fr: 1 }, { fr: 1 }, 'auto', 'auto', 'auto']),
+          )}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid rgba(30, 41, 59, 0.7)',
@@ -186,7 +217,13 @@ export function Environments() {
             placeholder={t('environments.keyPh', {}, { defaultValue: 'key' })}
             required
             pattern="[a-zA-Z0-9_\-]+"
-            className={cm.cn('h-9 rounded-md px-2 font-mono text-sm')}
+            className={cm.cn(
+              cm.h(9),
+              cm.cornerRadius('md'),
+              cm.sp('px', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+            )}
             style={{
               backgroundColor: 'var(--color-code-block)',
               border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -200,7 +237,7 @@ export function Environments() {
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t('form.name', {}, { defaultValue: 'Name' })}
             required
-            className={cm.cn('h-9 rounded-md px-2 text-sm')}
+            className={cm.cn(cm.h(9), cm.cornerRadius('md'), cm.sp('px', 2), cm.textSize('sm'))}
             style={{
               backgroundColor: 'var(--color-code-block)',
               border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -213,20 +250,22 @@ export function Environments() {
             type="color"
             value={newColor}
             onChange={(e) => setNewColor(e.target.value)}
-            className={cm.cn('h-9 w-12 rounded-md')}
+            className={cm.cn(cm.h(9), cm.w(12), cm.cornerRadius('md'))}
             aria-label={t('environments.colorAria', {}, { defaultValue: 'Environment color' })}
           />
           <label
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'font-mono text-xs text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <input
               type="checkbox"
               checked={newIsProd}
               onChange={(e) => setNewIsProd(e.target.checked)}
-              className={cm.cn('h-4 w-4 accent-emerald-500')}
+              className={cm.cn(cm.h(4), cm.w(4), cm.accentColor('emerald-500'))}
             />
             {t('environments.isProduction', {}, { defaultValue: 'production' })}
           </label>
@@ -234,7 +273,16 @@ export function Environments() {
             type="submit"
             disabled={creating}
             className={cm.cn(
-              'inline-flex items-center rounded-md px-4 py-2 font-mono text-xs font-bold transition-colors disabled:opacity-50',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.cornerRadius('md'),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               backgroundColor: 'var(--color-primary)',
@@ -252,7 +300,7 @@ export function Environments() {
       {actionError ? (
         <p
           role="alert"
-          className={cm.cn('text-sm')}
+          className={cm.cn(cm.textSize('sm'))}
           style={{ color: 'var(--color-error-chip-text)' }}
           data-mol-id="environments-action-error"
         >
@@ -269,7 +317,7 @@ export function Environments() {
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn('text-sm')} style={{ color: 'var(--color-error-chip-text)' }}>
+        <p className={cm.cn(cm.textSize('sm'))} style={{ color: 'var(--color-error-chip-text)' }}>
           {t(
             'environments.error',
             { message: error },
@@ -278,13 +326,18 @@ export function Environments() {
         </p>
       ) : envs.length === 0 ? (
         <div
-          className={cm.cn('rounded-xl px-6 py-12 text-center')}
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+          )}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px dashed rgba(30, 41, 59, 0.8)',
           }}
         >
-          <p className={cm.cn('text-sm text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'environments.empty',
               {},
@@ -293,14 +346,20 @@ export function Environments() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('grid gap-4 lg:grid-cols-2')} data-mol-id="environments-grid">
+        <div
+          className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'lg' }).gridColumns(2))}
+          data-mol-id="environments-grid"
+        >
           {envs.map((env) => {
             const tone = toEnvTone(env.key, env.is_production)
             return (
               <article
                 key={env.id}
                 className={cm.cn(
-                  'min-w-0 overflow-hidden rounded-2xl p-6',
+                  cm.minW(0),
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('2xl'),
+                  cm.sp('p', 6),
                   cm.accentCard({ tone: 'custom' }),
                 )}
                 style={{
@@ -311,35 +370,69 @@ export function Environments() {
                 data-mol-id={`env-card-${env.key}`}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-                  <h2 className={cm.cn('text-xl font-extrabold tracking-tight text-on-surface')}>
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {env.name}
                   </h2>
                   <EnvironmentBadge tone={tone} />
                 </div>
 
-                <div className={cm.cn('mt-4 grid grid-cols-2 gap-4')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('mt', 4),
+                    cm.display('grid'),
+                    cm.gridColumns(2),
+                    cm.gap(4),
+                  )}
+                >
                   <div>
                     <p
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('environments.key', {}, { defaultValue: 'Key' })}
                     </p>
-                    <p className={cm.cn('font-mono text-base font-extrabold text-on-surface')}>
+                    <p
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('base'),
+                        cm.fontWeight('extrabold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {env.key}
                     </p>
                   </div>
                   <div>
                     <p
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('environments.flags', {}, { defaultValue: 'Flags' })}
                     </p>
                     <p
-                      className={cm.cn('font-mono text-2xl font-extrabold text-on-surface')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('2xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.textColor('on-surface'),
+                      )}
                       style={{ fontVariantNumeric: 'tabular-nums' }}
                     >
                       {env.flag_count}
@@ -347,7 +440,7 @@ export function Environments() {
                   </div>
                 </div>
 
-                <div className={cm.cn('mt-5 space-y-3')}>
+                <div className={cm.cn(cm.sp('mt', 5), cm.spaceBetween(3, 'vertical'))}>
                   <SDKKeyDisplay
                     envName={`${env.name} · server`}
                     envTone={tone}
@@ -390,7 +483,7 @@ export function Environments() {
                     color="error"
                     size="sm"
                     disarmSeconds={6}
-                    className={cm.cn('ml-auto')}
+                    className={cm.cn(cm.sp('ml', 'auto'))}
                     data-mol-id={`env-delete-${env.key}`}
                   />
                 </div>

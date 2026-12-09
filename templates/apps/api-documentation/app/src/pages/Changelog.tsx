@@ -24,11 +24,30 @@ interface Release {
 }
 
 const KIND_COLOR: Record<ChangeKind, string> = {
-  added: 'bg-success/15 text-success',
-  changed: 'bg-info/15 text-info',
-  deprecated: 'bg-warning/15 text-warning',
-  removed: 'bg-error/15 text-error',
-  fixed: 'bg-secondary/15 text-secondary',
+  get added() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get changed() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get deprecated() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get removed() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get fixed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary'),
+    )
+  },
 }
 
 function fmtDate(iso: string): string {
@@ -68,22 +87,33 @@ export function Changelog() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('changelog.eyebrow', {}, { defaultValue: 'RELEASE_NOTES' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('changelog.heading', {}, { defaultValue: 'Changelog' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'changelog.subheading',
             { appName: APP_NAME },
@@ -99,7 +129,11 @@ export function Changelog() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider font-mono',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.fontFamily('mono'),
               )}
             >
               {t(
@@ -115,7 +149,11 @@ export function Changelog() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-success-light/15 text-emerald-400 uppercase tracking-wider font-mono',
+                cm.bgColor('success-light', 15),
+                cm.textColor('emerald-400'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.fontFamily('mono'),
               )}
             >
               {t(
@@ -129,17 +167,17 @@ export function Changelog() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : releases.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('changelog.empty', {}, { defaultValue: 'No releases yet.' })}
         </p>
       ) : (
-        <ol className={cm.cn('space-y-6')}>
+        <ol className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           {releases.map((r, idx) => (
             <li
               id={r.version}
@@ -149,15 +187,15 @@ export function Changelog() {
               <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
                 <a
                   href={`#${r.version}`}
-                  className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-mono')}
+                  className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('mono'))}
                 >
                   v{r.version}
                 </a>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {fmtDate(r.released_at)}
                 </span>
               </header>
-              <ul className={cm.cn('space-y-2')}>
+              <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                 {r.entries.map((e, i) => {
                   const kind = (e.kind ?? e.type ?? 'changed') as ChangeKind
                   return (
@@ -168,7 +206,8 @@ export function Changelog() {
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
                           cm.roundedFull,
-                          'uppercase shrink-0',
+                          cm.textTransform('uppercase'),
+                          cm.flexShrink(0),
                           KIND_COLOR[kind],
                         )}
                       >

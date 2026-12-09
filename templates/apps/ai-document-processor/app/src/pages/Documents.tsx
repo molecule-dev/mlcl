@@ -80,11 +80,24 @@ export function Documents() {
   return (
     <div
       data-mol-id="documents-page"
-      className={cm.cn('px-4 sm:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
     >
       <header className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('nav.library', {}, { defaultValue: 'Library' })}
@@ -92,7 +105,13 @@ export function Documents() {
         <div
           className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
         >
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('documents.heading', {}, { defaultValue: 'All documents' })}
           </h1>
           <Link
@@ -103,7 +122,14 @@ export function Documents() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity inline-flex items-center gap-2',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
           >
             <span
@@ -116,7 +142,7 @@ export function Documents() {
             {t('documents.uploadCta', {}, { defaultValue: 'Upload documents' })}
           </Link>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'documents.subheading',
             { count: items.length },
@@ -141,10 +167,20 @@ export function Documents() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-full transition-colors uppercase tracking-widest inline-flex items-center gap-1',
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
                   active
-                    ? 'bg-primary text-on-primary shadow-sm'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
                 style={{ fontSize: 10 }}
               >
@@ -162,12 +198,17 @@ export function Documents() {
             )
           })}
         </div>
-        <label className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'relative')}>
-          <span className={cm.cn('sr-only')}>
+        <label className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.position('relative'))}>
+          <span className={cm.cn(cm.srOnly)}>
             {t('documents.searchLabel', {}, { defaultValue: 'Search documents' })}
           </span>
           <span
-            className={cm.cn('material-symbols-outlined absolute left-3 text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.textColor('on-surface-variant'),
+            )}
             style={{ fontSize: 18 }}
             aria-hidden="true"
           >
@@ -188,7 +229,13 @@ export function Documents() {
               cm.sp('pr', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-full border border-outline-variant bg-surface-container-low w-64 focus:outline-none focus:border-primary',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
+              cm.w(64),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </label>
@@ -200,10 +247,13 @@ export function Documents() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' }),
-            'rounded-lg bg-error/10 border border-error/30',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
           <button
             type="button"
             data-mol-id="documents-retry"
@@ -213,7 +263,13 @@ export function Documents() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'rounded-full border border-error/40 text-error hover:bg-error/10 uppercase tracking-widest',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error', 10),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ fontSize: 10 }}
           >
@@ -223,18 +279,21 @@ export function Documents() {
       ) : null}
 
       {loading && !loading && items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('documents.loading', {}, { defaultValue: 'Loading library…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('documents.empty', {}, { defaultValue: 'No documents match the current filters.' })}
         </p>
       ) : (
         <section
           className={cm.cn(
             cm.grid({ gap: 'lg' }),
-            'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.when({ from: 'xl' }).gridColumns(4),
           )}
         >
           {filtered.map((d) => (

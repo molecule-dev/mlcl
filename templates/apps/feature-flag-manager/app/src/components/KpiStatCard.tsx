@@ -90,7 +90,13 @@ export function KpiStatCard({
   return (
     <div
       className={cm.cn(
-        'group overflow-hidden rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl',
+        'group',
+        cm.overflow('hidden'),
+        cm.cornerRadius('xl'),
+        cm.sp('p', 5),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('xl'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{
@@ -104,34 +110,78 @@ export function KpiStatCard({
         <span className={cm.accentCardLabel({ tone: 'custom' })}>{eyebrow}</span>
         {icon ? (
           <span
-            className={cm.cn('inline-flex items-center justify-center rounded-md p-1.5')}
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('md'),
+              cm.sp('p', 1.5),
+            )}
             style={{ backgroundColor: palette.iconBg, color: palette.iconText }}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>{icon}</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>{icon}</span>
           </span>
         ) : null}
       </div>
 
-      <div className={cm.cn('mt-3 flex items-baseline gap-1.5')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 3),
+          cm.display('flex'),
+          cm.alignItems('baseline'),
+          cm.gap(1.5),
+        )}
+      >
         <span
-          className={cm.cn('font-mono text-4xl font-extrabold tracking-tighter text-on-surface')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('on-surface'),
+          )}
           style={{ fontVariantNumeric: 'tabular-nums' }}
         >
           {value}
         </span>
         {unit ? (
-          <span className={cm.cn('font-mono text-sm font-medium text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {unit}
           </span>
         ) : null}
       </div>
 
-      <div className={cm.cn('mt-3 flex flex-wrap items-center gap-2 min-h-[20px]')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 3),
+          cm.display('flex'),
+          cm.flexWrap('wrap'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.minH({ px: 20 }),
+        )}
+      >
         {change ? (
           <span
             className={cm.cn(
-              'inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider',
+              cm.display('inline-flex'),
+              cm.w('fit'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('wider'),
             )}
             style={{ backgroundColor: change.pillBg, color: change.pillText }}
           >
@@ -139,7 +189,9 @@ export function KpiStatCard({
           </span>
         ) : null}
         {caption ? (
-          <span className={cm.cn('text-xs text-on-surface-variant')}>{caption}</span>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {caption}
+          </span>
         ) : null}
       </div>
     </div>

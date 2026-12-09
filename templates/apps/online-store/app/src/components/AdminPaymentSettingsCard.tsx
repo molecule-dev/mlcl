@@ -16,9 +16,17 @@ function AdminPaymentSettingsCard({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <section className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>payments</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>payments</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('adminPaymentSettingsCard.title', {}, { defaultValue: 'Payment Settings' })}
         </h2>
@@ -33,7 +41,9 @@ function AdminPaymentSettingsCard({
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'bg-indigo-600 rounded text-white',
+                cm.bgColor('indigo-600'),
+                cm.cornerRadius('default'),
+                cm.textColor('white'),
               )}
             >
               {t('adminPaymentSettingsCard.stripeInitial', {}, { defaultValue: 'S' })}
@@ -42,7 +52,7 @@ function AdminPaymentSettingsCard({
               <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>
                 {t('adminPaymentSettingsCard.stripeName', {}, { defaultValue: 'Stripe' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
                 {t(
                   'adminPaymentSettingsCard.stripeDescription',
                   {},
@@ -71,7 +81,9 @@ function AdminPaymentSettingsCard({
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'bg-blue-600 rounded text-white',
+                cm.bgColor('blue-600'),
+                cm.cornerRadius('default'),
+                cm.textColor('white'),
               )}
             >
               {t('adminPaymentSettingsCard.paypalInitial', {}, { defaultValue: 'P' })}
@@ -80,7 +92,7 @@ function AdminPaymentSettingsCard({
               <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>
                 {t('adminPaymentSettingsCard.paypalName', {}, { defaultValue: 'PayPal' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
                 {t(
                   'adminPaymentSettingsCard.paypalDescription',
                   {},
@@ -109,7 +121,9 @@ function AdminPaymentSettingsCard({
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'bg-foreground rounded text-white',
+                cm.bgColor('foreground'),
+                cm.cornerRadius('default'),
+                cm.textColor('white'),
               )}
             >
               {t('adminPaymentSettingsCard.applePayInitial', {}, { defaultValue: 'A' })}
@@ -118,7 +132,7 @@ function AdminPaymentSettingsCard({
               <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>
                 {t('adminPaymentSettingsCard.applePayName', {}, { defaultValue: 'Apple Pay' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
                 {t(
                   'adminPaymentSettingsCard.applePayDescription',
                   {},

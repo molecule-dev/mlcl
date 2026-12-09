@@ -107,7 +107,13 @@ export function Settings() {
         { defaultValue: 'Manage your account, workspace, integrations, and billing in one place.' },
       )}
     >
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-[260px_1fr]')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ px: 260 }, { fr: 1 }]),
+        )}
+      >
         {/* Section nav */}
         <aside>
           <nav className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
@@ -131,7 +137,9 @@ export function Settings() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-xl text-left transition-all',
+                    cm.cornerRadius('xl'),
+                    cm.textAlign('left'),
+                    cm.transition('all'),
                   )}
                   style={
                     isActive
@@ -148,7 +156,7 @@ export function Settings() {
                   }
                 >
                   <span
-                    className={'material-symbols-outlined text-xl'}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
                     style={{ fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0" }}
                   >
                     {s.icon}
@@ -194,7 +202,10 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full text-white shadow-md self-start',
+                  cm.cornerRadius('full'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
+                  cm.alignSelf('start'),
                 )}
                 style={{
                   background:
@@ -203,7 +214,7 @@ export function Settings() {
                     '0 4px 12px color-mix(in srgb, var(--color-node-trigger) 30%, transparent)',
                 }}
               >
-                <span className={'material-symbols-outlined text-lg'}>paid</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>paid</span>
                 {t('settings.billingShortcut.cta', {}, { defaultValue: 'Open billing' })}
               </Link>
             </SectionCard>
@@ -313,7 +324,10 @@ function ProfileSection({ user }: { user: AuthUser | null }) {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-full text-white font-bold text-2xl',
+                cm.cornerRadius('full'),
+                cm.textColor('white'),
+                cm.fontWeight('bold'),
+                cm.textSize('2xl'),
               )}
               style={{
                 width: 80,
@@ -335,7 +349,13 @@ function ProfileSection({ user }: { user: AuthUser | null }) {
               </p>
             </div>
           </div>
-          <div className={cm.cn(cm.grid({ gap: 'md', cols: 2 }), 'grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md', cols: 2 }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             <FormField
               label={t('form.fullName', {}, { defaultValue: 'Full name' })}
               value={name}
@@ -431,7 +451,13 @@ function WorkspaceSection({ userId }: { userId: string | undefined }) {
       )}
     >
       <form data-mol-id="settings-workspace-form" onSubmit={handleSave}>
-        <div className={cm.cn(cm.grid({ gap: 'md', cols: 2 }), 'grid-cols-1 sm:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md', cols: 2 }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           <FormField
             label={t('settings.workspace.name', {}, { defaultValue: 'Workspace name' })}
             value={prefs.name}
@@ -638,7 +664,7 @@ function TwoFactorRow({ userId }: { userId: string | undefined }) {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
           cm.sp('p', 4),
-          'rounded-xl',
+          cm.cornerRadius('xl'),
         )}
         style={{ background: 'var(--color-background-secondary)' }}
         data-mol-id="settings-two-factor"
@@ -721,10 +747,17 @@ function TwoFactorRow({ userId }: { userId: string | undefined }) {
             <img
               src={setup.QRImageUrl}
               alt={t('settings.twoFactorQrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-              className={cm.cn('mx-auto', cm.maxW('xs'))}
+              className={cm.cn(cm.sp('mx', 'auto'), cm.maxW('xs'))}
             />
             {setup.secret ? (
-              <p className={cm.cn(cm.textSize('xs'), cm.textSubtle, 'text-center break-all')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textSubtle,
+                  cm.textAlign('center'),
+                  cm.wordBreak('all'),
+                )}
+              >
                 {setup.secret}
               </p>
             ) : null}
@@ -928,7 +961,10 @@ function DangerSection() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full uppercase tracking-widest text-white',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white'),
             )}
             style={{ background: 'var(--color-danger-btn)' }}
           >
@@ -939,7 +975,7 @@ function DangerSection() {
       {confirming && !deleted && (
         <div
           data-mol-id="settings-danger-confirm"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 4), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-danger-bg)',
             border: '1px solid var(--color-danger-border)',
@@ -965,7 +1001,9 @@ function DangerSection() {
                 cm.sp('py', 1),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full uppercase tracking-widest',
+                cm.cornerRadius('full'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 background: 'white',
@@ -987,7 +1025,10 @@ function DangerSection() {
                 cm.sp('py', 1),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full uppercase tracking-widest text-white',
+                cm.cornerRadius('full'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white'),
               )}
               style={{ background: 'var(--color-danger-btn)' }}
             >
@@ -999,7 +1040,7 @@ function DangerSection() {
       {deleted && (
         <p
           data-mol-id="settings-danger-queued"
-          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{ background: 'var(--color-primary-light)', color: 'var(--color-run-queued-fg)' }}
         >
           {t(
@@ -1029,7 +1070,7 @@ function SectionCard({
   const cm = getClassMap()
   return (
     <section
-      className={cm.cn(cm.sp('p', 6), 'rounded-2xl')}
+      className={cm.cn(cm.sp('p', 6), cm.cornerRadius('2xl'))}
       style={{
         background: 'var(--color-surface)',
         border:
@@ -1046,7 +1087,7 @@ function SectionCard({
       >
         <div>
           <h2
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             style={tone === 'danger' ? { color: 'var(--color-danger-btn)' } : undefined}
           >
             {title}
@@ -1079,12 +1120,15 @@ function FormField({
 }) {
   const cm = getClassMap()
   return (
-    <label className={'block'}>
+    <label className={cm.display('block')}>
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest block mb-1',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.display('block'),
+          cm.sp('mb', 1),
         )}
         style={{ color: 'var(--color-foreground-secondary)' }}
       >
@@ -1100,8 +1144,11 @@ function FormField({
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'rounded-lg focus:ring-2 focus:ring-accent-violet/30 focus:outline-none',
-          mono ? 'font-mono' : '',
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('accent-violet', 30),
+          cm.when({ on: 'focus' }).outline('none'),
+          mono ? cm.fontFamily('mono') : '',
         )}
         style={{
           background: 'var(--color-background-secondary)',
@@ -1132,7 +1179,7 @@ function ToggleRow({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
         cm.sp('p', 4),
-        'rounded-xl',
+        cm.cornerRadius('xl'),
       )}
       style={{ background: 'var(--color-background-secondary)' }}
     >
@@ -1144,7 +1191,12 @@ function ToggleRow({
         type="button"
         onClick={() => onChange(!checked)}
         data-mol-id={`settings-toggle-${keyId}`}
-        className={'relative rounded-full transition-colors flex-shrink-0'}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.cornerRadius('full'),
+          cm.transition('colors'),
+          cm.flexShrink(0),
+        )}
         style={{
           width: 44,
           height: 24,
@@ -1155,7 +1207,13 @@ function ToggleRow({
         aria-pressed={checked}
       >
         <span
-          className={'absolute top-0.5 rounded-full bg-white shadow'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('top', 0.5),
+            cm.cornerRadius('full'),
+            cm.bgColor('white'),
+            cm.shadow(),
+          )}
           style={{ width: 20, height: 20, left: checked ? 22 : 2, transition: 'left 160ms ease' }}
         />
       </button>
@@ -1180,7 +1238,7 @@ function FormFooter({
         cm.flex({ align: 'center', justify: 'end', gap: 'sm' }),
         cm.sp('mt', 6),
         cm.sp('pt', 4),
-        'border-t',
+        cm.borderWidth(undefined, 'top'),
       )}
       style={{ borderColor: 'var(--color-border)' }}
     >
@@ -1194,7 +1252,7 @@ function FormFooter({
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'rounded-full',
+          cm.cornerRadius('full'),
         )}
         style={{
           background: 'var(--color-background-secondary)',
@@ -1215,7 +1273,9 @@ function FormFooter({
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'rounded-full text-white shadow-md',
+          cm.cornerRadius('full'),
+          cm.textColor('white'),
+          cm.shadow('md'),
         )}
         style={{
           background:
@@ -1224,7 +1284,7 @@ function FormFooter({
           opacity: saving ? 0.7 : 1,
         }}
       >
-        <span className={'material-symbols-outlined text-lg'}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>
           {saving ? 'autorenew' : 'check'}
         </span>
         {saving

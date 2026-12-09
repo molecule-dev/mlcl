@@ -116,10 +116,24 @@ export function ForumLayout() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 3),
-          'gap-3 py-2.5 rounded-lg transition-colors border-l-4',
+          cm.gap(3),
+          cm.sp('py', 2.5),
+          cm.cornerRadius('lg'),
+          cm.transition('colors'),
+          cm.borderWidth(4, 'left'),
           active
-            ? 'border-primary bg-primary-container/20 text-primary font-semibold'
-            : 'border-transparent text-on-surface-variant hover:bg-surface-container-low/50 hover:text-on-surface',
+            ? cm.cn(
+                cm.borderColor('primary'),
+                cm.bgColor('primary-container', 20),
+                cm.textColor('primary'),
+                cm.fontWeight('semibold'),
+              )
+            : cm.cn(
+                cm.borderColor('transparent'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              ),
         )}
       >
         <span className={cm.cn('material-symbols-outlined', cm.textSize('xl'))} aria-hidden="true">
@@ -129,7 +143,7 @@ export function ForumLayout() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight(active ? 'semibold' : 'medium'),
-            'tracking-wide',
+            cm.letterSpacing('wide'),
           )}
         >
           {t(item.labelKey, {}, { defaultValue: item.defaultLabel })}
@@ -149,7 +163,8 @@ export function ForumLayout() {
           cm.sp('mt', 4),
           cm.sp('pt', 4),
           cm.flex({ direction: 'col', gap: 'xs' }),
-          'border-t border-outline-variant/30',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         {[profileItem, SETTINGS_NAV_ITEM].map(renderItem)}
@@ -179,17 +194,24 @@ export function ForumLayout() {
         >
           {(user?.name ?? user?.email ?? APP_NAME).slice(0, 1).toUpperCase()}
         </span>
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0 flex-1')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0), cm.flexFactor(1))}>
           <span
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'truncate text-on-surface',
+              cm.textTruncate,
+              cm.textColor('on-surface'),
             )}
           >
             {user?.name ?? t('status.member', {}, { defaultValue: 'Member' })}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'truncate text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textTruncate,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {user?.email ?? ''}
           </span>
         </div>
@@ -203,11 +225,22 @@ export function ForumLayout() {
           cm.sp('py', 2),
           cm.w('full'),
           cm.fontWeight('semibold'),
-          'rounded-lg text-left text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors',
+          cm.cornerRadius('lg'),
+          cm.textAlign('left'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('error'),
+          cm.when({ on: 'hover' }).bgColor('error', 10),
+          cm.transition('colors'),
         )}
       >
         <span className={cm.cn('material-symbols-outlined', cm.textSize('base'))}>logout</span>
-        <span className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
+        >
           {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
         </span>
       </button>
@@ -223,7 +256,12 @@ export function ForumLayout() {
         brand={
           <Link
             to="/feed"
-            className={cm.cn(cm.fontWeight('bold'), 'text-xl tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             <BrandWordmark as="span" size="sm" />
           </Link>
@@ -237,7 +275,9 @@ export function ForumLayout() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(10),
               cm.h(10),
-              'rounded-full bg-primary text-on-primary',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
             )}
           >
             <span
@@ -260,7 +300,7 @@ export function ForumLayout() {
       {/* Mobile drawer (<768px) — same nav element, full dialog contract
           (focus trap, Escape/backdrop close, body-scroll lock). */}
       <ResponsiveAppShell.Drawer
-        className={cm.cn('h-full', cm.sp('p', 5))}
+        className={cm.cn(cm.h('full'), cm.sp('p', 5))}
         header={brandBlock}
         footer={userFooter}
       >
@@ -268,7 +308,14 @@ export function ForumLayout() {
       </ResponsiveAppShell.Drawer>
 
       <ResponsiveAppShell.Content
-        className={cm.cn(cm.sp('px', 4), cm.sp('py', 5), 'md:px-6 md:py-8 max-w-[1120px] mx-auto')}
+        className={cm.cn(
+          cm.sp('px', 4),
+          cm.sp('py', 5),
+          cm.when({ from: 'md' }).sp('px', 6),
+          cm.when({ from: 'md' }).sp('py', 8),
+          cm.maxW({ px: 1120 }),
+          cm.sp('mx', 'auto'),
+        )}
       >
         <Outlet />
       </ResponsiveAppShell.Content>

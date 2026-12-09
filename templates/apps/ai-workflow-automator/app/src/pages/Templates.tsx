@@ -100,7 +100,7 @@ export function Templates() {
         <div
           role="alert"
           data-mol-id="templates-error"
-          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-error-bg)',
             color: 'var(--color-status-error-fg)',
@@ -117,7 +117,8 @@ export function Templates() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'rounded-full flex-shrink-0',
+            cm.cornerRadius('full'),
+            cm.flexShrink(0),
           )}
           style={{
             background: 'var(--color-surface)',
@@ -126,7 +127,7 @@ export function Templates() {
           }}
         >
           <span
-            className={'material-symbols-outlined text-base'}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
             style={{ color: 'var(--color-foreground-secondary)' }}
           >
             search
@@ -143,7 +144,10 @@ export function Templates() {
             )}
             className={cm.cn(
               cm.textSize('sm'),
-              'bg-transparent border-0 focus:outline-none flex-1',
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.flexFactor(1),
             )}
             style={{ color: 'var(--color-foreground)' }}
           />
@@ -167,7 +171,10 @@ export function Templates() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'rounded-full uppercase tracking-widest transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                 )}
                 style={
                   active
@@ -201,7 +208,12 @@ export function Templates() {
       ) : (
         <>
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {visible.map((tpl) => (
               <TemplateGridCard key={tpl.id} template={tpl} />
@@ -209,7 +221,7 @@ export function Templates() {
           </div>
           {visible.length === 0 && (
             <div
-              className={cm.cn(cm.sp('p', 12), 'text-center', cm.textMuted)}
+              className={cm.cn(cm.sp('p', 12), cm.textAlign('center'), cm.textMuted)}
               data-mol-id="templates-empty"
             >
               {(cards ?? []).length === 0
@@ -239,7 +251,12 @@ function TemplateGridCard({ template }: { template: TemplateCard }) {
       to={`/templates/${template.id}`}
       className={cm.cn(
         cm.sp('p', 5),
-        'rounded-2xl block transition-all hover:-translate-y-0.5 hover:shadow-lg group',
+        cm.cornerRadius('2xl'),
+        cm.display('block'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        'group',
       )}
       style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
     >
@@ -249,7 +266,7 @@ function TemplateGridCard({ template }: { template: TemplateCard }) {
           cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
           cm.sp('p', 4),
           cm.sp('mb', 4),
-          'rounded-xl',
+          cm.cornerRadius('xl'),
         )}
         style={{
           backgroundImage: 'radial-gradient(var(--color-canvas-dot) 1px, transparent 1px)',
@@ -263,7 +280,8 @@ function TemplateGridCard({ template }: { template: TemplateCard }) {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-lg shadow-sm',
+                cm.cornerRadius('lg'),
+                cm.shadow('sm'),
               )}
               style={{
                 width: 32,
@@ -277,7 +295,7 @@ function TemplateGridCard({ template }: { template: TemplateCard }) {
               }}
             >
               <span
-                className={'material-symbols-outlined text-base'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                 style={{ color: 'white', fontVariationSettings: "'FILL' 1" }}
               >
                 {n.icon}
@@ -293,7 +311,12 @@ function TemplateGridCard({ template }: { template: TemplateCard }) {
       {/* Header */}
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 2))}>
         <span
-          className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-node-condition)' }}
         >
           {template.category}
@@ -303,7 +326,9 @@ function TemplateGridCard({ template }: { template: TemplateCard }) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
             )}
             style={{
               background:
@@ -327,13 +352,15 @@ function TemplateGridCard({ template }: { template: TemplateCard }) {
         className={cm.cn(
           cm.textSize('base'),
           cm.fontWeight('bold'),
-          'tracking-tight group-hover:text-primary transition-colors',
+          cm.letterSpacing('tight'),
+          cm.when({ group: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
           cm.sp('mb', 2),
         )}
       >
         {template.name}
       </h3>
-      <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mb', 4), 'line-clamp-2')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mb', 4), cm.lineClamp(2))}>
         {template.description}
       </p>
 
@@ -348,7 +375,7 @@ function TemplateGridCard({ template }: { template: TemplateCard }) {
         >
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
             <span
-              className={'material-symbols-outlined text-sm'}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
               style={{ color: 'var(--color-primary)', fontVariationSettings: "'FILL' 1" }}
             >
               star
@@ -362,7 +389,12 @@ function TemplateGridCard({ template }: { template: TemplateCard }) {
           </span>
         </div>
         <span
-          className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-accent-violet)' }}
         >
           {t('templates.use', {}, { defaultValue: 'Use →' })}

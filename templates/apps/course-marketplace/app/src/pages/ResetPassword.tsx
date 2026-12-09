@@ -67,27 +67,37 @@ export function ResetPassword() {
       )}
       footer={
         <>
-          <span className={cm.cn('text-on-surface-variant')}>
+          <span className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t('reset.backPrompt', {}, { defaultValue: 'Changed your mind?' })}
           </span>{' '}
           <Link
             to="/login"
-            className={
-              'text-primary hover:text-primary-container hover:underline decoration-2 underline-offset-4 transition-all'
-            }
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.decorationThickness(2),
+              cm.underlineOffset(4),
+              cm.transition('all'),
+            )}
           >
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
         </>
       }
     >
-      <form className={cm.cn('space-y-5')} onSubmit={handleSubmit}>
+      <form className={cm.cn(cm.spaceBetween(5, 'vertical'))} onSubmit={handleSubmit}>
         {error && (
           <div
             role="alert"
             data-mol-id="reset-error"
             className={cm.cn(
-              'px-4 py-3 rounded-xl bg-error-container text-on-error-container text-sm',
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.textSize('sm'),
             )}
           >
             {error}
@@ -98,7 +108,12 @@ export function ResetPassword() {
             role="alert"
             data-mol-id="reset-missing-token"
             className={cm.cn(
-              'px-4 py-3 rounded-xl bg-tertiary-container text-on-tertiary-container text-sm',
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('xl'),
+              cm.bgColor('tertiary-container'),
+              cm.textColor('on-tertiary-container'),
+              cm.textSize('sm'),
             )}
           >
             {t(
@@ -115,15 +130,26 @@ export function ResetPassword() {
           <label
             htmlFor="password"
             className={cm.cn(
-              'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 2),
             )}
           >
             {t('reset.newPassword', {}, { defaultValue: 'New password' })}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
               aria-hidden="true"
             >
@@ -141,9 +167,27 @@ export function ResetPassword() {
                 {},
                 { defaultValue: 'At least 8 characters' },
               )}
-              className={
-                'w-full pl-12 pr-12 py-3.5 bg-surface-container-low rounded-xl text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:shadow-[inset_0_0_0_2px_rgba(75,8,201,0.4)] transition-all'
-              }
+              className={cm.cn(
+                cm.w('full'),
+                cm.sp('pl', 12),
+                cm.sp('pr', 12),
+                cm.sp('py', 3.5),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline'),
+                cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).shadow({
+                  inset: true,
+                  x: 0,
+                  y: 0,
+                  blur: 0,
+                  spread: 2,
+                  color: { rgb: [75, 8, 201], alpha: 0.4 },
+                }),
+                cm.transition('all'),
+              )}
             />
             <button
               type="button"
@@ -154,9 +198,15 @@ export function ResetPassword() {
                   ? t('reset.hidePassword', {}, { defaultValue: 'Hide password' })
                   : t('reset.showPassword', {}, { defaultValue: 'Show password' })
               }
-              className={
-                'absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('right', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               <span className={cm.cn('material-symbols-outlined')}>
                 {showPassword ? 'visibility_off' : 'visibility'}
@@ -168,15 +218,26 @@ export function ResetPassword() {
           <label
             htmlFor="confirm"
             className={cm.cn(
-              'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 2),
             )}
           >
             {t('auth.signup.confirmPassword', {}, { defaultValue: 'Confirm password' })}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
               aria-hidden="true"
             >
@@ -194,9 +255,27 @@ export function ResetPassword() {
                 {},
                 { defaultValue: 'Re-enter your new password' },
               )}
-              className={
-                'w-full pl-12 pr-4 py-3.5 bg-surface-container-low rounded-xl text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:shadow-[inset_0_0_0_2px_rgba(75,8,201,0.4)] transition-all'
-              }
+              className={cm.cn(
+                cm.w('full'),
+                cm.sp('pl', 12),
+                cm.sp('pr', 4),
+                cm.sp('py', 3.5),
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline'),
+                cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).shadow({
+                  inset: true,
+                  x: 0,
+                  y: 0,
+                  blur: 0,
+                  spread: 2,
+                  color: { rgb: [75, 8, 201], alpha: 0.4 },
+                }),
+                cm.transition('all'),
+              )}
             />
           </div>
         </div>
@@ -205,7 +284,19 @@ export function ResetPassword() {
           data-mol-id="btn-reset-password"
           disabled={loading || !token}
           className={cm.cn(
-            'w-full py-3.5 px-4 bg-primary-container text-on-primary font-bold rounded-xl shadow-[0px_8px_24px_rgba(99,54,224,0.25)] hover:bg-primary hover:-translate-y-0.5 active:scale-[0.98] transition-all disabled:opacity-70',
+            cm.w('full'),
+            cm.sp('py', 3.5),
+            cm.sp('px', 4),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('bold'),
+            cm.cornerRadius('xl'),
+            cm.shadow({ x: 0, y: 8, blur: 24, color: { rgb: [99, 54, 224], alpha: 0.25 } }),
+            cm.when({ on: 'hover' }).bgColor('primary'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(70),
           )}
         >
           {loading

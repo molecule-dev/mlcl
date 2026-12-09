@@ -69,7 +69,7 @@ export function PlanUpdated() {
         )}
       >
         <div className={cm.cn(cm.textCenter, cm.stack(4))} data-mol-id="plan-updated-error">
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'planUpdated.verifyFailedBody',
               {},
@@ -120,7 +120,13 @@ export function PlanUpdated() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-light'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
@@ -131,7 +137,14 @@ export function PlanUpdated() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-full border border-outline text-on-surface hover:bg-surface-variant transition-colors uppercase tracking-wide',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('planUpdated.viewPlans', {}, { defaultValue: 'View plans' })}

@@ -54,10 +54,11 @@ export function Stats() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -68,18 +69,34 @@ export function Stats() {
   const maxDay = Math.max(...dailyReviews.map((d) => d.count), 1)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('stats.heading', {}, { defaultValue: 'Stats' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t('stats.subheading', {}, { defaultValue: 'Your memory in numbers — last 30 days' })}
         </p>
       </header>
 
       {/* 2×2 on phones — four 1-col KPI cards push the charts below the fold. */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.gap(3),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.when({ from: 'md' }).gap(4),
+        )}
+      >
         <Kpi
           label={t('stats.kpi.reviews', {}, { defaultValue: 'Reviews (30d)' })}
           value={`${stats.total_reviews}`}
@@ -140,19 +157,19 @@ export function Stats() {
           <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
             {t('stats.byStateHeading', {}, { defaultValue: 'Cards by state' })}
           </h2>
-          <ul className={cm.cn('space-y-2')} data-mol-id="stats-by-state">
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))} data-mol-id="stats-by-state">
             {byState.map((s) => (
               <li key={s.state}>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                     {t(`stats.state.${s.state}`, {}, { defaultValue: s.state })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {s.count}
                   </span>
                 </div>
                 <div
-                  className={cm.cn('w-full', cm.sp('mt', 1))}
+                  className={cm.cn(cm.w('full'), cm.sp('mt', 1))}
                   style={{
                     height: '6px',
                     backgroundColor: 'var(--color-surface-container-highest)',
@@ -173,7 +190,7 @@ export function Stats() {
           </ul>
         </div>
 
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}>
           <h2 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t('stats.recordsHeading', {}, { defaultValue: 'Records' })}
           </h2>
@@ -181,9 +198,10 @@ export function Stats() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
                 cm.fontWeight('medium'),
-                'uppercase tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('stats.records.longest', {}, { defaultValue: 'Longest streak' })}
@@ -196,7 +214,7 @@ export function Stats() {
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                   cm.fontWeight('normal'),
                 )}
               >
@@ -208,9 +226,10 @@ export function Stats() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
                 cm.fontWeight('medium'),
-                'uppercase tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('stats.records.mature', {}, { defaultValue: 'Mature cards' })}
@@ -218,7 +237,7 @@ export function Stats() {
             <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mt', 1))}>
               {stats.cards_mature}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'stats.records.matureSubtitle',
                 {},
@@ -251,9 +270,10 @@ function Kpi({
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}
@@ -265,7 +285,11 @@ function Kpi({
         {value}
         {unit ? (
           <span
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.fontWeight('normal'))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('normal'),
+            )}
           >
             {' '}
             {unit}
@@ -277,7 +301,7 @@ function Kpi({
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 1),
-            delta >= 0 ? 'text-success' : 'text-error',
+            delta >= 0 ? cm.textColor('success') : cm.textColor('error'),
           )}
         >
           {delta >= 0 ? '↑' : '↓'} {Math.abs(delta).toFixed(1)}%

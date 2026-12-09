@@ -26,10 +26,10 @@ export function About() {
     >
       <div className={cm.cn(cm.stack(8))}>
         <section data-mol-id="about-mission" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               { appName: APP_NAME },
@@ -41,10 +41,18 @@ export function About() {
         </section>
 
         <section data-mol-id="about-features" className={cm.cn(cm.stack(3))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
-          <ul className={cm.cn(cm.stack(2), cm.prose, 'list-disc pl-6 text-on-surface-variant')}>
+          <ul
+            className={cm.cn(
+              cm.stack(2),
+              cm.prose,
+              cm.listStyle('disc'),
+              cm.sp('pl', 6),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             <li data-mol-id="about-feature-courses">
               {t(
                 'about.featureCourses',
@@ -99,10 +107,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-contact" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               {},

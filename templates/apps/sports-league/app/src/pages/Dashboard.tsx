@@ -291,17 +291,40 @@ export function Dashboard() {
   }, [http])
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
+    >
       <header>
         <p
-          className={cm.cn('text-[11px] font-black uppercase tracking-[0.28em] text-primary mb-2')}
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('dashboard.eyebrow', {}, { defaultValue: 'Today around the league' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('dashboard.title', {}, { defaultValue: 'League Dashboard' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {loading
             ? t('dashboard.loading', {}, { defaultValue: 'Pulling tonight\u2019s scores…' })
             : t(
@@ -315,7 +338,12 @@ export function Dashboard() {
       <ScoreboardTicker games={data.liveTicker} />
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         {data.leader ? (
           <PennantHeroCard
@@ -331,7 +359,11 @@ export function Dashboard() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 6),
-            'lg:col-span-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/40',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 2))}>
@@ -347,7 +379,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('sm'),
-              'font-bold text-primary hover:underline',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('dashboard.viewAllStats', {}, { defaultValue: 'View all stat leaders \u2192' })}
@@ -362,12 +396,24 @@ export function Dashboard() {
           </h2>
           <Link
             to="/matches"
-            className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('dashboard.viewAllMatches', {}, { defaultValue: 'View all matches \u2192' })}
           </Link>
         </div>
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
+        >
           {data.todayMatches.slice(0, 6).map((m) => (
             <MatchCard key={m.id} match={m} />
           ))}
@@ -381,7 +427,12 @@ export function Dashboard() {
           </h2>
           <Link
             to="/standings"
-            className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('dashboard.viewAllStandings', {}, { defaultValue: 'Full standings \u2192' })}
           </Link>

@@ -53,10 +53,11 @@ export function Analytics() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -65,12 +66,20 @@ export function Analytics() {
   const maxDaily = Math.max(...data.daily_volume.map((d) => d.volume), 1)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('nav.analytics', {}, { defaultValue: 'Analytics' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t('status.last30Days', {}, { defaultValue: 'Last 30 days' })}
         </p>
       </header>
@@ -103,8 +112,9 @@ export function Analytics() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 4),
           )}
         >
@@ -156,14 +166,15 @@ export function Analytics() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('analytics.byCarrierHeading', {}, { defaultValue: 'On-time rate by carrier' })}
           </h2>
-          <ul className={'space-y-3'}>
+          <ul className={cm.spaceBetween(3, 'vertical')}>
             {data.by_carrier.map((c) => (
               <li key={c.carrier}>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -175,7 +186,7 @@ export function Analytics() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                         cm.fontWeight('normal'),
                         cm.sp('ml', 2),
                       )}
@@ -185,7 +196,7 @@ export function Analytics() {
                   </span>
                 </div>
                 <div
-                  className={cm.cn('w-full', cm.sp('mt', 1))}
+                  className={cm.cn(cm.w('full'), cm.sp('mt', 1))}
                   style={{
                     height: '6px',
                     backgroundColor: 'var(--mol-color-background-tertiary)',
@@ -216,14 +227,15 @@ export function Analytics() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('analytics.byStatusHeading', {}, { defaultValue: 'Status mix (30d)' })}
           </h2>
-          <ul className={'space-y-2'}>
+          <ul className={cm.spaceBetween(2, 'vertical')}>
             {data.by_status_30d.map((s) => (
               <li key={s.status}>
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -234,12 +246,12 @@ export function Analytics() {
                       { defaultValue: s.status.replace('_', ' ') },
                     )}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {s.count}
                   </span>
                 </div>
                 <div
-                  className={cm.cn('w-full', cm.sp('mt', 1))}
+                  className={cm.cn(cm.w('full'), cm.sp('mt', 1))}
                   style={{
                     height: '6px',
                     backgroundColor: 'var(--mol-color-background-tertiary)',
@@ -283,9 +295,10 @@ function Kpi({
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}
@@ -295,7 +308,7 @@ function Kpi({
           cm.textSize('3xl'),
           cm.fontWeight('bold'),
           cm.sp('mt', 1),
-          accent ? cm.textPrimary : warn ? 'text-error' : '',
+          accent ? cm.textPrimary : warn ? cm.textColor('error') : '',
         )}
       >
         {value}
@@ -305,7 +318,7 @@ function Kpi({
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 1),
-            delta >= 0 ? 'text-success' : 'text-error',
+            delta >= 0 ? cm.textColor('success') : cm.textColor('error'),
           )}
         >
           {delta >= 0 ? '↑' : '↓'} {Math.abs(delta).toFixed(1)}%

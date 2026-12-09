@@ -176,15 +176,17 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('settings.eyebrow', {}, { defaultValue: 'Privacy & preferences' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {t(
             'settings.subheading',
             {},
@@ -192,15 +194,18 @@ export function Settings() {
           )}
         </p>
         {savedAt && !saving && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-success', cm.sp('mt', 2))} role="status">
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('success'), cm.sp('mt', 2))}
+            role="status"
+          >
             {t('settings.saved', {}, { defaultValue: 'Preferences saved.' })}
           </p>
         )}
       </header>
       <div className={cm.grid({ cols: 12, gap: 'lg' })}>
-        <aside className={'col-span-12 md:col-span-3'}>
+        <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
           <nav
-            className={'space-y-1'}
+            className={cm.spaceBetween(1, 'vertical')}
             aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
           >
             {SECTIONS.map((s) => {
@@ -215,12 +220,16 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block w-full text-left rounded-md',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.cornerRadius('md'),
                     isActive
-                      ? cm.cn('bg-primary-container', cm.textPrimary)
+                      ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
                       : cm.cn(
-                          'text-on-surface-variant',
-                          'hover:bg-surface-container hover:text-on-surface',
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
                         ),
                   )}
                   aria-current={isActive ? 'page' : undefined}
@@ -236,9 +245,15 @@ export function Settings() {
           </nav>
         </aside>
 
-        <main className={'col-span-12 md:col-span-9 space-y-4'}>
+        <main
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(9),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           {section === 'privacy' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.privacy.heading', {}, { defaultValue: 'Privacy' })}
               </h2>
@@ -300,7 +315,7 @@ export function Settings() {
           )}
 
           {section === 'notifications' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
               </h2>
@@ -353,14 +368,20 @@ export function Settings() {
               />
               {/* Real browser push registration (permission + subscription)
                   via @molecule/app-push, alongside the server-stored prefs above. */}
-              <div className={cm.cn('border-t border-outline-variant', cm.sp('pt', 4))}>
+              <div
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
+                  cm.sp('pt', 4),
+                )}
+              >
                 <NotificationsSection />
               </div>
             </section>
           )}
 
           {section === 'appearance' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
               </h2>
@@ -417,7 +438,7 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block',
+                    cm.display('block'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -431,11 +452,11 @@ export function Settings() {
           {section === 'account' && <AccountSecurity />}
 
           {section === 'plan' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('nav.plan', {}, { defaultValue: 'Plan' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.plan.current',
                   { plan: planLabel },
@@ -449,7 +470,11 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'inline-block bg-primary text-on-primary rounded-md no-underline',
+                  cm.display('inline-block'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.textDecoration('none'),
                 )}
               >
                 {isPaidPlan
@@ -475,8 +500,15 @@ function NumberField({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -486,7 +518,10 @@ function NumberField({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -506,8 +541,15 @@ function TextField({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -517,7 +559,10 @@ function TextField({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -537,8 +582,15 @@ function SelectField({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <select
@@ -547,7 +599,10 @@ function SelectField({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       >
         {options.map((o) => (
@@ -571,7 +626,7 @@ function Toggle({
 }) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}>
       <input
         type="checkbox"
         checked={checked}
@@ -738,12 +793,17 @@ function AccountSecurity() {
     }
   }
 
-  const labelClass = cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))
+  const labelClass = cm.cn(
+    cm.textSize('sm'),
+    cm.fontWeight('medium'),
+    cm.display('block'),
+    cm.sp('mb', 1),
+  )
 
   return (
     <>
       {!isOAuthUser && (
-        <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+        <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('settings.authentication', {}, { defaultValue: 'Authentication' })}
           </h2>
@@ -755,7 +815,11 @@ function AccountSecurity() {
               {t('settings.twoFactor', {}, { defaultValue: 'Two-factor authentication' })}
               {twoFactorEnabled ? (
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('ml', 2))}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('ml', 2),
+                  )}
                 >
                   {t('settings.twoFactorOn', {}, { defaultValue: 'On' })}
                 </span>
@@ -788,11 +852,11 @@ function AccountSecurity() {
         </section>
       )}
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('settings.accountActions', {}, { defaultValue: 'Account' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.deleteAccount.description',
             {},
@@ -874,7 +938,7 @@ function AccountSecurity() {
         }}
         title={t('settings.deleteAccountModal.title', {}, { defaultValue: 'Delete account' })}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}>
           {t(
             'settings.deleteAccountModal.warning',
             {},
@@ -935,7 +999,7 @@ function AccountSecurity() {
         )}
         {tfModal === 'enable' && tfSetup?.QRImageUrl ? (
           <div className={cm.cn(cm.stack(3), cm.sp('mb', 4))}>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.twoFactorScan',
                 {},
@@ -954,9 +1018,9 @@ function AccountSecurity() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                   cm.textCenter,
-                  'break-all',
+                  cm.wordBreak('all'),
                 )}
               >
                 {tfSetup.secret}

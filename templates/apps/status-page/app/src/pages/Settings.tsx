@@ -62,10 +62,16 @@ export function Settings() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-settings">
-      <header className={cm.cn('mb-8')}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
           className={cm.cn(
-            'font-mono text-xs font-bold uppercase tracking-widest text-primary mb-2',
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
           )}
         >
           {t(
@@ -74,10 +80,10 @@ export function Settings() {
             { defaultValue: '$ {{app}} settings --edit' },
           )}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('settingsPage.heading', {}, { defaultValue: 'Workspace settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'settingsPage.subheading',
             {},
@@ -89,16 +95,23 @@ export function Settings() {
         </p>
       </header>
 
-      <section className={cm.cn('grid gap-6 grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)]')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridTemplate([{ px: 260 }, { min: 0, max: { fr: 1 } }]),
+        )}
+      >
         <nav
           aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
-          className={cm.cn('rounded-2xl p-2')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 2))}
           style={{
             backgroundColor: 'rgba(30, 41, 59, 0.45)',
             border: '1px solid var(--color-border-card)',
           }}
         >
-          <ul className={cm.cn('space-y-1')}>
+          <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
             {SECTIONS.map((s) => {
               const isActive = active === s.key
               return (
@@ -107,7 +120,15 @@ export function Settings() {
                     type="button"
                     onClick={() => setActive(s.key)}
                     className={cm.cn(
-                      'w-full inline-flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
+                      cm.w('full'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.textSize('sm'),
+                      cm.transition('colors'),
                     )}
                     style={{
                       backgroundColor: isActive ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
@@ -115,12 +136,12 @@ export function Settings() {
                     }}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       {s.icon}
                     </span>
-                    <span className={cm.cn('font-medium')}>
+                    <span className={cm.cn(cm.fontWeight('medium'))}>
                       {t(`settingsPage.section.${s.key}`, {}, { defaultValue: s.defaultLabel })}
                     </span>
                   </button>
@@ -131,7 +152,7 @@ export function Settings() {
         </nav>
 
         <div
-          className={cm.cn('rounded-2xl p-8')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 8))}
           style={{
             backgroundColor: 'rgba(30, 41, 59, 0.65)',
             border: '1px solid var(--color-border-card)',
@@ -139,10 +160,22 @@ export function Settings() {
         >
           {active === 'branding' ? (
             <div>
-              <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('settingsPage.branding.heading', {}, { defaultValue: 'Branding' })}
               </h2>
-              <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'settingsPage.branding.body',
                   { app: APP_NAME },
@@ -150,22 +183,32 @@ export function Settings() {
                 )}
               </p>
               <dl className={cm.stack(4)}>
-                <div className={cm.cn('mt-6')}>
+                <div className={cm.cn(cm.sp('mt', 6))}>
                   <dt
                     className={cm.cn(
-                      'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settingsPage.branding.appName', {}, { defaultValue: 'App name' })}
                   </dt>
-                  <dd className={cm.cn('mt-1')}>
+                  <dd className={cm.cn(cm.sp('mt', 1))}>
                     <BrandWordmark as="span" size="sm" />
                   </dd>
                 </div>
-                <div className={cm.cn('mt-2')}>
+                <div className={cm.cn(cm.sp('mt', 2))}>
                   <dt
                     className={cm.cn(
-                      'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -174,7 +217,7 @@ export function Settings() {
                       { defaultValue: 'Public subscribe CTA' },
                     )}
                   </dt>
-                  <dd className={cm.cn('mt-1 font-mono text-base')}>
+                  <dd className={cm.cn(cm.sp('mt', 1), cm.fontFamily('mono'), cm.textSize('base'))}>
                     {t(
                       'settingsPage.branding.subscribeCtaValue',
                       {},
@@ -185,12 +228,17 @@ export function Settings() {
                 <div>
                   <dt
                     className={cm.cn(
-                      'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settingsPage.branding.publicUrl', {}, { defaultValue: 'Public URL' })}
                   </dt>
-                  <dd className={cm.cn('mt-1 font-mono text-base')}>
+                  <dd className={cm.cn(cm.sp('mt', 1), cm.fontFamily('mono'), cm.textSize('base'))}>
                     {`https://status.${APP_NAME.toLowerCase()}.example.com`}
                   </dd>
                 </div>
@@ -198,66 +246,115 @@ export function Settings() {
             </div>
           ) : active === 'language' ? (
             <div>
-              <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('footer.language', {}, { defaultValue: 'Language' })}
               </h2>
-              <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'common.chooseTheLanguage',
                   {},
                   { defaultValue: 'Choose the language used throughout the app.' },
                 )}
               </p>
-              <div className={cm.cn('mt-6')}>
+              <div className={cm.cn(cm.sp('mt', 6))}>
                 <LanguagePicker />
               </div>
             </div>
           ) : active === 'integrations' ? (
             <div>
-              <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('nav.integrations', {}, { defaultValue: 'Integrations' })}
               </h2>
-              <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'settingsPage.integrations.body',
                   {},
                   { defaultValue: 'Mirror incidents downstream so your runbooks stay in sync.' },
                 )}
               </p>
-              <ul className={cm.cn('mt-6 space-y-3')}>
+              <ul className={cm.cn(cm.sp('mt', 6), cm.spaceBetween(3, 'vertical'))}>
                 {integrations.map((i) => (
                   <li
                     key={i.id}
                     className={cm.cn(
-                      'rounded-xl px-4 py-3 flex items-center justify-between gap-3',
+                      cm.cornerRadius('xl'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.gap(3),
                     )}
                     style={{
                       backgroundColor: 'rgba(15, 23, 42, 0.4)',
                       border: '1px solid var(--color-border-card)',
                     }}
                   >
-                    <div className={cm.cn('flex items-center gap-3')}>
+                    <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
                       <span
                         className={cm.cn(
-                          'inline-flex h-9 w-9 items-center justify-center rounded-lg',
+                          cm.display('inline-flex'),
+                          cm.h(9),
+                          cm.w(9),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.cornerRadius('lg'),
                         )}
                         style={{ backgroundColor: `${i.tint}22`, color: i.tint }}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-base')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                           aria-hidden="true"
                         >
                           {i.icon}
                         </span>
                       </span>
                       <div>
-                        <p className={cm.cn('font-bold text-on-surface')}>{i.name}</p>
-                        <p className={cm.cn('text-xs text-on-surface-variant')}>{i.desc}</p>
+                        <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+                          {i.name}
+                        </p>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                          {i.desc}
+                        </p>
                       </div>
                     </div>
                     <span
                       className={cm.cn(
-                        'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[10px] font-extrabold uppercase tracking-widest',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('extrabold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{
                         backgroundColor: i.enabled
@@ -276,14 +373,26 @@ export function Settings() {
             </div>
           ) : (
             <div>
-              <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t(
                   `settingsPage.section.${active}`,
                   {},
                   { defaultValue: SECTIONS.find((s) => s.key === active)?.defaultLabel ?? active },
                 )}
               </h2>
-              <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'settingsPage.placeholderBody',
                   {},
@@ -294,7 +403,14 @@ export function Settings() {
                 )}
               </p>
               <div
-                className={cm.cn('mt-6 rounded-xl p-5 font-mono text-xs text-on-surface-variant')}
+                className={cm.cn(
+                  cm.sp('mt', 6),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 5),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
                 style={{
                   backgroundColor: 'rgba(15, 23, 42, 0.4)',
                   border: '1px solid var(--color-border-card)',
@@ -309,12 +425,16 @@ export function Settings() {
           )}
         </div>
       </section>
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},

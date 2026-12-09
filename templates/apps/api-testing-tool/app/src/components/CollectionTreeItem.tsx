@@ -46,7 +46,7 @@ export function CollectionTreeItem({
 
   return (
     <div
-      className={cm.cn('rounded-xl overflow-hidden')}
+      className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'))}
       style={{
         backgroundColor: 'color-mix(in srgb, var(--color-surface-elevated) 45%, transparent)',
         border: '1px solid var(--color-border)',
@@ -57,12 +57,20 @@ export function CollectionTreeItem({
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cm.cn(
-          'w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.04]',
+          cm.w('full'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(3),
+          cm.sp('px', 4),
+          cm.sp('py', 3),
+          cm.textAlign('left'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).bgColor('white', 4),
         )}
         aria-expanded={open}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-base transition-transform')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.transition('transform'))}
           style={{
             color: 'var(--color-method-get)',
             transform: open ? 'rotate(90deg)' : 'rotate(0deg)',
@@ -72,22 +80,28 @@ export function CollectionTreeItem({
           chevron_right
         </span>
         <span
-          className={cm.cn('material-symbols-outlined text-base')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
           style={{ color: open ? 'var(--color-warning)' : 'var(--color-text-secondary)' }}
           aria-hidden="true"
         >
           {open ? 'folder_open' : 'folder'}
         </span>
-        <div className={cm.cn('flex-1 min-w-0')}>
+        <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
           <p
-            className={cm.cn('font-mono text-sm font-bold tracking-tight truncate')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.textTruncate,
+            )}
             style={{ color: 'var(--color-text-primary)' }}
           >
             {collection.name}
           </p>
           {collection.description ? (
             <p
-              className={cm.cn('mt-0.5 text-[11px] truncate')}
+              className={cm.cn(cm.sp('mt', 0.5), cm.textSize({ px: 11 }), cm.textTruncate)}
               style={{ color: 'var(--color-text-muted)' }}
             >
               {collection.description}
@@ -96,7 +110,14 @@ export function CollectionTreeItem({
         </div>
         <span
           className={cm.cn(
-            'font-mono text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full',
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('extrabold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('px', 2),
+            cm.sp('py', 0.5),
+            cm.cornerRadius('full'),
           )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--color-method-patch) 18%, transparent)',
@@ -109,7 +130,12 @@ export function CollectionTreeItem({
 
       {open ? (
         <ul
-          className={cm.cn('px-3 pb-3 pt-1 space-y-1')}
+          className={cm.cn(
+            cm.sp('px', 3),
+            cm.sp('pb', 3),
+            cm.sp('pt', 1),
+            cm.spaceBetween(1, 'vertical'),
+          )}
           style={{
             borderTop: '1px solid var(--color-border)',
             backgroundColor: 'color-mix(in srgb, var(--color-background) 35%, transparent)',
@@ -128,7 +154,16 @@ export function CollectionTreeItem({
                   type="button"
                   onClick={() => onSelect?.(req)}
                   className={cm.cn(
-                    'w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors hover:bg-white/[0.05] text-left',
+                    cm.w('full'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).bgColor('white', 5),
+                    cm.textAlign('left'),
                   )}
                   data-mol-id={`collection-request-${req.id}`}
                 >
@@ -136,20 +171,37 @@ export function CollectionTreeItem({
                     <MethodBadge method={req.method} short />
                   </span>
                   <span
-                    className={cm.cn('flex-1 truncate font-mono text-[13px]')}
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.textTruncate,
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 13 }),
+                    )}
                     style={{ color: 'var(--color-text-primary)' }}
                   >
                     {req.path}
                   </span>
                   {req.last_run_at ? (
-                    <span className={cm.cn('hidden md:flex items-center gap-1.5')}>
+                    <span
+                      className={cm.cn(
+                        cm.display('hidden'),
+                        cm.when({ from: 'md' }).display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1.5),
+                      )}
+                    >
                       <span
-                        className={cm.cn('inline-block w-1.5 h-1.5 rounded-full')}
+                        className={cm.cn(
+                          cm.display('inline-block'),
+                          cm.w(1.5),
+                          cm.h(1.5),
+                          cm.cornerRadius('full'),
+                        )}
                         style={{ backgroundColor: tone }}
                         aria-hidden="true"
                       />
                       <span
-                        className={cm.cn('font-mono text-[11px]')}
+                        className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
                         {fmtRelative(req.last_run_at)}

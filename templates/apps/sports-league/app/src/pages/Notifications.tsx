@@ -26,44 +26,72 @@ type Filter = 'all' | 'score' | 'trade' | 'injury' | 'announcement' | 'unread'
 const KIND_TINT: Record<string, { strip: string; chip: string; chipText: string; icon: string }> = {
   score: {
     strip: 'var(--color-primary)',
-    chip: 'bg-primary-container',
-    chipText: 'text-on-primary-container',
+    get chip() {
+      return getClassMap().bgColor('primary-container')
+    },
+    get chipText() {
+      return getClassMap().textColor('on-primary-container')
+    },
     icon: 'sports_score',
   },
   final_score: {
     strip: 'var(--color-primary)',
-    chip: 'bg-primary-container',
-    chipText: 'text-on-primary-container',
+    get chip() {
+      return getClassMap().bgColor('primary-container')
+    },
+    get chipText() {
+      return getClassMap().textColor('on-primary-container')
+    },
     icon: 'sports_score',
   },
   trade: {
     strip: 'var(--color-accent)',
-    chip: 'bg-secondary-container',
-    chipText: 'text-on-secondary-container',
+    get chip() {
+      return getClassMap().bgColor('secondary-container')
+    },
+    get chipText() {
+      return getClassMap().textColor('on-secondary-container')
+    },
     icon: 'swap_horiz',
   },
   injury: {
     strip: 'var(--color-loss)',
-    chip: 'bg-error-container',
-    chipText: 'text-on-error-container',
+    get chip() {
+      return getClassMap().bgColor('error-container')
+    },
+    get chipText() {
+      return getClassMap().textColor('on-error-container')
+    },
     icon: 'medical_services',
   },
   announcement: {
     strip: 'var(--color-live)',
-    chip: 'bg-warning-container',
-    chipText: 'text-on-warning-container',
+    get chip() {
+      return getClassMap().bgColor('warning-container')
+    },
+    get chipText() {
+      return getClassMap().textColor('on-warning-container')
+    },
     icon: 'campaign',
   },
   welcome: {
     strip: 'var(--color-primary)',
-    chip: 'bg-primary-container',
-    chipText: 'text-on-primary-container',
+    get chip() {
+      return getClassMap().bgColor('primary-container')
+    },
+    get chipText() {
+      return getClassMap().textColor('on-primary-container')
+    },
     icon: 'celebration',
   },
   system: {
     strip: 'var(--color-outline)',
-    chip: 'bg-surface-container',
-    chipText: 'text-on-surface',
+    get chip() {
+      return getClassMap().bgColor('surface-container')
+    },
+    get chipText() {
+      return getClassMap().textColor('on-surface')
+    },
     icon: 'campaign',
   },
 }
@@ -164,10 +192,27 @@ export function Notifications() {
   ]
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('4xl'), cm.mxAuto, cm.stack(6))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.stack(6),
+      )}
+    >
       <header>
         <p
-          className={cm.cn('text-[11px] font-black uppercase tracking-[0.28em] text-primary mb-2')}
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('notifications.eyebrow', {}, { defaultValue: 'League alerts' })}
         </p>
@@ -176,7 +221,13 @@ export function Notifications() {
             cm.flex({ align: 'baseline', justify: 'between', gap: 'md', wrap: 'wrap' }),
           )}
         >
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
           {unread > 0 ? (
@@ -187,7 +238,10 @@ export function Notifications() {
               data-testid="notifications-mark-all"
               className={cm.cn(
                 cm.textSize('sm'),
-                'font-bold text-primary hover:underline disabled:opacity-50',
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t(
@@ -205,7 +259,13 @@ export function Notifications() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/30 bg-error/5 text-error text-sm font-semibold',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 5),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
           )}
         >
           {error}
@@ -216,7 +276,11 @@ export function Notifications() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' }),
           cm.sp('p', 1),
-          'rounded-full bg-surface-container-lowest border border-outline-variant/40 w-fit',
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.w('fit'),
         )}
       >
         {filters.map((f) => (
@@ -230,10 +294,14 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full transition-colors',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'text-on-surface-variant hover:bg-surface-container-low',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  ),
             )}
           >
             {f.label}
@@ -242,7 +310,7 @@ export function Notifications() {
       </div>
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('notifications.loading', {}, { defaultValue: 'Loading notifications\u2026' })}
         </p>
       ) : (
@@ -260,34 +328,47 @@ export function Notifications() {
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 'md' }),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface border border-outline-variant/40 shadow-sm',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
                   cm.accentCard({ tone: 'custom' }),
-                  !n.read ? 'ring-1 ring-primary/20' : '',
+                  !n.read ? cm.cn(cm.ring(1), cm.ringColor('primary', 20)) : '',
                 )}
                 style={{ ['--mol-accent' as string]: tint.strip }}
               >
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'inline-flex items-center justify-center w-10 h-10 rounded-lg',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
                     tint.chip,
                     tint.chipText,
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-xl')}>{tint.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{tint.icon}</span>
                 </span>
                 <div className={cm.flex1}>
                   <div
                     className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}
                   >
                     <h3
-                      className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'tracking-tight')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.letterSpacing('tight'),
+                      )}
                     >
                       {n.href ? (
                         <Link
                           to={n.href}
                           onClick={() => !n.read && void markOne(n.id)}
-                          className="hover:underline"
+                          className={cm.when({ on: 'hover' }).textDecoration('underline')}
                         >
                           {n.title}
                         </Link>
@@ -297,7 +378,13 @@ export function Notifications() {
                     </h3>
                     <span
                       className={cm.cn(
-                        'text-[11px] font-bold uppercase tracking-widest tabular-nums text-on-surface-variant whitespace-nowrap',
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {timeAgo(n.created_at, t)}
@@ -308,7 +395,8 @@ export function Notifications() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {n.body}
@@ -326,7 +414,12 @@ export function Notifications() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'rounded-full border border-outline-variant/30 text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('common.markRead', {}, { defaultValue: 'Mark read' })}
@@ -341,7 +434,7 @@ export function Notifications() {
                 cm.sp('py', 12),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
               data-testid="notifications-empty"
             >

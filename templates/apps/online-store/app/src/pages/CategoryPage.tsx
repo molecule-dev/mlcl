@@ -129,18 +129,26 @@ function CategoryPage() {
       : t('categoryPage.allHeading', {}, { defaultValue: 'All Products' }))
 
   return (
-    <div className={cm.cn(cm.surface, cm.textPrimary, 'font-body antialiased')}>
+    <div className={cm.cn(cm.surface, cm.textPrimary, cm.fontFamily('body'), cm.antialiased)}>
       <CategoryAnnouncementBar />
       <CategoryTopNavBar />
-      <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), 'pt-24 pb-20 max-w-[1280px]')}>
+      <main
+        className={cm.cn(
+          cm.mxAuto,
+          cm.sp('px', 6),
+          cm.sp('pt', 24),
+          cm.sp('pb', 20),
+          cm.maxW({ px: 1280 }),
+        )}
+      >
         {loading && (
-          <p className={cm.cn('sr-only')} data-mol-id="category-loading">
+          <p className={cm.cn(cm.srOnly)} data-mol-id="category-loading">
             {t('categoryPage.loading', {}, { defaultValue: 'Loading products' })}
           </p>
         )}
         {error && (
           <p
-            className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error')}
+            className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), cm.textColor('error'))}
             role="alert"
             data-mol-id="category-error"
           >
@@ -152,7 +160,8 @@ function CategoryPage() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 4, align: 'center' }),
             cm.sp('mb', 4),
-            'md:flex-row md:justify-end',
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).justifyContent('end'),
           )}
         >
           <label className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.textSize('sm'))}>
@@ -165,7 +174,9 @@ function CategoryPage() {
                 cm.input(),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-md border-border-secondary text-sm',
+                cm.cornerRadius('md'),
+                cm.borderColor('border-secondary'),
+                cm.textSize('sm'),
               )}
               aria-label={t('categoryPage.sortAria', {}, { defaultValue: 'Sort products' })}
             >
@@ -187,7 +198,7 @@ function CategoryPage() {
         {!loading && products.length === 0 && (
           <p
             data-mol-id="category-empty"
-            className={cm.cn(cm.textCenter, cm.sp('py', 16), 'text-foreground-secondary')}
+            className={cm.cn(cm.textCenter, cm.sp('py', 16), cm.textColor('foreground-secondary'))}
           >
             {t(
               'categoryPage.noProducts',
@@ -198,17 +209,34 @@ function CategoryPage() {
         )}
         <section className={cm.flex1}>
           <div
-            className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'lg' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
             data-mol-id="category-grid"
           >
             {products.map((product) => (
               <article
                 key={product.id}
                 data-mol-id={`category-card-${product.id}`}
-                className={cm.cn('bg-surface rounded-xl shadow-sm overflow-hidden flex flex-col')}
+                className={cm.cn(
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
+                  cm.overflow('hidden'),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                )}
               >
-                <Link to={`/product/${product.id}`} className={cm.cn('block')}>
-                  <div className={cm.cn('aspect-square bg-surface-secondary overflow-hidden')}>
+                <Link to={`/product/${product.id}`} className={cm.cn(cm.display('block'))}>
+                  <div
+                    className={cm.cn(
+                      cm.aspectRatio('square'),
+                      cm.bgColor('surface-secondary'),
+                      cm.overflow('hidden'),
+                    )}
+                  >
                     <img
                       alt={product.name}
                       src={
@@ -216,20 +244,26 @@ function CategoryPage() {
                         product.images?.[0] ||
                         `https://picsum.photos/seed/${product.id}/400/400`
                       }
-                      className={cm.cn('w-full h-full object-cover')}
+                      className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                     />
                   </div>
                   <div className={cm.cn(cm.sp('p', 4), cm.stack(2))}>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'uppercase tracking-wide text-foreground-secondary',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wide'),
+                        cm.textColor('foreground-secondary'),
                       )}
                     >
                       {product.category}
                     </p>
                     <h3
-                      className={cm.cn(cm.fontWeight('semibold'), cm.textSize('base'), 'truncate')}
+                      className={cm.cn(
+                        cm.fontWeight('semibold'),
+                        cm.textSize('base'),
+                        cm.textTruncate,
+                      )}
                     >
                       {product.name}
                     </h3>
@@ -238,7 +272,7 @@ function CategoryPage() {
                     </p>
                   </div>
                 </Link>
-                <div className={cm.cn(cm.sp('p', 4), 'pt-0')}>
+                <div className={cm.cn(cm.sp('p', 4), cm.sp('pt', 0))}>
                   <button
                     type="button"
                     data-mol-id={`category-add-${product.id}`}
@@ -248,7 +282,12 @@ function CategoryPage() {
                       cm.w('full'),
                       cm.fontWeight('semibold'),
                       cm.sp('py', 2),
-                      'bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-60',
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.cornerRadius('lg'),
+                      cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {addedId === product.id
@@ -267,7 +306,10 @@ function CategoryPage() {
         className={cm.cn(
           cm.w('full'),
           cm.textPrimary,
-          'bg-foreground mt-auto border-t border-slate-800',
+          cm.bgColor('foreground'),
+          cm.sp('mt', 'auto'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('slate-800'),
         )}
       >
         <form
@@ -276,11 +318,14 @@ function CategoryPage() {
             cm.flex({ direction: 'col', align: 'center', gap: 3 }),
             cm.sp('py', 8),
             cm.sp('px', 6),
-            'max-w-[1280px] mx-auto md:flex-row md:justify-between',
+            cm.maxW({ px: 1280 }),
+            cm.sp('mx', 'auto'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).justifyContent('between'),
           )}
           data-mol-id="newsletter-form"
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-foreground-tertiary')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-tertiary'))}>
             {t('footer.newsletterCta', {}, { defaultValue: 'Get sale alerts in your inbox.' })}
           </p>
           <div className={cm.cn(cm.flex({ gap: 2 }))}>
@@ -294,7 +339,11 @@ function CategoryPage() {
                 cm.input(),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'bg-foreground border-none rounded-lg text-white text-sm',
+                cm.bgColor('foreground'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.textColor('white'),
+                cm.textSize('sm'),
               )}
               data-mol-id="newsletter-email"
             />
@@ -306,7 +355,12 @@ function CategoryPage() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary hover:bg-primary-hover rounded-lg text-white text-sm disabled:opacity-60',
+                cm.bgColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.cornerRadius('lg'),
+                cm.textColor('white'),
+                cm.textSize('sm'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {newsletterSuccess
@@ -321,7 +375,8 @@ function CategoryPage() {
             cm.textCenter,
             cm.textSize('xs'),
             cm.textSubtle,
-            'border-t border-slate-800',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('slate-800'),
           )}
         >
           {t(

@@ -20,22 +20,36 @@ const MACROS: MacroGoal[] = [
     key: 'protein',
     label: 'Protein',
     defaultGrams: 120,
-    tone: 'bg-protein/5',
+    get tone() {
+      return getClassMap().bgColor('protein', 5)
+    },
     accent: 'var(--color-protein)',
   },
   {
     key: 'carbs',
     label: 'Carbs',
     defaultGrams: 240,
-    tone: 'bg-carbs/5',
+    get tone() {
+      return getClassMap().bgColor('carbs', 5)
+    },
     accent: 'var(--color-carbs)',
   },
-  { key: 'fat', label: 'Fat', defaultGrams: 70, tone: 'bg-fat/5', accent: 'var(--color-fat)' },
+  {
+    key: 'fat',
+    label: 'Fat',
+    defaultGrams: 70,
+    get tone() {
+      return getClassMap().bgColor('fat', 5)
+    },
+    accent: 'var(--color-fat)',
+  },
   {
     key: 'fiber',
     label: 'Fiber',
     defaultGrams: 35,
-    tone: 'bg-fiber/5',
+    get tone() {
+      return getClassMap().bgColor('fiber', 5)
+    },
     accent: 'var(--color-fiber)',
   },
 ]
@@ -200,7 +214,9 @@ export function Goals() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -212,7 +228,9 @@ export function Goals() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-success-container text-on-success-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
           )}
           role="status"
         >
@@ -223,27 +241,44 @@ export function Goals() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-gradient-to-br from-primary-container to-surface rounded-2xl border border-primary/20 shadow-sm',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary-container'),
+          cm.gradientTo('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('nosh.goals.calorie.label', {}, { defaultValue: 'Daily calorie target' })}
         </p>
         <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), cm.sp('mt', 2))}>
-          <span className={cm.cn('text-6xl font-extrabold text-on-surface tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
+            )}
+          >
             {calories.toLocaleString()}
           </span>
           <span
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant uppercase tracking-widest',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('nosh.goals.kcal', {}, { defaultValue: 'kcal' })}
@@ -258,7 +293,7 @@ export function Goals() {
           onChange={(e) => setCalories(Number(e.target.value))}
           onMouseUp={handleCalorieCommit}
           onTouchEnd={handleCalorieCommit}
-          className={cm.cn('w-full mt-6 accent-primary')}
+          className={cm.cn(cm.w('full'), cm.sp('mt', 6), cm.accentColor('primary'))}
           aria-label={t('nosh.goals.calorie.label', {}, { defaultValue: 'Daily calorie target' })}
         />
         <div
@@ -266,7 +301,7 @@ export function Goals() {
             cm.flex({ justify: 'between' }),
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>1,200</span>
@@ -286,16 +321,23 @@ export function Goals() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full bg-surface text-on-surface border border-outline hover:bg-surface-variant transition-colors disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.when({ on: 'hover' }).bgColor('surface-variant'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-base align-middle')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
             >
               remove
             </span>
-            <span className={cm.cn('ml-1')}>
+            <span className={cm.cn(cm.sp('ml', 1))}>
               {t('nosh.goals.lower', {}, { defaultValue: 'Lower' })}
             </span>
           </button>
@@ -312,27 +354,48 @@ export function Goals() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-base align-middle')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
             >
               add
             </span>
-            <span className={cm.cn('ml-1')}>
+            <span className={cm.cn(cm.sp('ml', 1))}>
               {t('nosh.goals.raise', {}, { defaultValue: 'Raise' })}
             </span>
           </button>
         </div>
       </section>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
-        <h3 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), 'text-on-surface')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
+        <h3
+          className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), cm.textColor('on-surface'))}
+        >
           {t('nosh.goals.activity.title', {}, { defaultValue: 'Activity level' })}
         </h3>
-        <div className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-3')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.gap(3),
+          )}
+        >
           {(['sedentary', 'light', 'moderate', 'active'] as const).map((level) => (
             <button
               key={level}
@@ -343,13 +406,24 @@ export function Goals() {
                 cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl border-2 transition-colors',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.transition('colors'),
                 activity === level
-                  ? 'border-primary bg-primary-container text-on-primary-container'
-                  : 'border-outline bg-surface text-on-surface hover:border-primary/50',
+                  ? cm.cn(
+                      cm.borderColor('primary'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                    )
+                  : cm.cn(
+                      cm.borderColor('outline'),
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                    ),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-2xl')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>
                 {level === 'sedentary'
                   ? 'chair'
                   : level === 'light'
@@ -369,10 +443,19 @@ export function Goals() {
       </section>
 
       <section>
-        <h3 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), 'text-on-surface')}>
+        <h3
+          className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), cm.textColor('on-surface'))}
+        >
           {t('nosh.goals.macros.title', {}, { defaultValue: 'Macronutrient targets' })}
         </h3>
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(4),
+          )}
+        >
           {MACROS.map((m) => {
             const isEditing = editing === m.key
             return (
@@ -382,7 +465,9 @@ export function Goals() {
                   cm.sp('p', 5),
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.accentCard({ tone: 'custom' }),
-                  'bg-surface rounded-2xl shadow-sm',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
                   m.tone,
                 )}
                 style={{ ['--mol-accent' as string]: m.accent }}
@@ -403,19 +488,35 @@ export function Goals() {
                         if (e.key === 'Escape') cancelEdit()
                       }}
                       className={cm.cn(
-                        'text-3xl font-extrabold text-on-surface tabular-nums mt-1 bg-transparent border-b-2 border-primary outline-none w-32',
+                        cm.textSize('3xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.textColor('on-surface'),
+                        cm.tabularNumbers,
+                        cm.sp('mt', 1),
+                        cm.bgColor('transparent'),
+                        cm.borderWidth(2, 'bottom'),
+                        cm.borderColor('primary'),
+                        cm.outline('none'),
+                        cm.w(32),
                       )}
                     />
                   ) : (
                     <p
-                      className={cm.cn('text-3xl font-extrabold text-on-surface tabular-nums mt-1')}
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.textColor('on-surface'),
+                        cm.tabularNumbers,
+                        cm.sp('mt', 1),
+                      )}
                     >
                       {grams[m.key]}
                       <span
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('medium'),
-                          'text-on-surface-variant ml-1',
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('ml', 1),
                         )}
                       >
                         g
@@ -433,7 +534,14 @@ export function Goals() {
                   )}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-10 h-10 rounded-full bg-surface-variant text-on-surface-variant hover:bg-primary-container hover:text-on-primary-container transition-colors',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('primary-container'),
+                    cm.when({ on: 'hover' }).textColor('on-primary-container'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>

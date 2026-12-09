@@ -27,6 +27,8 @@ import { act, createElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as AppUi from '@molecule/app-ui'
+
 const SLICE_DIR = join(
   import.meta.dirname,
   '..',
@@ -48,9 +50,11 @@ function bondedProviders(): string[] {
     .sort()
 }
 
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () => new Proxy({}, { get: () => () => undefined }),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 
 /**
  * The `useOAuth()` double: the redirect it was clicked into, and the provider

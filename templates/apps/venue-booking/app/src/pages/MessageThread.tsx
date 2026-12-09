@@ -144,10 +144,14 @@ export function MessageThread() {
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
           cm.sp('mb', 4),
-          'inline-flex items-center gap-1 text-primary hover:underline',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('messageThread.back', {}, { defaultValue: 'All conversations' })}
@@ -157,20 +161,31 @@ export function MessageThread() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.sp('mb', 5),
-          'bg-surface rounded-2xl border border-outline-variant/40',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
           cm.flex({ align: 'center', gap: 'md' }),
         )}
       >
         <img
           src="https://picsum.photos/seed/alcove-host-maya/200/200"
           alt=""
-          className={'w-14 h-14 rounded-full object-cover'}
+          className={cm.cn(cm.w(14), cm.h(14), cm.cornerRadius('full'), cm.objectFit('cover'))}
         />
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+        <div
+          className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.flexFactor(1), cm.minW(0))}
+        >
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('messageThread.host', {}, { defaultValue: 'Maya' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
             {t('nav.about', {}, { defaultValue: 'About' })} · The Aerie Loft ·{' '}
             {t('messageThread.bookingDate', {}, { defaultValue: 'May 12 · 14:00–22:00' })}
           </p>
@@ -181,7 +196,16 @@ export function MessageThread() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'rounded-full border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors text-sm hidden sm:inline',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).borderColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+            cm.textSize('sm'),
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('inline'),
           )}
         >
           {t('messageThread.viewBooking', {}, { defaultValue: 'View booking' })}
@@ -191,33 +215,51 @@ export function MessageThread() {
       <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.sp('mb', 6))}>
         {messages.map((m) => (
           <li key={m.id} className={cm.flex({ justify: m.fromHost ? 'start' : 'end' })}>
-            <div className={cm.cn('max-w-[75%]', cm.flex({ direction: 'col', gap: 'xs' }))}>
+            <div
+              className={cm.cn(cm.maxW({ percent: 75 }), cm.flex({ direction: 'col', gap: 'xs' }))}
+            >
               <div
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 3),
-                  'rounded-2xl shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
                   m.fromHost
-                    ? 'bg-surface-container-low border border-outline-variant/40 rounded-tl-sm'
-                    : 'bg-primary text-on-primary rounded-tr-sm',
+                    ? cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.cornerRadius('sm', 'top-left'),
+                      )
+                    : cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.cornerRadius('sm', 'top-right'),
+                      ),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed whitespace-pre-wrap')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.lineHeight('relaxed'),
+                    cm.whiteSpace('pre-wrap'),
+                  )}
+                >
                   {m.body}
                 </p>
                 {m.attachment_url ? (
                   <img
                     src={m.attachment_url}
                     alt=""
-                    className={cm.cn(cm.sp('mt', 3), 'rounded-lg max-w-xs')}
+                    className={cm.cn(cm.sp('mt', 3), cm.cornerRadius('lg'), cm.maxW('xs'))}
                   />
                 ) : null}
               </div>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  m.fromHost ? '' : 'self-end',
-                  'text-on-surface-variant',
+                  m.fromHost ? '' : cm.alignSelf('end'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {fmtTime(m.sent_at_iso)}
@@ -231,14 +273,25 @@ export function MessageThread() {
         onSubmit={send}
         className={cm.cn(
           cm.sp('p', 4),
-          'bg-surface rounded-2xl border border-outline-variant/40',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
           cm.flex({ align: 'end', gap: 'sm' }),
         )}
       >
         <button
           type="button"
           className={cm.cn(
-            'w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant hover:text-primary flex items-center justify-center',
+            cm.w(10),
+            cm.h(10),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
           )}
           aria-label={t('messageThread.attach', {}, { defaultValue: 'Add attachment' })}
         >
@@ -260,7 +313,16 @@ export function MessageThread() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'flex-1 bg-surface-container-low rounded-xl border border-outline-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none',
+            cm.flexFactor(1),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.resize('none'),
           )}
         />
         <button
@@ -271,13 +333,19 @@ export function MessageThread() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-md disabled:opacity-50',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span className={'material-symbols-outlined text-xl'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
             send
           </span>
-          <span className={'hidden sm:inline'}>
+          <span className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}>
             {t('common.send', {}, { defaultValue: 'Send' })}
           </span>
         </button>

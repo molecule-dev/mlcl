@@ -73,15 +73,28 @@ export function KnowledgeBaseNew() {
 
   return (
     <AppShell mobileTitle={t('knowledgeBaseNew.title', {}, { defaultValue: 'New Article' })}>
-      <div className={cm.cn(cm.maxW('3xl'), cm.mxAuto, cm.w('full'), cm.stack(6), 'p-4 md:p-8')}>
+      <div
+        className={cm.cn(
+          cm.maxW('3xl'),
+          cm.mxAuto,
+          cm.w('full'),
+          cm.stack(6),
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
         <header className={cm.stack(2)}>
           <h1
-            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('semibold'), 'text-on-surface')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
             data-mol-id="kb-new-title"
           >
             {t('knowledgeBaseNew.title', {}, { defaultValue: 'New Article' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'knowledgeBaseNew.subtitle',
               {},
@@ -99,7 +112,9 @@ export function KnowledgeBaseNew() {
             data-mol-id="kb-new-error"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{error}</p>
@@ -124,7 +139,14 @@ export function KnowledgeBaseNew() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-full rounded-lg border border-outline-variant bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary',
+                cm.w('full'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -151,7 +173,16 @@ export function KnowledgeBaseNew() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-full min-h-[260px] rounded-lg border border-outline-variant bg-surface-container-lowest font-mono focus:outline-none focus:ring-2 focus:ring-primary',
+                cm.w('full'),
+                cm.minH({ px: 260 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.fontFamily('mono'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -179,7 +210,14 @@ export function KnowledgeBaseNew() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-full rounded-lg border border-outline-variant bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary',
+                  cm.w('full'),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -205,7 +243,14 @@ export function KnowledgeBaseNew() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-full rounded-lg border border-outline-variant bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary',
+                  cm.w('full'),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'draft' | 'published')}
@@ -237,7 +282,11 @@ export function KnowledgeBaseNew() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
               )}
               onClick={() => navigate('/knowledge-base')}
               disabled={submitting}
@@ -252,7 +301,11 @@ export function KnowledgeBaseNew() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg bg-primary text-on-primary hover:opacity-90 disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               disabled={submitting || !title.trim() || !body.trim()}
             >

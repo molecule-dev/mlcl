@@ -215,10 +215,11 @@ function PostEditor() {
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center' }),
           cm.sp('px', 6),
-          'pt-32 pb-48',
+          cm.sp('pt', 32),
+          cm.sp('pb', 48),
         )}
       >
-        <div className={cm.cn(cm.w('full'), 'max-w-[680px]', cm.stack(10))}>
+        <div className={cm.cn(cm.w('full'), cm.maxW({ px: 680 }), cm.stack(10))}>
           <PostEditorCoverImage image={coverImage} onImageChange={setCoverImage} />
           <PostEditorHeader
             title={title}
@@ -237,7 +238,14 @@ function PostEditor() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'fixed bottom-24 left-1/2 -translate-x-1/2 bg-error text-on-error rounded-lg z-50',
+            cm.position('fixed'),
+            cm.offset('bottom', 24),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.bgColor('error'),
+            cm.textColor('on-error'),
+            cm.cornerRadius('lg'),
+            cm.zIndex(50),
           )}
         >
           <span>{error}</span>
@@ -245,7 +253,7 @@ function PostEditor() {
             type="button"
             aria-label={t('postEditor.dismissError', {}, { defaultValue: 'Dismiss' })}
             onClick={() => setError(null)}
-            className={cm.cn(cm.fontWeight('bold'), 'leading-none')}
+            className={cm.cn(cm.fontWeight('bold'), cm.lineHeight('none'))}
           >
             {t('common.close', {}, { defaultValue: '×' })}
           </button>

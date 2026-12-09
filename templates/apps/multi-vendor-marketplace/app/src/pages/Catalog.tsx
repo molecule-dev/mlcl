@@ -234,13 +234,16 @@ export function Catalog() {
   }
 
   return (
-    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1400px]')}>
+    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), cm.maxW({ px: 1400 }))}>
       <div className={cm.cn(cm.stack(4), cm.sp('mb', 8))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-orange-700 dark:text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('orange-700'),
+            cm.when({ dark: true }).textColor('primary'),
           )}
         >
           {t('catalog.eyebrow', {}, { defaultValue: 'Marketplace catalog' })}
@@ -248,7 +251,11 @@ export function Catalog() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl md:text-5xl tracking-tight font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {t(
@@ -257,7 +264,14 @@ export function Catalog() {
             { defaultValue: 'Browse every shop on {{appName}}' },
           )}
         </h1>
-        <p className={cm.cn(cm.maxW('2xl'), 'text-on-surface-variant text-lg leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.maxW('2xl'),
+            cm.textColor('on-surface-variant'),
+            cm.textSize('lg'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'catalog.subtitle',
             {},
@@ -274,10 +288,15 @@ export function Catalog() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.maxW('xl'),
-            'rounded-full border border-outline-variant bg-surface focus-within:border-primary transition-colors',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface'),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
+            cm.transition('colors'),
           )}
         >
-          <span className="material-symbols-outlined text-on-surface-variant" aria-hidden>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))} aria-hidden>
             search
           </span>
           <input
@@ -291,7 +310,11 @@ export function Catalog() {
             )}
             className={cm.cn(
               cm.w('full'),
-              'bg-transparent border-none focus:outline-none text-on-surface placeholder:text-on-surface-variant',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
             aria-label={t('catalog.searchAria', {}, { defaultValue: 'Search the catalog' })}
           />
@@ -303,7 +326,8 @@ export function Catalog() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('mb', 6),
-          'overflow-x-auto pb-2',
+          cm.overflow('auto', 'x'),
+          cm.sp('pb', 2),
         )}
         aria-label={t('catalog.categoriesAria', {}, { defaultValue: 'Categories' })}
       >
@@ -317,8 +341,12 @@ export function Catalog() {
             cm.sp('py', 2),
             cm.roundedFull,
             activeCategory === 'all'
-              ? 'bg-primary text-on-primary'
-              : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+              : cm.cn(
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                ),
           )}
         >
           {t('status.all', {}, { defaultValue: 'All' })}
@@ -335,10 +363,15 @@ export function Catalog() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.roundedFull,
-              'min-h-[40px] whitespace-nowrap',
+              cm.minH({ px: 40 }),
+              cm.whiteSpace('nowrap'),
               activeCategory === cat.slug
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '18px' }} aria-hidden>
@@ -356,7 +389,7 @@ export function Catalog() {
           cm.sp('mb', 6),
         )}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'catalog.resultCount',
             { count: products.length },
@@ -364,7 +397,7 @@ export function Catalog() {
           )}
         </p>
         <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.textSize('sm'))}>
-          <span className="text-on-surface-variant">
+          <span className={cm.textColor('on-surface-variant')}>
             {t('catalog.sortBy', {}, { defaultValue: 'Sort by' })}
           </span>
           <select
@@ -374,7 +407,11 @@ export function Catalog() {
               cm.fontWeight('semibold'),
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-full bg-surface-container-low border border-outline-variant text-on-surface',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
             )}
           >
             {SORT_OPTIONS.map((opt) => (
@@ -390,11 +427,23 @@ export function Catalog() {
       {vendors.length > 0 && (
         <section className={cm.cn(cm.sp('mb', 10))}>
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'end' }), cm.sp('mb', 4))}>
-            <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('xl'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('catalog.featuredVendors', {}, { defaultValue: 'Featured shops' })}
             </h2>
           </div>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2 lg:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {vendors.slice(0, 3).map((vendor) => (
               <VendryVendorCard key={vendor.id} vendor={vendor} compact />
             ))}
@@ -404,19 +453,32 @@ export function Catalog() {
 
       {/* Products grid */}
       <section>
-        <h2 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), 'text-xl text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.sp('mb', 4),
+            cm.textSize('xl'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('catalog.allProducts', {}, { defaultValue: 'Every shop, every product' })}
         </h2>
         {loading && products.length === 0 ? (
-          <p className="text-on-surface-variant">
+          <p className={cm.textColor('on-surface-variant')}>
             {t('catalog.loading', {}, { defaultValue: 'Loading products…' })}
           </p>
         ) : products.length === 0 ? (
-          <p className="text-on-surface-variant">
+          <p className={cm.textColor('on-surface-variant')}>
             {t('catalog.empty', {}, { defaultValue: 'No products match your filters yet.' })}
           </p>
         ) : (
-          <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), 'md:grid-cols-3 lg:grid-cols-4')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 2, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
+          >
             {products.map((product) => (
               <VendryProductCard key={product.id} product={product} />
             ))}

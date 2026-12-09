@@ -141,21 +141,34 @@ export function Trends() {
   const deepPct = stageBreakdown.find((s) => s.label === 'Deep')?.pct ?? 0
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(8, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('trends.eyebrow', {}, { defaultValue: 'Patterns' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
           >
             {t('trends.heading', {}, { defaultValue: 'How your sleep is trending' })}
           </h1>
@@ -164,7 +177,8 @@ export function Trends() {
           className={cm.cn(
             cm.flex({ gap: 'xs' }),
             cm.sp('p', 1),
-            'bg-surface-container rounded-full',
+            cm.bgColor('surface-container'),
+            cm.cornerRadius('full'),
           )}
         >
           {(['7d', '30d', '90d'] as const).map((p) => (
@@ -176,10 +190,18 @@ export function Trends() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'text-xs rounded-full uppercase tracking-widest transition-colors min-h-10',
+                cm.textSize('xs'),
+                cm.cornerRadius('full'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
+                cm.minH(10),
                 period === p
-                  ? 'bg-primary text-on-primary'
-                  : 'text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               {t(`trends.period.${p}`, {}, { defaultValue: p })}
@@ -192,14 +214,23 @@ export function Trends() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest text-center space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+            cm.spaceBetween(3, 'vertical'),
           )}
           data-testid="trends-empty"
         >
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('trends.empty.title', {}, { defaultValue: 'No data for this period' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'max-w-md mx-auto')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.maxW('md'), cm.sp('mx', 'auto'))}>
             {t(
               'trends.empty.body',
               {},
@@ -220,14 +251,28 @@ export function Trends() {
 
           <SleepTrendChart points={points} />
 
-          <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2')}>
+          <section
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(2),
+            )}
+          >
             <div
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <h3
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('trends.stageBreakdown.title', {}, { defaultValue: 'Stage breakdown' })}
@@ -247,18 +292,24 @@ export function Trends() {
                 )}
               </p>
               <div
-                className={cm.cn('flex h-3 w-full overflow-hidden rounded-full')}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.h(3),
+                  cm.w('full'),
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('full'),
+                )}
                 style={{ backgroundColor: 'var(--color-surface-container)' }}
               >
                 {stageBreakdown.map((s) => (
                   <div key={s.label} style={{ width: `${s.pct}%`, backgroundColor: s.color }} />
                 ))}
               </div>
-              <ul className={cm.cn(cm.sp('mt', 4), 'space-y-2')}>
+              <ul className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(2, 'vertical'))}>
                 {stageBreakdown.map((s) => (
                   <li key={s.label} className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     <span
-                      className={cm.cn('rounded-sm')}
+                      className={cm.cn(cm.cornerRadius('sm'))}
                       style={{ width: 12, height: 12, backgroundColor: s.color }}
                       aria-hidden="true"
                     />
@@ -275,7 +326,9 @@ export function Trends() {
                     >
                       {s.pct}%
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), cm.textMuted, 'whitespace-nowrap')}>
+                    <span
+                      className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.whiteSpace('nowrap'))}
+                    >
                       {t(
                         'trends.stageBreakdown.minutes',
                         { minutes: s.minutes },
@@ -288,12 +341,20 @@ export function Trends() {
             </div>
 
             <div
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <h3
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.summary', {}, { defaultValue: 'Summary' })}
@@ -308,18 +369,26 @@ export function Trends() {
               >
                 {t('trends.summary.caption', { period }, { defaultValue: 'Last {{period}}' })}
               </p>
-              <dl className={cm.cn('grid grid-cols-2 gap-4')}>
+              <dl className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(4))}>
                 <div>
                   <dt
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('trends.summary.avgDuration', {}, { defaultValue: 'Avg duration' })}
                   </dt>
                   <dd
-                    className={cm.cn('text-3xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+                    className={cm.cn(
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.sp('mt', 1),
+                    )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {avgHours.toFixed(1)}h
@@ -329,13 +398,21 @@ export function Trends() {
                   <dt
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('trends.summary.avgScore', {}, { defaultValue: 'Avg score' })}
                   </dt>
                   <dd
-                    className={cm.cn('text-3xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+                    className={cm.cn(
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.sp('mt', 1),
+                    )}
                     style={{
                       fontVariantNumeric: 'tabular-nums',
                       color: 'var(--color-border-focus)',
@@ -348,13 +425,21 @@ export function Trends() {
                   <dt
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('trends.summary.totalNights', {}, { defaultValue: 'Total nights' })}
                   </dt>
                   <dd
-                    className={cm.cn('text-3xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+                    className={cm.cn(
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.sp('mt', 1),
+                    )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {logs.length}
@@ -364,13 +449,21 @@ export function Trends() {
                   <dt
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('trends.summary.deepShare', {}, { defaultValue: 'Deep share' })}
                   </dt>
                   <dd
-                    className={cm.cn('text-3xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+                    className={cm.cn(
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.sp('mt', 1),
+                    )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {deepPct}%

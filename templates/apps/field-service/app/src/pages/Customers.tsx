@@ -55,13 +55,23 @@ export function Customers() {
   }, [list, search])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('customers.heading', {}, { defaultValue: 'Customers' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'customers.subheading',
               { count: visible.length, total: list.length },
@@ -76,7 +86,9 @@ export function Customers() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('customers.addLabel', {}, { defaultValue: 'New customer' })}
@@ -95,26 +107,42 @@ export function Customers() {
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'border border-outline-variant rounded-md max-w-md w-full',
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.maxW('md'),
+          cm.w('full'),
           cm.textSize('sm'),
         )}
       />
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('customers.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('customers.empty', {}, { defaultValue: 'No customers match.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
+        <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <Th>{t('customers.col.name', {}, { defaultValue: 'Customer' })}</Th>
                 <Th>{t('customers.col.contact', {}, { defaultValue: 'Contact' })}</Th>
                 <Th>{t('form.address', {}, { defaultValue: 'Address' })}</Th>
@@ -124,18 +152,37 @@ export function Customers() {
               {visible.map((c) => (
                 <tr
                   key={c.id}
-                  className={'border-b border-outline-variant hover:bg-surface-container'}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )}
                 >
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('medium'))}>
-                    <Link to={`/customers/${c.id}`} className={'inline-block py-3 -my-3'}>
+                    <Link
+                      to={`/customers/${c.id}`}
+                      className={cm.cn(cm.display('inline-block'), cm.sp('py', 3), cm.sp('my', -3))}
+                    >
                       {c.name}
                     </Link>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {c.email ?? '—'}
                     {c.phone ? ` · ${c.phone}` : ''}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {c.address}
                   </td>
                 </tr>
@@ -157,8 +204,9 @@ function Th({ children }: { children: React.ReactNode }) {
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant',
-        'uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}

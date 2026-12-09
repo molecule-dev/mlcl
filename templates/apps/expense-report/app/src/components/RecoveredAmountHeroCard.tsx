@@ -42,16 +42,28 @@ export function RecoveredAmountHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[280px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden shadow-xl shadow-primary/10 max-md:p-6',
+        cm.minH({ px: 280 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.shadow('xl'),
+        cm.shadowColor('primary', 10),
+        cm.when({ below: 'md' }).sp('p', 6),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mb', 3),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-white/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 80),
           )}
         >
           {t(
@@ -63,7 +75,11 @@ export function RecoveredAmountHeroCard({
         <div className={cm.flex({ align: 'baseline', gap: 'md', wrap: 'wrap' })}>
           <span
             className={cm.cn(
-              'text-6xl max-md:text-4xl font-extrabold tracking-tighter tabular-nums',
+              cm.textSize('6xl'),
+              cm.when({ below: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
             )}
           >
             {formatUsd(amountCents)}
@@ -75,13 +91,15 @@ export function RecoveredAmountHeroCard({
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full bg-surface/20 backdrop-blur-md',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               {trendIcon}
             </span>
-            <span className={cm.cn('tabular-nums')}>{formatChange(changeCents)}</span>
+            <span className={cm.cn(cm.tabularNumbers)}>{formatChange(changeCents)}</span>
           </span>
         </div>
         <p
@@ -89,7 +107,7 @@ export function RecoveredAmountHeroCard({
             cm.textSize('sm'),
             cm.sp('mt', 4),
             cm.fontWeight('medium'),
-            'text-white/85',
+            cm.textColor('white', 85),
           )}
         >
           {t(
@@ -102,8 +120,20 @@ export function RecoveredAmountHeroCard({
         </p>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 8), cm.h(20), cm.w('full'), 'relative z-10')}>
-        <svg className={cm.cn('w-full h-full')} viewBox="0 0 400 100" preserveAspectRatio="none">
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.h(20),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
+        <svg
+          className={cm.cn(cm.w('full'), cm.h('full'))}
+          viewBox="0 0 400 100"
+          preserveAspectRatio="none"
+        >
           <path
             d="M0,80 Q50,60 100,70 T200,30 T300,50 T400,10 L400,100 L0,100 Z"
             fill="white"
@@ -120,11 +150,27 @@ export function RecoveredAmountHeroCard({
 
       <div
         className={cm.cn(
-          'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
-        className={cm.cn('absolute right-12 top-12 w-20 h-20 rounded-full bg-surface/15 blur-xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 12),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('xl'),
+        )}
       />
     </section>
   )

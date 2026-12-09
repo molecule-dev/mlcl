@@ -27,9 +27,24 @@ interface WebhookEvent {
 }
 
 const STATUS_COLOR: Record<WebhookEvent['status'], string> = {
-  success: 'bg-success-container text-on-success-container',
-  failed: 'bg-error-container text-on-error-container',
-  pending: 'bg-warning-container text-on-warning-container',
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get failed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
 }
 
 const EVENT_OPTIONS = [
@@ -141,22 +156,33 @@ export function Webhooks() {
     [events, selectedEndpoint],
   )
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('webhooks.heading', {}, { defaultValue: 'Webhooks' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'webhooks.subheading',
               { count: endpoints.length },
@@ -176,7 +202,9 @@ export function Webhooks() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('webhooks.newLabel', {}, { defaultValue: 'New endpoint' })}
@@ -188,17 +216,33 @@ export function Webhooks() {
           role="dialog"
           aria-modal="true"
           data-mol-id="dialog-new-endpoint"
-          className={cm.cn(cm.overlay, cm.flex({ align: 'center', justify: 'center' }), 'z-50')}
+          className={cm.cn(
+            cm.overlay,
+            cm.flex({ align: 'center', justify: 'center' }),
+            cm.zIndex(50),
+          )}
         >
           <form
             onSubmit={submitNew}
-            className={cm.cn(cm.card(), cm.sp('p', 6), cm.maxW('lg'), 'w-full space-y-4')}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.maxW('lg'),
+              cm.w('full'),
+              cm.spaceBetween(4, 'vertical'),
+            )}
           >
             <header>
               <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
                 {t('webhooks.newDialog.heading', {}, { defaultValue: 'New webhook endpoint' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'webhooks.newDialog.subheading',
                   {},
@@ -209,14 +253,16 @@ export function Webhooks() {
                 )}
               </p>
             </header>
-            <label className={cm.cn('block')}>
+            <label className={cm.cn(cm.display('block'))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                   cm.sp('mb', 1),
-                  'block',
+                  cm.display('block'),
                 )}
               >
                 {t('webhooks.newDialog.urlLabel', {}, { defaultValue: 'Endpoint URL' })}
@@ -232,16 +278,24 @@ export function Webhooks() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md w-full bg-surface text-on-surface font-mono',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.w('full'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.fontFamily('mono'),
                 )}
               />
             </label>
-            <fieldset className={cm.cn('block')}>
+            <fieldset className={cm.cn(cm.display('block'))}>
               <legend
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                   cm.sp('mb', 2),
                 )}
               >
@@ -257,11 +311,19 @@ export function Webhooks() {
                         cm.sp('px', 3),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'rounded border',
+                        cm.cornerRadius('default'),
+                        cm.borderWidth(),
                         active
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'border-outline-variant text-on-surface-variant',
-                        'cursor-pointer',
+                          ? cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
+                              cm.borderColor('primary'),
+                            )
+                          : cm.cn(
+                              cm.borderColor('outline-variant'),
+                              cm.textColor('on-surface-variant'),
+                            ),
+                        cm.cursor('pointer'),
                       )}
                     >
                       <input
@@ -269,7 +331,7 @@ export function Webhooks() {
                         type="checkbox"
                         checked={active}
                         onChange={() => toggleEvent(opt.value)}
-                        className="sr-only"
+                        className={cm.srOnly}
                       />
                       {t(`webhooks.event.${opt.value}`, {}, { defaultValue: opt.defaultLabel })}
                     </label>
@@ -278,7 +340,7 @@ export function Webhooks() {
               </div>
             </fieldset>
             {submitError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{submitError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{submitError}</p>
             ) : null}
             <footer className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), cm.sp('pt', 2))}>
               <button
@@ -293,7 +355,10 @@ export function Webhooks() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-md border border-outline-variant text-on-surface',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('webhooks.newDialog.cancel', {}, { defaultValue: 'Cancel' })}
@@ -307,7 +372,10 @@ export function Webhooks() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -323,7 +391,7 @@ export function Webhooks() {
         <div
           role="status"
           data-mol-id="webhook-secret"
-          className={cm.cn(cm.card(), cm.sp('p', 4), 'border border-warning')}
+          className={cm.cn(cm.card(), cm.sp('p', 4), cm.borderWidth(), cm.borderColor('warning'))}
         >
           <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
             {t(
@@ -332,7 +400,15 @@ export function Webhooks() {
               { defaultValue: 'Save this signing secret — it will not be shown again.' },
             )}
           </p>
-          <code className={cm.cn(cm.textSize('xs'), 'font-mono block break-all', cm.sp('mt', 2))}>
+          <code
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.display('block'),
+              cm.wordBreak('all'),
+              cm.sp('mt', 2),
+            )}
+          >
             {createdSecret}
           </code>
           <button
@@ -346,19 +422,22 @@ export function Webhooks() {
         </div>
       ) : null}
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('webhooks.endpointsHeading', {}, { defaultValue: 'Endpoints' })}
         </h2>
         {endpoints.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('py', 4))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('py', 4))}
+          >
             {t(
               'webhooks.endpointsEmpty',
               {},
@@ -369,7 +448,7 @@ export function Webhooks() {
             )}
           </p>
         ) : (
-          <ul className={'space-y-2'}>
+          <ul className={cm.spaceBetween(2, 'vertical')}>
             {endpoints.map((e) => {
               const active = selectedEndpoint === e.id
               return (
@@ -381,8 +460,13 @@ export function Webhooks() {
                       cm.sp('px', 3),
                       cm.sp('py', 3),
                       cm.flex({ align: 'center', gap: 'md' }),
-                      'block w-full rounded text-left',
-                      active ? 'bg-primary-container' : 'hover:bg-surface-container',
+                      cm.display('block'),
+                      cm.w('full'),
+                      cm.cornerRadius('default'),
+                      cm.textAlign('left'),
+                      active
+                        ? cm.bgColor('primary-container')
+                        : cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <span
@@ -397,11 +481,22 @@ export function Webhooks() {
                       }}
                       aria-hidden="true"
                     />
-                    <code className={cm.cn(cm.textSize('xs'), 'font-mono', cm.flex1, 'truncate')}>
+                    <code
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.flex1,
+                        cm.textTruncate,
+                      )}
+                    >
                       {e.url}
                     </code>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'shrink-0')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.flexShrink(0),
+                      )}
                     >
                       {t(
                         'webhooks.eventCount',
@@ -413,8 +508,9 @@ export function Webhooks() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
-                          'shrink-0 font-mono',
+                          cm.textColor('on-surface-variant'),
+                          cm.flexShrink(0),
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {new Date(e.last_delivery).toLocaleString(undefined, {
@@ -433,14 +529,15 @@ export function Webhooks() {
         )}
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('webhooks.eventsHeading', {}, { defaultValue: 'Recent deliveries' })}
@@ -455,7 +552,7 @@ export function Webhooks() {
             </button>
           )}
         </div>
-        <ul className={'space-y-1'}>
+        <ul className={cm.spaceBetween(1, 'vertical')}>
           {visibleEvents.slice(0, 30).map((e) => (
             <li
               key={e.id}
@@ -463,14 +560,16 @@ export function Webhooks() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.flex({ align: 'center', gap: 'md' }),
-                'rounded hover:bg-surface-container',
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
                 style={{ width: '180px' }}
               >
@@ -483,7 +582,12 @@ export function Webhooks() {
                 })}
               </span>
               <span
-                className={cm.cn(cm.textSize('xs'), 'shrink-0 font-mono', cm.fontWeight('medium'))}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('medium'),
+                )}
                 style={{ width: '180px' }}
               >
                 {e.event_type}
@@ -491,10 +595,10 @@ export function Webhooks() {
               <code
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-mono',
-                  'text-on-surface-variant',
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                   cm.flex1,
-                  'truncate',
+                  cm.textTruncate,
                 )}
               >
                 {e.payload_preview}
@@ -502,14 +606,17 @@ export function Webhooks() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {e.http_status ?? '—'}
               </span>
               {e.retry_count > 0 && (
-                <span className={cm.cn(cm.textSize('xs'), 'shrink-0', 'text-warning')}>
+                <span
+                  className={cm.cn(cm.textSize('xs'), cm.flexShrink(0), cm.textColor('warning'))}
+                >
                   {t(
                     'webhooks.retryCount',
                     { count: e.retry_count },
@@ -522,7 +629,8 @@ export function Webhooks() {
                   cm.sp('px', 2),
                   cm.sp('py', 1),
                   cm.textSize('xs'),
-                  'rounded shrink-0',
+                  cm.cornerRadius('default'),
+                  cm.flexShrink(0),
                   STATUS_COLOR[e.status],
                 )}
               >

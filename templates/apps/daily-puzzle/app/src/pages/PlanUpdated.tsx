@@ -17,7 +17,9 @@ function PlanUpdatedFrame({ children }: { children: ReactNode }) {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-on-surface font-body',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
       )}
     >
       <Header />
@@ -27,13 +29,14 @@ function PlanUpdatedFrame({ children }: { children: ReactNode }) {
         className={cm.cn(
           cm.flex1,
           cm.mxAuto,
-          'w-full max-w-2xl',
+          cm.w('full'),
+          cm.maxW('2xl'),
           cm.sp('px', 6),
           cm.sp('py', 12),
           cm.flex({ align: 'center', justify: 'center' }),
         )}
       >
-        <div className={cm.cn('max-w-md text-center', cm.stack(4))}>{children}</div>
+        <div className={cm.cn(cm.maxW('md'), cm.textAlign('center'), cm.stack(4))}>{children}</div>
       </main>
       <Footer />
     </div>
@@ -55,7 +58,15 @@ export function PlanUpdated() {
         <Flex align="center" justify="center" className={cm.sp('py', 4)}>
           <Spinner />
         </Flex>
-        <h1 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight font-display')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
+          )}
+        >
           {t('planUpdated.verifying', {}, { defaultValue: 'Confirming your payment…' })}
         </h1>
       </PlanUpdatedFrame>
@@ -90,7 +101,12 @@ export function PlanUpdated() {
       <span
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+          cm.sp('mx', 'auto'),
+          cm.h(16),
+          cm.w(16),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 10),
+          cm.textColor('primary'),
         )}
         aria-hidden="true"
       >
@@ -98,10 +114,18 @@ export function PlanUpdated() {
           check_circle
         </span>
       </span>
-      <h1 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight font-display')}>
+      <h1
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.when({ from: 'md' }).textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.fontFamily('display'),
+        )}
+      >
         {t('planUpdated.message', {}, { defaultValue: 'Your plan is live.' })}
       </h1>
-      <p className={cm.cn('text-sm text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'planUpdated.thankYou',
           {},
@@ -119,7 +143,16 @@ export function PlanUpdated() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'mx-auto inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+            cm.sp('mx', 'auto'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('shadow'),
           )}
         >
           {t('planUpdated.returnHome', {}, { defaultValue: 'Back to today’s puzzle' })}
@@ -132,7 +165,16 @@ export function PlanUpdated() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'mx-auto inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+            cm.sp('mx', 'auto'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('shadow'),
           )}
         >
           {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}

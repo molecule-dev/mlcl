@@ -130,13 +130,38 @@ export function Restaurants() {
         }
       />
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-start')}>
-        <div className={'lg:col-span-8 stack space-y-6'}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('start'),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(8),
+            'stack',
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           <header>
-            <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('restaurants.heading', {}, { defaultValue: 'Restaurants near you' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {loading
                 ? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })
                 : t(
@@ -158,16 +183,28 @@ export function Restaurants() {
           />
 
           {featured.length > 0 && activeCategory === 'all' && (
-            <section data-testid="featured-section" className={'space-y-3'}>
-              <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>
+            <section data-testid="featured-section" className={cm.spaceBetween(3, 'vertical')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('restaurants.featuredHeading', {}, { defaultValue: 'Featured tonight' })}
               </h2>
               <FeaturedRestaurantsGrid restaurants={featured} limit={3} />
             </section>
           )}
 
-          <section data-testid="restaurants-section" className={'space-y-3'}>
-            <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>
+          <section data-testid="restaurants-section" className={cm.spaceBetween(3, 'vertical')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {activeCategory === 'all'
                 ? t('restaurants.allHeading', {}, { defaultValue: 'All restaurants' })
                 : t(`restaurants.category.${activeCategory}`, {}, { defaultValue: activeCategory })}
@@ -175,7 +212,13 @@ export function Restaurants() {
             {error ? (
               <LoadErrorBanner message={error} />
             ) : loading ? (
-              <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('py', 16),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('restaurants.loading', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : (
@@ -184,7 +227,7 @@ export function Restaurants() {
           </section>
         </div>
 
-        <div className={'lg:col-span-4'}>
+        <div className={cm.when({ from: 'lg' }).columnSpan(4)}>
           {cart.lines.length === 0 ? null : (
             <CartHero
               itemCount={cart.itemCount}

@@ -39,7 +39,10 @@ function DiscoverySidebar() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 6),
-            'font-label uppercase tracking-[0.2em] text-on-surface',
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('on-surface'),
           )}
         >
           {t('discoverySidebar.tagsHeading', {}, { defaultValue: 'Discover more of what matters' })}
@@ -53,7 +56,9 @@ function DiscoverySidebar() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
             onClick={handleTagClick('programming')}
           >
@@ -67,7 +72,9 @@ function DiscoverySidebar() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
             onClick={handleTagClick('data-science')}
           >
@@ -81,7 +88,9 @@ function DiscoverySidebar() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
             onClick={handleTagClick('technology')}
           >
@@ -95,7 +104,9 @@ function DiscoverySidebar() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
             onClick={handleTagClick('self-improvement')}
           >
@@ -109,7 +120,9 @@ function DiscoverySidebar() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
             onClick={handleTagClick('writing')}
           >
@@ -123,7 +136,9 @@ function DiscoverySidebar() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
             onClick={handleTagClick('relationships')}
           >
@@ -137,7 +152,9 @@ function DiscoverySidebar() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
             onClick={handleTagClick('machine-learning')}
           >
@@ -151,20 +168,28 @@ function DiscoverySidebar() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'bg-surface-container-low hover:bg-surface-container-high transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
             onClick={handleTagClick('politics')}
           >
             {t('discoverySidebar.politics', {}, { defaultValue: 'Politics' })}
           </button>
         </div>
-        <div className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+          )}
+        >
           <h4
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xl'),
               cm.sp('mb', 4),
-              'font-headline',
+              cm.fontFamily('headline'),
             )}
           >
             {t(
@@ -177,7 +202,8 @@ function DiscoverySidebar() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mb', 6),
-              'font-body text-on-surface-variant',
+              cm.fontFamily('body'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -197,7 +223,10 @@ function DiscoverySidebar() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.surface,
-                'border-none rounded focus:ring-1 focus:ring-primary',
+                cm.borderStyle('none'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
               placeholder={t(
                 'discoverySidebar.emailPlaceholder',
@@ -214,7 +243,11 @@ function DiscoverySidebar() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'bg-on-surface text-surface rounded hover:opacity-90 transition-opacity',
+                cm.bgColor('on-surface'),
+                cm.textColor('surface'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
               onClick={() => handleSubscribe()}
             >
@@ -224,7 +257,7 @@ function DiscoverySidebar() {
               <p
                 role="status"
                 aria-live="polite"
-                className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
               >
                 {feedback}
               </p>

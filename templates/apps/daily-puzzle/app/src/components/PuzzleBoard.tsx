@@ -25,24 +25,46 @@ interface PuzzleBoardProps {
   animate?: boolean
 }
 
-const TILE_BASE = [
-  'w-[3rem] h-[3rem]',
-  'rounded-lg',
-  'text-2xl font-bold uppercase',
-  'flex items-center justify-center',
-  'select-none',
-].join(' ')
+const tileBase = () => {
+  const cm = getClassMap()
+  return cm.cn(
+    cm.w({ rem: 3 }),
+    cm.h({ rem: 3 }),
+    cm.cornerRadius('lg'),
+    cm.textSize('2xl'),
+    cm.fontWeight('bold'),
+    cm.textTransform('uppercase'),
+    cm.display('flex'),
+    cm.alignItems('center'),
+    cm.justifyContent('center'),
+    cm.userSelect('none'),
+  )
+}
 
-const TILE_EMPTY = 'border-2 border-outline/40 text-on-surface'
-const TILE_FILLED = 'border-2 border-outline text-on-surface'
-const TILE_CORRECT = 'bg-primary text-on-primary border-primary'
-const TILE_PRESENT = 'bg-secondary text-on-secondary border-secondary'
-const TILE_ABSENT = 'bg-[var(--puzzle-tile-absent)] text-white border-transparent'
+const tileEmpty = () => {
+  const cm = getClassMap()
+  return cm.cn(
+    cm.borderWidth(2),
+    cm.borderColor('outline', undefined, 40),
+    cm.textColor('on-surface'),
+  )
+}
+const tileFilled = () => {
+  const cm = getClassMap()
+  return cm.cn(cm.borderWidth(2), cm.borderColor('outline'), cm.textColor('on-surface'))
+}
 
 function tileClass(state: LetterFeedback): string {
-  if (state === 'correct') return TILE_CORRECT
-  if (state === 'present') return TILE_PRESENT
-  return TILE_ABSENT
+  const cm = getClassMap()
+  if (state === 'correct')
+    return cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.borderColor('primary'))
+  if (state === 'present')
+    return cm.cn(cm.bgColor('secondary'), cm.textColor('on-secondary'), cm.borderColor('secondary'))
+  return cm.cn(
+    cm.bgColor({ var: '--puzzle-tile-absent' }),
+    cm.textColor('white'),
+    cm.borderColor('transparent'),
+  )
 }
 
 /**
@@ -116,10 +138,12 @@ export function PuzzleBoard({
               <div
                 key={col}
                 className={cm.cn(
-                  TILE_BASE,
-                  'transition-transform duration-500 transform-3d',
-                  revealed ? tileClass(guess.feedback[col]) : TILE_FILLED,
-                  revealed ? '' : 'rotate-x-90',
+                  tileBase(),
+                  cm.transition('transform'),
+                  cm.duration(500),
+                  cm.preserve3d,
+                  revealed ? tileClass(guess.feedback[col]) : tileFilled(),
+                  revealed ? '' : cm.rotateX(90),
                 )}
                 style={revealed ? undefined : { transitionDelay: `${col * 120}ms` }}
               >
@@ -131,7 +155,7 @@ export function PuzzleBoard({
           return (
             <div
               key={col}
-              className={cm.cn(TILE_BASE, typed ? TILE_FILLED : TILE_EMPTY)}
+              className={cm.cn(tileBase(), typed ? tileFilled() : tileEmpty())}
               data-mol-id={isActive ? `board-tile-${col}` : undefined}
             >
               {typed ?? ''}

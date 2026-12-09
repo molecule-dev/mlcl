@@ -65,7 +65,7 @@ export function StackTraceBlock({
 
   return (
     <div
-      className={cm.cn('rounded-xl overflow-hidden')}
+      className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'))}
       style={{
         backgroundColor: 'var(--color-code-block)',
         border: '1px solid var(--color-border)',
@@ -75,13 +75,15 @@ export function StackTraceBlock({
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'px-4 py-2.5 border-b',
+          cm.sp('px', 4),
+          cm.sp('py', 2.5),
+          cm.borderWidth(undefined, 'bottom'),
         )}
         style={{ borderColor: 'var(--color-border)', backgroundColor: 'var(--color-background)' }}
       >
-        <div className={cm.cn('flex items-center gap-2 min-w-0')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2), cm.minW(0))}>
           <span
-            className={cm.cn('material-symbols-outlined text-base shrink-0')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.flexShrink(0))}
             style={{ color: 'var(--color-text-code)' }}
             aria-hidden="true"
           >
@@ -89,14 +91,22 @@ export function StackTraceBlock({
           </span>
           {exceptionType ? (
             <p
-              className={cm.cn('font-mono text-xs font-bold truncate')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTruncate,
+              )}
               style={{ color: 'var(--color-severity-critical)' }}
             >
               {exceptionType}
               {exceptionValue ? (
                 <>
-                  <span className={cm.cn('mx-1.5 opacity-50')}>·</span>
-                  <span className={cm.cn('font-medium')} style={{ color: 'var(--color-text)' }}>
+                  <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
+                  <span
+                    className={cm.cn(cm.fontWeight('medium'))}
+                    style={{ color: 'var(--color-text)' }}
+                  >
                     {exceptionValue}
                   </span>
                 </>
@@ -104,7 +114,7 @@ export function StackTraceBlock({
             </p>
           ) : (
             <p
-              className={cm.cn('font-mono text-xs font-bold')}
+              className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.fontWeight('bold'))}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('stackTrace.title', {}, { defaultValue: 'Stack trace' })}
@@ -116,7 +126,18 @@ export function StackTraceBlock({
             type="button"
             onClick={() => setShowVendor((v) => !v)}
             className={cm.cn(
-              'inline-flex min-h-[36px] items-center px-3 font-mono text-[10px] font-black uppercase tracking-widest rounded-md transition-colors hover:opacity-80',
+              cm.display('inline-flex'),
+              cm.minH({ px: 36 }),
+              cm.alignItems('center'),
+              cm.sp('px', 3),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('md'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).opacity(80),
             )}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--color-info) 10%, transparent)',
@@ -135,14 +156,14 @@ export function StackTraceBlock({
         ) : null}
       </header>
 
-      <ol className={cm.cn('divide-y')} style={{ borderColor: 'var(--color-border-subtle)' }}>
+      <ol className={cm.cn(cm.divider('y'))} style={{ borderColor: 'var(--color-border-subtle)' }}>
         {visibleFrames.map(({ frame, idx }) => {
           const highlighted = idx === defaultHighlight
           const isApp = frame.kind === 'app'
           return (
             <li
               key={idx}
-              className={cm.cn('relative')}
+              className={cm.cn(cm.position('relative'))}
               style={{
                 backgroundColor: highlighted
                   ? 'color-mix(in srgb, var(--color-primary) 8%, transparent)'
@@ -152,19 +173,41 @@ export function StackTraceBlock({
                   : '2px solid transparent',
               }}
             >
-              <div className={cm.cn('flex items-baseline gap-3 px-4 py-2.5')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('baseline'),
+                  cm.gap(3),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2.5),
+                )}
+              >
                 <span
                   className={cm.cn(
-                    'font-mono text-[11px] font-medium tabular-nums shrink-0 w-12 text-right',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('medium'),
+                    cm.tabularNumbers,
+                    cm.flexShrink(0),
+                    cm.w(12),
+                    cm.textAlign('right'),
                   )}
                   style={{ color: 'var(--color-severity-muted)' }}
                   aria-hidden="true"
                 >
                   {frame.lineno}
                 </span>
-                <div className={cm.cn('flex-1 min-w-0 font-mono text-[13px] leading-[1.6]')}>
+                <div
+                  className={cm.cn(
+                    cm.flexFactor(1),
+                    cm.minW(0),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 13 }),
+                    cm.lineHeight({ ratio: 1.6 }),
+                  )}
+                >
                   <p
-                    className={cm.cn('truncate')}
+                    className={cm.cn(cm.textTruncate)}
                     style={{ color: isApp ? 'var(--color-text)' : 'var(--color-severity-muted)' }}
                   >
                     <span
@@ -174,8 +217,8 @@ export function StackTraceBlock({
                     >
                       in{' '}
                     </span>
-                    <span className={cm.cn('font-semibold')}>{frame.function}</span>
-                    <span className={cm.cn('mx-1.5 opacity-50')}>·</span>
+                    <span className={cm.cn(cm.fontWeight('semibold'))}>{frame.function}</span>
+                    <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
                     <span
                       style={{
                         color: isApp ? 'var(--color-text-secondary)' : 'var(--color-text-tertiary)',
@@ -188,7 +231,15 @@ export function StackTraceBlock({
                 {!isApp ? (
                   <span
                     className={cm.cn(
-                      'font-mono text-[9px] font-black uppercase tracking-widest shrink-0 px-1.5 py-0.5 rounded',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 9 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.flexShrink(0),
+                      cm.sp('px', 1.5),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('default'),
                     )}
                     style={{
                       backgroundColor:
@@ -205,33 +256,52 @@ export function StackTraceBlock({
               (frame.context_pre?.length || frame.context_line || frame.context_post?.length) ? (
                 <pre
                   className={cm.cn(
-                    'overflow-x-auto px-4 pb-3 pt-1 font-mono text-[12px] leading-[1.7]',
+                    cm.overflow('auto', 'x'),
+                    cm.sp('px', 4),
+                    cm.sp('pb', 3),
+                    cm.sp('pt', 1),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 12 }),
+                    cm.lineHeight({ ratio: 1.7 }),
                   )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {frame.context_pre?.map((line, i) => {
                     const num = frame.lineno - frame.context_pre!.length + i
                     return (
-                      <div key={`pre-${i}`} className={cm.cn('flex')}>
+                      <div key={`pre-${i}`} className={cm.cn(cm.display('flex'))}>
                         <span
-                          className={cm.cn('w-12 text-right pr-3 shrink-0 tabular-nums')}
+                          className={cm.cn(
+                            cm.w(12),
+                            cm.textAlign('right'),
+                            cm.sp('pr', 3),
+                            cm.flexShrink(0),
+                            cm.tabularNumbers,
+                          )}
                           style={{ color: 'var(--color-text-tertiary)' }}
                         >
                           {num}
                         </span>
-                        <span className={cm.cn('opacity-70')}>{line}</span>
+                        <span className={cm.cn(cm.opacity(70))}>{line}</span>
                       </div>
                     )
                   })}
                   {frame.context_line ? (
                     <div
-                      className={cm.cn('flex')}
+                      className={cm.cn(cm.display('flex'))}
                       style={{
                         backgroundColor: 'color-mix(in srgb, var(--color-primary) 8%, transparent)',
                       }}
                     >
                       <span
-                        className={cm.cn('w-12 text-right pr-3 shrink-0 tabular-nums font-bold')}
+                        className={cm.cn(
+                          cm.w(12),
+                          cm.textAlign('right'),
+                          cm.sp('pr', 3),
+                          cm.flexShrink(0),
+                          cm.tabularNumbers,
+                          cm.fontWeight('bold'),
+                        )}
                         style={{ color: 'var(--color-primary)' }}
                       >
                         {frame.lineno}
@@ -240,14 +310,20 @@ export function StackTraceBlock({
                     </div>
                   ) : null}
                   {frame.context_post?.map((line, i) => (
-                    <div key={`post-${i}`} className={cm.cn('flex')}>
+                    <div key={`post-${i}`} className={cm.cn(cm.display('flex'))}>
                       <span
-                        className={cm.cn('w-12 text-right pr-3 shrink-0 tabular-nums')}
+                        className={cm.cn(
+                          cm.w(12),
+                          cm.textAlign('right'),
+                          cm.sp('pr', 3),
+                          cm.flexShrink(0),
+                          cm.tabularNumbers,
+                        )}
                         style={{ color: 'var(--color-text-tertiary)' }}
                       >
                         {frame.lineno + i + 1}
                       </span>
-                      <span className={cm.cn('opacity-70')}>{line}</span>
+                      <span className={cm.cn(cm.opacity(70))}>{line}</span>
                     </div>
                   ))}
                 </pre>

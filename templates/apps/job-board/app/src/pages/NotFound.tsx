@@ -17,13 +17,36 @@ export function NotFound() {
         cm.stack(6),
       )}
     >
-      <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+      <p
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
+        )}
+      >
         {t('notFound.eyebrow', {}, { defaultValue: '404' })}
       </p>
-      <h1 className={cm.cn('text-5xl md:text-6xl font-extrabold tracking-tight text-on-surface')}>
+      <h1
+        className={cm.cn(
+          cm.textSize('5xl'),
+          cm.when({ from: 'md' }).textSize('6xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {t('notFound.heading', {}, { defaultValue: 'That role is no longer open.' })}
       </h1>
-      <p className={cm.cn('text-lg font-medium leading-relaxed text-on-surface-variant')}>
+      <p
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.fontWeight('medium'),
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t(
           'notFound.body',
           {},
@@ -43,7 +66,13 @@ export function NotFound() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
           {t('notFound.browseJobs', {}, { defaultValue: 'Browse open roles' })}
@@ -55,7 +84,12 @@ export function NotFound() {
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-xl border border-outline-variant/30 text-on-surface hover:bg-surface-container-low transition-colors',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
           {t('notFound.backHome', {}, { defaultValue: 'Back to home \u2192' })}

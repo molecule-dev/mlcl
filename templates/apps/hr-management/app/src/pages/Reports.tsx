@@ -50,14 +50,14 @@ export function Reports() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error) return <LoadErrorBanner message={error} onRetry={load} className={cm.sp('p', 8)} />
   if (!stats)
     return (
-      <div className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('reports.empty', {}, { defaultValue: 'No data yet.' })}
       </div>
     )
@@ -70,19 +70,35 @@ export function Reports() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(8))}>
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
+          )}
+        >
           {t('nav.analytics', {}, { defaultValue: 'Analytics' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('reports.heading', {}, { defaultValue: 'People reports' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'reports.subheading',
             {},
@@ -94,7 +110,14 @@ export function Reports() {
         </p>
       </header>
 
-      <div className={cm.cn('grid grid-cols-2 gap-4 md:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.gap(4),
+          cm.when({ from: 'md' }).gridColumns(4),
+        )}
+      >
         <KpiCard
           icon="trending_up"
           label={t('reports.kpi.headcount', {}, { defaultValue: 'Headcount' })}
@@ -124,8 +147,10 @@ export function Reports() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <div className={cm.cn('lg:col-span-7')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
           <HeadcountHeroCard
             total={stats.headcount}
             delta={stats.headcount_delta}
@@ -144,13 +169,22 @@ export function Reports() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <header>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('reports.tenureEyebrow', {}, { defaultValue: 'Tenure distribution' })}
@@ -159,7 +193,9 @@ export function Reports() {
               className={cm.cn(
                 cm.sp('mt', 1),
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('reports.tenureHeading', {}, { defaultValue: 'How long people stay' })}
@@ -175,16 +211,34 @@ export function Reports() {
                     cm.sp('mb', 1),
                   )}
                 >
-                  <span className={cm.cn('font-semibold text-on-surface')}>{b.label}</span>
-                  <span className={cm.cn('font-extrabold tabular-nums text-on-surface')}>
+                  <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
+                    {b.label}
+                  </span>
+                  <span
+                    className={cm.cn(
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {b.count}
                   </span>
                 </div>
                 <div
-                  className={cm.cn('h-2.5 overflow-hidden rounded-full bg-surface-container-low')}
+                  className={cm.cn(
+                    cm.h(2.5),
+                    cm.overflow('hidden'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                  )}
                 >
                   <div
-                    className={cm.cn('h-full rounded-full bg-primary transition-all')}
+                    className={cm.cn(
+                      cm.h('full'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.transition('all'),
+                    )}
                     style={{ width: `${(b.count / tenureMax) * 100}%` }}
                   />
                 </div>

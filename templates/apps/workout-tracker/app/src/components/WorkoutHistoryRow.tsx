@@ -47,24 +47,42 @@ export function WorkoutHistoryRow({ entry }: WorkoutHistoryRowProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 5),
-        'rounded-xl bg-surface border border-outline/40 hover:border-primary/40 hover:bg-surface-variant/40 transition-colors group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor('outline', undefined, 40),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.when({ on: 'hover' }).bgColor('surface-variant', 40),
+        cm.transition('colors'),
+        'group',
       )}
     >
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.flex({ direction: 'col', gap: 'xs' })}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-[0.22em] text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {entry.date}
           </span>
           <h3
             className={cm.cn(
-              'text-xl font-bold text-on-surface tracking-tight group-hover:text-primary transition-colors',
+              cm.textSize('xl'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {entry.name}
@@ -72,13 +90,22 @@ export function WorkoutHistoryRow({ entry }: WorkoutHistoryRowProps) {
         </div>
         <div className={cm.cn(cm.flex({ direction: 'col', align: 'end' }))}>
           <span
-            className={cm.cn('text-2xl font-extrabold text-on-surface tabular-nums leading-none')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
+            )}
           >
             {entry.totalVolume.toLocaleString()}{' '}
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant uppercase tracking-widest font-bold',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
               )}
             >
               {unit}
@@ -87,7 +114,11 @@ export function WorkoutHistoryRow({ entry }: WorkoutHistoryRowProps) {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant mt-1 uppercase tracking-widest font-bold',
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
             )}
           >
             Total volume
@@ -95,17 +126,21 @@ export function WorkoutHistoryRow({ entry }: WorkoutHistoryRowProps) {
         </div>
       </header>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
         <span
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.textSize('xs'),
-            'rounded-full bg-surface-variant text-on-surface-variant font-semibold tabular-nums',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-variant'),
+            cm.textColor('on-surface-variant'),
+            cm.fontWeight('semibold'),
+            cm.tabularNumbers,
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
             schedule
           </span>
           {entry.durationMin} min
@@ -116,10 +151,14 @@ export function WorkoutHistoryRow({ entry }: WorkoutHistoryRowProps) {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.textSize('xs'),
-            'rounded-full bg-surface-variant text-on-surface-variant font-semibold tabular-nums',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-variant'),
+            cm.textColor('on-surface-variant'),
+            cm.fontWeight('semibold'),
+            cm.tabularNumbers,
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
             fitness_center
           </span>
           {entry.sets} sets
@@ -131,12 +170,18 @@ export function WorkoutHistoryRow({ entry }: WorkoutHistoryRowProps) {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'rounded-full bg-pr-light text-pr-text font-bold uppercase tracking-widest tabular-nums',
+              cm.cornerRadius('full'),
+              cm.bgColor('pr-light'),
+              cm.textColor('pr-text'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.tabularNumbers,
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-sm')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               local_fire_department
@@ -144,7 +189,7 @@ export function WorkoutHistoryRow({ entry }: WorkoutHistoryRowProps) {
             {entry.newPRs} PR{entry.newPRs === 1 ? '' : 's'}
           </span>
         ) : null}
-        <span className={cm.cn('flex-1')} />
+        <span className={cm.cn(cm.flexFactor(1))} />
         <div className={cm.flex({ gap: 'xs' })}>
           {entry.muscleGroups.map((g) => (
             <MuscleGroupBadge key={g} group={g} compact />

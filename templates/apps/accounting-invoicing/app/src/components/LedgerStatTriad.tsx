@@ -34,23 +34,27 @@ function Stat({ eyebrow, label, value, sub, icon, accent }: StatProps) {
   const cm = getClassMap()
   const accentBg =
     accent === 'success'
-      ? 'bg-success/10 text-success'
+      ? cm.cn(cm.bgColor('success', 10), cm.textColor('success'))
       : accent === 'warning'
-        ? 'bg-warning/10 text-warning'
-        : 'bg-primary/10 text-primary'
+        ? cm.cn(cm.bgColor('warning', 10), cm.textColor('warning'))
+        : cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
   return (
     <div
       className={cm.cn(
         cm.sp('p', 6),
         cm.accentCard({ tone: accent }),
-        'lg:col-span-4 bg-surface-container-lowest rounded-2xl hover:-translate-y-0.5 transition-transform',
+        cm.when({ from: 'lg' }).columnSpan(4),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }), cm.sp('mb', 5))}>
         <div
           className={cm.cn(
             cm.sp('p', 3),
-            'rounded-xl',
+            cm.cornerRadius('xl'),
             cm.flex({ align: 'center', justify: 'center' }),
             accentBg,
           )}
@@ -64,13 +68,18 @@ function Stat({ eyebrow, label, value, sub, icon, accent }: StatProps) {
           cm.textSize('sm'),
           cm.fontWeight('medium'),
           cm.sp('mb', 1),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </p>
       <p
-        className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tabular-nums tracking-tight')}
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('bold'),
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
+        )}
       >
         {value}
       </p>
@@ -79,7 +88,8 @@ function Stat({ eyebrow, label, value, sub, icon, accent }: StatProps) {
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 1),
-            'text-on-surface-variant tabular-nums',
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
           )}
         >
           {sub}
@@ -101,7 +111,13 @@ export function LedgerStatTriad({
   const netCents = mtdRevenueCents - mtdExpensesCents
 
   return (
-    <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-12')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'md' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'lg' }).gridColumns(12),
+      )}
+    >
       <Stat
         eyebrow={t('ledgerStatTriad.eyebrow.mtd', {}, { defaultValue: 'Month to date' })}
         label={t('ledgerStatTriad.revenueLabel', {}, { defaultValue: 'Revenue' })}

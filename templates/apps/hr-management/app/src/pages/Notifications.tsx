@@ -95,7 +95,13 @@ export function Notifications() {
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+            )}
           >
             {t('nav.activityFeed', {}, { defaultValue: 'Activity feed' })}
           </p>
@@ -103,12 +109,20 @@ export function Notifications() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'notifications.subheading',
               { count: unreadCount },
@@ -125,7 +139,13 @@ export function Notifications() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'rounded-xl border border-outline-variant/30 text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {marking
@@ -136,46 +156,62 @@ export function Notifications() {
 
       <section
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
           <LoadErrorBanner message={error} onRetry={load} />
         ) : items.length === 0 ? (
-          <p className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('notifications.empty', {}, { defaultValue: 'You’re all caught up.' })}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant/20')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {items.map((n) => (
               <li
                 key={n.id}
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'start', gap: 'md' }),
-                  'hover:bg-surface-container-low transition-colors',
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary-dark material-symbols-outlined text-[20px] shrink-0',
+                    cm.display('grid'),
+                    cm.h(10),
+                    cm.w(10),
+                    cm.placeItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary-dark'),
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 20 }),
+                    cm.flexShrink(0),
                   )}
                   aria-hidden="true"
                 >
                   {n.icon}
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                   <Link
                     to={n.link || '/dashboard'}
                     onClick={() => n.unread && markOneRead(n.id)}
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface hover:text-primary transition-colors',
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
                     {n.title}
@@ -184,7 +220,8 @@ export function Notifications() {
                     className={cm.cn(
                       cm.sp('mt', 1),
                       cm.textSize('xs'),
-                      'leading-relaxed text-on-surface-variant',
+                      cm.lineHeight('relaxed'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {n.body}
@@ -192,7 +229,11 @@ export function Notifications() {
                   <p
                     className={cm.cn(
                       cm.sp('mt', 1),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {fmtRelative(n.occurred_at, t)} · {n.actor_name}
@@ -201,7 +242,14 @@ export function Notifications() {
                 {n.unread ? (
                   <span
                     aria-hidden="true"
-                    className={cm.cn('mt-2 inline-block h-2 w-2 rounded-full bg-primary')}
+                    className={cm.cn(
+                      cm.sp('mt', 2),
+                      cm.display('inline-block'),
+                      cm.h(2),
+                      cm.w(2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                    )}
                   />
                 ) : null}
               </li>

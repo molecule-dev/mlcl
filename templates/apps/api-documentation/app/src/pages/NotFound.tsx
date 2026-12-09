@@ -24,7 +24,7 @@ export function NotFound() {
       }}
     >
       <div
-        className="absolute inset-0 pointer-events-none"
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.pointerEvents('none'))}
         style={{
           backgroundImage:
             'radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--color-method-get) 10%, transparent), transparent 45%),' +
@@ -33,17 +33,50 @@ export function NotFound() {
         aria-hidden="true"
       />
 
-      <div className={cm.cn('relative z-10 text-center space-y-6 max-w-md')}>
-        <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-400 font-mono">
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.textAlign('center'),
+          cm.spaceBetween(6, 'vertical'),
+          cm.maxW('md'),
+        )}
+      >
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('emerald-400'),
+            cm.fontFamily('mono'),
+          )}
+        >
           {t('notFound.eyebrow', {}, { defaultValue: 'HTTP 404' })}
         </p>
-        <h1 className="text-7xl font-extrabold tracking-tighter">
-          <span className="text-emerald-400">{`{`}</span>endpoint
-          <span className="text-emerald-400">{`}`}</span>
+        <h1
+          className={cm.cn(
+            cm.textSize('7xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+          )}
+        >
+          <span className={cm.textColor('emerald-400')}>{`{`}</span>endpoint
+          <span className={cm.textColor('emerald-400')}>{`}`}</span>
         </h1>
         <pre
           className={cm.cn(
-            'text-sm font-mono leading-relaxed bg-foreground/30 px-4 py-3 rounded-xl border border-outline-variant/20 text-left overflow-auto',
+            cm.textSize('sm'),
+            cm.fontFamily('mono'),
+            cm.lineHeight('relaxed'),
+            cm.bgColor('foreground', 30),
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.textAlign('left'),
+            cm.overflow('auto'),
           )}
         >
           {`> GET ${typeof window !== 'undefined' ? window.location.pathname : '/missing'}
@@ -53,7 +86,7 @@ export function NotFound() {
   "message": "No route matches this path."
 }`}
         </pre>
-        <p className={cm.cn('text-base text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
           {t(
             'notFound.body',
             {},
@@ -63,10 +96,23 @@ export function NotFound() {
         <Link
           to="/"
           className={cm.cn(
-            'inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-bold uppercase tracking-widest bg-emerald-500 text-foreground hover:bg-emerald-400 transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 6),
+            cm.sp('py', 3),
+            cm.cornerRadius('full'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.bgColor('emerald-500'),
+            cm.textColor('foreground'),
+            cm.when({ on: 'hover' }).bgColor('emerald-400'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}

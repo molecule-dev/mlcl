@@ -33,7 +33,12 @@ export function DailyCostMeter({
   const { t } = useTranslation()
   const utilization = budgetCost > 0 ? Math.min(1, todayCost / budgetCost) : 0
   const utilizationPct = Math.round(utilization * 100)
-  const tone = utilization >= 0.85 ? 'bg-error' : utilization >= 0.5 ? 'bg-warning' : 'bg-success'
+  const tone =
+    utilization >= 0.85
+      ? cm.bgColor('error')
+      : utilization >= 0.5
+        ? cm.bgColor('warning')
+        : cm.bgColor('success')
   const symbol = currency === 'EUR' ? '€' : currency === 'GBP' ? '£' : '$'
 
   return (
@@ -41,7 +46,12 @@ export function DailyCostMeter({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 6),
-        'lg:col-span-4 bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+        cm.when({ from: 'lg' }).columnSpan(4),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
       )}
     >
       <div>
@@ -52,7 +62,11 @@ export function DailyCostMeter({
           <div>
             <p
               className={cm.cn(
-                'text-[11px] uppercase tracking-widest font-bold text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dailyCostMeter.runningLabel', {}, { defaultValue: 'Running total' })}
@@ -61,7 +75,10 @@ export function DailyCostMeter({
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.sp('mt', 1),
-                'font-mono font-extrabold text-primary tabular-nums',
+                cm.fontFamily('mono'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('primary'),
+                cm.tabularNumbers,
               )}
             >
               {t(
@@ -75,12 +92,22 @@ export function DailyCostMeter({
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
               <p
                 className={cm.cn(
-                  'text-[11px] uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('dailyCostMeter.utilizationLabel', {}, { defaultValue: 'Of daily budget' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {t(
                   'dailyCostMeter.utilizationPct',
                   { pct: utilizationPct },
@@ -93,12 +120,14 @@ export function DailyCostMeter({
                 cm.sp('mt', 2),
                 cm.h(2),
                 cm.w('full'),
-                'bg-surface-container rounded-full overflow-hidden',
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('full'),
+                cm.overflow('hidden'),
               )}
               aria-hidden="true"
             >
               <div
-                className={cm.cn(cm.h('full'), 'rounded-full transition-all', tone)}
+                className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'), tone)}
                 style={{ width: `${utilizationPct}%` }}
               />
             </div>
@@ -107,7 +136,7 @@ export function DailyCostMeter({
                 cm.textSize('sm'),
                 cm.sp('mt', 2),
                 cm.fontWeight('semibold'),
-                'tabular-nums',
+                cm.tabularNumbers,
               )}
             >
               {t(

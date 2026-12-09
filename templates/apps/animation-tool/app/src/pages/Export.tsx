@@ -190,14 +190,23 @@ export function Export() {
         { defaultValue: '// projects › export · {{format}}/{{quality}}' },
       )}
     >
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
-        <div className={cm.cn('lg:col-span-2', cm.stack(6))}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.stack(6))}>
           <header>
             <h2
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'font-headline text-[var(--anim-text)] tracking-tight',
+                cm.fontFamily('headline'),
+                cm.textColor({ var: '--anim-text' }),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('export.heading', {}, { defaultValue: 'Render & export' })}
@@ -206,7 +215,7 @@ export function Export() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 1),
-                'text-[var(--anim-text-secondary)]',
+                cm.textColor({ var: '--anim-text-secondary' }),
               )}
             >
               {t(
@@ -220,7 +229,11 @@ export function Export() {
           <section className={cm.stack(3)}>
             <h3
               className={cm.cn(
-                'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)]',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--anim-primary' }),
               )}
             >
               {t('export.formatHeader', {}, { defaultValue: '// format' })}
@@ -228,7 +241,14 @@ export function Export() {
             <div
               className={cm.cn(
                 cm.flex({ gap: 2 }),
-                'flex-wrap rounded-3xl p-1 bg-[var(--anim-surface)] border border-[var(--anim-border)] w-fit max-w-full',
+                cm.flexWrap('wrap'),
+                cm.cornerRadius('3xl'),
+                cm.sp('p', 1),
+                cm.bgColor({ var: '--anim-surface' }),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--anim-border' }),
+                cm.w('fit'),
+                cm.maxW('full'),
               )}
             >
               {FORMATS.map((f) => (
@@ -243,18 +263,30 @@ export function Export() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'rounded-full uppercase tracking-widest font-mono transition-all',
+                    cm.cornerRadius('full'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontFamily('mono'),
+                    cm.transition('all'),
                     format === f.id
-                      ? 'bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white'
-                      : 'text-[var(--anim-text-secondary)] hover:text-[var(--anim-primary)]',
+                      ? cm.cn(
+                          cm.gradientDirection('r'),
+                          cm.gradientFrom({ var: '--anim-primary' }),
+                          cm.gradientTo({ var: '--anim-secondary' }),
+                          cm.textColor('white'),
+                        )
+                      : cm.cn(
+                          cm.textColor({ var: '--anim-text-secondary' }),
+                          cm.when({ on: 'hover' }).textColor({ var: '--anim-primary' }),
+                        ),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[14px]')}>{f.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>{f.icon}</span>
                   <span>{f.label}</span>
                 </button>
               ))}
             </div>
-            <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--anim-text-secondary' }))}>
               {FORMATS.find((f) => f.id === format)?.description}
             </p>
           </section>
@@ -262,12 +294,16 @@ export function Export() {
           <section className={cm.stack(3)}>
             <h3
               className={cm.cn(
-                'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)]',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--anim-primary' }),
               )}
             >
               {t('export.qualityHeader', {}, { defaultValue: '// quality' })}
             </h3>
-            <div className={cm.cn(cm.flex({ gap: 2 }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ gap: 2 }), cm.flexWrap('wrap'))}>
               {PRESET_QUALITY[format].map((q) => (
                 <button
                   key={q.id}
@@ -277,10 +313,27 @@ export function Export() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 1),
-                    'font-mono text-[10px] uppercase tracking-widest rounded-full border transition-colors',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     quality === q.id
-                      ? 'bg-[color-mix(in_srgb,var(--anim-primary)_15%,transparent)] text-[var(--anim-primary)] border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)]'
-                      : 'border-[var(--anim-border)] text-[var(--anim-text-secondary)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] hover:text-[var(--anim-primary)]',
+                      ? cm.cn(
+                          cm.bgColor({ var: '--anim-primary' }, 15),
+                          cm.textColor({ var: '--anim-primary' }),
+                          cm.borderColor({ var: '--anim-primary' }, undefined, 40),
+                        )
+                      : cm.cn(
+                          cm.borderColor({ var: '--anim-border' }),
+                          cm.textColor({ var: '--anim-text-secondary' }),
+                          cm
+                            .when({ on: 'hover' })
+                            .borderColor({ var: '--anim-primary' }, undefined, 40),
+                          cm.when({ on: 'hover' }).textColor({ var: '--anim-primary' }),
+                        ),
                   )}
                 >
                   {q.label}
@@ -293,19 +346,33 @@ export function Export() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-2xl bg-[var(--anim-surface)] border border-[var(--anim-border)]',
+              cm.cornerRadius('2xl'),
+              cm.bgColor({ var: '--anim-surface' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--anim-border' }),
             )}
           >
             <h3
               className={cm.cn(
-                'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)]',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--anim-primary' }),
               )}
             >
               {t('export.previewHeader', {}, { defaultValue: '// preview' })}
             </h3>
             <div
               className={cm.cn(
-                'aspect-video rounded-xl border border-[var(--anim-border)] bg-[var(--anim-canvas-bg)] flex items-center justify-center',
+                cm.aspectRatio('video'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--anim-border' }),
+                cm.bgColor({ var: '--anim-canvas-bg' }),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
               style={{
                 backgroundImage:
@@ -323,7 +390,19 @@ export function Export() {
                   cm.flex({ align: 'center', gap: 2 }),
                   cm.sp('px', 6),
                   cm.sp('py', 3),
-                  'rounded-full bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white shadow-[0_20px_50px_-10px_color-mix(in_srgb,var(--anim-primary)_60%,transparent)]',
+                  cm.cornerRadius('full'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom({ var: '--anim-primary' }),
+                  cm.gradientTo({ var: '--anim-secondary' }),
+                  cm.textColor('white'),
+                  cm.shadow({
+                    x: 0,
+                    y: 20,
+                    blur: 50,
+                    spread: -10,
+                    color: { var: '--anim-primary' },
+                    alpha: 60,
+                  }),
                 )}
               >
                 <span className="material-symbols-outlined">
@@ -346,7 +425,14 @@ export function Export() {
                 cm.fontWeight('semibold'),
                 cm.flex({ align: 'center', justify: 'center', gap: 2 }),
                 cm.sp('py', 3),
-                'rounded-lg bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white hover:opacity-90 transition-opacity disabled:opacity-60',
+                cm.cornerRadius('lg'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--anim-primary' }),
+                cm.gradientTo({ var: '--anim-secondary' }),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               <span className="material-symbols-outlined">download</span>
@@ -363,7 +449,11 @@ export function Export() {
             {exportsError ? (
               <p
                 role="alert"
-                className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-danger)] font-mono')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor({ var: '--anim-danger' }),
+                  cm.fontFamily('mono'),
+                )}
               >
                 {exportsError}
               </p>
@@ -377,14 +467,17 @@ export function Export() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.stack(3),
-              'rounded-xl bg-[var(--anim-surface)] border border-[var(--anim-border)]',
+              cm.cornerRadius('xl'),
+              cm.bgColor({ var: '--anim-surface' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--anim-border' }),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-[var(--anim-text)]',
+                cm.textColor({ var: '--anim-text' }),
               )}
             >
               {t('export.recentTitle', {}, { defaultValue: 'Recent exports' })}
@@ -393,13 +486,18 @@ export function Export() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-[var(--anim-text-secondary)] font-mono uppercase tracking-widest',
+                  cm.textColor({ var: '--anim-text-secondary' }),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : recent.length === 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+              <p
+                className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--anim-text-secondary' }))}
+              >
                 {t(
                   'export.recentEmpty',
                   {},
@@ -415,10 +513,20 @@ export function Export() {
                     cm.flex({ align: 'center', justify: 'between', gap: 2 }),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'border-b border-[var(--anim-border)] last:border-0',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor({ var: '--anim-border' }),
+                    cm.when({ last: true }).borderWidth(0),
                   )}
                 >
-                  <span className={cm.cn('text-[var(--anim-text)] font-mono truncate pr-2 flex-1')}>
+                  <span
+                    className={cm.cn(
+                      cm.textColor({ var: '--anim-text' }),
+                      cm.fontFamily('mono'),
+                      cm.textTruncate,
+                      cm.sp('pr', 2),
+                      cm.flexFactor(1),
+                    )}
+                  >
                     {exportFilename(item)}
                   </span>
                   {item.status === 'completed' && item.output_url ? (
@@ -428,16 +536,28 @@ export function Export() {
                       data-mol-id={`export-download-${item.id}`}
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 1 }),
-                        'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)] hover:text-[var(--anim-secondary)] transition-colors',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--anim-primary' }),
+                        cm.when({ on: 'hover' }).textColor({ var: '--anim-secondary' }),
+                        cm.transition('colors'),
                       )}
                     >
-                      <span className="material-symbols-outlined text-[12px]">download</span>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}>
+                        download
+                      </span>
                       <span>{t('common.download', {}, { defaultValue: 'Download' })}</span>
                     </a>
                   ) : (
                     <span
                       className={cm.cn(
-                        'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-text-secondary)]',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--anim-text-secondary' }),
                       )}
                     >
                       {item.status}
@@ -445,7 +565,12 @@ export function Export() {
                   )}
                   <span
                     className={cm.cn(
-                      'text-[var(--anim-text-secondary)] font-mono uppercase tracking-widest text-[10px] pl-2',
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm.fontFamily('mono'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textSize({ px: 10 }),
+                      cm.sp('pl', 2),
                     )}
                   >
                     {formatTimeAgo(item.created_at)}

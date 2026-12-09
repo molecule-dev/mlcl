@@ -27,7 +27,11 @@ function IdleBar() {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('px', 4),
-        'fixed bottom-0 left-0 right-0 z-40',
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', 0),
+        cm.offset('right', 0),
+        cm.zIndex(40),
       )}
       style={{
         backgroundColor: 'var(--color-now-playing-bg)',
@@ -35,7 +39,7 @@ function IdleBar() {
         height: '88px',
       }}
     >
-      <p className={cm.cn(cm.textSize('sm'), 'text-center')} style={{ opacity: 0.6 }}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textAlign('center'))} style={{ opacity: 0.6 }}>
         {t('nowPlaying.idle', {}, { defaultValue: 'Nothing playing — pick a track or playlist' })}
       </p>
     </div>
@@ -81,7 +85,11 @@ function DesktopBar() {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('px', 4),
-        'fixed bottom-0 left-0 right-0 z-40',
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', 0),
+        cm.offset('right', 0),
+        cm.zIndex(40),
       )}
       style={{
         backgroundColor: 'var(--color-now-playing-bg)',
@@ -95,18 +103,18 @@ function DesktopBar() {
         style={{ width: '300px', flexShrink: 0 }}
       >
         <div
-          className={cm.cn(cm.h(14), cm.w(14), 'rounded shrink-0')}
+          className={cm.cn(cm.h(14), cm.w(14), cm.cornerRadius('default'), cm.flexShrink(0))}
           style={{ background: `var(--color-cover-${np.cover_index})` }}
           aria-hidden="true"
         />
-        <div className={cm.cn('min-w-0')}>
+        <div className={cm.cn(cm.minW(0))}>
           <p
             data-testid="now-playing-title"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}
           >
             {np.title}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'truncate')} style={{ opacity: 0.7 }}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textTruncate)} style={{ opacity: 0.7 }}>
             {np.artist}
           </p>
         </div>
@@ -122,7 +130,7 @@ function DesktopBar() {
             cm.h(8),
             cm.w(8),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full',
+            cm.cornerRadius('full'),
           )}
           style={{
             color: effectiveLiked ? 'var(--color-primary)' : 'inherit',
@@ -170,7 +178,7 @@ function DesktopBar() {
               cm.h(10),
               cm.w(10),
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded-full',
+              cm.cornerRadius('full'),
             )}
             style={{ backgroundColor: 'white', color: 'var(--color-now-playing-bg)' }}
           >
@@ -279,7 +287,11 @@ function CompactBar() {
       data-testid="now-playing-bar"
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'center' }),
-        'fixed bottom-0 left-0 right-0 z-40',
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', 0),
+        cm.offset('right', 0),
+        cm.zIndex(40),
       )}
       style={{
         backgroundColor: 'var(--color-now-playing-bg)',
@@ -347,18 +359,18 @@ function CompactBar() {
         className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.sp('px', 2), cm.sp('py', 1))}
       >
         <div
-          className={cm.cn(cm.h(11), cm.w(11), 'rounded shrink-0')}
+          className={cm.cn(cm.h(11), cm.w(11), cm.cornerRadius('default'), cm.flexShrink(0))}
           style={{ background: `var(--color-cover-${np.cover_index})` }}
           aria-hidden="true"
         />
-        <div className={cm.cn('min-w-0 flex-1', cm.sp('px', 1))}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1), cm.sp('px', 1))}>
           <p
             data-testid="now-playing-title"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}
           >
             {np.title}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'truncate')} style={{ opacity: 0.7 }}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textTruncate)} style={{ opacity: 0.7 }}>
             {np.artist}
           </p>
         </div>
@@ -369,7 +381,15 @@ function CompactBar() {
           }}
           aria-pressed={effectiveLiked}
           aria-label={t('nowPlaying.likeAria', {}, { defaultValue: 'Like track' })}
-          className={cm.cn(cm.shrink0, 'h-10 w-10 rounded-full flex items-center justify-center')}
+          className={cm.cn(
+            cm.shrink0,
+            cm.h(10),
+            cm.w(10),
+            cm.cornerRadius('full'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+          )}
           style={{
             color: effectiveLiked ? 'var(--color-primary)' : 'inherit',
             opacity: effectiveLiked ? 1 : 0.7,
@@ -389,7 +409,15 @@ function CompactBar() {
           onClick={() => {
             void player.previous()
           }}
-          className="h-10 w-10 rounded-full flex items-center justify-center shrink-0"
+          className={cm.cn(
+            cm.h(10),
+            cm.w(10),
+            cm.cornerRadius('full'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.flexShrink(0),
+          )}
           style={{ color: 'inherit', opacity: 0.75 }}
         >
           <span
@@ -411,7 +439,15 @@ function CompactBar() {
               ? t('common.pause', {}, { defaultValue: 'Pause' })
               : t('common.play', {}, { defaultValue: 'Play' })
           }
-          className="h-11 w-11 rounded-full flex items-center justify-center shrink-0"
+          className={cm.cn(
+            cm.h(11),
+            cm.w(11),
+            cm.cornerRadius('full'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.flexShrink(0),
+          )}
           style={{ backgroundColor: 'white', color: 'var(--color-now-playing-bg)' }}
         >
           <span className="material-symbols-outlined" aria-hidden="true">
@@ -424,7 +460,15 @@ function CompactBar() {
           onClick={() => {
             void player.next()
           }}
-          className="h-10 w-10 rounded-full flex items-center justify-center shrink-0"
+          className={cm.cn(
+            cm.h(10),
+            cm.w(10),
+            cm.cornerRadius('full'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.flexShrink(0),
+          )}
           style={{ color: 'inherit', opacity: 0.75 }}
         >
           <span
@@ -441,7 +485,15 @@ function CompactBar() {
           onClick={() => {
             navigate('/queue')
           }}
-          className="h-10 w-10 rounded-full flex items-center justify-center shrink-0"
+          className={cm.cn(
+            cm.h(10),
+            cm.w(10),
+            cm.cornerRadius('full'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.flexShrink(0),
+          )}
           style={{ color: 'inherit', opacity: 0.75 }}
         >
           <span
@@ -479,7 +531,7 @@ function TransportButton({
         cm.h(8),
         cm.w(8),
         cm.flex({ align: 'center', justify: 'center' }),
-        'rounded-full',
+        cm.cornerRadius('full'),
       )}
       style={{ color: 'inherit', opacity: on ? 1 : 0.7 }}
     >

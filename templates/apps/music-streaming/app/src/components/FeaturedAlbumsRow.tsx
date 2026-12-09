@@ -56,14 +56,37 @@ export function FeaturedAlbumsRow({
   return (
     <section>
       <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>{title}</h2>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
+          {title}
+        </h2>
         {seeAllHref && (
-          <Link to={seeAllHref} className={cm.cn('text-sm font-bold text-primary hover:underline')}>
+          <Link
+            to={seeAllHref}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('featuredAlbumsRow.seeAll', {}, { defaultValue: 'See all →' })}
           </Link>
         )}
       </div>
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 mt-4')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.sp('mt', 4),
+        )}
+      >
         {visible.map((album) => {
           const gradient = COVER_GRADIENTS[album.cover_index % COVER_GRADIENTS.length]
           return (
@@ -71,31 +94,74 @@ export function FeaturedAlbumsRow({
               key={album.id}
               to={`/albums/${album.id}`}
               className={cm.cn(
-                'group flex gap-4 p-4 rounded-2xl bg-surface-container-lowest hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+                'group',
+                cm.display('flex'),
+                cm.gap(4),
+                cm.sp('p', 4),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.when({ on: 'hover' }).shadow('2xl'),
+                cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+                cm.transition('all'),
               )}
             >
               <div
                 className={cm.cn(
-                  'w-28 h-28 rounded-xl shrink-0 flex items-center justify-center relative overflow-hidden',
+                  cm.w(28),
+                  cm.h(28),
+                  cm.cornerRadius('xl'),
+                  cm.flexShrink(0),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
                 )}
                 style={{ background: gradient }}
                 aria-hidden="true"
               >
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined text-[44px] text-white/40 group-hover:scale-110 transition-transform',
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 44 }),
+                    cm.textColor('white', 40),
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
                   )}
                 >
                   album
                 </span>
               </div>
-              <div className={cm.cn(cm.flex1, 'min-w-0 flex flex-col justify-center')}>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+              <div
+                className={cm.cn(
+                  cm.flex1,
+                  cm.minW(0),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.justifyContent('center'),
+                )}
+              >
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {album.artist}
                 </p>
                 <h3
                   className={cm.cn(
-                    'text-base font-extrabold tracking-tight text-on-surface line-clamp-1 mt-0.5 group-hover:text-primary transition-colors',
+                    cm.textSize('base'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                    cm.lineClamp(1),
+                    cm.sp('mt', 0.5),
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {album.title}
@@ -103,7 +169,11 @@ export function FeaturedAlbumsRow({
                 {album.description && (
                   <p
                     className={cm.cn(
-                      'text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed',
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineClamp(2),
+                      cm.sp('mt', 1),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {album.description}
@@ -111,12 +181,17 @@ export function FeaturedAlbumsRow({
                 )}
                 <div
                   className={cm.cn(
-                    'flex items-center gap-2 mt-2 text-[11px] text-on-surface-variant',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('mt', 2),
+                    cm.textSize({ px: 11 }),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className="tabular-nums">{album.year}</span>
+                  <span className={cm.tabularNumbers}>{album.year}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">
+                  <span className={cm.tabularNumbers}>
                     {t(
                       'featuredAlbumsRow.tracksCount',
                       { count: album.track_count },
@@ -126,7 +201,7 @@ export function FeaturedAlbumsRow({
                   {album.label && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="truncate">{album.label}</span>
+                      <span className={cm.textTruncate}>{album.label}</span>
                     </>
                   )}
                 </div>

@@ -243,50 +243,114 @@ export function PlaylistDetail() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.maxW('7xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 6),
+        cm.sp('py', 6),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <section
-        className={cm.cn('relative overflow-hidden rounded-[2rem] text-white shadow-2xl')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.shadow('2xl'),
+        )}
         style={{ background: heroGradient, minHeight: '320px' }}
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute right-12 top-12 w-20 h-20 rounded-full bg-foreground/15 blur-2xl',
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(20),
+            cm.h(20),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 15),
+            cm.blur('2xl'),
           )}
           aria-hidden="true"
         />
 
         <div
           className={cm.cn(
-            'relative z-10 p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.sp('p', 8),
+            cm.when({ from: 'md' }).sp('p', 10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(6),
+            cm.alignItems('center'),
           )}
         >
-          <div className={cm.cn('lg:col-span-4 flex justify-center lg:justify-start')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(4),
+              cm.display('flex'),
+              cm.justifyContent('center'),
+              cm.when({ from: 'lg' }).justifyContent('start'),
+            )}
+          >
             <div
               className={cm.cn(
-                'w-44 h-44 lg:w-56 lg:h-56 rounded-2xl shadow-2xl shadow-black/30 flex items-center justify-center',
+                cm.w(44),
+                cm.h(44),
+                cm.when({ from: 'lg' }).w(56),
+                cm.when({ from: 'lg' }).h(56),
+                cm.cornerRadius('2xl'),
+                cm.shadow('2xl'),
+                cm.shadowColor('black', 30),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
               style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)' }}
               aria-hidden="true"
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[120px] text-white/85')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 120 }),
+                  cm.textColor('white', 85),
+                )}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 playlist_play
               </span>
             </div>
           </div>
-          <div className={cm.cn('lg:col-span-8')}>
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8))}>
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span
                 className={cm.cn(
-                  'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
                 )}
               >
                 {playlist.visibility === 'private'
@@ -296,7 +360,13 @@ export function PlaylistDetail() {
                     : t('playlistDetail.publicBadge', {}, { defaultValue: 'Public playlist' })}
               </span>
               <span
-                className={cm.cn('text-[11px] font-bold uppercase tracking-widest text-white/80')}
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 80),
+                )}
               >
                 {t(
                   'playlistDetail.curatedBy',
@@ -307,19 +377,39 @@ export function PlaylistDetail() {
             </div>
             <h1
               className={cm.cn(
-                'text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.05] mt-3',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.when({ from: 'lg' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+                cm.sp('mt', 3),
               )}
             >
               {playlist.title}
             </h1>
             <p
               className={cm.cn(
-                'text-sm md:text-base text-white/85 leading-relaxed mt-3 max-w-2xl line-clamp-3',
+                cm.textSize('sm'),
+                cm.when({ from: 'md' }).textSize('base'),
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+                cm.sp('mt', 3),
+                cm.maxW('2xl'),
+                cm.lineClamp(3),
               )}
             >
               {playlist.description}
             </p>
-            <p className={cm.cn('text-[11px] text-white/70 font-medium mt-4 tabular-nums')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.textColor('white', 70),
+                cm.fontWeight('medium'),
+                cm.sp('mt', 4),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'playlistDetail.meta',
                 {
@@ -334,11 +424,25 @@ export function PlaylistDetail() {
               <Link
                 to={`/watch/${videos[0]?.id ?? 'sample'}`}
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-7 py-3.5 mt-5 font-semibold text-[15px] bg-surface text-on-surface rounded-full hover:bg-surface/90 transition-colors shadow-lg shadow-black/10',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 7),
+                  cm.sp('py', 3.5),
+                  cm.sp('mt', 5),
+                  cm.fontWeight('semibold'),
+                  cm.textSize({ px: 15 }),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 90),
+                  cm.transition('colors'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('black', 10),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-base')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                   aria-hidden="true"
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
@@ -350,11 +454,23 @@ export function PlaylistDetail() {
                 disabled={videos.length === 0}
                 type="button"
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-7 py-3.5 mt-5 font-semibold text-[15px] rounded-full border border-surface/30 hover:bg-surface/10 transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 7),
+                  cm.sp('py', 3.5),
+                  cm.sp('mt', 5),
+                  cm.fontWeight('semibold'),
+                  cm.textSize({ px: 15 }),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 30),
+                  cm.when({ on: 'hover' }).bgColor('surface', 10),
+                  cm.transition('colors'),
                 )}
                 onClick={handleShuffle}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   shuffle
                 </span>
                 {t('playlistDetail.shuffleCta', {}, { defaultValue: 'Shuffle' })}
@@ -362,16 +478,26 @@ export function PlaylistDetail() {
               <button
                 type="button"
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-5 py-3 mt-5 rounded-full border border-surface/30 hover:bg-surface/10 transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.sp('mt', 5),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 30),
+                  cm.when({ on: 'hover' }).bgColor('surface', 10),
+                  cm.transition('colors'),
                 )}
                 aria-label={t('playlistDetail.shareCta', {}, { defaultValue: 'Share playlist' })}
                 onClick={handleShare}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   share
                 </span>
                 {shareCopied && (
-                  <span className={cm.cn('text-xs font-bold')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'))}>
                     {t('common.copiedBang', {}, { defaultValue: 'Copied!' })}
                   </span>
                 )}
@@ -381,16 +507,22 @@ export function PlaylistDetail() {
         </div>
       </section>
 
-      <section className={cm.cn('space-y-3')}>
+      <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'playlistDetail.videosHeading',
               { count: videos.length },
               { defaultValue: '{{count}} videos' },
             )}
           </h2>
-          <span className={cm.cn('text-xs text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'playlistDetail.updatedAt',
               { date: new Date(playlist.updated_at).toLocaleDateString() },
@@ -400,7 +532,11 @@ export function PlaylistDetail() {
         </div>
         <ul
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest divide-y divide-outline-variant/40 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 40),
+            cm.overflow('hidden'),
           )}
         >
           {videos.map((v, i) => {
@@ -410,19 +546,38 @@ export function PlaylistDetail() {
                 <Link
                   to={`/watch/${v.id}`}
                   className={cm.cn(
-                    'group flex items-center gap-4 px-4 py-3 hover:bg-surface-container transition-colors',
+                    'group',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(4),
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'w-10 text-right shrink-0 font-mono tabular-nums text-xs text-on-surface-variant',
+                      cm.w(10),
+                      cm.textAlign('right'),
+                      cm.flexShrink(0),
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
                     )}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('group-hover:hidden')}>{i + 1}</span>
+                    <span className={cm.cn(cm.when({ group: 'hover' }).display('hidden'))}>
+                      {i + 1}
+                    </span>
                     <span
                       className={cm.cn(
-                        'hidden group-hover:inline material-symbols-outlined text-base text-on-surface',
+                        cm.display('hidden'),
+                        cm.when({ group: 'hover' }).display('inline'),
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('on-surface'),
                       )}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
@@ -431,34 +586,77 @@ export function PlaylistDetail() {
                   </span>
                   <div
                     className={cm.cn(
-                      'relative w-32 aspect-video rounded-xl shrink-0 flex items-center justify-center overflow-hidden',
+                      cm.position('relative'),
+                      cm.w(32),
+                      cm.aspectRatio('video'),
+                      cm.cornerRadius('xl'),
+                      cm.flexShrink(0),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.overflow('hidden'),
                     )}
                     style={{ background: grad }}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[28px] text-white/40')}>
+                    <span
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 28 }),
+                        cm.textColor('white', 40),
+                      )}
+                    >
                       play_circle
                     </span>
                     <span
                       className={cm.cn(
-                        'absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums bg-foreground/75 text-white',
+                        cm.position('absolute'),
+                        cm.offset('bottom', 1),
+                        cm.offset('right', 1),
+                        cm.sp('px', 1.5),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('default'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        cm.bgColor('foreground', 75),
+                        cm.textColor('white'),
                       )}
                     >
                       {fmtVideoDuration(v.duration_seconds)}
                     </span>
                   </div>
-                  <div className={cm.cn('flex-1 min-w-0')}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <p
                       className={cm.cn(
-                        'text-sm font-bold tracking-tight line-clamp-1 group-hover:text-primary transition-colors',
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.letterSpacing('tight'),
+                        cm.lineClamp(1),
+                        cm.when({ group: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {v.title}
                     </p>
-                    <p className={cm.cn('text-xs text-on-surface-variant mt-0.5 truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.sp('mt', 0.5),
+                        cm.textTruncate,
+                      )}
+                    >
                       {v.channel_name}
                     </p>
-                    <p className={cm.cn('text-[11px] text-on-surface-variant tabular-nums mt-0.5')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                        cm.sp('mt', 0.5),
+                      )}
+                    >
                       {t(
                         'common.countViews',
                         { count: fmtViews(v.view_count) },
@@ -472,17 +670,30 @@ export function PlaylistDetail() {
           })}
         </ul>
 
-        <div className={cm.cn('space-y-3 pt-2')}>
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'), cm.sp('pt', 2))}>
           <button
             type="button"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-6 h-11 rounded-full text-sm font-bold uppercase tracking-widest text-white shadow hover:opacity-90 transition-opacity',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 6),
+              cm.h(11),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white'),
+              cm.shadow(),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
             style={{ background: `linear-gradient(135deg, ${BRAND_COLOR}, ${ACCENT_COLOR})` }}
             onClick={() => (addPickerOpen ? setAddPickerOpen(false) : void openAddPicker())}
             aria-expanded={addPickerOpen}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               add
             </span>
             {t('playlistDetail.addVideoCta', {}, { defaultValue: 'Add to playlist' })}
@@ -490,18 +701,28 @@ export function PlaylistDetail() {
           {addPickerOpen && (
             <div
               className={cm.cn(
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant p-4 space-y-2 max-w-2xl',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.sp('p', 4),
+                cm.spaceBetween(2, 'vertical'),
+                cm.maxW('2xl'),
               )}
             >
               <p
                 className={cm.cn(
-                  'text-xs font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize('xs'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('playlistDetail.pickerHeading', {}, { defaultValue: 'Pick a video to add' })}
               </p>
               {pickerOptions.length === 0 ? (
-                <p className={cm.cn('text-sm text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'playlistDetail.pickerEmpty',
                     {},
@@ -512,14 +733,35 @@ export function PlaylistDetail() {
                   )}
                 </p>
               ) : (
-                <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+                <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                   {pickerOptions.map((opt) => (
-                    <li key={opt.id} className={cm.cn('flex items-center gap-3 py-2')}>
-                      <div className={cm.cn('flex-1 min-w-0')}>
-                        <p className={cm.cn('text-sm font-bold tracking-tight line-clamp-1')}>
+                    <li
+                      key={opt.id}
+                      className={cm.cn(
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(3),
+                        cm.sp('py', 2),
+                      )}
+                    >
+                      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('bold'),
+                            cm.letterSpacing('tight'),
+                            cm.lineClamp(1),
+                          )}
+                        >
                           {opt.title}
                         </p>
-                        <p className={cm.cn('text-xs text-on-surface-variant truncate')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.textTruncate,
+                          )}
+                        >
                           {opt.channel_name}
                         </p>
                       </div>
@@ -528,7 +770,18 @@ export function PlaylistDetail() {
                         disabled={adding || !id}
                         onClick={() => void handleAddVideo(String(opt.id))}
                         className={cm.cn(
-                          'px-3 h-9 rounded-full text-xs font-bold uppercase tracking-widest border border-outline-variant hover:bg-surface-container transition-colors disabled:opacity-50',
+                          cm.sp('px', 3),
+                          cm.h(9),
+                          cm.cornerRadius('full'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.transition('colors'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                         )}
                       >
                         {adding
@@ -540,7 +793,7 @@ export function PlaylistDetail() {
                 </ul>
               )}
               {addError && (
-                <p className={cm.cn('text-xs text-error')} role="alert">
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))} role="alert">
                   {addError}
                 </p>
               )}

@@ -139,13 +139,13 @@ export function Integrations() {
   return (
     <div
       data-mol-id="integrations-page"
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
     >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('nav.integrations', {}, { defaultValue: 'Integrations' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'integrations.subheading',
             { appName: APP_NAME },
@@ -161,7 +161,7 @@ export function Integrations() {
         <p
           data-mol-id="integrations-status"
           role="status"
-          className={cm.cn(cm.textSize('sm'), 'text-success')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
         >
           {statusMessage}
         </p>
@@ -170,14 +170,14 @@ export function Integrations() {
         <p
           data-mol-id="integrations-error"
           role="alert"
-          className={cm.cn(cm.textSize('sm'), 'text-error')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
         >
           {error}
         </p>
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
@@ -195,11 +195,15 @@ export function Integrations() {
                     key={i.key}
                     data-mol-id={`integration-card-${i.key}`}
                     data-status={isConnected ? 'connected' : 'not_connected'}
-                    className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}
+                    className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
                   >
                     <header className={cm.flex({ align: 'center', justify: 'between' })}>
                       <span
-                        className="material-symbols-outlined text-3xl text-primary"
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize('3xl'),
+                          cm.textColor('primary'),
+                        )}
                         aria-hidden="true"
                       >
                         {i.icon}
@@ -212,8 +216,11 @@ export function Integrations() {
                           cm.fontWeight('semibold'),
                           cm.roundedFull,
                           isConnected
-                            ? 'bg-success/15 text-success'
-                            : cm.cn('bg-surface-container', 'text-on-surface-variant'),
+                            ? cm.cn(cm.bgColor('success', 15), cm.textColor('success'))
+                            : cm.cn(
+                                cm.bgColor('surface-container'),
+                                cm.textColor('on-surface-variant'),
+                              ),
                         )}
                       >
                         {isConnected
@@ -228,7 +235,7 @@ export function Integrations() {
                     <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                       {i.name}
                     </h3>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         `integrations.${i.key}.description`,
                         { appName: APP_NAME },
@@ -244,7 +251,12 @@ export function Integrations() {
                         cm.sp('px', 4),
                         cm.sp('py', 2),
                         cm.fontWeight('medium'),
-                        'border border-outline rounded-md hover:bg-surface-container w-full disabled:opacity-50',
+                        cm.borderWidth(),
+                        cm.borderColor('outline'),
+                        cm.cornerRadius('md'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.w('full'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {isPending

@@ -19,15 +19,26 @@ function Dashboard() {
     document.title = pageTitle
   }, [pageTitle])
   return (
-    <AppShell title={pageTitle} search contentClassName={cm.cn('pt-8 bg-surface-container-low/30')}>
+    <AppShell
+      title={pageTitle}
+      search
+      contentClassName={cm.cn(cm.sp('pt', 8), cm.bgColor('surface-container-low', 30))}
+    >
       {/* Main Content Area */}
-      <div className={cm.cn(cm.mxAuto, cm.sp('p', 10), cm.stack(10), 'max-w-[1440px]')}>
+      <div className={cm.cn(cm.mxAuto, cm.sp('p', 10), cm.stack(10), cm.maxW({ px: 1440 }))}>
         {/* Welcome Header */}
         <DashboardWelcomeHeader />
         {/* KPI Cards Row */}
         <KpiCardsSection />
         {/* Dashboard Layout: Content & Sidebar */}
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-10 lg:flex-row lg:items-start')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col' }),
+            cm.gap(10),
+            cm.when({ from: 'lg' }).flexDirection('row'),
+            cm.when({ from: 'lg' }).alignItems('start'),
+          )}
+        >
           {/* Recent Posts Section */}
           <RecentPostsSection />
           {/* Right Sidebar: Quick Actions */}

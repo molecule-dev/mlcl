@@ -14,11 +14,13 @@ export function LoginBrandHeader() {
           cm.w(12),
           cm.h(12),
           cm.sp('mb', 2),
-          'bg-primary rounded-lg rotate-3',
+          cm.bgColor('primary'),
+          cm.cornerRadius('lg'),
+          cm.rotate(3),
         )}
       >
         <span
-          className={cm.cn(cm.textSize('2xl'), 'material-symbols-outlined text-on-primary')}
+          className={cm.cn(cm.textSize('2xl'), cm.iconGlyphFont, cm.textColor('on-primary'))}
           data-icon="domain"
         >
           domain
@@ -28,7 +30,9 @@ export function LoginBrandHeader() {
         className={cm.cn(
           cm.textSize('2xl'),
           cm.textPrimary,
-          'font-headline font-extrabold tracking-tighter',
+          cm.fontFamily('headline'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tighter'),
         )}
       >
         {t('app.name', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}

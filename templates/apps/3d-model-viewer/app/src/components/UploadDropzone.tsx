@@ -51,10 +51,21 @@ function UploadDropzone({ onFilesAdded }: UploadDropzoneProps) {
         cm.textCenter,
         cm.cursorPointer,
         cm.sp('mb', 8),
-        'bg-primary/5 border-2 border-dashed rounded-lg group transition-colors relative',
+        cm.bgColor('primary', 5),
+        cm.borderWidth(2),
+        cm.borderStyle('dashed'),
+        cm.cornerRadius('lg'),
+        'group',
+        cm.transition('colors'),
+        cm.position('relative'),
         isDragging
-          ? 'border-primary bg-primary/10 ring-2 ring-primary/40'
-          : 'border-primary hover:bg-primary/10',
+          ? cm.cn(
+              cm.borderColor('primary'),
+              cm.bgColor('primary', 10),
+              cm.ring(2),
+              cm.ringColor('primary', 40),
+            )
+          : cm.cn(cm.borderColor('primary'), cm.when({ on: 'hover' }).bgColor('primary', 10)),
       )}
       onClick={() => inputRef.current?.click()}
       onDragOver={(e) => {
@@ -75,7 +86,7 @@ function UploadDropzone({ onFilesAdded }: UploadDropzoneProps) {
         type="file"
         accept=".glb,.gltf,.obj,.fbx,.stl"
         multiple
-        className="hidden"
+        className={cm.display('hidden')}
         data-testid="upload-file-input"
         onChange={(e) => {
           handleFiles(e.target.files)
@@ -89,11 +100,13 @@ function UploadDropzone({ onFilesAdded }: UploadDropzoneProps) {
           cm.roundedFull,
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 4),
-          'bg-surface/60 group-hover:scale-110 transition-transform',
+          cm.bgColor('surface', 60),
+          cm.when({ group: 'hover' }).scale(110),
+          cm.transition('transform'),
         )}
       >
         <span
-          className="material-symbols-outlined text-[48px] text-primary"
+          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 48 }), cm.textColor('primary'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           cloud_upload
@@ -104,15 +117,20 @@ function UploadDropzone({ onFilesAdded }: UploadDropzoneProps) {
           cm.textSize('xl'),
           cm.fontWeight('semibold'),
           cm.sp('mb', 1),
-          'text-foreground',
+          cm.textColor('foreground'),
         )}
       >
         {t('uploadDropzone.heading', {}, { defaultValue: 'Drop 3D files here' })}
       </h3>
-      <p className={cm.cn(cm.sp('mb', 4), 'text-foreground-secondary')}>
+      <p className={cm.cn(cm.sp('mb', 4), cm.textColor('foreground-secondary'))}>
         {t('common.or', {}, { defaultValue: 'or' })}{' '}
         <span
-          className={cm.cn(cm.fontWeight('medium'), 'text-primary underline underline-offset-2')}
+          className={cm.cn(
+            cm.fontWeight('medium'),
+            cm.textColor('primary'),
+            cm.textDecoration('underline'),
+            cm.underlineOffset(2),
+          )}
         >
           {t('uploadDropzone.browse', {}, { defaultValue: 'click to browse' })}
         </span>
@@ -120,12 +138,15 @@ function UploadDropzone({ onFilesAdded }: UploadDropzoneProps) {
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-foreground-tertiary font-mono tracking-wide uppercase',
+          cm.textColor('foreground-tertiary'),
+          cm.fontFamily('mono'),
+          cm.letterSpacing('wide'),
+          cm.textTransform('uppercase'),
         )}
       >
         {t('uploadDropzone.maxFileSize', {}, { defaultValue: 'Max file size 500MB' })}
       </p>
-      <div className={cm.cn(cm.flex({ gap: 2 }), 'absolute bottom-6')}>
+      <div className={cm.cn(cm.flex({ gap: 2 }), cm.position('absolute'), cm.offset('bottom', 6))}>
         <span
           className={cm.cn(
             cm.sp('px', 3),
@@ -133,7 +154,11 @@ function UploadDropzone({ onFilesAdded }: UploadDropzoneProps) {
             cm.textSize('xs'),
             cm.fontWeight('medium'),
             cm.roundedFull,
-            'font-mono text-primary bg-surface/80 border border-primary/20',
+            cm.fontFamily('mono'),
+            cm.textColor('primary'),
+            cm.bgColor('surface', 80),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 20),
           )}
         >
           .GLB
@@ -145,7 +170,11 @@ function UploadDropzone({ onFilesAdded }: UploadDropzoneProps) {
             cm.textSize('xs'),
             cm.fontWeight('medium'),
             cm.roundedFull,
-            'font-mono text-primary bg-surface/80 border border-primary/20',
+            cm.fontFamily('mono'),
+            cm.textColor('primary'),
+            cm.bgColor('surface', 80),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 20),
           )}
         >
           .OBJ
@@ -157,7 +186,11 @@ function UploadDropzone({ onFilesAdded }: UploadDropzoneProps) {
             cm.textSize('xs'),
             cm.fontWeight('medium'),
             cm.roundedFull,
-            'font-mono text-primary bg-surface/80 border border-primary/20',
+            cm.fontFamily('mono'),
+            cm.textColor('primary'),
+            cm.bgColor('surface', 80),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 20),
           )}
         >
           .FBX
@@ -169,7 +202,11 @@ function UploadDropzone({ onFilesAdded }: UploadDropzoneProps) {
             cm.textSize('xs'),
             cm.fontWeight('medium'),
             cm.roundedFull,
-            'font-mono text-primary bg-surface/80 border border-primary/20',
+            cm.fontFamily('mono'),
+            cm.textColor('primary'),
+            cm.bgColor('surface', 80),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 20),
           )}
         >
           .STL

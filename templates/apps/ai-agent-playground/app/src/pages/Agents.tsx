@@ -122,13 +122,18 @@ export function Agents() {
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
               cm.flex({ align: 'center', gap: 2 }),
-              'btn-primary-gradient rounded text-on-primary-fixed font-mono uppercase tracking-wider',
+              'btn-primary-gradient',
+              cm.cornerRadius('default'),
+              cm.textColor('on-primary-fixed'),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
             data-mol-id="agents-new"
             onClick={createAgent}
             type="button"
           >
-            <span className="material-symbols-outlined text-[16px]">add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>add</span>
             {t('agents.newAgent', {}, { defaultValue: 'New Agent' })}
           </button>
         }
@@ -142,7 +147,12 @@ export function Agents() {
 
       {error && (
         <p
-          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error font-mono')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.fontFamily('mono'),
+          )}
           data-mol-id="agents-error"
           role="alert"
         >
@@ -150,7 +160,7 @@ export function Agents() {
         </p>
       )}
 
-      <div className={cm.cn(cm.flex({ gap: 2 }), cm.sp('mb', 6), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ gap: 2 }), cm.sp('mb', 6), cm.flexWrap('wrap'))}>
         {FILTERS.map((f) => (
           <button
             key={f.key}
@@ -158,10 +168,23 @@ export function Agents() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('xs'),
-              'font-mono uppercase tracking-wider rounded border transition-colors',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary/15 text-primary border-primary'
-                : 'text-tertiary border-outline-variant/30 hover:border-outline-variant',
+                ? cm.cn(
+                    cm.bgColor('primary', 15),
+                    cm.textColor('primary'),
+                    cm.borderColor('primary'),
+                  )
+                : cm.cn(
+                    cm.textColor('tertiary'),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.when({ on: 'hover' }).borderColor('outline-variant'),
+                  ),
             )}
             data-mol-id={`agents-filter-${f.key}`}
             onClick={() => setFilter(f.key)}
@@ -174,7 +197,13 @@ export function Agents() {
 
       {loading ? (
         <p
-          className={cm.cn(cm.sp('py', 12), cm.textCenter, 'font-mono text-tertiary text-sm')}
+          className={cm.cn(
+            cm.sp('py', 12),
+            cm.textCenter,
+            cm.fontFamily('mono'),
+            cm.textColor('tertiary'),
+            cm.textSize('sm'),
+          )}
           data-mol-id="agents-loading"
         >
           {t('agents.loading', {}, { defaultValue: 'Loading agents…' })}
@@ -184,7 +213,13 @@ export function Agents() {
           className={cm.cn(
             cm.sp('py', 12),
             cm.textCenter,
-            'rounded border border-dashed border-outline-variant/30 font-mono text-sm text-tertiary',
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.textColor('tertiary'),
           )}
           data-mol-id="agents-empty"
         >

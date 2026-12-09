@@ -138,7 +138,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -146,7 +151,7 @@ export function PlanUpdated() {
             check_circle
           </span>
         </span>
-        <Flex align="center" justify="center" className={cm.cn(cm.sp('mt', 2), 'gap-3')}>
+        <Flex align="center" justify="center" className={cm.cn(cm.sp('mt', 2), cm.gap(3))}>
           <Link to="/dashboard" data-mol-id="plan-updated-back">
             <Button>{t('planUpdated.toDashboard', {}, { defaultValue: 'Go to dashboard' })}</Button>
           </Link>

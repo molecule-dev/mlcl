@@ -142,13 +142,17 @@ export function MedicationDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('medicationDetail.back', {}, { defaultValue: 'All medications' })}
         </Link>
-        <p className={cm.cn(cm.sp('py', 8), 'text-error font-bold')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textColor('error'), cm.fontWeight('bold'))}>
           {error ?? t('medicationDetail.notFound', {}, { defaultValue: 'Medication not found.' })}
         </p>
       </div>
@@ -172,13 +176,26 @@ export function MedicationDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('medicationDetail.back', {}, { defaultValue: 'All medications' })}
         </Link>
-        <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 1),
+          )}
+        >
           {med.is_active === false
             ? t(
                 'medicationDetail.eyebrowDiscontinued',
@@ -188,13 +205,15 @@ export function MedicationDetail() {
             : t('medicationDetail.eyebrowActive', {}, { defaultValue: 'Active prescription' })}
         </p>
         <h1
-          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           data-mol-id="medication-name"
         >
           {med.name}
         </h1>
         {med.generic_name && (
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {med.generic_name}
           </p>
         )}
@@ -202,7 +221,10 @@ export function MedicationDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 2),
-            'text-on-surface-variant uppercase tracking-wider font-bold',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.fontWeight('bold'),
           )}
         >
           {t('medicationDetail.idLine', { id: med.id }, { defaultValue: 'Med {{id}}' })}
@@ -212,18 +234,20 @@ export function MedicationDetail() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-2xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
           cm.sp('mb', 6),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), cm.sp('mb', 3))}>
           <span
-            className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tabular-nums')}
+            className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.tabularNumbers)}
             style={{ fontFamily: 'var(--mol-font-mono)' }}
           >
             {med.dosage}
           </span>
-          <span className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
             {med.frequency
               ? t(
                   `medicationDetail.frequency.${med.frequency}`,
@@ -238,7 +262,8 @@ export function MedicationDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mb', 4),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {med.instructions}
@@ -249,21 +274,30 @@ export function MedicationDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('medicationDetail.supplyLeft', {}, { defaultValue: 'Days remaining' })}
           </span>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'tabular-nums')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.tabularNumbers)}
             style={{ fontFamily: 'var(--mol-font-mono)' }}
           >
             {daysRemaining}/{daysSupply}
           </span>
         </div>
-        <div className={cm.cn('h-2 rounded-full bg-surface-container overflow-hidden')}>
+        <div
+          className={cm.cn(
+            cm.h(2),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container'),
+            cm.overflow('hidden'),
+          )}
+        >
           <div
-            className={cm.cn('h-full rounded-full transition-all')}
+            className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'))}
             style={{
               width: `${supplyPct}%`,
               backgroundColor:
@@ -277,7 +311,7 @@ export function MedicationDetail() {
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 4))}>
           <p
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
             data-mol-id="refills-remaining"
           >
             {t(
@@ -292,7 +326,18 @@ export function MedicationDetail() {
             disabled={refilling || refillsLeft <= 0 || !id}
             className={cm.cn(
               cm.fontWeight('bold'),
-              'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full bg-primary text-on-primary shadow-sm hover:shadow-md transition-shadow disabled:opacity-50',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('shadow'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             data-mol-id="request-refill"
           >
@@ -308,7 +353,7 @@ export function MedicationDetail() {
               cm.sp('mt', 3),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              refillMessage.kind === 'ok' ? 'text-clinical-normal' : 'text-error',
+              refillMessage.kind === 'ok' ? cm.textColor('clinical-normal') : cm.textColor('error'),
             )}
             data-mol-id="refill-message"
           >
@@ -317,21 +362,35 @@ export function MedicationDetail() {
         )}
       </section>
 
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2', cm.sp('mb', 6))}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.sp('mb', 6),
+        )}
+      >
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('medicationDetail.prescription', {}, { defaultValue: 'Prescription' })}
           </h2>
-          <dl className={cm.cn('space-y-3')}>
+          <dl className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {(
               [
                 ['prescriber', 'Prescriber', med.prescriber ?? '—'],
@@ -345,7 +404,10 @@ export function MedicationDetail() {
                 <dt
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant uppercase tracking-wider font-bold',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t(`medicationDetail.field.${key}`, {}, { defaultValue: label })}
@@ -357,30 +419,40 @@ export function MedicationDetail() {
         </section>
 
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('medicationDetail.refillHistory', {}, { defaultValue: 'Refill history' })}
           </h2>
-          <dl className={cm.cn('space-y-3')}>
+          <dl className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             <div>
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider font-bold',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t('medicationDetail.refillsUsed', {}, { defaultValue: 'Refills used' })}
               </dt>
               <dd
-                className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tabular-nums')}
+                className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.tabularNumbers)}
                 data-mol-id="refills-used"
               >
                 {med.refills_used ?? 0} / {med.refills_total ?? 0}
@@ -390,12 +462,21 @@ export function MedicationDetail() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant uppercase tracking-wider font-bold',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t('medicationDetail.status', {}, { defaultValue: 'Status' })}
               </dt>
-              <dd className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'capitalize')}>
+              <dd
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textTransform('capitalize'),
+                )}
+              >
                 {med.status ??
                   (med.is_active === false
                     ? t('medicationDetail.statusInactive', {}, { defaultValue: 'Inactive' })
@@ -408,19 +489,32 @@ export function MedicationDetail() {
 
       {med.notes && (
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mb', 3),
             )}
           >
             {t('form.notes', {}, { defaultValue: 'Notes' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {med.notes}
           </p>
         </section>

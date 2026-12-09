@@ -117,7 +117,11 @@ function TransactionsTable({
           cm.sp('py', 3),
           cm.fontWeight('bold'),
           cm.cursorPointer,
-          'bg-primary text-on-primary rounded-xl inline-block self-center',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('xl'),
+          cm.display('inline-block'),
+          cm.alignSelf('center'),
         )}
       >
         {t('transactionsTable.emptyCta', {}, { defaultValue: 'Add your first transaction' })}

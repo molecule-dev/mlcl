@@ -142,12 +142,24 @@ export function Search() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('p', 4),
-          'rounded-2xl bg-surface-container-lowest border border-outline/30 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-colors',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline', undefined, 30),
+          cm.shadow('sm'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
+          cm.when({ on: 'focus-within' }).ring(2),
+          cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+          cm.transition('colors'),
         )}
       >
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-2xl text-on-surface-variant')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('2xl'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           search
         </span>
@@ -163,7 +175,11 @@ export function Search() {
           )}
           className={cm.cn(
             cm.textSize('lg'),
-            'flex-1 bg-transparent outline-none text-on-surface placeholder:text-on-surface-variant',
+            cm.flexFactor(1),
+            cm.bgColor('transparent'),
+            cm.outline('none'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
           )}
         />
       </div>
@@ -177,12 +193,14 @@ export function Search() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('stillpoint.search.suggestionsHeading', {}, { defaultValue: 'Try searching for' })}
           </h2>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             {SUGGESTED_QUERIES.map((s) => (
               <button
                 key={s}
@@ -194,7 +212,11 @@ export function Search() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full bg-primary-container text-on-primary-container hover:bg-primary-container/80 transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary-container'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container', 80),
+                  cm.transition('colors'),
                 )}
               >
                 {s}
@@ -205,14 +227,20 @@ export function Search() {
       ) : loading ? (
         <div
           data-testid="search-loading"
-          className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('stillpoint.search.loading', {}, { defaultValue: 'Looking…' })}
         </div>
       ) : error ? (
         <div
           data-testid="search-error"
-          className={cm.cn(cm.sp('p', 6), 'rounded-2xl border border-error text-error')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('error'),
+            cm.textColor('error'),
+          )}
         >
           {t('stillpoint.search.error', {}, { defaultValue: 'Search failed.' })}
         </div>
@@ -222,7 +250,11 @@ export function Search() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -239,14 +271,16 @@ export function Search() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('stillpoint.search.coursesHeading', {}, { defaultValue: 'Courses' })}
               </h2>
               <ul
                 data-testid="search-courses"
-                className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}
+                className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}
               >
                 {courses.map((c) => (
                   <li key={c.id}>
@@ -256,7 +290,12 @@ export function Search() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'between' }),
                         cm.sp('p', 4),
-                        'rounded-2xl bg-surface-container-lowest border border-outline/20 hover:border-primary/40 transition-colors',
+                        cm.cornerRadius('2xl'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline', undefined, 20),
+                        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                        cm.transition('colors'),
                       )}
                     >
                       <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -264,21 +303,26 @@ export function Search() {
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.fontWeight('bold'),
-                            'w-12 h-12 rounded-xl bg-primary-container text-on-primary-container',
+                            cm.w(12),
+                            cm.h(12),
+                            cm.cornerRadius('xl'),
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
                           )}
                           aria-hidden="true"
                         >
                           <span className={cm.cn('material-symbols-outlined')}>school</span>
                         </span>
                         <div>
-                          <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                          <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                             {c.title}
                           </p>
                           {c.description ? (
                             <p
                               className={cm.cn(
                                 cm.textSize('xs'),
-                                'text-on-surface-variant line-clamp-1',
+                                cm.textColor('on-surface-variant'),
+                                cm.lineClamp(1),
                               )}
                             >
                               {c.description}
@@ -289,7 +333,10 @@ export function Search() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'uppercase tracking-widest font-bold text-primary',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('primary'),
                         )}
                       >
                         {t(
@@ -311,14 +358,22 @@ export function Search() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('stillpoint.search.sessionsHeading', {}, { defaultValue: 'Sessions' })}
               </h2>
               <div
                 data-testid="search-sessions"
-                className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4')}
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.when({ from: 'lg' }).gridColumns(3),
+                  cm.gap(4),
+                )}
               >
                 {sessionCards.map((s) => (
                   <SessionCard key={s.id} session={s} />

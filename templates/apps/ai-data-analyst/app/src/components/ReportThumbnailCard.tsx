@@ -27,9 +27,24 @@ export interface ReportThumbnailData {
 }
 
 const SCHEDULE_TONE: Record<ReportSchedule, string> = {
-  daily: 'bg-success/10 text-success',
-  weekly: 'bg-primary/10 text-primary',
-  monthly: 'bg-secondary/10 text-secondary',
+  get daily() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get weekly() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get monthly() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 10),
+      getClassMap().textColor('secondary'),
+    )
+  },
 }
 
 const CHART_ICON: Record<ReportThumbnailData['chart_type'], string> = {
@@ -74,18 +89,34 @@ export function ReportThumbnailCard({ report }: ReportThumbnailCardProps) {
       to={`/reports/${report.id}`}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/50 overflow-hidden shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40 transition-all duration-200 group',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 50),
+        cm.overflow('hidden'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.transition('all'),
+        cm.duration(200),
+        'group',
       )}
     >
       <div
-        className={
-          'relative h-32 bg-gradient-to-br from-primary to-primary-container overflow-hidden'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.h(32),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.overflow('hidden'),
+        )}
       >
         <svg
           viewBox="0 0 200 80"
           preserveAspectRatio="none"
-          className={'w-full h-full'}
+          className={cm.cn(cm.w('full'), cm.h('full'))}
           aria-hidden="true"
         >
           {isLine ? (
@@ -126,7 +157,16 @@ export function ReportThumbnailCard({ report }: ReportThumbnailCardProps) {
             cm.sp('px', 2),
             cm.sp('py', 1),
             cm.roundedFull,
-            'absolute top-3 left-3 bg-surface-container-highest/80 backdrop-blur-md text-on-surface text-[10px] font-bold uppercase tracking-widest',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.bgColor('surface-container-highest', 80),
+            cm.backdropBlur('md'),
+            cm.textColor('on-surface'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           <span
@@ -139,7 +179,16 @@ export function ReportThumbnailCard({ report }: ReportThumbnailCardProps) {
         </span>
         <span
           aria-hidden="true"
-          className={'absolute -right-12 -bottom-12 w-32 h-32 rounded-full bg-surface/10 blur-2xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -12),
+            cm.offset('bottom', -12),
+            cm.w(32),
+            cm.h(32),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('2xl'),
+          )}
         />
       </div>
 
@@ -149,7 +198,12 @@ export function ReportThumbnailCard({ report }: ReportThumbnailCardProps) {
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('bold'),
-              'font-headline tracking-tight leading-snug text-on-surface group-hover:text-primary transition-colors',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('snug'),
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {report.title}
@@ -157,7 +211,9 @@ export function ReportThumbnailCard({ report }: ReportThumbnailCardProps) {
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant leading-relaxed line-clamp-2',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+              cm.lineClamp(2),
             )}
           >
             {report.description}
@@ -171,7 +227,10 @@ export function ReportThumbnailCard({ report }: ReportThumbnailCardProps) {
                 cm.sp('px', 2),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'text-[10px] uppercase tracking-widest font-black',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('black'),
                 SCHEDULE_TONE[report.schedule],
               )}
             >
@@ -180,7 +239,11 @@ export function ReportThumbnailCard({ report }: ReportThumbnailCardProps) {
           ) : (
             <span
               className={cm.cn(
-                'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('reportThumbnailCard.onDemand', {}, { defaultValue: 'on demand' })}
@@ -192,7 +255,7 @@ export function ReportThumbnailCard({ report }: ReportThumbnailCardProps) {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 1 }),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
@@ -201,10 +264,16 @@ export function ReportThumbnailCard({ report }: ReportThumbnailCardProps) {
                 >
                   group
                 </span>
-                <span className={'tabular-nums'}>{report.shared_with.length}</span>
+                <span className={cm.tabularNumbers}>{report.shared_with.length}</span>
               </span>
             ) : null}
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'reportThumbnailCard.runPrefix',
                 { when: fmtRelative(report.last_run_at) },

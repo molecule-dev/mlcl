@@ -193,11 +193,25 @@ export function Staff() {
   }
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.stack(6))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.stack(6),
+      )}
+    >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+            )}
           >
             {t('staff.eyebrow', {}, { defaultValue: 'The crew' })}
           </p>
@@ -205,12 +219,20 @@ export function Staff() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('staff.heading', {}, { defaultValue: 'Staff roster' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'staff.subheading',
               {},
@@ -230,10 +252,19 @@ export function Staff() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             {composing ? 'close' : 'person_add'}
           </span>
           {composing
@@ -247,17 +278,32 @@ export function Staff() {
           data-mol-id="staff-compose"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('staff.compose.heading', {}, { defaultValue: 'New staff member' })}
           </h2>
           <div className={cm.cn(cm.sp('mt', 4), cm.grid({ cols: 5, gap: 'md' }))}>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.firstName', {}, { defaultValue: 'First name' })}
@@ -269,14 +315,26 @@ export function Staff() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.lastName', {}, { defaultValue: 'Last name' })}
@@ -288,14 +346,26 @@ export function Staff() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.email', {}, { defaultValue: 'Email' })}
@@ -307,14 +377,26 @@ export function Staff() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.role', {}, { defaultValue: 'Role' })}
@@ -327,7 +409,15 @@ export function Staff() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
               <datalist id="staff-roles">
@@ -340,7 +430,11 @@ export function Staff() {
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('staff.maxHours', {}, { defaultValue: 'Max h/week' })}
@@ -354,7 +448,16 @@ export function Staff() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface tabular-nums',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
                 )}
               />
             </label>
@@ -362,7 +465,12 @@ export function Staff() {
           {submitError ? (
             <p
               data-mol-id="staff-compose-error"
-              className={cm.cn(cm.sp('mt', 3), 'text-error text-sm font-semibold')}
+              className={cm.cn(
+                cm.sp('mt', 3),
+                cm.textColor('error'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+              )}
             >
               {submitError}
             </p>
@@ -377,7 +485,14 @@ export function Staff() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -391,7 +506,11 @@ export function Staff() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div
@@ -409,10 +528,19 @@ export function Staff() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'rounded-full text-[10px] font-black uppercase tracking-widest transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   filter === f.key
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t(`staff.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -433,7 +561,16 @@ export function Staff() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface w-72',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+              cm.w(72),
             )}
           />
         </div>
@@ -441,30 +578,35 @@ export function Staff() {
         {actionError ? (
           <p
             data-mol-id="staff-action-error"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-error')}
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textColor('error'))}
           >
             {actionError}
           </p>
         ) : null}
 
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
           <LoadErrorBanner message={error} onRetry={refresh} />
         ) : filtered.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('staff.empty', {}, { defaultValue: 'No staff match.' })}
           </p>
         ) : (
-          <div className={cm.cn('overflow-x-auto')}>
-            <table className={cm.cn('w-full min-w-[720px] text-left')}>
+          <div className={cm.cn(cm.overflow('auto', 'x'))}>
+            <table className={cm.cn(cm.w('full'), cm.minW({ px: 720 }), cm.textAlign('left'))}>
               <thead>
                 <tr
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
-                    'border-b border-outline-variant/20',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 20),
                   )}
                 >
                   <th scope="col" className={cm.cn(cm.sp('px', 3), cm.sp('py', 2))}>
@@ -484,7 +626,7 @@ export function Staff() {
                   </th>
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-outline-variant/20')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
                 {filtered.map((s) => {
                   const hours = hoursByStaff.get(String(s.id)) ?? 0
                   const over = s.max_weekly_hours > 0 && hours > s.max_weekly_hours
@@ -494,13 +636,25 @@ export function Staff() {
                         <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                           <span
                             className={cm.cn(
-                              'grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-primary-dark font-bold text-sm',
+                              cm.display('grid'),
+                              cm.h(9),
+                              cm.w(9),
+                              cm.placeItems('center'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary', 10),
+                              cm.textColor('primary-dark'),
+                              cm.fontWeight('bold'),
+                              cm.textSize('sm'),
                             )}
                           >
                             {s.avatar_initial}
                           </span>
                           <span
-                            className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}
+                            className={cm.cn(
+                              cm.textSize('sm'),
+                              cm.fontWeight('semibold'),
+                              cm.textColor('on-surface'),
+                            )}
                           >
                             {s.name}
                           </span>
@@ -511,7 +665,7 @@ export function Staff() {
                           cm.sp('px', 3),
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {s.role}
@@ -521,7 +675,7 @@ export function Staff() {
                           cm.sp('px', 3),
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {s.email}
@@ -531,15 +685,18 @@ export function Staff() {
                           cm.sp('px', 3),
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'tabular-nums',
+                          cm.tabularNumbers,
                         )}
                       >
                         <span
-                          className={cm.cn('font-bold', over ? 'text-error' : 'text-on-surface')}
+                          className={cm.cn(
+                            cm.fontWeight('bold'),
+                            over ? cm.textColor('error') : cm.textColor('on-surface'),
+                          )}
                         >
                           {Math.round(hours * 10) / 10}
                         </span>
-                        <span className={cm.cn('text-on-surface-variant')}>
+                        <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                           {' '}
                           / {s.max_weekly_hours}
                           {t(
@@ -565,10 +722,19 @@ export function Staff() {
                             cm.sp('py', 1),
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'rounded-full uppercase tracking-wider transition-colors',
+                            cm.cornerRadius('full'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('wider'),
+                            cm.transition('colors'),
                             s.status === 'active'
-                              ? 'bg-[color:var(--color-status-active-bg)] text-[color:var(--color-status-active)]'
-                              : 'bg-[color:var(--color-status-inactive-bg)] text-[color:var(--color-status-inactive)]',
+                              ? cm.cn(
+                                  cm.bgColor({ var: '--color-status-active-bg' }),
+                                  cm.textColor({ var: '--color-status-active' }),
+                                )
+                              : cm.cn(
+                                  cm.bgColor({ var: '--color-status-inactive-bg' }),
+                                  cm.textColor({ var: '--color-status-inactive' }),
+                                ),
                           )}
                         >
                           {s.status === 'active'
@@ -590,7 +756,11 @@ export function Staff() {
         data-mol-id="staff-health"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
           cm.stack(4),
         )}
       >
@@ -599,17 +769,29 @@ export function Staff() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('lg'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             <span
               aria-hidden="true"
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-8 w-8 rounded-lg bg-secondary-container/40 shrink-0',
+                cm.h(8),
+                cm.w(8),
+                cm.cornerRadius('lg'),
+                cm.bgColor('secondary-container', 40),
+                cm.flexShrink(0),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg text-secondary-dark')}>
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('lg'),
+                  cm.textColor('secondary-dark'),
+                )}
+              >
                 security
               </span>
             </span>
@@ -621,7 +803,11 @@ export function Staff() {
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full bg-secondary-container/40 text-secondary-dark uppercase tracking-wider',
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary-container', 40),
+              cm.textColor('secondary-dark'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('staff.healthBadge', {}, { defaultValue: 'Fair Workweek' })}
@@ -656,19 +842,32 @@ export function Staff() {
                     cm.textSize('xs'),
                   )}
                 >
-                  <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                  >
                     {t(row.labelKey, {}, { defaultValue: row.labelDefault })}
                   </span>
-                  <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface tabular-nums')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {row.value}%
                   </span>
                 </div>
                 <div
                   aria-hidden="true"
-                  className={cm.cn('h-1.5 w-full rounded-full bg-surface-container-high')}
+                  className={cm.cn(
+                    cm.h(1.5),
+                    cm.w('full'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-high'),
+                  )}
                 >
                   <div
-                    className={cm.cn('h-1.5 rounded-full bg-primary')}
+                    className={cm.cn(cm.h(1.5), cm.cornerRadius('full'), cm.bgColor('primary'))}
                     style={{ width: `${Math.min(100, Math.max(0, row.value))}%` }}
                   />
                 </div>
@@ -676,7 +875,7 @@ export function Staff() {
             ))}
           </ul>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('staff.healthEmpty', {}, { defaultValue: 'Add staff to see staffing health.' })}
           </p>
         )}

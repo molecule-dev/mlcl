@@ -64,7 +64,13 @@ export function StatusDot({
     <span
       aria-hidden="true"
       data-mol-id={`status-dot-${tone}`}
-      className={cm.cn('inline-block rounded-full shrink-0', pulse && 'animate-pulse', className)}
+      className={cm.cn(
+        cm.display('inline-block'),
+        cm.cornerRadius('full'),
+        cm.flexShrink(0),
+        pulse && cm.animation('pulse'),
+        className,
+      )}
       style={{
         width: size,
         height: size,

@@ -132,10 +132,14 @@ export function ProductDetail() {
     return (
       <div
         className={cm.cn(
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-8',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          cm.sp('p', 8),
         )}
       >
-        <p className={cm.cn('text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('productDetail.loading', {}, { defaultValue: 'Loading product…' })}
         </p>
       </div>
@@ -149,10 +153,15 @@ export function ProductDetail() {
           to="/inventory"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'text-xs font-bold uppercase tracking-wider text-primary hover:underline',
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[16px]')} data-icon="arrow_back">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} data-icon="arrow_back">
             arrow_back
           </span>
           {t('productDetail.back', {}, { defaultValue: 'Back to inventory' })}
@@ -160,7 +169,12 @@ export function ProductDetail() {
         <div
           role="alert"
           className={cm.cn(
-            'rounded-lg bg-error-container text-on-error-container px-4 py-3 text-sm',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.textSize('sm'),
           )}
         >
           {error ?? t('productDetail.notFound', {}, { defaultValue: 'Product not found' })}
@@ -175,45 +189,88 @@ export function ProductDetail() {
         to="/inventory"
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
-          'text-xs font-bold uppercase tracking-wider text-primary hover:underline',
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[16px]')} data-icon="arrow_back">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} data-icon="arrow_back">
           arrow_back
         </span>
         {t('productDetail.back', {}, { defaultValue: 'Back to inventory' })}
       </Link>
 
-      <header className={cm.cn('grid lg:grid-cols-[2fr_1fr] gap-6')}>
+      <header
+        className={cm.cn(
+          cm.display('grid'),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 2 }, { fr: 1 }]),
+          cm.gap(6),
+        )}
+      >
         <div className={cm.stack(3)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('productDetail.eyebrow', {}, { defaultValue: 'Product profile' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {product.name}
           </h1>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
             <span
-              className={cm.cn('font-mono text-sm font-semibold tracking-wide')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.letterSpacing('wide'),
+              )}
               style={{ color: 'var(--color-sku)' }}
             >
               {product.sku}
             </span>
             {product.category && (
               <>
-                <span className={cm.cn('text-on-surface-variant')}>·</span>
-                <span className={cm.cn('text-sm text-on-surface-variant')}>{product.category}</span>
+                <span className={cm.cn(cm.textColor('on-surface-variant'))}>·</span>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                  {product.category}
+                </span>
               </>
             )}
             <StockBadge quantity={totalOnHand} threshold={threshold * 2} />
           </div>
           {product.description && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('2xl'),
+              )}
+            >
               {product.description}
             </p>
           )}
           <div
-            className={cm.cn(cm.flex({ gap: 'md' }), 'flex-wrap text-xs text-on-surface-variant')}
+            className={cm.cn(
+              cm.flex({ gap: 'md' }),
+              cm.flexWrap('wrap'),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             <span>
               {t('productDetail.cost', {}, { defaultValue: 'Cost' })}: $
@@ -235,12 +292,20 @@ export function ProductDetail() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
           )}
         >
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-[0.22em] text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('productDetail.barcode', {}, { defaultValue: 'Barcode' })} ·{' '}
@@ -248,7 +313,7 @@ export function ProductDetail() {
           </p>
           <svg
             viewBox="0 0 200 60"
-            className={cm.cn('h-16 w-full')}
+            className={cm.cn(cm.h(16), cm.w('full'))}
             aria-hidden="true"
             style={{ color: 'var(--color-sidebar)' }}
           >
@@ -272,11 +337,17 @@ export function ProductDetail() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('px', 3),
               cm.sp('py', 1),
-              'rounded-md text-[10px] font-black uppercase tracking-wider text-primary hover:bg-primary/10',
+              cm.cornerRadius('md'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 10),
             )}
             onClick={handlePrintLabels}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} data-icon="print">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} data-icon="print">
               print
             </span>
             {t('productDetail.print', {}, { defaultValue: 'Print labels' })}
@@ -284,7 +355,15 @@ export function ProductDetail() {
         </article>
       </header>
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <InventoryKpiCard
           label={t('productDetail.kpis.onHand', {}, { defaultValue: 'On hand' })}
           value={totalOnHand.toLocaleString()}
@@ -311,29 +390,55 @@ export function ProductDetail() {
         />
       </section>
 
-      <div className={cm.cn('grid lg:grid-cols-2 gap-6 [&>*]:min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.gap(6),
+          cm.when({ children: true }).minW(0),
+        )}
+      >
         <section
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <header>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('productDetail.locations.eyebrow', {}, { defaultValue: 'Where it lives' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('productDetail.locations.title', {}, { defaultValue: 'Stock by warehouse' })}
             </h2>
           </header>
-          <div className={cm.cn('divide-y divide-outline-variant/40')}>
+          <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {(product.stock_levels ?? []).length === 0 && (
-              <p className={cm.cn('text-sm text-on-surface-variant py-3')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('py', 3),
+                )}
+              >
                 {t(
                   'productDetail.locations.empty',
                   {},
@@ -349,18 +454,36 @@ export function ProductDetail() {
               return (
                 <div
                   key={loc.id}
-                  className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'py-3')}
+                  className={cm.cn(
+                    cm.flex({ align: 'center', justify: 'between' }),
+                    cm.sp('py', 3),
+                  )}
                 >
                   <div className={cm.stack(1)}>
-                    <p className={cm.cn('text-sm font-semibold text-on-surface')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {wh?.name ?? '—'}
                     </p>
-                    <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+                    <p
+                      className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-surface-variant'))}
+                    >
                       {wh?.code ?? loc.warehouse_id}
                     </p>
                   </div>
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
-                    <span className={cm.cn('font-mono font-bold tabular-nums text-on-surface')}>
+                    <span
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {loc.quantity}
                     </span>
                     <StockBadge quantity={Number(loc.quantity)} threshold={threshold} />
@@ -374,24 +497,45 @@ export function ProductDetail() {
         <section
           className={cm.cn(
             cm.stack(2),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.overflow('hidden'),
           )}
         >
           <header className={cm.cn(cm.sp('px', 6), cm.sp('pt', 6))}>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('productDetail.history.eyebrow', {}, { defaultValue: 'Movement history' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
             </h2>
           </header>
-          <div className={cm.cn('divide-y divide-outline-variant/40')}>
+          <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {movementEntries.length === 0 && (
-              <p className={cm.cn('text-sm text-on-surface-variant px-6 py-4')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('px', 6),
+                  cm.sp('py', 4),
+                )}
+              >
                 {t(
                   'productDetail.history.empty',
                   {},

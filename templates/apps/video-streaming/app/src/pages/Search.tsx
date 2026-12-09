@@ -216,18 +216,48 @@ export function Search() {
   const visibleVideos = filter === 'live' ? liveVideos : filteredVideos
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
-      <header className={cm.cn('space-y-3')}>
-        <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('search.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}} search' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
           {t('search.heading', {}, { defaultValue: 'Find the video you\u2019re after' })}
         </h1>
-        <div className={cm.cn('relative max-w-2xl')}>
+        <div className={cm.cn(cm.position('relative'), cm.maxW('2xl'))}>
           <span
             className={cm.cn(
-              'absolute inset-y-0 left-4 flex items-center text-on-surface-variant material-symbols-outlined',
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('left', 4),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.textColor('on-surface-variant'),
+              cm.iconGlyphFont,
             )}
             aria-hidden="true"
           >
@@ -243,7 +273,19 @@ export function Search() {
               { defaultValue: 'Search videos, channels, or topics' },
             )}
             className={cm.cn(
-              'w-full pl-12 pr-4 h-12 text-base bg-surface-container-lowest border border-outline-variant rounded-full focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary',
+              cm.w('full'),
+              cm.sp('pl', 12),
+              cm.sp('pr', 4),
+              cm.h(12),
+              cm.textSize('base'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </div>
@@ -260,10 +302,21 @@ export function Search() {
                 type="button"
                 onClick={() => setFilter(f)}
                 className={cm.cn(
-                  'px-4 py-2 rounded-full text-sm font-bold transition-colors',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-lowest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
                 aria-pressed={active}
               >
@@ -275,10 +328,14 @@ export function Search() {
       </header>
 
       {!query.trim() && (
-        <section className={cm.cn('space-y-3')}>
+        <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           <h2
             className={cm.cn(
-              'text-sm font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize('sm'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('search.recentHeading', {}, { defaultValue: 'Recent searches' })}
@@ -290,11 +347,27 @@ export function Search() {
                 type="button"
                 onClick={() => setQuery(r)}
                 className={cm.cn(
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-surface-container-lowest border border-outline-variant hover:bg-surface-container transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1.5),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[14px] text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 14 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
                   aria-hidden="true"
                 >
                   history
@@ -307,15 +380,27 @@ export function Search() {
       )}
 
       {showChannels && filteredChannels.length > 0 && (
-        <section className={cm.cn('space-y-3')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'search.channelsHeading',
               { count: filteredChannels.length },
               { defaultValue: 'Channels ({{count}})' },
             )}
           </h2>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(2),
+            )}
+          >
             {filteredChannels.map((c) => (
               <ChannelStripCard key={c.id} channel={c} />
             ))}
@@ -324,8 +409,14 @@ export function Search() {
       )}
 
       {showVideos && (
-        <section className={cm.cn('space-y-3')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {filter === 'live'
               ? t(
                   'search.liveHeading',

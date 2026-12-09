@@ -183,15 +183,22 @@ export function EscalationPolicies() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('mb-8')}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('policies.eyebrow', {}, { defaultValue: '$ klaxon escalation cat' })}
         </p>
         <h1
-          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           style={{ color: 'var(--color-text)' }}
         >
           {t('nav.escalationPolicies', {}, { defaultValue: 'Escalation Policies' })}
@@ -212,7 +219,13 @@ export function EscalationPolicies() {
 
       {error ? (
         <p
-          className={cm.cn(cm.sp('py', 4), cm.sp('px', 4), 'rounded-md text-xs mb-4')}
+          className={cm.cn(
+            cm.sp('py', 4),
+            cm.sp('px', 4),
+            cm.cornerRadius('md'),
+            cm.textSize('xs'),
+            cm.sp('mb', 4),
+          )}
           style={{
             color: 'var(--color-severity-warning)',
             backgroundColor: 'var(--color-severity-warning-light)',
@@ -232,7 +245,12 @@ export function EscalationPolicies() {
         </p>
       ) : policies.length === 0 ? (
         <div
-          className={cm.cn(cm.sp('py', 16), 'text-center mb-8 rounded-xl')}
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.sp('mb', 8),
+            cm.cornerRadius('xl'),
+          )}
           style={{
             color: 'var(--color-text-secondary)',
             backgroundColor: 'var(--color-surface)',
@@ -240,12 +258,18 @@ export function EscalationPolicies() {
           }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl opacity-40 mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.opacity(40),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
             aria-hidden="true"
           >
             moving
           </span>
-          <p className={cm.cn('text-sm')}>
+          <p className={cm.cn(cm.textSize('sm'))}>
             {t(
               'policies.empty',
               {},
@@ -257,37 +281,59 @@ export function EscalationPolicies() {
           </p>
         </div>
       ) : (
-        <ul className={cm.cn('space-y-4 mb-8')}>
+        <ul className={cm.cn(cm.spaceBetween(4, 'vertical'), cm.sp('mb', 8))}>
           {policies.map((policy) => (
             <li
               key={policy.id}
               data-mol-id={`policy-card-${policy.id}`}
-              className={cm.cn('rounded-xl p-5')}
+              className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
               style={{
                 backgroundColor: 'var(--color-surface)',
                 border: `1px solid ${policy.is_active ? 'var(--color-border)' : 'var(--color-border-subtle)'}`,
                 opacity: policy.is_active ? 1 : 0.7,
               }}
             >
-              <div className={cm.cn('flex items-start justify-between gap-4 flex-wrap')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('start'),
+                  cm.justifyContent('between'),
+                  cm.gap(4),
+                  cm.flexWrap('wrap'),
+                )}
+              >
                 <div>
                   <h2
-                    className={cm.cn('text-lg font-bold tracking-tight')}
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing('tight'),
+                    )}
                     style={{ color: 'var(--color-text)' }}
                   >
                     {policy.name}
                   </h2>
                   <p
-                    className={cm.cn('text-sm mt-0.5')}
+                    className={cm.cn(cm.textSize('sm'), cm.sp('mt', 0.5))}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {policy.description}
                   </p>
                 </div>
-                <div className={cm.cn('flex items-center gap-2')}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                   <span
                     className={cm.cn(
-                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 9 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{
                       backgroundColor: policy.is_active
@@ -308,7 +354,16 @@ export function EscalationPolicies() {
                     onClick={() => toggleActive(policy)}
                     data-mol-id={`policy-toggle-${policy.id}`}
                     className={cm.cn(
-                      'px-3 py-1.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-widest border disabled:opacity-50',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.borderWidth(),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       borderColor: 'var(--color-border-secondary)',
@@ -325,7 +380,16 @@ export function EscalationPolicies() {
                     onClick={() => deletePolicy(policy)}
                     data-mol-id={`policy-delete-${policy.id}`}
                     className={cm.cn(
-                      'px-3 py-1.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-widest border disabled:opacity-50',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.borderWidth(),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       borderColor: 'var(--color-severity-critical)',
@@ -339,19 +403,43 @@ export function EscalationPolicies() {
                 </div>
               </div>
 
-              <ol className={cm.cn('mt-4 space-y-0')}>
+              <ol className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(0, 'vertical'))}>
                 {policy.rules.map((rule, idx) => (
-                  <li key={rule.id ?? idx} className={cm.cn('relative flex gap-3 pb-3')}>
+                  <li
+                    key={rule.id ?? idx}
+                    className={cm.cn(
+                      cm.position('relative'),
+                      cm.display('flex'),
+                      cm.gap(3),
+                      cm.sp('pb', 3),
+                    )}
+                  >
                     {idx < policy.rules.length - 1 ? (
                       <span
-                        className={cm.cn('absolute left-[13px] top-7 bottom-0 w-px')}
+                        className={cm.cn(
+                          cm.position('absolute'),
+                          cm.offset('left', { px: 13 }),
+                          cm.offset('top', 7),
+                          cm.offset('bottom', 0),
+                          cm.w('px'),
+                        )}
                         style={{ backgroundColor: 'var(--color-border-secondary)' }}
                         aria-hidden="true"
                       />
                     ) : null}
                     <span
                       className={cm.cn(
-                        'h-7 w-7 shrink-0 flex items-center justify-center rounded-full font-mono text-[11px] font-black z-10',
+                        cm.h(7),
+                        cm.w(7),
+                        cm.flexShrink(0),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.cornerRadius('full'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('black'),
+                        cm.zIndex(10),
                       )}
                       style={{
                         backgroundColor: 'var(--color-background-tertiary)',
@@ -363,25 +451,38 @@ export function EscalationPolicies() {
                     </span>
                     <div
                       className={cm.cn(
-                        'flex-1 rounded-lg px-4 py-2 flex items-center gap-3 flex-wrap',
+                        cm.flexFactor(1),
+                        cm.cornerRadius('lg'),
+                        cm.sp('px', 4),
+                        cm.sp('py', 2),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(3),
+                        cm.flexWrap('wrap'),
                       )}
                       style={{ backgroundColor: 'var(--color-background-tertiary)' }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         style={{ color: BRAND_COLOR }}
                         aria-hidden="true"
                       >
                         {rule.notify_member_id ? 'person' : 'campaign'}
                       </span>
                       <span
-                        className={cm.cn('text-sm font-bold')}
+                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
                         style={{ color: 'var(--color-text)' }}
                       >
                         {ruleTargetLabel(rule)}
                       </span>
                       <span
-                        className={cm.cn('ml-auto font-mono text-[11px] uppercase tracking-widest')}
+                        className={cm.cn(
+                          cm.sp('ml', 'auto'),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                        )}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
                         {rule.wait_minutes === 0
@@ -397,7 +498,7 @@ export function EscalationPolicies() {
                 ))}
               </ol>
               <p
-                className={cm.cn('mt-2 font-mono text-[11px]')}
+                className={cm.cn(cm.sp('mt', 2), cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
                 style={{ color: 'var(--color-text-tertiary)' }}
               >
                 {t(
@@ -413,24 +514,42 @@ export function EscalationPolicies() {
 
       {/* Create policy */}
       <section
-        className={cm.cn('rounded-xl p-5')}
+        className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
         }}
       >
         <h2
-          className={cm.cn('text-lg font-bold tracking-tight mb-4')}
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 4),
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           {t('policies.createNew', {}, { defaultValue: 'Create Escalation Ladder' })}
         </h2>
-        <div className={cm.cn('grid gap-4 md:grid-cols-2 mb-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.sp('mb', 4),
+          )}
+        >
           <div>
             <label
               htmlFor="policy-name"
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest block mb-1.5',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.display('block'),
+                cm.sp('mb', 1.5),
               )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
@@ -441,7 +560,14 @@ export function EscalationPolicies() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className={cm.cn('w-full px-3 py-2 rounded-md text-sm outline-none')}
+              className={cm.cn(
+                cm.w('full'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.textSize('sm'),
+                cm.outline('none'),
+              )}
               style={{
                 backgroundColor: 'var(--color-input-background)',
                 border: '1px solid var(--color-border)',
@@ -459,7 +585,13 @@ export function EscalationPolicies() {
             <label
               htmlFor="policy-repeat"
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest block mb-1.5',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.display('block'),
+                cm.sp('mb', 1.5),
               )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
@@ -474,7 +606,14 @@ export function EscalationPolicies() {
               onChange={(e) =>
                 setRepeatCycles(Math.max(1, Math.min(10, Number(e.target.value) || 1)))
               }
-              className={cm.cn('w-full px-3 py-2 rounded-md text-sm outline-none')}
+              className={cm.cn(
+                cm.w('full'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.textSize('sm'),
+                cm.outline('none'),
+              )}
               style={{
                 backgroundColor: 'var(--color-input-background)',
                 border: '1px solid var(--color-border)',
@@ -486,22 +625,46 @@ export function EscalationPolicies() {
         </div>
 
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('policies.rulesLabel', {}, { defaultValue: 'Rules (in order)' })}
         </p>
-        <div className={cm.cn('space-y-2')}>
+        <div className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           {draftRules.map((rule, idx) => (
             <div
               key={idx}
               data-mol-id={`policy-draft-rule-${idx}`}
-              className={cm.cn('rounded-lg px-4 py-3 flex items-center gap-3 flex-wrap')}
+              className={cm.cn(
+                cm.cornerRadius('lg'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.flexWrap('wrap'),
+              )}
               style={{ backgroundColor: 'var(--color-background-tertiary)' }}
             >
               <span
                 className={cm.cn(
-                  'h-6 w-6 shrink-0 flex items-center justify-center rounded-full font-mono text-[11px] font-black',
+                  cm.h(6),
+                  cm.w(6),
+                  cm.flexShrink(0),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('full'),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
                 )}
                 style={{ border: '1px solid var(--color-border-secondary)', color: BRAND_COLOR }}
               >
@@ -517,7 +680,13 @@ export function EscalationPolicies() {
                   )
                 }
                 aria-label={t('policies.notifyMember', {}, { defaultValue: 'Notify member' })}
-                className={cm.cn('px-3 py-2 rounded-md text-sm outline-none')}
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.textSize('sm'),
+                  cm.outline('none'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-input-background)',
                   border: '1px solid var(--color-border)',
@@ -548,7 +717,15 @@ export function EscalationPolicies() {
                   { defaultValue: '…or channel (#incidents, ops@…)' },
                 )}
                 aria-label={t('policies.notifyChannel', {}, { defaultValue: 'Or notify channel' })}
-                className={cm.cn('px-3 py-2 rounded-md text-sm outline-none flex-1 min-w-[12rem]')}
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.textSize('sm'),
+                  cm.outline('none'),
+                  cm.flexFactor(1),
+                  cm.minW({ rem: 12 }),
+                )}
                 style={{
                   backgroundColor: 'var(--color-input-background)',
                   border: '1px solid var(--color-border)',
@@ -558,7 +735,13 @@ export function EscalationPolicies() {
               />
               <label
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest flex items-center gap-1.5',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1.5),
                 )}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
@@ -577,7 +760,14 @@ export function EscalationPolicies() {
                       ),
                     )
                   }
-                  className={cm.cn('w-16 px-2 py-1.5 rounded-md text-sm outline-none')}
+                  className={cm.cn(
+                    cm.w(16),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('md'),
+                    cm.textSize('sm'),
+                    cm.outline('none'),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-input-background)',
                     border: '1px solid var(--color-border)',
@@ -590,13 +780,23 @@ export function EscalationPolicies() {
             </div>
           ))}
         </div>
-        <div className={cm.cn('mt-3 flex items-center gap-2')}>
+        <div
+          className={cm.cn(cm.sp('mt', 3), cm.display('flex'), cm.alignItems('center'), cm.gap(2))}
+        >
           <button
             type="button"
             onClick={() => setDraftRules((prev) => [...prev, emptyDraftRule()])}
             data-mol-id="policy-add-rule"
             className={cm.cn(
-              'px-3 py-1.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-widest border',
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
             )}
             style={{ borderColor: 'var(--color-border-secondary)', color: 'var(--color-text)' }}
           >
@@ -608,7 +808,16 @@ export function EscalationPolicies() {
             onClick={onCreate}
             data-mol-id="policy-create-submit"
             className={cm.cn(
-              'px-4 py-1.5 rounded-md font-mono text-xs font-bold uppercase tracking-widest border disabled:opacity-50',
+              cm.sp('px', 4),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{ borderColor: BRAND_COLOR, color: BRAND_COLOR }}
           >

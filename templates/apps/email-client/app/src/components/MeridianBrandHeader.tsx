@@ -22,11 +22,16 @@ export function MeridianBrandHeader() {
           cm.h(14),
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 2),
-          'rounded-2xl shadow-lg shadow-primary/20 bg-gradient-to-br from-primary to-secondary',
+          cm.cornerRadius('2xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
         )}
       >
         <span
-          className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-white')}
+          className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('white'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
           aria-hidden="true"
         >
@@ -37,7 +42,8 @@ export function MeridianBrandHeader() {
         className={cm.cn(
           cm.textSize('4xl'),
           cm.fontWeight('bold'),
-          'text-primary tracking-tighter',
+          cm.textColor('primary'),
+          cm.letterSpacing('tighter'),
         )}
       >
         {t('meridian.brand.appName', {}, { defaultValue: APP_NAME })}
@@ -47,7 +53,8 @@ export function MeridianBrandHeader() {
           cm.textSize('sm'),
           cm.fontWeight('medium'),
           cm.textCenter,
-          'text-on-surface-variant max-w-xs',
+          cm.textColor('on-surface-variant'),
+          cm.maxW('xs'),
         )}
       >
         {t('meridian.brand.tagline', {}, { defaultValue: APP_TAGLINE })}

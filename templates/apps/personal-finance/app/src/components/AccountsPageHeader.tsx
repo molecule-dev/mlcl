@@ -8,7 +8,8 @@ function AccountsPageHeader({ onAddAccount }: { onAddAccount?: () => void }) {
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between', gap: 'lg' }),
-        'md:flex-row md:items-end',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
       )}
       data-mol-id="accounts-header"
     >
@@ -17,7 +18,11 @@ function AccountsPageHeader({ onAddAccount }: { onAddAccount?: () => void }) {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mb', 2),
-            'font-label uppercase tracking-[0.2em] text-foreground-secondary block',
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('foreground-secondary'),
+            cm.display('block'),
           )}
           data-mol-id="meta-label"
         >
@@ -26,7 +31,10 @@ function AccountsPageHeader({ onAddAccount }: { onAddAccount?: () => void }) {
         <h2
           className={cm.cn(
             cm.textSize('4xl'),
-            'font-extrabold font-headline tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
           data-mol-id="page-title"
         >
@@ -39,7 +47,16 @@ function AccountsPageHeader({ onAddAccount }: { onAddAccount?: () => void }) {
           cm.sp('px', 6),
           cm.sp('py', 3),
           cm.fontWeight('bold'),
-          'bg-gradient-to-br from-primary to-primary-container text-white rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.cornerRadius('xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('all'),
         )}
         data-mol-id="add-account-btn"
         onClick={onAddAccount}

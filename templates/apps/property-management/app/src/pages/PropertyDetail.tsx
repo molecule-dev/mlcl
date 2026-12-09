@@ -56,9 +56,24 @@ interface UnitView {
 }
 
 const STATUS_PILL: Record<string, string> = {
-  occupied: 'bg-success-light text-success',
-  vacant: 'bg-warning-light text-warning',
-  maintenance: 'bg-warning-container text-on-warning-container',
+  get occupied() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get vacant() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get maintenance() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
 }
 
 function unwrap<T>(res: unknown): T[] {
@@ -193,7 +208,7 @@ export function PropertyDetail() {
           cm.mxAuto,
           cm.textCenter,
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -212,7 +227,7 @@ export function PropertyDetail() {
         >
           {error ?? t('propertyDetail.notFound', {}, { defaultValue: 'Property not found' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'propertyDetail.notFoundBody',
             {},
@@ -229,7 +244,11 @@ export function PropertyDetail() {
             cm.sp('py', 2),
             cm.sp('mt', 4),
             cm.fontWeight('semibold'),
-            'inline-flex bg-primary text-on-primary rounded-full hover:bg-primary/90',
+            cm.display('inline-flex'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
           {t('propertyDetail.backToList', {}, { defaultValue: 'Back to properties' })}
@@ -247,12 +266,12 @@ export function PropertyDetail() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(6))}>
-      <nav className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
-        <Link to="/properties" className={'hover:text-primary'}>
+      <nav className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+        <Link to="/properties" className={cm.when({ on: 'hover' }).textColor('primary')}>
           {t('propertyDetail.breadcrumbProperties', {}, { defaultValue: 'Properties' })}
         </Link>
         <span className={cm.sp('mx', 2)}>/</span>
-        <span className="text-on-surface" data-testid="property-detail-name">
+        <span className={cm.textColor('on-surface')} data-testid="property-detail-name">
           {property.name}
         </span>
       </nav>
@@ -261,16 +280,27 @@ export function PropertyDetail() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 8),
-          'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-[2rem] relative overflow-hidden',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
-        <div className="relative z-10">
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <h1
-            className={cm.cn(cm.textSize('4xl'), cm.sp('mt', 2), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.sp('mt', 2),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {property.name}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-primary/80')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-primary', 80))}>
             {property.address ??
               t('propertyDetail.noAddress', {}, { defaultValue: 'No street address on file' })}
           </p>
@@ -278,7 +308,10 @@ export function PropertyDetail() {
         <div
           className={cm.cn(
             cm.grid({ gap: 'md' }),
-            'grid-cols-3 max-w-md relative z-10',
+            cm.gridColumns(3),
+            cm.maxW('md'),
+            cm.position('relative'),
+            cm.zIndex(10),
             cm.sp('mt', 4),
           )}
         >
@@ -291,13 +324,21 @@ export function PropertyDetail() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-primary/60',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary', 60),
                 )}
               >
                 {t(`propertyDetail.stat.${stat.key}`, {}, { defaultValue: stat.defaultLabel })}
               </span>
               <span
-                className={cm.cn(cm.textSize('2xl'), 'font-extrabold tabular-nums text-on-primary')}
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-primary'),
+                )}
                 data-testid={`property-stat-${stat.key}`}
               >
                 {stat.value}
@@ -306,12 +347,27 @@ export function PropertyDetail() {
           ))}
         </div>
         <div
-          className={'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
+          )}
           aria-hidden="true"
         />
       </header>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+        )}
+      >
         <h2 className={cm.cn(cm.textSize('xl'), cm.sp('mb', 4), cm.fontWeight('bold'))}>
           {t('propertyDetail.unitsHeading', {}, { defaultValue: 'Units' })}
         </h2>
@@ -320,24 +376,35 @@ export function PropertyDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('py', 6),
-              'text-on-surface-variant text-center',
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
             )}
             data-testid="property-units-empty"
           >
             {t('propertyDetail.unitsEmpty', {}, { defaultValue: 'No units on this property yet.' })}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className={cm.cn(cm.w('full'), 'text-sm')}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
               <thead>
-                <tr className={'border-b border-outline-variant text-left'}>
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.textAlign('left'),
+                  )}
+                >
                   {['unit', 'tenant', 'status', 'rent', 'leaseEnd'].map((h) => (
                     <th
                       key={h}
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(`propertyDetail.unitsCol.${h}`, {}, { defaultValue: h })}
@@ -345,20 +412,30 @@ export function PropertyDetail() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/60">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 60))}>
                 {units.map((u) => (
-                  <tr key={u.id} className={'hover:bg-surface-container-low transition-colors'}>
+                  <tr
+                    key={u.id}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
+                  >
                     <td
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'font-mono font-bold text-on-surface',
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {u.number}
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface')}>
-                      {u.tenant ?? <span className="text-on-surface-variant">—</span>}
+                    <td
+                      className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textColor('on-surface'))}
+                    >
+                      {u.tenant ?? <span className={cm.textColor('on-surface-variant')}>—</span>}
                     </td>
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <span
@@ -366,8 +443,12 @@ export function PropertyDetail() {
                           cm.sp('px', 3),
                           cm.sp('py', 1),
                           cm.roundedFull,
-                          'text-[10px] font-black uppercase tracking-widest',
-                          STATUS_PILL[u.status] ?? 'bg-surface-secondary text-foreground',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          STATUS_PILL[u.status] ??
+                            cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground')),
                         )}
                       >
                         {t(`propertyDetail.unitStatus.${u.status}`, {}, { defaultValue: u.status })}
@@ -377,13 +458,19 @@ export function PropertyDetail() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'tabular-nums font-semibold text-on-surface',
+                        cm.tabularNumbers,
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {fmtCurrency(u.rent_cents)}
                     </td>
                     <td
-                      className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textColor('on-surface-variant'),
+                      )}
                     >
                       {fmtDate(u.lease_end)}
                     </td>

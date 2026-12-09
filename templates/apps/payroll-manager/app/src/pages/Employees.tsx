@@ -219,15 +219,25 @@ export function Employees() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('employees.eyebrow', {}, { defaultValue: 'Roster' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('employees.heading', {}, { defaultValue: 'Employees' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'employees.subheading',
               { count: filtered.length, total: fmtMoney(totalSalary) },
@@ -253,10 +263,13 @@ export function Employees() {
               cm.fontWeight('semibold'),
               cm.roundedFull,
               cm.flex({ align: 'center', gap: 'xs' }),
-              'border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               file_download
             </span>
             {t('common.exportCsv', {}, { defaultValue: 'Export CSV' })}
@@ -271,10 +284,13 @@ export function Employees() {
               cm.fontWeight('semibold'),
               cm.roundedFull,
               cm.flex({ align: 'center', gap: 'xs' }),
-              'bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               person_add
             </span>
             {t('employees.add', {}, { defaultValue: 'Add employee' })}
@@ -286,13 +302,21 @@ export function Employees() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
           cm.sp('p', 4),
-          'bg-surface-container-lowest rounded-2xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
         )}
       >
-        <div className={cm.cn('relative min-w-0', cm.flex1)}>
+        <div className={cm.cn(cm.position('relative'), cm.minW(0), cm.flex1)}>
           <span
             className={cm.cn(
-              `material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-base`,
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize('base'),
             )}
             aria-hidden="true"
           >
@@ -314,7 +338,11 @@ export function Employees() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.roundedFull,
-              'bg-surface-container-low border-none focus:ring-2 ring-primary/30 placeholder:text-on-surface-variant',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.ringColor('primary', 30),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
           />
         </div>
@@ -332,7 +360,10 @@ export function Employees() {
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.roundedFull,
-            'bg-surface-container-low border-none focus:ring-2 ring-primary/30',
+            cm.bgColor('surface-container-low'),
+            cm.borderStyle('none'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.ringColor('primary', 30),
           )}
         >
           {DEPARTMENTS.map((d) => (
@@ -357,10 +388,16 @@ export function Employees() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'uppercase tracking-widest transition-colors',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   isActive
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t(
@@ -388,7 +425,9 @@ export function Employees() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           <span className={cm.textSize('sm')}>
@@ -410,7 +449,10 @@ export function Employees() {
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-surface-container-lowest text-on-surface hover:bg-surface-container transition-colors',
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}

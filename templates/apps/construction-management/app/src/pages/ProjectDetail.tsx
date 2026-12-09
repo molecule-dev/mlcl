@@ -93,7 +93,7 @@ export function ProjectDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loading', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -101,13 +101,15 @@ export function ProjectDetail() {
   if (error || !project) {
     return (
       <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-        <p className={'text-error'}>{error}</p>
+        <p className={cm.textColor('error')}>{error}</p>
         <Link
           to="/projects"
           className={cm.cn(
             cm.sp('mt', 4),
             cm.textSize('sm'),
-            'text-primary hover:underline inline-block',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.display('inline-block'),
           )}
         >
           {t('projects.backToList', {}, { defaultValue: '← Back to projects' })}
@@ -117,22 +119,42 @@ export function ProjectDetail() {
   }
 
   return (
-    <div className={cm.cn('px-4 md:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {project.code || '—'}
           </p>
-          <h1 className={cm.cn('text-2xl md:text-3xl', cm.fontWeight('bold'), 'wrap-anywhere')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('bold'),
+              cm.wordBreak('anywhere'),
+            )}
+          >
             {project.name}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {formatDateLong(project.start_date)} → {formatDateLong(project.end_date) || '—'}
           </p>
         </div>
@@ -154,7 +176,7 @@ export function ProjectDetail() {
             <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
               {t('project.sheets', {}, { defaultValue: 'Sheets referenced in RFIs' })}
             </h2>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'project.sheetsHint',
                 {},
@@ -162,7 +184,9 @@ export function ProjectDetail() {
               )}
             </span>
           </div>
-          <ul className={cm.cn(cm.sp('mt', 4), 'divide-y divide-outline-variant')}>
+          <ul
+            className={cm.cn(cm.sp('mt', 4), cm.divider('y'), cm.dividerColor('outline-variant'))}
+          >
             {sheets.map((s) => (
               <li
                 key={s.ref}
@@ -172,12 +196,13 @@ export function ProjectDetail() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-primary whitespace-nowrap',
+                    cm.textColor('primary'),
+                    cm.whiteSpace('nowrap'),
                   )}
                 >
                   {s.ref}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {s.open > 0
                     ? t(
                         'project.sheetsOpen',
@@ -196,8 +221,10 @@ export function ProjectDetail() {
         </section>
       )}
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-3')}>
-        <section className={cm.cn(cm.card(), cm.sp('p', 6), 'lg:col-span-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(3))}
+      >
+        <section className={cm.cn(cm.card(), cm.sp('p', 6), cm.when({ from: 'lg' }).columnSpan(2))}>
           <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {t('project.about', {}, { defaultValue: 'About this project' })}
           </h2>
@@ -205,16 +232,16 @@ export function ProjectDetail() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('sm'),
-              'text-on-surface-variant',
-              'leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {project.description ||
               t('project.noDescription', {}, { defaultValue: 'No description yet.' })}
           </p>
-          <div className={cm.cn(cm.sp('mt', 6), 'space-y-2')}>
+          <div className={cm.cn(cm.sp('mt', 6), cm.spaceBetween(2, 'vertical'))}>
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('project.progressLabel', {}, { defaultValue: 'Progress' })}
               </span>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -225,9 +252,16 @@ export function ProjectDetail() {
                 )}
               </span>
             </div>
-            <div className={'h-3 rounded-full bg-surface-container-highest overflow-hidden'}>
+            <div
+              className={cm.cn(
+                cm.h(3),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container-highest'),
+                cm.overflow('hidden'),
+              )}
+            >
               <div
-                className={'h-full bg-primary'}
+                className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
                 style={{ width: `${Math.min(100, Math.max(0, project.progress))}%` }}
               />
             </div>
@@ -238,13 +272,14 @@ export function ProjectDetail() {
           <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {t('project.vitals', {}, { defaultValue: 'Vitals' })}
           </h2>
-          <dl className={cm.cn(cm.sp('mt', 4), 'space-y-4')}>
+          <dl className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(4, 'vertical'))}>
             <div>
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('project.budget', {}, { defaultValue: 'Budget' })}
@@ -257,13 +292,20 @@ export function ProjectDetail() {
               <dt
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'uppercase tracking-wider',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('project.phase', {}, { defaultValue: 'Current phase' })}
               </dt>
-              <dd className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'capitalize')}>
+              <dd
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textTransform('capitalize'),
+                )}
+              >
                 {t(
                   `projects.phase.${project.phase}`,
                   {},
@@ -272,32 +314,52 @@ export function ProjectDetail() {
               </dd>
             </div>
           </dl>
-          <div className={cm.cn(cm.sp('mt', 6), 'space-y-2')}>
+          <div className={cm.cn(cm.sp('mt', 6), cm.spaceBetween(2, 'vertical'))}>
             <Link
               to={`/projects/${project.id}/logs`}
               data-mol-id="project-detail-open-logs"
-              className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline block')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.display('block'),
+              )}
             >
               {t('project.openDailyLogs', {}, { defaultValue: 'Open daily logs →' })}
             </Link>
             <Link
               to={`/projects/${project.id}/punch`}
               data-mol-id="project-detail-open-punch"
-              className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline block')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.display('block'),
+              )}
             >
               {t('project.openPunch', {}, { defaultValue: 'Open punch list →' })}
             </Link>
             <Link
               to={`/projects/${project.id}/rfis`}
               data-mol-id="project-detail-open-rfis"
-              className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline block')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.display('block'),
+              )}
             >
               {t('project.openRfis', {}, { defaultValue: 'Open RFIs →' })}
             </Link>
             <Link
               to={`/projects/${project.id}/subs`}
               data-mol-id="project-detail-open-subs"
-              className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline block')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.display('block'),
+              )}
             >
               {t('project.openSubs', {}, { defaultValue: 'Open subcontractors →' })}
             </Link>

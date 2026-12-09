@@ -71,9 +71,14 @@ function formatMoney(cents: number): string {
 /** KpiCard's `icon` slot is a ReactNode — pass a material-symbols glyph, not
  *  a bare string (a string renders its literal text, e.g. "event"). */
 function matIcon(name: string) {
+  const cm = getClassMap()
   return (
     <span
-      className="material-symbols-outlined text-[20px] text-on-surface-variant"
+      className={cm.cn(
+        cm.iconGlyphFont,
+        cm.textSize({ px: 20 }),
+        cm.textColor('on-surface-variant'),
+      )}
       aria-hidden="true"
     >
       {name}
@@ -196,11 +201,32 @@ export function Dashboard() {
   if (loading && !summary) {
     return (
       <div
-        className={cm.cn(cm.sp('p', 8), cm.stack(4), 'max-w-5xl w-full mx-auto')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.stack(4),
+          cm.maxW('5xl'),
+          cm.w('full'),
+          cm.sp('mx', 'auto'),
+        )}
         data-mol-id="page-dashboard-loading"
       >
-        <div className={cm.cn('h-8 w-64 rounded-lg bg-surface-container-high animate-pulse')} />
-        <div className={cm.cn('h-40 rounded-2xl bg-surface-container-high animate-pulse')} />
+        <div
+          className={cm.cn(
+            cm.h(8),
+            cm.w(64),
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-high'),
+            cm.animation('pulse'),
+          )}
+        />
+        <div
+          className={cm.cn(
+            cm.h(40),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-high'),
+            cm.animation('pulse'),
+          )}
+        />
       </div>
     )
   }
@@ -208,7 +234,7 @@ export function Dashboard() {
   if (error && !summary) {
     return (
       <LoadErrorBanner
-        className={cm.cn(cm.sp('p', 8), 'max-w-5xl w-full mx-auto')}
+        className={cm.cn(cm.sp('p', 8), cm.maxW('5xl'), cm.w('full'), cm.sp('mx', 'auto'))}
         data-mol-id="page-dashboard-error"
         message={t('dashboard.errorTitle', {}, { defaultValue: 'Could not load your dashboard' })}
         detail={error}
@@ -234,18 +260,33 @@ export function Dashboard() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), cm.sp('px', 8), 'max-w-6xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('px', 8),
+        cm.maxW('6xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-dashboard"
     >
       <header className={cm.cn(cm.stack(2))}>
         <p
-          className={cm.cn('text-xs font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-accent)' }}
         >
           {t('dashboard.eyebrow', {}, { defaultValue: 'Your wedding' })}
         </p>
         <h1
-          className={cm.cn('text-4xl font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ fontFamily: 'var(--font-headline)' }}
         >
           {t(
@@ -254,7 +295,7 @@ export function Dashboard() {
             { defaultValue: '{{greeting}}, {{a}} & {{b}}' },
           )}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {formatDate(wedding.wedding_date)}
           {wedding.venue ? ` · ${wedding.venue}` : ''}
           {daysUntil != null
@@ -271,7 +312,12 @@ export function Dashboard() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'mt-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+          cm.sp('mt', 6),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
           cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }),
         )}
         data-mol-id="dashboard-rsvp-share"
@@ -286,15 +332,30 @@ export function Dashboard() {
           </h2>
           <p
             className={cm.cn(
-              'text-xs font-black uppercase tracking-widest text-on-surface-variant mt-2',
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 2),
             )}
           >
             {t('dashboard.rsvpCodeLabel', {}, { defaultValue: 'Your RSVP code' })}
           </p>
-          <p className={cm.cn('text-2xl font-extrabold font-mono tracking-widest mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.fontFamily('mono'),
+              cm.letterSpacing('widest'),
+              cm.sp('mt', 1),
+            )}
+          >
             {wedding.rsvp_code}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'dashboard.rsvpCodeHelp',
               {},
@@ -312,7 +373,13 @@ export function Dashboard() {
             data-mol-id="dashboard-view-rsvp-page"
             className={cm.cn(
               cm.textSize('sm'),
-              'px-4 py-2 rounded-xl font-bold border border-outline-variant/60 hover:bg-surface-hover',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.when({ on: 'hover' }).bgColor('surface-hover'),
             )}
           >
             {t('dashboard.viewRsvpPage', {}, { defaultValue: 'View guest page' })}
@@ -324,7 +391,12 @@ export function Dashboard() {
             data-mol-id="dashboard-regenerate-code"
             className={cm.cn(
               cm.textSize('sm'),
-              'px-4 py-2 rounded-xl font-bold text-white disabled:opacity-50',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{ background: 'var(--color-secondary)' }}
           >
@@ -342,7 +414,7 @@ export function Dashboard() {
           value={daysUntil != null ? String(daysUntil) : '—'}
           icon={matIcon('event')}
           accentSide="left"
-          accentColor="border-primary"
+          accentColor={cm.borderColor('primary')}
           upperLabel
           emphasizeValue
           dataMolId="dashboard-kpi-days"
@@ -352,7 +424,7 @@ export function Dashboard() {
           value={String(summary.headcount_confirmed)}
           icon={matIcon('how_to_reg')}
           accentSide="left"
-          accentColor="border-primary"
+          accentColor={cm.borderColor('primary')}
           upperLabel
           emphasizeValue
           dataMolId="dashboard-kpi-headcount"
@@ -362,7 +434,7 @@ export function Dashboard() {
           value={`${formatMoney(budget.actual_total_cents)} / ${formatMoney(budget.estimated_total_cents)}`}
           icon={matIcon('savings')}
           accentSide="left"
-          accentColor={overBudget ? 'border-error' : 'border-success'}
+          accentColor={overBudget ? cm.borderColor('error') : cm.borderColor('success')}
           upperLabel
           emphasizeValue
           dataMolId="dashboard-kpi-budget"
@@ -372,37 +444,56 @@ export function Dashboard() {
           value={`${tasks.done} / ${tasks.total}`}
           icon={matIcon('checklist')}
           accentSide="left"
-          accentColor="border-primary"
+          accentColor={cm.borderColor('primary')}
           upperLabel
           emphasizeValue
           dataMolId="dashboard-kpi-tasks"
         />
       </KpiCardGrid>
 
-      <div className={cm.cn('mt-8 grid gap-6 lg:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.display('grid'),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         {/* RSVP tally */}
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
           )}
           data-mol-id="dashboard-rsvp-tally"
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-            <h2 className={cm.cn('text-lg font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('dashboard.rsvpTitle', {}, { defaultValue: 'RSVP tally' })}
             </h2>
             <Link
               to="/guests"
               className={cm.cn(
                 cm.textSize('sm'),
-                'inline-flex items-center min-h-[36px] px-1 font-bold text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.minH({ px: 36 }),
+                cm.sp('px', 1),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.openGuests', {}, { defaultValue: 'Guest list →' })}
             </Link>
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'dashboard.rsvpResponded',
               { pct: respondPct, responded, invited },
@@ -410,7 +501,13 @@ export function Dashboard() {
             )}
           </p>
           <div
-            className={cm.cn('mt-4 h-2.5 w-full rounded-full overflow-hidden')}
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.h(2.5),
+              cm.w('full'),
+              cm.cornerRadius('full'),
+              cm.overflow('hidden'),
+            )}
             style={{ background: 'var(--color-toggle-off)' }}
             role="progressbar"
             aria-label={t('dashboard.rsvpProgressAria', {}, { defaultValue: 'RSVP response rate' })}
@@ -419,17 +516,25 @@ export function Dashboard() {
             aria-valuemax={100}
           >
             <div
-              className={cm.cn('h-full rounded-full')}
+              className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
               style={{ width: `${respondPct}%`, background: 'var(--color-primary)' }}
             />
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), 'mt-4')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), cm.sp('mt', 4))}
+          >
             {(['yes', 'pending', 'maybe', 'no'] as const).map((status) => (
               <span
                 key={status}
                 data-mol-id={`dashboard-tally-${status}`}
                 className={cm.cn(
-                  'px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wide',
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
                 style={{
                   background: RSVP_CHIP_STYLES[status].bg,
@@ -439,7 +544,14 @@ export function Dashboard() {
                 {t(`rsvp.status.${status}`, {}, { defaultValue: status })} {tally[status]}
               </span>
             ))}
-            <span className={cm.cn('text-xs font-bold text-on-surface-variant ml-auto')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('ml', 'auto'),
+              )}
+            >
               {t(
                 'dashboard.plusOnes',
                 { count: summary.plus_ones_confirmed },
@@ -453,25 +565,37 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
           )}
           data-mol-id="dashboard-budget"
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-            <h2 className={cm.cn('text-lg font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('dashboard.budgetTitle', {}, { defaultValue: 'Budget health' })}
             </h2>
             <Link
               to="/budget"
               className={cm.cn(
                 cm.textSize('sm'),
-                'inline-flex items-center min-h-[36px] px-1 font-bold text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.minH({ px: 36 }),
+                cm.sp('px', 1),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.openBudget', {}, { defaultValue: 'Budget →' })}
             </Link>
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'dashboard.budgetLines',
               { count: budget.line_item_count },
@@ -481,7 +605,13 @@ export function Dashboard() {
             )}
           </p>
           <div
-            className={cm.cn('mt-4 h-2.5 w-full rounded-full overflow-hidden')}
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.h(2.5),
+              cm.w('full'),
+              cm.cornerRadius('full'),
+              cm.overflow('hidden'),
+            )}
             style={{ background: 'var(--color-toggle-off)' }}
             role="progressbar"
             aria-label={t('dashboard.budgetProgressAria', {}, { defaultValue: 'Budget spent' })}
@@ -490,7 +620,7 @@ export function Dashboard() {
             aria-valuemax={100}
           >
             <div
-              className={cm.cn('h-full rounded-full')}
+              className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
               style={{
                 width: `${spentPct}%`,
                 background: overBudget ? 'var(--color-error)' : 'var(--color-success)',
@@ -498,7 +628,7 @@ export function Dashboard() {
             />
           </div>
           <p
-            className={cm.cn(cm.textSize('sm'), 'mt-3 font-bold')}
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.fontWeight('bold'))}
             style={{ color: overBudget ? 'var(--color-error)' : 'var(--color-success)' }}
             data-mol-id="dashboard-budget-delta"
           >
@@ -524,25 +654,37 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
           )}
           data-mol-id="dashboard-tasks"
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-            <h2 className={cm.cn('text-lg font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('dashboard.tasksTitle', {}, { defaultValue: 'Tasks & priorities this month' })}
             </h2>
             <Link
               to="/tasks"
               className={cm.cn(
                 cm.textSize('sm'),
-                'inline-flex items-center min-h-[36px] px-1 font-bold text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.minH({ px: 36 }),
+                cm.sp('px', 1),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.openTasks', {}, { defaultValue: 'Tasks →' })}
             </Link>
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'dashboard.tasksProgress',
               { pct: taskPct },
@@ -556,9 +698,9 @@ export function Dashboard() {
                 )
               : ''}
           </p>
-          <ul className={cm.cn(cm.stack(2), 'mt-4')}>
+          <ul className={cm.cn(cm.stack(2), cm.sp('mt', 4))}>
             {tasks.upcoming.length === 0 ? (
-              <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dashboard.tasksAllDone',
                   {},
@@ -572,12 +714,21 @@ export function Dashboard() {
                   data-mol-id={`dashboard-task-${task.id}`}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
-                    'px-3 py-2 rounded-lg bg-surface-container',
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container'),
                   )}
                 >
-                  <span className={cm.cn(cm.textSize('sm'), 'font-medium')}>{task.title}</span>
+                  <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
+                    {task.title}
+                  </span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
                   >
                     {formatDate(task.due_date)}
                   </span>
@@ -591,25 +742,37 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
           )}
           data-mol-id="dashboard-vendors"
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-            <h2 className={cm.cn('text-lg font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('dashboard.vendorsTitle', {}, { defaultValue: 'Vendor milestones' })}
             </h2>
             <Link
               to="/vendors"
               className={cm.cn(
                 cm.textSize('sm'),
-                'inline-flex items-center min-h-[36px] px-1 font-bold text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.minH({ px: 36 }),
+                cm.sp('px', 1),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.openVendors', {}, { defaultValue: 'Vendors →' })}
             </Link>
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'dashboard.vendorsBooked',
               { booked: vendors.booked, total: vendors.total },
@@ -617,7 +780,13 @@ export function Dashboard() {
             )}
           </p>
           <div
-            className={cm.cn('mt-4 h-2.5 w-full rounded-full overflow-hidden')}
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.h(2.5),
+              cm.w('full'),
+              cm.cornerRadius('full'),
+              cm.overflow('hidden'),
+            )}
             style={{ background: 'var(--color-toggle-off)' }}
             role="progressbar"
             aria-label={t('dashboard.vendorsProgressAria', {}, { defaultValue: 'Vendors booked' })}
@@ -628,14 +797,16 @@ export function Dashboard() {
             aria-valuemax={100}
           >
             <div
-              className={cm.cn('h-full rounded-full')}
+              className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
               style={{
                 width: `${vendors.total > 0 ? Math.round((vendors.booked / vendors.total) * 100) : 0}%`,
                 background: 'var(--color-tertiary)',
               }}
             />
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-3')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 3))}
+          >
             {t(
               'dashboard.vendorsHint',
               {},
@@ -648,21 +819,38 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
           )}
           data-mol-id="dashboard-recent-responses"
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-            <h2 className={cm.cn('text-lg font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('dashboard.recentTitle', {}, { defaultValue: 'Recent responses (past 48 hours)' })}
             </h2>
             <span
-              className={cm.cn('w-2.5 h-2.5 rounded-full bg-success inline-block shrink-0')}
+              className={cm.cn(
+                cm.w(2.5),
+                cm.h(2.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('success'),
+                cm.display('inline-block'),
+                cm.flexShrink(0),
+              )}
               aria-hidden="true"
             />
           </div>
           {recentResponsesReady && recentResponses.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-3')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 3),
+              )}
+            >
               {t(
                 'dashboard.recentEmpty',
                 {},
@@ -673,22 +861,34 @@ export function Dashboard() {
               )}
             </p>
           ) : (
-            <ul className={cm.cn(cm.stack(2), 'mt-4')}>
+            <ul className={cm.cn(cm.stack(2), cm.sp('mt', 4))}>
               {recentResponses.slice(0, 5).map((guest) => (
                 <li
                   key={guest.id}
                   data-mol-id={`dashboard-recent-${guest.id}`}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                    'px-3 py-2 rounded-lg bg-surface-container',
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container'),
                   )}
                 >
-                  <span className={cm.cn(cm.textSize('sm'), 'font-medium truncate')}>
+                  <span
+                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textTruncate)}
+                  >
                     {guest.name}
                   </span>
                   <span
                     className={cm.cn(
-                      'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide shrink-0',
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       background: RSVP_CHIP_STYLES[guest.rsvp_status]?.bg,
@@ -707,26 +907,42 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
           )}
           data-mol-id="dashboard-seating"
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-            <h2 className={cm.cn('text-lg font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('dashboard.seatingTitle', {}, { defaultValue: 'Seating studio & terrace layout' })}
             </h2>
             <Link
               to="/seating"
               className={cm.cn(
                 cm.textSize('sm'),
-                'inline-flex items-center min-h-[36px] px-1 font-bold text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.minH({ px: 36 }),
+                cm.sp('px', 1),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.openSeating', {}, { defaultValue: 'Seating →' })}
             </Link>
           </div>
           {seatingTablesReady && seatingTables.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-3')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 3),
+              )}
+            >
               {t(
                 'dashboard.seatingEmpty',
                 {},
@@ -734,21 +950,33 @@ export function Dashboard() {
               )}
             </p>
           ) : (
-            <ul className={cm.cn('mt-4 grid gap-2 sm:grid-cols-2')}>
+            <ul
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.display('grid'),
+                cm.gap(2),
+                cm.when({ from: 'sm' }).gridColumns(2),
+              )}
+            >
               {seatingTables.map((table) => (
                 <li
                   key={table.id}
                   data-mol-id={`dashboard-table-${table.id}`}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                    'px-3 py-2 rounded-lg bg-surface-container',
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container'),
                   )}
                 >
-                  <span className={cm.cn(cm.textSize('sm'), 'font-medium truncate')}>
+                  <span
+                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textTruncate)}
+                  >
                     {table.name}
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'font-bold tabular-nums')}
+                    className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), cm.tabularNumbers)}
                     style={{ color: table.over_capacity ? 'var(--color-error)' : undefined }}
                   >
                     {table.seated_count}/{table.capacity}

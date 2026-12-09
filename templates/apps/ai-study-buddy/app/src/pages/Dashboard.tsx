@@ -164,14 +164,21 @@ export function Dashboard() {
   return (
     <div
       data-mol-id="page-dashboard"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 6),
-          'sticky top-14 z-30 bg-background/85 backdrop-blur-md border-b border-outline-variant/10 lg:top-0',
+          cm.position('sticky'),
+          cm.offset('top', 14),
+          cm.zIndex(30),
+          cm.bgColor('background', 85),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 10),
+          cm.when({ from: 'lg' }).offset('top', 0),
         )}
       >
         <div>
@@ -179,7 +186,8 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {profileName
@@ -190,7 +198,15 @@ export function Dashboard() {
                 )
               : t('dashboard.greetingGeneric', {}, { defaultValue: 'Good morning' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'mt-1 serif-text italic text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 1),
+              'serif-text',
+              cm.italic,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('dashboard.subgreeting', {}, { defaultValue: 'Ready for another session?' })}
           </p>
         </div>
@@ -203,7 +219,11 @@ export function Dashboard() {
               cm.w(10),
               cm.h(10),
               cm.flex({ align: 'center', justify: 'center' }),
-              'relative rounded-full text-on-surface-variant hover:bg-surface-container-low transition-colors',
+              cm.position('relative'),
+              cm.cornerRadius('full'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -223,19 +243,26 @@ export function Dashboard() {
           cm.flex({ direction: 'col', gap: 'lg' }),
         )}
       >
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
         {loading && !data ? (
           <p
             role="status"
             aria-live="polite"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('dashboard.loading', {}, { defaultValue: 'Loading your dashboard…' })}
           </p>
         ) : null}
         <>
           {/* KPI grid */}
-          <section className={'grid grid-cols-2 gap-4 md:grid-cols-4'}>
+          <section
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.gap(4),
+              cm.when({ from: 'md' }).gridColumns(4),
+            )}
+          >
             <StatCard
               tone="secondary"
               icon="local_fire_department"
@@ -266,8 +293,16 @@ export function Dashboard() {
           </section>
 
           {/* Hero row */}
-          <section className={'grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12'}>
-            <div className={'lg:col-span-8'}>
+          <section
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.alignItems('stretch'),
+              cm.gap(6),
+              cm.when({ from: 'lg' }).gridColumns(12),
+            )}
+          >
+            <div className={cm.when({ from: 'lg' }).columnSpan(8)}>
               <MasteryHeroCard
                 cardsMastered={mastery?.cards_mastered ?? 0}
                 cardsTotal={mastery?.cards_total ?? 0}
@@ -278,16 +313,38 @@ export function Dashboard() {
             <aside
               className={cm.cn(
                 cm.sp('p', 8),
-                'relative overflow-hidden rounded-[2rem] bg-surface-container-lowest shadow-ambient lg:col-span-4 flex flex-col gap-6',
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.bgColor('surface-container-lowest'),
+                'shadow-ambient',
+                cm.when({ from: 'lg' }).columnSpan(4),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(6),
               )}
             >
               <div
-                className={
-                  'pointer-events-none absolute -top-20 -left-20 h-64 w-64 rounded-full bg-primary-container/10 blur-3xl'
-                }
+                className={cm.cn(
+                  cm.pointerEvents('none'),
+                  cm.position('absolute'),
+                  cm.offset('top', -20),
+                  cm.offset('left', -20),
+                  cm.h(64),
+                  cm.w(64),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-container', 10),
+                  cm.blur('3xl'),
+                )}
                 aria-hidden="true"
               />
-              <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('dashboard.masteryPanel.title', {}, { defaultValue: 'Overall Mastery' })}
               </h3>
               <MasteryRing
@@ -310,7 +367,13 @@ export function Dashboard() {
           {/* Recommended subjects */}
           <section className={cm.flex({ direction: 'col', gap: 'md' })}>
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-              <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('dashboard.recommended.title', {}, { defaultValue: 'Recommended study' })}
               </h2>
               <Link
@@ -325,14 +388,24 @@ export function Dashboard() {
                 }}
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'font-bold text-primary rounded-lg hover:bg-surface-container-low',
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                 )}
               >
                 {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
               </Link>
             </div>
             {recommended.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  'serif-text',
+                  cm.italic,
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'dashboard.recommended.empty',
                   {},
@@ -340,7 +413,15 @@ export function Dashboard() {
                 )}
               </p>
             ) : (
-              <div className={'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4'}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.gap(4),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.when({ from: 'xl' }).gridColumns(4),
+                )}
+              >
                 {recommended.map((s) => (
                   <SubjectCard
                     key={s.id}
@@ -361,10 +442,24 @@ export function Dashboard() {
           </section>
 
           {/* Review queue + timeline */}
-          <section className={'grid grid-cols-1 items-start gap-8 xl:grid-cols-[1fr_360px]'}>
+          <section
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.alignItems('start'),
+              cm.gap(8),
+              cm.when({ from: 'xl' }).gridTemplate([{ fr: 1 }, { px: 360 }]),
+            )}
+          >
             <div className={cm.flex({ direction: 'col', gap: 'md' })}>
               <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-                <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('dashboard.reviewQueue.title', {}, { defaultValue: 'Review queue' })}
                 </h2>
                 <Link
@@ -379,7 +474,10 @@ export function Dashboard() {
                   }}
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'font-bold text-primary rounded-lg hover:bg-surface-container-low',
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                    cm.cornerRadius('lg'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                   )}
                 >
                   {t('dashboard.openDecks', {}, { defaultValue: 'Open decks →' })}
@@ -387,7 +485,12 @@ export function Dashboard() {
               </div>
               {reviewQueue.length === 0 ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    'serif-text',
+                    cm.italic,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     'dashboard.reviewQueue.empty',
@@ -396,7 +499,15 @@ export function Dashboard() {
                   )}
                 </p>
               ) : (
-                <div className={'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(1),
+                    cm.gap(4),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                    cm.when({ from: 'lg' }).gridColumns(3),
+                  )}
+                >
                   {reviewQueue.map((item) => (
                     <ReviewQueueCard
                       key={item.id}
@@ -425,7 +536,9 @@ export function Dashboard() {
             <aside
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-[2rem] bg-surface-container-lowest shadow-ambient',
+                cm.cornerRadius({ rem: 2 }),
+                cm.bgColor('surface-container-lowest'),
+                'shadow-ambient',
               )}
             >
               <h3
@@ -433,14 +546,19 @@ export function Dashboard() {
                   cm.textSize('lg'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 6),
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('dashboard.timeline.title', {}, { defaultValue: 'Study timeline' })}
               </h3>
               {timeline.length === 0 ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    'serif-text',
+                    cm.italic,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     'dashboard.timeline.empty',
@@ -449,19 +567,38 @@ export function Dashboard() {
                   )}
                 </p>
               ) : (
-                <ol className={'relative space-y-6 pl-6'}>
+                <ol
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.spaceBetween(6, 'vertical'),
+                    cm.sp('pl', 6),
+                  )}
+                >
                   <span
-                    className={
-                      'absolute left-[7px] top-2 bottom-2 w-0.5 rounded-full bg-surface-container-high'
-                    }
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.offset('left', { px: 7 }),
+                      cm.offset('top', 2),
+                      cm.offset('bottom', 2),
+                      cm.w(0.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-high'),
+                    )}
                     aria-hidden="true"
                   />
                   {timeline.map((entry, i) => (
-                    <li key={entry.id} className="relative">
+                    <li key={entry.id} className={cm.position('relative')}>
                       <span
                         className={cm.cn(
-                          'absolute -left-[24px] top-1 h-4 w-4 rounded-full border-4 border-surface-container-lowest',
-                          i === 0 ? 'bg-primary' : 'bg-surface-container-high',
+                          cm.position('absolute'),
+                          cm.offset('left', { px: -24 }),
+                          cm.offset('top', 1),
+                          cm.h(4),
+                          cm.w(4),
+                          cm.cornerRadius('full'),
+                          cm.borderWidth(4),
+                          cm.borderColor('surface-container-lowest'),
+                          i === 0 ? cm.bgColor('primary') : cm.bgColor('surface-container-high'),
                         )}
                         aria-hidden="true"
                       />
@@ -474,8 +611,8 @@ export function Dashboard() {
                         <span
                           className={cm.cn(
                             cm.textSize('sm'),
-                            'font-bold',
-                            i === 0 ? 'text-primary' : 'text-on-surface-variant',
+                            cm.fontWeight('bold'),
+                            i === 0 ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
                           )}
                         >
                           {relativeDayKind(entry.created_at) === 'today'
@@ -490,19 +627,27 @@ export function Dashboard() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'tabular-nums font-mono text-on-surface-variant',
+                            cm.tabularNumbers,
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {entry.cards_reviewed}{' '}
                           {t('dashboard.timeline.cards', {}, { defaultValue: 'cards' })}
                         </span>
                       </div>
-                      <div className={cm.cn(cm.sp('p', 3), 'rounded-xl bg-surface-container-low')}>
+                      <div
+                        className={cm.cn(
+                          cm.sp('p', 3),
+                          cm.cornerRadius('xl'),
+                          cm.bgColor('surface-container-low'),
+                        )}
+                      >
                         <span
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {entry.topic_title}
@@ -510,7 +655,9 @@ export function Dashboard() {
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'mt-1 serif-text text-on-surface-variant',
+                            cm.sp('mt', 1),
+                            'serif-text',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {entry.session_type === 'qa'

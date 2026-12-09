@@ -137,7 +137,14 @@ export function Generate() {
         )}
       />
 
-      <div className={cm.cn(cm.sp('p', 8), 'grid gap-6 lg:grid-cols-12')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.display('grid'),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
         {submitError && (
           <div
             role="alert"
@@ -147,7 +154,10 @@ export function Generate() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/40 text-error col-span-full',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('error'),
+              cm.columnSpan('full'),
             )}
           >
             <span>{submitError}</span>
@@ -155,7 +165,7 @@ export function Generate() {
               type="button"
               onClick={() => setSubmitError(null)}
               aria-label={t('common.dismiss', {}, { defaultValue: 'Dismiss' })}
-              className={cm.cn(cm.fontWeight('bold'), 'shrink-0 text-error')}
+              className={cm.cn(cm.fontWeight('bold'), cm.flexShrink(0), cm.textColor('error'))}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
                 close
@@ -167,13 +177,20 @@ export function Generate() {
             to the content's min-content, so the unshrinkable seed input made
             the page 42px wider than a 390px viewport. */}
         <section
-          className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'lg:col-span-8 min-w-0')}
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'md' }),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.minW(0),
+          )}
         >
           <PromptComposer onSubmit={handleSubmit} />
           <article
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-3xl bg-surface-container-low border border-outline-variant/15',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <header className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -182,12 +199,13 @@ export function Generate() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('lg'),
-                    'tracking-tight text-on-surface',
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('generate.canvas.title', {}, { defaultValue: 'Canvas preview' })}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'generate.canvas.subtitle',
                     {},
@@ -201,22 +219,35 @@ export function Generate() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.sp('mt', 4),
-                'aspect-[16/9] rounded-2xl bg-gradient-to-br from-primary/30 via-fuchsia-500/30 to-secondary/30 relative overflow-hidden',
+                cm.aspectRatio([16, 9]),
+                cm.cornerRadius('2xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary', 30),
+                cm.gradientVia('fuchsia-500', 30),
+                cm.gradientTo('secondary', 30),
+                cm.position('relative'),
+                cm.overflow('hidden'),
               )}
             >
               <div
                 className={cm.cn(
-                  'absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(255,255,255,0.25),transparent_60%)]',
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.appStyle('studio-preview-glow'),
                 )}
               />
               <span
                 className={cm.cn(
                   cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
-                  'relative text-white',
+                  cm.position('relative'),
+                  cm.textColor('white'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined', submitting ? 'animate-spin' : '')}
+                  className={cm.cn(
+                    'material-symbols-outlined',
+                    submitting ? cm.animation('spin') : '',
+                  )}
                   style={{ fontSize: 56 }}
                 >
                   progress_activity
@@ -225,7 +256,9 @@ export function Generate() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'font-mono uppercase tracking-widest',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t(
@@ -240,22 +273,60 @@ export function Generate() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('mt', 4),
-                'flex-wrap text-xs font-mono text-on-surface-variant',
+                cm.flexWrap('wrap'),
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <span className={cm.cn('px-2 py-1 rounded-full bg-surface-container')}>
+              <span
+                className={cm.cn(
+                  cm.sp('px', 2),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container'),
+                )}
+              >
                 model · {model}
               </span>
-              <span className={cm.cn('px-2 py-1 rounded-full bg-surface-container')}>
+              <span
+                className={cm.cn(
+                  cm.sp('px', 2),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container'),
+                )}
+              >
                 aspect · {aspect}
               </span>
-              <span className={cm.cn('px-2 py-1 rounded-full bg-surface-container')}>
+              <span
+                className={cm.cn(
+                  cm.sp('px', 2),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container'),
+                )}
+              >
                 cfg · {cfg.toFixed(1)}
               </span>
-              <span className={cm.cn('px-2 py-1 rounded-full bg-surface-container')}>
+              <span
+                className={cm.cn(
+                  cm.sp('px', 2),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container'),
+                )}
+              >
                 steps · {steps}
               </span>
-              <span className={cm.cn('px-2 py-1 rounded-full bg-surface-container')}>
+              <span
+                className={cm.cn(
+                  cm.sp('px', 2),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container'),
+                )}
+              >
                 seed · {seed}
               </span>
             </div>
@@ -266,17 +337,18 @@ export function Generate() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('generate.batch.title', {}, { defaultValue: 'Batch variants' })}
             </h2>
             {generationsState.loading ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('generate.batch.loading', {}, { defaultValue: 'Loading recent renders…' })}
               </p>
             ) : generations.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'generate.batch.empty',
                   {},
@@ -284,20 +356,44 @@ export function Generate() {
                 )}
               </p>
             ) : (
-              <div className={cm.cn('grid grid-cols-2 gap-4 md:grid-cols-4')}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(2),
+                  cm.gap(4),
+                  cm.when({ from: 'md' }).gridColumns(4),
+                )}
+              >
                 {generations.slice(0, 4).map((g) => (
-                  <GenerationCard key={g.id} generation={g} aspectClass="aspect-square" />
+                  <GenerationCard
+                    key={g.id}
+                    generation={g}
+                    aspectClass={cm.aspectRatio('square')}
+                  />
                 ))}
               </div>
             )}
           </article>
         </section>
 
-        <aside className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'lg:col-span-4 min-w-0')}>
+        <aside
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'md' }),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.minW(0),
+          )}
+        >
           <article
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-3xl bg-surface-container-lowest border border-outline-variant/15 shadow-sm flex flex-col gap-6',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.shadow('sm'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(6),
             )}
           >
             <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
@@ -305,7 +401,9 @@ export function Generate() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('generate.controls.eyebrow', {}, { defaultValue: 'Controls' })}
@@ -314,24 +412,27 @@ export function Generate() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('lg'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('generate.controls.title', {}, { defaultValue: 'Tune the dream' })}
               </h3>
             </header>
 
-            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' min-w-0'}>
+            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' ' + cm.minW(0)}>
               <legend
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('generate.controls.aspect', {}, { defaultValue: 'Aspect ratio' })}
               </legend>
-              <div className={cm.cn('grid grid-cols-3 gap-2')}>
+              <div className={cm.cn(cm.display('grid'), cm.gridColumns(3), cm.gap(2))}>
                 {ASPECT_RATIOS.map((option) => {
                   const active = option.id === aspect
                   return (
@@ -344,16 +445,31 @@ export function Generate() {
                         cm.sp('py', 2),
                         cm.fontWeight('semibold'),
                         cm.textSize('xs'),
-                        'rounded-xl border transition-colors',
+                        cm.cornerRadius('xl'),
+                        cm.borderWidth(),
+                        cm.transition('colors'),
                         active
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'bg-surface-container border-outline-variant/15 text-on-surface-variant hover:border-primary/40',
+                          ? cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
+                              cm.borderColor('primary'),
+                            )
+                          : cm.cn(
+                              cm.bgColor('surface-container'),
+                              cm.borderColor('outline-variant', undefined, 15),
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                            ),
                       )}
                     >
                       <div>{option.id}</div>
                       <div
                         className={cm.cn(
-                          'font-normal text-[10px] uppercase tracking-widest opacity-70',
+                          cm.fontWeight('normal'),
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.opacity(70),
                         )}
                       >
                         {option.label}
@@ -364,12 +480,14 @@ export function Generate() {
               </div>
             </fieldset>
 
-            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' min-w-0'}>
+            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' ' + cm.minW(0)}>
               <legend
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.model', {}, { defaultValue: 'Model' })}
@@ -382,7 +500,14 @@ export function Generate() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'rounded-xl border border-outline-variant/15 bg-surface-container text-on-surface focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               >
                 {MODELS.map((option) => (
@@ -393,18 +518,26 @@ export function Generate() {
               </select>
             </fieldset>
 
-            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' min-w-0'}>
+            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' ' + cm.minW(0)}>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <legend
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('generate.controls.steps', {}, { defaultValue: 'Steps' })}
                 </legend>
-                <span className={cm.cn(cm.textSize('sm'), 'font-mono text-on-surface')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {steps}
                 </span>
               </div>
@@ -414,23 +547,31 @@ export function Generate() {
                 max={60}
                 value={steps}
                 onChange={(event) => setSteps(Number(event.target.value))}
-                className={cm.cn('accent-primary')}
+                className={cm.cn(cm.accentColor('primary'))}
                 style={{ width: '100%' }}
               />
             </fieldset>
 
-            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' min-w-0'}>
+            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' ' + cm.minW(0)}>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <legend
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('generate.controls.cfg', {}, { defaultValue: 'CFG scale' })}
                 </legend>
-                <span className={cm.cn(cm.textSize('sm'), 'font-mono text-on-surface')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {cfg.toFixed(1)}
                 </span>
               </div>
@@ -441,17 +582,19 @@ export function Generate() {
                 step={0.5}
                 value={cfg}
                 onChange={(event) => setCfg(Number(event.target.value))}
-                className={cm.cn('accent-primary')}
+                className={cm.cn(cm.accentColor('primary'))}
                 style={{ width: '100%' }}
               />
             </fieldset>
 
-            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' min-w-0'}>
+            <fieldset className={cm.flex({ direction: 'col', gap: 'xs' }) + ' ' + cm.minW(0)}>
               <legend
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('generate.controls.seed', {}, { defaultValue: 'Seed' })}
@@ -469,7 +612,17 @@ export function Generate() {
                     cm.fontWeight('semibold'),
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'min-w-0 flex-1 rounded-xl border border-outline-variant/15 bg-surface-container font-mono text-on-surface focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                    cm.minW(0),
+                    cm.flexFactor(1),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
+                    cm.bgColor('surface-container'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
+                    cm.when({ on: 'focus' }).outline('none'),
                   )}
                 />
                 <button
@@ -482,7 +635,14 @@ export function Generate() {
                   )}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-10 w-10 rounded-xl bg-surface-container text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 10),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span className="material-symbols-outlined">casino</span>
@@ -494,10 +654,18 @@ export function Generate() {
                   aria-label={t('generate.controls.lockSeed', {}, { defaultValue: 'Lock seed' })}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-10 w-10 rounded-xl transition-colors',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.cornerRadius('xl'),
+                    cm.transition('colors'),
                     seedLocked
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container text-on-surface-variant hover:bg-primary/10 hover:text-primary',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('primary', 10),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                        ),
                   )}
                 >
                   <span className="material-symbols-outlined">

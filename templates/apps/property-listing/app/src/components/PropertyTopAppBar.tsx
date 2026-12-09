@@ -16,7 +16,13 @@ export default function PropertyTopAppBar() {
     <header
       className={cm.cn(
         cm.w('full'),
-        'fixed top-0 z-50 bg-surface/70 backdrop-blur-md shadow-sm dark:shadow-none',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 70),
+        cm.backdropBlur('md'),
+        cm.shadow('sm'),
+        cm.when({ dark: true }).shadow('none'),
       )}
       data-mol-id="top-app-bar"
     >
@@ -25,7 +31,7 @@ export default function PropertyTopAppBar() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'max-w-7xl',
+          cm.maxW('7xl'),
           cm.mxAuto,
         )}
       >
@@ -34,19 +40,36 @@ export default function PropertyTopAppBar() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              "text-success tracking-tight font-['Manrope']",
+              cm.textColor('success'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('Manrope'),
             )}
           >
             {t('propertyTopAppBar.brand', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </span>
-          <nav className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'hidden md:flex')}>
+          <nav
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'lg' }),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+            )}
+          >
             <button
               type="button"
               className={cm.cn(
-                "font-['Manrope'] tracking-tight hover:text-success dark:hover:text-emerald-300 transition-colors",
+                cm.fontFamily('Manrope'),
+                cm.letterSpacing('tight'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('emerald-300'),
+                cm.transition('colors'),
                 activeTab === 'buy'
-                  ? 'text-success border-b-2 border-emerald-900 pb-1'
-                  : 'text-foreground-secondary font-medium',
+                  ? cm.cn(
+                      cm.textColor('success'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('emerald-900'),
+                      cm.sp('pb', 1),
+                    )
+                  : cm.cn(cm.textColor('foreground-secondary'), cm.fontWeight('medium')),
               )}
               onClick={() => setActiveTab('buy')}
             >
@@ -55,10 +78,19 @@ export default function PropertyTopAppBar() {
             <button
               type="button"
               className={cm.cn(
-                "font-['Manrope'] tracking-tight hover:text-success dark:hover:text-emerald-300 transition-colors",
+                cm.fontFamily('Manrope'),
+                cm.letterSpacing('tight'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('emerald-300'),
+                cm.transition('colors'),
                 activeTab === 'rent'
-                  ? 'text-success border-b-2 border-emerald-900 pb-1'
-                  : 'text-foreground-secondary font-medium',
+                  ? cm.cn(
+                      cm.textColor('success'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('emerald-900'),
+                      cm.sp('pb', 1),
+                    )
+                  : cm.cn(cm.textColor('foreground-secondary'), cm.fontWeight('medium')),
               )}
               onClick={() => setActiveTab('rent')}
             >
@@ -79,7 +111,9 @@ export default function PropertyTopAppBar() {
             }
             className={cm.cn(
               cm.sp('p', 2),
-              'text-foreground-secondary hover:text-success transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
             )}
             onClick={() => setIsFavorite((v) => !v)}
           >
@@ -91,7 +125,9 @@ export default function PropertyTopAppBar() {
             aria-label={t('propertyTopAppBar.share', {}, { defaultValue: 'Share property' })}
             className={cm.cn(
               cm.sp('p', 2),
-              'text-foreground-secondary hover:text-success transition-colors',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
             )}
             onClick={() => navigator.share?.({ url: window.location.href }).catch(() => {})}
           >
@@ -104,7 +140,8 @@ export default function PropertyTopAppBar() {
               cm.h(10),
               cm.roundedFull,
               cm.cursorPointer,
-              'bg-border overflow-hidden',
+              cm.bgColor('border'),
+              cm.overflow('hidden'),
             )}
             onClick={() => navigate('/saved')}
           >

@@ -157,16 +157,28 @@ export function Vault() {
   }, [counts])
 
   return (
-    <div className={cm.cn('p-4 md:p-8', cm.flex({ direction: 'col', gap: 'xl' }))}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
+        cm.flex({ direction: 'col', gap: 'xl' }),
+      )}
+    >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('vault.eyebrow', {}, { defaultValue: 'Vault' })}
@@ -175,7 +187,8 @@ export function Vault() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('vault.heading', {}, { defaultValue: 'All items' })}
@@ -184,7 +197,8 @@ export function Vault() {
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('normal'),
-                'text-on-surface-variant ml-2',
+                cm.textColor('on-surface-variant'),
+                cm.sp('ml', 2),
               )}
             >
               · {counts.all}
@@ -200,10 +214,15 @@ export function Vault() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'bg-primary hover:bg-primary-hover text-white rounded-lg shadow-sm transition-colors',
+            cm.bgColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.textColor('white'),
+            cm.cornerRadius('lg'),
+            cm.shadow('sm'),
+            cm.transition('colors'),
           )}
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             add
           </span>
           {t('vault.newItem', {}, { defaultValue: 'New item' })}
@@ -221,9 +240,13 @@ export function Vault() {
       />
 
       <section
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {FILTERS.map((pill) => {
             const active = filter === pill.id
             const count = counts[pill.id] ?? 0
@@ -238,19 +261,30 @@ export function Vault() {
                   cm.sp('px', 3),
                   cm.fontWeight('medium'),
                   cm.textSize('xs'),
-                  'rounded-full py-2 min-h-[40px] transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.sp('py', 2),
+                  cm.minH({ px: 40 }),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-white'
-                    : 'bg-surface border border-primary-light/40 text-on-surface-variant hover:border-primary',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                    : cm.cn(
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('primary-light', undefined, 40),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).borderColor('primary'),
+                      ),
                 )}
               >
                 {t(pill.labelKey, {}, { defaultValue: pill.defaultLabel })}
                 <span
                   className={cm.cn(
-                    'rounded-full text-[10px] px-1.5',
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.sp('px', 1.5),
                     active
-                      ? 'bg-surface/20 text-white'
-                      : 'bg-surface-container text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('surface', 20), cm.textColor('white'))
+                      : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                   )}
                 >
                   {count}
@@ -263,10 +297,10 @@ export function Vault() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             sort
           </span>
           {t('vault.sortBy', {}, { defaultValue: 'Sort by: Last used' })}
@@ -277,7 +311,12 @@ export function Vault() {
         className={cm.cn(
           cm.sp('p', 4),
           cm.flex({ direction: 'col', gap: 'xs' }),
-          'bg-surface rounded-2xl border border-primary-light/30 shadow-sm overflow-x-hidden',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary-light', undefined, 30),
+          cm.shadow('sm'),
+          cm.overflow('hidden', 'x'),
         )}
       >
         {/* Desktop column captions — hidden on mobile where rows collapse
@@ -289,26 +328,32 @@ export function Vault() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'hidden md:flex uppercase tracking-widest text-on-surface-variant border-b border-surface-container',
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface-container'),
           )}
         >
-          <span className={cm.cn('w-9')} aria-hidden="true" />
+          <span className={cm.cn(cm.w(9))} aria-hidden="true" />
           <span className={cm.cn(cm.flex1)}>
             {t('vault.col.item', {}, { defaultValue: 'Item' })}
           </span>
-          <span className={cm.cn('w-[120px]')}>
+          <span className={cm.cn(cm.w({ px: 120 }))}>
             {t('form.category', {}, { defaultValue: 'Category' })}
           </span>
-          <span className={cm.cn('w-[100px]')}>
+          <span className={cm.cn(cm.w({ px: 100 }))}>
             {t('vault.col.strength', {}, { defaultValue: 'Strength' })}
           </span>
-          <span className={cm.cn('w-6 text-center')}>
+          <span className={cm.cn(cm.w(6), cm.textAlign('center'))}>
             {t('vault.col.shared', {}, { defaultValue: '' })}
           </span>
-          <span className={cm.cn('w-20 text-right')}>
+          <span className={cm.cn(cm.w(20), cm.textAlign('right'))}>
             {t('vault.col.lastUsed', {}, { defaultValue: 'Last Used' })}
           </span>
-          <span className={cm.cn('w-[18px]')} aria-hidden="true" />
+          <span className={cm.cn(cm.w({ px: 18 }))} aria-hidden="true" />
         </div>
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))} data-testid="vault-list">
           {items.loading ? (
@@ -317,7 +362,7 @@ export function Vault() {
                 cm.sp('p', 6),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('vault.loading', {}, { defaultValue: 'Loading vault…' })}
@@ -330,7 +375,7 @@ export function Vault() {
               )}
               data-testid="vault-empty"
             >
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {counts.all === 0
                   ? t(
                       'vault.emptyAll',
@@ -347,7 +392,13 @@ export function Vault() {
                     cm.sp('px', 4),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'rounded-lg py-2 min-h-[40px] bg-primary text-white hover:bg-primary-hover transition-colors',
+                    cm.cornerRadius('lg'),
+                    cm.sp('py', 2),
+                    cm.minH({ px: 40 }),
+                    cm.bgColor('primary'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('vault.empty.add', {}, { defaultValue: 'Add an item' })}

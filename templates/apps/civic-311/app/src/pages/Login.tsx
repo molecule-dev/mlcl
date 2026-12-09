@@ -46,7 +46,9 @@ function Login() {
   return (
     <div
       className={cm.cn(
-        'bg-background selection:bg-primary-fixed selection:text-on-primary-fixed',
+        cm.bgColor('background'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('on-primary-fixed'),
         cm.minH('screen'),
       )}
     >
@@ -61,18 +63,58 @@ function Login() {
         )}
       >
         <LoginLogo />
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.alignItems('start'),
+            cm.gap(8),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.when({ from: 'lg' }).gap(12),
+          )}
+        >
           {/* Right column first on mobile (the card), per the design order */}
-          <section className={cm.cn('order-1 lg:order-2 lg:col-span-7')}>
+          <section
+            className={cm.cn(
+              cm.order(1),
+              cm.when({ from: 'lg' }).order(2),
+              cm.when({ from: 'lg' }).columnSpan(7),
+            )}
+          >
             <LoginCard />
           </section>
 
           {/* Civic transparency promo column (design: left 5 cols) */}
-          <section className={cm.cn(cm.stack(6), 'order-2 lg:order-1 lg:col-span-5')}>
+          <section
+            className={cm.cn(
+              cm.stack(6),
+              cm.order(2),
+              cm.when({ from: 'lg' }).order(1),
+              cm.when({ from: 'lg' }).columnSpan(5),
+            )}
+          >
             {/* Rich municipal header banner */}
-            <div className="relative overflow-hidden rounded-xl bg-civic-gradient p-7 text-white shadow-sm">
+            <div
+              className={cm.cn(
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.cornerRadius('xl'),
+                'bg-civic-gradient',
+                cm.sp('p', 7),
+                cm.textColor('white'),
+                cm.shadow('sm'),
+              )}
+            >
               <span
-                className="material-symbols-outlined pointer-events-none absolute -bottom-10 -right-8 text-[160px] text-white/10"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.pointerEvents('none'),
+                  cm.position('absolute'),
+                  cm.offset('bottom', -10),
+                  cm.offset('right', -8),
+                  cm.textSize({ px: 160 }),
+                  cm.textColor('white', 10),
+                )}
                 aria-hidden
               >
                 verified_user
@@ -84,10 +126,14 @@ function Login() {
                   cm.sp('py', 1),
                   cm.sp('mb', 4),
                   cm.textSize('xs'),
-                  'inline-flex rounded-full border border-white/20 bg-white/15',
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('white', undefined, 20),
+                  cm.bgColor('white', 15),
                 )}
               >
-                <span className="material-symbols-outlined text-[15px]" aria-hidden>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 15 }))} aria-hidden>
                   policy
                 </span>
                 {t('login.portalBadge', {}, { defaultValue: 'City of Riverton Citizen Portal' })}
@@ -97,7 +143,7 @@ function Login() {
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 3),
-                  'leading-tight',
+                  cm.lineHeight('tight'),
                 )}
               >
                 {t(
@@ -106,7 +152,13 @@ function Login() {
                   { defaultValue: 'Civic Transparency & Resident Services Access' },
                 )}
               </h1>
-              <p className="text-sm leading-relaxed text-white/85">
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('white', 85),
+                )}
+              >
                 {t(
                   'login.heroBody',
                   {},
@@ -119,21 +171,35 @@ function Login() {
             </div>
 
             {/* Verified account advantages */}
-            <div className="flex flex-col gap-4 rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-6 shadow-sm">
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(4),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('p', 6),
+                cm.shadow('sm'),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 2 }),
-                  'border-b border-surface-container pb-3',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('surface-container'),
+                  cm.sp('pb', 3),
                 )}
               >
-                <span className="material-symbols-outlined text-primary" aria-hidden>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden>
                   verified
                 </span>
                 <h2
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t(
@@ -149,17 +215,30 @@ function Login() {
                     key={benefit.id}
                     className={cm.cn(
                       cm.flex({ align: 'start', gap: 3 }),
-                      'text-sm text-on-surface-variant',
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <span
-                      className="material-symbols-outlined mt-0.5 shrink-0 text-[20px] text-primary"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.sp('mt', 0.5),
+                        cm.flexShrink(0),
+                        cm.textSize({ px: 20 }),
+                        cm.textColor('primary'),
+                      )}
                       aria-hidden
                     >
                       {benefit.icon}
                     </span>
                     <div>
-                      <strong className={cm.fontWeight('medium') + ' block text-on-surface'}>
+                      <strong
+                        className={
+                          cm.fontWeight('medium') +
+                          ' ' +
+                          cm.cn(cm.display('block'), cm.textColor('on-surface'))
+                        }
+                      >
                         {t(
                           `login.benefit.${benefit.id}.title`,
                           {},
@@ -178,17 +257,28 @@ function Login() {
               data-mol-id="login-ops-ticker"
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 4 }),
-                'rounded-xl border border-outline-variant/40 bg-surface-container-low p-4',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-low'),
+                cm.sp('p', 4),
               )}
             >
               <div className={cm.flex({ align: 'center', gap: 3 })}>
-                <div className="rounded-lg bg-surface-container-highest p-2 text-primary">
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden>
+                <div
+                  className={cm.cn(
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-highest'),
+                    cm.sp('p', 2),
+                    cm.textColor('primary'),
+                  )}
+                >
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden>
                     query_stats
                   </span>
                 </div>
                 <div>
-                  <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <div className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('login.opsLabel', {}, { defaultValue: 'City Operations Health' })}
                   </div>
                   <div
@@ -197,17 +287,27 @@ function Login() {
                       cm.sp('mt', 1),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     <span>
                       {t('login.opsSla', {}, { defaultValue: 'Response SLA:' })}{' '}
-                      <span className="font-mono font-bold text-primary">96.4%</span>
+                      <span
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('primary'),
+                        )}
+                      >
+                        96.4%
+                      </span>
                     </span>
-                    <span className="text-outline-variant">•</span>
+                    <span className={cm.textColor('outline-variant')}>•</span>
                     <span>
                       {t('login.opsCrews', {}, { defaultValue: 'DPW Crews:' })}{' '}
-                      <span className="font-mono font-bold">28</span>
+                      <span className={cm.cn(cm.fontFamily('mono'), cm.fontWeight('bold'))}>
+                        28
+                      </span>
                     </span>
                   </div>
                 </div>
@@ -217,10 +317,18 @@ function Login() {
                   cm.flex({ align: 'center', gap: 1 }),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'text-primary',
+                  cm.textColor('primary'),
                 )}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
+                <span
+                  className={cm.cn(
+                    cm.h(1.5),
+                    cm.w(1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                  )}
+                  aria-hidden
+                />
                 {t('login.opsLive', {}, { defaultValue: 'Open Data Live' })}
               </span>
             </div>
@@ -231,11 +339,17 @@ function Login() {
                 cm.flex({ align: 'start', gap: 3 }),
                 cm.sp('px', 2),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
-                className="material-symbols-outlined mt-0.5 shrink-0 text-[18px] text-outline"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.sp('mt', 0.5),
+                  cm.flexShrink(0),
+                  cm.textSize({ px: 18 }),
+                  cm.textColor('outline'),
+                )}
                 aria-hidden
               >
                 shield

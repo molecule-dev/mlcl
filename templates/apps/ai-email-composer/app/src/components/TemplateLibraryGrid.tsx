@@ -38,15 +38,36 @@ const ACCENT_VAR = {
 }
 
 const ACCENT_TINT = {
-  primary: 'text-primary',
-  secondary: 'text-secondary-dark',
-  tertiary: 'text-tertiary',
+  get primary() {
+    return getClassMap().textColor('primary')
+  },
+  get secondary() {
+    return getClassMap().textColor('secondary-dark')
+  },
+  get tertiary() {
+    return getClassMap().textColor('tertiary')
+  },
 }
 
 const ACCENT_ORB = {
-  primary: 'bg-primary/8 group-hover:bg-primary/15',
-  secondary: 'bg-secondary/10 group-hover:bg-secondary/20',
-  tertiary: 'bg-tertiary/8 group-hover:bg-tertiary/15',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 8),
+      getClassMap().when({ group: 'hover' }).bgColor('primary', 15),
+    )
+  },
+  get secondary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 10),
+      getClassMap().when({ group: 'hover' }).bgColor('secondary', 20),
+    )
+  },
+  get tertiary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary', 8),
+      getClassMap().when({ group: 'hover' }).bgColor('tertiary', 15),
+    )
+  },
 }
 
 /**
@@ -67,10 +88,22 @@ export function TemplateLibraryGrid({ templates, onSelect }: TemplateLibraryGrid
         className={cm.cn(
           cm.sp('p', 8),
           cm.textCenter,
-          'rounded-2xl border-2 border-dashed border-outline-variant/60 text-on-surface-variant',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(2),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-3xl block mb-2')} aria-hidden="true">
+        <span
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('3xl'),
+            cm.display('block'),
+            cm.sp('mb', 2),
+          )}
+          aria-hidden="true"
+        >
           dashboard_customize
         </span>
         <p className={cm.textSize('sm')}>
@@ -85,7 +118,14 @@ export function TemplateLibraryGrid({ templates, onSelect }: TemplateLibraryGrid
   }
 
   return (
-    <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}>
+    <div
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'md' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(3),
+      )}
+    >
       {templates.map((template) => {
         const accent = template.accent ?? 'primary'
         return (
@@ -97,8 +137,15 @@ export function TemplateLibraryGrid({ templates, onSelect }: TemplateLibraryGrid
               cm.sp('p', 6),
               cm.flex({ direction: 'col', align: 'start' }),
               cm.accentCard({ tone: 'custom' }),
-              'group text-left bg-surface-container-lowest rounded-2xl shadow-sm',
-              'hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden',
+              'group',
+              cm.textAlign('left'),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('all'),
+              cm.overflow('hidden'),
             )}
             style={{ ['--mol-accent' as string]: ACCENT_VAR[accent] }}
           >
@@ -107,7 +154,11 @@ export function TemplateLibraryGrid({ templates, onSelect }: TemplateLibraryGrid
                 cm.w(32),
                 cm.h(32),
                 cm.roundedFull,
-                'absolute -right-8 -top-8 blur-2xl transition-all',
+                cm.position('absolute'),
+                cm.offset('right', -8),
+                cm.offset('top', -8),
+                cm.blur('2xl'),
+                cm.transition('all'),
                 ACCENT_ORB[accent],
               )}
               aria-hidden="true"
@@ -117,15 +168,25 @@ export function TemplateLibraryGrid({ templates, onSelect }: TemplateLibraryGrid
                 cm.sp('p', 2),
                 cm.roundedFull,
                 cm.sp('mb', 4),
-                'bg-surface-container relative z-10',
+                cm.bgColor('surface-container'),
+                cm.position('relative'),
+                cm.zIndex(10),
                 ACCENT_TINT[accent],
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-2xl')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                 {CATEGORY_ICON[template.category]}
               </span>
             </span>
-            <h3 className={cm.cn(cm.textSize('lg'), 'font-bold text-on-surface relative z-10')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+                cm.position('relative'),
+                cm.zIndex(10),
+              )}
+            >
               {template.name}
             </h3>
             <p
@@ -133,7 +194,11 @@ export function TemplateLibraryGrid({ templates, onSelect }: TemplateLibraryGrid
                 cm.textSize('sm'),
                 cm.sp('mt', 2),
                 cm.sp('mb', 6),
-                'text-on-surface-variant line-clamp-2 leading-relaxed relative z-10',
+                cm.textColor('on-surface-variant'),
+                cm.lineClamp(2),
+                cm.lineHeight('relaxed'),
+                cm.position('relative'),
+                cm.zIndex(10),
               )}
             >
               {template.preview}
@@ -142,12 +207,18 @@ export function TemplateLibraryGrid({ templates, onSelect }: TemplateLibraryGrid
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.w('full'),
-                'mt-auto relative z-10',
+                cm.sp('mt', 'auto'),
+                cm.position('relative'),
+                cm.zIndex(10),
               )}
             >
               <span
                 className={cm.cn(
-                  'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -161,12 +232,14 @@ export function TemplateLibraryGrid({ templates, onSelect }: TemplateLibraryGrid
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'opacity-0 group-hover:opacity-100 transition-opacity',
+                  cm.opacity(0),
+                  cm.when({ group: 'hover' }).opacity(100),
+                  cm.transition('opacity'),
                   ACCENT_TINT[accent],
                 )}
               >
                 {t('templateLibraryGrid.use', {}, { defaultValue: 'Use' })}
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   arrow_forward
                 </span>
               </span>

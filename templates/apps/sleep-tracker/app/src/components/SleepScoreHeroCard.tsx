@@ -94,32 +94,49 @@ export function SleepScoreHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[340px] rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 340 }),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       style={{
         background:
           'linear-gradient(135deg, var(--color-hero-gradient-start) 0%, var(--color-primary) 45%, #6c5ce7 100%)',
       }}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/75',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 75),
           )}
         >
           {t('sleepScoreHeroCard.title', {}, { defaultValue: 'Last night' })}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.flexWrap('wrap'))}>
           <span
-            className={cm.cn('text-6xl md:text-7xl font-extrabold tracking-tighter')}
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.when({ from: 'md' }).textSize('7xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
             {score}
           </span>
-          <span className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'text-white/85')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('semibold'),
+              cm.textColor('white', 85),
+            )}
+          >
             {t('sleepScoreHeroCard.outOf', {}, { defaultValue: '/ 100' })}
           </span>
           <span
@@ -130,7 +147,10 @@ export function SleepScoreHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md uppercase tracking-widest',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             <span
@@ -142,20 +162,28 @@ export function SleepScoreHeroCard({
             {t(`sleepScoreHeroCard.quality.${quality}`, {}, { defaultValue: meta.label })}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 4), 'text-white/90 max-w-md')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.sp('mt', 4),
+            cm.textColor('white', 90),
+            cm.maxW('md'),
+          )}
+        >
           {insight}
         </p>
       </div>
 
       <div
         className={cm.cn(
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
           cm.sp('mt', 6),
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-          'flex-wrap',
+          cm.flexWrap('wrap'),
         )}
       >
-        <div className={cm.cn(cm.h(20), cm.flex1, 'opacity-90 min-w-[200px]')}>
+        <div className={cm.cn(cm.h(20), cm.flex1, cm.opacity(90), cm.minW({ px: 200 }))}>
           <svg
             className={cm.cn(cm.w('full'), cm.h('full'))}
             viewBox={`0 0 ${w} ${h}`}
@@ -187,7 +215,11 @@ export function SleepScoreHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md whitespace-nowrap uppercase tracking-widest',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.whiteSpace('nowrap'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             <span
@@ -208,11 +240,12 @@ export function SleepScoreHeroCard({
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'whitespace-nowrap text-white/80',
+              cm.whiteSpace('nowrap'),
+              cm.textColor('white', 80),
             )}
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               nights_stay
             </span>
             {formatTime(bedtime)} — {formatTime(wakeTime)}
@@ -226,12 +259,23 @@ export function SleepScoreHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       />
       <div
         className={cm.cn(
-          'absolute -left-20 top-1/4 w-56 h-56 rounded-full blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('top', '1/4'),
+          cm.w(56),
+          cm.h(56),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'rgba(167, 139, 250, 0.45)' }}
       />
@@ -240,13 +284,47 @@ export function SleepScoreHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-12 top-10 bg-surface/30 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 10),
+          cm.bgColor('surface', 30),
+          cm.blur('xl'),
         )}
       />
       {/* Tiny stars */}
-      <div className={cm.cn('absolute top-8 left-12 w-1 h-1 rounded-full bg-surface/80')} />
-      <div className={cm.cn('absolute top-20 left-32 w-1 h-1 rounded-full bg-surface/60')} />
-      <div className={cm.cn('absolute top-14 right-32 w-1 h-1 rounded-full bg-surface/70')} />
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 8),
+          cm.offset('left', 12),
+          cm.w(1),
+          cm.h(1),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 80),
+        )}
+      />
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 20),
+          cm.offset('left', 32),
+          cm.w(1),
+          cm.h(1),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 60),
+        )}
+      />
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 14),
+          cm.offset('right', 32),
+          cm.w(1),
+          cm.h(1),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 70),
+        )}
+      />
     </div>
   )
 }

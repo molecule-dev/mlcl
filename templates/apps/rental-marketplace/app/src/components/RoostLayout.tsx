@@ -60,14 +60,21 @@ function RoostNav() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               // 44px row — the fleet's minimum tap target in the drawer.
-              'min-h-[44px] whitespace-nowrap rounded-full transition-colors',
+              cm.minH({ px: 44 }),
+              cm.whiteSpace('nowrap'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               isActive
-                ? cm.cn('bg-primary-container', cm.textPrimary)
-                : cm.cn(cm.textMuted, 'hover:bg-surface-container hover:text-on-surface'),
+                ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
+                : cm.cn(
+                    cm.textMuted,
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )
           }
         >
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             {item.icon}
           </span>
           <span>{t(`roostLayout.nav.${item.key}`, {}, { defaultValue: item.defaultLabel })}</span>
@@ -84,7 +91,7 @@ export function RoostLayout() {
   const nav = <RoostNav />
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className="antialiased">
+    <ResponsiveAppShell sidebarWidth="md" className={cm.antialiased}>
       {/*
         Mobile top bar (<768px): brand + user menu + the shell-rendered menu
         trigger. On desktop it does not mount — the sidebar carries the brand.
@@ -92,7 +99,7 @@ export function RoostLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <Link to="/" className={cm.cn('whitespace-nowrap')}>
+          <Link to="/" className={cm.cn(cm.whiteSpace('nowrap'))}>
             <BrandWordmark as="span" size="sm" />
           </Link>
         }
@@ -115,19 +122,44 @@ export function RoostLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
         }
       >
-        <Link to="/" className={cm.cn('block whitespace-nowrap', cm.sp('px', 3), cm.sp('mb', 4))}>
+        <Link
+          to="/"
+          className={cm.cn(
+            cm.display('block'),
+            cm.whiteSpace('nowrap'),
+            cm.sp('px', 3),
+            cm.sp('mb', 4),
+          )}
+        >
           <BrandWordmark as="span" />
         </Link>
         {nav}
@@ -139,7 +171,7 @@ export function RoostLayout() {
       */}
       <ResponsiveAppShell.Drawer
         navLabel={navLabel}
-        className="h-full"
+        className={cm.h('full')}
         header={<BrandWordmark as="span" />}
       >
         {nav}

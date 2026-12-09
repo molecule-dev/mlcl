@@ -84,17 +84,32 @@ const PLATE_SET: Record<WeightUnit, number[]> = {
 }
 // Competition-style plate tones rendered with theme tokens (no raw hex).
 const PLATE_TONE: Record<string, string> = {
-  '25': 'bg-error',
-  '45': 'bg-error',
-  '20': 'bg-info',
-  '35': 'bg-info',
-  '15': 'bg-warning',
-  '10': 'bg-success',
-  '5': 'bg-secondary',
+  get '25'() {
+    return getClassMap().bgColor('error')
+  },
+  get '45'() {
+    return getClassMap().bgColor('error')
+  },
+  get '20'() {
+    return getClassMap().bgColor('info')
+  },
+  get '35'() {
+    return getClassMap().bgColor('info')
+  },
+  get '15'() {
+    return getClassMap().bgColor('warning')
+  },
+  get '10'() {
+    return getClassMap().bgColor('success')
+  },
+  get '5'() {
+    return getClassMap().bgColor('secondary')
+  },
 }
 
 function plateTone(plate: number): string {
-  return PLATE_TONE[String(plate)] ?? 'bg-surface-variant'
+  const cm = getClassMap()
+  return PLATE_TONE[String(plate)] ?? cm.bgColor('surface-variant')
 }
 
 /** Greedy per-side plate breakdown for a target total weight (display unit). */
@@ -391,7 +406,11 @@ export function ActiveWorkout() {
             <>
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-base text-primary-dark')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.textColor('primary-dark'),
+                )}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 play_circle
@@ -421,7 +440,14 @@ export function ActiveWorkout() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-volume-up text-on-surface hover:bg-volume-up/90 transition-colors uppercase tracking-wide disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('volume-up'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('volume-up', 90),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -441,7 +467,9 @@ export function ActiveWorkout() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -453,7 +481,11 @@ export function ActiveWorkout() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 5),
-            'rounded-xl bg-surface border border-outline/40 text-on-surface-variant',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 40),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('forja.active.loading', {}, { defaultValue: 'Loading workout…' })}
@@ -463,10 +495,15 @@ export function ActiveWorkout() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 6),
-            'rounded-2xl bg-surface border border-outline/40 shadow-sm text-center',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 40),
+            cm.shadow('sm'),
+            cm.textAlign('center'),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'forja.active.idle',
               {},
@@ -486,7 +523,14 @@ export function ActiveWorkout() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'bg-primary text-on-primary rounded-full hover:bg-primary-light transition-colors uppercase tracking-wide text-sm',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary-light'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textSize('sm'),
               )}
             >
               <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -503,14 +547,25 @@ export function ActiveWorkout() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 5),
-                'rounded-2xl bg-surface border border-outline/40 shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 40),
+                cm.shadow('sm'),
               )}
               data-testid="planned-exercises"
             >
-              <h2 className={cm.cn('text-xl font-bold text-on-surface tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('forja.active.plan.title', {}, { defaultValue: 'Planned exercises' })}
               </h2>
-              <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none')}>
+              <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.listStyle('none'))}>
                 {(routine.exercises ?? [])
                   .slice()
                   .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
@@ -531,26 +586,41 @@ export function ActiveWorkout() {
                           cm.flex({ align: 'center', gap: 'sm' }),
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'rounded-lg border border-outline/30 bg-surface',
+                          cm.cornerRadius('lg'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline', undefined, 30),
+                          cm.bgColor('surface'),
                         )}
                       >
                         <span
                           aria-hidden="true"
                           className={cm.cn(
-                            'material-symbols-outlined text-base shrink-0',
-                            done ? 'text-volume-up' : 'text-on-surface-variant',
+                            cm.iconGlyphFont,
+                            cm.textSize('base'),
+                            cm.flexShrink(0),
+                            done ? cm.textColor('volume-up') : cm.textColor('on-surface-variant'),
                           )}
                         >
                           {done ? 'check_circle' : 'radio_button_unchecked'}
                         </span>
-                        <span className={cm.cn('flex-1 font-bold text-on-surface')}>
+                        <span
+                          className={cm.cn(
+                            cm.flexFactor(1),
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
                           {ex?.name ??
                             t('forja.active.unknownExercise', {}, { defaultValue: 'Exercise' })}
                         </span>
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'font-black uppercase tracking-widest text-on-surface-variant tabular-nums',
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {t(
@@ -572,7 +642,14 @@ export function ActiveWorkout() {
                             cm.sp('py', 1),
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'rounded-full bg-surface-variant text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors uppercase tracking-wide',
+                            cm.cornerRadius('full'),
+                            cm.bgColor('surface-variant'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('primary', 10),
+                            cm.when({ on: 'hover' }).textColor('primary'),
+                            cm.transition('colors'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('wide'),
                           )}
                         >
                           {t('forja.active.plan.select', {}, { defaultValue: 'Select' })}
@@ -588,11 +665,22 @@ export function ActiveWorkout() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
-              'rounded-2xl bg-surface border border-outline/40 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 40),
+              cm.shadow('sm'),
             )}
             data-testid="set-composer"
           >
-            <h2 className={cm.cn('text-xl font-bold text-on-surface tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('forja.active.addSet.title', {}, { defaultValue: 'Log a set' })}
             </h2>
             <form
@@ -603,7 +691,10 @@ export function ActiveWorkout() {
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-widest text-on-surface',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('forja.active.exercise', {}, { defaultValue: 'Exercise' })}
@@ -614,7 +705,12 @@ export function ActiveWorkout() {
                   onChange={(e) => setPendingExerciseId(e.target.value)}
                   className={cm.cn(
                     cm.sp('px', 4),
-                    'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                    cm.h(12),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   <option value="">
@@ -631,17 +727,21 @@ export function ActiveWorkout() {
                   ))}
                 </select>
               </label>
-              <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
                 <label
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'xs' }),
-                    'flex-1 min-w-[120px]',
+                    cm.flexFactor(1),
+                    cm.minW({ px: 120 }),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-black uppercase tracking-widest text-on-surface',
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(
@@ -660,20 +760,29 @@ export function ActiveWorkout() {
                     onChange={(e) => setPendingWeight(e.target.value)}
                     className={cm.cn(
                       cm.sp('px', 4),
-                      'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                      cm.h(12),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface'),
                     )}
                   />
                 </label>
                 <label
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'xs' }),
-                    'flex-1 min-w-[100px]',
+                    cm.flexFactor(1),
+                    cm.minW({ px: 100 }),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-black uppercase tracking-widest text-on-surface',
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t('forja.active.reps', {}, { defaultValue: 'Reps' })}
@@ -688,7 +797,12 @@ export function ActiveWorkout() {
                     onChange={(e) => setPendingReps(e.target.value)}
                     className={cm.cn(
                       cm.sp('px', 4),
-                      'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                      cm.h(12),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface'),
                     )}
                   />
                 </label>
@@ -702,7 +816,14 @@ export function ActiveWorkout() {
                   cm.sp('py', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-light'),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -720,13 +841,19 @@ export function ActiveWorkout() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
-              'rounded-2xl bg-surface border border-outline/40 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 40),
+              cm.shadow('sm'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 2 }),
-                'text-sm font-bold text-on-surface',
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
               )}
             >
               <span
@@ -736,10 +863,12 @@ export function ActiveWorkout() {
                   cm.w(7),
                   cm.h(7),
                   cm.roundedFull,
-                  'bg-primary/15 text-primary shrink-0',
+                  cm.bgColor('primary', 15),
+                  cm.textColor('primary'),
+                  cm.flexShrink(0),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')}>calculate</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>calculate</span>
               </span>
               {t('forja.active.plateCalculator.title', {}, { defaultValue: 'Plate Calculator' })}
             </h3>
@@ -747,7 +876,9 @@ export function ActiveWorkout() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -769,7 +900,14 @@ export function ActiveWorkout() {
                   cm.sp('py', 1),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'w-28 tabular-nums rounded-lg border border-outline bg-input-background text-on-surface text-right',
+                  cm.w(28),
+                  cm.tabularNumbers,
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('input-background'),
+                  cm.textColor('on-surface'),
+                  cm.textAlign('right'),
                 )}
                 aria-label={t(
                   'forja.active.plateCalculator.totalWeight',
@@ -793,7 +931,12 @@ export function ActiveWorkout() {
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('h-1.5 flex-1 rounded bg-surface-variant')}
+                className={cm.cn(
+                  cm.h(1.5),
+                  cm.flexFactor(1),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-variant'),
+                )}
               />
               {(plateBreakdown?.plates ?? [])
                 .slice()
@@ -804,28 +947,47 @@ export function ActiveWorkout() {
                     aria-hidden="true"
                     className={cm.cn(
                       plateTone(p),
-                      'rounded-sm',
-                      p >= 10 ? 'w-3 h-9' : p >= 5 ? 'w-2.5 h-6' : 'w-1.5 h-4',
+                      cm.cornerRadius('sm'),
+                      p >= 10
+                        ? cm.cn(cm.w(3), cm.h(9))
+                        : p >= 5
+                          ? cm.cn(cm.w(2.5), cm.h(6))
+                          : cm.cn(cm.w(1.5), cm.h(4)),
                     )}
                   />
                 ))}
               <span
                 aria-hidden="true"
-                className={cm.cn('w-1.5 h-3 rounded-sm bg-surface-variant shrink-0')}
+                className={cm.cn(
+                  cm.w(1.5),
+                  cm.h(3),
+                  cm.cornerRadius('sm'),
+                  cm.bgColor('surface-variant'),
+                  cm.flexShrink(0),
+                )}
               />
               <span
                 aria-hidden="true"
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'px-2 tabular-nums text-on-surface shrink-0',
+                  cm.sp('px', 2),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
+                  cm.flexShrink(0),
                 )}
               >
                 {plateBreakdown ? plateBreakdown.total.toFixed(1) : '—'} {unit}
               </span>
               <span
                 aria-hidden="true"
-                className={cm.cn('w-1.5 h-3 rounded-sm bg-surface-variant shrink-0')}
+                className={cm.cn(
+                  cm.w(1.5),
+                  cm.h(3),
+                  cm.cornerRadius('sm'),
+                  cm.bgColor('surface-variant'),
+                  cm.flexShrink(0),
+                )}
               />
               {(plateBreakdown?.plates ?? []).map((p, i) => (
                 <span
@@ -833,20 +995,31 @@ export function ActiveWorkout() {
                   aria-hidden="true"
                   className={cm.cn(
                     plateTone(p),
-                    'rounded-sm',
-                    p >= 10 ? 'w-3 h-9' : p >= 5 ? 'w-2.5 h-6' : 'w-1.5 h-4',
+                    cm.cornerRadius('sm'),
+                    p >= 10
+                      ? cm.cn(cm.w(3), cm.h(9))
+                      : p >= 5
+                        ? cm.cn(cm.w(2.5), cm.h(6))
+                        : cm.cn(cm.w(1.5), cm.h(4)),
                   )}
                 />
               ))}
               <span
                 aria-hidden="true"
-                className={cm.cn('h-1.5 flex-1 rounded bg-surface-variant')}
+                className={cm.cn(
+                  cm.h(1.5),
+                  cm.flexFactor(1),
+                  cm.cornerRadius('default'),
+                  cm.bgColor('surface-variant'),
+                )}
               />
             </div>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-center text-on-surface-variant tabular-nums',
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
               )}
             >
               {!plateBreakdown || plateBreakdown.plates.length === 0
@@ -877,12 +1050,24 @@ export function ActiveWorkout() {
             data-testid="logged-sets"
           >
             <div className={cm.cn(cm.flex({ align: 'end', justify: 'between' }))}>
-              <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('forja.active.sets.title', {}, { defaultValue: 'Logged sets' })}
               </h2>
               <span
                 data-testid="total-volume"
-                className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface tabular-nums')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
+                )}
               >
                 {t(
                   'forja.active.totalVolume',
@@ -899,7 +1084,12 @@ export function ActiveWorkout() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('p', 5),
-                  'rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textAlign('center'),
                 )}
               >
                 {t(
@@ -917,16 +1107,32 @@ export function ActiveWorkout() {
                     className={cm.cn(
                       cm.flex({ direction: 'col', gap: 'sm' }),
                       cm.sp('p', 5),
-                      'rounded-xl bg-surface shadow-sm border border-outline/40',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface'),
+                      cm.shadow('sm'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline', undefined, 40),
                     )}
                     data-testid="exercise-block"
                     data-exercise-id={exId}
                   >
-                    <h3 className={cm.cn('text-xl font-bold text-on-surface tracking-tight')}>
+                    <h3
+                      className={cm.cn(
+                        cm.textSize('xl'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {ex?.name ??
                         t('forja.active.unknownExercise', {}, { defaultValue: 'Exercise' })}
                     </h3>
-                    <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none')}>
+                    <ul
+                      className={cm.cn(
+                        cm.flex({ direction: 'col', gap: 'xs' }),
+                        cm.listStyle('none'),
+                      )}
+                    >
                       {sets.map((s, idx) => (
                         <li
                           key={s.id}
@@ -934,7 +1140,12 @@ export function ActiveWorkout() {
                             cm.flex({ align: 'center', gap: 'sm' }),
                             cm.sp('px', 3),
                             cm.sp('py', 2),
-                            'h-12 rounded-lg border border-outline/30 bg-surface tabular-nums',
+                            cm.h(12),
+                            cm.cornerRadius('lg'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline', undefined, 30),
+                            cm.bgColor('surface'),
+                            cm.tabularNumbers,
                           )}
                           data-testid="logged-set"
                         >
@@ -942,7 +1153,13 @@ export function ActiveWorkout() {
                             className={cm.cn(
                               cm.flex({ align: 'center', justify: 'center' }),
                               cm.fontWeight('bold'),
-                              'w-8 h-8 rounded-full text-on-surface-variant bg-surface-variant text-sm shrink-0',
+                              cm.w(8),
+                              cm.h(8),
+                              cm.cornerRadius('full'),
+                              cm.textColor('on-surface-variant'),
+                              cm.bgColor('surface-variant'),
+                              cm.textSize('sm'),
+                              cm.flexShrink(0),
                             )}
                           >
                             {idx + 1}
@@ -950,7 +1167,14 @@ export function ActiveWorkout() {
                           <span
                             className={cm.cn(
                               cm.flex({ align: 'center', justify: 'center' }),
-                              'w-24 h-10 rounded-md border border-outline/60 bg-input-background text-on-surface font-semibold',
+                              cm.w(24),
+                              cm.h(10),
+                              cm.cornerRadius('md'),
+                              cm.borderWidth(),
+                              cm.borderColor('outline', undefined, 60),
+                              cm.bgColor('input-background'),
+                              cm.textColor('on-surface'),
+                              cm.fontWeight('semibold'),
                             )}
                           >
                             {toDisplayWeight(num(s.weight_kg ?? s.weight))} {getWeightUnit()}
@@ -958,12 +1182,19 @@ export function ActiveWorkout() {
                           <span
                             className={cm.cn(
                               cm.flex({ align: 'center', justify: 'center' }),
-                              'w-20 h-10 rounded-md border border-outline/60 bg-input-background text-on-surface font-semibold',
+                              cm.w(20),
+                              cm.h(10),
+                              cm.cornerRadius('md'),
+                              cm.borderWidth(),
+                              cm.borderColor('outline', undefined, 60),
+                              cm.bgColor('input-background'),
+                              cm.textColor('on-surface'),
+                              cm.fontWeight('semibold'),
                             )}
                           >
                             {s.reps} reps
                           </span>
-                          <span className={cm.cn('flex-1')} />
+                          <span className={cm.cn(cm.flexFactor(1))} />
                           <button
                             type="button"
                             onClick={() => handleDeleteSet(s.id)}
@@ -975,7 +1206,15 @@ export function ActiveWorkout() {
                             data-testid="delete-set"
                             className={cm.cn(
                               cm.flex({ align: 'center', justify: 'center' }),
-                              'w-10 h-10 rounded-full bg-surface-variant text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors shrink-0',
+                              cm.w(10),
+                              cm.h(10),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('surface-variant'),
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).bgColor('error-container'),
+                              cm.when({ on: 'hover' }).textColor('on-error-container'),
+                              cm.transition('colors'),
+                              cm.flexShrink(0),
                             )}
                           >
                             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>

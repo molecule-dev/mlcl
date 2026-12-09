@@ -46,8 +46,16 @@ interface TwoFactorSetup {
   secret?: string
 }
 
-const inputClass =
-  'rounded-xl bg-surface-container-low border-transparent focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/30 outline-none'
+const inputClass = () =>
+  getClassMap().cn(
+    getClassMap().cornerRadius('xl'),
+    getClassMap().bgColor('surface-container-low'),
+    getClassMap().borderColor('transparent'),
+    getClassMap().when({ on: 'focus' }).bgColor('surface-container-lowest'),
+    getClassMap().when({ on: 'focus' }).ring(2),
+    getClassMap().when({ on: 'focus' }).ringColor('primary', 30),
+    getClassMap().outline('none'),
+  )
 
 function AccountModal({
   title,
@@ -76,7 +84,10 @@ function AccountModal({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 4),
-        'fixed inset-0 z-50 bg-black/50',
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.bgColor('black', 50),
       )}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -90,18 +101,31 @@ function AccountModal({
           cm.flex({ direction: 'col', gap: 4 }),
           cm.sp('p', 6),
           cm.w('full'),
-          'max-w-md rounded-2xl bg-surface-container-lowest shadow-xl',
+          cm.maxW('md'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('xl'),
         )}
       >
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
-          <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textSize('lg'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {title}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('common.cancel', {}, { defaultValue: 'Cancel' })}
-            className="text-on-surface-variant hover:text-on-surface transition-colors"
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
           >
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -364,11 +388,15 @@ function AccountPanel() {
   const headingClass = cm.cn(
     cm.fontWeight('semibold'),
     cm.textSize('lg'),
-    'text-on-surface tracking-tight',
+    cm.textColor('on-surface'),
+    cm.letterSpacing('tight'),
   )
   const labelClass = cm.cn(
     cm.fontWeight('semibold'),
-    'text-[10px] tracking-widest uppercase text-on-surface-variant',
+    cm.textSize({ px: 10 }),
+    cm.letterSpacing('widest'),
+    cm.textTransform('uppercase'),
+    cm.textColor('on-surface-variant'),
   )
 
   function renderDeviceAction(device: DeviceRow) {
@@ -386,7 +414,14 @@ function AccountPanel() {
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
               cm.touchTargetCompact,
-              'rounded-full bg-surface-container text-on-surface border border-outline-variant px-3 py-1.5 disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -400,7 +435,12 @@ function AccountPanel() {
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
               cm.touchTargetCompact,
-              'rounded-full bg-error text-on-error px-3 py-1.5 disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('error'),
+              cm.textColor('on-error'),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {revoking
@@ -419,7 +459,11 @@ function AccountPanel() {
           cm.fontWeight('semibold'),
           cm.textSize('xs'),
           cm.touchTargetCompact,
-          'rounded-full bg-error/10 text-error px-3 py-1.5',
+          cm.cornerRadius('full'),
+          cm.bgColor('error', 10),
+          cm.textColor('error'),
+          cm.sp('px', 3),
+          cm.sp('py', 1.5),
         )}
       >
         {t('settings.devices.signOut', {}, { defaultValue: 'Sign out' })}
@@ -453,13 +497,13 @@ function AccountPanel() {
                 setNameSaved(false)
               }}
               onBlur={() => void handleNameSave()}
-              className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass)}
+              className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass())}
             />
           </label>
           {nameSaving && (
             <span
               data-mol-id="account-name-saving"
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
             >
               {t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })}
             </span>
@@ -467,7 +511,7 @@ function AccountPanel() {
           {nameSaved && (
             <span
               data-mol-id="account-name-saved"
-              className={cm.cn(cm.textSize('xs'), 'text-primary')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('primary'))}
             >
               {t('settings.account.nameSaved', {}, { defaultValue: 'Name updated' })}
             </span>
@@ -475,7 +519,7 @@ function AccountPanel() {
           {nameError && (
             <span
               data-mol-id="account-name-error"
-              className={cm.cn(cm.textSize('xs'), 'text-error')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
             >
               {nameError}
             </span>
@@ -495,13 +539,13 @@ function AccountPanel() {
                 setEmail(e.target.value)
                 setEmailSaved(false)
               }}
-              className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass)}
+              className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass())}
             />
           </label>
           {emailSaved && (
             <span
               data-mol-id="account-email-saved"
-              className={cm.cn(cm.textSize('xs'), 'text-primary')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('primary'))}
             >
               {t('settings.account.emailSaved', {}, { defaultValue: 'Email updated' })}
             </span>
@@ -509,7 +553,7 @@ function AccountPanel() {
           {emailError && (
             <span
               data-mol-id="account-email-error"
-              className={cm.cn(cm.textSize('xs'), 'text-error')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
             >
               {emailError}
             </span>
@@ -521,7 +565,13 @@ function AccountPanel() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'self-start rounded-full bg-primary text-on-primary px-5 py-2 disabled:opacity-50',
+              cm.alignSelf('start'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.sp('px', 5),
+              cm.sp('py', 2),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {emailSaving
@@ -539,7 +589,7 @@ function AccountPanel() {
         {isOAuth ? (
           <p
             data-mol-id="account-oauth-note"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t(
               'settings.security.oauthManaged',
@@ -556,7 +606,15 @@ function AccountPanel() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'self-start rounded-full bg-surface-container-low text-on-surface border border-outline-variant px-5 py-2 hover:bg-surface-container',
+                cm.alignSelf('start'),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('settings.security.changePassword', {}, { defaultValue: 'Change password' })}
@@ -567,12 +625,17 @@ function AccountPanel() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 4 }),
                 cm.sp('p', 4),
-                'rounded-xl bg-surface-container-low',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
               )}
             >
               <div className={cm.flex({ direction: 'col' })}>
                 <span
-                  className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(
                     'settings.security.twoFactorTitle',
@@ -582,13 +645,13 @@ function AccountPanel() {
                   {twoFactorEnabled && (
                     <span
                       data-mol-id="account-two-factor-status"
-                      className={cm.cn(cm.textSize('xs'), 'text-primary ml-2')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('primary'), cm.sp('ml', 2))}
                     >
                       {t('settings.security.twoFactorOn', {}, { defaultValue: 'On' })}
                     </span>
                   )}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'settings.security.twoFactorDesc',
                     {},
@@ -612,7 +675,15 @@ function AccountPanel() {
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
                     cm.touchTargetCompact,
-                    'shrink-0 rounded-full bg-surface-container text-on-surface border border-outline-variant px-4 py-1.5 hover:bg-surface-container-high',
+                    cm.flexShrink(0),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 1.5),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                   )}
                 >
                   {t('settings.security.twoFactorDisable', {}, { defaultValue: 'Disable' })}
@@ -626,7 +697,12 @@ function AccountPanel() {
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
                     cm.touchTargetCompact,
-                    'shrink-0 rounded-full bg-primary text-on-primary px-4 py-1.5',
+                    cm.flexShrink(0),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 1.5),
                   )}
                 >
                   {t('settings.security.twoFactorEnable', {}, { defaultValue: 'Enable' })}
@@ -653,14 +729,14 @@ function AccountPanel() {
         {devicesLoading ? (
           <span
             data-mol-id="account-devices-loading"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </span>
         ) : devices.length === 0 ? (
           <span
             data-mol-id="account-devices-empty"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('settings.devices.empty', {}, { defaultValue: 'No devices registered.' })}
           </span>
@@ -670,7 +746,7 @@ function AccountPanel() {
               <li
                 key={device.id}
                 data-mol-id={`account-device-${device.id}`}
-                className="rounded-xl bg-surface-container-low"
+                className={cm.cn(cm.cornerRadius('xl'), cm.bgColor('surface-container-low'))}
               >
                 <div
                   className={cm.cn(
@@ -680,15 +756,19 @@ function AccountPanel() {
                   )}
                 >
                   <div className={cm.flex({ align: 'center', gap: 3 })}>
-                    <span className="material-symbols-outlined text-on-surface-variant">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}>
                       devices
                     </span>
-                    <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                    <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                       {device.name || device.platform || device.id}
                       {device.isCurrent && (
                         <span
                           data-mol-id={`account-device-current-${device.id}`}
-                          className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant ml-2')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.sp('ml', 2),
+                          )}
                         >
                           {t('settings.devices.thisDevice', {}, { defaultValue: 'This device' })}
                         </span>
@@ -697,7 +777,9 @@ function AccountPanel() {
                   </div>
                   <div className={cm.flex({ align: 'center', gap: 3 })}>
                     {relativeSeen(device.lastSeen) && (
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {relativeSeen(device.lastSeen)}
                       </span>
                     )}
@@ -711,7 +793,7 @@ function AccountPanel() {
                       cm.textSize('xs'),
                       cm.sp('px', 4),
                       cm.sp('pb', 3),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -735,12 +817,13 @@ function AccountPanel() {
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.textSize('lg'),
-            'text-error tracking-tight',
+            cm.textColor('error'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('settings.danger.title', {}, { defaultValue: 'Danger zone' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.danger.deleteWarning',
             {},
@@ -757,7 +840,13 @@ function AccountPanel() {
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'self-start rounded-full bg-error/10 text-error px-5 py-2 hover:bg-error/20',
+            cm.alignSelf('start'),
+            cm.cornerRadius('full'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.sp('px', 5),
+            cm.sp('py', 2),
+            cm.when({ on: 'hover' }).bgColor('error', 20),
           )}
         >
           {t('settings.danger.deleteAccount', {}, { defaultValue: 'Delete account' })}
@@ -780,7 +869,13 @@ function AccountPanel() {
               <div
                 data-mol-id="account-password-error"
                 role="alert"
-                className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-error/10 text-error text-sm')}
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error', 10),
+                  cm.textColor('error'),
+                  cm.textSize('sm'),
+                )}
               >
                 {pwError.message ||
                   t(
@@ -792,7 +887,11 @@ function AccountPanel() {
             )}
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}>
               <span
-                className={cm.cn(cm.fontWeight('medium'), cm.textSize('sm'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.fontWeight('medium'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('settings.security.currentPassword', {}, { defaultValue: 'Current password' })}
               </span>
@@ -803,12 +902,16 @@ function AccountPanel() {
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass)}
+                className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass())}
               />
             </label>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}>
               <span
-                className={cm.cn(cm.fontWeight('medium'), cm.textSize('sm'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.fontWeight('medium'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('settings.security.newPassword', {}, { defaultValue: 'New password' })}
               </span>
@@ -819,7 +922,7 @@ function AccountPanel() {
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass)}
+                className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass())}
               />
             </label>
             <button
@@ -829,7 +932,12 @@ function AccountPanel() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary px-5 py-2 disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {pwStatus === 'pending'
@@ -861,7 +969,13 @@ function AccountPanel() {
             <div
               data-mol-id="account-two-factor-error"
               role="alert"
-              className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-error/10 text-error text-sm')}
+              className={cm.cn(
+                cm.sp('p', 3),
+                cm.cornerRadius('lg'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
+                cm.textSize('sm'),
+              )}
             >
               {tfError}
             </div>
@@ -869,14 +983,14 @@ function AccountPanel() {
           {tfModal === 'enable' && !tfSetup && !tfError && (
             <span
               data-mol-id="account-two-factor-loading"
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </span>
           )}
           {tfModal === 'enable' && tfSetup?.QRImageUrl && (
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 3 }))}>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.security.twoFactorScan',
                   {},
@@ -894,14 +1008,16 @@ function AccountPanel() {
                   {},
                   { defaultValue: 'Two-factor QR code' },
                 )}
-                className="mx-auto max-w-[200px]"
+                className={cm.cn(cm.sp('mx', 'auto'), cm.maxW({ px: 200 }))}
               />
               {tfSetup.secret && (
                 <p
                   data-mol-id="account-two-factor-secret"
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant text-center break-all',
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('center'),
+                    cm.wordBreak('all'),
                   )}
                 >
                   {tfSetup.secret}
@@ -919,7 +1035,11 @@ function AccountPanel() {
             >
               <label className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}>
                 <span
-                  className={cm.cn(cm.fontWeight('medium'), cm.textSize('sm'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.fontWeight('medium'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(
                     'settings.security.twoFactorCode',
@@ -935,7 +1055,7 @@ function AccountPanel() {
                   required
                   value={tfToken}
                   onChange={(e) => setTfToken(e.target.value)}
-                  className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass)}
+                  className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass())}
                 />
               </label>
               <button
@@ -945,8 +1065,13 @@ function AccountPanel() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-full px-5 py-2 disabled:opacity-50',
-                  tfModal === 'disable' ? 'bg-error text-on-error' : 'bg-primary text-on-primary',
+                  cm.cornerRadius('full'),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  tfModal === 'disable'
+                    ? cm.cn(cm.bgColor('error'), cm.textColor('on-error'))
+                    : cm.cn(cm.bgColor('primary'), cm.textColor('on-primary')),
                 )}
               >
                 {tfLoading
@@ -973,7 +1098,7 @@ function AccountPanel() {
             setDeletePassword('')
           }}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.danger.deleteWarning',
               {},
@@ -988,14 +1113,24 @@ function AccountPanel() {
               <div
                 data-mol-id="account-delete-error"
                 role="alert"
-                className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-error/10 text-error text-sm')}
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error', 10),
+                  cm.textColor('error'),
+                  cm.textSize('sm'),
+                )}
               >
                 {deleteError}
               </div>
             )}
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 2 }))}>
               <span
-                className={cm.cn(cm.fontWeight('medium'), cm.textSize('sm'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.fontWeight('medium'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('settings.danger.passwordLabel', {}, { defaultValue: 'Confirm your password' })}
               </span>
@@ -1006,7 +1141,7 @@ function AccountPanel() {
                 required
                 value={deletePassword}
                 onChange={(e) => setDeletePassword(e.target.value)}
-                className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass)}
+                className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textSize('sm'), inputClass())}
               />
             </label>
             <button
@@ -1016,7 +1151,12 @@ function AccountPanel() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full bg-error text-on-error px-5 py-2 disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {deleting

@@ -41,34 +41,56 @@ export function BrandWordmark({
   const { t } = useTranslation()
   const tileSize =
     size === 'sm'
-      ? 'h-7 w-7 rounded-lg'
+      ? cm.cn(cm.h(7), cm.w(7), cm.cornerRadius('lg'))
       : size === 'lg'
-        ? 'h-9 w-9 rounded-xl'
-        : 'h-8 w-8 rounded-xl'
-  const glyphSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-[20px]' : 'text-[18px]'
-  const textSize = size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-base' : 'text-lg'
+        ? cm.cn(cm.h(9), cm.w(9), cm.cornerRadius('xl'))
+        : cm.cn(cm.h(8), cm.w(8), cm.cornerRadius('xl'))
+  const glyphSize =
+    size === 'sm'
+      ? cm.textSize('base')
+      : size === 'lg'
+        ? cm.textSize({ px: 20 })
+        : cm.textSize({ px: 18 })
+  const textSize =
+    size === 'lg' ? cm.textSize('2xl') : size === 'sm' ? cm.textSize('base') : cm.textSize('lg')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
-          'shrink-0',
-          invert ? 'bg-on-primary/15' : 'bg-primary text-on-primary shadow-sm shadow-primary/25',
+          cm.flexShrink(0),
+          invert
+            ? cm.bgColor('on-primary', 15)
+            : cm.cn(
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('sm'),
+                cm.shadowColor('primary', 25),
+              ),
         )}
       >
         <span className={cm.cn('material-symbols-outlined', glyphSize)}>schedule</span>
       </span>
-      <span className="flex flex-col min-w-0">
+      <span className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
         <span
           className={cm.cn(
-            'font-display tracking-tight leading-none truncate',
+            cm.fontFamily('display'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight('none'),
+            cm.textTruncate,
             textSize,
-            invert ? 'font-black tracking-tighter text-on-primary' : 'font-bold text-primary',
+            invert
+              ? cm.cn(
+                  cm.fontWeight('black'),
+                  cm.letterSpacing('tighter'),
+                  cm.textColor('on-primary'),
+                )
+              : cm.cn(cm.fontWeight('bold'), cm.textColor('primary')),
           )}
         >
           {APP_NAME}
@@ -76,8 +98,14 @@ export function BrandWordmark({
         {withTagline ? (
           <span
             className={cm.cn(
-              'hidden sm:block text-[10px] tracking-widest uppercase whitespace-nowrap mt-1',
-              invert ? 'text-on-primary/80' : 'text-on-surface-variant',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('block'),
+              cm.textSize({ px: 10 }),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.whiteSpace('nowrap'),
+              cm.sp('mt', 1),
+              invert ? cm.textColor('on-primary', 80) : cm.textColor('on-surface-variant'),
             )}
           >
             {t('brand.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -88,7 +116,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

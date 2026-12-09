@@ -29,14 +29,19 @@ export default function TransactionPagination({
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ align: 'center', justify: 'between' }),
-        'border-t border-surface-container-high bg-surface',
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('surface-container-high'),
+        cm.bgColor('surface'),
       )}
     >
       <p
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'text-foreground-tertiary font-headline uppercase tracking-wider',
+          cm.textColor('foreground-tertiary'),
+          cm.fontFamily('headline'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {t(

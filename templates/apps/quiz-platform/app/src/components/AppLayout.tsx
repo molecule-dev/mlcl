@@ -33,14 +33,20 @@ function ShellNav() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'min-h-[44px] rounded-xl transition-colors',
+              cm.minH({ px: 44 }),
+              cm.cornerRadius('xl'),
+              cm.transition('colors'),
               isActive
                 ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-                : cm.cn(cm.textMuted, 'hover:bg-surface-container hover:text-on-surface'),
+                : cm.cn(
+                    cm.textMuted,
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )
           }
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             {item.glyph}
           </span>
           {t(item.key, {}, { defaultValue: item.label })}
@@ -87,13 +93,30 @@ export function AppLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
@@ -104,7 +127,7 @@ export function AppLayout() {
       </ResponsiveAppShell.Sidebar>
       <ResponsiveAppShell.Drawer
         navLabel={navLabel}
-        className={cm.cn('h-full', cm.sp('p', 4))}
+        className={cm.cn(cm.h('full'), cm.sp('p', 4))}
         header={<BrandWordmark as="span" size="sm" />}
       >
         <ShellNav />

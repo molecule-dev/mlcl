@@ -21,12 +21,36 @@ const ASSET_CLASS_ICON: Record<string, string> = {
 }
 
 const ASSET_CLASS_TINT: Record<string, string> = {
-  'US Equity': 'bg-teal-100 text-teal-700',
-  'Intl Equity': 'bg-warning-light text-warning',
-  'Fixed Income': 'bg-indigo-100 text-indigo-700',
-  'Real Estate': 'bg-sky-100 text-sky-700',
-  Commodities: 'bg-purple-100 text-purple-700',
-  Cash: 'bg-surface-secondary text-foreground',
+  get 'US Equity'() {
+    return getClassMap().cn(getClassMap().bgColor('teal-100'), getClassMap().textColor('teal-700'))
+  },
+  get 'Intl Equity'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get 'Fixed Income'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('indigo-100'),
+      getClassMap().textColor('indigo-700'),
+    )
+  },
+  get 'Real Estate'() {
+    return getClassMap().cn(getClassMap().bgColor('sky-100'), getClassMap().textColor('sky-700'))
+  },
+  get Commodities() {
+    return getClassMap().cn(
+      getClassMap().bgColor('purple-100'),
+      getClassMap().textColor('purple-700'),
+    )
+  },
+  get Cash() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground'),
+    )
+  },
 }
 
 interface HoldingHighlightRowProps {
@@ -69,7 +93,9 @@ export function HoldingHighlightRow({
   const cm = getClassMap()
   const { t } = useTranslation()
   const icon = ASSET_CLASS_ICON[assetClass] ?? 'donut_small'
-  const tint = ASSET_CLASS_TINT[assetClass] ?? 'bg-surface-secondary text-foreground'
+  const tint =
+    ASSET_CLASS_TINT[assetClass] ??
+    cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground'))
   const dayUp = num(dayChangePct) >= 0
   const pnlUp = num(pnlPct) >= 0
 
@@ -80,10 +106,18 @@ export function HoldingHighlightRow({
         cm.flex({ align: 'center', justify: 'between', gap: 'lg' }),
         cm.sp('px', 5),
         cm.sp('py', 4),
-        'bg-surface-container-lowest rounded-2xl border border-transparent hover:border-outline-variant/40 hover:-translate-y-0.5 transition-all duration-200 group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('transparent'),
+        cm.when({ on: 'hover' }).borderColor('outline-variant', undefined, 40),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.duration(200),
+        'group',
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.minW(0))}>
         <div
           className={cm.cn(
             cm.w(12),
@@ -91,37 +125,64 @@ export function HoldingHighlightRow({
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             tint,
-            'shrink-0',
+            cm.flexShrink(0),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
             {icon}
           </span>
         </div>
-        <div className={cm.cn('min-w-0')}>
-          <p className={cm.cn(cm.fontWeight('bold'), 'font-mono text-on-surface')}>
+        <div className={cm.cn(cm.minW(0))}>
+          <p
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {symbol}
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'ml-2 uppercase tracking-widest text-on-surface-variant',
+                cm.sp('ml', 2),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {assetClass}
             </span>
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>{name}</p>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
+            {name}
+          </p>
         </div>
       </div>
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
-        <div className={cm.cn('text-right')}>
-          <p className={cm.cn(cm.fontWeight('bold'), 'tabular-nums text-on-surface')}>
+        <div className={cm.cn(cm.textAlign('right'))}>
+          <p
+            className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers, cm.textColor('on-surface'))}
+          >
             {fmtUsd(marketValueCents)}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'tabular-nums text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('holdingHighlightRow.todayLabel', {}, { defaultValue: 'today' })}{' '}
-            <span className={dayUp ? 'text-success' : 'text-error'}>{fmtPct(dayChangePct)}</span>
+            <span className={dayUp ? cm.textColor('success') : cm.textColor('error')}>
+              {fmtPct(dayChangePct)}
+            </span>
           </p>
         </div>
         <span
@@ -131,8 +192,11 @@ export function HoldingHighlightRow({
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'tabular-nums whitespace-nowrap',
-            pnlUp ? 'bg-success/15 text-success' : 'bg-error/15 text-error',
+            cm.tabularNumbers,
+            cm.whiteSpace('nowrap'),
+            pnlUp
+              ? cm.cn(cm.bgColor('success', 15), cm.textColor('success'))
+              : cm.cn(cm.bgColor('error', 15), cm.textColor('error')),
           )}
         >
           {fmtPct(pnlPct)}

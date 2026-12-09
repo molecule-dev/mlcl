@@ -58,9 +58,13 @@ export function AdminDashboard() {
 
   if (denied) {
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'items-start')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.alignItems('start'))}>
         <p
-          className={cm.cn(cm.textSize('base'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('admin.denied', {}, { defaultValue: 'Admins only.' })}
         </p>
@@ -69,7 +73,8 @@ export function AdminDashboard() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('admin.backToBoards', {}, { defaultValue: 'Back to boards' })}
@@ -113,18 +118,31 @@ export function AdminDashboard() {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
       <header
-        className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('admin.eyebrow', {}, { defaultValue: 'Product team' })}
           </span>
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('admin.title', {}, { defaultValue: 'Feedback dashboard' })}
           </h1>
         </div>
@@ -137,18 +155,22 @@ export function AdminDashboard() {
             cm.textSize('sm'),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-active transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-active'),
+            cm.transition('colors'),
           )}
         >
           {t('admin.managePosts', {}, { defaultValue: 'Manage posts' })}
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </Link>
       </header>
 
       {!stats ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
@@ -159,18 +181,29 @@ export function AdminDashboard() {
           >
             <h2
               id="admin-lifecycle"
-              className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('admin.lifecycleTitle', {}, { defaultValue: 'Status Lifecycle Distribution' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'admin.lifecycleBody',
                 {},
                 { defaultValue: 'Backlog breakdown by delivery phase.' },
               )}
             </p>
-            <div className={cm.cn('grid gap-3 grid-cols-2 md:grid-cols-5')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(3),
+                cm.gridColumns(2),
+                cm.when({ from: 'md' }).gridColumns(5),
+              )}
+            >
               {kpis.map((kpi) => (
                 <div
                   key={kpi.key}
@@ -178,7 +211,10 @@ export function AdminDashboard() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'xs' }),
                     cm.sp('p', 4),
-                    'rounded-xl border border-outline-variant/40 bg-surface',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface'),
                   )}
                 >
                   <span
@@ -191,7 +227,9 @@ export function AdminDashboard() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {kpi.label}
@@ -205,13 +243,16 @@ export function AdminDashboard() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
-              'rounded-xl border border-outline-variant/40 bg-surface',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
             )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                'flex-wrap',
+                cm.flexWrap('wrap'),
               )}
             >
               <h2
@@ -219,7 +260,7 @@ export function AdminDashboard() {
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.fontWeight('bold'),
                   cm.textSize('lg'),
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t(
@@ -233,7 +274,9 @@ export function AdminDashboard() {
                     cm.sp('py', 0.5),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'rounded-full border whitespace-nowrap',
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.whiteSpace('nowrap'),
                   )}
                   style={{
                     borderColor: 'var(--color-outline-variant)',
@@ -247,7 +290,7 @@ export function AdminDashboard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
                 style={{ fontVariantNumeric: 'tabular-nums' }}
               >
@@ -258,7 +301,7 @@ export function AdminDashboard() {
                 )}
               </span>
             </div>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'admin.votesOverTimeBody',
                 {},
@@ -266,7 +309,7 @@ export function AdminDashboard() {
               )}
             </p>
             <div
-              className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'xs' }), 'h-32')}
+              className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'xs' }), cm.h(32))}
               role="img"
               aria-label={t(
                 'admin.votesChartLabel',
@@ -285,7 +328,11 @@ export function AdminDashboard() {
                   )}
                 >
                   <div
-                    className={cm.cn(cm.w('full'), 'rounded-t-md transition-all')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.cornerRadius('md', 'top'),
+                      cm.transition('all'),
+                    )}
                     style={{
                       height: `${Math.max(4, (bucket.count / maxBucket) * 96)}px`,
                       backgroundColor: 'var(--color-primary)',
@@ -293,7 +340,7 @@ export function AdminDashboard() {
                     }}
                     title={`${bucket.label}: ${bucket.count}`}
                   />
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {bucket.label}
                   </span>
                 </div>
@@ -301,18 +348,34 @@ export function AdminDashboard() {
             </div>
           </div>
 
-          <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <section
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 5),
-                'rounded-xl border border-outline-variant/40 bg-surface',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
               )}
             >
-              <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('admin.topOpen', {}, { defaultValue: 'Top Open Requests by Vote Weight' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'admin.topOpenBody',
                   {},
@@ -323,7 +386,7 @@ export function AdminDashboard() {
                 )}
               </p>
               {stats.top_open.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('admin.noOpen', {}, { defaultValue: 'No open requests — inbox zero.' })}
                 </p>
               ) : (
@@ -334,14 +397,18 @@ export function AdminDashboard() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                       cm.sp('p', 3),
-                      'rounded-lg border border-outline-variant/40 hover:border-primary/40 transition-colors',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                      cm.transition('colors'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {post.title}
@@ -368,13 +435,22 @@ export function AdminDashboard() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 5),
-                'rounded-xl border border-outline-variant/40 bg-surface',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
               )}
             >
-              <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('admin.recentShipped', {}, { defaultValue: 'Recent Ships & Auto-Notifies' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'admin.recentShippedBody',
                   {},
@@ -382,7 +458,7 @@ export function AdminDashboard() {
                 )}
               </p>
               {stats.recent_shipped.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('admin.noShipped', {}, { defaultValue: 'Nothing shipped yet.' })}
                 </p>
               ) : (
@@ -393,19 +469,23 @@ export function AdminDashboard() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                       cm.sp('p', 3),
-                      'rounded-lg border border-outline-variant/40 hover:border-primary/40 transition-colors',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                      cm.transition('colors'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {post.title}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {formatDate(post.shipped_at)}
                     </span>
                   </Link>
@@ -419,7 +499,10 @@ export function AdminDashboard() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
-              'rounded-xl border border-outline-variant/40 bg-surface',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
             )}
           >
             <h3
@@ -428,7 +511,7 @@ export function AdminDashboard() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('base'),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               <span
@@ -436,7 +519,8 @@ export function AdminDashboard() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(7),
                   cm.h(7),
-                  'rounded-md shrink-0',
+                  cm.cornerRadius('md'),
+                  cm.flexShrink(0),
                 )}
                 style={{
                   backgroundColor: 'var(--color-primary-container)',
@@ -444,11 +528,18 @@ export function AdminDashboard() {
                 }}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-sm')}>tune</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>tune</span>
               </span>
               {t('admin.opsHealthTitle', {}, { defaultValue: 'Operations Automation Health' })}
             </h3>
-            <div className={cm.cn('grid gap-3 grid-cols-1 sm:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(3),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(3),
+              )}
+            >
               {[
                 {
                   icon: 'notifications_active',
@@ -477,7 +568,10 @@ export function AdminDashboard() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'xs' }),
                     cm.sp('p', 3),
-                    'rounded-lg border border-outline-variant/40 bg-surface-container-low/40',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low', 40),
                   )}
                 >
                   <span
@@ -485,11 +579,13 @@ export function AdminDashboard() {
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-sm')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                       style={{ color: 'var(--color-status-shipped)' }}
                       aria-hidden="true"
                     >
@@ -497,7 +593,7 @@ export function AdminDashboard() {
                     </span>
                     {t(tile.labelKey, {}, { defaultValue: tile.labelDefault })}
                   </span>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                     {t(tile.valueKey, {}, { defaultValue: tile.valueDefault })}
                   </span>
                 </div>

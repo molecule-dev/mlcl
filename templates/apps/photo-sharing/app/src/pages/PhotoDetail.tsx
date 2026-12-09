@@ -144,12 +144,28 @@ export function PhotoDetail() {
   if (error) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-4')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 8),
+          cm.maxW('5xl'),
+          cm.mxAuto,
+          cm.spaceBetween(4, 'vertical'),
+        )}
       >
-        <p className={'text-sm text-error'} role="alert" data-testid="photo-detail-error">
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          role="alert"
+          data-testid="photo-detail-error"
+        >
           {error}
         </p>
-        <Link to="/explore" className="text-primary hover:underline">
+        <Link
+          to="/explore"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('photoDetail.backToExplore', {}, { defaultValue: 'Back to Explore' })}
         </Link>
       </div>
@@ -160,7 +176,13 @@ export function PhotoDetail() {
     return (
       <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto)}>
         <p
-          className={'text-sm text-on-surface-variant italic py-12 text-center'}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.italic,
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+          )}
           data-testid="photo-detail-loading"
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -194,14 +216,29 @@ export function PhotoDetail() {
   const showLocation = isOwner || ownerPrefs?.showLocation !== false
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'text-[11px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 11 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/explore" className={'hover:text-primary transition-colors'}>
+        <Link
+          to="/explore"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {t('photoDetail.crumbExplore', {}, { defaultValue: 'Explore' })}
         </Link>
         <span aria-hidden="true">·</span>
@@ -212,12 +249,27 @@ export function PhotoDetail() {
         </span>
       </nav>
 
-      <div className={'grid grid-cols-1 lg:grid-cols-12 gap-8'}>
-        <div className={'lg:col-span-8 space-y-6'}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(8),
+        )}
+      >
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8), cm.spaceBetween(6, 'vertical'))}
+        >
           <div
-            className={
-              'relative w-full rounded-3xl overflow-hidden shadow-xl shadow-on-surface/10 bg-surface-container-low'
-            }
+            className={cm.cn(
+              cm.position('relative'),
+              cm.w('full'),
+              cm.cornerRadius('3xl'),
+              cm.overflow('hidden'),
+              cm.shadow('xl'),
+              cm.shadowColor('on-surface', 10),
+              cm.bgColor('surface-container-low'),
+            )}
             style={{
               background: gradient,
               aspectRatio:
@@ -230,21 +282,38 @@ export function PhotoDetail() {
                 photo.title ??
                 t('photoDetail.photoAlt', { handle }, { defaultValue: 'Photo by {{handle}}' })
               }
-              className={'absolute inset-0 w-full h-full object-cover'}
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.w('full'),
+                cm.h('full'),
+                cm.objectFit('cover'),
+              )}
               data-testid="photo-detail-image"
             />
           </div>
 
-          <header className={'space-y-3'}>
+          <header className={cm.spaceBetween(3, 'vertical')}>
             {photo.tags && photo.tags.length > 0 && (
-              <p className="text-[11px] font-black uppercase tracking-widest text-primary">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                )}
+              >
                 {photo.tags.slice(0, 3).join(' · ')}
               </p>
             )}
             <h1
               className={cm.cn(
                 cm.textSize('4xl'),
-                'font-extrabold tracking-tight leading-[1.05] md:text-5xl',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+                cm.when({ from: 'md' }).textSize('5xl'),
               )}
               style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
               data-testid="photo-detail-title"
@@ -252,37 +321,73 @@ export function PhotoDetail() {
               {photo.title || t('status.untitled', {}, { defaultValue: 'Untitled' })}
             </h1>
             {photo.caption && (
-              <p className={'text-lg text-on-surface-variant leading-relaxed max-w-2xl'}>
+              <p
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                  cm.maxW('2xl'),
+                )}
+              >
                 {photo.caption}
               </p>
             )}
             {photo.description && photo.description !== photo.caption && (
-              <p className={'text-sm text-on-surface-variant leading-relaxed max-w-2xl'}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                  cm.maxW('2xl'),
+                )}
+              >
                 {photo.description}
               </p>
             )}
           </header>
 
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), 'pb-2')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), cm.sp('pb', 2))}
+          >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
               <span
-                className={
-                  'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0'
-                }
+                className={cm.cn(
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                  cm.flexShrink(0),
+                )}
                 style={{ background: gradient }}
                 aria-hidden="true"
               >
                 {ownerName.charAt(0).toUpperCase()}
               </span>
               <span>
-                <span className={'block text-sm font-bold'}>{ownerName}</span>
-                <span className="block text-[11px] font-mono text-on-surface-variant">
+                <span
+                  className={cm.cn(cm.display('block'), cm.textSize('sm'), cm.fontWeight('bold'))}
+                >
+                  {ownerName}
+                </span>
+                <span
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   @{handle}
                 </span>
               </span>
             </div>
 
-            <span aria-hidden="true" className="text-on-surface-variant">
+            <span aria-hidden="true" className={cm.textColor('on-surface-variant')}>
               ·
             </span>
 
@@ -295,20 +400,29 @@ export function PhotoDetail() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
-                'py-2 rounded-full text-sm font-bold transition-colors disabled:opacity-50',
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
                 photo.favorited
-                  ? 'bg-error/10 text-error'
-                  : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('error', 10), cm.textColor('error'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               <span
-                className={'material-symbols-outlined text-base'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                 style={photo.favorited ? { fontVariationSettings: "'FILL' 1" } : undefined}
                 aria-hidden="true"
               >
                 favorite
               </span>
-              <span className="tabular-nums" data-testid="photo-detail-favorite-count">
+              <span className={cm.tabularNumbers} data-testid="photo-detail-favorite-count">
                 {photo.favorite_count.toLocaleString()}
               </span>
             </button>
@@ -321,10 +435,17 @@ export function PhotoDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 4),
-                  'py-2 rounded-full text-sm font-bold bg-surface-container-lowest text-on-surface hover:bg-surface-container transition-colors',
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   download
                 </span>
                 {t('common.download', {}, { defaultValue: 'Download' })}
@@ -347,7 +468,15 @@ export function PhotoDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 4),
-                  'py-2 rounded-full text-sm font-bold bg-error/10 text-error hover:bg-error/20 transition-colors disabled:opacity-50',
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.bgColor('error', 10),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).bgColor('error', 20),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               />
             )}
@@ -355,7 +484,7 @@ export function PhotoDetail() {
 
           {downloadError && (
             <p
-              className={'text-sm text-error'}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
               role="alert"
               data-testid="photo-detail-download-error"
             >
@@ -364,21 +493,45 @@ export function PhotoDetail() {
           )}
         </div>
 
-        <aside className={'lg:col-span-4 space-y-5 lg:sticky lg:top-6 lg:self-start'}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(5, 'vertical'),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 6),
+            cm.when({ from: 'lg' }).alignSelf('start'),
+          )}
+        >
           {showExif && (
             <ExifPanel exif={photo.exif_data ?? undefined} showLocation={showLocation} />
           )}
 
           {photo.tags && photo.tags.length > 0 && (
-            <div className={'bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden'}>
+            <div
+              className={cm.cn(
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.overflow('hidden'),
+              )}
+            >
               <header
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 4),
-                  'border-b border-outline-variant/60',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 60),
                 )}
               >
-                <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('form.tags', {}, { defaultValue: 'Tags' })}
                 </p>
               </header>
@@ -393,9 +546,20 @@ export function PhotoDetail() {
                   <Link
                     key={tag}
                     to={`/explore?tag=${encodeURIComponent(tag)}`}
-                    className={
-                      'px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-widest bg-surface-container text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors'
-                    }
+                    className={cm.cn(
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('primary'),
+                      cm.when({ on: 'hover' }).textColor('on-primary'),
+                      cm.transition('colors'),
+                    )}
                   >
                     #{tag}
                   </Link>
@@ -407,46 +571,61 @@ export function PhotoDetail() {
           <div
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface-container-lowest rounded-2xl shadow-sm space-y-3',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.spaceBetween(3, 'vertical'),
             )}
           >
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('photoDetail.statsEyebrow', {}, { defaultValue: 'Frame stats' })}
             </p>
-            <dl className={'space-y-2 text-sm'}>
+            <dl className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
               <div className={cm.flex({ justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('photoDetail.uploaded', {}, { defaultValue: 'Uploaded' })}
                 </dt>
-                <dd className="font-mono tabular-nums">
+                <dd className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}>
                   {new Date(photo.uploaded_at).toLocaleDateString()}
                 </dd>
               </div>
               <div className={cm.flex({ justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('photoDetail.views', {}, { defaultValue: 'Views' })}
                 </dt>
-                <dd className="font-mono tabular-nums">{photo.view_count.toLocaleString()}</dd>
+                <dd className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}>
+                  {photo.view_count.toLocaleString()}
+                </dd>
               </div>
               <div className={cm.flex({ justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('photoDetail.favorites', {}, { defaultValue: 'Favorites' })}
                 </dt>
-                <dd className="font-mono tabular-nums">{photo.favorite_count.toLocaleString()}</dd>
+                <dd className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}>
+                  {photo.favorite_count.toLocaleString()}
+                </dd>
               </div>
               <div className={cm.flex({ justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('photoDetail.dimensions', {}, { defaultValue: 'Dimensions' })}
                 </dt>
-                <dd className="font-mono tabular-nums">
+                <dd className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}>
                   {photo.width && photo.height ? `${photo.width} × ${photo.height}` : '—'}
                 </dd>
               </div>
               <div className={cm.flex({ justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('photoDetail.visibility', {}, { defaultValue: 'Visibility' })}
                 </dt>
-                <dd className="font-mono tabular-nums">
+                <dd className={cm.cn(cm.fontFamily('mono'), cm.tabularNumbers)}>
                   {t(
                     `photoDetail.visibility.${photo.visibility}`,
                     {},

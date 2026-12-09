@@ -47,9 +47,9 @@ export function PrismLayout() {
       <PrismMobileShell
         navItems={navItems}
         userMenu={
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 1 }), 'min-w-0')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 1 }), cm.minW(0))}>
             <ThemeToggle />
-            <UserMenu className="min-w-0 max-w-full" />
+            <UserMenu className={cm.cn(cm.minW(0), cm.maxW('full'))} />
           </div>
         }
       />

@@ -84,7 +84,9 @@ export function WaypointLayout() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'min-h-[44px] rounded-full transition-colors',
+              cm.minH({ px: 44 }),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               isActive
                 ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                 : cm.cn(cm.textMuted, cm.link),
@@ -120,12 +122,12 @@ export function WaypointLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <div className="min-w-0 truncate">
+          <div className={cm.cn(cm.minW(0), cm.textTruncate)}>
             <BrandWordmark to="/dashboard" size="sm" />
           </div>
         }
         actions={
-          <div className="max-w-[44vw]">
+          <div className={cm.maxW({ vw: 44 })}>
             <UserMenu />
           </div>
         }
@@ -147,7 +149,7 @@ export function WaypointLayout() {
       */}
       <ResponsiveAppShell.Drawer
         navLabel={navAriaLabel}
-        className="h-full"
+        className={cm.h('full')}
         header={<BrandWordmark to="/dashboard" />}
       >
         {nav}

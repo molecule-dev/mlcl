@@ -68,10 +68,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 4 }),
         cm.sp('p', 6),
-        'bg-surface rounded-xl border border-[color:var(--color-border)]',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor({ var: '--color-border' }),
       )}
     >
-      <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+      <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.textColor('on-surface'))}>
         {title}
       </h2>
       {children}
@@ -154,15 +157,25 @@ function SettingsBody() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-primary-dark',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subheading',
             {},
@@ -182,7 +195,10 @@ function SettingsBody() {
             <span
               className={cm.cn(
                 cm.fontWeight('semibold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('settings.account.workspaceName', {}, { defaultValue: 'Workspace name' })}
@@ -197,10 +213,19 @@ function SettingsBody() {
                 cm.sp('py', 3),
                 cm.fontWeight('medium'),
                 cm.textSize('sm'),
-                'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-shadow text-on-surface',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--color-border' }),
+                cm.bgColor('surface-secondary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 15),
+                cm.transition('shadow'),
+                cm.textColor('on-surface'),
               )}
             />
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.account.workspaceNameHint',
                 {},
@@ -209,13 +234,13 @@ function SettingsBody() {
             </span>
           </label>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {saveError ? (
-                <span className="text-[color:var(--color-error)]" role="alert">
+                <span className={cm.textColor({ var: '--color-error' })} role="alert">
                   {saveError}
                 </span>
               ) : savedAt ? (
-                <span className="text-[color:var(--color-primary)]" role="status">
+                <span className={cm.textColor({ var: '--color-primary' })} role="status">
                   {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
                 </span>
               ) : (
@@ -230,7 +255,10 @@ function SettingsBody() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'rounded-lg bg-primary text-on-primary disabled:opacity-50',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {saving
@@ -242,7 +270,7 @@ function SettingsBody() {
       </Section>
 
       <Section title={t('footer.language', {}, { defaultValue: 'Language' })}>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'common.chooseTheLanguage',
             {},
@@ -252,12 +280,16 @@ function SettingsBody() {
         <LanguagePicker />
       </Section>
 
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -270,14 +302,20 @@ function SettingsBody() {
       <Section title={t('settings.widget.title', {}, { defaultValue: 'Widget appearance' })}>
         <form
           onSubmit={handleSaveWidget}
-          className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'lg:grid-cols-[1fr_320px]')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 6 }),
+            cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 320 }]),
+          )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 4 }))}>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 1 }))}>
               <span
                 className={cm.cn(
                   cm.fontWeight('semibold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('settings.widget.greeting', {}, { defaultValue: 'Greeting' })}
@@ -291,7 +329,13 @@ function SettingsBody() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary text-on-surface',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface-secondary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
@@ -299,7 +343,10 @@ function SettingsBody() {
               <span
                 className={cm.cn(
                   cm.fontWeight('semibold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('settings.widget.brandColor', {}, { defaultValue: 'Brand color (hex)' })}
@@ -313,10 +360,16 @@ function SettingsBody() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary text-on-surface',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface-secondary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.textColor('on-surface'),
                 )}
               />
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.widget.brandHint',
                   {},
@@ -328,7 +381,10 @@ function SettingsBody() {
               <span
                 className={cm.cn(
                   cm.fontWeight('semibold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('settings.widget.position', {}, { defaultValue: 'Position' })}
@@ -342,14 +398,20 @@ function SettingsBody() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-md border border-[color:var(--color-border)] bg-surface-secondary focus:outline-none focus:border-primary text-on-surface',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--color-border' }),
+                  cm.bgColor('surface-secondary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {widgetSavedAt ? (
-                  <span className="text-[color:var(--color-primary)]" role="status">
+                  <span className={cm.textColor({ var: '--color-primary' })} role="status">
                     {t(
                       'settings.widget.saved',
                       {},
@@ -367,7 +429,9 @@ function SettingsBody() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('xs'),
-                  'rounded-lg bg-primary text-on-primary',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
                 )}
               >
                 {t('settings.widget.save', {}, { defaultValue: 'Save widget' })}
@@ -378,7 +442,11 @@ function SettingsBody() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 3 }),
               cm.sp('p', 5),
-              'rounded-2xl text-white shadow-lg relative overflow-hidden',
+              cm.cornerRadius('2xl'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.position('relative'),
+              cm.overflow('hidden'),
             )}
             style={{
               background: `linear-gradient(135deg, ${widget.brandColor}, ${widget.brandColor}cc)`,
@@ -392,7 +460,8 @@ function SettingsBody() {
                   cm.w(8),
                   cm.h(8),
                   cm.roundedFull,
-                  'bg-white/20 backdrop-blur-md',
+                  cm.bgColor('white', 20),
+                  cm.backdropBlur('md'),
                 )}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -403,7 +472,7 @@ function SettingsBody() {
                 {user?.name || t('settings.widget.previewTitle', {}, { defaultValue: 'Support' })}
               </span>
             </div>
-            <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>{widget.greeting}</p>
+            <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>{widget.greeting}</p>
             <div
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 2))}
             >
@@ -419,7 +488,10 @@ function SettingsBody() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('xs'),
-                  'rounded-md bg-white/20 placeholder:text-white/70 backdrop-blur-md',
+                  cm.cornerRadius('md'),
+                  cm.bgColor('white', 20),
+                  cm.when({ part: 'placeholder' }).textColor('white', 70),
+                  cm.backdropBlur('md'),
                 )}
               />
             </div>

@@ -256,18 +256,35 @@ export function PageView() {
 
   if (error) {
     return (
-      <article className={cm.cn(cm.stack(4), 'mx-auto max-w-3xl')} data-testid="page-view-error">
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold text-on-surface')}>
+      <article
+        className={cm.cn(cm.stack(4), cm.sp('mx', 'auto'), cm.maxW('3xl'))}
+        data-testid="page-view-error"
+      >
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('pageView.notFoundTitle', {}, { defaultValue: 'Page not found' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{error}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{error}</p>
         <Link
           to="/home"
           className={cm.cn(
             cm.sp('px', 4),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'h-9 inline-flex items-center w-fit rounded-md bg-primary text-on-primary hover:bg-primary-hover transition-colors',
+            cm.h(9),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.w('fit'),
+            cm.cornerRadius('md'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('colors'),
           )}
         >
           {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}
@@ -278,8 +295,11 @@ export function PageView() {
 
   if (!page) {
     return (
-      <article className={cm.cn(cm.stack(4), 'mx-auto max-w-3xl')} data-testid="page-view-loading">
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <article
+        className={cm.cn(cm.stack(4), cm.sp('mx', 'auto'), cm.maxW('3xl'))}
+        data-testid="page-view-loading"
+      >
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('pageView.loading', {}, { defaultValue: 'Loading page…' })}
         </p>
       </article>
@@ -298,43 +318,55 @@ export function PageView() {
     : ''
 
   return (
-    <article className={cm.cn(cm.stack(8), 'mx-auto max-w-3xl')} data-testid="page-view">
+    <article
+      className={cm.cn(cm.stack(8), cm.sp('mx', 'auto'), cm.maxW('3xl'))}
+      data-testid="page-view"
+    >
       <nav
         className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.textSize('sm'))}
         aria-label={t('pageView.breadcrumb', {}, { defaultValue: 'Breadcrumb' })}
       >
         <Link
           to="/home"
-          className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+          )}
         >
           {t('pageView.home', {}, { defaultValue: 'Home' })}
         </Link>
         {spaceName ? (
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-            <span className={cm.cn('text-on-surface-variant/50')}>/</span>
-            <span className={cm.cn('text-on-surface-variant')}>{spaceName}</span>
+            <span className={cm.cn(cm.textColor('on-surface-variant', 50))}>/</span>
+            <span className={cm.cn(cm.textColor('on-surface-variant'))}>{spaceName}</span>
           </span>
         ) : null}
-        <span className={cm.cn('text-on-surface-variant/50')}>/</span>
-        <span className={cm.cn('text-on-surface font-medium')}>{page.title}</span>
+        <span className={cm.cn(cm.textColor('on-surface-variant', 50))}>/</span>
+        <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('medium'))}>
+          {page.title}
+        </span>
       </nav>
 
       <div className={cm.stack(4)}>
         <h1
           className={cm.cn(
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight leading-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight('tight'),
+            cm.textColor('on-surface'),
           )}
           style={{ fontFamily: '"Source Serif 4", Georgia, serif' }}
           data-testid="page-view-title"
         >
           {page.title}
         </h1>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <StatPill tone="published" icon="check_circle">
             {t('status.published', {}, { defaultValue: 'Published' })}
           </StatPill>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'pageView.versionBadge',
               { version: page.version },
@@ -345,10 +377,12 @@ export function PageView() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-            'flex-wrap',
+            cm.flexWrap('wrap'),
           )}
         >
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{lastEditedLabel}</p>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {lastEditedLabel}
+          </p>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
             <Link
               to={`/page/${page.id}/edit`}
@@ -358,10 +392,15 @@ export function PageView() {
                 cm.sp('px', 4),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'h-9 rounded-md bg-primary text-on-primary hover:bg-primary-hover transition-colors',
+                cm.h(9),
+                cm.cornerRadius('md'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 edit
               </span>
               {t('common.edit', {}, { defaultValue: 'Edit' })}
@@ -374,10 +413,16 @@ export function PageView() {
                 cm.sp('px', 4),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'h-9 rounded-md border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors',
+                cm.h(9),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 history
               </span>
               {t('nav.history', {}, { defaultValue: 'History' })}
@@ -393,11 +438,30 @@ export function PageView() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 trashArmed
-                  ? 'h-9 rounded-md bg-error text-on-error ring-2 ring-error/50 hover:bg-error-hover disabled:opacity-60 transition-colors'
-                  : 'h-9 rounded-md border border-error/50 text-error hover:bg-error/10 disabled:opacity-60 transition-colors',
+                  ? cm.cn(
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.bgColor('error'),
+                      cm.textColor('on-error'),
+                      cm.ring(2),
+                      cm.ringColor('error', 50),
+                      cm.when({ on: 'hover' }).bgColor('error-hover'),
+                      cm.when({ on: 'disabled' }).opacity(60),
+                      cm.transition('colors'),
+                    )
+                  : cm.cn(
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.borderColor('error', undefined, 50),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).bgColor('error', 10),
+                      cm.when({ on: 'disabled' }).opacity(60),
+                      cm.transition('colors'),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 delete
               </span>
               {trashing
@@ -408,7 +472,12 @@ export function PageView() {
             </button>
           </div>
         </div>
-        <hr className={cm.cn('border-t border-outline-variant/40')} />
+        <hr
+          className={cm.cn(
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 40),
+          )}
+        />
       </div>
 
       {page.summary ? (
@@ -421,11 +490,19 @@ export function PageView() {
         <div
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-md border border-dashed border-outline-variant flex items-center justify-between gap-2 flex-wrap',
+            cm.cornerRadius('md'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.gap(2),
+            cm.flexWrap('wrap'),
           )}
           data-testid="page-view-summary-empty"
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {summaryUnavailable
               ? t(
                   'pageView.summaryUnavailable',
@@ -449,10 +526,15 @@ export function PageView() {
                 cm.sp('px', 4),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'h-9 rounded-md bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-60',
+                cm.h(9),
+                cm.cornerRadius('md'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 20),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 auto_awesome
               </span>
               {regenerating
@@ -475,7 +557,9 @@ export function PageView() {
                 key={i}
                 className={cm.cn(
                   cm.textSize('3xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {blk.text}
@@ -486,7 +570,12 @@ export function PageView() {
             return (
               <h2
                 key={i}
-                className={cm.cn(cm.textSize('xl'), 'font-bold tracking-tight text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {blk.text}
               </h2>
@@ -496,7 +585,12 @@ export function PageView() {
             return (
               <h3
                 key={i}
-                className={cm.cn(cm.textSize('lg'), 'font-bold tracking-tight text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {blk.text}
               </h3>
@@ -506,7 +600,11 @@ export function PageView() {
             return (
               <p
                 key={i}
-                className={cm.cn(cm.textSize('lg'), 'leading-relaxed text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface'),
+                )}
                 style={{ lineHeight: 1.75 }}
               >
                 {blk.text}
@@ -515,9 +613,17 @@ export function PageView() {
           }
           if (blk.tag === 'ul') {
             return (
-              <ul key={i} className={cm.cn('list-disc pl-6 leading-relaxed text-on-surface')}>
+              <ul
+                key={i}
+                className={cm.cn(
+                  cm.listStyle('disc'),
+                  cm.sp('pl', 6),
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {blk.items.map((item, j) => (
-                  <li key={j} className={cm.cn('mb-1')}>
+                  <li key={j} className={cm.cn(cm.sp('mb', 1))}>
                     {item}
                   </li>
                 ))}
@@ -526,9 +632,17 @@ export function PageView() {
           }
           if (blk.tag === 'ol') {
             return (
-              <ol key={i} className={cm.cn('list-decimal pl-6 leading-relaxed text-on-surface')}>
+              <ol
+                key={i}
+                className={cm.cn(
+                  cm.listStyle('decimal'),
+                  cm.sp('pl', 6),
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {blk.items.map((item, j) => (
-                  <li key={j} className={cm.cn('mb-1')}>
+                  <li key={j} className={cm.cn(cm.sp('mb', 1))}>
                     {item}
                   </li>
                 ))}
@@ -540,7 +654,11 @@ export function PageView() {
               <blockquote
                 key={i}
                 className={cm.cn(
-                  'border-l-[3px] border-primary pl-4 italic text-on-surface-variant',
+                  cm.borderWidth({ px: 3 }, 'left'),
+                  cm.borderColor('primary'),
+                  cm.sp('pl', 4),
+                  cm.italic,
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {blk.text}
@@ -553,7 +671,11 @@ export function PageView() {
                 key={i}
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'rounded-lg overflow-x-auto bg-on-surface text-surface-container-lowest text-[13px]',
+                  cm.cornerRadius('lg'),
+                  cm.overflow('auto', 'x'),
+                  cm.bgColor('on-surface'),
+                  cm.textColor('surface-container-lowest'),
+                  cm.textSize({ px: 13 }),
                 )}
                 style={{ fontFamily: '"JetBrains Mono", monospace' }}
               >
@@ -570,12 +692,15 @@ export function PageView() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.tags', {}, { defaultValue: 'Tags' })}
           </span>
-          <ul className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+          <ul className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
             {tags.map((tag) => (
               <li key={tag}>
                 <Link
@@ -584,7 +709,12 @@ export function PageView() {
                     cm.sp('px', 3),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded-full bg-primary/10 text-primary font-semibold hover:bg-primary/20 transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.fontWeight('semibold'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 20),
+                    cm.transition('colors'),
                   )}
                 >
                   #{tag}
@@ -600,13 +730,19 @@ export function PageView() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.stack(2),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('pageView.tocTitle', {}, { defaultValue: 'On this page' })}
@@ -617,7 +753,9 @@ export function PageView() {
                 key={`${item.level}-${item.id}`}
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface-variant hover:text-primary transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
                 style={{ paddingLeft: `${(item.level - 1) * 12}px` }}
               >

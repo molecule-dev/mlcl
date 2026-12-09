@@ -27,7 +27,15 @@ function ReactionButtonImpl({ emoji, count, onClick }: ReactionButtonProps) {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 3 }),
         cm.sp('px', 3),
-        'group/reaction rounded-lg border border-transparent bg-surface-container-low py-1.5 transition-colors hover:border-primary-container/20 hover:bg-primary-container/10',
+        'group/reaction',
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.borderColor('transparent'),
+        cm.bgColor('surface-container-low'),
+        cm.sp('py', 1.5),
+        cm.transition('colors'),
+        cm.when({ on: 'hover' }).borderColor('primary-container', undefined, 20),
+        cm.when({ on: 'hover' }).bgColor('primary-container', 10),
       )}
     >
       <span>{emoji}</span>
@@ -35,7 +43,8 @@ function ReactionButtonImpl({ emoji, count, onClick }: ReactionButtonProps) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'text-on-surface-variant group-hover/reaction:text-primary',
+          cm.textColor('on-surface-variant'),
+          cm.when({ group: 'hover', name: 'reaction' }).textColor('primary'),
         )}
       >
         {displayCount}

@@ -60,16 +60,30 @@ export function Balances() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('balances.eyebrow', {}, { defaultValue: 'Who owes whom' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.sp('mt', 1),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('balances.title', {}, { defaultValue: 'Balances & Settlements' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'balances.subtitle',
@@ -89,7 +103,9 @@ export function Balances() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {t(
@@ -100,26 +116,47 @@ export function Balances() {
         </div>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(4),
+        )}
+      >
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-error-container/30 border border-error/30',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-container', 30),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('balances.youOweTitle', {}, { defaultValue: 'You owe' })}
           </p>
-          <p className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 2), 'font-extrabold tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.sp('mt', 2),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+            )}
+          >
             {formatSignedCents(summary?.you_owe_cents ?? 0)}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'balances.youOweCount',
               { count: youOwe.length },
@@ -130,22 +167,36 @@ export function Balances() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-primary-container/40 border border-primary/30',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('primary-container', 40),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 30),
           )}
         >
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('balances.owedTitle', {}, { defaultValue: 'Owed to you' })}
           </p>
-          <p className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 2), 'font-extrabold tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.sp('mt', 2),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+            )}
+          >
             {formatSignedCents(summary?.you_are_owed_cents ?? 0)}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'balances.owedCount',
               { count: oweYou.length },
@@ -162,7 +213,7 @@ export function Balances() {
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
             {t('balances.byFriend', {}, { defaultValue: '1-Tap Settle Up' })}
           </h2>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'balances.byFriendHint',
               {},
@@ -172,10 +223,14 @@ export function Balances() {
         </header>
         <div
           className={cm.cn(
-            'rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
           )}
         >
-          <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {friends.map((friend, idx) => (
               <li
                 key={`${friend.name}-${idx}`}
@@ -189,22 +244,34 @@ export function Balances() {
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-9 w-9 shrink-0 rounded-full text-xs font-bold uppercase',
+                    cm.h(9),
+                    cm.w(9),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('full'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
                     friend.net_cents < 0
-                      ? 'bg-error-container text-on-error-container'
+                      ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
                       : friend.net_cents > 0
-                        ? 'bg-primary-container text-on-primary-container'
-                        : 'bg-surface-container-low text-on-surface-variant',
+                        ? cm.cn(
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
+                          )
+                        : cm.cn(
+                            cm.bgColor('surface-container-low'),
+                            cm.textColor('on-surface-variant'),
+                          ),
                   )}
                   aria-hidden="true"
                 >
                   {friend.name.slice(0, 2)}
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                     {friend.name}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {friend.net_cents === 0
                       ? t('balances.settled', {}, { defaultValue: 'Settled up' })
                       : friend.net_cents < 0
@@ -221,7 +288,10 @@ export function Balances() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'rounded-full text-white transition-colors shrink-0',
+                      cm.cornerRadius('full'),
+                      cm.textColor('white'),
+                      cm.transition('colors'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       background:
@@ -235,12 +305,15 @@ export function Balances() {
                 ) : null}
                 <span
                   className={cm.cn(
-                    'text-base font-bold tabular-nums shrink-0',
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
+                    cm.flexShrink(0),
                     friend.net_cents < 0
-                      ? 'text-error'
+                      ? cm.textColor('error')
                       : friend.net_cents > 0
-                        ? 'text-primary'
-                        : 'text-on-surface-variant',
+                        ? cm.textColor('primary')
+                        : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {friend.net_cents === 0 ? '—' : formatSignedCents(Math.abs(friend.net_cents))}
@@ -254,7 +327,7 @@ export function Balances() {
                 cm.sp('p', 6),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -272,8 +345,9 @@ export function Balances() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
-                'border-t border-outline-variant/40',
+                cm.textColor('on-surface-variant'),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               {t(
@@ -292,10 +366,14 @@ export function Balances() {
         </h2>
         <div
           className={cm.cn(
-            'rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
           )}
         >
-          <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {(summary?.groups ?? []).map((group) => (
               <li key={group.id}>
                 <Link
@@ -305,7 +383,8 @@ export function Balances() {
                     cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                     cm.sp('px', 5),
                     cm.sp('py', 4),
-                    'hover:bg-surface-container-low transition-colors',
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -313,12 +392,14 @@ export function Balances() {
                   </span>
                   <span
                     className={cm.cn(
-                      'text-sm font-bold tabular-nums',
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
                       group.my_balance_cents < 0
-                        ? 'text-error'
+                        ? cm.textColor('error')
                         : group.my_balance_cents > 0
-                          ? 'text-primary'
-                          : 'text-on-surface-variant',
+                          ? cm.textColor('primary')
+                          : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {group.my_balance_cents === 0
@@ -330,7 +411,7 @@ export function Balances() {
             ))}
           </ul>
         </div>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'balances.settleHint',
             {},

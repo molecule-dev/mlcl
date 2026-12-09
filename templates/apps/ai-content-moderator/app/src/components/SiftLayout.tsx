@@ -52,10 +52,25 @@ export function SiftLayout({ children, crumbs, actions, hideSearch }: SiftLayout
       // md:flex-wrap = the shell's wrap-bar layout: the always-mounted TopBar
       // (w-full below) wraps onto its own full-width row ABOVE the sidebar on
       // desktop instead of being suppressed as a squeezed flex-row column.
-      className="md:flex-wrap bg-background text-on-surface antialiased"
+      className={cm.cn(
+        cm.when({ from: 'md' }).flexWrap('wrap'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
     >
       <ResponsiveAppShell.TopBar
-        className="w-full h-16 bg-surface/80 backdrop-blur-xl border-b border-surface-container shadow-sm shadow-slate-200/40 md:px-8"
+        className={cm.cn(
+          cm.w('full'),
+          cm.h(16),
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('xl'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface-container'),
+          cm.shadow('sm'),
+          cm.shadowColor('slate-200', 40),
+          cm.when({ from: 'md' }).sp('px', 8),
+        )}
         brand={<SiftCrumbs crumbs={crumbs} />}
         actions={<SiftTopBarActions showSearch={!hideSearch} actions={actions} />}
       />
@@ -67,7 +82,14 @@ export function SiftLayout({ children, crumbs, actions, hideSearch }: SiftLayout
         {nav}
       </ResponsiveAppShell.Drawer>
       <ResponsiveAppShell.Content
-        className={cm.cn(cm.sp('p', 8), cm.stack(8), 'overflow-y-auto max-w-7xl mx-auto w-full')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.stack(8),
+          cm.overflow('auto', 'y'),
+          cm.maxW('7xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+        )}
       >
         {children}
       </ResponsiveAppShell.Content>
@@ -88,7 +110,12 @@ function SiftSidebarBrand() {
       <BrandWordmark as="span" invert />
       <span
         className={cm.cn(
-          'text-secondary-fixed-dim text-[10px] tracking-widest uppercase font-bold mt-1',
+          cm.textColor('secondary-fixed-dim'),
+          cm.textSize({ px: 10 }),
+          cm.letterSpacing('widest'),
+          cm.textTransform('uppercase'),
+          cm.fontWeight('bold'),
+          cm.sp('mt', 1),
         )}
       >
         {t('sidebar.tagline', {}, { defaultValue: 'Content Moderation' })}

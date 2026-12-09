@@ -29,9 +29,15 @@ interface BookCoverProps {
 }
 
 const SIZES: Record<NonNullable<BookCoverProps['size']>, string> = {
-  sm: 'h-20',
-  md: 'h-28',
-  lg: 'h-44',
+  get sm() {
+    return getClassMap().h(20)
+  },
+  get md() {
+    return getClassMap().h(28)
+  },
+  get lg() {
+    return getClassMap().h(44)
+  },
 }
 
 export function BookCover({ title, author, coverStyle, size = 'md' }: BookCoverProps) {
@@ -44,9 +50,13 @@ export function BookCover({ title, author, coverStyle, size = 'md' }: BookCoverP
     <div
       className={cm.cn(
         SIZES[size],
-        'aspect-[2/3]',
-        'rounded-r-md rounded-l-sm',
-        'relative overflow-hidden shrink-0 shadow-md',
+        cm.aspectRatio([2, 3]),
+        cm.cornerRadius('md', 'right'),
+        cm.cornerRadius('sm', 'left'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.flexShrink(0),
+        cm.shadow('md'),
       )}
       style={{
         background: `linear-gradient(150deg, color-mix(in srgb, ${colorVar} 82%, white) 0%, ${colorVar} 100%)`,
@@ -55,20 +65,33 @@ export function BookCover({ title, author, coverStyle, size = 'md' }: BookCoverP
     >
       {/* Spine */}
       <div
-        className={cm.cn('absolute inset-y-0 left-0 w-1.5')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0, 'y'),
+          cm.offset('left', 0),
+          cm.w(1.5),
+        )}
         style={{ background: 'rgba(0, 0, 0, 0.25)' }}
       />
       {/* Title block */}
       <div
         className={cm.cn(
-          'absolute inset-0 flex flex-col justify-center items-start px-3',
-          'text-white/95',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.justifyContent('center'),
+          cm.alignItems('start'),
+          cm.sp('px', 3),
+          cm.textColor('white', 95),
         )}
       >
         <p
           className={cm.cn(
-            size === 'lg' ? 'text-base' : 'text-[10px]',
-            'font-bold leading-tight line-clamp-3',
+            size === 'lg' ? cm.textSize('base') : cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.lineHeight('tight'),
+            cm.lineClamp(3),
           )}
           style={{ fontFamily: 'var(--font-headline)' }}
         >
@@ -76,13 +99,27 @@ export function BookCover({ title, author, coverStyle, size = 'md' }: BookCoverP
         </p>
         <p
           className={cm.cn(
-            size === 'lg' ? 'text-xs' : 'text-[8px]',
-            'mt-1 uppercase tracking-widest text-white/70 truncate max-w-full',
+            size === 'lg' ? cm.textSize('xs') : cm.textSize({ px: 8 }),
+            cm.sp('mt', 1),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
+            cm.textTruncate,
+            cm.maxW('full'),
           )}
         >
           {author}
         </p>
-        {size === 'lg' ? <div className={cm.cn('mt-3 w-8 border-t-2 border-white/40')} /> : null}
+        {size === 'lg' ? (
+          <div
+            className={cm.cn(
+              cm.sp('mt', 3),
+              cm.w(8),
+              cm.borderWidth(2, 'top'),
+              cm.borderColor('white', undefined, 40),
+            )}
+          />
+        ) : null}
       </div>
     </div>
   )

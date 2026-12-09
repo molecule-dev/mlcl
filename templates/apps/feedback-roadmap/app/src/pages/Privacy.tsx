@@ -109,7 +109,7 @@ export function Privacy() {
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
         <p
           data-mol-id="privacy-intro"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
         >
           {t(
             'privacy.intro',
@@ -126,7 +126,7 @@ export function Privacy() {
         >
           <h2
             id="privacy-minimization"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t(
               'privacy.minimizationTitle',
@@ -134,7 +134,13 @@ export function Privacy() {
               { defaultValue: 'Data Minimization & Collection Policy' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.minimizationBody',
               {},
@@ -144,14 +150,24 @@ export function Privacy() {
               },
             )}
           </p>
-          <div className={cm.cn('grid gap-4 grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {COLLECTED.map((item) => (
               <div
                 key={item.titleKey}
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'xs' }),
                   cm.sp('p', 4),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-low/40',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low', 40),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -160,7 +176,8 @@ export function Privacy() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(7),
                       cm.h(7),
-                      'rounded-lg shrink-0',
+                      cm.cornerRadius('lg'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       backgroundColor: 'var(--color-primary-container)',
@@ -168,19 +185,19 @@ export function Privacy() {
                     }}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-sm')}>{item.icon}</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>{item.icon}</span>
                   </span>
                   <h3
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(item.titleKey, {}, { defaultValue: item.titleDefault })}
                   </h3>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(item.bodyKey, {}, { defaultValue: item.bodyDefault })}
                 </p>
               </div>
@@ -194,7 +211,7 @@ export function Privacy() {
         >
           <h2
             id="privacy-llm"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t(
               'privacy.llmTitle',
@@ -202,7 +219,13 @@ export function Privacy() {
               { defaultValue: 'Zero LLM Training & Model Isolation Guarantee' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.llmBody',
               {},
@@ -220,7 +243,7 @@ export function Privacy() {
         >
           <h2
             id="privacy-anonymity"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t(
               'privacy.anonymityTitle',
@@ -228,7 +251,13 @@ export function Privacy() {
               { defaultValue: 'Voter Anonymity & PII Masking Controls' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.anonymityBody',
               {},
@@ -246,7 +275,7 @@ export function Privacy() {
         >
           <h2
             id="privacy-pipeline"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t(
               'privacy.pipelineTitle',
@@ -254,7 +283,13 @@ export function Privacy() {
               { defaultValue: 'Enterprise Pipeline & Telemetry Ingestion' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.pipelineBody',
               {},
@@ -272,7 +307,7 @@ export function Privacy() {
         >
           <h2
             id="privacy-subprocessors"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t(
               'privacy.subprocessorsTitle',
@@ -280,7 +315,13 @@ export function Privacy() {
               { defaultValue: 'Subprocessors & Cloud Boundaries' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.subprocessorsBody',
               {},
@@ -298,7 +339,7 @@ export function Privacy() {
         >
           <h2
             id="privacy-deletion"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t(
               'privacy.deletionTitle',
@@ -306,7 +347,13 @@ export function Privacy() {
               { defaultValue: 'Right to Deletion & Cryptographic Erasure' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.deletionBody',
               {},
@@ -322,7 +369,7 @@ export function Privacy() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               <span
@@ -330,7 +377,8 @@ export function Privacy() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(6),
                   cm.h(6),
-                  'rounded-md shrink-0',
+                  cm.cornerRadius('md'),
+                  cm.flexShrink(0),
                 )}
                 style={{
                   backgroundColor: 'var(--color-error-container)',
@@ -338,7 +386,7 @@ export function Privacy() {
                 }}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-sm')}>auto_delete</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>auto_delete</span>
               </span>
               {t(
                 'privacy.shreddingTitle',
@@ -351,7 +399,10 @@ export function Privacy() {
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.sp('p', 4),
                 cm.sp('ml', 2),
-                'rounded-xl border border-outline-variant/40 bg-surface-container-low/40',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-low', 40),
               )}
             >
               {DELETION_TIMELINE.map((step) => (
@@ -363,13 +414,15 @@ export function Privacy() {
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'uppercase tracking-widest shrink-0',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.flexShrink(0),
                     )}
                     style={{ color: 'var(--color-primary)', minWidth: '4.5rem' }}
                   >
                     {t(step.whenKey, {}, { defaultValue: step.whenDefault })}
                   </span>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(step.whatKey, {}, { defaultValue: step.whatDefault })}
                   </span>
                 </li>
@@ -384,11 +437,17 @@ export function Privacy() {
         >
           <h2
             id="privacy-dsr"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t('privacy.dsrTitle', {}, { defaultValue: 'Data Subject Rights & DPO Office' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.dsrBody',
               {},
@@ -406,7 +465,7 @@ export function Privacy() {
         >
           <h2
             id="privacy-changelog"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t(
               'privacy.changelogTitle',
@@ -414,7 +473,13 @@ export function Privacy() {
               { defaultValue: 'Git-Tracked Policy Changelog (v2.3 → v2.4)' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'privacy.changelogBody',
               {},

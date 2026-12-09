@@ -152,16 +152,33 @@ export function Warehouses() {
   return (
     <div className={cm.stack(6)}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('settings.network', {}, { defaultValue: 'Network' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('warehouses.title', {}, { defaultValue: 'Warehouses' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'warehouses.subtitle',
               { count: items.length },
@@ -179,10 +196,20 @@ export function Warehouses() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-white shadow shadow-primary/30 hover:opacity-95',
+            cm.cornerRadius('lg'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.textColor('white'),
+            cm.shadow(),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).opacity(95),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="add_business">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+            data-icon="add_business"
+          >
             add_business
           </span>
           {t('warehouses.add', {}, { defaultValue: 'Add warehouse' })}
@@ -194,7 +221,12 @@ export function Warehouses() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 3),
-            'rounded-lg border border-error/40 bg-error/10 text-sm text-error',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error', 10),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -213,13 +245,19 @@ export function Warehouses() {
           className={cm.cn(
             cm.stack(2),
             cm.sp('p', 8),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
           )}
         >
-          <p className={cm.cn(cm.textSize('lg'), 'font-bold text-on-surface')}>
+          <p
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('warehouses.emptyTitle', {}, { defaultValue: 'No warehouses yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'warehouses.emptyBody',
               {},
@@ -229,7 +267,15 @@ export function Warehouses() {
         </div>
       )}
 
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'xl' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         {items.map((w) => {
           const utilization = w.capacity > 0 ? Math.min(100, (w.used / w.capacity) * 100) : 0
           const utilizationTone =
@@ -245,7 +291,13 @@ export function Warehouses() {
               className={cm.cn(
                 cm.stack(4),
                 cm.sp('p', 6),
-                'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest hover:border-primary/30 hover:shadow-md transition-all',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.bgColor('surface-container-lowest'),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('all'),
               )}
             >
               <header className={cm.cn(cm.flex({ align: 'start', justify: 'between' }))}>
@@ -254,7 +306,9 @@ export function Warehouses() {
                     to={`/warehouses/${w.id}`}
                     className={cm.cn(
                       cm.textSize('lg'),
-                      'font-extrabold text-on-surface hover:text-primary',
+                      cm.fontWeight('extrabold'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
                     )}
                   >
                     {w.name}
@@ -262,17 +316,24 @@ export function Warehouses() {
                   <p
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'xs' }),
-                      'text-xs text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <span className={cm.cn('font-mono')}>{w.code}</span>
+                    <span className={cm.cn(cm.fontFamily('mono'))}>{w.code}</span>
                     {w.city && <span>· {w.city}</span>}
                     {w.country && <span>· {w.country}</span>}
                   </p>
                 </div>
                 <span
                   className={cm.cn(
-                    'rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]',
+                    cm.cornerRadius('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.16 }),
                   )}
                   style={
                     w.status === 'active'
@@ -293,17 +354,27 @@ export function Warehouses() {
               {w.capacity > 0 ? (
                 <div className={cm.stack(2)}>
                   <div
-                    className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'text-xs')}
+                    className={cm.cn(
+                      cm.flex({ align: 'center', justify: 'between' }),
+                      cm.textSize('xs'),
+                    )}
                   >
                     <span
                       className={cm.cn(
-                        'font-semibold uppercase tracking-wider text-on-surface-variant',
+                        cm.fontWeight('semibold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('warehouses.utilization', {}, { defaultValue: 'Utilization' })}
                     </span>
                     <span
-                      className={cm.cn('font-mono font-bold tabular-nums')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.tabularNumbers,
+                      )}
                       style={{ color: utilizationTone }}
                     >
                       {utilization.toFixed(0)}%
@@ -311,15 +382,25 @@ export function Warehouses() {
                   </div>
                   <div
                     className={cm.cn(
-                      'h-2 w-full overflow-hidden rounded-full bg-background-secondary',
+                      cm.h(2),
+                      cm.w('full'),
+                      cm.overflow('hidden'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('background-secondary'),
                     )}
                   >
                     <div
-                      className={cm.cn('h-full rounded-full transition-all')}
+                      className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'))}
                       style={{ width: `${utilization}%`, backgroundColor: utilizationTone }}
                     />
                   </div>
-                  <p className={cm.cn('text-[11px] text-on-surface-variant tabular-nums')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize({ px: 11 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {t(
                       'warehouses.capacity',
                       { used: w.used.toLocaleString(), capacity: w.capacity.toLocaleString() },
@@ -328,7 +409,7 @@ export function Warehouses() {
                   </p>
                 </div>
               ) : (
-                <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-surface-variant'))}>
                   {t(
                     'warehouses.noCapacity',
                     { used: w.used.toLocaleString() },
@@ -339,30 +420,58 @@ export function Warehouses() {
 
               <footer
                 className={cm.cn(
-                  'grid grid-cols-2 gap-3 border-t border-outline-variant/40 pt-4 text-xs',
+                  cm.display('grid'),
+                  cm.gridColumns(2),
+                  cm.gap(3),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.sp('pt', 4),
+                  cm.textSize('xs'),
                 )}
               >
                 <div>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-bold uppercase tracking-wider text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('warehouses.skus', {}, { defaultValue: 'SKUs' })}
                   </p>
-                  <p className={cm.cn('text-lg font-extrabold tabular-nums text-on-surface')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {w.skuCount.toLocaleString()}
                   </p>
                 </div>
                 <div>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-bold uppercase tracking-wider text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('nav.contact', {}, { defaultValue: 'Contact' })}
                   </p>
-                  <p className={cm.cn('text-sm font-semibold text-on-surface truncate')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {w.contact || '—'}
                   </p>
                 </div>
@@ -402,7 +511,7 @@ export function Warehouses() {
               { defaultValue: 'A short identifier — e.g. RENO-1, MEM-DC' },
             )}
           />
-          <div className={cm.cn('grid grid-cols-2 gap-3')}>
+          <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(3))}>
             <Field
               id="add-wh-city"
               label={t('warehouses.add.city', {}, { defaultValue: 'City' })}
@@ -447,13 +556,18 @@ export function Warehouses() {
               role="alert"
               className={cm.cn(
                 cm.sp('p', 2),
-                'rounded-md border border-error/40 bg-error/10 text-xs text-error',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 40),
+                cm.bgColor('error', 10),
+                cm.textSize('xs'),
+                cm.textColor('error'),
               )}
             >
               {submitError}
             </p>
           )}
-          <div className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), 'pt-2')}>
+          <div className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), cm.sp('pt', 2))}>
             <button
               type="button"
               onClick={() => setAddOpen(false)}
@@ -461,7 +575,14 @@ export function Warehouses() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant text-sm font-semibold text-on-surface hover:bg-background-secondary disabled:opacity-40',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                cm.when({ on: 'disabled' }).opacity(40),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -473,7 +594,17 @@ export function Warehouses() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-sm font-bold text-white shadow shadow-primary/30 hover:opacity-95 disabled:opacity-40',
+                cm.cornerRadius('lg'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-dark'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('white'),
+                cm.shadow(),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.when({ on: 'disabled' }).opacity(40),
               )}
             >
               {submitting

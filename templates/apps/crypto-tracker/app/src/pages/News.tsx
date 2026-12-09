@@ -77,11 +77,20 @@ export function News() {
         cm.sp('py', 8),
         cm.maxW('7xl'),
         cm.mxAuto,
-        'lg:px-10 space-y-6',
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.spaceBetween(6, 'vertical'),
       )}
     >
       <header>
-        <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('news.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}} signals' })}
         </p>
         <h1
@@ -89,12 +98,12 @@ export function News() {
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('news.heading', {}, { defaultValue: 'News & signals' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'news.subheading',
             {},
@@ -116,16 +125,27 @@ export function News() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full border transition-colors',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-on-primary border-primary'
-                  : 'bg-surface-container-low/40 border-outline-variant/60 text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container-low', 40),
+                      cm.borderColor('outline-variant', undefined, 60),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
               data-mol-id={`news-filter-${btn.id}`}
             >
               {btn.label}
               {btn.count !== undefined ? (
-                <span className={cm.cn(cm.sp('ml', 2), 'tabular-nums opacity-70')}>
+                <span className={cm.cn(cm.sp('ml', 2), cm.tabularNumbers, cm.opacity(70))}>
                   {btn.count}
                 </span>
               ) : null}
@@ -135,17 +155,23 @@ export function News() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('news.empty', {}, { defaultValue: 'No news yet.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {filtered.map((n) => (
             <NewsSignalCard key={n.id} item={n} />
           ))}

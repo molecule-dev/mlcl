@@ -126,15 +126,23 @@ export function Maps() {
   return (
     <div className={cm.stack(8)}>
       <header
-        className={cm.cn(cm.flex({ justify: 'between', align: 'end', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ justify: 'between', align: 'end', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('maps.title', {}, { defaultValue: 'Your maps' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
             {t(
               'maps.subtitle',
               { count: maps.length },
@@ -152,7 +160,13 @@ export function Maps() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container-low border-0 outline-none focus:ring-2 focus:ring-primary/30 transition-all',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(0),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.transition('all'),
             )}
           />
           <button
@@ -165,7 +179,13 @@ export function Maps() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md disabled:opacity-60',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>add</span>
@@ -176,7 +196,7 @@ export function Maps() {
         </div>
       </header>
 
-      <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
         {FILTERS.map((f) => (
           <button
             key={f}
@@ -187,10 +207,17 @@ export function Maps() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {filterLabels[f]}
@@ -203,7 +230,11 @@ export function Maps() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-tertiary-container/30 text-on-tertiary-container border border-tertiary/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('tertiary-container', 30),
+            cm.textColor('on-tertiary-container'),
+            cm.borderWidth(),
+            cm.borderColor('tertiary', undefined, 30),
           )}
         >
           {error}
@@ -220,13 +251,18 @@ export function Maps() {
             cm.sp('p', 12),
             cm.stack(3),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('3xl'),
-              'material-symbols-outlined text-on-surface-variant/60',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant', 60),
             )}
           >
             {maps.length === 0 ? 'hub' : 'travel_explore'}
@@ -234,7 +270,11 @@ export function Maps() {
           {maps.length === 0 ? (
             <>
               <p
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('maps.emptyAll.title', {}, { defaultValue: 'No maps yet' })}
               </p>
@@ -254,7 +294,13 @@ export function Maps() {
                     cm.sp('px', 5),
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
-                    'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md disabled:opacity-60',
+                    cm.cornerRadius('xl'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-container'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {creating
@@ -266,7 +312,11 @@ export function Maps() {
           ) : (
             <>
               <p
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('maps.empty.title', {}, { defaultValue: 'Nothing matches that search' })}
               </p>
@@ -281,7 +331,13 @@ export function Maps() {
           )}
         </div>
       ) : (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {filtered.map((m, idx) => (
             <MindMapCard key={m.id} map={m} paletteIndex={idx} />
           ))}

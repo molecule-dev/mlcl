@@ -47,12 +47,36 @@ const STAGE_LABEL: Record<string, string> = {
 }
 
 const STAGE_TONE: Record<string, string> = {
-  lead: 'bg-border text-foreground',
-  qualified: 'bg-secondary-container text-on-secondary-container',
-  proposal: 'bg-tertiary-container text-on-tertiary-container',
-  negotiation: 'bg-primary-container text-on-primary-container',
-  closed_won: 'bg-success-light text-success',
-  closed_lost: 'bg-rose-100 text-error',
+  get lead() {
+    return getClassMap().cn(getClassMap().bgColor('border'), getClassMap().textColor('foreground'))
+  },
+  get qualified() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
+  get proposal() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
+  get negotiation() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get closed_won() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get closed_lost() {
+    return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+  },
 }
 
 function formatCurrency(value: number | null | undefined): string {
@@ -150,18 +174,29 @@ export function DashboardPage() {
     <div
       data-mol-id="page-dashboard"
       aria-label={t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
-      className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}
     >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(3),
+        )}
       >
         <div>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subtitle',
               {},
@@ -169,7 +204,7 @@ export function DashboardPage() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex(), 'gap-2 flex-wrap')}>
+        <div className={cm.cn(cm.flex(), cm.gap(2), cm.flexWrap('wrap'))}>
           <Link
             to="/deals"
             data-mol-id="dashboard-go-deals"
@@ -178,7 +213,10 @@ export function DashboardPage() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg border border-outline-variant/30 hover:bg-surface-container-low',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
           >
             {t('dashboard.goDeals', {}, { defaultValue: 'View deals' })}
@@ -191,7 +229,10 @@ export function DashboardPage() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg bg-primary text-on-primary hover:bg-primary/90',
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
             )}
           >
             {t('dashboard.logActivity', {}, { defaultValue: 'Log activity' })}
@@ -205,14 +246,19 @@ export function DashboardPage() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
         </div>
       )}
 
-      <section data-mol-id="dashboard-kpis" className={cm.cn(cm.flex(), 'gap-4 flex-wrap')}>
+      <section
+        data-mol-id="dashboard-kpis"
+        className={cm.cn(cm.flex(), cm.gap(4), cm.flexWrap('wrap'))}
+      >
         <Kpi
           label={t('dashboard.activeDeals', {}, { defaultValue: 'Active deals' }) as string}
           value={loading ? '…' : String(stats?.total_open ?? 0)}
@@ -248,23 +294,28 @@ export function DashboardPage() {
         />
       </section>
 
-      <div className={cm.cn(cm.flex(), 'gap-6 flex-wrap')}>
+      <div className={cm.cn(cm.flex(), cm.gap(6), cm.flexWrap('wrap'))}>
         <section
           data-mol-id="dashboard-pipeline"
           className={cm.cn(
             cm.sp('p', 4),
-            'flex-1 min-w-[300px] rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+            cm.flexFactor(1),
+            cm.minW({ px: 300 }),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
             {t('dashboard.pipelineByStage', {}, { defaultValue: 'Pipeline by stage' })}
           </h2>
           {openStages.length === 0 ? (
-            <p className="text-on-surface-variant text-sm">
+            <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
               {t('dashboard.pipelineEmpty', {}, { defaultValue: 'No open deals yet.' })}
             </p>
           ) : (
-            <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+            <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
               {openStages.map((s) => (
                 <li
                   key={s.stage}
@@ -272,7 +323,8 @@ export function DashboardPage() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 3),
-                    'rounded-lg bg-surface-container-low',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <span
@@ -281,13 +333,16 @@ export function DashboardPage() {
                       cm.sp('py', 0.5),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'rounded uppercase tracking-wider',
-                      STAGE_TONE[s.stage] ?? 'bg-border text-foreground',
+                      cm.cornerRadius('default'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      STAGE_TONE[s.stage] ??
+                        cm.cn(cm.bgColor('border'), cm.textColor('foreground')),
                     )}
                   >
                     {s.label || stageLabel(s.stage)}
                   </span>
-                  <span className="text-sm">
+                  <span className={cm.textSize('sm')}>
                     {s.count} · {formatCurrency(Number(s.total || 0))}
                   </span>
                 </li>
@@ -300,14 +355,19 @@ export function DashboardPage() {
           data-mol-id="dashboard-top-deals"
           className={cm.cn(
             cm.sp('p', 4),
-            'flex-1 min-w-[300px] rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+            cm.flexFactor(1),
+            cm.minW({ px: 300 }),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
             {t('dashboard.topOpenDeals', {}, { defaultValue: 'Top open deals' })}
           </h2>
           {topOpenDeals.length === 0 ? (
-            <p className="text-on-surface-variant text-sm">
+            <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
               {t(
                 'dashboard.dealsEmpty',
                 {},
@@ -315,7 +375,7 @@ export function DashboardPage() {
               )}
             </p>
           ) : (
-            <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+            <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
               {topOpenDeals.map((d) => (
                 <li
                   key={d.id}
@@ -324,12 +384,15 @@ export function DashboardPage() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 3),
-                    'rounded-lg bg-surface-container-low',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
-                  <div className="min-w-0 mr-3">
-                    <div className={cm.cn(cm.fontWeight('semibold'), 'truncate')}>{d.title}</div>
-                    <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <div className={cm.cn(cm.minW(0), cm.sp('mr', 3))}>
+                    <div className={cm.cn(cm.fontWeight('semibold'), cm.textTruncate)}>
+                      {d.title}
+                    </div>
+                    <div className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {stageLabel(d.stage)} · {Math.round(Number(d.probability) || 0)}%
                     </div>
                   </div>
@@ -345,14 +408,17 @@ export function DashboardPage() {
         data-mol-id="dashboard-upcoming"
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
           {t('dashboard.upcomingActivities', {}, { defaultValue: 'Upcoming activities' })}
         </h2>
         {upcomingActivities.length === 0 ? (
-          <p className="text-on-surface-variant text-sm">
+          <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
             {t(
               'dashboard.activitiesEmpty',
               {},
@@ -360,7 +426,7 @@ export function DashboardPage() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
             {upcomingActivities.map((a) => (
               <li
                 key={a.id}
@@ -368,16 +434,25 @@ export function DashboardPage() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('p', 3),
-                  'rounded-lg bg-surface-container-low',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
-                <div className="min-w-0 mr-3">
-                  <div className={cm.cn(cm.fontWeight('semibold'), 'truncate')}>{a.subject}</div>
-                  <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant capitalize')}>
+                <div className={cm.cn(cm.minW(0), cm.sp('mr', 3))}>
+                  <div className={cm.cn(cm.fontWeight('semibold'), cm.textTruncate)}>
+                    {a.subject}
+                  </div>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('capitalize'),
+                    )}
+                  >
                     {a.type}
                   </div>
                 </div>
-                <div className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <div className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {formatDate(a.due_date)}
                 </div>
               </li>
@@ -405,12 +480,27 @@ function Kpi({ label, value, molId, accent }: KpiProps) {
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'flex-1 min-w-[160px] rounded-xl border border-outline-variant/15 bg-surface-container-lowest shadow-sm',
+        cm.flexFactor(1),
+        cm.minW({ px: 160 }),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
       )}
       style={{ ['--mol-accent' as string]: accent }}
     >
       <div className={cm.accentCardLabel({ tone: 'custom' })}>{label}</div>
-      <div className={cm.cn(cm.textSize('3xl'), 'font-black mt-2 text-on-surface')}>{value}</div>
+      <div
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('black'),
+          cm.sp('mt', 2),
+          cm.textColor('on-surface'),
+        )}
+      >
+        {value}
+      </div>
     </div>
   )
 }

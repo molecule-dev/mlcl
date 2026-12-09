@@ -77,7 +77,12 @@ export function Signup() {
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
           <Link
             to="/login"
-            className={'font-semibold text-orange-700 dark:text-primary hover:underline'}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
@@ -89,7 +94,8 @@ export function Signup() {
           className={cm.cn(
             cm.flex({ align: 'center' }),
             cm.sp('p', 1),
-            'rounded-full bg-surface-container-low',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
           )}
           role="tablist"
           aria-label={t('login.accountTypeAria', {}, { defaultValue: 'Account type' })}
@@ -107,10 +113,13 @@ export function Signup() {
                 cm.sp('py', 2),
                 cm.w('full'),
                 cm.roundedFull,
-                'transition-colors',
+                cm.transition('colors'),
                 accountType === type
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               {type === 'shopper'
@@ -122,7 +131,7 @@ export function Signup() {
 
         <div className={cm.cn(cm.grid({ cols: 2, gap: 'sm' }))}>
           <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-            <span className="font-semibold text-on-surface-variant">
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
               {t('form.firstName', {}, { defaultValue: 'First name' })}
             </span>
             <input
@@ -135,12 +144,18 @@ export function Signup() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
           <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-            <span className="font-semibold text-on-surface-variant">
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
               {t('form.lastName', {}, { defaultValue: 'Last name' })}
             </span>
             <input
@@ -153,14 +168,20 @@ export function Signup() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
         </div>
 
         <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-          <span className="font-semibold text-on-surface-variant">
+          <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
           </span>
           <input
@@ -173,14 +194,22 @@ export function Signup() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.transition('colors'),
             )}
           />
         </label>
 
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'sm' }), 'md:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'sm' }), cm.when({ from: 'md' }).gridColumns(2))}
+        >
           <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-            <span className="font-semibold text-on-surface-variant">
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
             </span>
             <input
@@ -193,12 +222,18 @@ export function Signup() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
           <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-            <span className="font-semibold text-on-surface-variant">
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
               {t('auth.signup.confirmPassword', {}, { defaultValue: 'Confirm password' })}
             </span>
             <input
@@ -211,7 +246,13 @@ export function Signup() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
@@ -223,7 +264,9 @@ export function Signup() {
               cm.sp('p', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'rounded-xl bg-error/10 text-error',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
             )}
           >
             {mismatch ?? error?.message}
@@ -238,7 +281,13 @@ export function Signup() {
             cm.fontWeight('bold'),
             cm.sp('py', 4),
             cm.roundedFull,
-            'bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-md shadow-primary/20 disabled:opacity-60',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           <span className="material-symbols-outlined" aria-hidden>
@@ -255,12 +304,17 @@ export function Signup() {
 
         <OAuthButtons />
 
-        <p className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('signup.legalPrefix', {}, { defaultValue: 'By joining, you agree to our' })}{' '}
           <button
             type="button"
             onClick={openTerms}
-            className={'font-semibold text-orange-700 dark:text-primary hover:underline'}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}
           </button>{' '}
@@ -268,7 +322,12 @@ export function Signup() {
           <button
             type="button"
             onClick={openPrivacy}
-            className={'font-semibold text-orange-700 dark:text-primary hover:underline'}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}
           </button>

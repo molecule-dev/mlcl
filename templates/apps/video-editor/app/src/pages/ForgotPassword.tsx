@@ -47,9 +47,12 @@ export function ForgotPassword() {
         footer={
           <Link
             to="/login"
-            className={
-              'text-[var(--video-link)] hover:text-[var(--video-link-hover)] font-medium transition-colors'
-            }
+            className={cm.cn(
+              cm.textColor({ var: '--video-link' }),
+              cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+              cm.fontWeight('medium'),
+              cm.transition('colors'),
+            )}
           >
             {t('forgotPassword.backToLogin', {}, { defaultValue: '← Back to sign in' })}
           </Link>
@@ -59,10 +62,19 @@ export function ForgotPassword() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('p', 8),
-            'rounded-lg border border-[var(--video-cta-from)]/40 bg-[var(--video-cta-from)]/10',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--video-cta-from' }, undefined, 40),
+            cm.bgColor({ var: '--video-cta-from' }, 10),
           )}
         >
-          <span className="material-symbols-outlined text-[64px] text-[var(--video-link)]">
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 64 }),
+              cm.textColor({ var: '--video-link' }),
+            )}
+          >
             mark_email_read
           </span>
         </div>
@@ -81,9 +93,12 @@ export function ForgotPassword() {
       footer={
         <Link
           to="/login"
-          className={
-            'text-[var(--video-link)] hover:text-[var(--video-link-hover)] font-medium transition-colors'
-          }
+          className={cm.cn(
+            cm.textColor({ var: '--video-link' }),
+            cm.when({ on: 'hover' }).textColor({ var: '--video-link-hover' }),
+            cm.fontWeight('medium'),
+            cm.transition('colors'),
+          )}
         >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
         </Link>
@@ -95,7 +110,12 @@ export function ForgotPassword() {
             htmlFor="email"
             className={cm.cn(
               cm.textSize('xs'),
-              'block font-mono uppercase tracking-widest text-[var(--video-text-muted-alt)] mb-1.5',
+              cm.display('block'),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--video-text-muted-alt' }),
+              cm.sp('mb', 1.5),
             )}
           >
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -113,7 +133,17 @@ export function ForgotPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-[var(--video-input-bg)] text-[var(--video-text-primary)] border border-[var(--video-border-subtle)] focus:border-[var(--video-cta-from)] focus:ring-1 focus:ring-[var(--video-cta-from)]/40 focus:outline-none transition-colors placeholder:text-[var(--video-text-dim)]',
+              cm.cornerRadius('lg'),
+              cm.bgColor({ var: '--video-input-bg' }),
+              cm.textColor({ var: '--video-text-primary' }),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--video-border-subtle' }),
+              cm.when({ on: 'focus' }).borderColor({ var: '--video-cta-from' }),
+              cm.when({ on: 'focus' }).ring(1),
+              cm.when({ on: 'focus' }).ringColor({ var: '--video-cta-from' }, 40),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.transition('colors'),
+              cm.when({ part: 'placeholder' }).textColor({ var: '--video-text-dim' }),
             )}
           />
         </div>
@@ -121,7 +151,11 @@ export function ForgotPassword() {
         {error && (
           <p
             role="alert"
-            className={cm.cn(cm.textSize('xs'), 'text-[var(--video-error-text)] font-mono')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor({ var: '--video-error-text' }),
+              cm.fontFamily('mono'),
+            )}
           >
             {error}
           </p>
@@ -137,7 +171,16 @@ export function ForgotPassword() {
             cm.sp('px', 4),
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-            'rounded-lg text-white bg-gradient-to-r from-[var(--video-cta-from)] to-[var(--video-cta-to)] hover:from-[var(--video-cta-from-hover)] hover:to-[var(--video-cta-to-hover)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+            cm.cornerRadius('lg'),
+            cm.textColor('white'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--video-cta-from' }),
+            cm.gradientTo({ var: '--video-cta-to' }),
+            cm.when({ on: 'hover' }).gradientFrom({ var: '--video-cta-from-hover' }),
+            cm.when({ on: 'hover' }).gradientTo({ var: '--video-cta-to-hover' }),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           <span>
@@ -145,7 +188,7 @@ export function ForgotPassword() {
               ? t('common.sendingLinkEllipsis', {}, { defaultValue: 'Sending link…' })
               : t('auth.forgotPassword.sendResetLink', {}, { defaultValue: 'Send reset link' })}
           </span>
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>send</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>send</span>
         </button>
       </form>
     </RushesAuthShell>

@@ -95,7 +95,7 @@ export function AssignmentDetail() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
         data-mol-id="page-assignment-detail"
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -105,13 +105,16 @@ export function AssignmentDetail() {
   if (error || !assignment) {
     return (
       <div
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
         data-mol-id="page-assignment-detail"
       >
         <p>
           {error ?? t('assignmentDetail.notFound', {}, { defaultValue: 'Assignment not found.' })}
         </p>
-        <Link to="/assignments" className={cm.cn('text-primary font-semibold')}>
+        <Link
+          to="/assignments"
+          className={cm.cn(cm.textColor('primary'), cm.fontWeight('semibold'))}
+        >
           {t('assignmentDetail.backLink', {}, { defaultValue: 'Back to assignments' })}
         </Link>
       </div>
@@ -126,21 +129,21 @@ export function AssignmentDetail() {
     assignment.status === 'submitted'
       ? {
           label: t('assignmentDetail.statusSubmitted', {}, { defaultValue: 'Submitted' }),
-          className: 'bg-success-light text-success',
+          className: cm.cn(cm.bgColor('success-light'), cm.textColor('success')),
         }
       : assignment.status === 'graded'
         ? {
             label: t('assignmentDetail.statusGraded', {}, { defaultValue: 'Graded' }),
-            className: 'bg-violet-100 text-violet-700',
+            className: cm.cn(cm.bgColor('violet-100'), cm.textColor('violet-700')),
           }
         : assignment.status === 'overdue'
           ? {
               label: t('status.overdue', {}, { defaultValue: 'Overdue' }),
-              className: 'bg-rose-100 text-error',
+              className: cm.cn(cm.bgColor('rose-100'), cm.textColor('error')),
             }
           : {
               label: t('assignmentDetail.statusDue', {}, { defaultValue: 'Due soon' }),
-              className: 'bg-warning-light text-warning',
+              className: cm.cn(cm.bgColor('warning-light'), cm.textColor('warning')),
             }
 
   return (
@@ -152,27 +155,44 @@ export function AssignmentDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/assignments" className={cm.cn('hover:text-primary font-semibold')}>
+        <Link
+          to="/assignments"
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.fontWeight('semibold'),
+          )}
+        >
           {t('assignmentDetail.backLink', {}, { defaultValue: 'Assignments' })}
         </Link>
         <span aria-hidden="true">/</span>
-        <span className={cm.cn('text-on-surface font-bold truncate')}>{assignment.title}</span>
+        <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('bold'), cm.textTruncate)}>
+          {assignment.title}
+        </span>
       </div>
 
       <header
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-on-primary relative overflow-hidden',
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
-        <div className={cm.cn('relative z-10')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'font-bold uppercase tracking-widest text-on-primary/80',
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-primary', 80),
             )}
           >
             {t(
@@ -185,7 +205,10 @@ export function AssignmentDetail() {
             data-mol-id="assignment-detail-title"
             className={cm.cn(
               cm.sp('mt', 2),
-              'text-4xl md:text-5xl font-extrabold tracking-tighter',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
             )}
           >
             {assignment.title}
@@ -203,10 +226,12 @@ export function AssignmentDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'bg-surface/20 backdrop-blur-md font-bold',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.fontWeight('bold'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 schedule
               </span>
               {t(
@@ -222,10 +247,12 @@ export function AssignmentDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   cm.roundedFull,
-                  'bg-surface/20 backdrop-blur-md font-bold',
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.fontWeight('bold'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                   scoreboard
                 </span>
                 {t(
@@ -239,7 +266,14 @@ export function AssignmentDetail() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
         />
       </header>
@@ -248,18 +282,33 @@ export function AssignmentDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'col-span-12 lg:col-span-8 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-6',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
           )}
         >
           <div>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('assignmentDetail.instructions', {}, { defaultValue: 'Instructions' })}
             </h2>
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 2),
-                'text-on-surface-variant leading-relaxed whitespace-pre-line',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+                cm.whiteSpace('pre-line'),
               )}
             >
               {assignment.description ??
@@ -272,7 +321,13 @@ export function AssignmentDetail() {
           </div>
 
           <div>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('assignmentDetail.submitTitle', {}, { defaultValue: 'Submit your work' })}
             </h2>
             <div
@@ -280,16 +335,28 @@ export function AssignmentDetail() {
                 cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
                 cm.sp('p', 8),
                 cm.sp('mt', 3),
-                'rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 text-on-surface-variant text-center',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.borderColor('primary', undefined, 40),
+                cm.bgColor('primary', 5),
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-5xl text-primary/70')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary', 70))}
                 aria-hidden="true"
               >
                 cloud_upload
               </span>
-              <p className={cm.cn(cm.textSize('base'), 'font-bold text-on-surface')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {assignment.status === 'submitted' || assignment.status === 'graded'
                   ? t(
                       'assignmentDetail.alreadySubmitted',
@@ -302,7 +369,7 @@ export function AssignmentDetail() {
                       { defaultValue: 'Drop your PDF or photo packet here' },
                     )}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'max-w-sm')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.maxW('sm'))}>
                 {t(
                   'assignmentDetail.dropBody',
                   {},
@@ -316,7 +383,7 @@ export function AssignmentDetail() {
                 ref={fileInputRef}
                 type="file"
                 multiple
-                className={cm.cn('hidden')}
+                className={cm.cn(cm.display('hidden'))}
                 aria-hidden="true"
                 onChange={() => {
                   // File contents aren't uploaded yet; submit registers the
@@ -339,10 +406,19 @@ export function AssignmentDetail() {
                   cm.sp('py', 2),
                   cm.sp('mt', 4),
                   cm.textSize('sm'),
-                  'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.fontWeight('semibold'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   attach_file
                 </span>
                 {submitting
@@ -352,7 +428,12 @@ export function AssignmentDetail() {
               {statusMessage && (
                 <p
                   data-mol-id="assignment-submit-status"
-                  className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), 'text-primary font-semibold')}
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.textSize('sm'),
+                    cm.textColor('primary'),
+                    cm.fontWeight('semibold'),
+                  )}
                 >
                   {statusMessage}
                 </p>
@@ -362,12 +443,27 @@ export function AssignmentDetail() {
         </section>
 
         <aside
-          className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'col-span-12 lg:col-span-4')}
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'lg' }),
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+          )}
         >
           <div
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
           >
-            <h3 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('assignmentDetail.statusTitle', {}, { defaultValue: 'Submission status' })}
             </h3>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 4))}>
@@ -377,7 +473,10 @@ export function AssignmentDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 1),
                   cm.roundedFull,
-                  'text-[10px] font-black uppercase tracking-widest',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                   statusPill.className,
                 )}
               >
@@ -390,7 +489,8 @@ export function AssignmentDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mt', 3),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {t(

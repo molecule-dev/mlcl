@@ -129,12 +129,21 @@ export function Portfolio() {
         cm.sp('py', 8),
         cm.maxW('7xl'),
         cm.mxAuto,
-        'lg:px-10 space-y-8',
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.spaceBetween(8, 'vertical'),
       )}
     >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}>
         <div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('portfolio.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}} ledger' })}
           </p>
           <h1
@@ -142,7 +151,7 @@ export function Portfolio() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('portfolio.heading', {}, { defaultValue: 'Portfolio' })}
@@ -156,7 +165,11 @@ export function Portfolio() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
           {t('portfolio.addHoldingCta', {}, { defaultValue: '+ Add holding' })}
@@ -167,7 +180,13 @@ export function Portfolio() {
         <div
           role="presentation"
           className={cm.cn(
-            'fixed inset-0 z-40 bg-foreground/50 flex items-center justify-center',
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(40),
+            cm.bgColor('foreground', 50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
             cm.sp('p', 4),
           )}
           onClick={(e) => {
@@ -178,15 +197,20 @@ export function Portfolio() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="portfolio-add-title"
-            className={cm.cn('w-full max-w-md')}
+            className={cm.cn(cm.w('full'), cm.maxW('md'))}
           >
             <form
               onSubmit={submitHolding}
               data-testid="portfolio-add-form"
               className={cm.cn(
-                'w-full rounded-2xl bg-surface border border-outline-variant shadow-xl',
+                cm.w('full'),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.shadow('xl'),
                 cm.sp('p', 6),
-                'space-y-4',
+                cm.spaceBetween(4, 'vertical'),
               )}
             >
               <h2
@@ -195,12 +219,12 @@ export function Portfolio() {
               >
                 {t('portfolio.addModal.heading', {}, { defaultValue: 'Add holding' })}
               </h2>
-              <label className="block">
+              <label className={cm.display('block')}>
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block',
+                    cm.display('block'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -215,16 +239,20 @@ export function Portfolio() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'w-full border border-outline-variant rounded-md uppercase',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
+                    cm.textTransform('uppercase'),
                   )}
                 />
               </label>
-              <label className="block">
+              <label className={cm.display('block')}>
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block',
+                    cm.display('block'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -239,16 +267,20 @@ export function Portfolio() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'w-full border border-outline-variant rounded-md tabular-nums',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
+                    cm.tabularNumbers,
                   )}
                 />
               </label>
-              <label className="block">
+              <label className={cm.display('block')}>
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block',
+                    cm.display('block'),
                     cm.sp('mb', 1),
                   )}
                 >
@@ -263,12 +295,24 @@ export function Portfolio() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'w-full border border-outline-variant rounded-md tabular-nums',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
+                    cm.tabularNumbers,
                   )}
                 />
               </label>
               {formError ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}>{formError}</p>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('error'),
+                    cm.fontWeight('semibold'),
+                  )}
+                >
+                  {formError}
+                </p>
               ) : null}
               <div className={cm.cn(cm.flex({ gap: 'sm', justify: 'end' }))}>
                 <button
@@ -278,7 +322,10 @@ export function Portfolio() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.fontWeight('medium'),
-                    'border border-outline rounded-md hover:bg-surface-container',
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -290,7 +337,10 @@ export function Portfolio() {
                     cm.sp('px', 5),
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
-                    'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {submitting
@@ -317,60 +367,89 @@ export function Portfolio() {
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : holdings.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('portfolio.empty', {}, { defaultValue: 'No holdings yet.' })}
         </p>
       ) : (
         <section
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
           )}
         >
           <header
-            className={cm.cn(cm.sp('px', 6), cm.sp('py', 4), 'border-b border-outline-variant/40')}
+            className={cm.cn(
+              cm.sp('px', 6),
+              cm.sp('py', 4),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+            )}
           >
-            <h2 className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+            <h2
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('portfolio.holdingsHeading', {}, { defaultValue: 'Holdings' })}
             </h2>
           </header>
           {/* Wide holdings table: scroll horizontally on small screens
               instead of overflowing the card. */}
-          <div className="overflow-x-auto">
-            <table className={cm.cn('w-full')}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'))}>
               <thead>
-                <tr className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant bg-surface-container/40">
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <tr
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.bgColor('surface-container', 40),
+                  )}
+                >
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('portfolio.col.coin', {}, { defaultValue: 'Coin' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('portfolio.col.amount', {}, { defaultValue: 'Holdings' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('portfolio.col.value', {}, { defaultValue: 'Value' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('portfolio.col.cost', {}, { defaultValue: 'Cost basis' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('portfolio.col.pnl', {}, { defaultValue: 'P/L' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('portfolio.col.allocation', {}, { defaultValue: 'Allocation' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/40">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
                 {holdings.map((h) => (
                   <tr
                     key={h.symbol}
                     className={cm.cn(
-                      'hover:bg-surface-container/60 transition-colors duration-150',
+                      cm.when({ on: 'hover' }).bgColor('surface-container', 60),
+                      cm.transition('colors'),
+                      cm.duration(150),
                     )}
                   >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4))}>
@@ -379,7 +458,8 @@ export function Portfolio() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'sm' }),
                           cm.fontWeight('semibold'),
-                          'hover:text-primary transition-colors',
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         <span
@@ -389,7 +469,11 @@ export function Portfolio() {
                             cm.roundedFull,
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.textSize('xs'),
-                            'bg-primary-container text-on-primary-container font-extrabold uppercase tabular-nums',
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
+                            cm.fontWeight('extrabold'),
+                            cm.textTransform('uppercase'),
+                            cm.tabularNumbers,
                           )}
                           aria-hidden="true"
                         >
@@ -399,7 +483,13 @@ export function Portfolio() {
                           {h.name}
                           <span
                             className={cm.cn(
-                              'text-xs ml-2 uppercase font-mono tabular-nums text-on-surface-variant tracking-wider',
+                              cm.textSize('xs'),
+                              cm.sp('ml', 2),
+                              cm.textTransform('uppercase'),
+                              cm.fontFamily('mono'),
+                              cm.tabularNumbers,
+                              cm.textColor('on-surface-variant'),
+                              cm.letterSpacing('wider'),
                             )}
                           >
                             {h.symbol}
@@ -411,7 +501,9 @@ export function Portfolio() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 4),
-                        'text-right tabular-nums font-mono',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                        cm.fontFamily('mono'),
                       )}
                     >
                       {h.amount.toFixed(4)}
@@ -420,7 +512,8 @@ export function Portfolio() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 4),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
                       )}
                     >
@@ -430,36 +523,50 @@ export function Portfolio() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 4),
-                        'text-right tabular-nums text-on-surface-variant',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {fmtUsd(h.cost_basis_usd)}
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), 'text-right')}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), cm.textAlign('right'))}>
                       <div
                         className={cm.cn(
                           cm.fontWeight('bold'),
-                          'tabular-nums',
+                          cm.tabularNumbers,
                           deltaClass(h.pnl_usd),
                         )}
                       >
                         {fmtUsd(h.pnl_usd)}
                       </div>
-                      <div className={cm.cn('text-xs tabular-nums', deltaClass(h.pnl_pct))}>
+                      <div
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.tabularNumbers,
+                          deltaClass(h.pnl_pct),
+                        )}
+                      >
                         {fmtPct(h.pnl_pct)}
                       </div>
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), 'text-right')}>
-                      <div className="tabular-nums font-semibold">
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), cm.textAlign('right'))}>
+                      <div className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
                         {h.allocation_pct.toFixed(1)}%
                       </div>
                       <div
                         className={cm.cn(
-                          'mt-1 h-1.5 w-24 ml-auto rounded-full bg-surface-container overflow-hidden',
+                          cm.sp('mt', 1),
+                          cm.h(1.5),
+                          cm.w(24),
+                          cm.sp('ml', 'auto'),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container'),
+                          cm.overflow('hidden'),
                         )}
                       >
                         <div
-                          className={cm.cn('h-full bg-primary')}
+                          className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
                           style={{ width: `${Math.min(100, h.allocation_pct)}%` }}
                         />
                       </div>

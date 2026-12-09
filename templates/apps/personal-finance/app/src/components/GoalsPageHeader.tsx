@@ -11,12 +11,15 @@ function GoalsPageHeader({ onAddGoal, showForm }: { onAddGoal?: () => void; show
           className={cm.cn(
             cm.textSize('4xl'),
             cm.sp('mb', 2),
-            'font-headline font-extrabold text-on-surface tracking-tight',
+            cm.fontFamily('headline'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('goalsPageHeader.title', {}, { defaultValue: 'Financial Goals' })}
         </h2>
-        <p className={cm.cn(cm.maxW('lg'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.maxW('lg'), cm.textColor('on-surface-variant'))}>
           {t(
             'goalsPageHeader.subtitle',
             {},
@@ -33,7 +36,16 @@ function GoalsPageHeader({ onAddGoal, showForm }: { onAddGoal?: () => void; show
           cm.sp('px', 6),
           cm.sp('py', 3),
           cm.fontWeight('bold'),
-          'bg-gradient-to-br from-primary to-primary-container text-white rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.cornerRadius('xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('all'),
         )}
         onClick={onAddGoal}
       >

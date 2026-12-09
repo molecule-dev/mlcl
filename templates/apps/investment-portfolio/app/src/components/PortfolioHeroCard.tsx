@@ -82,22 +82,38 @@ export function PortfolioHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <h2
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
           )}
         >
           {t('portfolioHeroCard.label', {}, { defaultValue: 'Portfolio Value' })}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), 'flex-wrap')}>
-          <span className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.flexWrap('wrap'))}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {fmtUsd(totalValueCents, { compact: true })}
           </span>
           <span
@@ -108,7 +124,8 @@ export function PortfolioHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span
@@ -117,12 +134,19 @@ export function PortfolioHeroCard({
             >
               {positive ? 'trending_up' : 'trending_down'}
             </span>
-            <span className={cm.cn('tabular-nums')}>
+            <span className={cm.cn(cm.tabularNumbers)}>
               {fmtUsd(dayChangeCents)} ({fmtPct(dayChangePct)})
             </span>
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-white/80 tabular-nums')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 3),
+            cm.textColor('white', 80),
+            cm.tabularNumbers,
+          )}
+        >
           {t(
             'portfolioHeroCard.allTime',
             { amount: fmtUsd(totalPnlCents), pct: fmtPct(totalPnlPct) },
@@ -131,7 +155,15 @@ export function PortfolioHeroCard({
         </p>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 8), cm.h(24), cm.w('full'), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.h(24),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"
@@ -151,7 +183,11 @@ export function PortfolioHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
@@ -159,7 +195,11 @@ export function PortfolioHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-surface/20 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('surface', 20),
+          cm.blur('xl'),
         )}
       />
     </div>

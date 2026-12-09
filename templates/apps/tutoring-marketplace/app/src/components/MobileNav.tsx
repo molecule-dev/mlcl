@@ -57,13 +57,23 @@ export function MobileNav() {
       aria-label={t('nav.primary', {}, { defaultValue: 'Primary' })}
       data-mol-id="mobile-nav"
       className={cm.cn(
-        'md:hidden sticky top-0 z-30 bg-surface-container/95 backdrop-blur border-b border-outline-variant/20',
+        cm.hiddenFrom('md'),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(30),
+        cm.bgColor('surface-container', 95),
+        cm.backdropBlur(),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 20),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
-          'overflow-x-auto px-3 py-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          cm.overflow('auto', 'x'),
+          cm.sp('px', 3),
+          cm.sp('py', 2),
+          cm.hideScrollbar,
         )}
       >
         {items.map((item) => {
@@ -78,14 +88,24 @@ export function MobileNav() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'shrink-0 items-center rounded-full px-4 min-h-[40px] whitespace-nowrap transition-colors',
+                cm.flexShrink(0),
+                cm.alignItems('center'),
+                cm.cornerRadius('full'),
+                cm.sp('px', 4),
+                cm.minH({ px: 40 }),
+                cm.whiteSpace('nowrap'),
+                cm.transition('colors'),
                 active
-                  ? 'text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface',
+                  ? cm.textColor('on-primary')
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               style={active ? { backgroundColor: 'var(--mol-color-primary)' } : undefined}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-lg')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>
                 {item.icon}
               </span>
               {t(item.labelKey, {}, { defaultValue: item.label })}

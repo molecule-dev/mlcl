@@ -41,16 +41,27 @@ export function About() {
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-gradient-to-b from-background via-surface to-surface-container-low text-on-surface antialiased',
+        cm.gradientDirection('b'),
+        cm.gradientFrom('background'),
+        cm.gradientVia('surface'),
+        cm.gradientTo('surface-container-low'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       <LandingNav />
       <main
         data-mol-id="page-about"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 16))}
+        className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 16))}
       >
         <p
-          className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
           data-mol-id="about-eyebrow"
         >
           {t('about.eyebrow', { app: APP_NAME }, { defaultValue: 'About {{app}}' })}
@@ -59,7 +70,11 @@ export function About() {
           className={cm.cn(
             cm.sp('mt', 2),
             cm.sp('mb', 6),
-            'text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface',
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('about.pageTitle', {}, { defaultValue: 'Never overpay again.' })}
@@ -69,7 +84,8 @@ export function About() {
           className={cm.cn(
             cm.stack(5),
             cm.textSize('lg'),
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           <p data-mol-id="about-intro">
@@ -88,7 +104,8 @@ export function About() {
               cm.sp('mt', 8),
               cm.textSize('2xl'),
               cm.fontWeight('extrabold'),
-              'text-on-surface tracking-tight',
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
@@ -109,14 +126,20 @@ export function About() {
               cm.sp('mt', 8),
               cm.textSize('2xl'),
               cm.fontWeight('extrabold'),
-              'text-on-surface tracking-tight',
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
           <ul
             data-mol-id="about-features"
-            className={cm.cn(cm.stack(3), 'list-disc pl-6 marker:text-primary')}
+            className={cm.cn(
+              cm.stack(3),
+              cm.listStyle('disc'),
+              cm.sp('pl', 6),
+              cm.when({ part: 'marker' }).textColor('primary'),
+            )}
           >
             {FEATURES.map((f) => (
               <li key={f.key}>{t(f.key, { app: APP_NAME }, { defaultValue: f.defaultValue })}</li>
@@ -128,7 +151,8 @@ export function About() {
               cm.sp('mt', 8),
               cm.textSize('2xl'),
               cm.fontWeight('extrabold'),
-              'text-on-surface tracking-tight',
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}

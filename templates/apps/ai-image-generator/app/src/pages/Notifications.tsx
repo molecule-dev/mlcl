@@ -19,11 +19,36 @@ const ICONS: Record<string, string> = {
 }
 
 const TONES: Record<string, string> = {
-  completed: 'bg-success-container/30 text-success',
-  failed: 'bg-error-container/30 text-error',
-  upscaled: 'bg-info-container/30 text-info',
-  queued: 'bg-on-surface/10 text-on-surface-variant',
-  shared: 'bg-primary-container/40 text-primary',
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container', 30),
+      getClassMap().textColor('success'),
+    )
+  },
+  get failed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container', 30),
+      getClassMap().textColor('error'),
+    )
+  },
+  get upscaled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container', 30),
+      getClassMap().textColor('info'),
+    )
+  },
+  get queued() {
+    return getClassMap().cn(
+      getClassMap().bgColor('on-surface', 10),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get shared() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container', 40),
+      getClassMap().textColor('primary'),
+    )
+  },
 }
 
 export function Notifications() {
@@ -77,7 +102,13 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container text-on-surface hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('primary', 10),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             onClick={markAllRead}
           >
@@ -93,7 +124,7 @@ export function Notifications() {
 
       <div className={cm.cn(cm.sp('p', 8))}>
         {activityState.loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('nav.loadingActivity', {}, { defaultValue: 'Loading activity…' })}
           </p>
         ) : groupKeys.length === 0 ? (
@@ -116,7 +147,9 @@ export function Notifications() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(`notifications.groups.${key}`, {}, { defaultValue: key })}
@@ -124,7 +157,12 @@ export function Notifications() {
                 <ol
                   className={cm.cn(
                     cm.flex({ direction: 'col' }),
-                    'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 divide-y divide-outline-variant/10',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
+                    cm.divider('y'),
+                    cm.dividerColor('outline-variant', 10),
                   )}
                 >
                   {grouped[key].map((event) => (
@@ -135,8 +173,11 @@ export function Notifications() {
                       <span
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
-                          'h-10 w-10 rounded-full',
-                          TONES[event.type] ?? 'bg-primary-container/30 text-primary',
+                          cm.h(10),
+                          cm.w(10),
+                          cm.cornerRadius('full'),
+                          TONES[event.type] ??
+                            cm.cn(cm.bgColor('primary-container', 30), cm.textColor('primary')),
                         )}
                         aria-hidden="true"
                       >
@@ -144,12 +185,19 @@ export function Notifications() {
                           {ICONS[event.type] ?? 'auto_awesome'}
                         </span>
                       </span>
-                      <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
+                      <div
+                        className={cm.cn(
+                          cm.flex({ direction: 'col' }),
+                          cm.flexFactor(1),
+                          cm.minW(0),
+                        )}
+                      >
                         <p
                           className={cm.cn(
                             cm.fontWeight('semibold'),
                             cm.textSize('sm'),
-                            'text-on-surface line-clamp-1',
+                            cm.textColor('on-surface'),
+                            cm.lineClamp(1),
                           )}
                         >
                           {t(
@@ -159,7 +207,11 @@ export function Notifications() {
                           )}
                         </p>
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           {event.when}
                         </span>
@@ -169,8 +221,11 @@ export function Notifications() {
                           cm.fontWeight('bold'),
                           cm.textSize('xs'),
                           cm.sp('px', 2),
-                          'rounded-full uppercase tracking-widest',
-                          TONES[event.type] ?? 'bg-primary-container/30 text-primary',
+                          cm.cornerRadius('full'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          TONES[event.type] ??
+                            cm.cn(cm.bgColor('primary-container', 30), cm.textColor('primary')),
                         )}
                       >
                         {event.type}

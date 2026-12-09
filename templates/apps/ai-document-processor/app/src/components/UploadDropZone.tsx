@@ -59,10 +59,17 @@ export function UploadDropZone({
         cm.sp('p', 12),
         cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'md' }),
         cm.textCenter,
-        'rounded-2xl border-2 border-dashed transition-all',
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(2),
+        cm.borderStyle('dashed'),
+        cm.transition('all'),
         isDragging
-          ? 'bg-primary-container/30 border-primary shadow-md'
-          : 'border-outline-variant bg-surface-container-low hover:bg-surface-container',
+          ? cm.cn(cm.bgColor('primary-container', 30), cm.borderColor('primary'), cm.shadow('md'))
+          : cm.cn(
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+            ),
       )}
       aria-label={t('uploadDropZone.aria', {}, { defaultValue: 'Drop documents to upload' })}
     >
@@ -71,7 +78,9 @@ export function UploadDropZone({
           cm.w(16),
           cm.h(16),
           cm.flex({ align: 'center', justify: 'center' }),
-          'rounded-full bg-primary/10 text-primary',
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 10),
+          cm.textColor('primary'),
         )}
       >
         <span
@@ -86,7 +95,7 @@ export function UploadDropZone({
         <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t('uploadDropZone.title', {}, { defaultValue: 'Drop documents to start processing' })}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'uploadDropZone.body',
             {},
@@ -106,7 +115,11 @@ export function UploadDropZone({
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'rounded-full bg-surface-container-high text-on-surface-variant uppercase tracking-widest',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-high'),
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ fontSize: 10 }}
           >
@@ -119,7 +132,7 @@ export function UploadDropZone({
         type="file"
         accept={accept}
         multiple={multiple}
-        className={cm.cn('hidden')}
+        className={cm.cn(cm.display('hidden'))}
         onChange={(e) => handleSelect(e.target.files)}
       />
       <button
@@ -131,13 +144,18 @@ export function UploadDropZone({
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
           cm.sp('mt', 2),
-          'rounded-full text-on-primary shadow-md hover:shadow-lg transition-all active:scale-95',
+          cm.cornerRadius('full'),
+          cm.textColor('on-primary'),
+          cm.shadow('md'),
+          cm.when({ on: 'hover' }).shadow('lg'),
+          cm.transition('all'),
+          cm.when({ on: 'active' }).scale(95),
         )}
         style={{ background: 'var(--color-primary)' }}
       >
         {t('uploadDropZone.cta', {}, { defaultValue: 'Choose files' })}
       </button>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'uploadDropZone.maxSize',
           {},

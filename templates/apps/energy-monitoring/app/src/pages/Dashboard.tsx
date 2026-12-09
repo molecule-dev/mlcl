@@ -162,28 +162,28 @@ export function Dashboard() {
       label: 'Consumption today',
       value: `${grid.toFixed(1)} kWh`,
       icon: 'electric_bolt',
-      tint: 'text-primary',
+      tint: cm.textColor('primary'),
     },
     {
       key: 'production',
       label: 'Solar today',
       value: `${solar.toFixed(1)} kWh`,
       icon: 'solar_power',
-      tint: 'text-warning',
+      tint: cm.textColor('warning'),
     },
     {
       key: 'export',
       label: 'Net to grid',
       value: `${(solar - grid).toFixed(1)} kWh`,
       icon: 'sync_alt',
-      tint: 'text-success',
+      tint: cm.textColor('success'),
     },
     {
       key: 'cost',
       label: 'Cost so far',
       value: `${currencySymbol}${todayCost.toFixed(2)}`,
       icon: 'savings',
-      tint: 'text-error',
+      tint: cm.textColor('error'),
     },
   ]
 
@@ -197,7 +197,9 @@ export function Dashboard() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t(
@@ -206,10 +208,10 @@ export function Dashboard() {
             { defaultValue: '{{appName}} control room' },
           )}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('dashboard.heading', {}, { defaultValue: 'Live energy snapshot' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'dashboard.subheading',
             {},
@@ -224,7 +226,10 @@ export function Dashboard() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-error-container text-on-error-container rounded-xl text-sm',
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -236,14 +241,16 @@ export function Dashboard() {
           data-mol-id="dashboard-empty"
           className={cm.cn(
             cm.sp('p', 8),
-            'bg-surface-container-lowest rounded-3xl text-center',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            cm.textAlign('center'),
             cm.stack(3),
           )}
         >
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('dashboard.empty.title', {}, { defaultValue: 'No meters yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'dashboard.empty.body',
               {},
@@ -262,7 +269,12 @@ export function Dashboard() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors inline-block',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
+                cm.display('inline-block'),
               )}
             >
               {t('dashboard.addMeter', {}, { defaultValue: 'Add a meter' })}
@@ -271,7 +283,12 @@ export function Dashboard() {
         </div>
       ) : (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.alignItems('stretch'),
+          )}
         >
           <PowerHeroCard
             currentWatts={liveGridWatts}
@@ -297,7 +314,9 @@ export function Dashboard() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('dashboard.devicesHeading', {}, { defaultValue: 'Top circuits right now' })}
           </h2>
           <Link
@@ -305,7 +324,12 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline inline-flex items-center min-h-[32px] py-1',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.minH({ px: 32 }),
+              cm.sp('py', 1),
             )}
           >
             {t('dashboard.viewAllDevices', {}, { defaultValue: 'Every device →' })}
@@ -317,7 +341,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.loading', {}, { defaultValue: 'Tuning into your meters…' })}
@@ -328,7 +354,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -351,7 +379,9 @@ export function Dashboard() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('dashboard.alertsHeading', {}, { defaultValue: 'Active alerts' })}
           </h2>
           <Link
@@ -359,7 +389,12 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'text-primary hover:underline inline-flex items-center min-h-[32px] py-1',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.minH({ px: 32 }),
+              cm.sp('py', 1),
             )}
           >
             {t('dashboard.viewAllAlerts', {}, { defaultValue: 'Manage alerts →' })}
@@ -371,7 +406,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textCenter,
-              'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {noActivityYet

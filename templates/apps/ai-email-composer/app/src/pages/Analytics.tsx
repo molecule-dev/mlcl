@@ -212,13 +212,27 @@ export function Analytics() {
   return (
     <div
       data-mol-id="analytics-page"
-      className={cm.cn('px-4 py-6 md:px-8 md:py-8', cm.maxW('7xl'), 'mx-auto', cm.stack(8))}
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.when({ from: 'md' }).sp('py', 8),
+        cm.maxW('7xl'),
+        cm.sp('mx', 'auto'),
+        cm.stack(8),
+      )}
     >
       <header>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tighter')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+          )}
+        >
           {t('analytics.heading', {}, { defaultValue: 'How your words landed' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'analytics.subheading',
             {},
@@ -238,17 +252,23 @@ export function Analytics() {
         data-mol-id="analytics-engagement-section"
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <header
           className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), cm.sp('mb', 6))}
         >
           <div>
-            <h2 className={cm.cn(cm.textSize('xl'), 'font-bold tracking-tight')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+            >
               {t('analytics.engagementHeading', {}, { defaultValue: 'Engagement Over Time' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'analytics.engagementSubheading',
                 {},
@@ -258,19 +278,25 @@ export function Analytics() {
           </div>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.textSize('xs'))}>
             <span
-              className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'text-on-surface-variant')}
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 'xs' }),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               <span
-                className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, 'bg-primary')}
+                className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, cm.bgColor('primary'))}
                 aria-hidden="true"
               />
               {t('analytics.legend.opens', {}, { defaultValue: 'Opens' })}
             </span>
             <span
-              className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'text-on-surface-variant')}
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 'xs' }),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               <span
-                className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, 'bg-secondary')}
+                className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, cm.bgColor('secondary'))}
                 aria-hidden="true"
               />
               {t('analytics.legend.sends', {}, { defaultValue: 'Sends' })}
@@ -280,7 +306,7 @@ export function Analytics() {
         {loading ? (
           <p
             data-mol-id="analytics-engagement-loading"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('analytics.loading', {}, { defaultValue: 'Loading analytics…' })}
           </p>
@@ -288,7 +314,7 @@ export function Analytics() {
           <>
             <div
               data-mol-id="analytics-engagement-chart"
-              className={cm.cn(cm.flex({ align: 'end', gap: 'xs' }), 'h-40 w-full')}
+              className={cm.cn(cm.flex({ align: 'end', gap: 'xs' }), cm.h(40), cm.w('full'))}
               role="img"
               aria-label={t(
                 'analytics.engagementAria',
@@ -299,15 +325,31 @@ export function Analytics() {
               {engagementSeries.map((day) => (
                 <div
                   key={day.date}
-                  className={cm.cn('flex-1 h-full flex flex-col justify-end gap-px min-w-0')}
+                  className={cm.cn(
+                    cm.flexFactor(1),
+                    cm.h('full'),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.justifyContent('end'),
+                    cm.gap({ px: 1 }),
+                    cm.minW(0),
+                  )}
                 >
                   <div
-                    className={cm.cn('w-full rounded-t-sm bg-secondary/60')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.cornerRadius('sm', 'top'),
+                      cm.bgColor('secondary', 60),
+                    )}
                     style={{ height: `${(day.sends / maxEngagement) * 100}%` }}
                     aria-hidden="true"
                   />
                   <div
-                    className={cm.cn('w-full rounded-b-sm bg-primary')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.cornerRadius('sm', 'bottom'),
+                      cm.bgColor('primary'),
+                    )}
                     style={{ height: `${(day.opens / maxEngagement) * 100}%` }}
                     aria-hidden="true"
                   />
@@ -318,7 +360,9 @@ export function Analytics() {
               className={cm.cn(
                 cm.flex({ justify: 'between' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant mt-2 tabular-nums',
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 2),
+                cm.tabularNumbers,
               )}
             >
               <span>{engagementSeries[0]?.date.slice(5)}</span>
@@ -335,17 +379,23 @@ export function Analytics() {
         data-mol-id="analytics-tone-section"
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <header
           className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }), cm.sp('mb', 6))}
         >
           <div>
-            <h2 className={cm.cn(cm.textSize('xl'), 'font-bold tracking-tight')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+            >
               {t('analytics.toneHeading', {}, { defaultValue: 'Tone effectiveness' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'analytics.toneSubheading',
                 {},
@@ -355,7 +405,11 @@ export function Analytics() {
           </div>
           <span
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('analytics.allTime', {}, { defaultValue: 'All time' })}
@@ -365,7 +419,7 @@ export function Analytics() {
         {loading ? (
           <p
             data-mol-id="analytics-loading"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t('analytics.loading', {}, { defaultValue: 'Loading analytics…' })}
           </p>
@@ -373,14 +427,14 @@ export function Analytics() {
           <p
             data-mol-id="analytics-error"
             role="alert"
-            className={cm.cn(cm.textSize('sm'), 'text-on-error')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-error'))}
           >
             {error}
           </p>
         ) : toneRows.length === 0 ? (
           <p
             data-mol-id="analytics-tone-empty"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t(
               'analytics.toneEmpty',
@@ -400,19 +454,25 @@ export function Analytics() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'w-28 shrink-0 text-on-surface',
+                    cm.w(28),
+                    cm.flexShrink(0),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {row.tone}
                 </span>
-                <div className={cm.cn('flex-1 relative')}>
+                <div className={cm.cn(cm.flexFactor(1), cm.position('relative'))}>
                   <div
                     className={cm.cn(
-                      'h-3 w-full bg-surface-container rounded-full overflow-hidden',
+                      cm.h(3),
+                      cm.w('full'),
+                      cm.bgColor('surface-container'),
+                      cm.cornerRadius('full'),
+                      cm.overflow('hidden'),
                     )}
                   >
                     <div
-                      className={cm.cn('h-full rounded-full transition-all')}
+                      className={cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.transition('all'))}
                       style={{
                         width: `${bar(row.sends, maxToneSends)}%`,
                         background:
@@ -426,7 +486,9 @@ export function Analytics() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'w-16 text-right tabular-nums',
+                    cm.w(16),
+                    cm.textAlign('right'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {row.sends}
@@ -437,7 +499,12 @@ export function Analytics() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.roundedFull,
-                    'w-20 text-center font-bold bg-secondary/15 text-secondary-dark tabular-nums',
+                    cm.w(20),
+                    cm.textAlign('center'),
+                    cm.fontWeight('bold'),
+                    cm.bgColor('secondary', 15),
+                    cm.textColor('secondary-dark'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {row.open_rate}%
@@ -448,7 +515,12 @@ export function Analytics() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.roundedFull,
-                    'w-20 text-center font-bold bg-success/15 text-success tabular-nums',
+                    cm.w(20),
+                    cm.textAlign('center'),
+                    cm.fontWeight('bold'),
+                    cm.bgColor('success', 15),
+                    cm.textColor('success'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {row.reply_rate}%
@@ -463,18 +535,24 @@ export function Analytics() {
         data-mol-id="analytics-templates-section"
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <header className={cm.sp('mb', 4)}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-bold tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('analytics.templateHeading', {}, { defaultValue: 'Top Performing Templates' })}
           </h2>
         </header>
         {templateRows.length === 0 ? (
           <p
             data-mol-id="analytics-templates-empty"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t(
               'analytics.templatesEmpty',
@@ -483,68 +561,140 @@ export function Analytics() {
             )}
           </p>
         ) : (
-          <table className={cm.cn('w-full text-sm')}>
+          <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
             <thead>
-              <tr className={cm.cn('text-left border-b border-outline-variant/40')}>
+              <tr
+                className={cm.cn(
+                  cm.textAlign('left'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                )}
+              >
                 <th
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant py-3 pl-2',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('py', 3),
+                    cm.sp('pl', 2),
                   )}
                 >
                   {t('analytics.col.template', {}, { defaultValue: 'Template' })}
                 </th>
                 <th
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant py-3',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('py', 3),
                   )}
                 >
                   {t('form.category', {}, { defaultValue: 'Category' })}
                 </th>
                 <th
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant py-3 text-right',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('py', 3),
+                    cm.textAlign('right'),
                   )}
                 >
                   {t('analytics.col.sends', {}, { defaultValue: 'Sends' })}
                 </th>
                 <th
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant py-3 text-right',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('py', 3),
+                    cm.textAlign('right'),
                   )}
                 >
                   {t('analytics.col.open', {}, { defaultValue: 'Open rate' })}
                 </th>
                 <th
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant py-3 text-right pr-2',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('py', 3),
+                    cm.textAlign('right'),
+                    cm.sp('pr', 2),
                   )}
                 >
                   {t('analytics.col.reply', {}, { defaultValue: 'Reply rate' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/30')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
               {templateRows.map((row) => (
                 <tr
                   key={row.id}
                   data-mol-id="analytics-template-row"
-                  className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                  )}
                 >
-                  <td className={cm.cn('py-4 pl-2 font-semibold text-on-surface')}>{row.name}</td>
-                  <td className={cm.cn('py-4')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('py', 4),
+                      cm.sp('pl', 2),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
+                    {row.name}
+                  </td>
+                  <td className={cm.cn(cm.sp('py', 4))}>
                     <StatusPill
                       status="ai-generated"
                       label={row.category}
                       icon="dashboard_customize"
                     />
                   </td>
-                  <td className={cm.cn('py-4 text-right font-bold tabular-nums')}>{row.sends}</td>
                   <td
-                    className={cm.cn('py-4 text-right font-bold tabular-nums text-secondary-dark')}
+                    className={cm.cn(
+                      cm.sp('py', 4),
+                      cm.textAlign('right'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                    )}
+                  >
+                    {row.sends}
+                  </td>
+                  <td
+                    className={cm.cn(
+                      cm.sp('py', 4),
+                      cm.textAlign('right'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                      cm.textColor('secondary-dark'),
+                    )}
                   >
                     {row.open_rate}%
                   </td>
-                  <td className={cm.cn('py-4 text-right font-bold tabular-nums text-success pr-2')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('py', 4),
+                      cm.textAlign('right'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                      cm.textColor('success'),
+                      cm.sp('pr', 2),
+                    )}
+                  >
                     {row.reply_rate}%
                   </td>
                 </tr>

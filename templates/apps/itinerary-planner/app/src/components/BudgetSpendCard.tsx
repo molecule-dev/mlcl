@@ -46,14 +46,20 @@ export function BudgetSpendCard({ spend }: { spend: BudgetSpend }) {
     spend.budget_cents > 0 ? Math.round((spend.spent_cents / spend.budget_cents) * 100) : 0
   const remaining = spend.budget_cents - spend.spent_cents
 
-  const fillClass = pct > 100 ? 'bg-error' : pct > 80 ? 'bg-accent' : 'bg-primary'
+  const fillClass =
+    pct > 100 ? cm.bgColor('error') : pct > 80 ? cm.bgColor('accent') : cm.bgColor('primary')
 
   return (
     <article
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
       )}
       style={{ ['--mol-accent' as string]: meta.stripe }}
     >
@@ -65,7 +71,7 @@ export function BudgetSpendCard({ spend }: { spend: BudgetSpend }) {
           )}
         >
           <span
-            className={'material-symbols-outlined text-base'}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
             aria-hidden="true"
             style={{ fontSize: '1rem' }}
           >
@@ -78,12 +84,30 @@ export function BudgetSpendCard({ spend }: { spend: BudgetSpend }) {
             cm.sp('px', 2),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'py-0.5 uppercase tracking-widest rounded-full',
+            cm.sp('py', 0.5),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
             pct > 100
-              ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200'
+              ? cm.cn(
+                  cm.bgColor('rose-100'),
+                  cm.textColor('rose-800'),
+                  cm.when({ dark: true }).bgColor('rose-900', 40),
+                  cm.when({ dark: true }).textColor('rose-200'),
+                )
               : pct > 80
-                ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-200'
-                : 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-200',
+                ? cm.cn(
+                    cm.bgColor('orange-100'),
+                    cm.textColor('orange-700'),
+                    cm.when({ dark: true }).bgColor('orange-900', 40),
+                    cm.when({ dark: true }).textColor('orange-200'),
+                  )
+                : cm.cn(
+                    cm.bgColor('cyan-100'),
+                    cm.textColor('cyan-800'),
+                    cm.when({ dark: true }).bgColor('cyan-900', 40),
+                    cm.when({ dark: true }).textColor('cyan-200'),
+                  ),
           )}
         >
           {t('budgetSpendCard.pct', { pct }, { defaultValue: '{{pct}}%' })}
@@ -92,14 +116,23 @@ export function BudgetSpendCard({ spend }: { spend: BudgetSpend }) {
       <p
         className={cm.cn(
           cm.sp('mt', 3),
-          'text-3xl font-extrabold tracking-tight tabular-nums leading-none',
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.tabularNumbers,
+          cm.lineHeight('none'),
         )}
         style={{ fontFamily: 'var(--font-headline)' }}
       >
         {fmtMoney(spend.spent_cents)}
       </p>
       <p
-        className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant tabular-nums')}
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.sp('mt', 1),
+          cm.textColor('on-surface-variant'),
+          cm.tabularNumbers,
+        )}
       >
         {t(
           'budgetSpendCard.budgetTotal',
@@ -108,10 +141,22 @@ export function BudgetSpendCard({ spend }: { spend: BudgetSpend }) {
         )}
       </p>
       <div
-        className={cm.cn(cm.sp('mt', 4), 'h-2 rounded-full overflow-hidden bg-surface-container')}
+        className={cm.cn(
+          cm.sp('mt', 4),
+          cm.h(2),
+          cm.cornerRadius('full'),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-container'),
+        )}
       >
         <div
-          className={cm.cn('h-full rounded-full transition-all duration-500', fillClass)}
+          className={cm.cn(
+            cm.h('full'),
+            cm.cornerRadius('full'),
+            cm.transition('all'),
+            cm.duration(500),
+            fillClass,
+          )}
           style={{ width: `${Math.min(100, pct)}%` }}
           aria-hidden="true"
         />
@@ -121,7 +166,8 @@ export function BudgetSpendCard({ spend }: { spend: BudgetSpend }) {
           cm.textSize('xs'),
           cm.sp('mt', 3),
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'text-on-surface-variant tabular-nums',
+          cm.textColor('on-surface-variant'),
+          cm.tabularNumbers,
         )}
       >
         <span>

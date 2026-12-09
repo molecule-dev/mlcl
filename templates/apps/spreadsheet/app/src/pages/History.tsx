@@ -126,7 +126,11 @@ export function History() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] uppercase tracking-[0.25em] font-bold text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {workbook
@@ -140,7 +144,10 @@ export function History() {
           <h1
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface mt-1',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 1),
             )}
           >
             {t('history.headline', {}, { defaultValue: 'Version history' })}
@@ -149,7 +156,8 @@ export function History() {
             className={cm.cn(
               cm.sp('mt', 1),
               cm.textSize('lg'),
-              'text-on-surface-variant max-w-2xl',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
             )}
           >
             {t(
@@ -169,11 +177,27 @@ export function History() {
               }}
               disabled={snapshotting}
               data-testid="snapshot-button"
-              className={
-                'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-primary rounded-full bg-gradient-to-br from-primary to-primary-dark shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform disabled:opacity-50'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-dark'),
+                cm.shadow('lg'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                cm.transition('transform'),
+                cm.when({ on: 'disabled' }).opacity(50),
+              )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 photo_camera
               </span>
               {snapshotting
@@ -184,11 +208,24 @@ export function History() {
           {spreadsheetId && (
             <Link
               to={`/workbooks/${spreadsheetId}`}
-              className={
-                'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-surface-variant rounded-full border border-outline-variant hover:border-primary hover:text-primary transition-colors'
-              }
+              className={cm.cn(
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 grid_on
               </span>
               {t('history.backToGrid', {}, { defaultValue: 'Back to grid' })}
@@ -200,22 +237,30 @@ export function History() {
       {error && (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'text-sm text-error bg-error-container/40 rounded-2xl')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.bgColor('error-container', 40),
+            cm.cornerRadius('2xl'),
+          )}
         >
           {error}
         </div>
       )}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : versions.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.stack(2))}>
-          <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('history.empty.headline', {}, { defaultValue: 'No snapshots yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'history.empty.subhead',
               {},
@@ -224,7 +269,7 @@ export function History() {
           </p>
         </div>
       ) : (
-        <ol className={cm.cn(cm.stack(4), 'relative')} data-testid="versions-list">
+        <ol className={cm.cn(cm.stack(4), cm.position('relative'))} data-testid="versions-list">
           {versions.map((v) => {
             const sheets = v.snapshot?.sheets?.length ?? 0
             const cols = v.snapshot?.columns?.length ?? 0
@@ -240,7 +285,12 @@ export function History() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(12),
                     cm.h(12),
-                    'rounded-full bg-primary text-on-primary text-[11px] font-extrabold shrink-0',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('extrabold'),
+                    cm.flexShrink(0),
                   )}
                   aria-hidden="true"
                 >
@@ -250,7 +300,12 @@ export function History() {
                   className={cm.cn(
                     cm.flex1,
                     cm.sp('p', 5),
-                    'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 min-w-0',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.minW(0),
                   )}
                 >
                   <header
@@ -259,20 +314,31 @@ export function History() {
                     )}
                   >
                     <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-                      <span className="font-bold text-on-surface">
+                      <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                         {v.change_summary ||
                           t('history.untitled', {}, { defaultValue: 'Snapshot' })}
                       </span>
                     </div>
                     <span
-                      className={
-                        'text-xs font-bold uppercase tracking-widest text-on-surface-variant'
-                      }
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                      )}
                     >
                       {relativeTime(v.created_at)}
                     </span>
                   </header>
-                  <p className={cm.cn(cm.sp('mt', 2), 'text-sm text-on-surface-variant font-mono')}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 2),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.fontFamily('mono'),
+                    )}
+                  >
                     {t(
                       'history.composition',
                       { sheets, cols, rows },

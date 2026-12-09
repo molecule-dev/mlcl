@@ -52,27 +52,44 @@ export function PageRow({ entry, onClick }: PageRowProps) {
       className={cm.cn(
         cm.flex({ align: 'start', gap: 'md' }),
         cm.sp('p', 4),
-        'group rounded-xl bg-surface-container-lowest border border-outline-variant/40 hover:-translate-y-0.5 hover:shadow-sm transition-all',
+        'group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('sm'),
+        cm.transition('all'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'h-10 w-10 shrink-0 rounded-lg bg-primary/10 text-primary',
+          cm.h(10),
+          cm.w(10),
+          cm.flexShrink(0),
+          cm.cornerRadius('lg'),
+          cm.bgColor('primary', 10),
+          cm.textColor('primary'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[20px]')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
           {entry.icon ?? 'description'}
         </span>
       </div>
 
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0 flex-1')}>
+      <div
+        className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0), cm.flexFactor(1))}
+      >
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
           <h3
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'truncate text-on-surface group-hover:text-primary transition-colors',
+              cm.textTruncate,
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {entry.title}
@@ -89,7 +106,13 @@ export function PageRow({ entry, onClick }: PageRowProps) {
         </div>
 
         {entry.breadcrumb.length > 0 ? (
-          <p className={cm.cn(cm.textSize('xs'), 'truncate text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textTruncate,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {entry.breadcrumb.join(' / ')}
           </p>
         ) : null}
@@ -99,7 +122,9 @@ export function PageRow({ entry, onClick }: PageRowProps) {
             className={cm.cn(
               cm.textSize('sm'),
               // /90 alpha dropped snippets to 3.9:1 on white (axe serious); solid = 4.8:1
-              'line-clamp-2 text-on-surface-variant leading-relaxed',
+              cm.lineClamp(2),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {entry.snippet}
@@ -112,13 +137,17 @@ export function PageRow({ entry, onClick }: PageRowProps) {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'h-6 w-6 rounded-full bg-secondary/15 text-secondary',
+              cm.h(6),
+              cm.w(6),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary', 15),
+              cm.textColor('secondary'),
             )}
             aria-hidden="true"
           >
             {entry.authorInitials}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {entry.lastEdited}
           </span>
         </div>

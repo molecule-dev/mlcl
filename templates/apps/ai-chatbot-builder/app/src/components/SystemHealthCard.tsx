@@ -8,10 +8,15 @@ function SystemHealthCard() {
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-xl text-white shadow-lg',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('indigo-600'),
+        cm.gradientTo('indigo-800'),
+        cm.cornerRadius('xl'),
+        cm.textColor('white'),
+        cm.shadow('lg'),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 4), 'gap-2')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 4), cm.gap(2))}>
         <span className={cm.cn('material-symbols-outlined')} data-icon="auto_awesome">
           auto_awesome
         </span>
@@ -25,7 +30,11 @@ function SystemHealthCard() {
             className={cm.cn(
               cm.flex({ justify: 'between' }),
               cm.sp('mb', 1),
-              'text-[11px] font-bold uppercase tracking-widest opacity-80',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(80),
             )}
           >
             <span>{t('systemHealthCard.latencyLabel', {}, { defaultValue: 'Model Latency' })}</span>
@@ -37,8 +46,17 @@ function SystemHealthCard() {
               )}
             </span>
           </div>
-          <div className={cm.cn(cm.h(1), cm.roundedFull, 'bg-surface/20 overflow-hidden')}>
-            <div className={cm.cn(cm.h('full'), 'bg-surface w-[75%]')}></div>
+          <div
+            className={cm.cn(
+              cm.h(1),
+              cm.roundedFull,
+              cm.bgColor('surface', 20),
+              cm.overflow('hidden'),
+            )}
+          >
+            <div
+              className={cm.cn(cm.h('full'), cm.bgColor('surface'), cm.w({ percent: 75 }))}
+            ></div>
           </div>
         </div>
         <div>
@@ -46,7 +64,11 @@ function SystemHealthCard() {
             className={cm.cn(
               cm.flex({ justify: 'between' }),
               cm.sp('mb', 1),
-              'text-[11px] font-bold uppercase tracking-widest opacity-80',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(80),
             )}
           >
             <span>
@@ -60,8 +82,17 @@ function SystemHealthCard() {
               )}
             </span>
           </div>
-          <div className={cm.cn(cm.h(1), cm.roundedFull, 'bg-surface/20 overflow-hidden')}>
-            <div className={cm.cn(cm.h('full'), 'bg-surface w-[98%]')}></div>
+          <div
+            className={cm.cn(
+              cm.h(1),
+              cm.roundedFull,
+              cm.bgColor('surface', 20),
+              cm.overflow('hidden'),
+            )}
+          >
+            <div
+              className={cm.cn(cm.h('full'), cm.bgColor('surface'), cm.w({ percent: 98 }))}
+            ></div>
           </div>
         </div>
       </div>

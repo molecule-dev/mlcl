@@ -54,7 +54,9 @@ export function Login() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'relative font-body overflow-hidden',
+        cm.position('relative'),
+        cm.fontFamily('body'),
+        cm.overflow('hidden'),
       )}
       style={{
         backgroundColor: 'var(--color-background)',
@@ -63,7 +65,12 @@ export function Login() {
     >
       {/* Subtle grid backdrop */}
       <div
-        className={cm.cn('absolute inset-0 -z-10 pointer-events-none')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.zIndex(-10),
+          cm.pointerEvents('none'),
+        )}
         style={{
           backgroundImage:
             'linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)',
@@ -74,7 +81,15 @@ export function Login() {
       {/* Cyan spotlight */}
       <div
         className={cm.cn(
-          'absolute top-1/4 left-1/2 -translate-x-1/2 -z-10 w-[60rem] h-[60rem] rounded-full pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', '1/4'),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.zIndex(-10),
+          cm.w({ rem: 60 }),
+          cm.h({ rem: 60 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: BRAND_COLOR, filter: 'blur(140px)', opacity: 0.1 }}
         aria-hidden="true"
@@ -85,54 +100,105 @@ export function Login() {
       >
         <div className={cm.cn(cm.w('full'), cm.maxW('md'))}>
           {/* §13.7 brand header — terminal-pill + tracking-tighter wordmark */}
-          <header className={cm.cn('text-center mb-6')}>
-            <div className={cm.cn('mb-4')}>
+          <header className={cm.cn(cm.textAlign('center'), cm.sp('mb', 6))}>
+            <div className={cm.cn(cm.sp('mb', 4))}>
               <div
-                className={cm.cn('inline-flex items-center gap-2 px-3 py-1 rounded-full')}
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                )}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--color-success) 10%, transparent)',
                   border: '1px solid color-mix(in srgb, var(--color-success) 30%, transparent)',
                 }}
               >
                 <span
-                  className={cm.cn('h-1.5 w-1.5 rounded-full animate-pulse')}
+                  className={cm.cn(
+                    cm.h(1.5),
+                    cm.w(1.5),
+                    cm.cornerRadius('full'),
+                    cm.animation('pulse'),
+                  )}
                   style={{ backgroundColor: 'var(--color-live-tail-active)' }}
                   aria-hidden="true"
                 />
                 <span
-                  className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: 'var(--color-json-string)' }}
                 >
                   {t('login.ingestStatus', {}, { defaultValue: 'ingest healthy' })}
                 </span>
               </div>
             </div>
-            <h1 className={cm.cn('text-4xl font-extrabold tracking-tighter text-on-surface')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.textColor('on-surface'),
+              )}
+            >
               <BrandWordmark as="span" size="lg" />
             </h1>
-            <p className={cm.cn('mt-1 font-mono text-xs text-on-surface-variant')}>
-              <span className={cm.cn('opacity-60')}>v3.1.0 · </span>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
+              <span className={cm.cn(cm.opacity(60))}>v3.1.0 · </span>
               {APP_TAGLINE}
             </p>
           </header>
 
           <div
-            className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.sp('p', 8), 'rounded-xl')}
+            className={cm.cn(
+              cm.flex({ direction: 'col', gap: 'lg' }),
+              cm.sp('p', 8),
+              cm.cornerRadius('xl'),
+            )}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
               boxShadow: '0 30px 80px -30px rgba(0, 0, 0, 0.7)',
             }}
           >
-            <h2 className={cm.cn('text-lg font-bold text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </h2>
 
-            <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')} onSubmit={handleSubmit}>
+            <form
+              className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
+              onSubmit={handleSubmit}
+            >
               <div>
                 <label
                   className={cm.cn(
-                    'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono',
+                    cm.display('block'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('mb', 2),
+                    cm.fontFamily('mono'),
                   )}
                   style={{ color: 'var(--color-text-secondary)' }}
                   htmlFor="email"
@@ -156,7 +222,9 @@ export function Login() {
                     cm.sp('py', 3),
                     cm.sp('px', 4),
                     cm.textSize('sm'),
-                    'rounded-md font-mono transition-colors',
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-input-background)',
@@ -176,7 +244,12 @@ export function Login() {
                 >
                   <label
                     className={cm.cn(
-                      'block text-[10px] font-black uppercase tracking-widest font-mono',
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontFamily('mono'),
                     )}
                     style={{ color: 'var(--color-text-secondary)' }}
                     htmlFor="password"
@@ -185,13 +258,18 @@ export function Login() {
                   </label>
                   <Link
                     to="/forgot-password"
-                    className={cm.cn('text-xs font-bold transition-opacity hover:opacity-80')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.transition('opacity'),
+                      cm.when({ on: 'hover' }).opacity(80),
+                    )}
                     style={{ color: BRAND_COLOR }}
                   >
                     {t('auth.login.forgotShort', {}, { defaultValue: 'Forgot?' })}
                   </Link>
                 </div>
-                <div className={cm.cn('relative')}>
+                <div className={cm.cn(cm.position('relative'))}>
                   <input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
@@ -205,7 +283,10 @@ export function Login() {
                       cm.sp('py', 3),
                       cm.sp('px', 4),
                       cm.textSize('sm'),
-                      'rounded-md font-mono transition-colors pr-12',
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.transition('colors'),
+                      cm.sp('pr', 12),
                     )}
                     style={{
                       backgroundColor: 'var(--mol-color-background)',
@@ -218,7 +299,12 @@ export function Login() {
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     className={cm.cn(
-                      'absolute right-3 top-1/2 -translate-y-1/2 transition-colors hover:opacity-80',
+                      cm.position('absolute'),
+                      cm.offset('right', 3),
+                      cm.offset('top', '1/2'),
+                      cm.translateY('-1/2'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).opacity(80),
                     )}
                     style={{ color: 'var(--color-text-secondary)' }}
                     aria-label={
@@ -227,7 +313,7 @@ export function Login() {
                         : t('login.showPassword', {}, { defaultValue: 'Show password' })
                     }
                   >
-                    <span className={cm.cn('material-symbols-outlined text-base')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                       {showPassword ? 'visibility_off' : 'visibility'}
                     </span>
                   </button>
@@ -242,7 +328,8 @@ export function Login() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'rounded-md text-center',
+                    cm.cornerRadius('md'),
+                    cm.textAlign('center'),
                   )}
                   style={{
                     backgroundColor: 'color-mix(in srgb, var(--color-error) 10%, transparent)',
@@ -260,7 +347,13 @@ export function Login() {
                 className={cm.cn(
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-md font-mono font-bold transition-all hover:opacity-90 active:scale-[0.99] disabled:opacity-60',
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
                 style={{
                   backgroundColor: BRAND_COLOR,
@@ -280,14 +373,18 @@ export function Login() {
           </div>
 
           <footer
-            className={cm.cn('mt-6 text-center text-sm')}
+            className={cm.cn(cm.sp('mt', 6), cm.textAlign('center'), cm.textSize('sm'))}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             <p>
               {t('auth.login.dontHaveAccount', {}, { defaultValue: "Don't have an account?" })}{' '}
               <Link
                 to="/signup"
-                className={cm.cn('font-bold hover:underline ml-1')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.sp('ml', 1),
+                )}
                 style={{ color: BRAND_COLOR }}
               >
                 {t('login.signUp', {}, { defaultValue: 'Sign up free' })}
@@ -298,7 +395,10 @@ export function Login() {
               <button
                 type="button"
                 onClick={openTerms}
-                className={cm.cn('font-bold hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
                 style={{ color: BRAND_COLOR }}
               >
                 {t('nav.terms', {}, { defaultValue: 'Terms' })}
@@ -307,7 +407,10 @@ export function Login() {
               <button
                 type="button"
                 onClick={openPrivacy}
-                className={cm.cn('font-bold hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
                 style={{ color: BRAND_COLOR }}
               >
                 {t('nav.privacy', {}, { defaultValue: 'Privacy' })}

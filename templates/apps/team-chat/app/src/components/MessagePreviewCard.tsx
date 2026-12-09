@@ -27,7 +27,12 @@ export default function MessagePreviewCard({
         cm.sp('p', 5),
         cm.w('full'),
         cm.cursorPointer,
-        'text-left bg-surface-container-lowest rounded-xl shadow-sm hover:translate-x-1 transition-transform',
+        cm.textAlign('left'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateX(1),
+        cm.transition('transform'),
         cm.accentCard({ tone: 'primary' }),
       )}
       onClick={() => navigate(`/channels/${encodeURIComponent(channel)}`)}
@@ -38,17 +43,30 @@ export default function MessagePreviewCard({
             cm.w(12),
             cm.h(12),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-lg bg-surface-secondary text-on-surface-variant',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-secondary'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')}>tag</span>
         </div>
         <div>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
-            <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>{channel}</span>
-            <span className={cm.cn('text-[10px] text-on-surface-variant')}>{time}</span>
+            <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+              {channel}
+            </span>
+            <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
+              {time}
+            </span>
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate max-w-md')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+              cm.maxW('md'),
+            )}
+          >
             <span className={cm.cn(cm.fontWeight('semibold'), cm.textPrimary)}>
               {author}
               {t('messagePreviewCard.authorSeparator', {}, { defaultValue: ':' })}
@@ -57,7 +75,7 @@ export default function MessagePreviewCard({
           </p>
         </div>
       </div>
-      <span className={cm.cn('material-symbols-outlined text-on-surface-variant/30')}>
+      <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant', 30))}>
         chevron_right
       </span>
     </button>

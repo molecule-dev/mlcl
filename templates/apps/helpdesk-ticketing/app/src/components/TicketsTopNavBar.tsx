@@ -28,20 +28,52 @@ export default function TicketsTopNavBar({
   const { t } = useTranslation()
   return (
     <ResponsiveAppShell.TopBar
-      className="w-full h-auto min-h-16 md:h-16 flex-wrap gap-y-1 py-2 md:py-0 px-4 md:px-8 bg-surface/80 backdrop-blur-xl shadow-sm dark:shadow-none"
+      className={cm.cn(
+        cm.w('full'),
+        cm.h('auto'),
+        cm.minH(16),
+        cm.when({ from: 'md' }).h(16),
+        cm.flexWrap('wrap'),
+        cm.rowGap(1),
+        cm.sp('py', 2),
+        cm.when({ from: 'md' }).sp('py', 0),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        cm.shadow('sm'),
+        cm.when({ dark: true }).shadow('none'),
+      )}
       dataMolId="top-nav"
       brand={
         <div
           className={cm.cn(
             cm.flex({ align: 'center' }),
-            'gap-3 md:gap-8 min-w-0 flex-1 md:flex-none flex-wrap',
+            cm.gap(3),
+            cm.when({ from: 'md' }).gap(8),
+            cm.minW(0),
+            cm.flexFactor(1),
+            cm.when({ from: 'md' }).flexFactor('none'),
+            cm.flexWrap('wrap'),
           )}
         >
-          <div className={cm.cn('relative min-w-0 flex-1 md:flex-none')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.minW(0),
+              cm.flexFactor(1),
+              cm.when({ from: 'md' }).flexFactor('none'),
+            )}
+          >
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               search
@@ -52,8 +84,14 @@ export default function TicketsTopNavBar({
                 cm.sp('pl', 10),
                 cm.sp('pr', 4),
                 cm.textSize('sm'),
-                'w-full md:w-64',
-                'bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-primary/20 transition-all',
+                cm.w('full'),
+                cm.when({ from: 'md' }).w(64),
+                cm.bgColor('surface-container-low'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.transition('all'),
               )}
               placeholder={t(
                 'ticketsTopNavBar.searchPlaceholder',
@@ -68,7 +106,12 @@ export default function TicketsTopNavBar({
           <nav
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'gap-4 md:gap-6 order-last basis-full md:order-none md:basis-auto',
+              cm.gap(4),
+              cm.when({ from: 'md' }).gap(6),
+              cm.order('last'),
+              cm.flexBasis('full'),
+              cm.when({ from: 'md' }).order('none'),
+              cm.when({ from: 'md' }).flexBasis('auto'),
             )}
           >
             <button
@@ -77,10 +120,19 @@ export default function TicketsTopNavBar({
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.sp('pb', 5),
-                'border-b-2 transition-all',
+                cm.borderWidth(2, 'bottom'),
+                cm.transition('all'),
                 viewTab === 'all'
-                  ? 'text-sky-600 dark:text-sky-400 border-sky-600'
-                  : 'text-foreground-secondary border-transparent hover:text-foreground',
+                  ? cm.cn(
+                      cm.textColor('sky-600'),
+                      cm.when({ dark: true }).textColor('sky-400'),
+                      cm.borderColor('sky-600'),
+                    )
+                  : cm.cn(
+                      cm.textColor('foreground-secondary'),
+                      cm.borderColor('transparent'),
+                      cm.when({ on: 'hover' }).textColor('foreground'),
+                    ),
               )}
             >
               {t('ticketsTopNavBar.tabAll', {}, { defaultValue: 'All Tickets' })}
@@ -91,10 +143,19 @@ export default function TicketsTopNavBar({
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.sp('pb', 5),
-                'border-b-2 transition-all',
+                cm.borderWidth(2, 'bottom'),
+                cm.transition('all'),
                 viewTab === 'assigned'
-                  ? 'text-sky-600 dark:text-sky-400 border-sky-600'
-                  : 'text-foreground-secondary border-transparent hover:text-foreground',
+                  ? cm.cn(
+                      cm.textColor('sky-600'),
+                      cm.when({ dark: true }).textColor('sky-400'),
+                      cm.borderColor('sky-600'),
+                    )
+                  : cm.cn(
+                      cm.textColor('foreground-secondary'),
+                      cm.borderColor('transparent'),
+                      cm.when({ on: 'hover' }).textColor('foreground'),
+                    ),
               )}
             >
               {t('ticketsTopNavBar.tabAssigned', {}, { defaultValue: 'Assigned to me' })}
@@ -105,10 +166,19 @@ export default function TicketsTopNavBar({
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
                 cm.sp('pb', 5),
-                'border-b-2 transition-all',
+                cm.borderWidth(2, 'bottom'),
+                cm.transition('all'),
                 viewTab === 'unassigned'
-                  ? 'text-sky-600 dark:text-sky-400 border-sky-600'
-                  : 'text-foreground-secondary border-transparent hover:text-foreground',
+                  ? cm.cn(
+                      cm.textColor('sky-600'),
+                      cm.when({ dark: true }).textColor('sky-400'),
+                      cm.borderColor('sky-600'),
+                    )
+                  : cm.cn(
+                      cm.textColor('foreground-secondary'),
+                      cm.borderColor('transparent'),
+                      cm.when({ on: 'hover' }).textColor('foreground'),
+                    ),
               )}
             >
               {t('status.unassigned', {}, { defaultValue: 'Unassigned' })}
@@ -124,7 +194,9 @@ export default function TicketsTopNavBar({
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'text-on-surface-variant hover:bg-surface-container-high transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>notifications</span>
@@ -135,7 +207,9 @@ export default function TicketsTopNavBar({
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'text-on-surface-variant hover:bg-surface-container-high transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')}>help_outline</span>
@@ -147,7 +221,16 @@ export default function TicketsTopNavBar({
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl shadow-lg shadow-primary/20 hover:opacity-90 transition-opacity active:scale-95',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.when({ on: 'active' }).scale(95),
             )}
           >
             {t('ticketsTopNavBar.createTicket', {}, { defaultValue: 'New Ticket' })}

@@ -29,19 +29,27 @@ export default function AgentProfileContactForm({ agentId }: { agentId?: string 
   if (sent) {
     return (
       <section
-        className={cm.cn(cm.sp('p', 10), 'lg:col-span-5 bg-surface-container lg:p-12 rounded-lg')}
+        className={cm.cn(
+          cm.sp('p', 10),
+          cm.when({ from: 'lg' }).columnSpan(5),
+          cm.bgColor('surface-container'),
+          cm.when({ from: 'lg' }).sp('p', 12),
+          cm.cornerRadius('lg'),
+        )}
       >
         <h2
           className={cm.cn(
             cm.textSize('3xl'),
             cm.textPrimary,
             cm.sp('mb', 8),
-            'font-headline font-extrabold tracking-tight',
+            cm.fontFamily('headline'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('agentProfileContactForm.messageSent', {}, { defaultValue: 'Message Sent!' })}
         </h2>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
           {t(
             'agentProfileContactForm.successDescription',
             {},
@@ -54,14 +62,22 @@ export default function AgentProfileContactForm({ agentId }: { agentId?: string 
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 10), 'lg:col-span-5 bg-surface-container lg:p-12 rounded-lg')}
+      className={cm.cn(
+        cm.sp('p', 10),
+        cm.when({ from: 'lg' }).columnSpan(5),
+        cm.bgColor('surface-container'),
+        cm.when({ from: 'lg' }).sp('p', 12),
+        cm.cornerRadius('lg'),
+      )}
     >
       <h2
         className={cm.cn(
           cm.textSize('3xl'),
           cm.textPrimary,
           cm.sp('mb', 8),
-          'font-headline font-extrabold tracking-tight',
+          cm.fontFamily('headline'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
         )}
       >
         {t('agentProfileContactForm.title', {}, { defaultValue: 'Get in Touch' })}
@@ -74,7 +90,9 @@ export default function AgentProfileContactForm({ agentId }: { agentId?: string 
               cm.fontWeight('bold'),
               cm.textPrimary,
               cm.sp('mb', 2),
-              'block uppercase tracking-widest',
+              cm.display('block'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('agentProfileContactForm.fullNameLabel', {}, { defaultValue: 'Full Name' })}
@@ -84,7 +102,15 @@ export default function AgentProfileContactForm({ agentId }: { agentId?: string 
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 4),
-              'bg-surface-container-low border-none rounded-lg focus:bg-surface-container-lowest focus:ring-0 focus:border-b-2 focus:border-primary transition-all placeholder:text-outline-variant',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).borderWidth(2, 'bottom'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.transition('all'),
+              cm.when({ part: 'placeholder' }).textColor('outline-variant'),
             )}
             placeholder={t(
               'agentProfileContactForm.namePlaceholder',
@@ -104,7 +130,9 @@ export default function AgentProfileContactForm({ agentId }: { agentId?: string 
               cm.fontWeight('bold'),
               cm.textPrimary,
               cm.sp('mb', 2),
-              'block uppercase tracking-widest',
+              cm.display('block'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('agentProfileContactForm.emailLabel', {}, { defaultValue: 'Email Address' })}
@@ -114,7 +142,15 @@ export default function AgentProfileContactForm({ agentId }: { agentId?: string 
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 4),
-              'bg-surface-container-low border-none rounded-lg focus:bg-surface-container-lowest focus:ring-0 focus:border-b-2 focus:border-primary transition-all placeholder:text-outline-variant',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).borderWidth(2, 'bottom'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.transition('all'),
+              cm.when({ part: 'placeholder' }).textColor('outline-variant'),
             )}
             placeholder={t(
               'agentProfileContactForm.emailPlaceholder',
@@ -134,7 +170,9 @@ export default function AgentProfileContactForm({ agentId }: { agentId?: string 
               cm.fontWeight('bold'),
               cm.textPrimary,
               cm.sp('mb', 2),
-              'block uppercase tracking-widest',
+              cm.display('block'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('agentProfileContactForm.messageLabel', {}, { defaultValue: 'Your Message' })}
@@ -144,7 +182,15 @@ export default function AgentProfileContactForm({ agentId }: { agentId?: string 
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 4),
-              'bg-surface-container-low border-none rounded-lg focus:bg-surface-container-lowest focus:ring-0 focus:border-b-2 focus:border-primary transition-all placeholder:text-outline-variant',
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ on: 'focus' }).borderWidth(2, 'bottom'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.transition('all'),
+              cm.when({ part: 'placeholder' }).textColor('outline-variant'),
             )}
             placeholder={t(
               'agentProfileContactForm.messagePlaceholder',
@@ -163,7 +209,13 @@ export default function AgentProfileContactForm({ agentId }: { agentId?: string 
             cm.sp('py', 5),
             cm.fontWeight('bold'),
             cm.textSize('lg'),
-            'btn-gradient text-on-primary rounded-lg font-headline tracking-tight transition-all hover:opacity-90',
+            'btn-gradient',
+            cm.textColor('on-primary'),
+            cm.cornerRadius('lg'),
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           type="submit"
           disabled={loading}

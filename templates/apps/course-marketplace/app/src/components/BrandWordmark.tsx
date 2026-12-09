@@ -40,8 +40,10 @@ export function BrandWordmark({
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
         cm.textSize(textSize),
-        'font-black tracking-tighter leading-none',
-        invert ? 'text-white' : 'text-primary',
+        cm.fontWeight('black'),
+        cm.letterSpacing('tighter'),
+        cm.lineHeight('none'),
+        invert ? cm.textColor('white') : cm.textColor('primary'),
       )}
     >
       {APP_NAME}
@@ -52,7 +54,7 @@ export function BrandWordmark({
     <Link
       to="/"
       aria-label={APP_NAME}
-      className={cm.cn(cm.displayInlineBlock, 'shrink-0 leading-none')}
+      className={cm.cn(cm.displayInlineBlock, cm.flexShrink(0), cm.lineHeight('none'))}
     >
       {mark}
     </Link>

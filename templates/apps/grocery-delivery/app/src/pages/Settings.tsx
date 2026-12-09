@@ -81,12 +81,12 @@ export function Settings() {
         cm.grid({ cols: 12, gap: 'lg' }),
       )}
     >
-      <aside className={'col-span-12 md:col-span-3'}>
+      <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
         <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
         <nav
-          className={'space-y-1'}
+          className={cm.spaceBetween(1, 'vertical')}
           aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
         >
           {SECTIONS.map((s) => {
@@ -102,10 +102,16 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block w-full text-left rounded-md',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.cornerRadius('md'),
                   isActive
-                    ? 'bg-primary-container text-primary'
-                    : 'text-on-surface hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary-container'), cm.textColor('primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
                 aria-current={isActive ? 'page' : undefined}
               >
@@ -120,11 +126,11 @@ export function Settings() {
         </nav>
       </aside>
 
-      <main className={'col-span-12 md:col-span-9'}>
+      <main className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(9))}>
         {section === 'profile' && <ProfileSection />}
 
         {section === 'addresses' && (
-          <section className={'space-y-3'}>
+          <section className={cm.spaceBetween(3, 'vertical')}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('settings.addresses.heading', {}, { defaultValue: 'Saved addresses' })}
             </h2>
@@ -134,7 +140,9 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', justify: 'between' }),
-                  'bg-surface rounded-xl shadow-sm',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                 )}
               >
                 <div>
@@ -146,7 +154,9 @@ export function Settings() {
                           cm.sp('ml', 2),
                           cm.sp('px', 2),
                           cm.textSize('xs'),
-                          'rounded-full bg-primary-container text-primary',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('primary-container'),
+                          cm.textColor('primary'),
                         )}
                       >
                         {t('settings.defaultBadge', {}, { defaultValue: 'Default' })}
@@ -173,7 +183,7 @@ export function Settings() {
         )}
 
         {section === 'payments' && (
-          <section className={'space-y-3'}>
+          <section className={cm.spaceBetween(3, 'vertical')}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('settings.payments.heading', {}, { defaultValue: 'Payment methods' })}
             </h2>
@@ -183,12 +193,14 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', justify: 'between' }),
-                  'bg-surface rounded-xl shadow-sm',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                 )}
               >
                 <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                   <span
-                    className="material-symbols-outlined text-on-surface-variant"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                     aria-hidden="true"
                   >
                     credit_card
@@ -201,7 +213,9 @@ export function Settings() {
                           cm.sp('ml', 2),
                           cm.sp('px', 2),
                           cm.textSize('xs'),
-                          'rounded-full bg-primary-container text-primary',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('primary-container'),
+                          cm.textColor('primary'),
                         )}
                       >
                         {t('settings.defaultBadge', {}, { defaultValue: 'Default' })}
@@ -227,7 +241,15 @@ export function Settings() {
         {section === 'preferences' && <PreferencesSection />}
 
         {section === 'language' && (
-          <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm space-y-4')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.bgColor('surface'),
+              cm.cornerRadius('xl'),
+              cm.shadow('sm'),
+              cm.spaceBetween(4, 'vertical'),
+            )}
+          >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('footer.language', {}, { defaultValue: 'Language' })}
             </h2>
@@ -243,13 +265,24 @@ export function Settings() {
         )}
 
         <section
-          className={cm.cn(cm.sp('p', 8), cm.sp('mt', 6), 'bg-surface-container-low rounded-xl')}
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.sp('mt', 6),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+          )}
         >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.appearance.description',
                 {},
@@ -317,7 +350,13 @@ function ProfileSection() {
   return (
     <form
       onSubmit={handleSave}
-      className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm space-y-4')}
+      className={cm.cn(
+        cm.sp('p', 5),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.spaceBetween(4, 'vertical'),
+      )}
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('nav.profile', {}, { defaultValue: 'Profile' })}
@@ -336,13 +375,13 @@ function ProfileSection() {
         testId="settings-email-input"
       />
       {error ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
           {error}
         </p>
       ) : null}
       {info ? (
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-success')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
           data-test="settings-saved"
           role="status"
         >
@@ -357,7 +396,10 @@ function ProfileSection() {
           cm.sp('px', 4),
           cm.sp('py', 2),
           cm.fontWeight('semibold'),
-          'bg-primary text-on-primary rounded-md disabled:opacity-50',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('md'),
+          cm.when({ on: 'disabled' }).opacity(50),
         )}
       >
         {saving
@@ -383,8 +425,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -395,7 +444,10 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -444,7 +496,15 @@ function PreferencesFields({ userId }: { userId: string }) {
   }
 
   return (
-    <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm space-y-4')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 5),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.spaceBetween(4, 'vertical'),
+      )}
+    >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t(
           'settings.preferences.heading',
@@ -466,9 +526,14 @@ function PreferencesFields({ userId }: { userId: string }) {
         data-test="settings-email-toggle"
       />
 
-      <label className="block">
+      <label className={cm.display('block')}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t(
             'settings.preferences.substitutionDefault',
@@ -483,7 +548,10 @@ function PreferencesFields({ userId }: { userId: string }) {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         >
           <option value="best_match">
@@ -500,7 +568,7 @@ function PreferencesFields({ userId }: { userId: string }) {
 
       {info ? (
         <p
-          className={cm.cn(cm.textSize('sm'), 'text-success')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
           data-test="settings-prefs-saved"
           role="status"
         >

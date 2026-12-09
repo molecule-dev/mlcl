@@ -63,7 +63,7 @@ export function InviteLink() {
         })}
       </p>
     ) : (
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t('referrals.loading', undefined, { defaultValue: 'Loading your invite link…' })}
       </p>
     )

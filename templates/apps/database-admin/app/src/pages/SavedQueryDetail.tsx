@@ -118,7 +118,10 @@ export function SavedQueryDetail() {
   if (!row) {
     return (
       <DatabaseAdminLayout>
-        <div data-mol-id="sqd-page" className={cm.cn('flex-1 overflow-y-auto p-6')}>
+        <div
+          data-mol-id="sqd-page"
+          className={cm.cn(cm.flexFactor(1), cm.overflow('auto', 'y'), cm.sp('p', 6))}
+        >
           {error ?? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       </DatabaseAdminLayout>
@@ -129,21 +132,47 @@ export function SavedQueryDetail() {
     <DatabaseAdminLayout>
       <div
         data-mol-id="sqd-page"
-        className={cm.cn('flex-1 overflow-y-auto p-6 space-y-4')}
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.overflow('auto', 'y'),
+          cm.sp('p', 6),
+          cm.spaceBetween(4, 'vertical'),
+        )}
         aria-label={t('savedQuery.title', {}, { defaultValue: 'Saved query' })}
       >
-        <header className={cm.cn('flex items-center justify-between')}>
-          <h1 className={cm.cn('text-2xl font-bold')}>
+        <header
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+          )}
+        >
+          <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
             {t('savedQuery.title', {}, { defaultValue: 'Saved query' })}
           </h1>
-          <Link to="/history" className={cm.cn('text-xs underline')}>
+          <Link to="/history" className={cm.cn(cm.textSize('xs'), cm.textDecoration('underline'))}>
             {t('common.back', {}, { defaultValue: 'Back to history' })}
           </Link>
         </header>
 
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
-          <div className={cm.cn('space-y-1')}>
-            <label className={cm.cn('block text-xs uppercase text-muted')} htmlFor="sqd-name">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(4),
+          )}
+        >
+          <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+            <label
+              className={cm.cn(
+                cm.display('block'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                'text-muted',
+              )}
+              htmlFor="sqd-name"
+            >
               {t('form.name', {}, { defaultValue: 'Name' })}
             </label>
             <input
@@ -152,17 +181,46 @@ export function SavedQueryDetail() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               className={cm.cn(
-                'h-10 w-full rounded border border-border bg-bg px-3 font-mono text-sm text-text focus:border-primary focus:outline-none',
+                cm.h(10),
+                cm.w('full'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                'bg-bg',
+                cm.sp('px', 3),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                'text-text',
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
-          <div className={cm.cn('space-y-1')}>
-            <span className={cm.cn('block text-xs uppercase text-muted')}>
+          <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+            <span
+              className={cm.cn(
+                cm.display('block'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                'text-muted',
+              )}
+            >
               {t('savedQuery.connection', {}, { defaultValue: 'Connection' })}
             </span>
             <div
               className={cm.cn(
-                'h-10 w-full rounded border border-border bg-bg px-3 font-mono text-sm text-muted flex items-center',
+                cm.h(10),
+                cm.w('full'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                'bg-bg',
+                cm.sp('px', 3),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                'text-muted',
+                cm.display('flex'),
+                cm.alignItems('center'),
               )}
             >
               {row.connection_id ?? t('savedQuery.notBound', {}, { defaultValue: 'Not bound' })}
@@ -175,17 +233,43 @@ export function SavedQueryDetail() {
           value={sql}
           onChange={(e) => setSql(e.target.value)}
           className={cm.cn(
-            'h-48 w-full rounded border border-border bg-bg p-3 font-mono text-sm text-text focus:border-primary focus:outline-none',
+            cm.h(48),
+            cm.w('full'),
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            'bg-bg',
+            cm.sp('p', 3),
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            'text-text',
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).outline('none'),
           )}
         />
 
-        <div className={cm.cn('flex flex-wrap items-center gap-3')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.gap(3),
+          )}
+        >
           <button
             disabled={!queryId}
             type="button"
             data-mol-id="sqd-save"
             onClick={onSave}
-            className={cm.cn('rounded bg-primary px-3 py-2 text-sm font-bold text-on-primary')}
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.bgColor('primary'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-primary'),
+            )}
           >
             {t('common.saveChanges', {}, { defaultValue: 'Save changes' })}
           </button>
@@ -194,7 +278,14 @@ export function SavedQueryDetail() {
             data-mol-id="sqd-run"
             onClick={onRun}
             disabled={running}
-            className={cm.cn('rounded border border-border px-3 py-2 text-sm')}
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textSize('sm'),
+            )}
           >
             {running
               ? t('common.runningEllipsis', {}, { defaultValue: 'Running…' })
@@ -214,7 +305,10 @@ export function SavedQueryDetail() {
             variant="outline"
           />
           {savedOk && (
-            <span data-mol-id="sqd-saved-ok" className={cm.cn('text-xs text-primary')}>
+            <span
+              data-mol-id="sqd-saved-ok"
+              className={cm.cn(cm.textSize('xs'), cm.textColor('primary'))}
+            >
               {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
             </span>
           )}
@@ -224,7 +318,14 @@ export function SavedQueryDetail() {
           <div
             role="alert"
             className={cm.cn(
-              'rounded border border-error/30 bg-error/10 px-3 py-2 text-xs text-error',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
+              cm.bgColor('error', 10),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -235,7 +336,14 @@ export function SavedQueryDetail() {
             role="alert"
             data-mol-id="sqd-run-error"
             className={cm.cn(
-              'rounded border border-error/30 bg-error/10 px-3 py-2 text-xs text-error',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
+              cm.bgColor('error', 10),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {runError}
@@ -244,17 +352,23 @@ export function SavedQueryDetail() {
         {result && (
           <div
             data-mol-id="sqd-result"
-            className={cm.cn('rounded border border-border bg-surface p-3')}
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 3),
+            )}
           >
-            <div className={cm.cn('text-xs text-muted mb-2')}>
+            <div className={cm.cn(cm.textSize('xs'), 'text-muted', cm.sp('mb', 2))}>
               {t(
                 'queryEditor.resultMeta',
                 { rows: result.row_count, ms: result.duration_ms ?? 0 },
                 { defaultValue: `${result.row_count} rows · ${result.duration_ms ?? 0} ms` },
               )}
             </div>
-            <div className={cm.cn('overflow-x-auto')}>
-              <table className={cm.cn('w-full text-xs font-mono')}>
+            <div className={cm.cn(cm.overflow('auto', 'x'))}>
+              <table className={cm.cn(cm.w('full'), cm.textSize('xs'), cm.fontFamily('mono'))}>
                 <thead>
                   <tr>
                     {(result.fields && result.fields.length > 0
@@ -265,7 +379,14 @@ export function SavedQueryDetail() {
                     ).map((col) => (
                       <th
                         key={col}
-                        className={cm.cn('text-left text-muted px-2 py-1 border-b border-border')}
+                        className={cm.cn(
+                          cm.textAlign('left'),
+                          'text-muted',
+                          cm.sp('px', 2),
+                          cm.sp('py', 1),
+                          cm.borderWidth(undefined, 'bottom'),
+                          cm.borderColor('border'),
+                        )}
                       >
                         {col}
                       </th>
@@ -276,7 +397,15 @@ export function SavedQueryDetail() {
                   {result.rows.map((r, i) => (
                     <tr key={i}>
                       {Object.values(r).map((v, j) => (
-                        <td key={j} className={cm.cn('px-2 py-1 border-b border-border/50')}>
+                        <td
+                          key={j}
+                          className={cm.cn(
+                            cm.sp('px', 2),
+                            cm.sp('py', 1),
+                            cm.borderWidth(undefined, 'bottom'),
+                            cm.borderColor('border', undefined, 50),
+                          )}
+                        >
                           {formatCell(v)}
                         </td>
                       ))}

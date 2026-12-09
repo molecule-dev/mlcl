@@ -18,12 +18,42 @@ const ACTIVITY_GLYPHS: Record<NimbusActivityKind, string> = {
 }
 
 const ACTIVITY_TONES: Record<NimbusActivityKind, string> = {
-  edit: 'text-primary bg-primary-container/15',
-  share: 'text-secondary bg-secondary-container/20',
-  comment: 'text-tertiary bg-tertiary-container/10',
-  upload: 'text-success bg-success-light',
-  restore: 'text-tertiary bg-tertiary-container/10',
-  delete: 'text-error bg-error-container',
+  get edit() {
+    return getClassMap().cn(
+      getClassMap().textColor('primary'),
+      getClassMap().bgColor('primary-container', 15),
+    )
+  },
+  get share() {
+    return getClassMap().cn(
+      getClassMap().textColor('secondary'),
+      getClassMap().bgColor('secondary-container', 20),
+    )
+  },
+  get comment() {
+    return getClassMap().cn(
+      getClassMap().textColor('tertiary'),
+      getClassMap().bgColor('tertiary-container', 10),
+    )
+  },
+  get upload() {
+    return getClassMap().cn(
+      getClassMap().textColor('success'),
+      getClassMap().bgColor('success-light'),
+    )
+  },
+  get restore() {
+    return getClassMap().cn(
+      getClassMap().textColor('tertiary'),
+      getClassMap().bgColor('tertiary-container', 10),
+    )
+  },
+  get delete() {
+    return getClassMap().cn(
+      getClassMap().textColor('error'),
+      getClassMap().bgColor('error-container'),
+    )
+  },
 }
 
 /**
@@ -65,11 +95,17 @@ export function NimbusActivityRow({
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('p', 4),
-        'rounded-xl bg-surface-container-lowest border border-outline-variant/15 hover:border-primary-container hover:shadow-sm transition-all',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.when({ on: 'hover' }).borderColor('primary-container'),
+        cm.when({ on: 'hover' }).shadow('sm'),
+        cm.transition('all'),
       )}
       data-mol-id={`activity-row-${id}`}
     >
-      <div className="relative shrink-0">
+      <div className={cm.cn(cm.position('relative'), cm.flexShrink(0))}>
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
@@ -78,7 +114,10 @@ export function NimbusActivityRow({
             cm.roundedFull,
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'bg-gradient-to-br from-primary to-tertiary-container text-on-primary',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary-container'),
+            cm.textColor('on-primary'),
           )}
           aria-hidden="true"
         >
@@ -90,26 +129,36 @@ export function NimbusActivityRow({
             cm.w(5),
             cm.h(5),
             cm.roundedFull,
-            'absolute -right-1 -bottom-1 ring-2 ring-surface',
+            cm.position('absolute'),
+            cm.offset('right', -1),
+            cm.offset('bottom', -1),
+            cm.ring(2),
+            cm.ringColor('surface'),
             ACTIVITY_TONES[activity],
           )}
           aria-hidden="true"
         >
-          <span className="material-symbols-outlined text-[14px]">{ACTIVITY_GLYPHS[activity]}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
+            {ACTIVITY_GLYPHS[activity]}
+          </span>
         </span>
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-grow min-w-0')}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.flexGrow(), cm.minW(0))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
           <span className={cm.cn(cm.fontWeight('semibold'))}>{actorName}</span>{' '}
-          <span className="text-on-surface-variant">{actionLabel}</span>{' '}
+          <span className={cm.textColor('on-surface-variant')}>{actionLabel}</span>{' '}
           <Link
             to={`/files/${fileId}`}
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {fileName}
           </Link>
         </p>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t('nimbusActivityRow.timestamp', { time: timestamp }, { defaultValue: '{{time}}' })}
         </span>
       </div>

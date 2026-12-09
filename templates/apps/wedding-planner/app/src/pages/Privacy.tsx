@@ -140,30 +140,41 @@ export function Privacy() {
               { defaultValue: 'Our four sacred pillars of protection' },
             )}
           </h2>
-          <ul className={cm.cn('grid gap-5 sm:grid-cols-2')}>
+          <ul
+            className={cm.cn(cm.display('grid'), cm.gap(5), cm.when({ from: 'sm' }).gridColumns(2))}
+          >
             {PILLARS.map((pillar) => (
               <li
                 key={pillar.key}
                 data-mol-id={`privacy-pillar-${pillar.key}`}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-11 h-11 rounded-xl bg-secondary-container/50 text-secondary mb-3',
+                    cm.w(11),
+                    cm.h(11),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('secondary-container', 50),
+                    cm.textColor('secondary'),
+                    cm.sp('mb', 3),
                   )}
                 >
-                  <span className="material-symbols-outlined text-xl" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                     {pillar.icon}
                   </span>
                 </span>
-                <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'mb-2')}>
+                <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 2))}>
                   {t(`privacy.pillar.${pillar.key}.title`, {}, { defaultValue: pillar.title })}
                 </h3>
-                <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                   {t(`privacy.pillar.${pillar.key}.body`, {}, { defaultValue: pillar.body })}
                 </p>
               </li>
@@ -187,7 +198,7 @@ export function Privacy() {
                 )}
               </h2>
               {section.body ? (
-                <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                   {t(
                     `privacy.section.${section.key}.body`,
                     { app: APP_NAME },
@@ -196,21 +207,36 @@ export function Privacy() {
                 </p>
               ) : null}
               {section.key === 'collect' ? (
-                <div className={cm.cn('grid gap-5 md:grid-cols-2')}>
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gap(5),
+                    cm.when({ from: 'md' }).gridColumns(2),
+                  )}
+                >
                   <div
                     className={cm.cn(
                       cm.sp('p', 5),
-                      'rounded-2xl bg-surface-container-low border border-outline-variant/40',
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
                     )}
                   >
-                    <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'mb-2')}>
+                    <h3
+                      className={cm.cn(
+                        cm.textSize('lg'),
+                        cm.fontWeight('semibold'),
+                        cm.sp('mb', 2),
+                      )}
+                    >
                       {t(
                         'privacy.section.collect.couplesTitle',
                         {},
                         { defaultValue: 'Data provided by couples' },
                       )}
                     </h3>
-                    <ul className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
+                    <ul className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}>
                       {(
                         [
                           'Identity: your name, email address, and a securely hashed password.',
@@ -218,7 +244,10 @@ export function Privacy() {
                           'Planner content: guests, budget lines, tasks, seating, and vendor entries you add.',
                         ] as const
                       ).map((item) => (
-                        <li key={item} className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                        <li
+                          key={item}
+                          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'privacy.section.collect.couplesItem',
                             { item },
@@ -231,17 +260,26 @@ export function Privacy() {
                   <div
                     className={cm.cn(
                       cm.sp('p', 5),
-                      'rounded-2xl bg-surface-container-low border border-outline-variant/40',
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
                     )}
                   >
-                    <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'mb-2')}>
+                    <h3
+                      className={cm.cn(
+                        cm.textSize('lg'),
+                        cm.fontWeight('semibold'),
+                        cm.sp('mb', 2),
+                      )}
+                    >
                       {t(
                         'privacy.section.collect.guestsTitle',
                         {},
                         { defaultValue: 'Data provided by guests' },
                       )}
                     </h3>
-                    <ul className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
+                    <ul className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}>
                       {(
                         [
                           'RSVP declarations: attendance status and event-specific selections.',
@@ -249,7 +287,10 @@ export function Privacy() {
                           'No account required: guests never install software or create platform credentials.',
                         ] as const
                       ).map((item) => (
-                        <li key={item} className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                        <li
+                          key={item}
+                          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'privacy.section.collect.guestsItem',
                             { item },
@@ -265,17 +306,22 @@ export function Privacy() {
                 <div
                   className={cm.cn(
                     cm.sp('p', 5),
-                    'rounded-2xl bg-surface-container-low border border-outline-variant/40',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
-                  <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'mb-2')}>
+                  <h3
+                    className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 2))}
+                  >
                     {t(
                       'privacy.section.rights.controlTitle',
                       {},
                       { defaultValue: 'The couple’s sovereign control center' },
                     )}
                   </h3>
-                  <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                     {t(
                       'privacy.section.rights.controlBody',
                       {},
@@ -296,17 +342,21 @@ export function Privacy() {
           data-mol-id="privacy-cta"
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-3xl bg-surface-container-low border border-outline-variant/40 text-center',
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.textAlign('center'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'mb-3')}>
+          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
             {t(
               'privacy.ctaTitle',
               {},
               { defaultValue: 'Ready to archive or take your memories with you?' },
             )}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant mb-5')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'), cm.sp('mb', 5))}>
             {t(
               'privacy.ctaBody',
               {},
@@ -320,14 +370,23 @@ export function Privacy() {
             to="/"
             data-mol-id="privacy-cta-button"
             className={cm.cn(
-              'inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full font-semibold text-white shadow-md',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.gap(2),
+              cm.sp('px', 8),
+              cm.sp('py', 3.5),
+              cm.cornerRadius('full'),
+              cm.fontWeight('semibold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
             )}
             style={{
               background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
             }}
           >
             {t('privacy.ctaButton', {}, { defaultValue: 'Back to your celebration' })}
-            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>

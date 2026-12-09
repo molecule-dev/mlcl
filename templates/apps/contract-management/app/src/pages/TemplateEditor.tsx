@@ -166,22 +166,26 @@ export function TemplateEditor() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('templateEditor.loading', {}, { defaultValue: 'Loading\u2026' })}
       </div>
     )
-  if (error) return <div className={cm.cn(cm.sp('p', 8), 'text-error')}>{error}</div>
+  if (error) return <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>{error}</div>
 
   return (
     <form
       onSubmit={save}
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
       data-testid="template-form"
     >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <Link
           to="/templates"
-          className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textPrimary,
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('nav.templates', {}, { defaultValue: 'Templates' })}
         </Link>
@@ -202,7 +206,10 @@ export function TemplateEditor() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'rounded-md border border-error text-error',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('error'),
+                cm.textColor('error'),
               )}
             />
           ) : null}
@@ -214,7 +221,10 @@ export function TemplateEditor() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-60',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {saving
@@ -227,24 +237,25 @@ export function TemplateEditor() {
       </div>
 
       {saveError ? (
-        <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+        <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
           {saveError}
         </p>
       ) : null}
       {savedAt && !saveError ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-success')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}>
           {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
         </p>
       ) : null}
 
-      <header className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+      <header className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
         {tmpl ? (
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-wide',
-              'text-on-surface-variant',
-              'font-mono',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
             )}
           >
             v{tmpl.version} ·{' '}
@@ -256,12 +267,14 @@ export function TemplateEditor() {
           </p>
         ) : null}
 
-        <label className={'block'}>
+        <label className={cm.display('block')}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.name', {}, { defaultValue: 'Name' })}
@@ -277,17 +290,22 @@ export function TemplateEditor() {
               cm.sp('py', 2),
               cm.sp('mt', 1),
               cm.textSize('lg'),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </label>
 
-        <label className={'block'}>
+        <label className={cm.display('block')}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.description', {}, { defaultValue: 'Description' })}
@@ -301,17 +319,22 @@ export function TemplateEditor() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.sp('mt', 1),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </label>
 
-        <label className={'block'}>
+        <label className={cm.display('block')}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.category', {}, { defaultValue: 'Category' })}
@@ -326,7 +349,10 @@ export function TemplateEditor() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.sp('mt', 1),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {CATEGORIES.map((cat) => (
@@ -338,13 +364,15 @@ export function TemplateEditor() {
         </label>
       </header>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-3')}>
-        <label className={'block'}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(3, 'vertical'))}>
+        <label className={cm.display('block')}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('templateEditor.fld.content', {}, { defaultValue: 'Template body' })}
@@ -357,7 +385,12 @@ export function TemplateEditor() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.sp('mt', 1),
-              'w-full border border-outline-variant rounded-md font-mono text-sm',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
             )}
             placeholder={t(
               'templateEditor.placeholder',
@@ -368,8 +401,10 @@ export function TemplateEditor() {
         </label>
 
         {detectedVariables.length > 0 ? (
-          <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap items-center')}>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <div
+            className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'), cm.alignItems('center'))}
+          >
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t('templateEditor.variables', {}, { defaultValue: 'Detected variables:' })}
             </span>
             {detectedVariables.map((v) => (
@@ -380,7 +415,9 @@ export function TemplateEditor() {
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
                   cm.roundedFull,
-                  'bg-secondary-container text-on-secondary-container font-mono',
+                  cm.bgColor('secondary-container'),
+                  cm.textColor('on-secondary-container'),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {`{{${v}}}`}

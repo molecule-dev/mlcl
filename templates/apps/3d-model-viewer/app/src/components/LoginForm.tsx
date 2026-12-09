@@ -27,14 +27,46 @@ function LoginForm() {
     cm.w('full'),
     cm.sp('py', 3),
     cm.sp('px', 4),
-    'block rounded-[12px] border-0 bg-surface-container-low text-on-surface shadow-sm ring-1 ring-inset ring-outline-variant/20 placeholder:text-outline focus:ring-2 focus:ring-inset focus:ring-primary sm:text-sm sm:leading-6 transition-all duration-200',
+    cm.display('block'),
+    cm.cornerRadius({ px: 12 }),
+    cm.borderWidth(0),
+    cm.bgColor('surface-container-low'),
+    cm.textColor('on-surface'),
+    cm.shadow('sm'),
+    cm.ring(1),
+    cm.ringInset,
+    cm.ringColor('outline-variant', 20),
+    cm.when({ part: 'placeholder' }).textColor('outline'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringInset,
+    cm.when({ on: 'focus' }).ringColor('primary'),
+    cm.when({ from: 'sm' }).textSize('sm'),
+    cm.when({ from: 'sm' }).lineHeight(6),
+    cm.transition('all'),
+    cm.duration(200),
   )
   const passwordInputCls = cm.cn(
     cm.w('full'),
     cm.sp('py', 3),
     cm.sp('px', 4),
     cm.sp('pr', 10),
-    'block rounded-[12px] border-0 bg-surface-container-low text-on-surface shadow-sm ring-1 ring-inset ring-outline-variant/20 placeholder:text-outline focus:ring-2 focus:ring-inset focus:ring-primary sm:text-sm sm:leading-6 transition-all duration-200',
+    cm.display('block'),
+    cm.cornerRadius({ px: 12 }),
+    cm.borderWidth(0),
+    cm.bgColor('surface-container-low'),
+    cm.textColor('on-surface'),
+    cm.shadow('sm'),
+    cm.ring(1),
+    cm.ringInset,
+    cm.ringColor('outline-variant', 20),
+    cm.when({ part: 'placeholder' }).textColor('outline'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringInset,
+    cm.when({ on: 'focus' }).ringColor('primary'),
+    cm.when({ from: 'sm' }).textSize('sm'),
+    cm.when({ from: 'sm' }).lineHeight(6),
+    cm.transition('all'),
+    cm.duration(200),
   )
 
   function validate() {
@@ -78,13 +110,18 @@ function LoginForm() {
         <label
           className={cm.cn(
             cm.fontWeight('medium'),
-            'block font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant',
+            cm.display('block'),
+            cm.fontFamily('label'),
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.05 }),
+            cm.textColor('on-surface-variant'),
           )}
           htmlFor="email"
         >
           {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
         </label>
-        <div className="relative">
+        <div className={cm.position('relative')}>
           <input
             autoComplete="email"
             className={inputCls}
@@ -101,7 +138,7 @@ function LoginForm() {
           />
         </div>
         {errors.email && (
-          <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+          <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
             {errors.email}
           </p>
         )}
@@ -112,7 +149,12 @@ function LoginForm() {
           <label
             className={cm.cn(
               cm.fontWeight('medium'),
-              'block font-label text-[11px] uppercase tracking-[0.05em] text-on-surface-variant',
+              cm.display('block'),
+              cm.fontFamily('label'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.05 }),
+              cm.textColor('on-surface-variant'),
             )}
             htmlFor="password"
           >
@@ -120,14 +162,19 @@ function LoginForm() {
           </label>
           <Link
             className={cm.cn(
-              'font-label text-[11px] font-medium text-primary hover:text-primary-container transition-colors',
+              cm.fontFamily('label'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('medium'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
             )}
             to="/forgot-password"
           >
             {t('login.forgotPassword', {}, { defaultValue: 'Forgot Password?' })}
           </Link>
         </div>
-        <div className="relative">
+        <div className={cm.position('relative')}>
           <input
             autoComplete="current-password"
             className={passwordInputCls}
@@ -147,7 +194,12 @@ function LoginForm() {
               cm.flex({ align: 'center' }),
               cm.sp('pl', 3),
               cm.sp('pr', 3),
-              'absolute inset-y-0 right-0 text-outline hover:text-on-surface transition-colors',
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('right', 0),
+              cm.textColor('outline'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
             type="button"
             onClick={() => setShowPassword((v) => !v)}
@@ -157,13 +209,16 @@ function LoginForm() {
                 : t('login.showPassword', {}, { defaultValue: 'Show password' })
             }
           >
-            <span className="material-symbols-outlined text-[20px]" data-icon="visibility">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+              data-icon="visibility"
+            >
               {showPassword ? 'visibility_off' : 'visibility'}
             </span>
           </button>
         </div>
         {errors.password && (
-          <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+          <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
             {errors.password}
           </p>
         )}
@@ -172,7 +227,7 @@ function LoginForm() {
         <p
           role="alert"
           data-mol-id="login-error"
-          className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-error')}
+          className={cm.cn(cm.textSize('xs'), cm.textCenter, cm.textColor('error'))}
         >
           {errors.form}
         </p>
@@ -187,7 +242,21 @@ function LoginForm() {
             cm.sp('px', 4),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'btn-gradient rounded-[12px] text-on-primary shadow-sm hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-all duration-200 hover:shadow-[0_8px_32px_rgba(26,26,46,0.12)] active:scale-[0.98]',
+            'btn-gradient',
+            cm.cornerRadius({ px: 12 }),
+            cm.textColor('on-primary'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'focus-visible' }).outline(),
+            cm.when({ on: 'focus-visible' }).outline(2),
+            cm.when({ on: 'focus-visible' }).outlineOffset(2),
+            cm.when({ on: 'focus-visible' }).outlineColor('primary'),
+            cm.transition('all'),
+            cm.duration(200),
+            cm
+              .when({ on: 'hover' })
+              .shadow({ x: 0, y: 8, blur: 32, color: { rgb: [26, 26, 46], alpha: 0.12 } }),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
           )}
           type="submit"
           disabled={submitting}

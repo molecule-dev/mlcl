@@ -24,10 +24,30 @@ const ACCENT_VAR: Record<NonNullable<KpiStatCardProps['accent']>, string> = {
 }
 
 const ACCENT_BG: Record<NonNullable<KpiStatCardProps['accent']>, string> = {
-  primary: 'bg-primary/10 text-primary',
-  accent: 'bg-accent/10 text-accent-700',
-  warning: 'bg-warning/10 text-warning',
-  tertiary: 'bg-tertiary/10 text-tertiary',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get accent() {
+    return getClassMap().cn(
+      getClassMap().bgColor('accent', 10),
+      getClassMap().textColor('accent-700'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get tertiary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary', 10),
+      getClassMap().textColor('tertiary'),
+    )
+  },
 }
 
 /**
@@ -49,10 +69,10 @@ export function KpiStatCard({
   const { t } = useTranslation()
   const trendColor =
     trend?.direction === 'up'
-      ? 'text-success'
+      ? cm.textColor('success')
       : trend?.direction === 'down'
-        ? 'text-error'
-        : 'text-on-surface-variant'
+        ? cm.textColor('error')
+        : cm.textColor('on-surface-variant')
   const trendIcon =
     trend?.direction === 'up'
       ? 'trending_up'
@@ -80,7 +100,12 @@ export function KpiStatCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-lg bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-transform',
+        cm.cornerRadius('lg'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('transform'),
       )}
       style={{ ['--mol-accent' as string]: ACCENT_VAR[accent] }}
       data-mol-id={`kpi-${label.toLowerCase().replace(/\s+/g, '-')}`}
@@ -88,7 +113,7 @@ export function KpiStatCard({
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }), cm.sp('mb', 4))}>
         <span className={cm.accentCardLabel({ tone: 'custom' })}>{label}</span>
         {icon && (
-          <span className={cm.cn(cm.sp('p', 2), 'rounded-lg', ACCENT_BG[accent])}>
+          <span className={cm.cn(cm.sp('p', 2), cm.cornerRadius('lg'), ACCENT_BG[accent])}>
             <span
               className={cm.cn(cm.textSize('base'), 'material-symbols-outlined')}
               aria-hidden="true"
@@ -101,7 +126,10 @@ export function KpiStatCard({
       <p
         className={cm.cn(
           cm.textSize('3xl'),
-          'font-extrabold tabular-nums tracking-tight text-on-surface',
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
       >
         {value}
@@ -129,8 +157,10 @@ export function KpiStatCard({
         <svg
           className={cm.cn(
             cm.w('full'),
-            'mt-3 stroke-current opacity-70',
-            `text-${accent === 'primary' ? 'primary' : accent}`,
+            cm.sp('mt', 3),
+            cm.strokeColor('current'),
+            cm.opacity(70),
+            cm.textColor(accent),
           )}
           viewBox="0 0 100 30"
           preserveAspectRatio="none"

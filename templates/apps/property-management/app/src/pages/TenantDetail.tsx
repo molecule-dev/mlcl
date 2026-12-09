@@ -180,7 +180,7 @@ export function TenantDetail() {
           cm.mxAuto,
           cm.textCenter,
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -199,7 +199,7 @@ export function TenantDetail() {
         >
           {error ?? t('tenantDetail.notFound', {}, { defaultValue: 'Tenant not found' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'tenantDetail.notFoundBody',
             {},
@@ -216,7 +216,11 @@ export function TenantDetail() {
             cm.sp('py', 2),
             cm.sp('mt', 4),
             cm.fontWeight('semibold'),
-            'inline-flex bg-primary text-on-primary rounded-full hover:bg-primary/90',
+            cm.display('inline-flex'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
           {t('tenantDetail.backToList', {}, { defaultValue: 'Back to tenants' })}
@@ -230,12 +234,12 @@ export function TenantDetail() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(6))}>
-      <nav className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
-        <Link to="/tenants" className={'hover:text-primary'}>
+      <nav className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+        <Link to="/tenants" className={cm.when({ on: 'hover' }).textColor('primary')}>
           {t('tenantDetail.breadcrumb', {}, { defaultValue: 'Tenants' })}
         </Link>
         <span className={cm.sp('mx', 2)}>/</span>
-        <span className="text-on-surface" data-testid="tenant-detail-name">
+        <span className={cm.textColor('on-surface')} data-testid="tenant-detail-name">
           {tenant.name}
         </span>
       </nav>
@@ -244,26 +248,47 @@ export function TenantDetail() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.flex({ direction: 'col', gap: 'md' }),
-          'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-[2rem] relative overflow-hidden',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'md' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <div
             className={cm.cn(
               cm.w(16),
               cm.h(16),
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
-              'bg-surface/15 backdrop-blur-md text-2xl font-extrabold',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
             )}
           >
             {initials(tenant.name)}
           </div>
           <div>
-            <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {tenant.name}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-primary/80')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-primary', 80))}>
               {property?.name ?? t('status.unassigned', {}, { defaultValue: 'Unassigned' })}
               {unit?.unit_number ? ` · Unit ${unit.unit_number}` : ''}
               {property?.address ? ` · ${property.address}` : ''}
@@ -273,7 +298,10 @@ export function TenantDetail() {
         <div
           className={cm.cn(
             cm.grid({ gap: 'md' }),
-            'grid-cols-3 max-w-md relative z-10',
+            cm.gridColumns(3),
+            cm.maxW('md'),
+            cm.position('relative'),
+            cm.zIndex(10),
             cm.sp('mt', 4),
           )}
         >
@@ -290,13 +318,21 @@ export function TenantDetail() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-primary/60',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary', 60),
                 )}
               >
                 {t(`tenantDetail.stat.${s.key}`, {}, { defaultValue: s.defaultLabel })}
               </span>
               <span
-                className={cm.cn(cm.textSize('xl'), 'block font-extrabold tabular-nums')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.display('block'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                )}
                 data-testid={`tenant-stat-${s.key}`}
               >
                 {s.value}
@@ -305,14 +341,34 @@ export function TenantDetail() {
           ))}
         </div>
         <div
-          className={'absolute -right-16 -bottom-16 w-64 h-64 rounded-full bg-surface/10 blur-3xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.w(64),
+            cm.h(64),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
+          )}
           aria-hidden="true"
         />
       </header>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl lg:col-span-2')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.sp('mb', 4), cm.fontWeight('bold'))}>
             {t('tenantDetail.paymentsHeading', {}, { defaultValue: 'Payment history' })}
@@ -322,24 +378,35 @@ export function TenantDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('py', 6),
-                'text-on-surface-variant text-center',
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
               )}
               data-testid="tenant-payments-empty"
             >
               {t('tenantDetail.paymentsEmpty', {}, { defaultValue: 'No payments yet.' })}
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className={cm.cn(cm.w('full'), 'text-sm')}>
+            <div className={cm.overflow('auto', 'x')}>
+              <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
                 <thead>
-                  <tr className={'border-b border-outline-variant text-left'}>
+                  <tr
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.textAlign('left'),
+                    )}
+                  >
                     {['period', 'amount', 'paidAt', 'status'].map((h) => (
                       <th
                         key={h}
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 2),
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(`tenantDetail.payCol.${h}`, {}, { defaultValue: h })}
@@ -347,7 +414,7 @@ export function TenantDetail() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant/60">
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 60))}>
                   {payments.map((p) => {
                     const occurred = p.paid_at ?? p.occurred_at ?? p.due_date ?? null
                     const period = occurred
@@ -357,7 +424,13 @@ export function TenantDetail() {
                         })
                       : '—'
                     return (
-                      <tr key={p.id} className={'hover:bg-surface-container-low transition-colors'}>
+                      <tr
+                        key={p.id}
+                        className={cm.cn(
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          cm.transition('colors'),
+                        )}
+                      >
                         <td
                           className={cm.cn(
                             cm.sp('px', 4),
@@ -367,14 +440,14 @@ export function TenantDetail() {
                         >
                           {period}
                         </td>
-                        <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'tabular-nums')}>
+                        <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.tabularNumbers)}>
                           {fmtCurrency(p.amount_cents)}
                         </td>
                         <td
                           className={cm.cn(
                             cm.sp('px', 4),
                             cm.sp('py', 3),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {fmtDate(occurred)}
@@ -385,7 +458,12 @@ export function TenantDetail() {
                               cm.sp('px', 3),
                               cm.sp('py', 1),
                               cm.roundedFull,
-                              'text-[10px] font-black uppercase tracking-widest bg-success-light text-success',
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('black'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.bgColor('success-light'),
+                              cm.textColor('success'),
                             )}
                           >
                             {t(
@@ -404,31 +482,39 @@ export function TenantDetail() {
           )}
         </section>
 
-        <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+          )}
+        >
           <h2 className={cm.cn(cm.textSize('lg'), cm.sp('mb', 4), cm.fontWeight('bold'))}>
             {t('tenantDetail.contactHeading', {}, { defaultValue: 'Contact' })}
           </h2>
           <ul className={cm.stack(3)}>
             <li className={cm.flex({ align: 'center', gap: 'sm' })}>
               <span
-                className="material-symbols-outlined text-on-surface-variant"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 aria-hidden="true"
               >
                 mail
               </span>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                 {tenant.email ?? '—'}
               </span>
             </li>
             {tenant.phone && (
               <li className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
-                  className="material-symbols-outlined text-on-surface-variant"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                   aria-hidden="true"
                 >
                   call
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>{tenant.phone}</span>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
+                  {tenant.phone}
+                </span>
               </li>
             )}
           </ul>

@@ -149,10 +149,19 @@ export function Library() {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.textSize('xs'),
-            'rounded-md bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] text-white hover:opacity-90 transition-opacity uppercase tracking-widest font-mono',
+            cm.cornerRadius('md'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--photo-accent' }),
+            cm.gradientTo({ var: '--photo-danger' }),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontFamily('mono'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             add_a_photo
           </span>
           <span>{t('library.newEdit', {}, { defaultValue: 'New edit' })}</span>
@@ -162,7 +171,12 @@ export function Library() {
       {/* Hero KPI strip — gradient band with library stats */}
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] border border-[var(--photo-border)] mb-8',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--photo-border' }),
+          cm.sp('mb', 8),
         )}
         style={{
           background:
@@ -171,32 +185,65 @@ export function Library() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-[var(--photo-accent)]/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--photo-accent' }, 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-10 -top-10 w-48 h-48 rounded-full bg-[var(--photo-danger)]/20 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -10),
+            cm.offset('top', -10),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--photo-danger' }, 20),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 p-8 lg:p-10 items-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(12),
+            cm.gap(6),
+            cm.sp('p', 8),
+            cm.when({ from: 'lg' }).sp('p', 10),
+            cm.alignItems('center'),
           )}
         >
-          <div className={cm.cn('md:col-span-7')}>
+          <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(7))}>
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-white/70',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
               )}
             >
               {t('nav.yourLibrary', {}, { defaultValue: 'Your library' })}
             </p>
             <h2
               className={cm.cn(
-                'text-4xl md:text-5xl font-extrabold tracking-tighter leading-[1.02] text-white mt-2',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.lineHeight({ ratio: 1.02 }),
+                cm.textColor('white'),
+                cm.sp('mt', 2),
               )}
               data-mol-id="library-hero-headline"
               data-photo-count={samplePhotos.length}
@@ -209,7 +256,14 @@ export function Library() {
                     { defaultValue: '{{count}} frames in flight' },
                   )}
             </h2>
-            <p className={cm.cn('text-base text-white/85 mt-3 max-w-md')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('white', 85),
+                cm.sp('mt', 3),
+                cm.maxW('md'),
+              )}
+            >
               {samplePhotos.length === 0
                 ? t(
                     'library.hero.bodyEmpty',
@@ -229,7 +283,14 @@ export function Library() {
                   )}
             </p>
           </div>
-          <div className={cm.cn('md:col-span-5 grid grid-cols-3 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'md' }).columnSpan(5),
+              cm.display('grid'),
+              cm.gridColumns(3),
+              cm.gap(3),
+            )}
+          >
             <Stat
               value={String(samplePhotos.length)}
               labelKey="library.hero.statPhotos"
@@ -254,7 +315,13 @@ export function Library() {
 
       {loadError && (
         <div
-          className={cm.cn('rounded-2xl border p-4 mb-6 text-sm')}
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.sp('p', 4),
+            cm.sp('mb', 6),
+            cm.textSize('sm'),
+          )}
           style={{
             borderColor: 'var(--color-error-container)',
             backgroundColor: 'color-mix(in srgb, var(--mol-color-error) 15%, transparent)',
@@ -273,7 +340,7 @@ export function Library() {
           cm.sp('mb', 5),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => {
             const active = filter === f.id
             return (
@@ -287,13 +354,35 @@ export function Library() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'rounded-full text-[11px] font-mono font-bold uppercase tracking-widest border transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-[var(--photo-accent)]/20 text-[var(--photo-panel-text-highlight)] border-[var(--photo-accent)]/60'
-                    : 'bg-transparent text-[var(--photo-text-muted)] border-[var(--photo-border)] hover:text-[var(--photo-text)] hover:border-[var(--photo-accent)]/40',
+                    ? cm.cn(
+                        cm.bgColor({ var: '--photo-accent' }, 20),
+                        cm.textColor({ var: '--photo-panel-text-highlight' }),
+                        cm.borderColor({ var: '--photo-accent' }, undefined, 60),
+                      )
+                    : cm.cn(
+                        cm.bgColor('transparent'),
+                        cm.textColor({ var: '--photo-text-muted' }),
+                        cm.borderColor({ var: '--photo-border' }),
+                        cm.when({ on: 'hover' }).textColor({ var: '--photo-text' }),
+                        cm
+                          .when({ on: 'hover' })
+                          .borderColor({ var: '--photo-accent' }, undefined, 40),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   {f.icon}
                 </span>
                 {t(f.labelKey, {}, { defaultValue: f.defaultLabel })}
@@ -303,7 +392,11 @@ export function Library() {
         </div>
         <span
           className={cm.cn(
-            'font-mono text-[11px] uppercase tracking-widest text-[var(--photo-text-muted)]',
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor({ var: '--photo-text-muted' }),
           )}
         >
           {t(
@@ -319,7 +412,13 @@ export function Library() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-panel-bg)] text-sm text-[var(--photo-text-muted)] italic',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.bgColor({ var: '--photo-panel-bg' }),
+            cm.textSize('sm'),
+            cm.textColor({ var: '--photo-text-muted' }),
+            cm.italic,
           )}
           data-mol-id="library-loading"
         >
@@ -330,19 +429,31 @@ export function Library() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-panel-bg)]',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--photo-border' }),
+            cm.bgColor({ var: '--photo-panel-bg' }),
           )}
           data-mol-id="library-empty"
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-[48px] text-[var(--photo-text-muted)]',
+              cm.iconGlyphFont,
+              cm.textSize({ px: 48 }),
+              cm.textColor({ var: '--photo-text-muted' }),
             )}
             aria-hidden="true"
           >
             photo_library
           </span>
-          <p className={cm.cn('text-sm italic text-[var(--photo-text-muted)] mt-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
+              cm.sp('mt', 3),
+            )}
+          >
             {samplePhotos.length === 0
               ? t(
                   'library.emptyAll',
@@ -359,10 +470,24 @@ export function Library() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'mx-auto mt-4 px-4 py-2 rounded-md text-sm bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] text-white hover:opacity-90 transition-opacity uppercase tracking-widest font-mono',
+                cm.sp('mx', 'auto'),
+                cm.sp('mt', 4),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.textSize('sm'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--photo-accent' }),
+                cm.gradientTo({ var: '--photo-danger' }),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontFamily('mono'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 add_a_photo
               </span>
               {t('library.empty.cta', {}, { defaultValue: 'Add your first frame' })}
@@ -372,7 +497,12 @@ export function Library() {
       ) : (
         <ul
           className={cm.cn(
-            'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 auto-rows-[180px]',
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(3),
+            cm.gridAutoTracks({ px: 180 }),
           )}
         >
           {filteredPhotos.map((photo) => (
@@ -387,7 +517,12 @@ export function Library() {
           <div>
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-accent' }),
               )}
             >
               {t('library.albums.eyebrow', {}, { defaultValue: '// curated stacks' })}
@@ -395,7 +530,10 @@ export function Library() {
             <h3
               className={cm.cn(
                 cm.textSize('2xl'),
-                'font-extrabold tracking-tight text-[var(--photo-text)] mt-1',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
+                cm.sp('mt', 1),
               )}
             >
               {t('library.albums.title', {}, { defaultValue: 'Albums you\u2019re building' })}
@@ -407,7 +545,13 @@ export function Library() {
             className={cm.cn(
               cm.sp('py', 8),
               cm.textCenter,
-              'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)] text-sm italic text-[var(--photo-text-muted)]',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
             )}
             data-mol-id="library-albums-empty"
           >
@@ -418,38 +562,82 @@ export function Library() {
             )}
           </div>
         ) : (
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+              cm.gap(4),
+            )}
+          >
             {sampleAlbums.map((album) => (
               <Link
                 key={album.id}
                 to={`/album/${album.id}`}
                 data-mol-id={`library-album-${album.id}`}
                 className={cm.cn(
-                  'group block bg-[var(--photo-surface)] border border-[var(--photo-border)] rounded-2xl overflow-hidden hover:border-[var(--photo-accent)]/50 transition-all hover:-translate-y-0.5 hover:shadow-lg',
+                  'group',
+                  cm.display('block'),
+                  cm.bgColor({ var: '--photo-surface' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--photo-border' }),
+                  cm.cornerRadius('2xl'),
+                  cm.overflow('hidden'),
+                  cm.when({ on: 'hover' }).borderColor({ var: '--photo-accent' }, undefined, 50),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('lg'),
                 )}
               >
                 <div
-                  className={cm.cn('relative aspect-[16/10] flex items-center justify-center')}
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.aspectRatio([16, 10]),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                  )}
                   style={{
                     background: ALBUM_GRADIENTS[album.cover_index % ALBUM_GRADIENTS.length],
                   }}
                 >
                   <div
                     className={cm.cn(
-                      'absolute inset-0 bg-[radial-gradient(circle_at_2px_2px,rgba(255,255,255,0.18)_1px,transparent_0)] [background-size:18px_18px] opacity-50',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.appStyle('photo-dot-grid-18'),
+                      cm.opacity(50),
                     )}
                     aria-hidden="true"
                   />
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-[56px] text-white/85 group-hover:scale-105 transition-transform',
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 56 }),
+                      cm.textColor('white', 85),
+                      cm.when({ group: 'hover' }).scale(105),
+                      cm.transition('transform'),
                     )}
                   >
                     photo_album
                   </span>
                   <span
                     className={cm.cn(
-                      'absolute top-2 right-2 px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-widest rounded bg-foreground/55 backdrop-blur text-white',
+                      cm.position('absolute'),
+                      cm.offset('top', 2),
+                      cm.offset('right', 2),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.textSize({ px: 9 }),
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('foreground', 55),
+                      cm.backdropBlur(),
+                      cm.textColor('white'),
                     )}
                   >
                     {album.photo_count}{' '}
@@ -459,7 +647,15 @@ export function Library() {
                 <div className={cm.cn(cm.sp('p', 4))}>
                   <h4
                     className={cm.cn(
-                      'text-base font-bold tracking-tight text-[var(--photo-text)] line-clamp-1 group-hover:text-[var(--photo-panel-text-highlight)] transition-colors',
+                      cm.textSize('base'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor({ var: '--photo-text' }),
+                      cm.lineClamp(1),
+                      cm
+                        .when({ group: 'hover' })
+                        .textColor({ var: '--photo-panel-text-highlight' }),
+                      cm.transition('colors'),
                     )}
                   >
                     {album.title}
@@ -476,34 +672,73 @@ export function Library() {
           role="dialog"
           aria-modal="true"
           data-mol-id="library-new-modal"
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
+          )}
         >
           <div
             aria-hidden="true"
             onClick={() => setShowNewImage(false)}
-            className={cm.cn('absolute inset-0 bg-foreground/70 backdrop-blur-sm')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.bgColor('foreground', 70),
+              cm.backdropBlur('sm'),
+            )}
           />
           <form
             onSubmit={handleCreate}
             className={cm.cn(
-              'relative w-full max-w-md rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)] p-6 space-y-4',
+              cm.position('relative'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.sp('p', 6),
+              cm.spaceBetween(4, 'vertical'),
             )}
             data-mol-id="library-new-form"
           >
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--photo-panel-text-accent' }),
                 )}
               >
                 {t('library.new.eyebrow', {}, { defaultValue: '// add a frame' })}
               </p>
               <h3
-                className={cm.cn('text-xl font-bold tracking-tight text-[var(--photo-text)] mt-1')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor({ var: '--photo-text' }),
+                  cm.sp('mt', 1),
+                )}
               >
                 {t('library.new.title', {}, { defaultValue: 'Open a new image' })}
               </h3>
-              <p className={cm.cn('text-xs text-[var(--photo-text-muted)] mt-2 leading-relaxed')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor({ var: '--photo-text-muted' }),
+                  cm.sp('mt', 2),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {t(
                   'library.new.body',
                   { appName: APP_NAME },
@@ -514,11 +749,18 @@ export function Library() {
                 )}
               </p>
             </div>
-            <div className={cm.cn('space-y-3')}>
-              <label className={cm.cn('block')}>
+            <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
+              <label className={cm.cn(cm.display('block'))}>
                 <span
                   className={cm.cn(
-                    'block text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--photo-text-muted)] mb-1',
+                    cm.display('block'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--photo-text-muted' }),
+                    cm.sp('mb', 1),
                   )}
                 >
                   {t('library.new.name', {}, { defaultValue: 'Frame name' })}
@@ -530,7 +772,17 @@ export function Library() {
                   required
                   data-mol-id="library-new-name"
                   className={cm.cn(
-                    'w-full bg-[var(--photo-canvas-bg)] border border-[var(--photo-border)] rounded-md px-3 py-2 text-sm text-[var(--photo-text)] focus:border-[var(--photo-accent)] focus:outline-none',
+                    cm.w('full'),
+                    cm.bgColor({ var: '--photo-canvas-bg' }),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--photo-border' }),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.textSize('sm'),
+                    cm.textColor({ var: '--photo-text' }),
+                    cm.when({ on: 'focus' }).borderColor({ var: '--photo-accent' }),
+                    cm.when({ on: 'focus' }).outline('none'),
                   )}
                   placeholder={t(
                     'library.new.namePlaceholder',
@@ -539,10 +791,17 @@ export function Library() {
                   )}
                 />
               </label>
-              <label className={cm.cn('block')}>
+              <label className={cm.cn(cm.display('block'))}>
                 <span
                   className={cm.cn(
-                    'block text-[11px] font-mono font-bold uppercase tracking-widest text-[var(--photo-text-muted)] mb-1',
+                    cm.display('block'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--photo-text-muted' }),
+                    cm.sp('mb', 1),
                   )}
                 >
                   {t('library.new.url', {}, { defaultValue: 'Image URL' })}
@@ -554,7 +813,17 @@ export function Library() {
                   required
                   data-mol-id="library-new-url"
                   className={cm.cn(
-                    'w-full bg-[var(--photo-canvas-bg)] border border-[var(--photo-border)] rounded-md px-3 py-2 text-sm text-[var(--photo-text)] focus:border-[var(--photo-accent)] focus:outline-none',
+                    cm.w('full'),
+                    cm.bgColor({ var: '--photo-canvas-bg' }),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--photo-border' }),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.textSize('sm'),
+                    cm.textColor({ var: '--photo-text' }),
+                    cm.when({ on: 'focus' }).borderColor({ var: '--photo-accent' }),
+                    cm.when({ on: 'focus' }).outline('none'),
                   )}
                   placeholder={t(
                     'library.new.urlPlaceholder',
@@ -566,18 +835,35 @@ export function Library() {
             </div>
             {newError && (
               <p
-                className={cm.cn('text-xs text-[var(--mol-color-error)]')}
+                className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--mol-color-error' }))}
                 data-mol-id="library-new-error"
               >
                 {newError}
               </p>
             )}
-            <div className={cm.cn('flex items-center justify-end gap-2 pt-2')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('end'),
+                cm.gap(2),
+                cm.sp('pt', 2),
+              )}
+            >
               <button
                 type="button"
                 onClick={() => setShowNewImage(false)}
                 className={cm.cn(
-                  'px-4 py-2 rounded-md text-xs font-mono uppercase tracking-widest text-[var(--photo-text-muted)] hover:text-[var(--photo-text)] transition-colors',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor({ var: '--photo-text-muted' }),
+                  cm.when({ on: 'hover' }).textColor({ var: '--photo-text' }),
+                  cm.transition('colors'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -587,7 +873,21 @@ export function Library() {
                 disabled={newSubmitting || !newName.trim() || !newUrl.trim()}
                 data-mol-id="library-new-submit"
                 className={cm.cn(
-                  'px-4 py-2 rounded-md text-xs font-mono uppercase tracking-widest font-bold text-white bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] hover:opacity-90 transition-opacity disabled:opacity-60',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('white'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom({ var: '--photo-accent' }),
+                  cm.gradientTo({ var: '--photo-danger' }),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {newSubmitting
@@ -615,18 +915,36 @@ function Stat({ value, labelKey, defaultLabel, accent }: StatProps) {
   return (
     <div
       className={cm.cn(
-        'rounded-xl bg-surface/5 backdrop-blur border border-surface/10 p-3 hover:-translate-y-0.5 transition-transform',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface', 5),
+        cm.backdropBlur(),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 10),
+        cm.sp('p', 3),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
     >
       <p
-        className={cm.cn('text-2xl font-extrabold tabular-nums tracking-tight')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
+        )}
         style={{ color: accent }}
       >
         {value}
       </p>
       <p
         className={cm.cn(
-          'text-[10px] font-mono font-bold uppercase tracking-widest text-white/70 mt-1',
+          cm.textSize({ px: 10 }),
+          cm.fontFamily('mono'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('white', 70),
+          cm.sp('mt', 1),
         )}
       >
         {t(labelKey, {}, { defaultValue: defaultLabel })}

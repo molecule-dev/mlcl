@@ -1,5 +1,6 @@
 import { AppFooter } from '@molecule/app-footer-react'
 import { useTranslation } from '@molecule/app-react'
+import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
 import { loadContent } from '../config.js'
@@ -9,13 +10,30 @@ import { loadContent } from '../config.js'
  * marketing © line with the required linked "Built with" credit.
  */
 export function Footer() {
+  const cm = getClassMap()
   const { t } = useTranslation()
 
   return (
     <>
       <AppFooter appName={APP_NAME} aboutHref="/about" loadContent={loadContent} />
-      <div className="bg-surface border-t border-outline-variant/30">
-        <div className="max-w-[1120px] mx-auto px-6 py-6 text-center text-sm text-on-surface-variant">
+      <div
+        className={cm.cn(
+          cm.bgColor('surface'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 30),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.maxW({ px: 1120 }),
+            cm.sp('mx', 'auto'),
+            cm.sp('px', 6),
+            cm.sp('py', 6),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <p>
             {t(
               'common.copyrightAllRightsReserved',
@@ -27,7 +45,10 @@ export function Footer() {
               href="https://molecule.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:underline font-medium"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('medium'),
+              )}
             >
               Molecule.dev
             </a>

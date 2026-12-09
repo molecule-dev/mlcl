@@ -157,15 +157,44 @@ export function MyQuizzes() {
 
   return (
     <div className={cm.cn(cm.stack(8), cm.sp('py', 8))}>
-      <header className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), 'flex-wrap gap-4')}>
+      <header
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
-          <span className={cm.cn('text-[10px] uppercase tracking-widest font-black text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('black'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('nav.yourLibrary', {}, { defaultValue: 'Your library' })}
           </span>
-          <h1 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight mt-1')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
+          >
             {t('myQuizzes.title', {}, { defaultValue: 'My quizzes' })}
           </h1>
-          <p className={cm.cn('text-sm text-on-surface-variant mt-2 max-w-md')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 2),
+              cm.maxW('md'),
+            )}
+          >
             {t(
               'myQuizzes.subhead',
               {},
@@ -180,10 +209,28 @@ export function MyQuizzes() {
           onClick={handleCreate}
           disabled={creating}
           className={cm.cn(
-            'inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-primary to-tertiary text-white text-sm font-extrabold uppercase tracking-widest shadow-lg shadow-primary/30 hover:scale-[1.02] transition-transform disabled:opacity-60',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 5),
+            cm.sp('py', 3),
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary'),
+            cm.textColor('white'),
+            cm.textSize('sm'),
+            cm.fontWeight('extrabold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.transition('transform'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
             add
           </span>
           {creating
@@ -195,7 +242,10 @@ export function MyQuizzes() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 1 }),
-          'rounded-2xl bg-surface-container-low p-1 w-max',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-low'),
+          cm.sp('p', 1),
+          cm.w('max'),
         )}
       >
         {(['created', 'played'] as const).map((option) => (
@@ -204,10 +254,27 @@ export function MyQuizzes() {
             type="button"
             onClick={() => setTab(option)}
             className={cm.cn(
-              'px-5 min-h-[40px] inline-flex items-center rounded-xl text-[11px] font-black uppercase tracking-widest transition-colors',
+              cm.sp('px', 5),
+              cm.minH({ px: 40 }),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.cornerRadius('xl'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               tab === option
-                ? 'bg-primary text-white shadow-md shadow-primary/20'
-                : 'text-on-surface-variant hover:text-on-surface',
+                ? cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('white'),
+                    cm.shadow('md'),
+                    cm.shadowColor('primary', 20),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             {t(
@@ -220,7 +287,7 @@ export function MyQuizzes() {
       </div>
 
       {loading ? (
-        <p className={cm.cn('text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('myQuizzes.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error && list.length === 0 ? (
@@ -237,15 +304,25 @@ export function MyQuizzes() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-3xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+            cm.cornerRadius('3xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-4xl text-primary mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('primary'),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
           >
             {tab === 'created' ? 'edit_note' : 'travel_explore'}
           </span>
-          <p className={cm.cn('font-bold text-base mb-1')}>
+          <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.sp('mb', 1))}>
             {tab === 'created'
               ? t('myQuizzes.empty.created', {}, { defaultValue: "You haven't built a quiz yet." })
               : t('myQuizzes.empty.played', {}, { defaultValue: 'No published quizzes yet.' })}
@@ -254,14 +331,25 @@ export function MyQuizzes() {
             <Link
               to="#"
               onClick={handleCreate}
-              className={cm.cn('text-sm font-bold text-primary hover:underline')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('myQuizzes.empty.createCta', {}, { defaultValue: 'Build your first quiz →' })}
             </Link>
           ) : null}
         </div>
       ) : (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {list.map((q) => (
             <div key={q.id} data-testid={`quiz-row-${q.id}`} className={cm.cn(cm.stack(2))}>
               <QuizCard {...q} />
@@ -271,7 +359,14 @@ export function MyQuizzes() {
                     to={`/quiz/${q.id}/edit`}
                     data-testid={`quiz-edit-${q.id}`}
                     className={cm.cn(
-                      'inline-flex items-center min-h-[40px] px-2 text-xs font-bold text-primary hover:underline',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.minH({ px: 40 }),
+                      cm.sp('px', 2),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                   >
                     {t('common.edit', {}, { defaultValue: 'Edit' })}
@@ -280,10 +375,12 @@ export function MyQuizzes() {
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 2 }),
-                        'ml-auto text-xs font-bold',
+                        cm.sp('ml', 'auto'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
                       )}
                     >
-                      <span className={cm.cn('text-on-surface-variant')}>
+                      <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                         {t('myQuizzes.deleteConfirm', {}, { defaultValue: 'Delete forever?' })}
                       </span>
                       <button
@@ -291,7 +388,15 @@ export function MyQuizzes() {
                         data-testid={`quiz-delete-confirm-${q.id}`}
                         onClick={() => void handleDelete(q.id)}
                         className={cm.cn(
-                          'px-3 min-h-[40px] rounded-lg bg-error text-white text-xs font-bold inline-flex items-center',
+                          cm.sp('px', 3),
+                          cm.minH({ px: 40 }),
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('error'),
+                          cm.textColor('white'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
                         )}
                       >
                         {t('common.confirm', {}, { defaultValue: 'Confirm' })}
@@ -301,7 +406,13 @@ export function MyQuizzes() {
                         data-testid={`quiz-delete-cancel-${q.id}`}
                         onClick={() => setPendingDeleteId(null)}
                         className={cm.cn(
-                          'px-2 min-h-[40px] inline-flex items-center text-xs font-bold text-on-surface-variant',
+                          cm.sp('px', 2),
+                          cm.minH({ px: 40 }),
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -313,7 +424,16 @@ export function MyQuizzes() {
                       data-testid={`quiz-delete-${q.id}`}
                       onClick={() => handleDelete(q.id)}
                       className={cm.cn(
-                        'ml-auto inline-flex items-center min-h-[40px] px-3 rounded-lg text-xs font-bold text-error hover:bg-error/10',
+                        cm.sp('ml', 'auto'),
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.minH({ px: 40 }),
+                        cm.sp('px', 3),
+                        cm.cornerRadius('lg'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).bgColor('error', 10),
                       )}
                     >
                       {t('common.delete', {}, { defaultValue: 'Delete' })}

@@ -269,7 +269,15 @@ export function Dashboard() {
             cm.w('full'),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl gap-2 shadow-lg active:scale-[0.98] transition-transform',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.gap(2),
+            cm.shadow('lg'),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('transform'),
           )}
           onClick={() => setShowNewProject(true)}
         >
@@ -282,7 +290,9 @@ export function Dashboard() {
         className={cm.cn(
           cm.flex1,
           cm.flex({ direction: 'col' }),
-          'bg-surface text-on-surface antialiased',
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
+          cm.antialiased,
         )}
       >
         <header
@@ -291,14 +301,27 @@ export function Dashboard() {
             cm.sp('px', 8),
             cm.sp('py', 4),
             cm.w('full'),
-            "sticky top-14 md:top-0 z-40 bg-surface/80 backdrop-blur-xl shadow-sm dark:shadow-none font-['Inter']",
+            cm.position('sticky'),
+            cm.offset('top', 14),
+            cm.when({ from: 'md' }).offset('top', 0),
+            cm.zIndex(40),
+            cm.bgColor('surface', 80),
+            cm.backdropBlur('xl'),
+            cm.shadow('sm'),
+            cm.when({ dark: true }).shadow('none'),
+            cm.fontFamily('Inter'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center' }), cm.flex1, cm.maxW('xl'))}>
-            <div className={cm.cn(cm.w('full'), 'relative')}>
+            <div className={cm.cn(cm.w('full'), cm.position('relative'))}>
               <span
                 className={cm.cn(
-                  'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/50',
+                  cm.iconGlyphFont,
+                  cm.position('absolute'),
+                  cm.offset('left', 3),
+                  cm.offset('top', '1/2'),
+                  cm.translateY('-1/2'),
+                  cm.textColor('on-surface-variant', 50),
                 )}
               >
                 search
@@ -311,7 +334,12 @@ export function Dashboard() {
                   cm.sp('pr', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'bg-surface-container-low border-none rounded-xl focus:ring-2 focus:ring-amber-500/20 transition-all',
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('amber-500', 20),
+                  cm.transition('all'),
                 )}
                 placeholder={t('search.placeholder', {}, { defaultValue: 'Search tasks...' })}
                 type="text"
@@ -320,10 +348,14 @@ export function Dashboard() {
               />
             </div>
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-3')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(3))}>
             <div className={cm.textRight}>
               <p
-                className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
                 data-testid="dashboard-greeting-name"
               >
                 {greetingName}
@@ -331,7 +363,10 @@ export function Dashboard() {
               <p
                 className={cm.cn(
                   cm.fontWeight('medium'),
-                  'text-[10px] text-on-surface-variant uppercase tracking-wider',
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
                 data-testid="dashboard-plan-label"
               >
@@ -342,13 +377,15 @@ export function Dashboard() {
           </div>
         </header>
 
-        <div className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-[1440px]')}>
+        <div className={cm.cn(cm.sp('p', 8), cm.stack(8), cm.maxW({ px: 1440 }))}>
           <section className={cm.flex({ justify: 'between', align: 'end' })}>
             <div className={cm.stack(2)}>
               <h1
                 className={cm.cn(
                   cm.textSize('4xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
                 data-testid="dashboard-greeting"
               >
@@ -358,7 +395,7 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant/80',
+                  cm.textColor('on-surface-variant', 80),
                 )}
               >
                 {t('dashboard.subtitle', {}, { defaultValue: "Here's your project overview." })}
@@ -369,74 +406,117 @@ export function Dashboard() {
           {error && (
             <div
               role="alert"
-              className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error-light text-error')}
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-light'),
+                cm.textColor('error'),
+              )}
             >
               {error}
             </div>
           )}
 
           <section
-            className={cm.cn(cm.grid({ cols: 2, gap: 'xl' }), 'md:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ cols: 2, gap: 'xl' }),
+              cm.when({ from: 'md' }).gridColumns(4),
+            )}
             aria-label={t('dashboard.kpis', {}, { defaultValue: 'Key metrics' })}
           >
             <KpiTile
               cm={cm}
               icon="folder_open"
-              accentClass="border-primary"
+              accentClass={cm.borderColor('primary')}
               label={t('nav.projects', {}, { defaultValue: 'Projects' })}
               value={projects.length}
               hint={t('dashboard.kpi.projectsHint', {}, { defaultValue: 'In flight' })}
-              hintClass="text-primary"
+              hintClass={cm.textColor('primary')}
               testId="kpi-projects"
             />
             <KpiTile
               cm={cm}
               icon="event"
-              accentClass="border-primary"
+              accentClass={cm.borderColor('primary')}
               label={t('kpi.tasksDueLabel', {}, { defaultValue: 'Due Today' })}
               value={tasksDueToday}
               hint={t('dashboard.kpi.dueHint', {}, { defaultValue: 'Priority focus' })}
-              hintClass="text-primary"
+              hintClass={cm.textColor('primary')}
               testId="kpi-due-today"
             />
             <KpiTile
               cm={cm}
               icon="error"
-              accentClass="border-error"
+              accentClass={cm.borderColor('error')}
               label={t('status.overdue', {}, { defaultValue: 'Overdue' })}
               value={overdueTasks}
-              valueClass="text-error"
+              valueClass={cm.textColor('error')}
               hint={t('dashboard.kpi.overdueHint', {}, { defaultValue: 'Needs action' })}
-              hintClass="text-error"
+              hintClass={cm.textColor('error')}
               testId="kpi-overdue"
             />
             <KpiTile
               cm={cm}
               icon="checklist"
-              accentClass="border-primary"
+              accentClass={cm.borderColor('primary')}
               label={t('kpi.openTasksLabel', {}, { defaultValue: 'Open Tasks' })}
               value={openTasks}
               hint={t('dashboard.kpi.openHint', {}, { defaultValue: 'Still open' })}
-              hintClass="text-on-surface-variant"
+              hintClass={cm.textColor('on-surface-variant')}
               testId="kpi-open"
             />
           </section>
 
-          <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), 'items-start')}>
-            <div className={cm.cn(cm.stack(8), 'col-span-12 md:col-span-8')}>
-              <div className={cm.cn('bg-surface-container-lowest rounded-xl p-8 shadow-sm')}>
-                <div className={cm.cn('flex justify-between items-center mb-6')}>
-                  <h2 className={cm.cn('text-2xl font-bold tracking-tight')}>
+          <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), cm.alignItems('start'))}>
+            <div
+              className={cm.cn(
+                cm.stack(8),
+                cm.columnSpan(12),
+                cm.when({ from: 'md' }).columnSpan(8),
+              )}
+            >
+              <div
+                className={cm.cn(
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 8),
+                  cm.shadow('sm'),
+                )}
+              >
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.justifyContent('between'),
+                    cm.alignItems('center'),
+                    cm.sp('mb', 6),
+                  )}
+                >
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing('tight'),
+                    )}
+                  >
                     {t('dashboard.myTasksTitle', {}, { defaultValue: 'My Tasks' })}{' '}
                     <span
-                      className={cm.cn('text-on-surface-variant text-base font-normal')}
+                      className={cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.textSize('base'),
+                        cm.fontWeight('normal'),
+                      )}
                       data-testid="dashboard-task-count"
                     >
                       ({tasks.length})
                     </span>
                   </h2>
                   <Link
-                    className={cm.cn('text-primary text-sm font-bold hover:underline')}
+                    className={cm.cn(
+                      cm.textColor('primary'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                    )}
                     to="/my-tasks"
                   >
                     {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -445,14 +525,18 @@ export function Dashboard() {
 
                 {loading ? (
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                     data-testid="dashboard-tasks-loading"
                   >
                     {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
                   </p>
                 ) : visibleTasks.length === 0 ? (
                   <div
-                    className={cm.cn(cm.stack(2), cm.sp('py', 6), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.stack(2),
+                      cm.sp('py', 6),
+                      cm.textColor('on-surface-variant'),
+                    )}
                     data-testid="dashboard-tasks-empty"
                   >
                     <p className={cm.cn(cm.textSize('sm'))}>
@@ -480,13 +564,28 @@ export function Dashboard() {
                         <li
                           key={task.id}
                           className={cm.cn(
-                            'flex items-center justify-between py-3 px-2 hover:bg-surface-container-low transition-colors rounded-lg',
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('between'),
+                            cm.sp('py', 3),
+                            cm.sp('px', 2),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            cm.transition('colors'),
+                            cm.cornerRadius('lg'),
                           )}
                           data-testid="dashboard-task-row"
                           data-task-id={task.id}
                           data-task-status={task.status}
                         >
-                          <div className={cm.cn('flex items-center gap-4 flex-1 min-w-0')}>
+                          <div
+                            className={cm.cn(
+                              cm.display('flex'),
+                              cm.alignItems('center'),
+                              cm.gap(4),
+                              cm.flexFactor(1),
+                              cm.minW(0),
+                            )}
+                          >
                             <button
                               type="button"
                               aria-label={
@@ -496,50 +595,94 @@ export function Dashboard() {
                               }
                               onClick={() => handleToggleTask(task)}
                               className={cm.cn(
-                                'w-5 h-5 rounded flex items-center justify-center cursor-pointer transition-colors',
+                                cm.w(5),
+                                cm.h(5),
+                                cm.cornerRadius('default'),
+                                cm.display('flex'),
+                                cm.alignItems('center'),
+                                cm.justifyContent('center'),
+                                cm.cursor('pointer'),
+                                cm.transition('colors'),
                                 completed
-                                  ? 'bg-primary-container text-on-primary-container'
-                                  : 'border-2 border-outline-variant hover:border-primary',
+                                  ? cm.cn(
+                                      cm.bgColor('primary-container'),
+                                      cm.textColor('on-primary-container'),
+                                    )
+                                  : cm.cn(
+                                      cm.borderWidth(2),
+                                      cm.borderColor('outline-variant'),
+                                      cm.when({ on: 'hover' }).borderColor('primary'),
+                                    ),
                               )}
                               data-testid="dashboard-task-toggle"
                             >
                               {completed && (
-                                <span className={cm.cn('material-symbols-outlined text-[14px]')}>
+                                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
                                   check
                                 </span>
                               )}
                             </button>
-                            <div className="min-w-0">
+                            <div className={cm.minW(0)}>
                               <p
                                 className={cm.cn(
-                                  'font-bold text-on-surface truncate',
-                                  completed && 'line-through text-on-surface-variant',
+                                  cm.fontWeight('bold'),
+                                  cm.textColor('on-surface'),
+                                  cm.textTruncate,
+                                  completed &&
+                                    cm.cn(
+                                      cm.textDecoration('line-through'),
+                                      cm.textColor('on-surface-variant'),
+                                    ),
                                 )}
                                 data-testid="dashboard-task-title"
                               >
                                 {task.title}
                               </p>
-                              <p className={cm.cn('text-xs text-on-surface-variant truncate')}>
+                              <p
+                                className={cm.cn(
+                                  cm.textSize('xs'),
+                                  cm.textColor('on-surface-variant'),
+                                  cm.textTruncate,
+                                )}
+                              >
                                 {project?.name ??
                                   t('status.unassigned', {}, { defaultValue: 'Unassigned' })}
                               </p>
                             </div>
                           </div>
-                          <div className={cm.cn('flex items-center gap-4')}>
+                          <div
+                            className={cm.cn(
+                              cm.display('flex'),
+                              cm.alignItems('center'),
+                              cm.gap(4),
+                            )}
+                          >
                             {date && (
-                              <div className={cm.cn('flex items-center gap-2')}>
+                              <div
+                                className={cm.cn(
+                                  cm.display('flex'),
+                                  cm.alignItems('center'),
+                                  cm.gap(2),
+                                )}
+                              >
                                 <span
                                   className={cm.cn(
-                                    'w-2 h-2 rounded-full',
+                                    cm.w(2),
+                                    cm.h(2),
+                                    cm.cornerRadius('full'),
                                     overdue
-                                      ? 'bg-red-500'
+                                      ? cm.bgColor('red-500')
                                       : completed
-                                        ? 'bg-emerald-500'
-                                        : 'bg-amber-400',
+                                        ? cm.bgColor('emerald-500')
+                                        : cm.bgColor('amber-400'),
                                   )}
                                 />
                                 <span
-                                  className={cm.cn('text-xs font-medium text-on-surface-variant')}
+                                  className={cm.cn(
+                                    cm.textSize('xs'),
+                                    cm.fontWeight('medium'),
+                                    cm.textColor('on-surface-variant'),
+                                  )}
                                   data-testid="dashboard-task-date"
                                 >
                                   {date}
@@ -549,7 +692,7 @@ export function Dashboard() {
                             <ConfirmButton
                               label={
                                 <span
-                                  className="material-symbols-outlined text-[20px]"
+                                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                                   aria-hidden="true"
                                 >
                                   delete
@@ -576,12 +719,36 @@ export function Dashboard() {
                 )}
               </div>
 
-              <div className={cm.cn('bg-surface-container-lowest rounded-xl p-8 shadow-sm')}>
-                <div className={cm.cn('flex justify-between items-center mb-6')}>
-                  <h2 className={cm.cn('text-2xl font-bold tracking-tight')}>
+              <div
+                className={cm.cn(
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 8),
+                  cm.shadow('sm'),
+                )}
+              >
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.justifyContent('between'),
+                    cm.alignItems('center'),
+                    cm.sp('mb', 6),
+                  )}
+                >
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing('tight'),
+                    )}
+                  >
                     {t('nav.projects', {}, { defaultValue: 'Projects' })}{' '}
                     <span
-                      className={cm.cn('text-on-surface-variant text-base font-normal')}
+                      className={cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.textSize('base'),
+                        cm.fontWeight('normal'),
+                      )}
                       data-testid="dashboard-project-count"
                     >
                       ({projects.length})
@@ -594,7 +761,12 @@ export function Dashboard() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'text-sm font-bold rounded-lg bg-primary-container/30 hover:bg-primary-container/50 text-primary',
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary-container', 30),
+                      cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('common.newProject', {}, { defaultValue: 'New Project' })}
@@ -602,7 +774,7 @@ export function Dashboard() {
                 </div>
                 {loading ? (
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                     data-testid="dashboard-projects-loading"
                   >
                     {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -612,7 +784,8 @@ export function Dashboard() {
                     className={cm.cn(
                       cm.stack(4),
                       cm.sp('py', 8),
-                      'text-center text-on-surface-variant',
+                      cm.textAlign('center'),
+                      cm.textColor('on-surface-variant'),
                     )}
                     data-testid="dashboard-projects-empty"
                   >
@@ -631,7 +804,13 @@ export function Dashboard() {
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 2.5),
-                          'text-sm font-bold rounded-xl text-on-primary bg-gradient-to-br from-primary to-primary-container',
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
+                          cm.cornerRadius('xl'),
+                          cm.textColor('on-primary'),
+                          cm.gradientDirection('br'),
+                          cm.gradientFrom('primary'),
+                          cm.gradientTo('primary-container'),
                         )}
                       >
                         {t(
@@ -644,7 +823,10 @@ export function Dashboard() {
                   </div>
                 ) : (
                   <ul
-                    className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-3')}
+                    className={cm.cn(
+                      cm.grid({ cols: 1, gap: 'lg' }),
+                      cm.when({ from: 'md' }).gridColumns(3),
+                    )}
                     data-testid="dashboard-projects"
                   >
                     {projects.map((project) => {
@@ -657,7 +839,8 @@ export function Dashboard() {
                           data-project-id={project.id}
                           className={cm.cn(
                             cm.sp('p', 5),
-                            'rounded-xl bg-surface-container-low',
+                            cm.cornerRadius('xl'),
+                            cm.bgColor('surface-container-low'),
                             cm.accentCard({ tone: 'custom' }),
                           )}
                           style={{ ['--mol-accent' as string]: color }}
@@ -666,26 +849,37 @@ export function Dashboard() {
                             to={`/projects/${project.id}/board`}
                             className={cm.cn(
                               cm.flex({ direction: 'col', gap: 'sm' }),
-                              'no-underline',
+                              cm.textDecoration('none'),
                             )}
                             data-testid="dashboard-project-link"
                           >
                             <div className={cm.flex({ justify: 'between', align: 'start' })}>
                               <p
-                                className={cm.cn('font-bold text-on-surface truncate')}
+                                className={cm.cn(
+                                  cm.fontWeight('bold'),
+                                  cm.textColor('on-surface'),
+                                  cm.textTruncate,
+                                )}
                                 data-testid="dashboard-project-name"
                               >
                                 {project.name}
                               </p>
                               <span
-                                className={cm.cn('text-sm font-bold text-primary')}
+                                className={cm.cn(
+                                  cm.textSize('sm'),
+                                  cm.fontWeight('bold'),
+                                  cm.textColor('primary'),
+                                )}
                                 data-testid="dashboard-project-pct"
                               >
                                 {pct}%
                               </span>
                             </div>
                             <p
-                              className={cm.cn('text-xs text-on-surface-variant')}
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
                               data-testid="dashboard-project-counts"
                             >
                               {t(
@@ -696,11 +890,20 @@ export function Dashboard() {
                             </p>
                             <div
                               className={cm.cn(
-                                'w-full h-2 bg-surface-container-high rounded-full overflow-hidden mt-2',
+                                cm.w('full'),
+                                cm.h(2),
+                                cm.bgColor('surface-container-high'),
+                                cm.cornerRadius('full'),
+                                cm.overflow('hidden'),
+                                cm.sp('mt', 2),
                               )}
                             >
                               <div
-                                className={cm.cn('h-full rounded-full bg-primary')}
+                                className={cm.cn(
+                                  cm.h('full'),
+                                  cm.cornerRadius('full'),
+                                  cm.bgColor('primary'),
+                                )}
                                 style={{ width: `${pct}%`, backgroundColor: color }}
                               />
                             </div>
@@ -713,9 +916,23 @@ export function Dashboard() {
               </div>
             </div>
 
-            <div className={cm.cn('col-span-12 md:col-span-4')}>
-              <div className={cm.cn('bg-surface-container-lowest rounded-xl p-8 shadow-sm')}>
-                <h2 className={cm.cn('text-2xl font-bold tracking-tight mb-6')}>
+            <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(4))}>
+              <div
+                className={cm.cn(
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 8),
+                  cm.shadow('sm'),
+                )}
+              >
+                <h2
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                    cm.sp('mb', 6),
+                  )}
+                >
                   {t('dashboard.upcomingTitle', {}, { defaultValue: 'Upcoming Deadlines' })}
                 </h2>
                 {(() => {
@@ -730,7 +947,7 @@ export function Dashboard() {
                   if (loading) {
                     return (
                       <p
-                        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                        className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                         data-testid="dashboard-upcoming-loading"
                       >
                         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -740,7 +957,7 @@ export function Dashboard() {
                   if (upcoming.length === 0) {
                     return (
                       <p
-                        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                        className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                         data-testid="dashboard-upcoming-empty"
                       >
                         {t(
@@ -764,20 +981,40 @@ export function Dashboard() {
                           >
                             <div
                               className={cm.cn(
-                                'mt-1 w-9 h-9 rounded-full flex items-center justify-center bg-primary-fixed text-primary',
+                                cm.sp('mt', 1),
+                                cm.w(9),
+                                cm.h(9),
+                                cm.cornerRadius('full'),
+                                cm.display('flex'),
+                                cm.alignItems('center'),
+                                cm.justifyContent('center'),
+                                cm.bgColor('primary-fixed'),
+                                cm.textColor('primary'),
                               )}
                             >
-                              <span className={cm.cn('material-symbols-outlined text-[18px]')}>
+                              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                                 event
                               </span>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <p className={cm.cn('text-sm font-bold text-on-surface truncate')}>
+                            <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                              <p
+                                className={cm.cn(
+                                  cm.textSize('sm'),
+                                  cm.fontWeight('bold'),
+                                  cm.textColor('on-surface'),
+                                  cm.textTruncate,
+                                )}
+                              >
                                 {task.title}
                               </p>
                               <p
                                 className={cm.cn(
-                                  'text-[11px] uppercase tracking-wider text-on-surface-variant font-medium mt-1',
+                                  cm.textSize({ px: 11 }),
+                                  cm.textTransform('uppercase'),
+                                  cm.letterSpacing('wider'),
+                                  cm.textColor('on-surface-variant'),
+                                  cm.fontWeight('medium'),
+                                  cm.sp('mt', 1),
                                 )}
                               >
                                 {project?.name ??
@@ -803,20 +1040,36 @@ export function Dashboard() {
           aria-modal="true"
           aria-labelledby="new-project-title"
           data-testid="new-project-modal"
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 4),
+          )}
         >
           <div
             aria-hidden="true"
             onClick={() => setShowNewProject(false)}
-            className={cm.cn('absolute inset-0 bg-foreground/40')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('foreground', 40))}
           />
           <div
             className={cm.cn(
               cm.sp('p', 8),
-              'relative w-full max-w-md rounded-2xl bg-surface shadow-xl',
+              cm.position('relative'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.shadow('xl'),
             )}
           >
-            <h3 id="new-project-title" className={cm.cn(cm.textSize('xl'), 'font-bold mb-6')}>
+            <h3
+              id="new-project-title"
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}
+            >
               {t('dashboard.newProjectTitle', {}, { defaultValue: 'New Project' })}
             </h3>
             <form
@@ -829,7 +1082,11 @@ export function Dashboard() {
               <div className={cm.stack(2)}>
                 <label
                   htmlFor="new-project-name"
-                  className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t('form.name', {}, { defaultValue: 'Name' })}
                 </label>
@@ -844,14 +1101,24 @@ export function Dashboard() {
                     cm.w('full'),
                     cm.h(11),
                     cm.sp('px', 4),
-                    'rounded-lg bg-surface-container-low border border-outline-variant/40 outline-none focus:ring-2 focus:ring-primary',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
                   )}
                 />
               </div>
               <div className={cm.stack(2)}>
                 <label
                   htmlFor="new-project-description"
-                  className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t('form.description', {}, { defaultValue: 'Description' })}
                 </label>
@@ -864,7 +1131,14 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.w('full'),
                     cm.sp('p', 4),
-                    'rounded-lg bg-surface-container-low border border-outline-variant/40 outline-none focus:ring-2 focus:ring-primary resize-none',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
+                    cm.resize('none'),
                   )}
                 />
               </div>
@@ -875,7 +1149,11 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 2.5),
-                    'text-sm font-bold rounded-lg text-on-surface-variant hover:bg-surface-container-low',
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.cornerRadius('lg'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                   )}
                 >
                   {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -887,7 +1165,12 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 2.5),
-                    'text-sm font-bold rounded-lg text-on-primary bg-primary disabled:opacity-50',
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.cornerRadius('lg'),
+                    cm.textColor('on-primary'),
+                    cm.bgColor('primary'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {creating
@@ -931,7 +1214,13 @@ function KpiTile({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-xl border-t-4 shadow-sm hover:-translate-y-0.5 transition-transform duration-300',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(4, 'top'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
+        cm.duration(300),
         accentClass,
       )}
       data-testid={testId}
@@ -940,7 +1229,10 @@ function KpiTile({
         <span
           className={cm.cn(
             cm.sp('p', 2),
-            'material-symbols-outlined text-primary bg-primary-fixed rounded-lg',
+            cm.iconGlyphFont,
+            cm.textColor('primary'),
+            cm.bgColor('primary-fixed'),
+            cm.cornerRadius('lg'),
           )}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
@@ -955,13 +1247,18 @@ function KpiTile({
           cm.textSize('sm'),
           cm.fontWeight('medium'),
           cm.sp('mb', 1),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </p>
       <p
-        className={cm.cn(cm.textSize('4xl'), 'font-extrabold text-on-surface', valueClass)}
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.textColor('on-surface'),
+          valueClass,
+        )}
         data-testid={testId ? `${testId}-value` : undefined}
       >
         {value}

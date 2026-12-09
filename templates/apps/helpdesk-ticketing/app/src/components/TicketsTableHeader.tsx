@@ -10,10 +10,14 @@ function TicketsTableHeader() {
 
   return (
     <thead>
-      <tr className={cm.cn('bg-surface-container-low border-b-0')}>
+      <tr className={cm.cn(cm.bgColor('surface-container-low'), cm.borderWidth(0, 'bottom'))}>
         <th className={cm.cn(cm.sp('px', 6), cm.sp('py', 4), cm.w(12))}>
           <input
-            className={cm.cn(cm.textPrimary, 'rounded focus:ring-primary-container')}
+            className={cm.cn(
+              cm.textPrimary,
+              cm.cornerRadius('default'),
+              cm.when({ on: 'focus' }).ringColor('primary-container'),
+            )}
             type="checkbox"
             aria-label={t(
               'ticketsTableHeader.selectAll',
@@ -30,7 +34,9 @@ function TicketsTableHeader() {
             cm.sp('py', 4),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('form.priority', {}, { defaultValue: 'Priority' })}
@@ -41,7 +47,9 @@ function TicketsTableHeader() {
             cm.sp('py', 4),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('ticketsTableHeader.subject', {}, { defaultValue: 'Subject' })}
@@ -52,7 +60,9 @@ function TicketsTableHeader() {
             cm.sp('py', 4),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('ticketsTableHeader.requester', {}, { defaultValue: 'Requester' })}
@@ -63,7 +73,9 @@ function TicketsTableHeader() {
             cm.sp('py', 4),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('nav.status', {}, { defaultValue: 'Status' })}
@@ -74,7 +86,9 @@ function TicketsTableHeader() {
             cm.sp('py', 4),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('ticketsTableHeader.assignee', {}, { defaultValue: 'Assignee' })}
@@ -86,7 +100,9 @@ function TicketsTableHeader() {
             cm.textRight,
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('ticketsTableHeader.updated', {}, { defaultValue: 'Updated' })}
@@ -98,7 +114,9 @@ function TicketsTableHeader() {
             cm.textRight,
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('ticketsTableHeader.sla', {}, { defaultValue: 'SLA' })}

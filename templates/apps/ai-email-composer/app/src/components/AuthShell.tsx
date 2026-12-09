@@ -21,18 +21,27 @@ export function AuthShell({ subtitle, children }: AuthShellProps) {
   return (
     <AuthShellContainer
       layout="column"
-      className={cm.cn('font-body text-on-surface')}
+      className={cm.cn(cm.fontFamily('body'), cm.textColor('on-surface'))}
       style={{
         background:
           'radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--color-primary) 18%, transparent) 0%, transparent 45%), radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--color-secondary) 10%, transparent) 0%, transparent 50%), var(--mol-color-background, var(--color-bg))',
       }}
     >
       <main
-        className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.sp('p', 6), 'flex-1')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'center' }),
+          cm.sp('p', 6),
+          cm.flexFactor(1),
+        )}
       >
         <AuthShellCard
           surfaceClassName={cm.cn(
-            'bg-surface-container-lowest rounded-3xl shadow-xl shadow-primary/5 border border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            cm.shadow('xl'),
+            cm.shadowColor('primary', 5),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
           className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }), cm.sp('p', 10))}
         >

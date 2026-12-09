@@ -30,7 +30,13 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
       })
     : ''
   return (
-    <section className={cm.cn(cm.sp('p', 10), 'bg-surface-container-lowest rounded-[2rem]')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 10),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius({ rem: 2 }),
+      )}
+    >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 8))}>
         <div>
           <span
@@ -41,7 +47,12 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
               cm.roundedFull,
               cm.textPrimary,
               cm.fontWeight('bold'),
-              'inline-flex items-center bg-success-light text-[10px] tracking-wider uppercase',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.bgColor('success-light'),
+              cm.textSize({ px: 10 }),
+              cm.letterSpacing('wider'),
+              cm.textTransform('uppercase'),
             )}
           >
             {transaction.status ?? t('common.completed', {}, { defaultValue: 'Completed' })}
@@ -50,12 +61,21 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
             className={cm.cn(
               cm.textSize('4xl'),
               cm.sp('mb', 1),
-              'font-headline font-extrabold text-on-surface tracking-tight',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {transaction.description}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary font-label')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('foreground-secondary'),
+              cm.fontFamily('label'),
+            )}
+          >
             {dateStr}
           </p>
         </div>
@@ -63,8 +83,10 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
           <div
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-headline font-extrabold tracking-tighter',
-              isExpense ? 'text-tertiary' : 'text-success',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              isExpense ? cm.textColor('tertiary') : cm.textColor('success'),
             )}
           >
             {isExpense ? '-' : '+'}
@@ -74,7 +96,10 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'text-[10px] text-foreground-tertiary uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground-tertiary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {transaction.type ??
@@ -82,7 +107,14 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
           </div>
         </div>
       </div>
-      <div className={cm.cn(cm.sp('mb', 8), cm.w('full'), 'h-px bg-surface-container-low')}></div>
+      <div
+        className={cm.cn(
+          cm.sp('mb', 8),
+          cm.w('full'),
+          cm.h('px'),
+          cm.bgColor('surface-container-low'),
+        )}
+      ></div>
       <div className={cm.grid({ cols: 2, gap: 'xl' })}>
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
           <div
@@ -91,7 +123,8 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
               cm.w(12),
               cm.h(12),
               cm.textPrimary,
-              'rounded-xl bg-surface-container-low',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} data-icon="shopping_basket">
@@ -102,12 +135,21 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
             <div
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] text-foreground-tertiary uppercase tracking-widest',
+                cm.textSize({ px: 10 }),
+                cm.textColor('foreground-tertiary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('form.category', {}, { defaultValue: 'Category' })}
             </div>
-            <div className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <div
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {transaction.category_name ??
                 t('transactionHeaderCard.uncategorized', {}, { defaultValue: 'Uncategorized' })}
             </div>
@@ -119,7 +161,9 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(12),
               cm.h(12),
-              'rounded-xl bg-surface-container-low text-secondary',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('secondary'),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} data-icon="account_balance_wallet">
@@ -130,12 +174,21 @@ function TransactionHeaderCard({ transaction, formatCurrency }: Props) {
             <div
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] text-foreground-tertiary uppercase tracking-widest',
+                cm.textSize({ px: 10 }),
+                cm.textColor('foreground-tertiary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('settings.account', {}, { defaultValue: 'Account' })}
             </div>
-            <div className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <div
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {transaction.account_name ??
                 t('status.unassigned', {}, { defaultValue: 'Unassigned' })}
             </div>

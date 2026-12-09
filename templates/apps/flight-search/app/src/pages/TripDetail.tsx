@@ -258,7 +258,7 @@ export function TripDetail() {
           cm.sp('py', 16),
           cm.mxAuto,
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('tripDetail.loading', {}, { defaultValue: 'Loading trip…' })}
@@ -271,7 +271,7 @@ export function TripDetail() {
       <div
         className={cm.cn(cm.maxW('5xl'), cm.sp('px', 6), cm.sp('py', 16), cm.mxAuto, cm.textCenter)}
       >
-        <p className={cm.cn('text-error', cm.fontWeight('semibold'))}>
+        <p className={cm.cn(cm.textColor('error'), cm.fontWeight('semibold'))}>
           {error ?? t('tripDetail.notFound', {}, { defaultValue: 'Trip not found.' })}
         </p>
         <Link
@@ -280,10 +280,11 @@ export function TripDetail() {
             cm.sp('mt', 4),
             cm.flex({ align: 'center', gap: 'xs', justify: 'center' }),
             cm.textSize('sm'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('tripDetail.backToTrips', {}, { defaultValue: 'Back to trips' })}
@@ -300,10 +301,11 @@ export function TripDetail() {
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-primary hover:underline',
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('tripDetail.backToTrips', {}, { defaultValue: 'Back to trips' })}
@@ -314,7 +316,15 @@ export function TripDetail() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.sp('mt', 4),
-          'relative overflow-hidden bg-gradient-to-br from-primary via-secondary to-primary-container text-white rounded-[2rem] shadow-lg',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('secondary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.shadow('lg'),
         )}
       >
         <div
@@ -322,7 +332,11 @@ export function TripDetail() {
             cm.w(64),
             cm.h(64),
             cm.roundedFull,
-            'absolute -right-20 -top-20 bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('top', -20),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
@@ -331,22 +345,29 @@ export function TripDetail() {
             cm.w(48),
             cm.h(48),
             cm.roundedFull,
-            'absolute -left-12 -bottom-12 bg-accent/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -12),
+            cm.offset('bottom', -12),
+            cm.bgColor('accent', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'relative z-10',
+            cm.position('relative'),
+            cm.zIndex(10),
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
           )}
         >
-          <div className={'min-w-0'}>
+          <div className={cm.minW(0)}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-accent',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('accent'),
               )}
             >
               {t(
@@ -360,13 +381,15 @@ export function TripDetail() {
                 cm.textSize('5xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'leading-[0.95] tracking-tight tabular-nums',
+                cm.lineHeight({ ratio: 0.95 }),
+                cm.letterSpacing('tight'),
+                cm.tabularNumbers,
               )}
             >
-              {trip.segments[0]?.origin_code} <span className="text-accent">→</span>{' '}
+              {trip.segments[0]?.origin_code} <span className={cm.textColor('accent')}>→</span>{' '}
               {trip.segments[trip.segments.length - 1]?.destination_code}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-white/85')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.textColor('white', 85))}>
               {trip.segments.length > 1 &&
               trip.segments[0]?.departure_iso !==
                 trip.segments[trip.segments.length - 1]?.departure_iso
@@ -384,14 +407,21 @@ export function TripDetail() {
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'bg-surface/15 backdrop-blur-md rounded-2xl ring-1 ring-white/25 text-right',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.cornerRadius('2xl'),
+              cm.ring(1),
+              cm.ringColor('white', 25),
+              cm.textAlign('right'),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-accent',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('accent'),
               )}
             >
               {t('tripDetail.confirmationLabel', {}, { defaultValue: 'Confirmation' })}
@@ -401,7 +431,9 @@ export function TripDetail() {
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'tabular-nums tracking-widest leading-none',
+                cm.tabularNumbers,
+                cm.letterSpacing('widest'),
+                cm.lineHeight('none'),
               )}
             >
               {trip.confirmation_code}
@@ -410,12 +442,24 @@ export function TripDetail() {
         </div>
       </section>
 
-      <div className={cm.cn(cm.sp('mt', 8), 'grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-6')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 8),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.6 }, { fr: 1 }]),
+          cm.gap(6),
+        )}
+      >
         {/* Segments */}
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl shadow-sm ring-1 ring-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 40),
           )}
         >
           <h2
@@ -423,7 +467,9 @@ export function TripDetail() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'uppercase tracking-[0.25em] text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('tripDetail.segmentsHeading', {}, { defaultValue: 'Itinerary' })}
@@ -432,7 +478,15 @@ export function TripDetail() {
             {trip.segments.map((segment, idx) => (
               <li
                 key={idx}
-                className={cm.cn(idx > 0 ? 'border-t border-outline-variant/40 pt-6' : '')}
+                className={cm.cn(
+                  idx > 0
+                    ? cm.cn(
+                        cm.borderWidth(undefined, 'top'),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.sp('pt', 6),
+                      )
+                    : '',
+                )}
               >
                 <div
                   className={cm.cn(
@@ -445,22 +499,27 @@ export function TripDetail() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'rounded-full bg-primary/10 text-primary uppercase tracking-widest',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {segment.airline} · {segment.flight_number}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {fmtDate(segment.departure_iso)} · {fmtDuration(segment.duration_minutes)}
                   </span>
                 </div>
                 <div className={cm.cn(cm.sp('mt', 4), cm.flex({ align: 'center', gap: 'md' }))}>
-                  <div className="text-center">
+                  <div className={cm.textAlign('center')}>
                     <p
                       className={cm.cn(
                         cm.textSize('xl'),
                         cm.fontWeight('bold'),
-                        'tabular-nums leading-none',
+                        cm.tabularNumbers,
+                        cm.lineHeight('none'),
                       )}
                     >
                       {fmtTime(segment.departure_iso)}
@@ -470,47 +529,78 @@ export function TripDetail() {
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.sp('mt', 1),
-                        'uppercase tracking-widest text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {segment.origin_code}
                     </p>
                   </div>
-                  <div className={'flex-1 relative'}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.position('relative'))}>
                     <div
-                      className={
-                        'absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-outline'
-                      }
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.inset(0, 'x'),
+                        cm.offset('top', '1/2'),
+                        cm.translateY('-1/2'),
+                        cm.borderWidth(2, 'top'),
+                        cm.borderStyle('dashed'),
+                        cm.borderColor('outline'),
+                      )}
                       aria-hidden="true"
                     />
                     <div
-                      className={
-                        'absolute left-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary'
-                      }
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.offset('left', 0),
+                        cm.offset('top', '1/2'),
+                        cm.translateY('-1/2'),
+                        cm.w(2),
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary'),
+                      )}
                       aria-hidden="true"
                     />
                     <div
-                      className={
-                        'absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary'
-                      }
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.offset('right', 0),
+                        cm.offset('top', '1/2'),
+                        cm.translateY('-1/2'),
+                        cm.w(2),
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary'),
+                      )}
                       aria-hidden="true"
                     />
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'relative text-center bg-surface px-2 mx-auto w-fit uppercase tracking-widest text-nonstop',
+                        cm.position('relative'),
+                        cm.textAlign('center'),
+                        cm.bgColor('surface'),
+                        cm.sp('px', 2),
+                        cm.sp('mx', 'auto'),
+                        cm.w('fit'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('nonstop'),
                       )}
                     >
                       {t('tripDetail.nonstop', {}, { defaultValue: 'Nonstop' })}
                     </p>
                   </div>
-                  <div className="text-center">
+                  <div className={cm.textAlign('center')}>
                     <p
                       className={cm.cn(
                         cm.textSize('xl'),
                         cm.fontWeight('bold'),
-                        'tabular-nums leading-none',
+                        cm.tabularNumbers,
+                        cm.lineHeight('none'),
                       )}
                     >
                       {fmtTime(segment.arrival_iso)}
@@ -520,7 +610,9 @@ export function TripDetail() {
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.sp('mt', 1),
-                        'uppercase tracking-widest text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {segment.destination_code}
@@ -533,12 +625,15 @@ export function TripDetail() {
                       cm.textSize('xs'),
                       cm.sp('mt', 4),
                       cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {segment.terminal ? (
                       <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-                        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                          aria-hidden="true"
+                        >
                           domain
                         </span>
                         {t(
@@ -550,7 +645,10 @@ export function TripDetail() {
                     ) : null}
                     {segment.gate ? (
                       <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-                        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                          aria-hidden="true"
+                        >
                           door_sliding
                         </span>
                         {t(
@@ -561,7 +659,10 @@ export function TripDetail() {
                       </span>
                     ) : null}
                     <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-                      <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                        aria-hidden="true"
+                      >
                         airline_seat_recline_normal
                       </span>
                       {t(
@@ -577,14 +678,22 @@ export function TripDetail() {
           </ul>
 
           {trip.passengers.length > 0 ? (
-            <div className={cm.cn(cm.sp('mt', 8), 'border-t border-outline-variant/40')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 8),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
+              )}
+            >
               <h3
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.sp('mt', 6),
                   cm.sp('mb', 4),
-                  'uppercase tracking-[0.25em] text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('tripDetail.passengersHeading', {}, { defaultValue: 'Passengers' })}
@@ -596,7 +705,10 @@ export function TripDetail() {
                     className={cm.cn(
                       cm.sp('p', 4),
                       cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
-                      'bg-surface-container-low rounded-xl ring-1 ring-outline-variant/40',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('xl'),
+                      cm.ring(1),
+                      cm.ringColor('outline-variant', 40),
                     )}
                   >
                     <div>
@@ -606,7 +718,9 @@ export function TripDetail() {
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant tabular-nums tracking-widest',
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         {passenger.ticket_number}
@@ -623,7 +737,11 @@ export function TripDetail() {
                         className={cm.cn(
                           cm.sp('px', 3),
                           cm.sp('py', 1),
-                          'rounded-full bg-surface-container text-on-surface-variant uppercase tracking-widest',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         {t(
@@ -636,7 +754,11 @@ export function TripDetail() {
                         className={cm.cn(
                           cm.sp('px', 3),
                           cm.sp('py', 1),
-                          'rounded-full bg-surface-container text-on-surface-variant uppercase tracking-widest',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         {passenger.meal}
@@ -645,10 +767,15 @@ export function TripDetail() {
                         className={cm.cn(
                           cm.sp('px', 3),
                           cm.sp('py', 1),
-                          'rounded-full uppercase tracking-widest',
+                          cm.cornerRadius('full'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           passenger.status === 'checked_in'
-                            ? 'bg-cheapest-light text-cheapest'
-                            : 'bg-surface-container text-on-surface-variant',
+                            ? cm.cn(cm.bgColor('cheapest-light'), cm.textColor('cheapest'))
+                            : cm.cn(
+                                cm.bgColor('surface-container'),
+                                cm.textColor('on-surface-variant'),
+                              ),
                         )}
                       >
                         {t(
@@ -666,11 +793,15 @@ export function TripDetail() {
         </section>
 
         {/* Action card */}
-        <aside className={'space-y-4'}>
+        <aside className={cm.spaceBetween(4, 'vertical')}>
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface rounded-2xl shadow-sm ring-1 ring-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.ring(1),
+              cm.ringColor('outline-variant', 40),
             )}
           >
             <h2
@@ -678,7 +809,9 @@ export function TripDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'uppercase tracking-[0.25em] text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('tripDetail.actionsHeading', {}, { defaultValue: 'Manage' })}
@@ -694,10 +827,17 @@ export function TripDetail() {
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                  'rounded-xl bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                  cm.transition('colors'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'disabled' }).opacity(60),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   qr_code_2
                 </span>
                 {trip.checked_in_at
@@ -715,10 +855,16 @@ export function TripDetail() {
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
                   cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                  'rounded-xl bg-surface-container ring-1 ring-outline-variant text-on-surface hover:bg-surface-container-high transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   edit_calendar
                 </span>
                 {t('tripDetail.changeFlight', {}, { defaultValue: 'Change flight' })}
@@ -732,10 +878,16 @@ export function TripDetail() {
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
                   cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                  'rounded-xl bg-surface-container ring-1 ring-outline-variant text-on-surface hover:bg-surface-container-high transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   share
                 </span>
                 {shareStatus === 'copied'
@@ -749,7 +901,10 @@ export function TripDetail() {
               <ConfirmButton
                 label={
                   <>
-                    <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                      aria-hidden="true"
+                    >
                       cancel
                     </span>
                     {trip.status === 'cancelled'
@@ -771,7 +926,12 @@ export function TripDetail() {
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
                   cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                  'rounded-xl text-error hover:bg-error/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).bgColor('error', 10),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
               />
             </div>
@@ -780,7 +940,11 @@ export function TripDetail() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface rounded-2xl shadow-sm ring-1 ring-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.ring(1),
+              cm.ringColor('outline-variant', 40),
             )}
           >
             <h3
@@ -788,16 +952,24 @@ export function TripDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 3),
-                'uppercase tracking-[0.25em] text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('tripDetail.priceHeading', {}, { defaultValue: 'Receipt' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t('tripDetail.tripId', { id }, { defaultValue: 'Trip {{id}}' })}
             </p>
             {trip.paid_at ? (
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 1),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'tripDetail.paidOn',
                   { date: fmtDate(trip.paid_at) },
@@ -810,7 +982,8 @@ export function TripDetail() {
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 4),
-                'tabular-nums leading-none',
+                cm.tabularNumbers,
+                cm.lineHeight('none'),
               )}
             >
               {fmtPrice(trip.total_price)}

@@ -86,18 +86,20 @@ export function Search() {
         cm.grid({ cols: 12, gap: 'lg' }),
       )}
     >
-      <aside className={'col-span-12 md:col-span-3'}>
+      <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
         <h2
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
             cm.sp('mb', 3),
-            'uppercase tracking-wide text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('search.filterHeading', {}, { defaultValue: 'Filter by category' })}
         </h2>
-        <ul className={'space-y-1'}>
+        <ul className={cm.spaceBetween(1, 'vertical')}>
           {CATEGORIES.map((cat) => {
             const isActive = category === cat
             return (
@@ -110,10 +112,16 @@ export function Search() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block w-full text-left rounded-md',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.cornerRadius('md'),
                     isActive
-                      ? 'bg-primary-container text-primary'
-                      : 'text-on-surface hover:bg-surface-container',
+                      ? cm.cn(cm.bgColor('primary-container'), cm.textColor('primary'))
+                      : cm.cn(
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                   aria-pressed={isActive}
                 >
@@ -134,7 +142,7 @@ export function Search() {
         </ul>
       </aside>
 
-      <div className={'col-span-12 md:col-span-9'}>
+      <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(9))}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
           {t('search.heading', {}, { defaultValue: 'Search products' })}
         </h1>
@@ -143,12 +151,17 @@ export function Search() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('mb', 4),
-            'bg-surface rounded-full shadow-sm',
+            cm.bgColor('surface'),
+            cm.cornerRadius('full'),
+            cm.shadow('sm'),
             cm.sp('px', 4),
             cm.sp('py', 3),
           )}
         >
-          <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+            aria-hidden="true"
+          >
             search
           </span>
           <input
@@ -160,13 +173,13 @@ export function Search() {
               {},
               { defaultValue: 'Bread, milk, organic apples…' },
             )}
-            className={'flex-1 bg-transparent outline-none'}
+            className={cm.cn(cm.flexFactor(1), cm.bgColor('transparent'), cm.outline('none'))}
             aria-label={t('common.search', {}, { defaultValue: 'Search' })}
           />
         </div>
 
         {error ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
         ) : loading ? (
           <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -182,15 +195,21 @@ export function Search() {
                 key={p.id}
                 to={`/product/${p.id}`}
                 className={cm.cn(
-                  'block bg-surface rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden',
+                  cm.display('block'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
+                  cm.overflow('hidden'),
                 )}
               >
-                <div className={cm.cn('bg-surface-variant aspect-square')}>
+                <div className={cm.cn(cm.bgColor('surface-variant'), cm.aspectRatio('square'))}>
                   {p.thumbnail_url ? (
                     <img
                       src={p.thumbnail_url}
                       alt={p.name}
-                      className={'h-full w-full object-cover'}
+                      className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
                     />
                   ) : null}
                 </div>
@@ -198,13 +217,15 @@ export function Search() {
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant uppercase tracking-wide',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
                     )}
                   >
                     {p.brand}
                   </p>
                   <h3
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'line-clamp-2')}
+                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.lineClamp(2))}
                   >
                     {p.name}
                   </h3>

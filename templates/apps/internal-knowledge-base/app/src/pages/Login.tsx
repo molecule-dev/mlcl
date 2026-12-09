@@ -49,23 +49,34 @@ export function Login() {
   }
 
   return (
-    <div className={cm.cn(cm.minH('screen'), cm.flex(), 'bg-surface text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.flex(),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <CairnAuthBrandPanel />
       <main
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.sp('p', 8),
           cm.sp('py', 12),
-          'w-full lg:w-1/2',
+          cm.w('full'),
+          cm.when({ from: 'lg' }).w('1/2'),
         )}
       >
-        <div className={cm.cn(cm.w('full'), 'max-w-[440px]')}>
+        <div className={cm.cn(cm.w('full'), cm.maxW({ px: 440 }))}>
           <header>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-secondary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('secondary'),
               )}
             >
               {t('auth.login.signInTitle', {}, { defaultValue: 'Welcome back' })}
@@ -75,7 +86,8 @@ export function Login() {
                 cm.sp('mt', 2),
                 cm.textSize('3xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -85,14 +97,22 @@ export function Login() {
               )}
             </h1>
             <p
-              className={cm.cn(cm.sp('mt', 2), cm.textSize('lg'), 'italic text-on-surface-variant')}
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize('lg'),
+                cm.italic,
+                cm.textColor('on-surface-variant'),
+              )}
               style={{ fontFamily: 'Georgia, "Iowan Old Style", serif' }}
             >
               {t('login.subtitle', {}, { defaultValue: 'Pick up the trail where you left it.' })}
             </p>
           </header>
 
-          <form onSubmit={handleSubmit} className={cm.cn(cm.sp('mt', 8), 'space-y-5')}>
+          <form
+            onSubmit={handleSubmit}
+            className={cm.cn(cm.sp('mt', 8), cm.spaceBetween(5, 'vertical'))}
+          >
             <AuthField
               id="email"
               type="email"
@@ -127,13 +147,18 @@ export function Login() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <input
                   type="checkbox"
                   className={cm.cn(
-                    'h-4 w-4 rounded border-outline text-primary focus:ring-primary/40',
+                    cm.h(4),
+                    cm.w(4),
+                    cm.cornerRadius('default'),
+                    cm.borderColor('outline'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'focus' }).ringColor('primary', 40),
                   )}
                 />
                 {t('login.remember', {}, { defaultValue: 'Stay signed in' })}
@@ -143,7 +168,8 @@ export function Login() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
@@ -158,7 +184,9 @@ export function Login() {
                   cm.sp('py', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-lg bg-error/10 text-error',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error', 10),
+                  cm.textColor('error'),
                 )}
               >
                 {error}
@@ -172,7 +200,16 @@ export function Login() {
                 cm.w('full'),
                 cm.sp('py', 3),
                 cm.fontWeight('extrabold'),
-                'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0',
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.when({ on: ['disabled', 'hover'] }).translateY(0),
               )}
             >
               {loading
@@ -185,11 +222,22 @@ export function Login() {
             <OAuthButtons />
           </div>
 
-          <p className={cm.cn(cm.sp('mt', 8), 'text-center text-sm text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 8),
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('login.noAccount', { appName: APP_NAME }, { defaultValue: 'New to {{appName}}?' })}{' '}
             <Link
               to="/signup"
-              className={cm.cn(cm.fontWeight('extrabold'), 'text-primary hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('extrabold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('login.signUp', {}, { defaultValue: 'Create a workspace' })}
             </Link>

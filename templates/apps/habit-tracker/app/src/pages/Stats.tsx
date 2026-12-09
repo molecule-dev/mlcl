@@ -72,10 +72,11 @@ export function Stats() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -95,21 +96,39 @@ export function Stats() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('stats.eyebrow', {}, { defaultValue: 'Your habit health' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t('stats.heading', {}, { defaultValue: 'Stats & trends' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'stats.subheading',
             {},
@@ -154,13 +173,22 @@ export function Stats() {
         className={cm.grid({ gap: 'lg' })}
         style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' }}
       >
-        <div className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm', cm.sp('p', 6))}>
+        <div
+          className={cm.cn(
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+          )}
+        >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('stats.weeklyEyebrow', {}, { defaultValue: 'Weekly completion' })}
@@ -170,7 +198,7 @@ export function Stats() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mb', 5),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('stats.weeklyHeading', {}, { defaultValue: 'Last 12 weeks' })}
@@ -188,15 +216,26 @@ export function Stats() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {Math.round(pct * 100)}
                   </div>
-                  <div className={cm.cn('w-full flex-1 flex items-end')}>
+                  <div
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.flexFactor(1),
+                      cm.display('flex'),
+                      cm.alignItems('end'),
+                    )}
+                  >
                     <div
                       title={`${w.week}: ${Math.round(pct * 100)}%`}
-                      className={cm.cn('w-full rounded-t-md transition-all')}
+                      className={cm.cn(
+                        cm.w('full'),
+                        cm.cornerRadius('md', 'top'),
+                        cm.transition('all'),
+                      )}
                       style={{
                         height: `${pct * 100}%`,
                         background: `linear-gradient(180deg, var(--color-gradient-hero-start), var(--color-gradient-hero-end))`,
@@ -208,7 +247,7 @@ export function Stats() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {w.week.slice(5)}
@@ -219,13 +258,22 @@ export function Stats() {
           </div>
         </div>
 
-        <div className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm', cm.sp('p', 6))}>
+        <div
+          className={cm.cn(
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+          )}
+        >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('stats.byCategoryEyebrow', {}, { defaultValue: 'By category' })}
@@ -235,19 +283,23 @@ export function Stats() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mb', 5),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('stats.byCategoryHeading', {}, { defaultValue: 'Where the work goes' })}
           </p>
-          <ul className={cm.cn('space-y-4')}>
+          <ul className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
             {stats.by_category.map((c) => {
               const pct = Math.round(c.rate * 100)
               return (
                 <li key={c.category}>
                   <div className={cm.flex({ align: 'center', justify: 'between' })}>
                     <span
-                      className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {t(
                         `category.${c.category}`,
@@ -259,7 +311,7 @@ export function Stats() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('extrabold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {pct}%
@@ -267,11 +319,15 @@ export function Stats() {
                   </div>
                   <div
                     className={cm.cn(
-                      'h-2 rounded-full bg-surface-container overflow-hidden mt-1.5',
+                      cm.h(2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                      cm.overflow('hidden'),
+                      cm.sp('mt', 1.5),
                     )}
                   >
                     <div
-                      className={cm.cn('h-full rounded-full')}
+                      className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
                       style={{
                         width: `${pct}%`,
                         background: `linear-gradient(90deg, var(--color-gradient-hero-start), var(--color-gradient-hero-end))`,
@@ -283,7 +339,7 @@ export function Stats() {
                       cm.textSize('xs'),
                       cm.sp('mt', 1),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(

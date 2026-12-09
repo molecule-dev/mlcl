@@ -17,17 +17,42 @@ interface AttendanceSummary {
 }
 
 const STATUS_TONE = {
-  present: 'bg-success-light text-success',
-  absent: 'bg-rose-100 text-error',
-  tardy: 'bg-warning-light text-warning',
-  excused: 'bg-surface-secondary text-foreground-secondary',
+  get present() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get absent() {
+    return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+  },
+  get tardy() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get excused() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground-secondary'),
+    )
+  },
 } as const
 
 const STATUS_DOT = {
-  present: 'bg-emerald-500',
-  absent: 'bg-rose-500',
-  tardy: 'bg-amber-500',
-  excused: 'bg-slate-400',
+  get present() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get absent() {
+    return getClassMap().bgColor('rose-500')
+  },
+  get tardy() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get excused() {
+    return getClassMap().bgColor('slate-400')
+  },
 } as const
 
 export function Attendance() {
@@ -77,7 +102,7 @@ export function Attendance() {
         { count: summary?.present ?? 0 },
         { defaultValue: '{{count}} present days this term' },
       ),
-      tone: 'text-success',
+      tone: cm.textColor('success'),
       icon: 'how_to_reg',
     },
     {
@@ -88,7 +113,7 @@ export function Attendance() {
         {},
         { defaultValue: 'Below the 5-day intervention threshold' },
       ),
-      tone: 'text-error',
+      tone: cm.textColor('error'),
       icon: 'event_busy',
     },
     {
@@ -99,7 +124,7 @@ export function Attendance() {
         {},
         { defaultValue: 'Including notes for bus / appointment delays' },
       ),
-      tone: 'text-warning',
+      tone: cm.textColor('warning'),
       icon: 'schedule',
     },
   ]
@@ -107,13 +132,28 @@ export function Attendance() {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }))} data-mol-id="page-attendance">
       <header className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-        <p className={cm.cn(cm.textSize('sm'), 'font-bold uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('attendance.eyebrow', {}, { defaultValue: 'Spring term · Last 4 weeks' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('attendance.title', {}, { defaultValue: 'Attendance history' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'attendance.subtitle',
             {},
@@ -125,7 +165,13 @@ export function Attendance() {
         </p>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+        )}
+      >
         {summaryCards.map((card) => (
           <div
             key={card.label}
@@ -133,14 +179,19 @@ export function Attendance() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.accentCard({ tone: 'primary' }),
-              'rounded-2xl bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
           >
             <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
               <span
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'inline-flex bg-surface rounded-xl shadow-sm',
+                  cm.display('inline-flex'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                   card.tone,
                 )}
               >
@@ -150,10 +201,23 @@ export function Attendance() {
               </span>
             </div>
             <p className={cm.accentCardLabel({ tone: 'primary' })}>{card.label}</p>
-            <p className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tabular-nums')}>
+            <p
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.sp('mt', 1),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+              )}
+            >
               {card.value}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {card.caption}
             </p>
           </div>
@@ -163,11 +227,14 @@ export function Attendance() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-sm overflow-x-auto',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.overflow('auto', 'x'),
         )}
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('attendance.loading', {}, { defaultValue: 'Loading attendance…' })}
           </p>
         ) : error ? (
@@ -182,15 +249,19 @@ export function Attendance() {
             retryMolId="attendance-retry"
           />
         ) : rows.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('attendance.empty', {}, { defaultValue: 'No attendance records yet.' })}
           </p>
         ) : (
-          <table className={cm.cn('w-full text-left')}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <th className={cm.sp('py', 3)}>{t('form.date', {}, { defaultValue: 'Date' })}</th>
@@ -205,23 +276,32 @@ export function Attendance() {
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {rows.map((row) => {
                 const date = new Date(row.date)
                 return (
                   <tr
                     key={row.id}
                     data-mol-id={`attendance-row-${row.id}`}
-                    className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td className={cm.sp('py', 3)}>
                       <div className={cm.flex({ direction: 'col' })}>
-                        <span className={cm.cn('font-semibold text-on-surface')}>
+                        <span
+                          className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                        >
                           {date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                         </span>
                         <span
                           className={cm.cn(
-                            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {weekdayLabel(row.weekday ?? date.getUTCDay())}
@@ -235,7 +315,11 @@ export function Attendance() {
                           cm.sp('px', 3),
                           cm.sp('py', 1),
                           cm.roundedFull,
-                          'inline-flex text-[10px] font-black uppercase tracking-widest',
+                          cm.display('inline-flex'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           STATUS_TONE[row.status],
                         )}
                       >
@@ -254,7 +338,7 @@ export function Attendance() {
                       className={cm.cn(
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {row.note ?? t('attendance.noNote', {}, { defaultValue: '—' })}
@@ -264,7 +348,8 @@ export function Attendance() {
                         cm.sp('py', 3),
                         cm.textRight,
                         cm.textSize('sm'),
-                        'tabular-nums font-semibold',
+                        cm.tabularNumbers,
+                        cm.fontWeight('semibold'),
                       )}
                     >
                       {row.classes}

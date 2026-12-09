@@ -158,7 +158,9 @@ export function Dashboard() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t(
@@ -167,10 +169,16 @@ export function Dashboard() {
             { defaultValue: '{{appName}} · Operator console' },
           )}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('dashboard.heading', {}, { defaultValue: 'Payroll overview' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'dashboard.subheading',
             {},
@@ -191,7 +199,12 @@ export function Dashboard() {
 
       {upcoming ? (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.alignItems('stretch'),
+          )}
         >
           <PayrollHeroCard
             nextRunGross={num(upcoming.total_gross)}
@@ -205,7 +218,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.flex({ direction: 'col', gap: 'lg' }),
-              'lg:col-span-4 rounded-[2rem] bg-surface-container-low',
+              cm.when({ from: 'lg' }).columnSpan(4),
+              cm.cornerRadius({ rem: 2 }),
+              cm.bgColor('surface-container-low'),
             )}
           >
             <div>
@@ -213,12 +228,14 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('dashboard.compliance.eyebrow', {}, { defaultValue: 'Compliance snapshot' })}
               </p>
-              <p className={cm.cn(cm.textSize('2xl'), cm.sp('mt', 2), 'font-extrabold')}>
+              <p className={cm.cn(cm.textSize('2xl'), cm.sp('mt', 2), cm.fontWeight('extrabold'))}>
                 {t('dashboard.compliance.title', {}, { defaultValue: 'All checks passing' })}
               </p>
             </div>
@@ -233,10 +250,13 @@ export function Dashboard() {
                   key={c.key}
                   className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.textSize('sm'))}
                 >
-                  <span className="material-symbols-outlined text-success" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}
+                    aria-hidden="true"
+                  >
                     {c.icon}
                   </span>
-                  <span className="text-on-surface">
+                  <span className={cm.textColor('on-surface')}>
                     {t(`dashboard.compliance.${c.key}`, {}, { defaultValue: c.defaultLabel })}
                   </span>
                 </li>
@@ -247,11 +267,17 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'mt-auto text-primary hover:underline inline-flex items-center gap-1 py-2',
+                cm.sp('mt', 'auto'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('py', 2),
               )}
             >
               {t('dashboard.compliance.viewAudit', {}, { defaultValue: 'View audit log' })}
-              <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
@@ -269,7 +295,11 @@ export function Dashboard() {
             to="/pay-runs"
             className={cm.cn(
               cm.textSize('sm'),
-              'font-bold text-primary hover:underline inline-block py-2',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-block'),
+              cm.sp('py', 2),
             )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -288,7 +318,11 @@ export function Dashboard() {
             to="/employees"
             className={cm.cn(
               cm.textSize('sm'),
-              'font-bold text-primary hover:underline inline-block py-2',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-block'),
+              cm.sp('py', 2),
             )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}

@@ -79,15 +79,26 @@ export function OrderHistory() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('orderHistory.eyebrow', {}, { defaultValue: 'Accounting' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('orderHistory.heading', {}, { defaultValue: 'Order history' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'orderHistory.subheading',
               {},
@@ -98,15 +109,29 @@ export function OrderHistory() {
         <div
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-primary-container/40 text-on-primary-container',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('primary-container', 40),
+            cm.textColor('on-primary-container'),
           )}
         >
-          <p className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest font-bold')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+            )}
+          >
             {t('orderHistory.totalLabel', {}, { defaultValue: 'Total in view' })}
           </p>
           <p
             data-testid="orderhistory-total"
-            className={cm.cn(cm.textSize('2xl'), 'font-extrabold tabular-nums font-display')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.fontFamily('display'),
+            )}
           >
             {fmtCents(totalCents)}
           </p>
@@ -116,7 +141,7 @@ export function OrderHistory() {
       {error ? (
         <p
           data-testid="orderhistory-error"
-          className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
         >
           {error}
         </p>
@@ -137,10 +162,15 @@ export function OrderHistory() {
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
                   cm.roundedFull,
-                  'transition-colors',
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {t(
@@ -157,11 +187,16 @@ export function OrderHistory() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'rounded-full bg-surface-container-low',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             search
@@ -177,43 +212,70 @@ export function OrderHistory() {
             )}
             className={cm.cn(
               cm.textSize('sm'),
-              'bg-transparent border-none focus:ring-0 placeholder:text-on-surface-variant w-56',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.w(56),
             )}
           />
         </label>
       </div>
 
-      <div className={cm.cn('overflow-x-auto rounded-2xl bg-surface-container-lowest shadow-sm')}>
-        <table className={cm.cn('w-full text-left', cm.textSize('sm'))}>
+      <div
+        className={cm.cn(
+          cm.overflow('auto', 'x'),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+        )}
+      >
+        <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
           <thead>
             <tr
               className={cm.cn(
-                'border-b border-outline-variant text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.fontWeight('bold'))}>
                 {t('orderHistory.col.ticket', {}, { defaultValue: 'Ticket' })}
               </th>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.fontWeight('bold'))}>
                 {t('orderHistory.col.table', {}, { defaultValue: 'Table' })}
               </th>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.fontWeight('bold'))}>
                 {t('orderHistory.col.items', {}, { defaultValue: 'Items' })}
               </th>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold')}>
+              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.fontWeight('bold'))}>
                 {t('nav.status', {}, { defaultValue: 'Status' })}
               </th>
-              <th className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), 'font-bold text-right')}>
+              <th
+                className={cm.cn(
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.fontWeight('bold'),
+                  cm.textAlign('right'),
+                )}
+              >
                 {t('nav.total', {}, { defaultValue: 'Total' })}
               </th>
             </tr>
           </thead>
-          <tbody className={cm.cn('divide-y divide-surface-container')}>
+          <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
             {loading && filtered.length === 0 ? (
               <tr>
                 <td
                   colSpan={5}
-                  className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.sp('py', 12),
+                    cm.textCenter,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t('orderHistory.loading', {}, { defaultValue: 'Loading orders…' })}
                 </td>
@@ -223,7 +285,11 @@ export function OrderHistory() {
                 <td
                   colSpan={5}
                   data-testid="orderhistory-empty"
-                  className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.sp('py', 12),
+                    cm.textCenter,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     'orderHistory.empty',
@@ -236,24 +302,39 @@ export function OrderHistory() {
               filtered.map((o) => (
                 <tr
                   key={o.id}
-                  className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                  )}
                 >
                   <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4))}>
                     <Link
                       to={`/orders/${o.id}`}
-                      className={cm.cn(cm.fontWeight('bold'), 'text-primary hover:underline')}
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       #{o.number}
                     </Link>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 5),
+                      cm.sp('py', 4),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {o.table}
                   </td>
                   <td
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 4),
-                      'text-on-surface-variant truncate max-w-xs',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                      cm.maxW('xs'),
                     )}
                   >
                     {o.items.map((it) => `${it.qty}× ${it.name}`).join(', ')}
@@ -266,12 +347,16 @@ export function OrderHistory() {
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'uppercase tracking-widest',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                         o.rawStatus === 'served' || o.rawStatus === 'paid'
-                          ? 'bg-on-surface-variant/20 text-on-surface-variant'
+                          ? cm.cn(
+                              cm.bgColor('on-surface-variant', 20),
+                              cm.textColor('on-surface-variant'),
+                            )
                           : o.rawStatus === 'cancelled'
-                            ? 'bg-error/15 text-error'
-                            : 'bg-success/15 text-success',
+                            ? cm.cn(cm.bgColor('error', 15), cm.textColor('error'))
+                            : cm.cn(cm.bgColor('success', 15), cm.textColor('success')),
                       )}
                     >
                       {o.rawStatus}
@@ -281,7 +366,9 @@ export function OrderHistory() {
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 4),
-                      'text-right font-bold tabular-nums',
+                      cm.textAlign('right'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {fmtCents(o.totalCents ?? 0)}

@@ -12,15 +12,10 @@ function LoginMainContent() {
         cm.flex1,
         cm.sp('pb', 12),
         cm.sp('px', 6),
-        'pt-24',
+        cm.sp('pt', 24),
       )}
     >
-      <div
-        className={cm.cn(
-          cm.w('full'),
-          'max-w-[440px] animate-in fade-in slide-in-from-bottom-4 duration-700',
-        )}
-      >
+      <div className={cm.cn(cm.w('full'), cm.maxW({ px: 440 }), cm.enter(), cm.duration(700))}>
         {/* Header Text */}
         <LoginFormHeader />
         {/* Login Form */}

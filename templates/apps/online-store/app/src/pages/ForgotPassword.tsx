@@ -57,7 +57,11 @@ function ForgotPassword() {
         className={cm.cn(
           cm.w('full'),
           cm.maxW('[420px]'),
-          'bg-surface rounded-lg shadow-ambient px-[48px] py-[44px]',
+          cm.bgColor('surface'),
+          cm.cornerRadius('lg'),
+          'shadow-ambient',
+          cm.sp('px', { px: 48 }),
+          cm.sp('py', { px: 44 }),
         )}
       >
         {sent ? (
@@ -81,12 +85,13 @@ function ForgotPassword() {
               data-mol-id="forgot-password-success-heading"
               className={cm.cn(
                 cm.fontWeight('semibold'),
-                'text-[22px] text-[var(--mol-color-secondary)]',
+                cm.textSize({ px: 22 }),
+                cm.textColor({ var: '--mol-color-secondary' }),
               )}
             >
               {t('forgotPassword.checkEmail', {}, { defaultValue: 'Check your email' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-status-refunded')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('status-refunded'))}>
               {t(
                 'common.weSentAPasswordResetLink',
                 { email },
@@ -96,7 +101,11 @@ function ForgotPassword() {
             <Link
               data-mol-id="link-back-to-login"
               className={cm.cn(
-                'text-[14px] text-in-stock font-semibold hover:text-primary-dark transition-colors',
+                cm.textSize({ px: 14 }),
+                cm.textColor('in-stock'),
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'hover' }).textColor('primary-dark'),
+                cm.transition('colors'),
               )}
               to="/login"
             >
@@ -110,7 +119,11 @@ function ForgotPassword() {
               <h1
                 className={cm.cn(
                   cm.sp('mb', 1),
-                  'text-[28px] font-[900] text-[var(--mol-color-secondary)] leading-tight tracking-tight',
+                  cm.textSize({ px: 28 }),
+                  cm.fontWeight(900),
+                  cm.textColor({ var: '--mol-color-secondary' }),
+                  cm.lineHeight('tight'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('common.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -119,12 +132,13 @@ function ForgotPassword() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.sp('mb', 1),
-                  'text-[22px] text-[var(--mol-color-secondary)]',
+                  cm.textSize({ px: 22 }),
+                  cm.textColor({ var: '--mol-color-secondary' }),
                 )}
               >
                 {t('auth.resetPassword.title', {}, { defaultValue: 'Reset your password' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-status-refunded')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('status-refunded'))}>
                 {t(
                   'forgotPassword.subtitle',
                   {},
@@ -142,7 +156,10 @@ function ForgotPassword() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textCenter,
-                  'bg-error-light text-error rounded-[8px] text-[14px]',
+                  cm.bgColor('error-light'),
+                  cm.textColor('error'),
+                  cm.cornerRadius({ px: 8 }),
+                  cm.textSize({ px: 14 }),
                 )}
                 role="alert"
               >
@@ -160,7 +177,9 @@ function ForgotPassword() {
                 <label
                   className={cm.cn(
                     cm.fontWeight('medium'),
-                    'text-[14px] text-[var(--color-label-text)] mb-1.5',
+                    cm.textSize({ px: 14 }),
+                    cm.textColor({ var: '--color-label-text' }),
+                    cm.sp('mb', 1.5),
                   )}
                   htmlFor="email"
                 >
@@ -169,7 +188,17 @@ function ForgotPassword() {
                 <input
                   className={cm.cn(
                     cm.sp('px', 3),
-                    'h-[44px] bg-surface-secondary border-[var(--color-star-empty)] border rounded-[8px] text-[14px] focus:ring-2 focus:ring-primary focus:border-primary transition-all placeholder:text-price-original',
+                    cm.h({ px: 44 }),
+                    cm.bgColor('surface-secondary'),
+                    cm.borderColor({ var: '--color-star-empty' }),
+                    cm.borderWidth(),
+                    cm.cornerRadius({ px: 8 }),
+                    cm.textSize({ px: 14 }),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.transition('all'),
+                    cm.when({ part: 'placeholder' }).textColor('price-original'),
                   )}
                   data-mol-id="forgot-password-email-input"
                   id="email"
@@ -192,7 +221,14 @@ function ForgotPassword() {
                     cm.w('full'),
                     cm.fontWeight('semibold'),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-[44px] bg-in-stock text-white text-[15px] rounded-[8px] hover:bg-primary-hover active:scale-[0.98] transition-all',
+                    cm.h({ px: 44 }),
+                    cm.bgColor('in-stock'),
+                    cm.textColor('white'),
+                    cm.textSize({ px: 15 }),
+                    cm.cornerRadius({ px: 8 }),
+                    cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                    cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                    cm.transition('all'),
                   )}
                   data-mol-id="forgot-password-submit-button"
                   type="submit"
@@ -210,10 +246,13 @@ function ForgotPassword() {
             </form>
             {/* Footer Link */}
             <footer className={cm.textCenter}>
-              <p className={cm.cn(cm.textSize('sm'), 'text-status-refunded')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('status-refunded'))}>
                 <Link
                   className={cm.cn(
-                    'text-in-stock font-semibold hover:text-primary-dark transition-colors',
+                    cm.textColor('in-stock'),
+                    cm.fontWeight('semibold'),
+                    cm.when({ on: 'hover' }).textColor('primary-dark'),
+                    cm.transition('colors'),
                   )}
                   data-mol-id="forgot-password-back-to-login-link"
                   to="/login"

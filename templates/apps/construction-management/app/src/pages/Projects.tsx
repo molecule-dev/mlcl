@@ -118,13 +118,31 @@ export function Projects() {
   }
 
   return (
-    <div className={cm.cn('px-4 md:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
-          <h1 className={cm.cn('text-2xl md:text-3xl', cm.fontWeight('bold'), 'wrap-anywhere')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('bold'),
+              cm.wordBreak('anywhere'),
+            )}
+          >
             {t('projects.heading', {}, { defaultValue: 'Projects' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'projects.subheading',
               { count: visible.length, total: list.length },
@@ -141,7 +159,9 @@ export function Projects() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-md brand-gradient text-on-primary',
+            cm.cornerRadius('md'),
+            'brand-gradient',
+            cm.textColor('on-primary'),
           )}
         >
           {showForm
@@ -154,10 +174,15 @@ export function Projects() {
         <form
           data-mol-id="projects-new-form"
           onSubmit={handleCreate}
-          className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         >
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
-            <label className={'block space-y-1'}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('projects.field.name', {}, { defaultValue: 'Project name' })}
               </span>
@@ -171,7 +196,11 @@ export function Projects() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder={t(
                   'projects.field.namePlaceholder',
@@ -180,7 +209,7 @@ export function Projects() {
                 )}
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('projects.field.code', {}, { defaultValue: 'Project code' })}
               </span>
@@ -193,7 +222,11 @@ export function Projects() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder={t(
                   'projects.field.codePlaceholder',
@@ -202,7 +235,7 @@ export function Projects() {
                 )}
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('projects.field.phase', {}, { defaultValue: 'Phase' })}
               </span>
@@ -215,7 +248,11 @@ export function Projects() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               >
                 {PHASES.map((p) => (
@@ -225,7 +262,7 @@ export function Projects() {
                 ))}
               </select>
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('projects.field.budget', {}, { defaultValue: 'Budget (USD)' })}
               </span>
@@ -241,14 +278,18 @@ export function Projects() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder="2500000"
               />
             </label>
           </div>
           {formError && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {formError}
             </p>
           )}
@@ -261,7 +302,10 @@ export function Projects() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-md brand-gradient text-on-primary disabled:opacity-50',
+              cm.cornerRadius('md'),
+              'brand-gradient',
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -281,18 +325,30 @@ export function Projects() {
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'border border-outline-variant rounded-md bg-surface max-w-md w-full',
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.bgColor('surface'),
+          cm.maxW('md'),
+          cm.w('full'),
         )}
       />
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'projects.empty',
             {},
@@ -300,7 +356,13 @@ export function Projects() {
           )}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2 xl:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
+        >
           {visible.map((p) => (
             <Link
               key={p.id}
@@ -309,7 +371,9 @@ export function Projects() {
               className={cm.cn(
                 cm.card(),
                 cm.sp('p', 5),
-                'block hover:bg-surface-container-low transition-colors',
+                cm.display('block'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <div
@@ -324,7 +388,9 @@ export function Projects() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant uppercase tracking-wider',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {p.code || '—'}
@@ -338,21 +404,36 @@ export function Projects() {
               <h2 className={cm.cn(cm.sp('mt', 2), cm.textSize('base'), cm.fontWeight('semibold'))}>
                 {p.name}
               </h2>
-              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {formatMoney(p.budget_cents, true)}
               </p>
               <div
                 className={cm.cn(
                   cm.sp('mt', 3),
-                  'h-2 rounded-full bg-surface-container-highest overflow-hidden',
+                  cm.h(2),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container-highest'),
+                  cm.overflow('hidden'),
                 )}
               >
                 <div
-                  className={'h-full bg-primary'}
+                  className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
                   style={{ width: `${Math.min(100, Math.max(0, p.progress))}%` }}
                 />
               </div>
-              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'projects.progress',
                   { progress: p.progress },

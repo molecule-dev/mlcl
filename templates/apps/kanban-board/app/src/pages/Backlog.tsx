@@ -25,10 +25,28 @@ interface BoardRow {
 }
 
 const PRIORITY_TONE: Record<CardRow['priority'], string> = {
-  urgent: 'bg-rose-500/15 text-error',
-  high: 'bg-amber-500/15 text-warning',
-  normal: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
-  low: 'bg-slate-500/15 text-foreground',
+  get urgent() {
+    return getClassMap().cn(getClassMap().bgColor('rose-500', 15), getClassMap().textColor('error'))
+  },
+  get high() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get normal() {
+    return getClassMap().cn(
+      getClassMap().bgColor('blue-500', 15),
+      getClassMap().textColor('blue-700'),
+      getClassMap().when({ dark: true }).textColor('blue-300'),
+    )
+  },
+  get low() {
+    return getClassMap().cn(
+      getClassMap().bgColor('slate-500', 15),
+      getClassMap().textColor('foreground'),
+    )
+  },
 }
 
 function unwrap<T>(res: unknown): T {
@@ -128,7 +146,15 @@ export function Backlog() {
     <div className={cm.cn(cm.sp('p', 8), cm.flex({ direction: 'col' }), cm.stack(8))}>
       <header className={cm.flex({ justify: 'between', align: 'start', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <p className="text-[11px] font-black uppercase tracking-[0.32em] text-primary-dark">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('primary-dark'),
+            )}
+          >
             {t(
               'backlog.eyebrow',
               { appName: APP_NAME },
@@ -138,12 +164,22 @@ export function Backlog() {
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
-              'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('backlog.heading', {}, { defaultValue: 'Backlog' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('base'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {boards.length === 0
               ? t(
                   'backlog.noBoards',
@@ -163,7 +199,15 @@ export function Backlog() {
               value={boardChoice}
               onChange={(e) => setBoardChoice(e.target.value)}
               className={cm.cn(
-                'h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-sm font-semibold text-on-surface',
+                cm.h(10),
+                cm.sp('px', 3),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
               )}
               data-testid="backlog-board-select"
             >
@@ -180,8 +224,18 @@ export function Backlog() {
             disabled={boards.length === 0}
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'px-5 py-2.5 rounded-xl font-bold text-white shadow-md',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity disabled:opacity-50',
+              cm.sp('px', 5),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             data-testid="backlog-new-item"
           >
@@ -196,18 +250,34 @@ export function Backlog() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'flex flex-wrap items-center gap-3 rounded-xl border border-error/40 bg-error/5',
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.gap(3),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error', 5),
           )}
         >
-          <p className="text-error font-semibold flex-1">
+          <p className={cm.cn(cm.textColor('error'), cm.fontWeight('semibold'), cm.flexFactor(1))}>
             {t('backlog.loadError', {}, { defaultValue: 'Could not load the backlog.' })}
           </p>
           <button
             type="button"
             onClick={() => void refresh()}
             className={cm.cn(
-              'px-4 py-2 rounded-xl text-sm font-bold text-white',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('xl'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -223,19 +293,38 @@ export function Backlog() {
         <section
           className={cm.cn(
             cm.sp('p', 12),
-            'text-center rounded-2xl border-2 border-dashed border-outline-variant/40 bg-surface-container-lowest/40',
+            cm.textAlign('center'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(2),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest', 40),
           )}
         >
-          <span className="material-symbols-outlined text-5xl text-primary/70">inventory</span>
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary', 70))}
+          >
+            inventory
+          </span>
           <h2
             className={cm.cn(
               cm.sp('mt', 4),
-              'text-2xl font-extrabold tracking-tight text-on-surface',
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('backlog.empty.heading', {}, { defaultValue: 'Backlog is empty' })}
           </h2>
-          <p className={cm.cn(cm.sp('mt', 2), 'text-on-surface-variant max-w-md mx-auto')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('md'),
+              cm.sp('mx', 'auto'),
+            )}
+          >
             {boards.length === 0
               ? t('backlog.empty.noBoards', {}, { defaultValue: 'Create a board first.' })
               : t(
@@ -250,8 +339,20 @@ export function Backlog() {
               onClick={() => setCreateOpen(true)}
               className={cm.cn(
                 cm.sp('mt', 6),
-                'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white shadow-md',
-                'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.transition('opacity'),
               )}
               data-testid="backlog-empty-create"
             >
@@ -263,8 +364,20 @@ export function Backlog() {
               to="/boards"
               className={cm.cn(
                 cm.sp('mt', 6),
-                'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white shadow-md',
-                'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.transition('opacity'),
               )}
             >
               <span className="material-symbols-outlined">view_kanban</span>
@@ -275,10 +388,15 @@ export function Backlog() {
       ) : (
         <section
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
           )}
         >
-          <ul className="divide-y divide-outline-variant/20">
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {sortedItems.map((item, idx) => {
               const board = boards.find((b) => b.id === item.board_id)
               return (
@@ -288,25 +406,76 @@ export function Backlog() {
                     className={cm.cn(
                       cm.sp('px', 6),
                       cm.sp('py', 4),
-                      'flex items-center gap-4 hover:bg-surface-container-low transition-colors cursor-pointer',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(4),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                      cm.cursor('pointer'),
                     )}
                   >
-                    <span className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant w-6 text-right">
+                    <span
+                      className={cm.cn(
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.w(6),
+                        cm.textAlign('right'),
+                      )}
+                    >
                       #{idx + 1}
                     </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-on-surface leading-tight">{item.title}</p>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-on-surface-variant font-semibold">
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                      <p
+                        className={cm.cn(
+                          cm.fontWeight('bold'),
+                          cm.textColor('on-surface'),
+                          cm.lineHeight('tight'),
+                        )}
+                      >
+                        {item.title}
+                      </p>
+                      <div
+                        className={cm.cn(
+                          cm.sp('mt', 1.5),
+                          cm.display('flex'),
+                          cm.flexWrap('wrap'),
+                          cm.alignItems('center'),
+                          cm.gap(2),
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                          cm.fontWeight('semibold'),
+                        )}
+                      >
                         <span
                           className={cm.cn(
-                            'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest',
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('full'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                             PRIORITY_TONE[item.priority],
                           )}
                         >
                           {t(`priority.${item.priority}`, {}, { defaultValue: item.priority })}
                         </span>
                         {board ? (
-                          <span className="px-2 py-0.5 rounded-full bg-surface-container-high text-[10px] font-bold tracking-widest uppercase">
+                          <span
+                            className={cm.cn(
+                              cm.sp('px', 2),
+                              cm.sp('py', 0.5),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('surface-container-high'),
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('bold'),
+                              cm.letterSpacing('widest'),
+                              cm.textTransform('uppercase'),
+                            )}
+                          >
                             {board.name}
                           </span>
                         ) : null}

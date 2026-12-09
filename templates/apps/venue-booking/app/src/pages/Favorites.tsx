@@ -117,7 +117,9 @@ export function Favorites() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('favorites.eyebrow', {}, { defaultValue: 'Saved spaces' })}
@@ -127,13 +129,15 @@ export function Favorites() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight',
+              cm.lineHeight('tight'),
             )}
             style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
           >
             {t('favorites.heading', {}, { defaultValue: 'Favorites' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'favorites.subheading',
               { count: favorites.length },
@@ -152,10 +156,20 @@ export function Favorites() {
             cm.sp('py', 2),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest rounded-full transition-colors',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
             compareMode
-              ? 'bg-primary text-on-primary'
-              : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+              : cm.cn(
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                ),
           )}
         >
           {t(
@@ -171,14 +185,19 @@ export function Favorites() {
           className={cm.cn(
             cm.sp('mb', 8),
             cm.sp('p', 6),
-            'bg-surface-container-low rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t(
@@ -187,15 +206,18 @@ export function Favorites() {
               { defaultValue: 'Comparing {{count}} venues' },
             )}
           </h2>
-          <div className={cm.cn(cm.sp('mt', 4), 'overflow-x-auto')}>
-            <table className={'w-full text-sm'}>
+          <div className={cm.cn(cm.sp('mt', 4), cm.overflow('auto', 'x'))}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
               <thead>
-                <tr className="text-left text-on-surface-variant">
+                <tr className={cm.cn(cm.textAlign('left'), cm.textColor('on-surface-variant'))}>
                   <th
                     className={cm.cn(
                       cm.sp('py', 2),
                       cm.sp('pr', 4),
-                      'uppercase tracking-widest text-xs font-bold',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {t('favorites.compare.venue', {}, { defaultValue: 'Venue' })}
@@ -204,7 +226,10 @@ export function Favorites() {
                     className={cm.cn(
                       cm.sp('py', 2),
                       cm.sp('pr', 4),
-                      'uppercase tracking-widest text-xs font-bold',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {t('form.location', {}, { defaultValue: 'Location' })}
@@ -213,7 +238,10 @@ export function Favorites() {
                     className={cm.cn(
                       cm.sp('py', 2),
                       cm.sp('pr', 4),
-                      'uppercase tracking-widest text-xs font-bold',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {t('form.rate', {}, { defaultValue: 'Rate' })}
@@ -222,37 +250,46 @@ export function Favorites() {
                     className={cm.cn(
                       cm.sp('py', 2),
                       cm.sp('pr', 4),
-                      'uppercase tracking-widest text-xs font-bold',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {t('form.rating', {}, { defaultValue: 'Rating' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {compared.map((v) => (
                   <tr key={v.id}>
                     <td className={cm.cn(cm.sp('py', 3), cm.sp('pr', 4), cm.fontWeight('bold'))}>
                       {v.name}
                     </td>
                     <td
-                      className={cm.cn(cm.sp('py', 3), cm.sp('pr', 4), 'text-on-surface-variant')}
+                      className={cm.cn(
+                        cm.sp('py', 3),
+                        cm.sp('pr', 4),
+                        cm.textColor('on-surface-variant'),
+                      )}
                     >
                       {v.city}
                     </td>
-                    <td className={cm.cn(cm.sp('py', 3), cm.sp('pr', 4), 'tabular-nums')}>
+                    <td className={cm.cn(cm.sp('py', 3), cm.sp('pr', 4), cm.tabularNumbers)}>
                       ${Math.round((v.rate_unit_cents ?? 0) / 100).toLocaleString()}
                       <span
                         className={cm.cn(
                           cm.sp('ml', 1),
                           cm.textSize('xs'),
-                          v.rate_kind === 'day' ? 'text-violet-600' : 'text-indigo-600',
+                          v.rate_kind === 'day'
+                            ? cm.textColor('violet-600')
+                            : cm.textColor('indigo-600'),
                         )}
                       >
                         {v.rate_kind === 'day' ? '/day' : '/hr'}
                       </span>
                     </td>
-                    <td className={cm.cn(cm.sp('py', 3), cm.sp('pr', 4), 'tabular-nums')}>
+                    <td className={cm.cn(cm.sp('py', 3), cm.sp('pr', 4), cm.tabularNumbers)}>
                       {v.rating?.toFixed(1) ?? '—'} ({v.review_count ?? 0})
                     </td>
                   </tr>
@@ -264,13 +301,26 @@ export function Favorites() {
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className={cm.cn('aspect-[4/3] rounded-2xl bg-surface-container animate-pulse')}
+              className={cm.cn(
+                cm.aspectRatio([4, 3]),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container'),
+                cm.animation('pulse'),
+              )}
             />
           ))}
         </div>
@@ -283,7 +333,11 @@ export function Favorites() {
           )}
         >
           <span
-            className="material-symbols-outlined text-6xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             favorite
@@ -297,28 +351,55 @@ export function Favorites() {
               cm.sp('px', 6),
               cm.sp('py', 2),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('favorites.browseCta', {}, { defaultValue: 'Browse spaces' })}
           </Link>
         </div>
       ) : (
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
           {favorites.map((v) => {
             const id = v.venue_id ?? v.id
             const sel = selected.has(id)
             return (
-              <div key={v.id} className="relative">
+              <div key={v.id} className={cm.position('relative')}>
                 {compareMode ? (
                   <button
                     type="button"
                     onClick={() => toggleSelect(id)}
                     className={cm.cn(
-                      'absolute top-3 left-3 z-10 w-7 h-7 rounded-full ring-2 transition-colors',
+                      cm.position('absolute'),
+                      cm.offset('top', 3),
+                      cm.offset('left', 3),
+                      cm.zIndex(10),
+                      cm.w(7),
+                      cm.h(7),
+                      cm.cornerRadius('full'),
+                      cm.ring(2),
+                      cm.transition('colors'),
                       sel
-                        ? 'bg-accent text-on-primary ring-accent flex items-center justify-center'
-                        : 'bg-surface/95 ring-white/95',
+                        ? cm.cn(
+                            cm.bgColor('accent'),
+                            cm.textColor('on-primary'),
+                            cm.ringColor('accent'),
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                          )
+                        : cm.cn(cm.bgColor('surface', 95), cm.ringColor('white', 95)),
                     )}
                     aria-label={t(
                       'favorites.compareToggle',
@@ -327,7 +408,10 @@ export function Favorites() {
                     )}
                   >
                     {sel ? (
-                      <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                        aria-hidden="true"
+                      >
                         check
                       </span>
                     ) : null}

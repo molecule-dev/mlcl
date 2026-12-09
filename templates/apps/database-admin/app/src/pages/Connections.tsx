@@ -86,11 +86,22 @@ export function Connections() {
           onClick={() => navigate('/connections/new')}
           data-mol-id="connections-new"
           className={cm.cn(
-            'inline-flex h-7 items-center gap-1 rounded bg-primary px-3 py-1 font-headline font-bold text-on-primary',
-            'transition-colors hover:bg-primary/90',
+            cm.display('inline-flex'),
+            cm.h(7),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.cornerRadius('default'),
+            cm.bgColor('primary'),
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.fontFamily('headline'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-primary'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
             add
           </span>
           {t('connections.new', {}, { defaultValue: 'New connection' })}
@@ -99,29 +110,47 @@ export function Connections() {
     >
       <div
         data-mol-id="connections-page"
-        className={cm.cn('flex-1 overflow-y-auto p-6 space-y-6')}
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.overflow('auto', 'y'),
+          cm.sp('p', 6),
+          cm.spaceBetween(6, 'vertical'),
+        )}
         aria-label={t('nav.connections', {}, { defaultValue: 'Connections' })}
       >
-        <header className={cm.cn('flex items-center justify-between')}>
+        <header
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+          )}
+        >
           <div>
-            <h1 className={cm.cn('text-2xl font-bold')}>
+            <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
               {t('nav.connections', {}, { defaultValue: 'Connections' })}
             </h1>
-            <p className={cm.cn('text-sm text-muted')}>
+            <p className={cm.cn(cm.textSize('sm'), 'text-muted')}>
               {t('connections.subtitle', {}, { defaultValue: 'Manage your database connections.' })}
             </p>
           </div>
         </header>
 
         {items === null ? (
-          <div className={cm.cn('text-sm text-muted')}>
+          <div className={cm.cn(cm.textSize('sm'), 'text-muted')}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </div>
         ) : items.length === 0 ? (
           <div
             data-mol-id="connections-empty"
             className={cm.cn(
-              'rounded border border-border bg-surface p-6 text-center text-sm text-muted',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              'text-muted',
             )}
           >
             {error ??
@@ -134,48 +163,106 @@ export function Connections() {
               )}
           </div>
         ) : (
-          <ul className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4')}>
+          <ul
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(4),
+            )}
+          >
             {items.map((c) => (
               <li
                 key={c.id}
                 data-mol-id={`connection-card-${c.id}`}
                 data-conn-name={c.name}
-                className={cm.cn('rounded border border-border bg-surface p-4 space-y-2')}
+                className={cm.cn(
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('surface'),
+                  cm.sp('p', 4),
+                  cm.spaceBetween(2, 'vertical'),
+                )}
               >
-                <div className={cm.cn('flex items-center justify-between')}>
-                  <h3 className={cm.cn('text-base font-semibold')}>{c.name}</h3>
-                  <span className={cm.cn('text-xs text-muted')}>{c.driver}</span>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                  )}
+                >
+                  <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
+                    {c.name}
+                  </h3>
+                  <span className={cm.cn(cm.textSize('xs'), 'text-muted')}>{c.driver}</span>
                 </div>
-                <div className={cm.cn('font-mono text-xs text-muted')}>
+                <div className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), 'text-muted')}>
                   {c.host}:{c.port}/{c.database_name}
                 </div>
-                <div className={cm.cn('flex flex-wrap gap-2 pt-2')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.flexWrap('wrap'),
+                    cm.gap(2),
+                    cm.sp('pt', 2),
+                  )}
+                >
                   <button
                     type="button"
                     data-mol-id={`connection-test-${c.id}`}
                     onClick={() => onTest(c.id)}
-                    className={cm.cn('rounded border border-border px-3 py-1.5 text-xs')}
+                    className={cm.cn(
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.textSize('xs'),
+                    )}
                   >
                     {t('connections.test', {}, { defaultValue: 'Test' })}
                   </button>
                   <Link
                     to={`/query/${c.id}`}
                     data-mol-id={`connection-open-${c.id}`}
-                    className={cm.cn('rounded border border-border px-3 py-1.5 text-xs')}
+                    className={cm.cn(
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.textSize('xs'),
+                    )}
                   >
                     {t('common.open', {}, { defaultValue: 'Open' })}
                   </Link>
                   <Link
                     to={`/schema/${c.id}`}
                     data-mol-id={`connection-schema-${c.id}`}
-                    className={cm.cn('rounded border border-border px-3 py-1.5 text-xs')}
+                    className={cm.cn(
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.textSize('xs'),
+                    )}
                   >
                     {t('connections.schema', {}, { defaultValue: 'Schema' })}
                   </Link>
                   <Link
                     to={`/connections/${c.id}/edit`}
                     data-mol-id={`connection-edit-${c.id}`}
-                    className={cm.cn('rounded border border-border px-3 py-1.5 text-xs')}
+                    className={cm.cn(
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.textSize('xs'),
+                    )}
                   >
                     {t('common.edit', {}, { defaultValue: 'Edit' })}
                   </Link>
@@ -194,12 +281,18 @@ export function Connections() {
                   />
                 </div>
                 {probeStatus[c.id] === 'ok' && (
-                  <div data-mol-id="probe-ok" className={cm.cn('text-xs text-primary')}>
+                  <div
+                    data-mol-id="probe-ok"
+                    className={cm.cn(cm.textSize('xs'), cm.textColor('primary'))}
+                  >
                     {t('connections.probeOk', {}, { defaultValue: 'Connected.' })}
                   </div>
                 )}
                 {probeStatus[c.id] === 'fail' && (
-                  <div data-mol-id="probe-fail" className={cm.cn('text-xs text-error')}>
+                  <div
+                    data-mol-id="probe-fail"
+                    className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
+                  >
                     {t('connections.probeFail', {}, { defaultValue: 'Connection failed.' })}
                   </div>
                 )}

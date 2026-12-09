@@ -47,7 +47,9 @@ export function ForgotPassword() {
               to="/login"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-primary hover:underline underline-offset-4',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.underlineOffset(4),
               )}
             >
               {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -59,7 +61,9 @@ export function ForgotPassword() {
               to="/signup"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-primary hover:underline underline-offset-4',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.underlineOffset(4),
               )}
             >
               {t('auth.login.signUp', {}, { defaultValue: 'Sign up' })}
@@ -69,7 +73,7 @@ export function ForgotPassword() {
       }
     >
       {submitted ? (
-        <div className={cm.cn('space-y-5')}>
+        <div className={cm.cn(cm.spaceBetween(5, 'vertical'))}>
           <AuthAlert tone="success">
             {t(
               'forgotPassword.success',
@@ -84,7 +88,15 @@ export function ForgotPassword() {
               cm.sp('py', 4),
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'w-full rounded-xl border-2 border-outline-variant text-on-surface uppercase tracking-wider hover:bg-surface-container transition-colors',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(2),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -94,7 +106,7 @@ export function ForgotPassword() {
         <form
           data-mol-id="forgot-password-form"
           onSubmit={handleSubmit}
-          className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')}
+          className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
         >
           {requestError && <AuthAlert tone="error">{requestError.message}</AuthAlert>}
           <AuthTextField

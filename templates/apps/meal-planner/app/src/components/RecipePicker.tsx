@@ -127,7 +127,15 @@ export function RecipePicker({
 
   return (
     <div
-      className={cm.cn('fixed inset-0 z-50 flex items-center justify-center p-4')}
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.sp('p', 4),
+      )}
       role="dialog"
       aria-modal="true"
       aria-label={t('simmer.picker.title', {}, { defaultValue: 'Add a recipe to the plan' })}
@@ -137,22 +145,40 @@ export function RecipePicker({
         aria-label={t('common.close', {}, { defaultValue: 'Close' })}
         data-mol-id="picker-backdrop"
         onClick={onClose}
-        className={cm.cn('absolute inset-0 bg-black/40 backdrop-blur-sm cursor-default')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.bgColor('black', 40),
+          cm.backdropBlur('sm'),
+          cm.cursor('default'),
+        )}
       />
       <div
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'relative w-full max-w-lg max-h-[80vh] bg-surface rounded-2xl shadow-xl border border-outline/40 overflow-hidden',
+          cm.position('relative'),
+          cm.w('full'),
+          cm.maxW('lg'),
+          cm.maxH({ vh: 80 }),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline', undefined, 40),
+          cm.overflow('hidden'),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
             cm.sp('p', 4),
-            'border-b border-outline/30',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline', undefined, 30),
           )}
         >
-          <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('simmer.picker.title', {}, { defaultValue: 'Add a recipe to the plan' })}
           </h2>
           <button
@@ -162,7 +188,12 @@ export function RecipePicker({
             onClick={onClose}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-variant transition-colors',
+              cm.w(9),
+              cm.h(9),
+              cm.cornerRadius('full'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-variant'),
+              cm.transition('colors'),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -183,7 +214,19 @@ export function RecipePicker({
               { defaultValue: 'Search recipes…' },
             )}
             className={cm.cn(
-              'w-full h-11 px-4 rounded-xl bg-surface border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-on-surface outline-none',
+              cm.w('full'),
+              cm.h(11),
+              cm.sp('px', 4),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
+              cm.textColor('on-surface'),
+              cm.outline('none'),
             )}
           />
         </div>
@@ -192,20 +235,29 @@ export function RecipePicker({
             className={cm.cn(
               cm.sp('px', 4),
               cm.textSize('sm'),
-              'text-on-error-container bg-error-container',
+              cm.textColor('on-error-container'),
+              cm.bgColor('error-container'),
             )}
             role="alert"
           >
             {error}
           </div>
         ) : null}
-        <div className={cm.cn('overflow-y-auto px-4 pb-4 flex-1')}>
+        <div
+          className={cm.cn(
+            cm.overflow('auto', 'y'),
+            cm.sp('px', 4),
+            cm.sp('pb', 4),
+            cm.flexFactor(1),
+          )}
+        >
           {recipes === null ? (
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('py', 6),
-                'text-center text-on-surface-variant',
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('simmer.picker.loading', {}, { defaultValue: 'Loading recipes…' })}
@@ -215,13 +267,14 @@ export function RecipePicker({
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('py', 6),
-                'text-center text-on-surface-variant',
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('simmer.picker.empty', {}, { defaultValue: 'No recipes match that search.' })}
             </p>
           ) : (
-            <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none')}>
+            <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.listStyle('none'))}>
               {filtered.map((r) => (
                 <li key={r.id}>
                   <button
@@ -233,19 +286,32 @@ export function RecipePicker({
                       cm.flex({ align: 'center', gap: 'sm' }),
                       cm.sp('px', 3),
                       cm.sp('py', 3),
-                      'w-full text-left rounded-xl hover:bg-primary-container/40 transition-colors disabled:opacity-50',
+                      cm.w('full'),
+                      cm.textAlign('left'),
+                      cm.cornerRadius('xl'),
+                      cm.when({ on: 'hover' }).bgColor('primary-container', 40),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
-                    <span aria-hidden="true" className={cm.cn('text-2xl')}>
+                    <span aria-hidden="true" className={cm.cn(cm.textSize('2xl'))}>
                       {r.image_emoji}
                     </span>
-                    <span className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
+                    <span
+                      className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}
+                    >
                       <span
-                        className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface truncate')}
+                        className={cm.cn(
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
+                        )}
                       >
                         {r.title}
                       </span>
-                      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+                      >
                         {t(
                           'simmer.picker.recipeMeta',
                           {
@@ -258,7 +324,7 @@ export function RecipePicker({
                     </span>
                     <span
                       aria-hidden="true"
-                      className={cm.cn('material-symbols-outlined text-primary')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                     >
                       add_circle
                     </span>

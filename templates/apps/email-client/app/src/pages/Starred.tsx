@@ -104,16 +104,24 @@ export function Starred() {
 
   return (
     <MeridianAppShell refreshKey={refreshKey}>
-      <div className={cm.cn(cm.flex({}), 'h-full overflow-hidden')} data-mol-id="page-starred">
+      <div
+        className={cm.cn(cm.flex({}), cm.h('full'), cm.overflow('hidden'))}
+        data-mol-id="page-starred"
+      >
         <section
           className={cm.cn(
             cm.flex({ direction: 'col' }),
             isMobile
               ? selected
-                ? 'hidden'
+                ? cm.display('hidden')
                 : cm.w('full')
-              : 'w-[400px] shrink-0 border-r border-outline-variant/40',
-            'bg-surface',
+              : cm.cn(
+                  cm.w({ px: 400 }),
+                  cm.flexShrink(0),
+                  cm.borderWidth(undefined, 'right'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                ),
+            cm.bgColor('surface'),
           )}
         >
           <header
@@ -121,18 +129,29 @@ export function Starred() {
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'border-b border-outline-variant/40 bg-surface-container-lowest sticky top-0 z-10',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
+              cm.position('sticky'),
+              cm.offset('top', 0),
+              cm.zIndex(10),
             )}
           >
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('status.starred', {}, { defaultValue: 'Starred' })}
               </h2>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
                 data-mol-id="starred-count"
               >
@@ -143,7 +162,7 @@ export function Starred() {
                 )}
               </span>
             </div>
-            <div className={cm.cn(cm.flex({ gap: 'xs' }), 'overflow-x-auto')}>
+            <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.overflow('auto', 'x'))}>
               {FILTERS.map((f) => {
                 const active = filter === f.key
                 return (
@@ -158,10 +177,18 @@ export function Starred() {
                       cm.fontWeight(active ? 'bold' : 'medium'),
                       cm.textSize('xs'),
                       cm.cursorPointer,
-                      'rounded-full whitespace-nowrap transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.whiteSpace('nowrap'),
+                      cm.transition('colors'),
                       active
-                        ? 'bg-primary text-white'
-                        : 'bg-surface text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container-low',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                        : cm.cn(
+                            cm.bgColor('surface'),
+                            cm.textColor('on-surface-variant'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant', undefined, 40),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          ),
                     )}
                   >
                     {t(`meridian.starred.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
@@ -170,18 +197,30 @@ export function Starred() {
               })}
             </div>
           </header>
-          <div className={cm.cn(cm.flex1, 'overflow-y-auto')} data-mol-id="starred-list">
+          <div className={cm.cn(cm.flex1, cm.overflow('auto', 'y'))} data-mol-id="starred-list">
             {loading && (
-              <div className={cm.cn(cm.sp('p', 6), 'text-on-surface-variant text-sm')}>
+              <div
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                )}
+              >
                 {t('meridian.starred.loading', {}, { defaultValue: 'Loading…' })}
               </div>
             )}
             {!loading && error && (
-              <div className={cm.cn(cm.sp('p', 6), 'text-error text-sm')}>{error}</div>
+              <div className={cm.cn(cm.sp('p', 6), cm.textColor('error'), cm.textSize('sm'))}>
+                {error}
+              </div>
             )}
             {!loading && filtered.length === 0 && (
               <div
-                className={cm.cn(cm.sp('p', 6), 'text-on-surface-variant text-sm')}
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                )}
                 data-mol-id="starred-empty"
               >
                 {t('meridian.starred.empty', {}, { defaultValue: 'No starred messages.' })}
@@ -203,8 +242,9 @@ export function Starred() {
           className={cm.cn(
             cm.flex({ direction: 'col' }),
             cm.flex1,
-            isMobile && !selected && 'hidden',
-            'min-w-0 bg-surface-container-lowest',
+            isMobile && !selected && cm.display('hidden'),
+            cm.minW(0),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           {selected ? (
@@ -213,13 +253,17 @@ export function Starred() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('px', 6),
-                  'h-14 border-b border-outline-variant/40 bg-surface shrink-0',
+                  cm.h(14),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
+                  cm.flexShrink(0),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {isMobile && (
@@ -231,7 +275,9 @@ export function Starred() {
                       className={cm.cn(
                         cm.sp('p', 2),
                         cm.cursorPointer,
-                        'rounded-full hover:bg-surface-container-low transition-colors',
+                        cm.cornerRadius('full'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                     >
                       <span className="material-symbols-outlined" aria-hidden="true">
@@ -247,7 +293,9 @@ export function Starred() {
                     className={cm.cn(
                       cm.sp('p', 2),
                       cm.cursorPointer,
-                      'rounded-full hover:bg-surface-container-low transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
                     )}
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">
@@ -262,7 +310,9 @@ export function Starred() {
                     className={cm.cn(
                       cm.sp('p', 2),
                       cm.cursorPointer,
-                      'rounded-full hover:bg-surface-container-low transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
                     )}
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">
@@ -280,11 +330,17 @@ export function Starred() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'rounded-full bg-warning-light text-warning border border-warning/30 hover:bg-warning/20 transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('warning-light'),
+                    cm.textColor('warning'),
+                    cm.borderWidth(),
+                    cm.borderColor('warning', undefined, 30),
+                    cm.when({ on: 'hover' }).bgColor('warning', 20),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
-                    className={'material-symbols-outlined text-base'}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                     aria-hidden="true"
                   >
@@ -294,7 +350,14 @@ export function Starred() {
                 </button>
               </header>
 
-              <div className={cm.cn(cm.flex1, cm.sp('px', 8), cm.sp('py', 6), 'overflow-y-auto')}>
+              <div
+                className={cm.cn(
+                  cm.flex1,
+                  cm.sp('px', 8),
+                  cm.sp('py', 6),
+                  cm.overflow('auto', 'y'),
+                )}
+              >
                 <div
                   className={cm.cn(
                     cm.maxW('4xl'),
@@ -307,7 +370,11 @@ export function Starred() {
                   >
                     <h1
                       className={cm.cn(
-                        'text-2xl font-bold tracking-tight text-on-surface leading-tight',
+                        cm.textSize('2xl'),
+                        cm.fontWeight('bold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
+                        cm.lineHeight('tight'),
                       )}
                       data-mol-id="starred-subject"
                     >
@@ -344,7 +411,8 @@ export function Starred() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-full text-on-surface-variant',
+                cm.h('full'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(

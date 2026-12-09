@@ -120,7 +120,7 @@ export function RfiDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loading', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -128,13 +128,15 @@ export function RfiDetail() {
   if (error || !rfi) {
     return (
       <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-        <p className={'text-error'}>{error}</p>
+        <p className={cm.textColor('error')}>{error}</p>
         <Link
           to="/projects"
           className={cm.cn(
             cm.sp('mt', 4),
             cm.textSize('sm'),
-            'text-primary hover:underline inline-block',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.display('inline-block'),
           )}
         >
           {t('projects.backToList', {}, { defaultValue: '← Back to projects' })}
@@ -146,11 +148,24 @@ export function RfiDetail() {
   const finalResponse = rfi.responses.find((resp) => resp.is_final) ?? null
 
   return (
-    <div className={cm.cn('px-4 md:px-8', cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <Link
           to={`/projects/${rfi.project_id}/rfis`}
-          className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('rfis.backToList', {}, { defaultValue: '← All RFIs' })}
         </Link>
@@ -165,7 +180,9 @@ export function RfiDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant uppercase tracking-wider',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('rfis.numberLabel', { number: rfi.number }, { defaultValue: 'RFI #{{number}}' })} ·{' '}
@@ -190,15 +207,17 @@ export function RfiDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('rfis.questionLabel', {}, { defaultValue: 'Question' })}
         </h2>
-        <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'leading-relaxed')}>
+        <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.lineHeight('relaxed'))}>
           {rfi.question}
         </p>
-        <p className={cm.cn(cm.sp('mt', 3), cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 3), cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'rfis.raisedAt',
             { date: formatDateTime(rfi.created_at) },
@@ -224,8 +243,9 @@ export function RfiDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest',
-              finalResponse ? 'text-tertiary' : 'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              finalResponse ? cm.textColor('tertiary') : cm.textColor('on-surface-variant'),
             )}
           >
             {finalResponse
@@ -237,15 +257,23 @@ export function RfiDetail() {
         </div>
         {finalResponse ? (
           <>
-            <p className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), 'leading-relaxed')}>
+            <p className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), cm.lineHeight('relaxed'))}>
               {finalResponse.body}
             </p>
-            <p className={cm.cn(cm.sp('mt', 3), cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 3),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {finalResponse.author} · {formatDateTime(finalResponse.created_at)}
             </p>
           </>
         ) : (
-          <p className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'rfis.determinationAwaiting',
               {},
@@ -260,12 +288,14 @@ export function RfiDetail() {
 
       {/* Threaded answers */}
       {rfi.responses.length > 0 && (
-        <section className={'space-y-3'}>
+        <section className={cm.spaceBetween(3, 'vertical')}>
           <h2
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant uppercase tracking-wider',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('rfis.responsesLabel', {}, { defaultValue: 'Answers & clarifications' })}
@@ -295,7 +325,9 @@ export function RfiDetail() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-primary uppercase tracking-wider',
+                      cm.textColor('primary'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                   >
                     {t('rfis.finalAnswer', {}, { defaultValue: 'Final answer' })}
@@ -306,13 +338,19 @@ export function RfiDetail() {
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
-                  'leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {resp.body}
               </p>
-              <p className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 2),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {formatDateTime(resp.created_at)}
               </p>
             </article>
@@ -322,8 +360,11 @@ export function RfiDetail() {
 
       {/* Respond */}
       {rfi.status !== 'closed' && (
-        <form onSubmit={handleRespond} className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
-          <label className={'block space-y-1'}>
+        <form
+          onSubmit={handleRespond}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
+        >
+          <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
             <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
               {t('rfis.respondLabel', {}, { defaultValue: 'Add an answer or clarification' })}
             </span>
@@ -338,7 +379,10 @@ export function RfiDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'border border-outline-variant rounded-md bg-surface',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface'),
               )}
             />
           </label>
@@ -367,7 +411,10 @@ export function RfiDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-md brand-gradient text-on-primary disabled:opacity-50',
+                cm.cornerRadius('md'),
+                'brand-gradient',
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {saving
@@ -385,7 +432,10 @@ export function RfiDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-md border border-outline-variant hover:bg-surface-container',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 {t('rfis.closeRfi', {}, { defaultValue: 'Close RFI' })}
@@ -393,7 +443,7 @@ export function RfiDetail() {
             )}
           </div>
           {actionError && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {actionError}
             </p>
           )}
@@ -402,7 +452,12 @@ export function RfiDetail() {
 
       {rfi.status === 'closed' && (
         <p
-          className={cm.cn(cm.card(), cm.sp('p', 5), cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 5),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t(
             'rfis.closedNote',

@@ -11,20 +11,36 @@ function HeroViewport() {
     <div
       className={cm.cn(
         cm.w('full'),
-        'lg:w-7/12 relative aspect-[4/3] rounded-2xl overflow-hidden shadow-ambient group',
+        cm.when({ from: 'lg' }).w('7/12'),
+        cm.position('relative'),
+        cm.aspectRatio([4, 3]),
+        cm.cornerRadius('2xl'),
+        cm.overflow('hidden'),
+        'shadow-ambient group',
       )}
     >
       {/* Viewport Background */}
-      <div className="absolute inset-0 bg-on-background">
+      <div className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('on-background'))}>
         <img
           alt={t('heroViewport.modelViewerAlt', {}, { defaultValue: '3D Model Viewer' })}
-          className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover opacity-80')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'), cm.opacity(80))}
           data-alt="High quality 3D rendering of a modern geometric object with soft cinematic lighting against a dark deep blue background"
           src="https://picsum.photos/seed/HeroViewport-1/1200/800"
         />
       </div>
       {/* HUD Corner */}
-      <div className="absolute top-4 left-4 font-mono text-[10px] text-on-surface-variant/70 tracking-widest leading-relaxed">
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 4),
+          cm.offset('left', 4),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.textColor('on-surface-variant', 70),
+          cm.letterSpacing('widest'),
+          cm.lineHeight('relaxed'),
+        )}
+      >
         {t('heroViewport.cameraMode', { mode: 'PERSPECTIVE' }, { defaultValue: 'CAM: {{mode}}' })}
         <br />
         {t('heroViewport.fieldOfView', { degrees: '45°' }, { defaultValue: 'FOV: {{degrees}}' })}
@@ -46,21 +62,43 @@ function HeroViewport() {
         )}
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'absolute top-[30%] left-[45%] p-1.5 -m-1.5',
+          cm.position('absolute'),
+          cm.offset('top', { percent: 30 }),
+          cm.offset('left', { percent: 45 }),
+          cm.sp('p', 1.5),
+          cm.sp('m', -1.5),
         )}
         onClick={() => setActivePin(activePin === 1 ? null : 1)}
       >
         <div
-          className={`w-6 h-6 ${activePin === 1 ? 'bg-primary scale-110' : 'bg-tertiary'} rounded-full flex items-center justify-center text-on-tertiary text-xs shadow-lg z-10 cursor-pointer hover:scale-110 transition-transform`}
+          className={[
+            cm.w(6),
+            cm.h(6),
+            activePin === 1 ? cm.cn(cm.bgColor('primary'), cm.scale(110)) : cm.bgColor('tertiary'),
+            cm.cornerRadius('full'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.textColor('on-tertiary'),
+            cm.textSize('xs'),
+            cm.shadow('lg'),
+            cm.zIndex(10),
+            cm.cursor('pointer'),
+            cm.when({ on: 'hover' }).scale(110),
+            cm.transition('transform'),
+          ].join(' ')}
         >
-          <span className="material-symbols-outlined text-[14px]">add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>add</span>
         </div>
         <div
           className={cm.cn(
             cm.w(10),
             cm.h(10),
             cm.roundedFull,
-            'absolute border-2 border-tertiary/40 animate-ping',
+            cm.position('absolute'),
+            cm.borderWidth(2),
+            cm.borderColor('tertiary', undefined, 40),
+            cm.animation('ping'),
           )}
         ></div>
       </button>
@@ -74,14 +112,33 @@ function HeroViewport() {
         )}
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'absolute top-[60%] right-[30%] p-1.5 -m-1.5',
+          cm.position('absolute'),
+          cm.offset('top', { percent: 60 }),
+          cm.offset('right', { percent: 30 }),
+          cm.sp('p', 1.5),
+          cm.sp('m', -1.5),
         )}
         onClick={() => setActivePin(activePin === 2 ? null : 2)}
       >
         <div
-          className={`w-6 h-6 ${activePin === 2 ? 'bg-primary scale-110' : 'bg-tertiary'} rounded-full flex items-center justify-center text-on-tertiary text-xs shadow-lg z-10 cursor-pointer hover:scale-110 transition-transform`}
+          className={[
+            cm.w(6),
+            cm.h(6),
+            activePin === 2 ? cm.cn(cm.bgColor('primary'), cm.scale(110)) : cm.bgColor('tertiary'),
+            cm.cornerRadius('full'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.textColor('on-tertiary'),
+            cm.textSize('xs'),
+            cm.shadow('lg'),
+            cm.zIndex(10),
+            cm.cursor('pointer'),
+            cm.when({ on: 'hover' }).scale(110),
+            cm.transition('transform'),
+          ].join(' ')}
         >
-          <span className="material-symbols-outlined text-[14px]">add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>add</span>
         </div>
       </button>
       {/* Floating Inspector Panel */}
@@ -89,7 +146,18 @@ function HeroViewport() {
         className={cm.cn(
           cm.sp('p', 4),
           cm.w(64),
-          'absolute bottom-6 right-6 glass-panel ghost-border rounded-xl shadow-ambient transform translate-y-2 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-300',
+          cm.position('absolute'),
+          cm.offset('bottom', 6),
+          cm.offset('right', 6),
+          'glass-panel ghost-border',
+          cm.cornerRadius('xl'),
+          'shadow-ambient',
+          cm.translateY(2),
+          cm.when({ group: 'hover' }).translateY(0),
+          cm.opacity(0),
+          cm.when({ group: 'hover' }).opacity(100),
+          cm.transition('all'),
+          cm.duration(300),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
@@ -97,47 +165,99 @@ function HeroViewport() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('heroViewport.materialProps', {}, { defaultValue: 'Material Props' })}
           </span>
-          <span className="material-symbols-outlined text-[16px] text-on-surface-variant">
+          <span
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 16 }),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             tune
           </span>
         </div>
         <div className={cm.stack(3)}>
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
-            <span className={cm.cn(cm.fontWeight('medium'), 'text-[11px] text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.fontWeight('medium'),
+                cm.textSize({ px: 11 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('heroViewport.roughness', {}, { defaultValue: 'Roughness' })}
             </span>
-            <span className="text-[11px] font-mono text-primary">0.15</span>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontFamily('mono'),
+                cm.textColor('primary'),
+              )}
+            >
+              0.15
+            </span>
           </div>
           <div
             className={cm.cn(
               cm.w('full'),
               cm.h(1),
               cm.roundedFull,
-              'bg-surface-container-highest overflow-hidden',
+              cm.bgColor('surface-container-highest'),
+              cm.overflow('hidden'),
             )}
           >
-            <div className={cm.cn(cm.h('full'), cm.roundedFull, 'w-[15%] bg-primary')}></div>
+            <div
+              className={cm.cn(
+                cm.h('full'),
+                cm.roundedFull,
+                cm.w({ percent: 15 }),
+                cm.bgColor('primary'),
+              )}
+            ></div>
           </div>
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
-            <span className={cm.cn(cm.fontWeight('medium'), 'text-[11px] text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.fontWeight('medium'),
+                cm.textSize({ px: 11 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('heroViewport.metalness', {}, { defaultValue: 'Metalness' })}
             </span>
-            <span className="text-[11px] font-mono text-primary">0.85</span>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontFamily('mono'),
+                cm.textColor('primary'),
+              )}
+            >
+              0.85
+            </span>
           </div>
           <div
             className={cm.cn(
               cm.w('full'),
               cm.h(1),
               cm.roundedFull,
-              'bg-surface-container-highest overflow-hidden',
+              cm.bgColor('surface-container-highest'),
+              cm.overflow('hidden'),
             )}
           >
-            <div className={cm.cn(cm.h('full'), cm.roundedFull, 'w-[85%] bg-primary')}></div>
+            <div
+              className={cm.cn(
+                cm.h('full'),
+                cm.roundedFull,
+                cm.w({ percent: 85 }),
+                cm.bgColor('primary'),
+              )}
+            ></div>
           </div>
         </div>
       </div>
@@ -148,7 +268,11 @@ function HeroViewport() {
           cm.sp('px', 6),
           cm.sp('py', 3),
           cm.flex({ gap: 6 }),
-          'absolute bottom-6 left-1/2 -translate-x-1/2 glass-panel ghost-border shadow-ambient',
+          cm.position('absolute'),
+          cm.offset('bottom', 6),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          'glass-panel ghost-border shadow-ambient',
         )}
       >
         <button
@@ -157,12 +281,24 @@ function HeroViewport() {
           aria-pressed={activeTool === 'rotate'}
           className={
             activeTool === 'rotate'
-              ? 'text-primary hover:text-primary-container transition-colors p-1.5 rounded-md'
-              : 'text-on-surface-variant hover:text-primary transition-colors p-1.5 rounded-md'
+              ? cm.cn(
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary-container'),
+                  cm.transition('colors'),
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('md'),
+                )
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('md'),
+                )
           }
           onClick={() => setActiveTool('rotate')}
         >
-          <span className="material-symbols-outlined text-[20px]">360</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>360</span>
         </button>
         <button
           type="button"
@@ -170,12 +306,24 @@ function HeroViewport() {
           aria-pressed={activeTool === 'pan'}
           className={
             activeTool === 'pan'
-              ? 'text-primary hover:text-primary-container transition-colors p-1.5 rounded-md'
-              : 'text-on-surface-variant hover:text-primary transition-colors p-1.5 rounded-md'
+              ? cm.cn(
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary-container'),
+                  cm.transition('colors'),
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('md'),
+                )
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('md'),
+                )
           }
           onClick={() => setActiveTool('pan')}
         >
-          <span className="material-symbols-outlined text-[20px]">pan_tool</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>pan_tool</span>
         </button>
         <button
           type="button"
@@ -183,12 +331,24 @@ function HeroViewport() {
           aria-pressed={activeTool === 'zoom'}
           className={
             activeTool === 'zoom'
-              ? 'text-primary hover:text-primary-container transition-colors p-1.5 rounded-md'
-              : 'text-on-surface-variant hover:text-primary transition-colors p-1.5 rounded-md'
+              ? cm.cn(
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary-container'),
+                  cm.transition('colors'),
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('md'),
+                )
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('md'),
+                )
           }
           onClick={() => setActiveTool('zoom')}
         >
-          <span className="material-symbols-outlined text-[20px]">zoom_in</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>zoom_in</span>
         </button>
         <button
           type="button"
@@ -196,12 +356,24 @@ function HeroViewport() {
           aria-pressed={activeTool === 'layers'}
           className={
             activeTool === 'layers'
-              ? 'text-primary hover:text-primary-container transition-colors p-1.5 rounded-md'
-              : 'text-on-surface-variant hover:text-primary transition-colors p-1.5 rounded-md'
+              ? cm.cn(
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary-container'),
+                  cm.transition('colors'),
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('md'),
+                )
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                  cm.sp('p', 1.5),
+                  cm.cornerRadius('md'),
+                )
           }
           onClick={() => setActiveTool('layers')}
         >
-          <span className="material-symbols-outlined text-[20px]">layers</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>layers</span>
         </button>
       </div>
     </div>

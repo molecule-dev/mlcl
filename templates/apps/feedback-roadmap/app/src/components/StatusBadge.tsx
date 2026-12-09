@@ -88,20 +88,31 @@ export function StatusBadge({ status, label, size = 'sm' }: StatusBadgeProps) {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.fontWeight('bold'),
-        'rounded-full whitespace-nowrap',
-        size === 'sm' ? 'px-2.5 py-0.5 text-[10px]' : 'px-3 py-1 text-xs',
-        'uppercase tracking-widest',
+        cm.cornerRadius('full'),
+        cm.whiteSpace('nowrap'),
+        size === 'sm'
+          ? cm.cn(cm.sp('px', 2.5), cm.sp('py', 0.5), cm.textSize({ px: 10 }))
+          : cm.cn(cm.sp('px', 3), cm.sp('py', 1), cm.textSize('xs')),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
       )}
       style={{ backgroundColor: style.bg, color: style.fg }}
     >
       <span
-        className={cm.cn('material-symbols-outlined', size === 'sm' ? 'text-xs' : 'text-sm')}
+        className={cm.cn(
+          'material-symbols-outlined',
+          size === 'sm' ? cm.textSize('xs') : cm.textSize('sm'),
+        )}
         aria-hidden="true"
       >
         {style.icon}
       </span>
       {t(style.key, {}, { defaultValue: STATUS_LABELS[status] })}
-      {label ? <span className={cm.cn('normal-case', 'tracking-normal')}>{label}</span> : null}
+      {label ? (
+        <span className={cm.cn(cm.textTransform('normal'), cm.letterSpacing('normal'))}>
+          {label}
+        </span>
+      ) : null}
     </span>
   )
 }

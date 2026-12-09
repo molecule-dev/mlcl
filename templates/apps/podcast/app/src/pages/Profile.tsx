@@ -48,7 +48,7 @@ export function Profile() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('nav.loadingProfile', {}, { defaultValue: 'Loading profile…' })}
       </p>
     )
@@ -56,7 +56,7 @@ export function Profile() {
   if (error || !profile) {
     return (
       <p
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}
         data-testid="profile-error"
       >
         {error ?? t('profile.unknownError', {}, { defaultValue: 'Profile unavailable.' })}
@@ -81,10 +81,25 @@ export function Profile() {
       data-testid="profile-page"
     >
       <header>
-        <p className={'text-[11px] font-bold uppercase tracking-widest text-primary mb-2'}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
+        >
           {t('profile.eyebrow', {}, { defaultValue: 'YOUR PROFILE' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('profile.heading', {}, { defaultValue: 'Listening profile' })}
         </h1>
       </header>
@@ -92,7 +107,11 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-[2rem] shadow-2xl shadow-on-surface/10',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.shadow('2xl'),
+          cm.shadowColor('on-surface', 10),
         )}
         style={{
           background:
@@ -101,15 +120,33 @@ export function Profile() {
         }}
       >
         <div
-          className={'absolute -right-16 -bottom-16 w-64 h-64 rounded-full bg-surface/10 blur-3xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.w(64),
+            cm.h(64),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
+          )}
           aria-hidden="true"
         />
         <div
-          className={'absolute right-12 top-12 w-20 h-20 rounded-full bg-surface/15 blur-2xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(20),
+            cm.h(20),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('2xl'),
+          )}
           aria-hidden="true"
         />
 
-        <div className="relative z-10">
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <div className={cm.flex({ align: 'center', gap: 'lg' })}>
             <div
               className={cm.cn(
@@ -117,17 +154,27 @@ export function Profile() {
                 cm.h(20),
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-surface/20 backdrop-blur-md text-3xl font-extrabold',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
               )}
               aria-hidden="true"
             >
               {initial}
             </div>
             <div>
-              <h2 className="text-3xl font-extrabold tracking-tight" data-testid="profile-name">
+              <h2
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+                data-testid="profile-name"
+              >
                 {displayName}
               </h2>
-              <p className={'text-sm opacity-80 mt-1'}>
+              <p className={cm.cn(cm.textSize('sm'), cm.opacity(80), cm.sp('mt', 1))}>
                 {profile.email ?? ''}
                 {' · '}
                 {t('profile.planPrefix', { plan: planLabel }, { defaultValue: '{{plan}} plan' })}
@@ -157,12 +204,33 @@ export function Profile() {
                 testid: 'stat-completed',
               },
             ].map((stat) => (
-              <div key={stat.label} className={'bg-surface/10 backdrop-blur-md rounded-xl p-3'}>
-                <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">
+              <div
+                key={stat.label}
+                className={cm.cn(
+                  cm.bgColor('surface', 10),
+                  cm.backdropBlur('md'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 3),
+                )}
+              >
+                <p
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.opacity(80),
+                  )}
+                >
                   {stat.label}
                 </p>
                 <p
-                  className={'text-2xl font-extrabold tabular-nums mt-1'}
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.sp('mt', 1),
+                  )}
                   data-testid={stat.testid}
                 >
                   {stat.value}
@@ -173,13 +241,26 @@ export function Profile() {
         </div>
       </section>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+        )}
+      >
         <h3
-          className={'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-2'}
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('status.upNext', {}, { defaultValue: 'Up next' })}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'profile.queueSummary',
             { count: profile.queueItems },

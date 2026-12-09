@@ -43,17 +43,36 @@ export function Tags() {
   }, [pages])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 10), 'mx-auto w-full max-w-6xl')}>
-      <header className={cm.cn('mb-10 max-w-2xl')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('6xl'),
+      )}
+    >
+      <header className={cm.cn(cm.sp('mb', 10), cm.maxW('2xl'))}>
         <p
           className={cm.cn(
-            'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant mb-2',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mb', 2),
           )}
         >
           {t('tags.eyebrow', {}, { defaultValue: 'Index' })}
         </p>
         <h1
-          className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
           style={{
             fontFamily: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
           }}
@@ -61,7 +80,7 @@ export function Tags() {
           {t('form.tags', {}, { defaultValue: 'Tags' })}
         </h1>
         <p
-          className={cm.cn(cm.sp('mt', 3), 'text-on-surface-variant text-base')}
+          className={cm.cn(cm.sp('mt', 3), cm.textColor('on-surface-variant'), cm.textSize('base'))}
           data-testid="tags-summary"
         >
           {t(
@@ -80,7 +99,13 @@ export function Tags() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'mb-6 rounded-2xl border border-error/40 bg-error/5 text-on-surface max-w-2xl',
+            cm.sp('mb', 6),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error', 5),
+            cm.textColor('on-surface'),
+            cm.maxW('2xl'),
           )}
         >
           {t(
@@ -91,27 +116,51 @@ export function Tags() {
         </div>
       ) : null}
       {loading ? (
-        <p className={cm.cn('text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : tags.length === 0 ? (
         <div
           className={cm.cn(
             cm.sp('p', 10),
-            'rounded-2xl border border-dashed border-outline-variant text-center max-w-2xl',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.textAlign('center'),
+            cm.maxW('2xl'),
           )}
           data-testid="tags-empty"
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[44px] text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 44 }),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             sell
           </span>
-          <p className={cm.cn('mt-3 text-on-surface text-lg font-bold')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 3),
+              cm.textColor('on-surface'),
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+            )}
+          >
             {t('tags.emptyTitle', {}, { defaultValue: 'No tags yet' })}
           </p>
-          <p className={cm.cn('mt-2 text-on-surface-variant text-sm max-w-md mx-auto')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+              cm.textSize('sm'),
+              cm.maxW('md'),
+              cm.sp('mx', 'auto'),
+            )}
+          >
             {t(
               'tags.emptyBody',
               {},
@@ -124,7 +173,14 @@ export function Tags() {
           <Link
             to="/notes"
             className={cm.cn(
-              'mt-4 inline-flex min-h-[40px] items-center text-sm font-bold text-primary hover:opacity-80',
+              cm.sp('mt', 4),
+              cm.display('inline-flex'),
+              cm.minH({ px: 40 }),
+              cm.alignItems('center'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).opacity(80),
             )}
           >
             {t('tags.goToNotes', {}, { defaultValue: 'Go to notes →' })}
@@ -133,37 +189,58 @@ export function Tags() {
       ) : (
         <section
           className={cm.cn(
-            'rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
           )}
           data-testid="tags-table"
         >
-          <table className={cm.cn('w-full')}>
+          <table className={cm.cn(cm.w('full'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'border-b border-outline-variant/40 text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <th className={cm.cn('text-left px-6 py-3')}>
+                <th className={cm.cn(cm.textAlign('left'), cm.sp('px', 6), cm.sp('py', 3))}>
                   {t('tags.col.tag', {}, { defaultValue: 'Tag' })}
                 </th>
-                <th className={cm.cn('text-right px-6 py-3')}>
+                <th className={cm.cn(cm.textAlign('right'), cm.sp('px', 6), cm.sp('py', 3))}>
                   {t('form.notes', {}, { defaultValue: 'Notes' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/30')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
               {tags.map((tag) => (
                 <tr
                   key={tag.name}
-                  className={cm.cn('hover:bg-surface-container-low/40 transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low', 40),
+                    cm.transition('colors'),
+                  )}
                 >
-                  <td className={cm.cn('px-6 py-4')}>
-                    <span className={cm.cn('text-primary font-bold')}>#{tag.name}</span>
+                  <td className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
+                    <span className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
+                      #{tag.name}
+                    </span>
                   </td>
                   <td
                     className={cm.cn(
-                      'px-6 py-4 text-right tabular-nums font-extrabold text-on-surface',
+                      cm.sp('px', 6),
+                      cm.sp('py', 4),
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
+                      cm.fontWeight('extrabold'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {tag.count}

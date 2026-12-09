@@ -36,12 +36,19 @@ export function AuthShell({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.minH('screen'), cm.flex({}), 'bg-background antialiased')}>
+    <div
+      className={cm.cn(cm.minH('screen'), cm.flex({}), cm.bgColor('background'), cm.antialiased)}
+    >
       {/* Brand panel */}
       <AuthShellPanel
         className={cm.cn(
           cm.sp('p', 12),
-          'w-[45%] flex-col justify-between text-white relative overflow-hidden',
+          cm.w({ percent: 45 }),
+          cm.flexDirection('col'),
+          cm.justifyContent('between'),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
         webStyle={{
           background:
@@ -50,29 +57,85 @@ export function AuthShell({
       >
         <div
           className={cm.cn(
-            'absolute -right-24 -bottom-24 w-96 h-96 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.w(96),
+            cm.h(96),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
-          className={cm.cn('absolute left-12 top-12 w-32 h-32 rounded-full opacity-30 blur-2xl')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('left', 12),
+            cm.offset('top', 12),
+            cm.w(32),
+            cm.h(32),
+            cm.cornerRadius('full'),
+            cm.opacity(30),
+            cm.blur('2xl'),
+          )}
           style={{ background: 'var(--color-accent)' }}
           aria-hidden="true"
         />
-        <Link to="/" className={cm.cn('relative z-10 flex items-center gap-3')}>
+        <Link
+          to="/"
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(3),
+          )}
+        >
           <BrandWordmark as="span" size="xl" invert />
         </Link>
-        <div className={cm.cn('relative z-10 stack-y space-y-6')}>
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest opacity-70')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            'stack-y',
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(70),
+            )}
+          >
             {t('authShell.brandEyebrow', {}, { defaultValue: 'Live now · 1,420 auctions' })}
           </p>
           <h1
-            className={cm.cn('text-5xl xl:text-6xl font-extrabold tracking-tight leading-[1.05]')}
+            className={cm.cn(
+              cm.textSize('5xl'),
+              cm.when({ from: 'xl' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
+            )}
           >
             {APP_TAGLINE}
           </h1>
-          <div className={cm.cn('w-24 h-1 rounded-full bg-surface/30')} aria-hidden="true" />
-          <p className={cm.cn('text-base text-white/80 max-w-md leading-relaxed')}>
+          <div
+            className={cm.cn(cm.w(24), cm.h(1), cm.cornerRadius('full'), cm.bgColor('surface', 30))}
+            aria-hidden="true"
+          />
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('white', 80),
+              cm.maxW('md'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'authShell.brandBody',
               {},
@@ -85,11 +148,24 @@ export function AuthShell({
         </div>
         <figure
           className={cm.cn(
-            'relative z-10 p-6 rounded-2xl backdrop-blur-md border border-surface/10',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.backdropBlur('md'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 10),
           )}
           style={{ background: 'rgba(0,0,0,0.25)' }}
         >
-          <p className={cm.cn('text-base font-medium leading-snug mb-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('medium'),
+              cm.lineHeight('snug'),
+              cm.sp('mb', 3),
+            )}
+          >
             {t(
               'authShell.testimonialQuote',
               {},
@@ -99,7 +175,9 @@ export function AuthShell({
               },
             )}
           </p>
-          <figcaption className={cm.cn('text-sm font-semibold opacity-80')}>
+          <figcaption
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.opacity(80))}
+          >
             {t('authShell.testimonialAttribution', {}, { defaultValue: '— Marcus T., Collector' })}
           </figcaption>
         </figure>
@@ -109,10 +187,18 @@ export function AuthShell({
       {/* Form panel — min-w-0 lets the flex item shrink below its content
           minimum on phones (the nowrap footer's min-content is wider than
           390px, which otherwise forces 24px of horizontal overflow). */}
-      <AuthShellCardColumn className={cm.cn('flex-1 min-w-0 relative')}>
+      <AuthShellCardColumn className={cm.cn(cm.flexFactor(1), cm.minW(0), cm.position('relative'))}>
         <Link
           to="/"
-          className={cm.cn('lg:hidden absolute top-6 left-6 inline-flex items-center gap-2')}
+          className={cm.cn(
+            cm.hiddenFrom('lg'),
+            cm.position('absolute'),
+            cm.offset('top', 6),
+            cm.offset('left', 6),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+          )}
         >
           <BrandWordmark as="span" size="lg" />
         </Link>
@@ -127,11 +213,33 @@ export function AuthShell({
           )}
         >
           <div className={cm.stack(2)}>
-            <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+              )}
+            >
               {eyebrow}
             </p>
-            <h2 className={cm.cn('text-3xl font-extrabold tracking-tight')}>{heading}</h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
+              {heading}
+            </h2>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {subtext}
             </p>
           </div>
@@ -139,17 +247,30 @@ export function AuthShell({
           <div
             className={cm.cn(
               cm.sp('p', 8),
-              'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm stack-y space-y-5',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('sm'),
+              'stack-y',
+              cm.spaceBetween(5, 'vertical'),
             )}
           >
             {children}
           </div>
 
-          <p className={cm.cn(cm.textSize('sm'), cm.textCenter, 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textCenter, cm.textColor('on-surface-variant'))}
+          >
             {bottomLinkText}{' '}
             <Link
               to={bottomLinkTo}
-              className={cm.cn('font-bold text-primary hover:underline ml-1')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.sp('ml', 1),
+              )}
             >
               {bottomLinkLabel}
             </Link>
@@ -158,20 +279,27 @@ export function AuthShell({
           <footer
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
-              'pt-6 border-t border-outline-variant/40 text-xs text-on-surface-variant',
+              cm.sp('pt', 6),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-              <Link to="/terms" className={cm.cn('hover:text-on-surface')}>
+              <Link to="/terms" className={cm.cn(cm.when({ on: 'hover' }).textColor('on-surface'))}>
                 {t('nav.terms', {}, { defaultValue: 'Terms' })}
               </Link>
               <span aria-hidden="true">·</span>
-              <Link to="/privacy" className={cm.cn('hover:text-on-surface')}>
+              <Link
+                to="/privacy"
+                className={cm.cn(cm.when({ on: 'hover' }).textColor('on-surface'))}
+              >
                 {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
               </Link>
             </div>
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 verified_user
               </span>
               {t('authShell.secure', {}, { defaultValue: 'Secure sign-in' })}

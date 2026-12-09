@@ -31,7 +31,10 @@ function SignedOutLinks() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'rounded-lg text-on-surface-variant hover:text-on-surface transition-colors',
+          cm.cornerRadius('lg'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
         )}
       >
         {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -44,7 +47,11 @@ function SignedOutLinks() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity',
+          cm.cornerRadius('lg'),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.transition('opacity'),
         )}
       >
         {t('login.createAccount', {}, { defaultValue: 'Create a workspace' })}

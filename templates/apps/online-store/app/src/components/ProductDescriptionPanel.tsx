@@ -34,9 +34,19 @@ export default function ProductDescriptionPanel({
   const lead = sentences[0] ?? body
   const highlights = sentences.slice(1, 5)
   return (
-    <div className={cm.cn(cm.stack(6), 'lg:col-span-2')}>
-      <h2 className={cm.cn(cm.textSize('3xl'), 'font-extrabold text-foreground')}>{heading}</h2>
-      <div className={cm.cn(cm.stack(4), 'text-foreground-secondary leading-loose')}>
+    <div className={cm.cn(cm.stack(6), cm.when({ from: 'lg' }).columnSpan(2))}>
+      <h2
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.textColor('foreground'),
+        )}
+      >
+        {heading}
+      </h2>
+      <div
+        className={cm.cn(cm.stack(4), cm.textColor('foreground-secondary'), cm.lineHeight('loose'))}
+      >
         <p>{lead}</p>
       </div>
       {highlights.length > 0 && (
@@ -49,7 +59,7 @@ export default function ProductDescriptionPanel({
               >
                 check_circle
               </span>
-              <span className="text-foreground-secondary">{h}</span>
+              <span className={cm.textColor('foreground-secondary')}>{h}</span>
             </li>
           ))}
         </ul>

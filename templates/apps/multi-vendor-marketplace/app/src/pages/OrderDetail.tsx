@@ -175,13 +175,22 @@ export function OrderDetail() {
   }, [http, id])
 
   return (
-    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1280px] space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.maxW('full'),
+        cm.mxAuto,
+        cm.sp('p', 8),
+        cm.maxW({ px: 1280 }),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <Link
         to="/orders"
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'text-on-surface-variant hover:text-primary',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
         <span className="material-symbols-outlined" style={{ fontSize: '18px' }} aria-hidden>
@@ -195,7 +204,10 @@ export function OrderDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-orange-700 dark:text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('orange-700'),
+            cm.when({ dark: true }).textColor('primary'),
           )}
         >
           {t('orderDetail.eyebrow', {}, { defaultValue: 'Order detail' })}
@@ -203,12 +215,15 @@ export function OrderDetail() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl tracking-tight font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.letterSpacing('tight'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
-          <span className="font-mono">{order.display_id}</span>
+          <span className={cm.fontFamily('mono')}>{order.display_id}</span>
         </h1>
-        <p className={'text-on-surface-variant text-lg'}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('lg'))}>
           {t(
             'orderDetail.summary',
             {
@@ -224,12 +239,25 @@ export function OrderDetail() {
 
       {/* Timeline */}
       <section
-        className={cm.cn(cm.sp('p', 6), 'rounded-3xl border border-outline-variant bg-surface')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.cornerRadius('3xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
+        )}
       >
-        <h2 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), 'text-xl text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.sp('mb', 4),
+            cm.textSize('xl'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('orderDetail.timelineTitle', {}, { defaultValue: 'Order journey' })}
         </h2>
-        <ol className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }), 'overflow-x-auto')}>
+        <ol className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }), cm.overflow('auto', 'x'))}>
           {TIMELINE_STEPS.map((step, idx) => {
             const progress = STATUS_PROGRESS[order.status] ?? 0
             const complete = idx <= progress
@@ -240,15 +268,26 @@ export function OrderDetail() {
             return (
               <li
                 key={step.id}
-                className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }), 'flex-1 min-w-[180px]')}
+                className={cm.cn(
+                  cm.flex({ align: 'start', gap: 'sm' }),
+                  cm.flexFactor(1),
+                  cm.minW({ px: 180 }),
+                )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-10 w-10 shrink-0 rounded-full transition-colors',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('full'),
+                    cm.transition('colors'),
                     complete
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container-high text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-high'),
+                          cm.textColor('on-surface-variant'),
+                        ),
                   )}
                 >
                   <span
@@ -267,20 +306,24 @@ export function OrderDetail() {
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      complete ? 'text-on-surface' : 'text-on-surface-variant',
+                      complete ? cm.textColor('on-surface') : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`orderDetail.timeline.${step.id}`, {}, { defaultValue: step.label })}
                   </p>
                   {date && (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{date}</p>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                      {date}
+                    </p>
                   )}
                 </div>
                 {idx < TIMELINE_STEPS.length - 1 && (
                   <span
                     className={cm.cn(
-                      'mt-5 h-0.5 flex-1',
-                      complete ? 'bg-primary' : 'bg-outline-variant',
+                      cm.sp('mt', 5),
+                      cm.h(0.5),
+                      cm.flexFactor(1),
+                      complete ? cm.bgColor('primary') : cm.bgColor('outline-variant'),
                     )}
                     aria-hidden
                   />
@@ -298,14 +341,17 @@ export function OrderDetail() {
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center', wrap: 'wrap', gap: 'md' }),
           cm.sp('p', 6),
-          'rounded-3xl border border-outline-variant bg-surface-container-low',
+          cm.cornerRadius('3xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-low'),
         )}
       >
         <div>
-          <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+          <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
             {t('orderDetail.helpTitle', {}, { defaultValue: 'Something off with this order?' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'orderDetail.helpBody',
               { appName: APP_NAME },
@@ -321,7 +367,13 @@ export function OrderDetail() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.roundedFull,
-            'border border-primary text-orange-700 dark:text-primary hover:bg-primary hover:text-on-primary transition-colors',
+            cm.borderWidth(),
+            cm.borderColor('primary'),
+            cm.textColor('orange-700'),
+            cm.when({ dark: true }).textColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('primary'),
+            cm.when({ on: 'hover' }).textColor('on-primary'),
+            cm.transition('colors'),
           )}
         >
           {t('orderDetail.helpCta', {}, { defaultValue: 'Contact support' })}

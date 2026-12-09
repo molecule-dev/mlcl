@@ -49,7 +49,11 @@ export function FlagToggle({ state, onClick, ariaLabel, hideLabel = false }: Fla
 
   const pill = (
     <span
-      className={cm.cn('relative inline-block rounded-full')}
+      className={cm.cn(
+        cm.position('relative'),
+        cm.display('inline-block'),
+        cm.cornerRadius('full'),
+      )}
       style={{
         width: 44,
         height: 24,
@@ -59,7 +63,14 @@ export function FlagToggle({ state, onClick, ariaLabel, hideLabel = false }: Fla
     >
       <span
         className={cm.cn(
-          'absolute top-1/2 -translate-y-1/2 inline-block rounded-full transition-all duration-150 ease-out',
+          cm.position('absolute'),
+          cm.offset('top', '1/2'),
+          cm.translateY('-1/2'),
+          cm.display('inline-block'),
+          cm.cornerRadius('full'),
+          cm.transition('all'),
+          cm.duration(150),
+          cm.ease('out'),
         )}
         style={{
           left: knobX,
@@ -82,7 +93,18 @@ export function FlagToggle({ state, onClick, ariaLabel, hideLabel = false }: Fla
           aria-pressed={state === 'on'}
           aria-label={label}
           className={cm.cn(
-            'inline-flex items-center justify-center rounded-full transition-all duration-150 ease-out cursor-pointer hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
+            cm.transition('all'),
+            cm.duration(150),
+            cm.ease('out'),
+            cm.cursor('pointer'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'focus-visible' }).outline(),
+            cm.when({ on: 'focus-visible' }).outline(2),
+            cm.when({ on: 'focus-visible' }).outlineOffset(2),
           )}
           style={{
             width: 44,
@@ -99,8 +121,10 @@ export function FlagToggle({ state, onClick, ariaLabel, hideLabel = false }: Fla
           role="img"
           aria-label={label}
           className={cm.cn(
-            'relative inline-block rounded-full',
-            state === 'killed' && 'cursor-not-allowed opacity-80',
+            cm.position('relative'),
+            cm.display('inline-block'),
+            cm.cornerRadius('full'),
+            state === 'killed' && cm.cn(cm.cursor('not-allowed'), cm.opacity(80)),
           )}
           style={{
             width: 44,
@@ -111,7 +135,14 @@ export function FlagToggle({ state, onClick, ariaLabel, hideLabel = false }: Fla
         >
           <span
             className={cm.cn(
-              'absolute top-1/2 -translate-y-1/2 inline-block rounded-full transition-all duration-150 ease-out',
+              cm.position('absolute'),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.display('inline-block'),
+              cm.cornerRadius('full'),
+              cm.transition('all'),
+              cm.duration(150),
+              cm.ease('out'),
             )}
             style={{
               left: knobX,
@@ -126,7 +157,13 @@ export function FlagToggle({ state, onClick, ariaLabel, hideLabel = false }: Fla
       )}
       {hideLabel ? null : (
         <span
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{
             color:
               state === 'on'

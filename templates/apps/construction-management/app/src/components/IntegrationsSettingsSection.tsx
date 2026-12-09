@@ -69,13 +69,15 @@ function IntegrationsSettingsSection() {
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'rounded-full bg-secondary-container text-on-secondary-container',
+            cm.cornerRadius('full'),
+            cm.bgColor('secondary-container'),
+            cm.textColor('on-secondary-container'),
           )}
         >
           {t('settingsIntegrations.pipelineBadge', {}, { defaultValue: 'ISO 19650 pipeline' })}
         </span>
       </div>
-      <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
         {t(
           'settingsIntegrations.subheading',
           {},
@@ -85,19 +87,39 @@ function IntegrationsSettingsSection() {
           },
         )}
       </p>
-      <ul className={cm.cn(cm.sp('mt', 4), cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+      <ul
+        className={cm.cn(
+          cm.sp('mt', 4),
+          cm.grid({ cols: 1, gap: 'md' }),
+          cm.when({ from: 'md' }).gridColumns(2),
+        )}
+      >
         {CONNECTORS.map((connector) => (
           <li
             key={connector.nameKey}
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-lg border border-outline-variant bg-surface-container-low space-y-2',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
+              cm.spaceBetween(2, 'vertical'),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
               <span
                 aria-hidden="true"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-container text-on-surface shrink-0"
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.w(8),
+                  cm.h(8),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface'),
+                  cm.flexShrink(0),
+                )}
               >
                 <span
                   className={cm.cn('material-symbols-outlined', cm.textSize('sm'))}
@@ -110,14 +132,16 @@ function IntegrationsSettingsSection() {
                 {t(connector.nameKey, {}, { defaultValue: connector.nameDef })}
               </h3>
             </div>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(connector.descKey, {}, { defaultValue: connector.descDef })}
             </p>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-secondary uppercase tracking-wider',
+                cm.textColor('secondary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(connector.statusKey, {}, { defaultValue: connector.statusDef })}

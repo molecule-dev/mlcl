@@ -116,15 +116,25 @@ export function Pets() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-primary-dark dark:text-primary mb-1',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.sp('mb', 1),
             )}
           >
             {t('pets.eyebrow', {}, { defaultValue: 'Roster' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('pets.title', {}, { defaultValue: 'Your pets' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'pets.subtitle',
               { count: filtered.length },
@@ -141,7 +151,11 @@ export function Pets() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-xl text-white hover:shadow-lg active:scale-95 transition-all',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
           )}
           style={{
             background:
@@ -149,7 +163,7 @@ export function Pets() {
           }}
           data-mol-id="cta-add-pet"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
           {t('pets.addCta', {}, { defaultValue: 'Add a pet' })}
         </button>
       </div>
@@ -167,13 +181,18 @@ export function Pets() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full transition-colors',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>{f.icon}</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{f.icon}</span>
             {t(`pets.filter.${f.key}`, {}, { defaultValue: f.label })}
           </button>
         ))}
@@ -198,12 +217,22 @@ export function Pets() {
         </p>
       ) : filtered.length === 0 ? (
         <div
-          className={cm.cn(cm.textCenter, cm.sp('py', 12), 'rounded-xl bg-surface-container-low')}
+          className={cm.cn(
+            cm.textCenter,
+            cm.sp('py', 12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+          )}
           data-mol-id="pets-empty"
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-6xl text-primary mb-2 block opacity-50',
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+              cm.display('block'),
+              cm.opacity(50),
             )}
           >
             pets
@@ -213,7 +242,7 @@ export function Pets() {
               ? t('pets.empty.firstTitle', {}, { defaultValue: 'No pets yet' })
               : t('pets.empty.title', {}, { defaultValue: 'No pets in this view' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {pets.length === 0
               ? t(
                   'pets.empty.firstBody',
@@ -235,7 +264,9 @@ export function Pets() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-xl text-white inline-flex',
+                cm.cornerRadius('xl'),
+                cm.textColor('white'),
+                cm.display('inline-flex'),
               )}
               style={{
                 background:
@@ -251,7 +282,10 @@ export function Pets() {
         <div
           className={cm.cn(
             cm.grid({ gap: 'md' }),
-            'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.when({ from: 'xl' }).gridColumns(4),
           )}
         >
           {filtered.map((p) => (

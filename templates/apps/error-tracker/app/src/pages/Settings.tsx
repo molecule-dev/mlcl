@@ -208,9 +208,16 @@ export function Settings() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('mb-8')}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t(
@@ -220,7 +227,7 @@ export function Settings() {
           )}
         </p>
         <h1
-          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           style={{ color: 'var(--color-text)' }}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -241,25 +248,47 @@ export function Settings() {
         <p
           role="alert"
           data-testid="settings-error"
-          className={cm.cn('mb-4 font-mono text-xs')}
+          className={cm.cn(cm.sp('mb', 4), cm.fontFamily('mono'), cm.textSize('xs'))}
           style={{ color: 'var(--color-severity-critical)' }}
         >
           {error}
         </p>
       ) : null}
 
-      <section className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-12')}>
-        <div className={cm.cn('lg:col-span-7 space-y-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(6),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7), cm.spaceBetween(6, 'vertical'))}
+        >
           <section
-            className={cm.cn('rounded-2xl p-6')}
+            className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
-            <div className={cm.cn('flex items-center justify-between mb-4')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.sp('mb', 4),
+              )}
+            >
               <h2
-                className={cm.cn('text-sm font-mono font-black uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {t('settings.projects', {}, { defaultValue: '// projects' })}
@@ -269,18 +298,39 @@ export function Settings() {
                 type="button"
                 data-testid="new-project-open"
                 className={cm.cn(
-                  'inline-flex min-h-[36px] items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest px-3 rounded hover:bg-white/5',
+                  cm.display('inline-flex'),
+                  cm.minH({ px: 36 }),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 3),
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('white', 5),
                 )}
                 style={{ color: 'var(--color-text-code)' }}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   add
                 </span>
                 {t('status.new', {}, { defaultValue: 'New' })}
               </button>
             </div>
             {creatingProject ? (
-              <div className={cm.cn('mb-3 flex items-center gap-2')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mb', 3),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                )}
+              >
                 <input
                   data-testid="new-project-name"
                   value={newProjectName}
@@ -290,7 +340,14 @@ export function Settings() {
                     {},
                     { defaultValue: 'web · api · mobile' },
                   )}
-                  className={cm.cn('flex-1 px-2 py-1.5 rounded font-mono text-sm')}
+                  className={cm.cn(
+                    cm.flexFactor(1),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('default'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-background-secondary)',
                     color: 'var(--color-text)',
@@ -303,7 +360,14 @@ export function Settings() {
                   data-testid="new-project-confirm"
                   onClick={() => void createProject()}
                   className={cm.cn(
-                    'px-3 py-1.5 rounded font-mono text-[10px] font-bold uppercase tracking-widest',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('default'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
                 >
@@ -316,7 +380,15 @@ export function Settings() {
                     setNewProjectName('')
                   }}
                   className={cm.cn(
-                    'px-3 py-1.5 rounded font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-white/5',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('default'),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.when({ on: 'hover' }).bgColor('white', 5),
                   )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
@@ -327,7 +399,7 @@ export function Settings() {
             {projects.length === 0 ? (
               <p
                 data-testid="projects-empty"
-                className={cm.cn('font-mono text-xs py-2')}
+                className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.sp('py', 2))}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {t('settings.noProjects', {}, { defaultValue: 'No projects yet.' })}
@@ -335,7 +407,7 @@ export function Settings() {
             ) : (
               <ul
                 data-testid="projects-list"
-                className={cm.cn('divide-y')}
+                className={cm.cn(cm.divider('y'))}
                 style={{ borderColor: 'var(--color-border-subtle)' }}
               >
                 {projects.map((p) => (
@@ -343,31 +415,38 @@ export function Settings() {
                     key={p.id}
                     data-testid="project-row"
                     data-project-id={p.id}
-                    className={cm.cn('flex items-center gap-3 py-3 first:pt-0 last:pb-0')}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.sp('py', 3),
+                      cm.when({ first: true }).sp('pt', 0),
+                      cm.when({ last: true }).sp('pb', 0),
+                    )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       style={{ color: BRAND_COLOR }}
                       aria-hidden="true"
                     >
                       inventory_2
                     </span>
-                    <div className={cm.cn('flex-1 min-w-0')}>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                       <p
-                        className={cm.cn('text-sm font-bold')}
+                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
                         style={{ color: 'var(--color-text)' }}
                       >
                         {p.name}
                       </p>
                       <p
-                        className={cm.cn('font-mono text-xs truncate')}
+                        className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.textTruncate)}
                         style={{ color: 'var(--color-text-code)' }}
                       >
                         {p.slug} · {p.type}
                       </p>
                     </div>
                     <span
-                      className={cm.cn('font-mono text-xs')}
+                      className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
                       {t(
@@ -388,7 +467,18 @@ export function Settings() {
                         void removeProject(p.id)
                       }}
                       className={cm.cn(
-                        'inline-flex min-h-[36px] items-center -my-2 px-2 font-mono text-[10px] font-bold uppercase tracking-widest rounded hover:bg-white/5',
+                        cm.display('inline-flex'),
+                        cm.minH({ px: 36 }),
+                        cm.alignItems('center'),
+                        cm.sp('my', -2),
+                        cm.sp('px', 2),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.cornerRadius('default'),
+                        cm.when({ on: 'hover' }).bgColor('white', 5),
                       )}
                       style={{ color: 'var(--color-severity-critical)' }}
                     >
@@ -403,14 +493,21 @@ export function Settings() {
           </section>
 
           <section
-            className={cm.cn('rounded-2xl p-6')}
+            className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <h2
-              className={cm.cn('text-sm font-mono font-black uppercase tracking-widest mb-4')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 4),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('settings.integrations', {}, { defaultValue: '// integrations' })}
@@ -418,7 +515,7 @@ export function Settings() {
             {integrations.length === 0 ? (
               <p
                 data-testid="integrations-empty"
-                className={cm.cn('font-mono text-xs')}
+                className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {t(
@@ -433,24 +530,30 @@ export function Settings() {
             ) : (
               <ul
                 data-testid="integrations-list"
-                className={cm.cn('divide-y')}
+                className={cm.cn(cm.divider('y'))}
                 style={{ borderColor: 'var(--color-border-subtle)' }}
               >
                 {integrations.map((i) => (
                   <li
                     key={i.id}
                     data-testid="integration-row"
-                    className={cm.cn('flex items-center gap-3 py-3 first:pt-0')}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.sp('py', 3),
+                      cm.when({ first: true }).sp('pt', 0),
+                    )}
                   >
-                    <div className={cm.cn('flex-1 min-w-0')}>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                       <p
-                        className={cm.cn('text-sm font-bold')}
+                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
                         style={{ color: 'var(--color-text)' }}
                       >
                         {i.name}
                       </p>
                       <p
-                        className={cm.cn('font-mono text-xs')}
+                        className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
                         {i.detail}
@@ -469,7 +572,17 @@ export function Settings() {
                       data-testid="integration-toggle"
                       onClick={() => void toggleIntegration(i)}
                       className={cm.cn(
-                        'inline-flex min-h-[36px] items-center -my-2 px-2 font-mono text-[10px] font-bold uppercase tracking-widest hover:opacity-80',
+                        cm.display('inline-flex'),
+                        cm.minH({ px: 36 }),
+                        cm.alignItems('center'),
+                        cm.sp('my', -2),
+                        cm.sp('px', 2),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.when({ on: 'hover' }).opacity(80),
                       )}
                       style={{
                         color: i.connected
@@ -486,7 +599,17 @@ export function Settings() {
                       data-testid="integration-remove"
                       onClick={() => void removeIntegration(i.id)}
                       className={cm.cn(
-                        'inline-flex min-h-[36px] items-center -my-2 px-2 font-mono text-[10px] font-bold uppercase tracking-widest hover:opacity-80',
+                        cm.display('inline-flex'),
+                        cm.minH({ px: 36 }),
+                        cm.alignItems('center'),
+                        cm.sp('my', -2),
+                        cm.sp('px', 2),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.when({ on: 'hover' }).opacity(80),
                       )}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
@@ -497,7 +620,14 @@ export function Settings() {
               </ul>
             )}
             {suggested.length > 0 ? (
-              <div className={cm.cn('mt-4 flex flex-wrap gap-2')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 4),
+                  cm.display('flex'),
+                  cm.flexWrap('wrap'),
+                  cm.gap(2),
+                )}
+              >
                 {suggested.map((name) => (
                   <button
                     type="button"
@@ -506,7 +636,18 @@ export function Settings() {
                     disabled={creatingIntegration === name}
                     onClick={() => void addIntegration(name)}
                     className={cm.cn(
-                      'inline-flex min-h-[36px] items-center px-3 rounded-md font-mono text-[10px] font-bold uppercase tracking-widest border disabled:opacity-50',
+                      cm.display('inline-flex'),
+                      cm.minH({ px: 36 }),
+                      cm.alignItems('center'),
+                      cm.sp('px', 3),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.borderWidth(),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       borderColor: 'color-mix(in srgb, var(--color-info) 30%, transparent)',
@@ -521,26 +662,41 @@ export function Settings() {
           </section>
         </div>
 
-        <aside className={cm.cn('lg:col-span-5 space-y-6')}>
+        <aside
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(5), cm.spaceBetween(6, 'vertical'))}
+        >
           <section
-            className={cm.cn('rounded-2xl p-6')}
+            className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <h2
-              className={cm.cn('text-sm font-mono font-black uppercase tracking-widest mb-4')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 4),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('settings.workspace', {}, { defaultValue: '// workspace' })}
             </h2>
-            <dl className={cm.cn('space-y-3')}>
+            <dl className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {editingOrgName ? (
-                <div className={cm.cn('flex items-center gap-2')}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                   <span
                     className={cm.cn(
-                      'font-mono text-[10px] font-black uppercase tracking-widest w-32 shrink-0',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.w(32),
+                      cm.flexShrink(0),
                     )}
                     style={{ color: 'var(--color-severity-muted)' }}
                   >
@@ -550,7 +706,14 @@ export function Settings() {
                     data-testid="org-name-input"
                     value={orgNameDraft}
                     onChange={(e) => setOrgNameDraft(e.target.value)}
-                    className={cm.cn('flex-1 px-2 py-1 rounded font-mono text-sm')}
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.sp('px', 2),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('default'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-background-secondary)',
                       color: 'var(--color-text)',
@@ -563,7 +726,15 @@ export function Settings() {
                     onClick={() => void saveOrgName()}
                     disabled={savingSettings}
                     className={cm.cn(
-                      'font-mono text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded disabled:opacity-50',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('default'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
                   >
@@ -608,19 +779,29 @@ export function Settings() {
           </section>
 
           <section
-            className={cm.cn('rounded-2xl p-6')}
+            className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <h2
-              className={cm.cn('text-sm font-mono font-black uppercase tracking-widest mb-2')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('settings.language.title', {}, { defaultValue: '// language' })}
             </h2>
-            <p className={cm.cn('text-sm mb-4')} style={{ color: 'var(--color-text-secondary)' }}>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
               {t(
                 'common.chooseTheLanguage',
                 {},
@@ -631,19 +812,29 @@ export function Settings() {
           </section>
 
           <section
-            className={cm.cn('rounded-2xl p-6')}
+            className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <h2
-              className={cm.cn('text-sm font-mono font-black uppercase tracking-widest mb-2')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 2),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('settings.appearance', {}, { defaultValue: '// appearance' })}
             </h2>
-            <p className={cm.cn('text-sm mb-4')} style={{ color: 'var(--color-text-secondary)' }}>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
               {t(
                 'common.toggleLightDark',
                 {},
@@ -653,19 +844,29 @@ export function Settings() {
             <ThemeToggle />
           </section>
           <section
-            className={cm.cn('rounded-2xl p-6')}
+            className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 6))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <h2
-              className={cm.cn('text-sm font-mono font-black uppercase tracking-widest mb-4')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 4),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('settings.danger', {}, { defaultValue: '// danger zone' })}
             </h2>
-            <p className={cm.cn('text-sm mb-4')} style={{ color: 'var(--color-text-secondary)' }}>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4))}
+              style={{ color: 'var(--color-text-secondary)' }}
+            >
               {t(
                 'settings.dangerCopy',
                 {},
@@ -676,9 +877,9 @@ export function Settings() {
               )}
             </p>
             {confirmingDelete ? (
-              <div className={cm.cn('space-y-3')}>
+              <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                 <p
-                  className={cm.cn('font-mono text-xs')}
+                  className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                   style={{ color: 'var(--color-severity-critical)' }}
                 >
                   {t(
@@ -687,14 +888,22 @@ export function Settings() {
                     { defaultValue: 'This cannot be undone — confirm to wipe.' },
                   )}
                 </p>
-                <div className={cm.cn('flex items-center gap-2')}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
                   <button
                     type="button"
                     data-testid="delete-workspace-confirm"
                     disabled={deletingWorkspace}
                     onClick={() => void deleteWorkspace()}
                     className={cm.cn(
-                      'font-mono text-xs font-bold uppercase tracking-widest px-4 py-2 rounded-md disabled:opacity-50',
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       backgroundColor: 'var(--color-severity-critical)',
@@ -709,7 +918,15 @@ export function Settings() {
                     type="button"
                     onClick={() => setConfirmingDelete(false)}
                     className={cm.cn(
-                      'font-mono text-xs font-bold uppercase tracking-widest px-4 py-2 rounded-md hover:bg-white/5',
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'hover' }).bgColor('white', 5),
                     )}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
@@ -723,7 +940,18 @@ export function Settings() {
                 type="button"
                 data-testid="delete-workspace-open"
                 className={cm.cn(
-                  'inline-flex min-h-[36px] items-center font-mono text-xs font-bold uppercase tracking-widest px-4 rounded-md transition-colors hover:opacity-90',
+                  cm.display('inline-flex'),
+                  cm.minH({ px: 36 }),
+                  cm.alignItems('center'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 4),
+                  cm.cornerRadius('md'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).opacity(90),
                 )}
                 style={{
                   backgroundColor: 'var(--color-severity-critical-light)',
@@ -760,17 +988,38 @@ function FieldRow({
 }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-1')}>
+    <div
+      className={cm.cn(
+        cm.display('flex'),
+        cm.flexWrap('wrap'),
+        cm.when({ from: 'md' }).flexWrap('nowrap'),
+        cm.alignItems('center'),
+        cm.columnGap(3),
+        cm.rowGap(1),
+      )}
+    >
       <span
         className={cm.cn(
-          'font-mono text-[10px] font-black uppercase tracking-widest w-full md:w-32 shrink-0',
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.w('full'),
+          cm.when({ from: 'md' }).w(32),
+          cm.flexShrink(0),
         )}
         style={{ color: 'var(--color-severity-muted)' }}
       >
         {label}
       </span>
       <span
-        className={cm.cn('min-w-0 flex-1 break-words', mono ? 'font-mono text-sm' : 'text-sm')}
+        className={cm.cn(
+          cm.minW(0),
+          cm.flexFactor(1),
+          cm.wordBreak('words'),
+          mono ? cm.cn(cm.fontFamily('mono'), cm.textSize('sm')) : cm.textSize('sm'),
+        )}
         style={{ color: 'var(--color-text)', ...(valueStyle ?? {}) }}
       >
         {value}
@@ -781,7 +1030,18 @@ function FieldRow({
           data-testid={actionTestId}
           onClick={onAction}
           className={cm.cn(
-            'ml-auto inline-flex min-h-[36px] items-center -my-2 px-2 font-mono text-[10px] font-bold uppercase tracking-widest hover:opacity-80',
+            cm.sp('ml', 'auto'),
+            cm.display('inline-flex'),
+            cm.minH({ px: 36 }),
+            cm.alignItems('center'),
+            cm.sp('my', -2),
+            cm.sp('px', 2),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).opacity(80),
           )}
           style={{ color: 'var(--color-text-code)' }}
         >

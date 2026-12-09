@@ -50,9 +50,21 @@ interface TenantView {
 }
 
 const STATUS_PILL: Record<TenantView['status'], string> = {
-  paid: 'bg-success-light text-success',
-  pending: 'bg-warning-light text-warning',
-  overdue: 'bg-error-light text-error',
+  get paid() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get overdue() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
 }
 
 function unwrap<T>(res: unknown): T[] {
@@ -177,10 +189,18 @@ export function Tenants() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('tenants.heading', {}, { defaultValue: 'Tenants' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'tenants.subheading',
               { count: tenants.length },
@@ -192,17 +212,28 @@ export function Tenants() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
             cm.w('full'),
-            'sm:w-auto',
+            cm.when({ from: 'sm' }).w('auto'),
           )}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'relative flex-1 min-w-0 sm:flex-none',
+              cm.position('relative'),
+              cm.flexFactor(1),
+              cm.minW(0),
+              cm.when({ from: 'sm' }).flexFactor('none'),
             )}
           >
             <span
-              className="material-symbols-outlined text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant'),
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.pointerEvents('none'),
+              )}
               aria-hidden="true"
             >
               search
@@ -217,8 +248,15 @@ export function Tenants() {
                 cm.sp('pr', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-full sm:w-72',
-                'rounded-full bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30',
+                cm.w('full'),
+                cm.when({ from: 'sm' }).w(72),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.ringColor('primary', 30),
               )}
             />
           </div>
@@ -230,10 +268,14 @@ export function Tenants() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('tenants.addTenant', {}, { defaultValue: 'Add tenant' })}
@@ -245,7 +287,12 @@ export function Tenants() {
         <div
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-error-light text-error border border-red-200 text-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('red-200'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -258,7 +305,9 @@ export function Tenants() {
             cm.sp('py', 16),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant bg-surface-container-lowest rounded-2xl',
+            cm.textColor('on-surface-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
           )}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -268,11 +317,15 @@ export function Tenants() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: '48px' }}
             aria-hidden="true"
           >
@@ -283,7 +336,9 @@ export function Tenants() {
               ? t('tenants.empty.title', {}, { defaultValue: 'No tenants yet' })
               : t('tenants.empty.search', {}, { defaultValue: 'No tenants match that search' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {tenants.length === 0
               ? t(
                   'tenants.empty.body',
@@ -301,10 +356,15 @@ export function Tenants() {
                 cm.sp('mt', 4),
                 cm.fontWeight('semibold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'inline-flex bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+                cm.display('inline-flex'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
               )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 add
               </span>
               {t('tenants.empty.cta', {}, { defaultValue: 'Add tenant' })}
@@ -312,7 +372,14 @@ export function Tenants() {
           )}
         </div>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
+        >
           {visible.map((tn) => (
             <Link
               key={tn.id}
@@ -321,7 +388,14 @@ export function Tenants() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.flex({ direction: 'col', gap: 'sm' }),
-                'bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all border border-outline-variant/40',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('all'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <div className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}>
@@ -332,7 +406,10 @@ export function Tenants() {
                       cm.w(12),
                       cm.h(12),
                       cm.roundedFull,
-                      'bg-primary text-on-primary font-bold shrink-0',
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.fontWeight('bold'),
+                      cm.flexShrink(0),
                     )}
                   >
                     {initials(tn.name)}
@@ -342,12 +419,12 @@ export function Tenants() {
                       className={cm.cn(
                         cm.textSize('base'),
                         cm.fontWeight('bold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {tn.name}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {tn.email}
                     </p>
                   </div>
@@ -357,7 +434,10 @@ export function Tenants() {
                     cm.sp('px', 3),
                     cm.sp('py', 1),
                     cm.roundedFull,
-                    'text-[10px] font-black uppercase tracking-widest',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                     STATUS_PILL[tn.status],
                   )}
                 >
@@ -369,7 +449,10 @@ export function Tenants() {
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('pt', 3),
                   cm.sp('mt', 2),
-                  'border-t border-outline-variant/40 text-xs text-on-surface-variant',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span>
@@ -379,7 +462,7 @@ export function Tenants() {
                     { defaultValue: '{{property}} · Unit {{unit}}' },
                   )}
                 </span>
-                <span className="tabular-nums">
+                <span className={cm.tabularNumbers}>
                   {tn.lease_end
                     ? t(
                         'tenants.leaseEnds',
@@ -394,7 +477,7 @@ export function Tenants() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    tn.status === 'overdue' ? 'text-error' : 'text-warning',
+                    tn.status === 'overdue' ? cm.textColor('error') : cm.textColor('warning'),
                   )}
                 >
                   {t(

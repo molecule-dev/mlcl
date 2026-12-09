@@ -129,7 +129,9 @@ export function HostDashboard() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('hostDashboard.eyebrow', {}, { defaultValue: 'Hosting' })}
@@ -139,13 +141,14 @@ export function HostDashboard() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
         >
           {t('hostDashboard.heading', {}, { defaultValue: 'Welcome back, host' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'hostDashboard.subheading',
             {},
@@ -169,7 +172,13 @@ export function HostDashboard() {
       <section
         className={cm.cn(
           cm.sp('p', 10),
-          'bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
           cm.sp('mb', 8),
         )}
       >
@@ -178,7 +187,11 @@ export function HostDashboard() {
             cm.w(64),
             cm.h(64),
             cm.roundedFull,
-            'absolute -right-16 -top-16 bg-accent/40 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('top', -16),
+            cm.bgColor('accent', 40),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
@@ -187,33 +200,49 @@ export function HostDashboard() {
             cm.w(48),
             cm.h(48),
             cm.roundedFull,
-            'absolute -left-12 -bottom-12 bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -12),
+            cm.offset('bottom', -12),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={'relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8'}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.gap(8),
+          )}
+        >
           <div>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-accent-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('accent-on-surface'),
               )}
             >
               {t('status.last30Days', {}, { defaultValue: 'Last 30 days' })}
             </p>
             <p
               className={cm.cn(
-                'text-6xl',
+                cm.textSize('6xl'),
                 cm.fontWeight('extrabold'),
                 cm.sp('mt', 2),
-                'leading-none tabular-nums',
+                cm.lineHeight('none'),
+                cm.tabularNumbers,
               )}
               style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
             >
               {fmtPrice(totals.earnings_30d)}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-white/85')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('white', 85))}>
               {t(
                 'hostDashboard.hero.earningsHelp',
                 {},
@@ -227,7 +256,9 @@ export function HostDashboard() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-accent-on-surface',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('accent-on-surface'),
                 )}
               >
                 {t('hostDashboard.hero.labelYtd', {}, { defaultValue: 'Year to date' })}
@@ -237,7 +268,7 @@ export function HostDashboard() {
                   cm.textSize('3xl'),
                   cm.fontWeight('extrabold'),
                   cm.sp('mt', 1),
-                  'tabular-nums',
+                  cm.tabularNumbers,
                 )}
               >
                 {fmtPrice(totals.earnings_ytd)}
@@ -248,7 +279,9 @@ export function HostDashboard() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-accent-on-surface',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('accent-on-surface'),
                 )}
               >
                 {t('hostDashboard.hero.labelOccupancy', {}, { defaultValue: 'Occupancy' })}
@@ -258,7 +291,7 @@ export function HostDashboard() {
                   cm.textSize('2xl'),
                   cm.fontWeight('extrabold'),
                   cm.sp('mt', 1),
-                  'tabular-nums',
+                  cm.tabularNumbers,
                 )}
               >
                 {totals.occupancy}%
@@ -268,14 +301,20 @@ export function HostDashboard() {
           <div
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface/15 backdrop-blur-md rounded-2xl ring-1 ring-white/20',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.cornerRadius('2xl'),
+              cm.ring(1),
+              cm.ringColor('white', 20),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-white/80',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 80),
               )}
             >
               {t('hostDashboard.queueTitle', {}, { defaultValue: 'Your queue' })}
@@ -321,11 +360,18 @@ export function HostDashboard() {
                 cm.flex({ align: 'center', gap: 'xs', justify: 'center' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'inline-flex rounded-full bg-accent text-on-primary uppercase tracking-widest hover:bg-accent-hover transition-colors',
+                cm.display('inline-flex'),
+                cm.cornerRadius('full'),
+                cm.bgColor('accent'),
+                cm.textColor('on-primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).bgColor('accent-hover'),
+                cm.transition('colors'),
               )}
             >
               {t('hostDashboard.queueReview', {}, { defaultValue: 'Review queue' })}
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
@@ -333,8 +379,17 @@ export function HostDashboard() {
         </div>
       </section>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-8')}>
-        <section className={'lg:col-span-2 space-y-3'}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(8),
+        )}
+      >
+        <section
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(3, 'vertical'))}
+        >
           <header className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), cm.sp('mb', 2))}>
             <h2
               className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}
@@ -347,7 +402,8 @@ export function HostDashboard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-primary-dark hover:underline',
+                cm.textColor('primary-dark'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('hostDashboard.seeAllRequests', {}, { defaultValue: 'See all' })}
@@ -357,7 +413,12 @@ export function HostDashboard() {
             Array.from({ length: 2 }).map((_, i) => (
               <div
                 key={i}
-                className={cm.cn('h-28 rounded-2xl bg-surface-container animate-pulse')}
+                className={cm.cn(
+                  cm.h(28),
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container'),
+                  cm.animation('pulse'),
+                )}
               />
             ))
           ) : requestQueue.length === 0 ? (
@@ -365,7 +426,9 @@ export function HostDashboard() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.textCenter,
-                'rounded-2xl bg-surface-container-low text-on-surface-variant',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -382,7 +445,11 @@ export function HostDashboard() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'bg-surface rounded-2xl shadow-sm hover:shadow-md transition-shadow',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
                   cm.accentCard({ tone: 'custom' }),
                 )}
                 style={{ ['--mol-accent' as string]: 'var(--color-accent)' }}
@@ -391,7 +458,7 @@ export function HostDashboard() {
                   <img
                     src={r.guest_photo}
                     alt=""
-                    className={cm.cn(cm.roundedFull, 'w-12 h-12 object-cover')}
+                    className={cm.cn(cm.roundedFull, cm.w(12), cm.h(12), cm.objectFit('cover'))}
                   />
                 ) : (
                   <span
@@ -399,33 +466,51 @@ export function HostDashboard() {
                       cm.roundedFull,
                       cm.w(12),
                       cm.h(12),
-                      'bg-surface-container flex items-center justify-center text-on-surface-variant material-symbols-outlined',
+                      cm.bgColor('surface-container'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textColor('on-surface-variant'),
+                      cm.iconGlyphFont,
                     )}
                   >
                     person
                   </span>
                 )}
-                <div className={'flex-1 min-w-0'}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <p
                     className={cm.cn(cm.fontWeight('bold'))}
                     style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
                   >
                     {r.guest_name ?? 'Guest'}
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant tabular-nums')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {r.listing_title} · {fmtRange(r.check_in_iso, r.check_out_iso)} · {r.nights}n
                   </p>
                 </div>
-                <div className="text-right shrink-0">
+                <div className={cm.cn(cm.textAlign('right'), cm.flexShrink(0))}>
                   <p
-                    className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), 'tabular-nums')}
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                    )}
                   >
                     {fmtPrice(r.total_cents)}
                   </p>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-accent-on-surface uppercase tracking-widest font-bold',
+                      cm.textColor('accent-on-surface'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {t('hostDashboard.requestExpires', {}, { defaultValue: 'Awaiting reply' })}
@@ -436,7 +521,7 @@ export function HostDashboard() {
           )}
         </section>
 
-        <section className={'space-y-3'}>
+        <section className={cm.spaceBetween(3, 'vertical')}>
           <header className={cm.flex({ align: 'end', justify: 'between' })}>
             <h2
               className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}
@@ -449,7 +534,12 @@ export function HostDashboard() {
             Array.from({ length: 2 }).map((_, i) => (
               <div
                 key={i}
-                className={cm.cn('h-24 rounded-2xl bg-surface-container animate-pulse')}
+                className={cm.cn(
+                  cm.h(24),
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container'),
+                  cm.animation('pulse'),
+                )}
               />
             ))
           ) : upcomingReservations.length === 0 ? (
@@ -457,7 +547,10 @@ export function HostDashboard() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.textCenter,
-                'rounded-2xl bg-surface-container-low text-on-surface-variant text-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
               )}
             >
               {t('hostDashboard.upcomingEmpty', {}, { defaultValue: 'No arrivals on the books.' })}
@@ -468,7 +561,9 @@ export function HostDashboard() {
                 key={r.id}
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'bg-surface rounded-2xl shadow-sm',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
                   cm.accentCard({ tone: 'primary' }),
                 )}
               >
@@ -482,7 +577,7 @@ export function HostDashboard() {
                 <p className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 1))}>
                   {r.guest_name ?? 'Guest'} · {r.listing_title}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'hostDashboard.arriveLine',
                     { country: r.guest_country ?? '—', nights: r.nights },
@@ -502,7 +597,7 @@ function QueueRow({ icon, label }: { icon: string; label: string }) {
   const cm = getClassMap()
   return (
     <li className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-      <span className="material-symbols-outlined text-accent" aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))} aria-hidden="true">
         {icon}
       </span>
       <span>{label}</span>

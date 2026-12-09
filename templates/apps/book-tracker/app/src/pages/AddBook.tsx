@@ -76,21 +76,39 @@ export function AddBook() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('addBook.eyebrow', {}, { defaultValue: 'Grow the library' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t('addBook.heading', {}, { defaultValue: 'Add a book' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'addBook.subheading',
             {},
@@ -102,9 +120,13 @@ export function AddBook() {
       <form
         onSubmit={onSubmit}
         className={cm.cn(
-          'bg-surface-container-lowest rounded-2xl shadow-sm border-t-4 border-primary',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(4, 'top'),
+          cm.borderColor('primary'),
           cm.sp('p', 8),
-          'space-y-7',
+          cm.spaceBetween(7, 'vertical'),
         )}
       >
         <div>
@@ -112,8 +134,10 @@ export function AddBook() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
-              'block',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.display('block'),
             )}
           >
             {t('books.title', {}, { defaultValue: 'Title' })}
@@ -131,7 +155,17 @@ export function AddBook() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.sp('mt', 2),
-                'w-full text-lg font-semibold text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+                cm.w('full'),
+                cm.textSize('lg'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
@@ -143,8 +177,10 @@ export function AddBook() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
-                'block',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
               )}
             >
               {t('books.author', {}, { defaultValue: 'Author' })}
@@ -162,7 +198,16 @@ export function AddBook() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.sp('mt', 2),
-                  'w-full text-base text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+                  cm.w('full'),
+                  cm.textSize('base'),
+                  cm.textColor('on-surface'),
+                  cm.bgColor('surface-container'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(2),
+                  cm.borderColor('transparent'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
                 )}
               />
             </label>
@@ -172,8 +217,10 @@ export function AddBook() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
-                'block',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.display('block'),
               )}
             >
               {t('books.pageCount', {}, { defaultValue: 'Page count' })}
@@ -188,7 +235,16 @@ export function AddBook() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.sp('mt', 2),
-                  'w-full text-base text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+                  cm.w('full'),
+                  cm.textSize('base'),
+                  cm.textColor('on-surface'),
+                  cm.bgColor('surface-container'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(2),
+                  cm.borderColor('transparent'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
                 )}
               />
             </label>
@@ -200,7 +256,9 @@ export function AddBook() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('addBook.coverLabel', {}, { defaultValue: 'Cover' })}
@@ -210,7 +268,7 @@ export function AddBook() {
             aria-label={t('addBook.coverLabel', {}, { defaultValue: 'Cover' })}
             className={cm.cn(cm.sp('mt', 3), cm.flex({ align: 'start', gap: 'lg' }))}
           >
-            <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap flex-1')}>
+            <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'), cm.flexFactor(1))}>
               {(
                 ['teal', 'amber', 'wine', 'indigo', 'forest', 'slate', 'plum', 'clay'] as const
               ).map((style) => {
@@ -227,7 +285,12 @@ export function AddBook() {
                     )}
                     aria-pressed={active}
                     className={cm.cn(
-                      'w-9 h-12 rounded-r-md rounded-l-sm transition-transform hover:scale-110',
+                      cm.w(9),
+                      cm.h(12),
+                      cm.cornerRadius('md', 'right'),
+                      cm.cornerRadius('sm', 'left'),
+                      cm.transition('transform'),
+                      cm.when({ on: 'hover' }).scale(110),
                     )}
                     style={{
                       background: `var(--color-cover-${style})`,
@@ -253,7 +316,9 @@ export function AddBook() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('addBook.genresLabel', {}, { defaultValue: 'Genres' })}
@@ -261,7 +326,7 @@ export function AddBook() {
           <div
             role="group"
             aria-label={t('addBook.genresLabel', {}, { defaultValue: 'Genres' })}
-            className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), 'flex-wrap')}
+            className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}
           >
             {GENRE_OPTIONS.map((g) => {
               const active = genres.includes(g)
@@ -276,10 +341,16 @@ export function AddBook() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'rounded-full transition-all',
+                    cm.cornerRadius('full'),
+                    cm.transition('all'),
                     active
-                      ? 'bg-primary text-on-primary shadow-md'
-                      : 'border border-outline-variant hover:border-primary text-on-surface',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('md'))
+                      : cm.cn(
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ on: 'hover' }).borderColor('primary'),
+                          cm.textColor('on-surface'),
+                        ),
                   )}
                 >
                   {t(`genre.${g}`, {}, { defaultValue: g })}
@@ -294,7 +365,9 @@ export function AddBook() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('addBook.shelfLabel', {}, { defaultValue: 'Shelve as' })}
@@ -302,7 +375,7 @@ export function AddBook() {
           <div
             role="group"
             aria-label={t('addBook.shelfLabel', {}, { defaultValue: 'Shelve as' })}
-            className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), 'flex-wrap')}
+            className={cm.cn(cm.sp('mt', 3), cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}
           >
             {SHELF_OPTIONS.map((s) => {
               const active = shelf === s.id
@@ -314,10 +387,18 @@ export function AddBook() {
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 2),
-                    'rounded-full text-sm font-bold transition-all',
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.transition('all'),
                     active
-                      ? 'text-on-primary shadow-md'
-                      : 'border border-outline-variant hover:border-primary text-on-surface',
+                      ? cm.cn(cm.textColor('on-primary'), cm.shadow('md'))
+                      : cm.cn(
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ on: 'hover' }).borderColor('primary'),
+                          cm.textColor('on-surface'),
+                        ),
                   )}
                   style={
                     active
@@ -340,8 +421,10 @@ export function AddBook() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
-              'block',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.display('block'),
             )}
           >
             {t('form.description', {}, { defaultValue: 'Description' })}
@@ -359,7 +442,17 @@ export function AddBook() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.sp('mt', 2),
-                'w-full text-base text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors resize-none',
+                cm.w('full'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
+                cm.resize('none'),
               )}
             />
           </label>
@@ -378,7 +471,11 @@ export function AddBook() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-full border-2 border-outline-variant hover:border-primary text-on-surface',
+              cm.cornerRadius('full'),
+              cm.borderWidth(2),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).borderColor('primary'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -391,7 +488,15 @@ export function AddBook() {
               cm.sp('px', 8),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 rounded-full text-on-primary shadow-md hover:shadow-lg transition-shadow disabled:opacity-50',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('shadow'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               background:
@@ -405,7 +510,7 @@ export function AddBook() {
           </button>
         </div>
         {error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error', cm.sp('mt', 2))}>{error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.sp('mt', 2))}>{error}</p>
         ) : null}
       </form>
     </div>

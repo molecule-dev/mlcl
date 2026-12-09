@@ -28,10 +28,30 @@ const ACCENT_VAR: Record<KpiAccent, string> = {
 }
 
 const ACCENT_ICON_BG: Record<KpiAccent, string> = {
-  primary: 'bg-primary-container/60 text-primary',
-  streak: 'bg-warning-container/60 text-warning',
-  success: 'bg-success-container/60 text-success',
-  info: 'bg-info-container/60 text-info',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container', 60),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get streak() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container', 60),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container', 60),
+      getClassMap().textColor('success'),
+    )
+  },
+  get info() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container', 60),
+      getClassMap().textColor('info'),
+    )
+  },
 }
 
 export function StudyKpiCard({
@@ -50,7 +70,15 @@ export function StudyKpiCard({
       className={cm.cn(
         cm.sp('p', 6),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-md',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
+        cm.transition('transform'),
+        cm.duration(200),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
       style={{ ['--mol-accent' as string]: ACCENT_VAR[accent] }}
       data-mol-id={`kpi-${labelKey}`}
@@ -59,11 +87,13 @@ export function StudyKpiCard({
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-10 w-10 rounded-xl',
+            cm.h(10),
+            cm.w(10),
+            cm.cornerRadius('xl'),
             ACCENT_ICON_BG[accent],
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
             {icon}
           </span>
         </div>
@@ -71,13 +101,17 @@ export function StudyKpiCard({
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-[11px] font-bold rounded-full px-2 py-1',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.cornerRadius('full'),
+              cm.sp('px', 2),
+              cm.sp('py', 1),
               delta >= 0
-                ? 'bg-success-container/60 text-on-success-container'
-                : 'bg-error-container/60 text-on-error-container',
+                ? cm.cn(cm.bgColor('success-container', 60), cm.textColor('on-success-container'))
+                : cm.cn(cm.bgColor('error-container', 60), cm.textColor('on-error-container')),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               {delta >= 0 ? 'trending_up' : 'trending_down'}
             </span>
             {t(
@@ -95,12 +129,21 @@ export function StudyKpiCard({
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.sp('mt', 2),
-          'text-4xl font-extrabold tracking-tight',
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
         )}
       >
         {value}
         {unit && (
-          <span className={cm.cn('text-base font-semibold text-on-surface-variant ml-1')}>
+          <span
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('ml', 1),
+            )}
+          >
             {unit}
           </span>
         )}

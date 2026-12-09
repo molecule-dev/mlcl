@@ -18,7 +18,9 @@ function Login() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 6),
         cm.minH('screen'),
-        'bg-surface-container-low font-body text-on-surface',
+        cm.bgColor('surface-container-low'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
       )}
     >
       <main className={cm.cn(cm.w('full'), cm.maxW('md'))}>
@@ -27,7 +29,9 @@ function Login() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'xl' }),
             cm.sp('p', 10),
-            'bg-surface-container-lowest rounded-xl tonal-sculpting',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            'tonal-sculpting',
           )}
         >
           {/* Branding Header */}
@@ -39,18 +43,26 @@ function Login() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
               cm.sp('py', 2),
-              'relative',
+              cm.position('relative'),
             )}
           >
-            <div className={cm.cn(cm.flex({ align: 'center' }), 'absolute inset-0')}>
-              <div className={cm.cn(cm.w('full'), 'bg-surface-container h-[1px]')}></div>
+            <div
+              className={cm.cn(cm.flex({ align: 'center' }), cm.position('absolute'), cm.inset(0))}
+            >
+              <div
+                className={cm.cn(cm.w('full'), cm.bgColor('surface-container'), cm.h({ px: 1 }))}
+              ></div>
             </div>
             <span
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'relative bg-surface-container-lowest text-outline uppercase tracking-widest',
+                cm.position('relative'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('outline'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('login.orContinueWith', {}, { defaultValue: 'or continue with' })}
@@ -62,13 +74,22 @@ function Login() {
         {/* Footer Link */}
         <footer className={cm.cn(cm.sp('mt', 8), cm.textCenter)}>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t('auth.login.dontHaveAccount', {}, { defaultValue: "Don't have an account?" })}
 
             <Link
               className={cm.cn(
-                'text-primary font-bold hover:underline decoration-2 underline-offset-4 ml-1',
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.decorationThickness(2),
+                cm.underlineOffset(4),
+                cm.sp('ml', 1),
               )}
               to="/signup"
             >

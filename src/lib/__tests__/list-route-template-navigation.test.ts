@@ -18,6 +18,8 @@ import {
 } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as AppUi from '@molecule/app-ui'
+
 import { useCatalogParams } from './fixtures/list-route-url-hooks.js'
 
 const mocks = vi.hoisted(() => {
@@ -44,21 +46,11 @@ vi.mock('@molecule/app-react', () => ({
 
 vi.mock('@molecule/app-analytics', () => ({ track: mocks.track }))
 
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () =>
-    new Proxy(
-      {},
-      {
-        get: (_target, property) => {
-          if (property === 'flex1') return 'stub'
-          return property === 'cn'
-            ? (...values: unknown[]) =>
-                values.filter((value) => typeof value === 'string').join(' ')
-            : () => 'stub'
-        },
-      },
-    ),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 
 vi.mock('@molecule/app-ui-react', () => ({
   ConfirmButton: () => createElement('button', { type: 'button' }, 'Delete'),

@@ -151,7 +151,8 @@ function UpcomingDeadlinesSection() {
         cm.fontWeight('bold'),
         cm.textSize('2xl'),
         cm.sp('mb', 6),
-        'text-headline-md font-headline',
+        'text-headline-md',
+        cm.fontFamily('headline'),
       )}
     >
       {t('upcomingDeadlinesSection.title', {}, { defaultValue: 'Upcoming Deadlines' })}
@@ -162,7 +163,7 @@ function UpcomingDeadlinesSection() {
     return (
       <section data-mol-id="upcoming-deadlines-loading">
         {heading}
-        <div className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       </section>
@@ -176,10 +177,13 @@ function UpcomingDeadlinesSection() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/20 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
             {t(
               'upcomingDeadlinesSection.empty',
               {},
@@ -203,7 +207,7 @@ function UpcomingDeadlinesSection() {
             <Link
               key={assignment.id}
               to={`/course/${assignment.course_id}`}
-              className={cm.cn('contents')}
+              className={cm.cn(cm.display('contents'))}
               onClick={(e) => e.stopPropagation()}
             >
               <DeadlineItem

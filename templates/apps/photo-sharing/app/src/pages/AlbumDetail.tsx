@@ -90,12 +90,28 @@ export function AlbumDetail() {
   if (error) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-4')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 8),
+          cm.maxW('5xl'),
+          cm.mxAuto,
+          cm.spaceBetween(4, 'vertical'),
+        )}
       >
-        <p className={'text-sm text-error'} role="alert" data-testid="album-detail-error">
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          role="alert"
+          data-testid="album-detail-error"
+        >
           {error}
         </p>
-        <Link to="/albums" className="text-primary hover:underline">
+        <Link
+          to="/albums"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('albumDetail.backToAlbums', {}, { defaultValue: 'Back to albums' })}
         </Link>
       </div>
@@ -106,7 +122,13 @@ export function AlbumDetail() {
     return (
       <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto)}>
         <p
-          className={'text-sm text-on-surface-variant italic py-12 text-center'}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.italic,
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+          )}
           data-testid="album-detail-loading"
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -123,14 +145,29 @@ export function AlbumDetail() {
     ]
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'text-[11px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 11 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/albums" className={'hover:text-primary transition-colors'}>
+        <Link
+          to="/albums"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {t('albumDetail.crumbAlbums', {}, { defaultValue: 'Albums' })}
         </Link>
         <span aria-hidden="true">·</span>
@@ -138,23 +175,68 @@ export function AlbumDetail() {
       </nav>
 
       <section
-        className={
-          'relative overflow-hidden rounded-[2rem] text-white p-8 md:p-12 shadow-2xl shadow-on-surface/10'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 12),
+          cm.shadow('2xl'),
+          cm.shadowColor('on-surface', 10),
+        )}
         style={{ background: gradient, minHeight: '320px' }}
       >
         <div
-          className={'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
+          )}
           aria-hidden="true"
         />
         <div
-          className={'absolute right-12 top-12 w-24 h-24 rounded-full bg-foreground/10 blur-2xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(24),
+            cm.h(24),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 10),
+            cm.blur('2xl'),
+          )}
           aria-hidden="true"
         />
 
-        <div className={'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end'}>
-          <div className={'lg:col-span-8 space-y-4'}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/70">
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(8),
+            cm.alignItems('end'),
+          )}
+        >
+          <div
+            className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8), cm.spaceBetween(4, 'vertical'))}
+          >
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+              )}
+            >
               {t(
                 `albumDetail.visibility.${album.visibility}`,
                 {},
@@ -162,27 +244,44 @@ export function AlbumDetail() {
               )}
             </p>
             <h1
-              className={
-                'text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.02]'
-              }
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.when({ from: 'lg' }).textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.02 }),
+              )}
               style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
               data-testid="album-detail-title"
             >
               {album.title}
             </h1>
             {album.description && (
-              <p className={'text-base md:text-lg text-white/85 leading-relaxed max-w-2xl'}>
+              <p
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.when({ from: 'md' }).textSize('lg'),
+                  cm.textColor('white', 85),
+                  cm.lineHeight('relaxed'),
+                  cm.maxW('2xl'),
+                )}
+              >
                 {album.description}
               </p>
             )}
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
-                'text-[11px] text-white/80 tabular-nums',
+                cm.textSize({ px: 11 }),
+                cm.textColor('white', 80),
+                cm.tabularNumbers,
               )}
             >
-              <span className={'inline-flex items-center gap-1.5'}>
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span
+                className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1.5))}
+              >
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   image
                 </span>
                 <span data-testid="album-detail-photo-count">
@@ -193,8 +292,10 @@ export function AlbumDetail() {
                   )}
                 </span>
               </span>
-              <span className={'inline-flex items-center gap-1.5'}>
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span
+                className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1.5))}
+              >
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   schedule
                 </span>
                 {t(
@@ -205,7 +306,13 @@ export function AlbumDetail() {
               </span>
             </div>
           </div>
-          <div className={'lg:col-span-4 flex justify-end'}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(4),
+              cm.display('flex'),
+              cm.justifyContent('end'),
+            )}
+          >
             <div className={cm.cn(cm.flex({ gap: 'sm', wrap: 'wrap' }))}>
               {isOwner && (
                 <Link
@@ -214,10 +321,18 @@ export function AlbumDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('px', 5),
-                    'py-2.5 rounded-full text-sm font-bold bg-surface text-on-surface hover:bg-surface/90 transition-colors shadow',
+                    cm.sp('py', 2.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 90),
+                    cm.transition('colors'),
+                    cm.shadow(),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     cloud_upload
                   </span>
                   {t('albumDetail.addPhotos', {}, { defaultValue: 'Add photos' })}
@@ -242,7 +357,16 @@ export function AlbumDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('px', 5),
-                    'py-2.5 rounded-full text-sm font-bold border border-surface/30 text-white hover:bg-surface/10 transition-colors disabled:opacity-50',
+                    cm.sp('py', 2.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.borderWidth(),
+                    cm.borderColor('surface', undefined, 30),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 10),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 />
               )}
@@ -251,13 +375,26 @@ export function AlbumDetail() {
         </div>
       </section>
 
-      <section className={'space-y-4'}>
+      <section className={cm.spaceBetween(4, 'vertical')}>
         <header>
-          <p className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('albumDetail.frameEyebrow', {}, { defaultValue: 'In sequence' })}
           </p>
           <h2
-            className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight mt-1')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
             style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
           >
             {t('albumDetail.frameHeading', {}, { defaultValue: 'Frames' })}

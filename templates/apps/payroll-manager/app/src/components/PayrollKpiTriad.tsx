@@ -32,8 +32,8 @@ export function PayrollKpiTriad({
       key: 'employees',
       defaultLabel: 'Active employees',
       icon: 'group',
-      tint: 'text-primary bg-primary/10',
-      accentBorder: 'border-t-primary',
+      tint: cm.cn(cm.textColor('primary'), cm.bgColor('primary', 10)),
+      accentBorder: cm.borderColor('primary', 'top'),
       value: activeEmployees.toLocaleString(),
       sub: t('payrollKpiTriad.employeesSub', {}, { defaultValue: 'On the next pay run' }),
     },
@@ -41,8 +41,8 @@ export function PayrollKpiTriad({
       key: 'annualPayroll',
       defaultLabel: 'Annual payroll',
       icon: 'payments',
-      tint: 'text-secondary bg-secondary/10',
-      accentBorder: 'border-t-secondary',
+      tint: cm.cn(cm.textColor('secondary'), cm.bgColor('secondary', 10)),
+      accentBorder: cm.borderColor('secondary', 'top'),
       value: fmtCompact(annualPayroll),
       sub: t('payrollKpiTriad.annualSub', {}, { defaultValue: 'Gross, current FY' }),
     },
@@ -50,8 +50,8 @@ export function PayrollKpiTriad({
       key: 'taxes',
       defaultLabel: 'YTD taxes withheld',
       icon: 'account_balance',
-      tint: 'text-tertiary bg-tertiary/10',
-      accentBorder: 'border-t-tertiary',
+      tint: cm.cn(cm.textColor('tertiary'), cm.bgColor('tertiary', 10)),
+      accentBorder: cm.borderColor('tertiary', 'top'),
       value: fmtCompact(ytdTaxesWithheld),
       sub: t('payrollKpiTriad.taxesSub', {}, { defaultValue: 'Federal, state, FICA' }),
     },
@@ -59,8 +59,8 @@ export function PayrollKpiTriad({
       key: 'nextPay',
       defaultLabel: 'Next pay date',
       icon: 'event_available',
-      tint: 'text-info bg-info/10',
-      accentBorder: 'border-t-info',
+      tint: cm.cn(cm.textColor('info'), cm.bgColor('info', 10)),
+      accentBorder: cm.borderColor('info', 'top'),
       value: nextPayDate
         ? new Date(nextPayDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
         : t('payrollKpiTriad.nextPayNone', {}, { defaultValue: '—' }),
@@ -69,14 +69,27 @@ export function PayrollKpiTriad({
   ] as const
 
   return (
-    <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
+    >
       {cards.map((card) => (
         <div
           key={card.key}
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', justify: 'between' }),
-            'bg-surface-container-lowest rounded-2xl border-t-4 shadow-sm hover:-translate-y-0.5 hover:shadow-lg transition-all',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(4, 'top'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
             card.accentBorder,
           )}
         >
@@ -85,7 +98,9 @@ export function PayrollKpiTriad({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(`payrollKpiTriad.${card.key}`, {}, { defaultValue: card.defaultLabel })}
@@ -99,19 +114,28 @@ export function PayrollKpiTriad({
               )}
               aria-hidden="true"
             >
-              <span className={cm.cn(`material-symbols-outlined text-base`)}>{card.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{card.icon}</span>
             </span>
           </div>
           <div className={cm.cn(cm.sp('mt', 4))}>
             <p
               className={cm.cn(
                 cm.textSize('3xl'),
-                'font-extrabold tabular-nums text-on-surface tracking-tight',
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
               )}
             >
               {card.value}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {card.sub}
             </p>
           </div>

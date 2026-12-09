@@ -88,10 +88,18 @@ export function Properties() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('properties.heading', {}, { defaultValue: 'Properties' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'properties.subheading',
               { count: properties.length, units: totalUnits, pct: occupancyPct },
@@ -106,10 +114,14 @@ export function Properties() {
             cm.sp('py', 2),
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('properties.addProperty', {}, { defaultValue: 'Add property' })}
@@ -120,7 +132,10 @@ export function Properties() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
           cm.sp('p', 4),
-          'bg-surface-container-lowest rounded-2xl border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' })}>
@@ -140,20 +155,30 @@ export function Properties() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'transition-colors',
+                cm.transition('colors'),
                 filter === f.key
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(`properties.filter.${f.key}`, {}, { defaultValue: f.defaultLabel })}
             </button>
           ))}
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'relative')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.position('relative'))}>
           <span
             className={cm.cn(
-              'material-symbols-outlined text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.pointerEvents('none'),
             )}
             aria-hidden="true"
           >
@@ -174,7 +199,13 @@ export function Properties() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.w(64),
-              'rounded-full bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.ringColor('primary', 30),
             )}
           />
         </div>
@@ -186,7 +217,9 @@ export function Properties() {
             cm.sp('py', 16),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant bg-surface-container-lowest rounded-2xl',
+            cm.textColor('on-surface-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
           )}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -207,12 +240,16 @@ export function Properties() {
           className={cm.cn(
             cm.sp('py', 16),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
           )}
           data-testid="properties-empty"
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: '48px' }}
             aria-hidden="true"
           >
@@ -227,7 +264,9 @@ export function Properties() {
                   { defaultValue: 'No properties match those filters' },
                 )}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {properties.length === 0
               ? t(
                   'properties.empty.first.body',
@@ -253,10 +292,15 @@ export function Properties() {
                 cm.sp('mt', 4),
                 cm.fontWeight('semibold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'inline-flex bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors',
+                cm.display('inline-flex'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
               )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 add
               </span>
               {t('properties.empty.first.cta', {}, { defaultValue: 'Add property' })}
@@ -264,7 +308,14 @@ export function Properties() {
           )}
         </div>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {visible.map((p) => (
             <PropertyListCard key={p.id} property={p} />
           ))}

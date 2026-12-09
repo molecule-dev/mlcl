@@ -20,18 +20,66 @@ interface SiftStatsCardProps {
 }
 
 const TONE_CHIP: Record<NonNullable<SiftStatsCardProps['tone']>, { bg: string; text: string }> = {
-  primary: { bg: 'bg-primary/10', text: 'text-primary' },
-  amber: { bg: 'bg-amber-500/10', text: 'text-warning' },
-  emerald: { bg: 'bg-emerald-600/10', text: 'text-success' },
-  red: { bg: 'bg-red-600/10', text: 'text-error' },
-  purple: { bg: 'bg-purple-500/10', text: 'text-purple-500' },
-  cyan: { bg: 'bg-cyan-500/10', text: 'text-cyan-500' },
+  primary: {
+    get bg() {
+      return getClassMap().bgColor('primary', 10)
+    },
+    get text() {
+      return getClassMap().textColor('primary')
+    },
+  },
+  amber: {
+    get bg() {
+      return getClassMap().bgColor('amber-500', 10)
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  emerald: {
+    get bg() {
+      return getClassMap().bgColor('emerald-600', 10)
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+  },
+  red: {
+    get bg() {
+      return getClassMap().bgColor('red-600', 10)
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+  },
+  purple: {
+    get bg() {
+      return getClassMap().bgColor('purple-500', 10)
+    },
+    get text() {
+      return getClassMap().textColor('purple-500')
+    },
+  },
+  cyan: {
+    get bg() {
+      return getClassMap().bgColor('cyan-500', 10)
+    },
+    get text() {
+      return getClassMap().textColor('cyan-500')
+    },
+  },
 }
 
 const TREND_TEXT: Record<'up' | 'down' | 'neutral', string> = {
-  up: 'text-success',
-  down: 'text-error',
-  neutral: 'text-on-surface-variant',
+  get up() {
+    return getClassMap().textColor('success')
+  },
+  get down() {
+    return getClassMap().textColor('error')
+  },
+  get neutral() {
+    return getClassMap().textColor('on-surface-variant')
+  },
 }
 
 const TREND_ICON: Record<'up' | 'down' | 'neutral', string> = {
@@ -62,22 +110,39 @@ export function SiftStatsCard({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'relative overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-transform hover:-translate-y-0.5',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.transition('transform'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
     >
       {accented && (
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent z-0',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary', 10),
+            cm.gradientVia('transparent'),
+            cm.gradientTo('transparent'),
+            cm.zIndex(0),
           )}
         />
       )}
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('label'),
             )}
           >
             {label}
@@ -85,7 +150,10 @@ export function SiftStatsCard({
           <span
             aria-hidden="true"
             className={cm.cn(
-              'material-symbols-outlined p-2 rounded-full text-[20px]',
+              cm.iconGlyphFont,
+              cm.sp('p', 2),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 20 }),
               chip.bg,
               chip.text,
             )}
@@ -94,27 +162,43 @@ export function SiftStatsCard({
             {icon}
           </span>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'baseline' }), 'gap-2')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline' }), cm.gap(2))}>
           <span
             className={cm.cn(
-              'text-3xl font-extrabold text-on-surface font-headline tracking-tight tabular-nums',
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
             )}
           >
             {value}
           </span>
           {unit && (
-            <span className={cm.cn('text-sm font-medium text-on-surface-variant')}>{unit}</span>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
+              {unit}
+            </span>
           )}
         </div>
         {trend && (
           <p
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'text-xs font-medium mt-4 gap-1',
+              cm.textSize('xs'),
+              cm.fontWeight('medium'),
+              cm.sp('mt', 4),
+              cm.gap(1),
               TREND_TEXT[trend.direction],
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-[14px]')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
               {TREND_ICON[trend.direction]}
             </span>
             {trend.label}
@@ -123,11 +207,16 @@ export function SiftStatsCard({
         {typeof bar === 'number' && (
           <div
             className={cm.cn(
-              'mt-4 h-1 w-full bg-surface-container-high rounded-full overflow-hidden',
+              cm.sp('mt', 4),
+              cm.h(1),
+              cm.w('full'),
+              cm.bgColor('surface-container-high'),
+              cm.cornerRadius('full'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={cm.cn('h-full rounded-full')}
+              className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
               style={{
                 width: `${Math.max(0, Math.min(1, bar)) * 100}%`,
                 backgroundColor: tone === 'amber' ? 'var(--color-warning)' : 'var(--color-primary)',

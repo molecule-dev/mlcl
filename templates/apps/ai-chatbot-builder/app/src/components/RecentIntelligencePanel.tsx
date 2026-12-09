@@ -22,18 +22,23 @@ function RecentIntelligencePanel({
   const navigate = useNavigate()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.stack(6), 'col-span-12 lg:col-span-4')}>
+    <div className={cm.cn(cm.stack(6), cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4))}>
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
         {t('recentIntelligencePanel.title', {}, { defaultValue: 'Recent Intelligence' })}
       </h2>
       <div
         className={cm.cn(
-          'glass-card rounded-[2rem] border border-surface shadow-sm overflow-hidden',
+          'glass-card',
+          cm.cornerRadius({ rem: 2 }),
+          cm.borderWidth(),
+          cm.borderColor('surface'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         {conversations.length === 0 && !loading ? (
           <div className={cm.cn(cm.sp('p', 8), cm.textCenter)}>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'recentIntelligencePanel.empty',
                 {},
@@ -46,8 +51,14 @@ function RecentIntelligencePanel({
             <div
               key={conv.id}
               className={cm.cn(
-                'p-4 hover:bg-surface-container-low transition-colors',
-                i < arr.length - 1 && 'border-b border-surface-container-low',
+                cm.sp('p', 4),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                i < arr.length - 1 &&
+                  cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('surface-container-low'),
+                  ),
               )}
             >
               <div
@@ -57,15 +68,27 @@ function RecentIntelligencePanel({
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.sp('px', 2),
-                    'text-[10px] uppercase tracking-wider text-on-surface-variant bg-surface-container py-0.5 rounded',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
+                    cm.bgColor('surface-container'),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('default'),
                   )}
                 >
                   {conv.botLabel ||
                     t('recentIntelligencePanel.botFallback', {}, { defaultValue: 'Bot' })}
                 </span>
-                <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-0.5 text-tertiary')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ align: 'center' }),
+                    cm.gap(0.5),
+                    cm.textColor('tertiary'),
+                  )}
+                >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[14px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                     data-icon="star"
                     data-weight="fill"
                     style={{ fontVariationSettings: "'FILL' 1" }}
@@ -82,24 +105,32 @@ function RecentIntelligencePanel({
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
                   cm.sp('mb', 1),
-                  'text-on-surface truncate',
+                  cm.textColor('on-surface'),
+                  cm.textTruncate,
                 )}
               >
                 "{conv.question || ''}"
               </p>
-              <p className={cm.cn('text-[11px] text-on-surface-variant line-clamp-2 italic')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineClamp(2),
+                  cm.italic,
+                )}
+              >
                 "{conv.answer || ''}"
               </p>
             </div>
           ))
         )}
-        <div className={cm.cn(cm.sp('p', 4), cm.textCenter, 'bg-surface-container-low')}>
+        <div className={cm.cn(cm.sp('p', 4), cm.textCenter, cm.bgColor('surface-container-low'))}>
           <button
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.textPrimary,
-              'hover:underline',
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             onClick={() => navigate('/test-chat')}
           >

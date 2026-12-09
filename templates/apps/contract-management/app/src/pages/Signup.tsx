@@ -82,7 +82,15 @@ export function Signup() {
   }
 
   return (
-    <div className={cm.cn(cm.minH('screen'), cm.flex(), 'bg-surface text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.flex(),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <AuthBrandPanel
         quote={t(
           'signup.brandQuote',
@@ -103,16 +111,19 @@ export function Signup() {
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.sp('p', 8),
           cm.sp('py', 12),
-          'w-full lg:w-1/2',
+          cm.w('full'),
+          cm.when({ from: 'lg' }).w('1/2'),
         )}
       >
-        <div className={cm.cn(cm.w('full'), 'max-w-[480px]')}>
+        <div className={cm.cn(cm.w('full'), cm.maxW({ px: 480 }))}>
           <header>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-[var(--mol-color-secondary)]',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--mol-color-secondary' }),
               )}
             >
               {t('signup.eyebrow', {}, { defaultValue: 'Start a workspace' })}
@@ -122,12 +133,19 @@ export function Signup() {
                 cm.sp('mt', 2),
                 cm.textSize('3xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('auth.signup.createYourAccount', {}, { defaultValue: 'Create your account' })}
             </h1>
-            <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'signup.subtitle',
                 {},
@@ -139,7 +157,10 @@ export function Signup() {
             </p>
           </header>
 
-          <form onSubmit={handleSubmit} className={cm.cn(cm.sp('mt', 8), 'space-y-5')}>
+          <form
+            onSubmit={handleSubmit}
+            className={cm.cn(cm.sp('mt', 8), cm.spaceBetween(5, 'vertical'))}
+          >
             <div className={cm.grid({ cols: 2, gap: 'sm' })}>
               <Field
                 id="signup-firstName"
@@ -227,7 +248,9 @@ export function Signup() {
                   cm.sp('py', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-lg bg-error/10 text-error',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error', 10),
+                  cm.textColor('error'),
                 )}
               >
                 {error}
@@ -241,7 +264,16 @@ export function Signup() {
                 cm.w('full'),
                 cm.sp('py', 3),
                 cm.fontWeight('extrabold'),
-                'rounded-full bg-gradient-to-br from-sidebar-bg to-[var(--mol-color-primary)] text-white shadow-md transition-transform hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0',
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('sidebar-bg'),
+                cm.gradientTo({ var: '--mol-color-primary' }),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.when({ on: ['disabled', 'hover'] }).translateY(0),
               )}
             >
               {loading
@@ -259,13 +291,17 @@ export function Signup() {
               cm.sp('mt', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
             <Link
               to="/login"
-              className={cm.cn(cm.fontWeight('extrabold'), 'text-primary hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('extrabold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>
@@ -281,7 +317,9 @@ export function Signup() {
               linkClassName={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant hover:text-on-surface transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               )}
               appName={APP_NAME}
               loadContent={loadContent}

@@ -37,7 +37,9 @@ export function UserMenu({ side }: { side?: 'left' | 'right' }) {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant hover:text-primary transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -50,7 +52,13 @@ export function UserMenu({ side }: { side?: 'left' | 'right' }) {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-lg bg-primary text-white shadow-md shadow-primary/20 hover:bg-primary-hover transition-colors',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('colors'),
           )}
         >
           {t('signup.heading', {}, { defaultValue: 'Create your vault' })}

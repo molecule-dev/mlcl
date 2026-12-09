@@ -158,11 +158,25 @@ export function Timesheets() {
   const label = weekLabelParts(weekStart)
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.stack(6))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.stack(6),
+      )}
+    >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+            )}
           >
             {t('timesheets.eyebrow', {}, { defaultValue: 'Payroll view' })}
           </p>
@@ -170,12 +184,20 @@ export function Timesheets() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('timesheets.heading', {}, { defaultValue: 'Timesheets' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'timesheets.subheading',
               {},
@@ -196,10 +218,20 @@ export function Timesheets() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             download
           </span>
           {t('timesheets.exportCta', {}, { defaultValue: 'Export CSV' })}
@@ -209,7 +241,11 @@ export function Timesheets() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <header
@@ -227,7 +263,14 @@ export function Timesheets() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant/30 text-on-surface-variant hover:bg-surface-container-low transition-colors material-symbols-outlined text-[20px]',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
               )}
             >
               chevron_left
@@ -235,7 +278,11 @@ export function Timesheets() {
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface tabular-nums px-2',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
+                cm.sp('px', 2),
               )}
             >
               {t('schedule.weekRange', label, { defaultValue: '{{start}} – {{end}}' })}
@@ -248,14 +295,27 @@ export function Timesheets() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant/30 text-on-surface-variant hover:bg-surface-container-low transition-colors material-symbols-outlined text-[20px]',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
               )}
             >
               chevron_right
             </button>
           </div>
           {payload ? (
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'timesheets.totalHours',
                 { hours: payload.total_hours },
@@ -266,17 +326,17 @@ export function Timesheets() {
         </header>
 
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
           <LoadErrorBanner message={error} />
         ) : !payload || payload.staff.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('timesheets.empty', {}, { defaultValue: 'No completed shifts this week yet.' })}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant/20')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {payload.staff.map((row) => {
               const open = expanded === row.staff_id
               const over = row.max_weekly_hours > 0 && row.total_hours > row.max_weekly_hours
@@ -285,17 +345,30 @@ export function Timesheets() {
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('py', 3))}>
                     <span
                       className={cm.cn(
-                        'grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary-dark font-bold',
+                        cm.display('grid'),
+                        cm.h(10),
+                        cm.w(10),
+                        cm.placeItems('center'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary-dark'),
+                        cm.fontWeight('bold'),
                         cm.shrink0,
                       )}
                     >
                       {row.staff_initial}
                     </span>
-                    <div className={cm.cn('min-w-0 flex-1')}>
-                      <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {row.staff_name}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {row.role} ·{' '}
                         {t(
                           'timesheets.scheduledVsClaimed',
@@ -307,13 +380,19 @@ export function Timesheets() {
                     <span
                       className={cm.cn(
                         cm.textSize('lg'),
-                        'font-extrabold tabular-nums tracking-tight',
-                        over ? 'text-error' : 'text-on-surface',
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
+                        cm.letterSpacing('tight'),
+                        over ? cm.textColor('error') : cm.textColor('on-surface'),
                       )}
                     >
                       {Math.round(row.total_hours * 10) / 10}
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'font-medium text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontWeight('medium'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {' '}
                         / {row.max_weekly_hours}
@@ -336,7 +415,12 @@ export function Timesheets() {
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 1),
-                        'rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors material-symbols-outlined text-[20px]',
+                        cm.cornerRadius('lg'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 20 }),
                       )}
                     >
                       {open ? 'expand_less' : 'expand_more'}
@@ -350,11 +434,15 @@ export function Timesheets() {
                           className={cm.cn(
                             cm.sp('px', 4),
                             cm.sp('py', 2),
-                            'rounded-lg bg-surface-container-low text-sm',
+                            cm.cornerRadius('lg'),
+                            cm.bgColor('surface-container-low'),
+                            cm.textSize('sm'),
                             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                           )}
                         >
-                          <span className={cm.cn('tabular-nums text-on-surface-variant')}>
+                          <span
+                            className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}
+                          >
                             {s.date} · {s.time_label}
                           </span>
                           <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -366,27 +454,48 @@ export function Timesheets() {
                                   { defaultValue: 'Outside declared availability' },
                                 )}
                                 className={cm.cn(
-                                  'text-[color:var(--color-warn-flag)] material-symbols-outlined text-[16px]',
+                                  cm.textColor({ var: '--color-warn-flag' }),
+                                  cm.iconGlyphFont,
+                                  cm.textSize({ px: 16 }),
                                 )}
                                 aria-hidden="true"
                               >
                                 warning
                               </span>
                             ) : null}
-                            <span className={cm.cn('text-xs font-semibold text-primary-dark')}>
+                            <span
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.fontWeight('semibold'),
+                                cm.textColor('primary-dark'),
+                              )}
+                            >
                               {s.role}
                             </span>
                             {s.assigned_via !== 'assigned' ? (
                               <span
                                 className={cm.cn(
-                                  'rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider',
-                                  'bg-primary/10 text-primary-dark',
+                                  cm.cornerRadius('full'),
+                                  cm.sp('px', 2),
+                                  cm.sp('py', 0.5),
+                                  cm.textSize({ px: 10 }),
+                                  cm.fontWeight('black'),
+                                  cm.textTransform('uppercase'),
+                                  cm.letterSpacing('wider'),
+                                  cm.bgColor('primary', 10),
+                                  cm.textColor('primary-dark'),
                                 )}
                               >
                                 {s.assigned_via}
                               </span>
                             ) : null}
-                            <span className={cm.cn('font-bold tabular-nums text-on-surface')}>
+                            <span
+                              className={cm.cn(
+                                cm.fontWeight('bold'),
+                                cm.tabularNumbers,
+                                cm.textColor('on-surface'),
+                              )}
+                            >
                               {s.hours}
                               {t('shiftDetail.hours', { count: s.hours }, { defaultValue: 'h' })}
                             </span>

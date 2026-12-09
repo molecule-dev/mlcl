@@ -51,28 +51,32 @@ export default function PropertyFeaturesSection({ features: featuresProp }: Feat
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 6),
-          'font-headline',
+          cm.fontFamily('headline'),
         )}
       >
         {t('propertyFeaturesSection.title', {}, { defaultValue: 'Home Features' })}
       </h2>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'sm' }).gridColumns(2))}
+      >
         {features.map((feature, i) => (
           <div
             key={i}
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'md' }),
               cm.sp('p', 4),
-              'bg-surface-container-lowest rounded-lg ambient-shadow',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('lg'),
+              'ambient-shadow',
             )}
           >
             <span
               className={cm.cn(
                 'material-symbols-outlined',
                 cm.textPrimary,
-                'bg-primary/10',
+                cm.bgColor('primary', 10),
                 cm.sp('p', 2),
-                'rounded-lg',
+                cm.cornerRadius('lg'),
               )}
             >
               {getFeatureIcon(feature)}

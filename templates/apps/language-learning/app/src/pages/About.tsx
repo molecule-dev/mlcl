@@ -46,7 +46,10 @@ export function About() {
       title={t('about.pageTitle', { appName: APP_NAME }, { defaultValue: `About ${APP_NAME}` })}
     >
       <div className={cm.cn(cm.stack(6))}>
-        <p data-mol-id="about-intro" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-intro"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.intro',
             { appName: APP_NAME },
@@ -61,12 +64,15 @@ export function About() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 4),
-            'font-display',
+            cm.fontFamily('display'),
           )}
         >
           {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
         </h2>
-        <p data-mol-id="about-mission" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-mission"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.missionBody',
             { appName: APP_NAME },
@@ -81,14 +87,20 @@ export function About() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 4),
-            'font-display',
+            cm.fontFamily('display'),
           )}
         >
           {t('about.whatYouGet', {}, { defaultValue: 'What you get' })}
         </h2>
         <ul
           data-mol-id="about-features"
-          className={cm.cn(cm.stack(2), cm.prose, 'list-disc pl-6 text-on-surface-variant')}
+          className={cm.cn(
+            cm.stack(2),
+            cm.prose,
+            cm.listStyle('disc'),
+            cm.sp('pl', 6),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {FEATURES.map((f) => (
             <li key={f.key} data-mol-id={`about-feature-${f.key}`}>
@@ -102,12 +114,15 @@ export function About() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 4),
-            'font-display',
+            cm.fontFamily('display'),
           )}
         >
           {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
         </h2>
-        <p data-mol-id="about-contact" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-contact"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.contactBody',
             {},

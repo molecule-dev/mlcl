@@ -201,20 +201,33 @@ export function Reports() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(6), 'max-w-[1400px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(6), cm.maxW({ px: 1400 }), cm.sp('mx', 'auto'))}
       data-test="reports-page"
     >
       <section className={cm.flex({ justify: 'between', align: 'end', wrap: 'wrap' })}>
         <div className={cm.stack(2)}>
-          <p className={cm.cn('text-[11px] uppercase tracking-widest font-bold text-blue-600')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('blue-600'),
+            )}
+          >
             {t('reports.eyebrow', {}, { defaultValue: 'Insights' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-foreground')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+            )}
           >
             {t('nav.reports', {}, { defaultValue: 'Reports' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('foreground-secondary'))}>
             {t(
               'reports.subtitle',
               {},
@@ -226,7 +239,11 @@ export function Reports() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 1),
-            'inline-flex bg-surface rounded-full border border-border',
+            cm.display('inline-flex'),
+            cm.bgColor('surface'),
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
           )}
         >
           {RANGES.map((r) => (
@@ -239,10 +256,14 @@ export function Reports() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 range === r.key
-                  ? 'bg-inverse-surface text-inverse-on-surface'
-                  : 'text-foreground-secondary hover:text-foreground',
+                  ? cm.cn(cm.bgColor('inverse-surface'), cm.textColor('inverse-on-surface'))
+                  : cm.cn(
+                      cm.textColor('foreground-secondary'),
+                      cm.when({ on: 'hover' }).textColor('foreground'),
+                    ),
               )}
               data-test={`range-${r.key}`}
             >
@@ -257,7 +278,11 @@ export function Reports() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'text-error bg-rose-50 border border-rose-200 rounded-lg',
+            cm.textColor('error'),
+            cm.bgColor('rose-50'),
+            cm.borderWidth(),
+            cm.borderColor('rose-200'),
+            cm.cornerRadius('lg'),
           )}
           data-test="reports-error"
         >
@@ -269,7 +294,14 @@ export function Reports() {
         </p>
       )}
 
-      <section className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <DurationKpiCard
           label={t('reports.kpi.totalHours', {}, { defaultValue: 'Total hours' })}
           value={formatHourMinute(totalSeconds)}
@@ -297,14 +329,36 @@ export function Reports() {
         />
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6 items-start')}>
-        <div className={cm.cn('lg:col-span-2 bg-surface rounded-2xl shadow-sm', cm.sp('p', 6))}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+          cm.alignItems('start'),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+          )}
+        >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
             <div>
-              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('foreground'),
+                )}
+              >
                 {t('reports.weekly.title', {}, { defaultValue: 'Hours per day' })}
               </h2>
-              <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
                 {t(`reports.range.${range}`, {}, { defaultValue: range })}
               </p>
             </div>
@@ -315,30 +369,52 @@ export function Reports() {
                 cm.sp('py', 12),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-foreground-secondary',
+                cm.textColor('foreground-secondary'),
               )}
               data-test="reports-bar-empty"
             >
               {t('reports.empty', {}, { defaultValue: 'No tracked time in this period.' })}
             </p>
           ) : (
-            <div className={cm.cn('h-64 grid grid-cols-7 gap-3 items-end')}>
+            <div
+              className={cm.cn(
+                cm.h(64),
+                cm.display('grid'),
+                cm.gridColumns(7),
+                cm.gap(3),
+                cm.alignItems('end'),
+              )}
+            >
               {dayBuckets.map((b, i) => (
                 <div
                   key={i}
-                  className={cm.cn('flex flex-col items-center gap-2 h-full justify-end')}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.h('full'),
+                    cm.justifyContent('end'),
+                  )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'tabular-nums font-mono font-bold text-foreground',
+                      cm.tabularNumbers,
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('foreground'),
                     )}
                   >
                     {b.hours > 0 ? b.hours.toFixed(1) : ''}
                   </span>
                   <div
                     className={cm.cn(
-                      'w-full rounded-t-lg bg-gradient-to-t from-blue-600 to-emerald-500',
+                      cm.w('full'),
+                      cm.cornerRadius('lg', 'top'),
+                      cm.gradientDirection('t'),
+                      cm.gradientFrom('blue-600'),
+                      cm.gradientTo('emerald-500'),
                     )}
                     style={{
                       height: `${(b.hours / maxBar) * 100}%`,
@@ -347,7 +423,11 @@ export function Reports() {
                   />
                   <span
                     className={cm.cn(
-                      'text-[10px] uppercase tracking-widest font-bold text-foreground-secondary',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('foreground-secondary'),
                     )}
                   >
                     {b.label}
@@ -358,24 +438,26 @@ export function Reports() {
           )}
         </div>
 
-        <div className={cm.cn('bg-surface rounded-2xl shadow-sm', cm.sp('p', 6))}>
+        <div
+          className={cm.cn(
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+          )}
+        >
           <h2
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'text-foreground',
+              cm.textColor('foreground'),
               cm.sp('mb', 6),
             )}
           >
             {t('reports.mix.title', {}, { defaultValue: 'Billable mix' })}
           </h2>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }))}>
-            <svg
-              width="180"
-              height="180"
-              viewBox="0 0 36 36"
-              className={cm.cn('transform -rotate-90')}
-            >
+            <svg width="180" height="180" viewBox="0 0 36 36" className={cm.cn('', cm.rotate(-90))}>
               <circle
                 cx="18"
                 cy="18"
@@ -406,14 +488,21 @@ export function Reports() {
             <span
               className={cm.cn(
                 cm.textSize('3xl'),
-                'font-extrabold tabular-nums font-mono text-foreground',
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.fontFamily('mono'),
+                cm.textColor('foreground'),
               )}
             >
               {billablePct}%
             </span>
             <span
               className={cm.cn(
-                'text-[10px] uppercase tracking-widest font-bold text-foreground-secondary',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t('reports.mix.label', {}, { defaultValue: 'Billable' })}
@@ -422,16 +511,26 @@ export function Reports() {
         </div>
       </section>
 
-      <section className={cm.cn('bg-surface rounded-2xl shadow-sm overflow-hidden')}>
+      <section
+        className={cm.cn(
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 6),
             cm.sp('py', 5),
-            'border-b border-border',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('border'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}
+          >
             {t('reports.byProject.title', {}, { defaultValue: 'By project' })}
           </h2>
           <button
@@ -443,7 +542,11 @@ export function Reports() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg bg-surface-secondary hover:bg-surface-secondary text-foreground transition-colors',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.textColor('foreground'),
+              cm.transition('colors'),
             )}
             data-test="reports-export"
           >
@@ -453,11 +556,20 @@ export function Reports() {
             {t('common.exportCsv', {}, { defaultValue: 'Export CSV' })}
           </button>
         </div>
-        <div className="overflow-x-auto">
-          <div className="min-w-[680px]">
+        <div className={cm.overflow('auto', 'x')}>
+          <div className={cm.minW({ px: 680 })}>
             <div
               className={cm.cn(
-                'grid items-center bg-surface-secondary border-b border-border text-[10px] uppercase tracking-widest font-bold text-foreground-secondary',
+                cm.display('grid'),
+                cm.alignItems('center'),
+                cm.bgColor('surface-secondary'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('border'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('foreground-secondary'),
               )}
               style={{
                 gridTemplateColumns:
@@ -483,7 +595,7 @@ export function Reports() {
                   cm.sp('py', 12),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-foreground-secondary',
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -494,7 +606,7 @@ export function Reports() {
                   cm.sp('py', 12),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-foreground-secondary',
+                  cm.textColor('foreground-secondary'),
                 )}
                 data-test="reports-table-empty"
               >
@@ -507,7 +619,13 @@ export function Reports() {
                   <div
                     key={r.project_id ?? '__no_project'}
                     className={cm.cn(
-                      'grid items-center border-b border-border last:border-b-0 hover:bg-surface-secondary transition-colors',
+                      cm.display('grid'),
+                      cm.alignItems('center'),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('border'),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                      cm.transition('colors'),
                     )}
                     style={{
                       gridTemplateColumns:
@@ -523,22 +641,27 @@ export function Reports() {
                       )}
                     >
                       <span
-                        className={cm.cn(cm.w(2.5), cm.h(2.5), cm.roundedFull, 'shrink-0')}
+                        className={cm.cn(cm.w(2.5), cm.h(2.5), cm.roundedFull, cm.flexShrink(0))}
                         style={{ backgroundColor: r.color }}
                       />
-                      <div className={cm.cn('min-w-0')}>
+                      <div className={cm.cn(cm.minW(0))}>
                         <p
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-foreground truncate',
+                            cm.textColor('foreground'),
+                            cm.textTruncate,
                           )}
                         >
                           {r.name}
                         </p>
                         <p
                           className={cm.cn(
-                            'text-[11px] text-foreground-secondary truncate uppercase tracking-wider',
+                            cm.textSize({ px: 11 }),
+                            cm.textColor('foreground-secondary'),
+                            cm.textTruncate,
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('wider'),
                           )}
                         >
                           {r.client}
@@ -548,7 +671,10 @@ export function Reports() {
                     <div
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'tabular-nums font-mono font-bold text-foreground',
+                        cm.tabularNumbers,
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('foreground'),
                       )}
                     >
                       {(r.seconds / 3600).toFixed(1)}h
@@ -556,18 +682,31 @@ export function Reports() {
                     <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
                       <div
                         className={cm.cn(
-                          'relative h-2 w-32 rounded-full bg-surface-secondary overflow-hidden',
+                          cm.position('relative'),
+                          cm.h(2),
+                          cm.w(32),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-secondary'),
+                          cm.overflow('hidden'),
                         )}
                       >
                         <div
-                          className={cm.cn('absolute inset-y-0 left-0 rounded-full')}
+                          className={cm.cn(
+                            cm.position('absolute'),
+                            cm.inset(0, 'y'),
+                            cm.offset('left', 0),
+                            cm.cornerRadius('full'),
+                          )}
                           style={{ width: `${share}%`, backgroundColor: r.color }}
                         />
                       </div>
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'tabular-nums font-mono font-bold text-foreground-secondary',
+                          cm.tabularNumbers,
+                          cm.fontFamily('mono'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('foreground-secondary'),
                         )}
                       >
                         {share.toFixed(0)}%
@@ -578,7 +717,10 @@ export function Reports() {
                         cm.sp('pr', 6),
                         cm.textRight,
                         cm.textSize('sm'),
-                        'tabular-nums font-mono font-bold text-foreground',
+                        cm.tabularNumbers,
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('foreground'),
                       )}
                     >
                       {r.revenueCents > 0 ? formatCents(r.revenueCents) : '—'}

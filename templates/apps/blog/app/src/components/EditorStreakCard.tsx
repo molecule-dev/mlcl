@@ -58,7 +58,12 @@ function EditorStreakCard() {
     <div
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-tertiary-fixed rounded-xl editorial-shadow relative overflow-hidden group',
+        cm.bgColor('tertiary-fixed'),
+        cm.cornerRadius('xl'),
+        'editorial-shadow',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        'group',
       )}
       data-mol-id="editor-streak-card"
     >
@@ -67,20 +72,26 @@ function EditorStreakCard() {
           className={cm.cn(
             cm.textSize('lg'),
             cm.sp('mb', 2),
-            'text-on-tertiary-fixed font-headline font-extrabold',
+            cm.textColor('on-tertiary-fixed'),
+            cm.fontFamily('headline'),
+            cm.fontWeight('extrabold'),
           )}
         >
           {t('editorStreakCard.title', {}, { defaultValue: "Editor's Streak" })}
         </h3>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-tertiary-fixed/70')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mb', 4),
+            cm.textColor('on-tertiary-fixed', 70),
+          )}
           data-mol-id="editor-streak-message"
         >
           {t(headlineKey, { days: streakDays }, { defaultValue: headlineDefault })}
         </p>
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
           <span
-            className={cm.cn(cm.textSize('3xl'), 'font-black text-tertiary')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('black'), cm.textColor('tertiary'))}
             data-mol-id="editor-streak-words"
           >
             {compactNumber(wordsThisWindow)}
@@ -89,7 +100,9 @@ function EditorStreakCard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-on-tertiary-fixed uppercase tracking-widest',
+              cm.textColor('on-tertiary-fixed'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('editorStreakCard.wordsThisWeek', {}, { defaultValue: 'Words this week' })}
@@ -101,7 +114,14 @@ function EditorStreakCard() {
           cm.w(40),
           cm.h(40),
           cm.roundedFull,
-          'absolute -right-10 -bottom-10 bg-tertiary/20 blur-3xl group-hover:scale-150 transition-transform duration-700',
+          cm.position('absolute'),
+          cm.offset('right', -10),
+          cm.offset('bottom', -10),
+          cm.bgColor('tertiary', 20),
+          cm.blur('3xl'),
+          cm.when({ group: 'hover' }).scale(150),
+          cm.transition('transform'),
+          cm.duration(700),
         )}
       ></div>
     </div>

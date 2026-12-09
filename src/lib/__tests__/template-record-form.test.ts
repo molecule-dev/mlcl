@@ -4,6 +4,7 @@ import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AppReact from '@molecule/app-react'
+import type * as AppUi from '@molecule/app-ui'
 
 const fixture = vi.hoisted(() => ({
   id: 'a',
@@ -30,15 +31,11 @@ vi.mock('react-router', () => ({
   useSearchParams: () => [fixture.search],
   Link: ({ children }: { children: ReactNode }) => createElement('span', null, children),
 }))
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () =>
-    new Proxy(
-      { cn: (...values: string[]) => values.join(' ') },
-      {
-        get: (target, key) => (key in target ? target[key as 'cn'] : () => ''),
-      },
-    ),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 vi.mock('@molecule/app-analytics', () => ({ track: vi.fn() }))
 vi.mock('@molecule/app-markdown', () => ({
   requireProvider: () => ({ render: () => ({ html: '' }), sanitize: () => '' }),

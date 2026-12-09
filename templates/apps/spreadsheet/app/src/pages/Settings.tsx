@@ -143,11 +143,18 @@ export function Settings() {
       >
         <div>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('nav.settings', {}, { defaultValue: 'Settings' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'settings.subhead',
               {},
@@ -157,9 +164,14 @@ export function Settings() {
         </div>
         {savedAt && (
           <p
-            className={
-              'text-xs font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400'
-            }
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('emerald-600'),
+              cm.when({ dark: true }).textColor('emerald-400'),
+            )}
             role="status"
             aria-live="polite"
             data-testid="settings-saved"
@@ -171,7 +183,7 @@ export function Settings() {
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
         <nav
-          className={cm.cn('col-span-12 lg:col-span-3', cm.stack(1))}
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(3), cm.stack(1))}
           aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
         >
           {SECTIONS.map((s) => (
@@ -183,13 +195,25 @@ export function Settings() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl text-left transition-colors',
+                cm.cornerRadius('xl'),
+                cm.textAlign('left'),
+                cm.transition('colors'),
                 activeSection === s.id
-                  ? 'bg-primary-fixed text-primary font-bold border-l-4 border-primary'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                  ? cm.cn(
+                      cm.bgColor('primary-fixed'),
+                      cm.textColor('primary'),
+                      cm.fontWeight('bold'),
+                      cm.borderWidth(4, 'left'),
+                      cm.borderColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
                 {s.icon}
               </span>
               <span>{t(`settings.section.${s.id}`, {}, { defaultValue: s.label })}</span>
@@ -198,19 +222,42 @@ export function Settings() {
         </nav>
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-9 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 overflow-hidden',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(9),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
           )}
         >
           <header
-            className={cm.cn(cm.sp('px', 6), cm.sp('py', 4), 'border-b border-outline-variant/40')}
+            className={cm.cn(
+              cm.sp('px', 6),
+              cm.sp('py', 4),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+            )}
           >
-            <p className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('settings.section.eyebrow', {}, { defaultValue: 'Workspace preference' })}
             </p>
             <h2
               className={cm.cn(
                 cm.textSize('xl'),
-                'font-extrabold tracking-tight text-on-surface mt-1',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.sp('mt', 1),
               )}
             >
               {t(
@@ -224,7 +271,7 @@ export function Settings() {
           </header>
           {activeSection === 'language' ? (
             <div className={cm.cn(cm.sp('p', 6), cm.stack(4))}>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settings.language.description',
                   {},
@@ -234,7 +281,7 @@ export function Settings() {
               <LanguagePicker />
             </div>
           ) : (
-            <ul className="divide-y divide-outline-variant/40">
+            <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {visible.map((tg) => (
                 <li
                   key={tg.id}
@@ -244,11 +291,11 @@ export function Settings() {
                     cm.sp('py', 5),
                   )}
                 >
-                  <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0')}>
-                    <p className="font-bold text-on-surface">
+                  <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0))}>
+                    <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                       {t(`settings.toggle.${tg.id}.label`, {}, { defaultValue: tg.label })}
                     </p>
-                    <p className={'text-sm text-on-surface-variant'}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(`settings.toggle.${tg.id}.desc`, {}, { defaultValue: tg.desc })}
                     </p>
                   </div>
@@ -268,13 +315,24 @@ export function Settings() {
           )}
         </section>
         <section
-          className={cm.cn('col-span-12', cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.sp('p', 8),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+          )}
         >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.toggleLightDark',
                 {},

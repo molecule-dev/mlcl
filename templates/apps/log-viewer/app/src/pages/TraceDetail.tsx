@@ -153,30 +153,46 @@ export function TraceDetail() {
       <Link
         to="/traces"
         className={cm.cn(
-          'inline-flex items-center gap-1 text-xs font-mono uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('traceDetail.back', {}, { defaultValue: 'All traces' })}
       </Link>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('traceDetail.loading', {}, { defaultValue: 'Loading trace…' })}
         </p>
       ) : !trace ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('traceDetail.notFound', {}, { defaultValue: 'Trace not found.' })}
         </p>
       ) : (
         <>
           {/* Hero */}
           <header
-            className={cm.cn('relative overflow-hidden rounded-[1.5rem] mt-4 p-6 md:p-8')}
+            className={cm.cn(
+              cm.position('relative'),
+              cm.overflow('hidden'),
+              cm.cornerRadius({ rem: 1.5 }),
+              cm.sp('mt', 4),
+              cm.sp('p', 6),
+              cm.when({ from: 'md' }).sp('p', 8),
+            )}
             style={{
               backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${accent} 20%, transparent), color-mix(in srgb, var(--color-accent) 15%, transparent))`,
               backgroundColor: 'var(--color-background-tertiary)',
@@ -186,67 +202,133 @@ export function TraceDetail() {
           >
             <div
               className={cm.cn(
-                'absolute -right-16 -bottom-20 h-56 w-56 rounded-full blur-3xl pointer-events-none',
+                cm.position('absolute'),
+                cm.offset('right', -16),
+                cm.offset('bottom', -20),
+                cm.h(56),
+                cm.w(56),
+                cm.cornerRadius('full'),
+                cm.blur('3xl'),
+                cm.pointerEvents('none'),
               )}
               style={{ backgroundColor: `color-mix(in srgb, ${accent} 33%, transparent)` }}
               aria-hidden="true"
             />
-            <div className={cm.cn('relative')}>
+            <div className={cm.cn(cm.position('relative'))}>
               <p
-                className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
                 style={{ color: accent }}
               >
                 {t('traceDetail.eyebrow', { id: trace.id }, { defaultValue: 'trace · {{id}}' })}
               </p>
               <h1
                 className={cm.cn(
-                  'mt-2 font-mono text-3xl md:text-4xl font-extrabold tracking-tighter text-on-surface',
+                  cm.sp('mt', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {trace.operation}
               </h1>
               <p
-                className={cm.cn('mt-1 font-mono text-sm font-semibold')}
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                )}
                 style={{ color: 'var(--color-accent)' }}
               >
                 {trace.root_service}
               </p>
 
-              <div className={cm.cn('mt-5 flex flex-wrap items-center gap-x-6 gap-y-3')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 5),
+                  cm.display('flex'),
+                  cm.flexWrap('wrap'),
+                  cm.alignItems('center'),
+                  cm.columnGap(6),
+                  cm.rowGap(3),
+                )}
+              >
                 <div>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('form.duration', {}, { defaultValue: 'Duration' })}
                   </p>
-                  <p className={cm.cn('mt-0.5 font-mono text-2xl font-extrabold text-on-surface')}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 0.5),
+                      cm.fontFamily('mono'),
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {fmtDur(trace.duration_ms)}
                   </p>
                 </div>
                 <div>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('traceDetail.spans', {}, { defaultValue: 'Spans' })}
                   </p>
-                  <p className={cm.cn('mt-0.5 font-mono text-2xl font-extrabold text-on-surface')}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 0.5),
+                      cm.fontFamily('mono'),
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {trace.span_count}
                   </p>
                 </div>
                 <div>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('traceDetail.errors', {}, { defaultValue: 'Errors' })}
                   </p>
                   <p
-                    className={cm.cn('mt-0.5 font-mono text-2xl font-extrabold')}
+                    className={cm.cn(
+                      cm.sp('mt', 0.5),
+                      cm.fontFamily('mono'),
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                    )}
                     style={{
                       color:
                         trace.error_count > 0
@@ -260,12 +342,24 @@ export function TraceDetail() {
                 <div>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('traceDetail.started', {}, { defaultValue: 'Started' })}
                   </p>
-                  <p className={cm.cn('mt-0.5 font-mono text-sm font-semibold text-on-surface')}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 0.5),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {fmtRelative(trace.started_at)}
                   </p>
                 </div>
@@ -274,16 +368,21 @@ export function TraceDetail() {
           </header>
 
           {/* Span waterfall */}
-          <section className={cm.cn('mt-8')}>
+          <section className={cm.cn(cm.sp('mt', 8))}>
             <h2
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 3),
               )}
             >
               {t('traceDetail.waterfall', {}, { defaultValue: 'Span waterfall' })}
             </h2>
             <ul
-              className={cm.cn('rounded-xl overflow-hidden')}
+              className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'))}
               style={{
                 backgroundColor: 'var(--color-surface-container)',
                 border: '1px solid var(--color-border)',
@@ -297,26 +396,46 @@ export function TraceDetail() {
                   <li
                     key={i}
                     className={cm.cn(
-                      'grid grid-cols-12 gap-3 items-center px-4 py-2 border-b last:border-0',
+                      cm.display('grid'),
+                      cm.gridColumns(12),
+                      cm.gap(3),
+                      cm.alignItems('center'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.when({ last: true }).borderWidth(0),
                     )}
                     style={{ borderColor: 'var(--color-border)' }}
                   >
                     <span
                       className={cm.cn(
-                        'col-span-3 font-mono text-xs font-bold text-on-surface truncate',
+                        cm.columnSpan(3),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {sp.name}
                     </span>
                     <span
-                      className={cm.cn('col-span-2 font-mono text-[11px]')}
+                      className={cm.cn(
+                        cm.columnSpan(2),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                      )}
                       style={{ color: 'var(--color-accent)' }}
                     >
                       {sp.service}
                     </span>
-                    <span className={cm.cn('col-span-6 relative h-2.5')}>
+                    <span className={cm.cn(cm.columnSpan(6), cm.position('relative'), cm.h(2.5))}>
                       <span
-                        className={cm.cn('absolute inset-y-0 rounded')}
+                        className={cm.cn(
+                          cm.position('absolute'),
+                          cm.inset(0, 'y'),
+                          cm.cornerRadius('default'),
+                        )}
                         style={{
                           left: `${startPct}%`,
                           width: `${widthPct}%`,
@@ -328,7 +447,12 @@ export function TraceDetail() {
                     </span>
                     <span
                       className={cm.cn(
-                        'col-span-1 text-right font-mono text-[11px] font-bold text-on-surface',
+                        cm.columnSpan(1),
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {fmtDur(sp.duration_ms)}
@@ -341,10 +465,15 @@ export function TraceDetail() {
 
           {/* Linked logs */}
           {logs.length > 0 ? (
-            <section className={cm.cn('mt-8')}>
+            <section className={cm.cn(cm.sp('mt', 8))}>
               <h2
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
                 )}
               >
                 {t(
@@ -354,7 +483,7 @@ export function TraceDetail() {
                 )}
               </h2>
               <div
-                className={cm.cn('rounded-xl overflow-hidden')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'))}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -366,11 +495,20 @@ export function TraceDetail() {
               </div>
             </section>
           ) : (
-            <p className={cm.cn('mt-8 text-sm text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 8),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('traceDetail.noLogs', {}, { defaultValue: 'No log lines link to this trace.' })}{' '}
               <Link
                 to="/search"
-                className={cm.cn('font-bold hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
                 style={{ color: BRAND_COLOR }}
               >
                 {t('traceDetail.searchAll', {}, { defaultValue: 'Open log search →' })}

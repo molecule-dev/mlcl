@@ -101,29 +101,53 @@ export function Profile() {
   const spaceById = new Map(spaces.map((s) => [s.id, s]))
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'mx-auto w-full max-w-3xl space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('3xl'),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
         )}
       >
         <div className={cm.flex({ align: 'start', gap: 'md', wrap: 'wrap' })}>
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-24 w-24 shrink-0 rounded-full bg-gradient-to-br from-primary to-secondary text-3xl font-extrabold text-white shadow-lg',
+              cm.h(24),
+              cm.w(24),
+              cm.flexShrink(0),
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
             )}
             aria-hidden="true"
           >
             {initials}
           </span>
-          <div className={cm.cn('min-w-0 flex-1')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-secondary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('secondary'),
               )}
             >
               {t('profile.eyebrow', {}, { defaultValue: 'Authoring profile' })}
@@ -133,7 +157,7 @@ export function Profile() {
                 cm.sp('mt', 1),
                 cm.textSize('3xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {loading
@@ -141,7 +165,13 @@ export function Profile() {
                 : userName || t('profile.unknown', {}, { defaultValue: 'Workspace member' })}
             </h1>
             {userEmail ? (
-              <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {userEmail}
               </p>
             ) : null}
@@ -153,7 +183,14 @@ export function Profile() {
               cm.sp('py', 3),
               cm.fontWeight('extrabold'),
               cm.textSize('sm'),
-              'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5',
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
             )}
           >
             {t('nav.editProfile', {}, { defaultValue: 'Edit profile' })}
@@ -161,7 +198,9 @@ export function Profile() {
         </div>
       </section>
 
-      <section className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), 'sm:grid-cols-4')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), cm.when({ from: 'sm' }).gridColumns(4))}
+      >
         <CairnKpiCard
           label={t('profile.stats.published', {}, { defaultValue: 'Articles published' })}
           value={publishedCount}
@@ -195,14 +234,19 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'))}>
           {t('profile.spaces', {}, { defaultValue: 'Spaces I maintain' })}
         </h2>
         {!loading && spaces.length === 0 ? (
-          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'profile.spacesEmpty',
               {},
@@ -210,7 +254,7 @@ export function Profile() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.sp('mt', 4), 'space-y-2')}>
+          <ul className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(2, 'vertical'))}>
             {spaces.map((s, idx) => (
               <li key={s.id}>
                 <Link
@@ -218,20 +262,38 @@ export function Profile() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('p', 3),
-                    'rounded-xl transition-colors hover:bg-surface-container',
+                    cm.cornerRadius('xl'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   <span
-                    className={cm.cn('h-3 w-3 shrink-0 rounded-full')}
+                    className={cm.cn(cm.h(3), cm.w(3), cm.flexShrink(0), cm.cornerRadius('full'))}
                     style={{ backgroundColor: s.color ?? SPACE_COLORS[idx % SPACE_COLORS.length] }}
                     aria-hidden="true"
                   />
-                  <span className={cm.cn(cm.fontWeight('extrabold'), 'flex-1 text-on-surface')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontWeight('extrabold'),
+                      cm.flexFactor(1),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {s.name}
                   </span>
                   <span
                     className={cm.cn(
-                      'inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest bg-primary/15 text-primary',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.cornerRadius('full'),
+                      cm.sp('px', 2.5),
+                      cm.sp('py', 0.5),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('primary', 15),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('profile.roleEditor', {}, { defaultValue: 'Editor' })}
@@ -248,7 +310,9 @@ export function Profile() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('extrabold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -262,7 +326,9 @@ export function Profile() {
             className={cm.cn(
               cm.sp('mt', 4),
               cm.sp('py', 8),
-              'text-center text-sm text-on-surface-variant',
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -275,7 +341,7 @@ export function Profile() {
             )}
           </p>
         ) : (
-          <div className={cm.cn(cm.sp('mt', 4), 'space-y-3')}>
+          <div className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(3, 'vertical'))}>
             {recent.map((a) => (
               <CairnArticleRow
                 key={a.id}

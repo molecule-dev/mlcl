@@ -16,14 +16,26 @@ function AddTransactionHeader() {
         cm.sp('px', 12),
         cm.h(20),
         cm.w('full'),
-        'bg-surface/80 backdrop-blur-lg sticky top-0 z-40',
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('lg'),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 'md' })}>
         <Link
           to="/transactions"
           className={cm.cn(
-            'w-10 h-10 flex items-center justify-center rounded-full text-foreground-secondary hover:bg-surface-container-low transition-colors',
+            cm.w(10),
+            cm.h(10),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')}>arrow_back</span>
@@ -31,7 +43,10 @@ function AddTransactionHeader() {
         <h2
           className={cm.cn(
             cm.textSize('4xl'),
-            'font-extrabold font-headline tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('addTransactionHeader.title', {}, { defaultValue: 'Add Transaction' })}
@@ -39,7 +54,10 @@ function AddTransactionHeader() {
       </div>
       <div className={cm.flex({ align: 'center', gap: 'lg' })}>
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'md' }),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           <button
             type="button"
@@ -51,8 +69,9 @@ function AddTransactionHeader() {
             )}
             className={cm.cn(
               cm.cursorPointer,
-              'material-symbols-outlined hover:text-success',
-              notificationsOn && 'text-success',
+              cm.iconGlyphFont,
+              cm.when({ on: 'hover' }).textColor('success'),
+              notificationsOn && cm.textColor('success'),
             )}
             onClick={() => setNotificationsOn((v) => !v)}
           >
@@ -65,7 +84,16 @@ function AddTransactionHeader() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'bg-gradient-to-br from-primary to-primary-container text-white rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('white'),
+            cm.cornerRadius('xl'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
           )}
           onClick={() => navigate('/upgrade')}
         >

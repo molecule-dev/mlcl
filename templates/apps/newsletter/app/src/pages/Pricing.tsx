@@ -217,16 +217,39 @@ export function Pricing() {
       {/* The honesty statement (design lead) */}
       <section
         data-mol-id="pricing-statement"
-        className="max-w-3xl mx-auto px-6 pt-14 pb-4 text-center"
+        className={cm.cn(
+          cm.maxW('3xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 6),
+          cm.sp('pt', 14),
+          cm.sp('pb', 4),
+          cm.textAlign('center'),
+        )}
       >
         <span
           className={
-            cm.textSize('xs') + ' uppercase tracking-wider text-primary font-semibold mb-3 block'
+            cm.textSize('xs') +
+            ' ' +
+            cm.cn(
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('primary'),
+              cm.fontWeight('semibold'),
+              cm.sp('mb', 3),
+              cm.display('block'),
+            )
           }
         >
           {t('pricing.statementKicker', {}, { defaultValue: 'Honest Mathematical Truth' })}
         </span>
-        <h2 className="font-headline text-2xl md:text-3xl text-on-background">
+        <h2
+          className={cm.cn(
+            cm.fontFamily('headline'),
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.textColor('on-background'),
+          )}
+        >
           {t(
             'pricing.statement',
             {},
@@ -235,7 +258,9 @@ export function Pricing() {
             },
           )}
         </h2>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 3), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'pricing.statementBody',
             { appName: APP_NAME },
@@ -269,15 +294,34 @@ export function Pricing() {
       />
 
       {/* Savings math (design: See how much you save vs Substack and Ghost) */}
-      <section data-mol-id="pricing-savings" className="max-w-4xl mx-auto px-6 py-14 w-full">
-        <h2 className="font-headline text-2xl md:text-3xl text-on-background mb-3">
+      <section
+        data-mol-id="pricing-savings"
+        className={cm.cn(
+          cm.maxW('4xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 6),
+          cm.sp('py', 14),
+          cm.w('full'),
+        )}
+      >
+        <h2
+          className={cm.cn(
+            cm.fontFamily('headline'),
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.textColor('on-background'),
+            cm.sp('mb', 3),
+          )}
+        >
           {t(
             'pricing.savings.title',
             {},
             { defaultValue: 'See how much you save vs Substack and Ghost' },
           )}
         </h2>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'pricing.savings.intro',
             {},
@@ -287,19 +331,31 @@ export function Pricing() {
             },
           )}
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.gap(4),
+          )}
+        >
           <div
             data-mol-id="pricing-savings-gross"
             className={cm.cn(
               cm.stack(1),
               cm.sp('p', 6),
-              'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container-highest'),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('pricing.savings.gross', {}, { defaultValue: 'Gross monthly income' })}
@@ -308,12 +364,13 @@ export function Pricing() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                "font-['Newsreader'] text-on-surface",
+                cm.fontFamily('Newsreader'),
+                cm.textColor('on-surface'),
               )}
             >
               $20,000
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('pricing.savings.grossBody', {}, { defaultValue: 'From direct paid readers' })}
             </p>
           </div>
@@ -322,13 +379,18 @@ export function Pricing() {
             className={cm.cn(
               cm.stack(1),
               cm.sp('p', 6),
-              'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container-highest'),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('pricing.savings.tax', {}, { defaultValue: 'A 10% platform cut' })}
@@ -337,12 +399,13 @@ export function Pricing() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                "font-['Newsreader'] text-error",
+                cm.fontFamily('Newsreader'),
+                cm.textColor('error'),
               )}
             >
               −$2,000/mo
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'pricing.savings.taxBody',
                 {},
@@ -355,10 +418,20 @@ export function Pricing() {
             className={cm.cn(
               cm.stack(1),
               cm.sp('p', 6),
-              'rounded-xl bg-primary-fixed border border-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary-fixed'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
-            <p className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+              )}
+            >
               {t(
                 'pricing.savings.kept',
                 { appName: APP_NAME },
@@ -369,12 +442,13 @@ export function Pricing() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                "font-['Newsreader'] text-on-surface",
+                cm.fontFamily('Newsreader'),
+                cm.textColor('on-surface'),
               )}
             >
               $19,971/mo
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'pricing.savings.keptBody',
                 {},
@@ -386,7 +460,15 @@ export function Pricing() {
             </p>
           </div>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 6), 'italic text-tertiary text-center')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 6),
+            cm.italic,
+            cm.textColor('tertiary'),
+            cm.textAlign('center'),
+          )}
+        >
           {t(
             'pricing.savings.quote',
             {},
@@ -399,11 +481,30 @@ export function Pricing() {
       </section>
 
       {/* Feature matrix (design: Comprehensive Feature Matrix) */}
-      <section data-mol-id="pricing-matrix" className="max-w-4xl mx-auto px-6 pb-14 w-full">
-        <h2 className="font-headline text-2xl md:text-3xl text-on-background mb-3">
+      <section
+        data-mol-id="pricing-matrix"
+        className={cm.cn(
+          cm.maxW('4xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 6),
+          cm.sp('pb', 14),
+          cm.w('full'),
+        )}
+      >
+        <h2
+          className={cm.cn(
+            cm.fontFamily('headline'),
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.textColor('on-background'),
+            cm.sp('mb', 3),
+          )}
+        >
           {t('pricing.matrix.title', {}, { defaultValue: 'Comprehensive Feature Matrix' })}
         </h2>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'pricing.matrix.intro',
             { appName: APP_NAME },
@@ -413,15 +514,41 @@ export function Pricing() {
             },
           )}
         </p>
-        <div className="overflow-x-auto rounded-lg border border-surface-container-highest bg-surface-container-lowest">
-          <table className={cm.cn('w-full text-left', cm.textSize('sm'))}>
+        <div
+          className={cm.cn(
+            cm.overflow('auto', 'x'),
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container-highest'),
+            cm.bgColor('surface-container-lowest'),
+          )}
+        >
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className="text-on-surface-variant border-b border-surface-container-highest">
-                <th scope="col" className="px-5 py-4 font-medium">
+              <tr
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('surface-container-highest'),
+                )}
+              >
+                <th
+                  scope="col"
+                  className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), cm.fontWeight('medium'))}
+                >
                   {t('pricing.matrix.capability', {}, { defaultValue: 'Core capability' })}
                 </th>
                 {EDITORIAL_TIERS.map((tier) => (
-                  <th key={tier.id} scope="col" className="px-5 py-4 font-medium text-on-surface">
+                  <th
+                    key={tier.id}
+                    scope="col"
+                    className={cm.cn(
+                      cm.sp('px', 5),
+                      cm.sp('py', 4),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {t(tier.nameKey, {}, { defaultValue: tier.nameDefault })}
                   </th>
                 ))}
@@ -432,20 +559,38 @@ export function Pricing() {
                 <tr
                   key={row.id}
                   data-mol-id={`pricing-matrix-${row.id}`}
-                  className="border-t border-surface-container-highest align-top"
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('surface-container-highest'),
+                    cm.verticalAlign('top'),
+                  )}
                 >
-                  <th scope="row" className="px-5 py-4 font-medium text-on-surface">
+                  <th
+                    scope="row"
+                    className={cm.cn(
+                      cm.sp('px', 5),
+                      cm.sp('py', 4),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {t(row.featureKey, {}, { defaultValue: row.featureDefault })}
                   </th>
-                  <td className="px-5 py-4 text-on-surface-variant">
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 5),
+                      cm.sp('py', 4),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {renderCell(t(row.apprenticeKey, {}, { defaultValue: row.apprenticeDefault }))}
                   </td>
-                  <td className="px-5 py-4 text-on-surface">
+                  <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), cm.textColor('on-surface'))}>
                     {renderCell(
                       t(row.independentKey, {}, { defaultValue: row.independentDefault }),
                     )}
                   </td>
-                  <td className="px-5 py-4 text-on-surface">
+                  <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), cm.textColor('on-surface'))}>
                     {renderCell(t(row.guildKey, {}, { defaultValue: row.guildDefault }))}
                   </td>
                 </tr>
@@ -453,7 +598,13 @@ export function Pricing() {
             </tbody>
           </table>
         </div>
-        <ul className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-3', cm.sp('mt', 8))}>
+        <ul
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.sp('mt', 8),
+          )}
+        >
           {EDITORIAL_TIERS.map((tier) => (
             <li
               key={tier.id}
@@ -461,15 +612,25 @@ export function Pricing() {
               className={cm.cn(
                 cm.stack(1),
                 cm.sp('p', 5),
-                'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('surface-container-highest'),
               )}
             >
-              <div className="flex items-baseline justify-between gap-2">
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('baseline'),
+                  cm.justifyContent('between'),
+                  cm.gap(2),
+                )}
+              >
                 <h3
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t(tier.nameKey, {}, { defaultValue: tier.nameDefault })}
@@ -479,18 +640,19 @@ export function Pricing() {
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('bold'),
-                      "font-['Newsreader'] text-on-surface",
+                      cm.fontFamily('Newsreader'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(tier.priceKey, {}, { defaultValue: tier.priceDefault })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {' '}
                     {t(tier.periodKey, {}, { defaultValue: tier.periodDefault })}
                   </span>
                 </p>
               </div>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(tier.audienceKey, {}, { defaultValue: tier.audienceDefault })}
               </p>
             </li>
@@ -499,19 +661,40 @@ export function Pricing() {
       </section>
 
       {/* Clarifications (design: Frequently Addressed Questions) */}
-      <section data-mol-id="pricing-faq" className="max-w-3xl mx-auto px-6 pb-14 w-full">
-        <h2 className="font-headline text-2xl md:text-3xl text-on-background mb-8">
+      <section
+        data-mol-id="pricing-faq"
+        className={cm.cn(
+          cm.maxW('3xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 6),
+          cm.sp('pb', 14),
+          cm.w('full'),
+        )}
+      >
+        <h2
+          className={cm.cn(
+            cm.fontFamily('headline'),
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.textColor('on-background'),
+            cm.sp('mb', 8),
+          )}
+        >
           {t('pricing.faq.title', {}, { defaultValue: 'Frequently Addressed Questions' })}
         </h2>
         <div className={cm.stack(6)}>
           {FAQS.map((faq) => (
             <div key={faq.id} data-mol-id={`pricing-faq-${faq.id}`} className={cm.stack(2)}>
               <h3
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t(faq.qKey, {}, { defaultValue: faq.qDefault })}
               </h3>
-              <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                 {t(faq.aKey, {}, { defaultValue: faq.aDefault })}
               </p>
             </div>
@@ -522,22 +705,45 @@ export function Pricing() {
       {/* Closing covenant CTA (design: Ready to own your audience…) */}
       <section
         data-mol-id="pricing-cta"
-        className="max-w-3xl mx-auto px-6 pb-20 w-full text-center"
+        className={cm.cn(
+          cm.maxW('3xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 6),
+          cm.sp('pb', 20),
+          cm.w('full'),
+          cm.textAlign('center'),
+        )}
       >
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container-highest'),
           )}
         >
-          <h2 className="font-headline text-2xl text-on-background mb-3">
+          <h2
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('2xl'),
+              cm.textColor('on-background'),
+              cm.sp('mb', 3),
+            )}
+          >
             {t(
               'pricing.cta.title',
               {},
               { defaultValue: 'Ready to own your audience with quiet confidence?' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 6), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.sp('mb', 6),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'pricing.cta.body',
               {},
@@ -551,7 +757,14 @@ export function Pricing() {
             data-mol-id="pricing-cta-button"
             to="/signup"
             className={cm.cn(
-              'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-6 py-3',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
             )}

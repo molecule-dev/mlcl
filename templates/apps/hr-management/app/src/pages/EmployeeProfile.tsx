@@ -218,13 +218,13 @@ export function EmployeeProfile() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error || !employee)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('employeeProfile.empty', {}, { defaultValue: 'Employee not found.' })}
       </div>
     )
@@ -237,10 +237,12 @@ export function EmployeeProfile() {
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'text-on-surface-variant hover:text-on-surface transition-colors',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
           arrow_back
         </span>
         {t('employeeProfile.backToList', {}, { defaultValue: 'All employees' })}
@@ -248,38 +250,73 @@ export function EmployeeProfile() {
 
       <section
         className={cm.cn(
-          'rounded-[2rem] overflow-hidden bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius({ rem: 2 }),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <div
           className={cm.cn(
-            'h-40 bg-gradient-to-br from-primary to-primary-container relative overflow-hidden',
+            cm.h(40),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute -right-16 -bottom-12 h-48 w-48 rounded-full bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -16),
+              cm.offset('bottom', -12),
+              cm.h(48),
+              cm.w(48),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
           />
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute -left-12 -top-16 h-48 w-48 rounded-full bg-secondary-fixed/15 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('left', -12),
+              cm.offset('top', -16),
+              cm.h(48),
+              cm.w(48),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary-fixed', 15),
+              cm.blur('3xl'),
             )}
           />
         </div>
-        <div className={cm.cn(cm.sp('px', 8), cm.sp('pb', 6), 'relative')}>
+        <div className={cm.cn(cm.sp('px', 8), cm.sp('pb', 6), cm.position('relative'))}>
           <div
             className={cm.cn(
               cm.flex({ align: 'end', justify: 'between', gap: 'lg', wrap: 'wrap' }),
-              '-mt-6',
+              cm.sp('mt', -6),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'end', gap: 'lg' }))}>
               <span
                 className={cm.cn(
-                  'grid h-24 w-24 place-items-center rounded-full bg-primary text-on-primary border-4 border-surface-container-lowest text-3xl font-extrabold tracking-tight',
+                  cm.display('grid'),
+                  cm.h(24),
+                  cm.w(24),
+                  cm.placeItems('center'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.borderWidth(4),
+                  cm.borderColor('surface-container-lowest'),
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {employee.avatar_initial}
@@ -287,7 +324,11 @@ export function EmployeeProfile() {
               <div className={cm.cn(cm.sp('mb', 2))}>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-primary-dark',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary-dark'),
                   )}
                 >
                   {employee.department}
@@ -295,12 +336,20 @@ export function EmployeeProfile() {
                 <h1
                   className={cm.cn(
                     cm.textSize('3xl'),
-                    'font-extrabold tracking-tight text-on-surface',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {employee.name}
                 </h1>
-                <p className={cm.cn(cm.textSize('sm'), 'font-medium text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {employee.title} · {employee.office}
                 </p>
               </div>
@@ -311,11 +360,23 @@ export function EmployeeProfile() {
                 href={employee.email ? `mailto:${employee.email}` : undefined}
                 aria-label={t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
                 className={cm.cn(
-                  'h-10 w-10 grid place-items-center rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors',
-                  employee.email ? '' : 'pointer-events-none opacity-40',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.display('grid'),
+                  cm.placeItems('center'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
+                  employee.email ? '' : cm.cn(cm.pointerEvents('none'), cm.opacity(40)),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                  aria-hidden="true"
+                >
                   mail
                 </span>
               </a>
@@ -323,11 +384,23 @@ export function EmployeeProfile() {
                 href={employee.phone ? `tel:${employee.phone}` : undefined}
                 aria-label={t('employeeProfile.action.call', {}, { defaultValue: 'Call' })}
                 className={cm.cn(
-                  'h-10 w-10 grid place-items-center rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors',
-                  employee.phone ? '' : 'pointer-events-none opacity-40',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.display('grid'),
+                  cm.placeItems('center'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
+                  employee.phone ? '' : cm.cn(cm.pointerEvents('none'), cm.opacity(40)),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                  aria-hidden="true"
+                >
                   call
                 </span>
               </a>
@@ -341,10 +414,22 @@ export function EmployeeProfile() {
                     : t('common.edit', {}, { defaultValue: 'Edit' })
                 }
                 className={cm.cn(
-                  'h-10 w-10 grid place-items-center rounded-full bg-primary/10 text-primary-dark hover:bg-primary/15 transition-colors disabled:opacity-50',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.display('grid'),
+                  cm.placeItems('center'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary-dark'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 15),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                  aria-hidden="true"
+                >
                   {editing ? 'check' : 'edit'}
                 </span>
               </button>
@@ -354,11 +439,20 @@ export function EmployeeProfile() {
                   onClick={() => setEditing(false)}
                   aria-label={t('common.cancel', {}, { defaultValue: 'Cancel' })}
                   className={cm.cn(
-                    'h-10 w-10 grid place-items-center rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.display('grid'),
+                    cm.placeItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                     aria-hidden="true"
                   >
                     close
@@ -374,7 +468,13 @@ export function EmployeeProfile() {
         <div
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error-container/40 text-on-error-container text-sm font-semibold border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {saveError}
@@ -384,7 +484,13 @@ export function EmployeeProfile() {
       <nav
         className={cm.cn(
           cm.sp('p', 1),
-          'rounded-2xl bg-surface-container-low border border-outline-variant/20 inline-flex flex-wrap gap-1',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.display('inline-flex'),
+          cm.flexWrap('wrap'),
+          cm.gap(1),
         )}
       >
         {TABS.map((tab) => {
@@ -399,13 +505,22 @@ export function EmployeeProfile() {
                 cm.sp('py', 2),
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.textSize('sm'),
-                'rounded-xl font-semibold transition-colors',
+                cm.cornerRadius('xl'),
+                cm.fontWeight('semibold'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-surface-container-lowest text-primary-dark shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('primary-dark'),
+                      cm.shadow('sm'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
                 {tab.icon}
               </span>
               {t(`employeeProfile.tab.${tab.key}`, {}, { defaultValue: tab.defaultLabel })}
@@ -418,7 +533,9 @@ export function EmployeeProfile() {
         editing ? (
           <EditFields draft={draft} setDraft={setDraft} />
         ) : (
-          <div className={cm.cn('grid gap-4 md:grid-cols-2')}>
+          <div
+            className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'md' }).gridColumns(2))}
+          >
             <DetailCard
               title={t('employeeProfile.section.contact', {}, { defaultValue: 'Contact' })}
               rows={[
@@ -535,14 +652,17 @@ export function EmployeeProfile() {
                   cm.sp('px', 5),
                   cm.sp('py', 4),
                   cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/20',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
                 )}
               >
                 <div>
-                  <p className={cm.cn('font-semibold text-on-surface')}>
+                  <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                     {p.type_label} · {p.start_date} → {p.end_date}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {p.days === 1
                       ? t('employeeProfile.oneDay', {}, { defaultValue: '1 day' })
                       : t(
@@ -555,12 +675,18 @@ export function EmployeeProfile() {
                 </div>
                 <span
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
                     p.status === 'approved'
-                      ? 'bg-tertiary/10 text-tertiary'
+                      ? cm.cn(cm.bgColor('tertiary', 10), cm.textColor('tertiary'))
                       : p.status === 'pending'
-                        ? 'bg-secondary/10 text-secondary'
-                        : 'bg-error/10 text-error',
+                        ? cm.cn(cm.bgColor('secondary', 10), cm.textColor('secondary'))
+                        : cm.cn(cm.bgColor('error', 10), cm.textColor('error')),
                   )}
                 >
                   {ptoStatusLabel(p.status, t)}
@@ -593,12 +719,17 @@ export function EmployeeProfile() {
                   cm.sp('px', 5),
                   cm.sp('py', 4),
                   cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/20',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
                 )}
               >
                 <div>
-                  <p className={cm.cn('font-semibold text-on-surface')}>{d.name}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
+                    {d.name}
+                  </p>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {d.category} · {d.size_label} ·{' '}
                     {t(
                       'employeeProfile.uploadedBy',
@@ -631,13 +762,22 @@ export function EmployeeProfile() {
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 4),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/20',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {a.actor_name} {a.action} {a.target_label}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {fmtDate(a.occurred_at)}
                 </p>
               </li>
@@ -661,10 +801,21 @@ function DetailCard({ title, rows }: { title: string; rows: DetailRow[] }) {
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('sm'),
       )}
     >
-      <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+      <h2
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {title}
       </h2>
       <dl className={cm.cn(cm.sp('mt', 4), cm.stack(3))}>
@@ -675,7 +826,11 @@ function DetailCard({ title, rows }: { title: string; rows: DetailRow[] }) {
           >
             <dt
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {row.label}
@@ -684,8 +839,9 @@ function DetailCard({ title, rows }: { title: string; rows: DetailRow[] }) {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-on-surface text-right',
-                row.mono ? 'font-mono tabular-nums' : '',
+                cm.textColor('on-surface'),
+                cm.textAlign('right'),
+                row.mono ? cm.cn(cm.fontFamily('mono'), cm.tabularNumbers) : '',
               )}
             >
               {row.value || '—'}
@@ -704,10 +860,14 @@ function EmptyTab({ label, cta }: { label: string; cta?: { to: string; label: st
       className={cm.cn(
         cm.sp('p', 8),
         cm.textCenter,
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 text-on-surface-variant',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.textColor('on-surface-variant'),
       )}
     >
-      <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>{label}</p>
+      <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>{label}</p>
       {cta ? (
         <Link
           to={cta.to}
@@ -717,7 +877,10 @@ function EmptyTab({ label, cta }: { label: string; cta?: { to: string; label: st
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'inline-block rounded-xl bg-primary text-on-primary',
+            cm.display('inline-block'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
           )}
         >
           {cta.label}
@@ -740,7 +903,11 @@ function EditFields({ draft, setDraft }: EditFieldsProps) {
       <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
         <span
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {label}
@@ -752,7 +919,17 @@ function EditFields({ draft, setDraft }: EditFieldsProps) {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm font-medium text-on-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-low'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.outline('none'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface'),
           )}
         />
       </label>
@@ -762,13 +939,31 @@ function EditFields({ draft, setDraft }: EditFieldsProps) {
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('sm'),
       )}
     >
-      <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+      <h2
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {t('employeeProfile.editHeading', {}, { defaultValue: 'Edit profile' })}
       </h2>
-      <div className={cm.cn(cm.sp('mt', 6), 'grid gap-4 sm:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.display('grid'),
+          cm.gap(4),
+          cm.when({ from: 'sm' }).gridColumns(2),
+        )}
+      >
         {field(t('form.title', {}, { defaultValue: 'Title' }), 'title')}
         {field(t('auth.workEmail', {}, { defaultValue: 'Work email' }), 'email', 'email')}
         {field(
@@ -790,7 +985,11 @@ function EditFields({ draft, setDraft }: EditFieldsProps) {
         <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.status', {}, { defaultValue: 'Status' })}
@@ -801,7 +1000,15 @@ function EditFields({ draft, setDraft }: EditFieldsProps) {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
             )}
           >
             <option value="active">

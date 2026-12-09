@@ -4133,11 +4133,14 @@ export async function applyStaticSiteOverlay(
   pkg.molecule = { ...(pkg.molecule ?? {}), projectType: 'static', framework: 'react' }
   await writeGuarded(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
 
-  // The static Vite config (base path, dev plugin, no proxy, no PWA) + its plugin.
+  // The static Vite config (base path, dev plugin, no proxy, no PWA) + its plugins. The
+  // class-map plugin comes first: it gives Tailwind the classes of the app's class-map calls
+  // before the styling plugin compiles the stylesheet.
   const viteImport = fwConfig.vitePlugin?.import ?? ''
   const vitePlugin = fwConfig.vitePlugin?.usage ?? ''
   const pluginsLine = vitePluginsLine(
     [
+      'classMapCandidatesPlugin({ moleculeDir, packages: declaredMoleculePackages })',
       vitePlugin,
       buildTooling?.vitePlugin?.usage,
       'staticSitePlugin()',
@@ -5366,6 +5369,10 @@ export async function createAppProject(
         EXTRA_TYPE_DECLARATIONS: extraDecl,
       })
     ).replace(/\n+$/, '\n'),
+  )
+  await writeFile(
+    join(projectPath, 'src', 'app-colors.d.ts'),
+    await loadTemplate('app/shared/app-colors.d.ts.tpl'),
   )
 
   // CSS entry point — conditionally include styling provider CSS

@@ -44,7 +44,9 @@ function BrandMark({ cm }: { cm: ReturnType<typeof getClassMap> }) {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
         cm.textSize('lg'),
-        'font-extrabold tracking-tighter min-w-0',
+        cm.fontWeight('extrabold'),
+        cm.letterSpacing('tighter'),
+        cm.minW(0),
       )}
     >
       <BrandWordmark as="span" size="sm" />
@@ -88,7 +90,8 @@ export function MeridianLayout() {
                 cm.sp('px', 3),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'font-medium rounded-xl',
+                cm.fontWeight('medium'),
+                cm.cornerRadius('xl'),
                 isActive
                   ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                   : cm.cn(cm.textMuted, cm.link),
@@ -108,7 +111,10 @@ export function MeridianLayout() {
   )
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className="text-on-surface antialiased">
+    <ResponsiveAppShell
+      sidebarWidth="md"
+      className={cm.cn(cm.textColor('on-surface'), cm.antialiased)}
+    >
       {/* Mobile-only: the desktop sidebar carries the brand and the user menu. */}
       <ResponsiveAppShell.TopBar mobileOnly brand={<BrandMark cm={cm} />} actions={<UserMenu />} />
       <ResponsiveAppShell.Sidebar navLabel={navAriaLabel} footer={<UserMenu side="left" />}>

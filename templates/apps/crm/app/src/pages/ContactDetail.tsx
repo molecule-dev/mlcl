@@ -130,16 +130,24 @@ export function ContactDetailPage() {
 
   if (loading) {
     return (
-      <div className="text-on-surface-variant">
+      <div className={cm.textColor('on-surface-variant')}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   }
   if (error || !contact) {
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-3')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(3))}>
         <p>{error ?? t('contactDetail.notFound', {}, { defaultValue: 'Contact not found.' })}</p>
-        <Link to="/contacts" className="text-primary underline text-sm" data-mol-id="contact-back">
+        <Link
+          to="/contacts"
+          className={cm.cn(
+            cm.textColor('primary'),
+            cm.textDecoration('underline'),
+            cm.textSize('sm'),
+          )}
+          data-mol-id="contact-back"
+        >
           {t('contactDetail.back', {}, { defaultValue: 'Back to contacts' })}
         </Link>
       </div>
@@ -147,23 +155,37 @@ export function ContactDetailPage() {
   }
 
   return (
-    <div data-mol-id="contact-detail" className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}>
+    <div data-mol-id="contact-detail" className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(3),
+        )}
       >
         <div>
-          <Link to="/contacts" className="text-sm text-on-surface-variant hover:text-primary">
+          <Link
+            to="/contacts"
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+            )}
+          >
             ← {t('contactDetail.back', {}, { defaultValue: 'All contacts' })}
           </Link>
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
-              'font-extrabold tracking-tight text-on-surface mt-2',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 2),
             )}
           >
             {fullName(contact)}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {contact.title ?? '—'}
             {company ? ` · ${company.name}` : ''}
           </p>
@@ -185,13 +207,24 @@ export function ContactDetailPage() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
           {t('contactDetail.info', {}, { defaultValue: 'Information' })}
         </h2>
-        <dl className={cm.cn(cm.flex(), 'gap-x-8 gap-y-3 flex-wrap text-sm')}>
+        <dl
+          className={cm.cn(
+            cm.flex(),
+            cm.columnGap(8),
+            cm.rowGap(3),
+            cm.flexWrap('wrap'),
+            cm.textSize('sm'),
+          )}
+        >
           <Field label={t('form.email', {}, { defaultValue: 'Email' })} value={contact.email} />
           <Field label={t('form.phone', {}, { defaultValue: 'Phone' })} value={contact.phone} />
           <Field label={t('contact.title', {}, { defaultValue: 'Title' })} value={contact.title} />
@@ -209,23 +242,26 @@ export function ContactDetailPage() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('contactDetail.deals', {}, { defaultValue: 'Deals' })}
           </h2>
-          <span className="text-sm text-on-surface-variant">
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {deals.length} · ${totalDealValue.toLocaleString()}
           </span>
         </div>
         {deals.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('contactDetail.dealsEmpty', {}, { defaultValue: 'No deals yet for this contact.' })}
           </p>
         ) : (
-          <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
             {deals.map((d) => (
               <li
                 key={d.id}
@@ -233,18 +269,31 @@ export function ContactDetailPage() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('p', 3),
-                  'rounded-lg bg-surface-container-low',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 <div>
-                  <Link to={`/deals/${d.id}`} className="font-semibold hover:text-primary">
+                  <Link
+                    to={`/deals/${d.id}`}
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    )}
+                  >
                     {d.title}
                   </Link>
-                  <div className="text-xs text-on-surface-variant capitalize">
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('capitalize'),
+                    )}
+                  >
                     {d.stage.replace('_', ' ')}
                   </div>
                 </div>
-                <div className="font-semibold">${Number(d.value).toLocaleString()}</div>
+                <div className={cm.fontWeight('semibold')}>${Number(d.value).toLocaleString()}</div>
               </li>
             ))}
           </ul>
@@ -254,14 +303,17 @@ export function ContactDetailPage() {
       <section
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
           {t('contactDetail.activities', {}, { defaultValue: 'Activity timeline' })}
         </h2>
         {activities.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'contactDetail.activitiesEmpty',
               {},
@@ -269,18 +321,30 @@ export function ContactDetailPage() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
             {activities.map((a) => (
               <li
                 key={a.id}
                 data-mol-id="contact-detail-activity"
-                className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-surface-container-low')}
+                className={cm.cn(
+                  cm.sp('p', 3),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                )}
               >
-                <div className="font-semibold capitalize">
+                <div className={cm.cn(cm.fontWeight('semibold'), cm.textTransform('capitalize'))}>
                   {a.type}: {a.subject}
                 </div>
                 {a.description && (
-                  <div className="text-xs text-on-surface-variant mt-1">{a.description}</div>
+                  <div
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 1),
+                    )}
+                  >
+                    {a.description}
+                  </div>
                 )}
               </li>
             ))}
@@ -299,11 +363,24 @@ interface FieldProps {
 function Field({ label, value }: FieldProps) {
   const cm = getClassMap()
   return (
-    <div className="min-w-[160px]">
-      <dt className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider text-on-surface-variant')}>
+    <div className={cm.minW({ px: 160 })}>
+      <dt
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {label}
       </dt>
-      <dd className={cm.cn('mt-1 text-on-surface', value ? '' : 'text-on-surface-variant')}>
+      <dd
+        className={cm.cn(
+          cm.sp('mt', 1),
+          cm.textColor('on-surface'),
+          value ? '' : cm.textColor('on-surface-variant'),
+        )}
+      >
         {value ?? '—'}
       </dd>
     </div>

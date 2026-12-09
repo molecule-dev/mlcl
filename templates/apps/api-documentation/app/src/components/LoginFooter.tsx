@@ -32,8 +32,8 @@ function LoginFooter() {
           cm.flex({ direction: 'col', justify: 'between', align: 'center', gap: 'lg' }),
           cm.sp('px', 6),
           cm.mxAuto,
-          'max-w-6xl',
-          'md:flex-row',
+          cm.maxW('6xl'),
+          cm.when({ from: 'md' }).flexDirection('row'),
         )}
       >
         <SafeLink to="/">
@@ -47,7 +47,10 @@ function LoginFooter() {
             to="/pricing"
             className={cm.cn(
               cm.textSize('xs'),
-              'font-mono uppercase tracking-widest hover:underline',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
@@ -57,7 +60,10 @@ function LoginFooter() {
             to="/about"
             className={cm.cn(
               cm.textSize('xs'),
-              'font-mono uppercase tracking-widest hover:underline',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
@@ -68,7 +74,10 @@ function LoginFooter() {
             onClick={openPrivacy}
             className={cm.cn(
               cm.textSize('xs'),
-              'font-mono uppercase tracking-widest hover:underline',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
@@ -79,7 +88,10 @@ function LoginFooter() {
             onClick={openTerms}
             className={cm.cn(
               cm.textSize('xs'),
-              'font-mono uppercase tracking-widest hover:underline',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
@@ -89,7 +101,10 @@ function LoginFooter() {
             to="/login"
             className={cm.cn(
               cm.textSize('xs'),
-              'font-mono uppercase tracking-widest hover:underline',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
@@ -99,7 +114,10 @@ function LoginFooter() {
             to="/signup"
             className={cm.cn(
               cm.textSize('xs'),
-              'font-mono uppercase tracking-widest hover:underline',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
@@ -109,7 +127,10 @@ function LoginFooter() {
             to="/forgot-password"
             className={cm.cn(
               cm.textSize('xs'),
-              'font-mono uppercase tracking-widest hover:underline',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
@@ -117,7 +138,12 @@ function LoginFooter() {
           </SafeLink>
         </nav>
         <p
-          className={cm.cn(cm.textSize('xs'), 'font-mono uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--mol-color-text-tertiary)' }}
         >
           {t(

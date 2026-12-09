@@ -180,7 +180,9 @@ export function Account() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.yourAccount', {}, { defaultValue: 'Your account' })}
@@ -190,7 +192,7 @@ export function Account() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight',
+            cm.lineHeight('tight'),
           )}
           style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
         >
@@ -203,17 +205,40 @@ export function Account() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
             {user?.avatar_url ? (
-              <img src={user.avatar_url} alt="" className={'w-16 h-16 rounded-full object-cover'} />
+              <img
+                src={user.avatar_url}
+                alt=""
+                className={cm.cn(
+                  cm.w(16),
+                  cm.h(16),
+                  cm.cornerRadius('full'),
+                  cm.objectFit('cover'),
+                )}
+              />
             ) : (
               <div
-                className={
-                  'w-16 h-16 rounded-full bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-on-primary text-xl font-extrabold'
-                }
+                className={cm.cn(
+                  cm.w(16),
+                  cm.h(16),
+                  cm.cornerRadius('full'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('on-primary'),
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                )}
               >
                 {(user?.name ?? user?.email ?? 'A').charAt(0).toUpperCase()}
               </div>
@@ -227,7 +252,7 @@ export function Account() {
                     { defaultValue: '{{appName}} member' },
                   )}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {user?.email ?? 'guest@alcove.example'}
               </p>
             </div>
@@ -235,11 +260,17 @@ export function Account() {
               type="button"
               onClick={() => {}}
               className={cm.cn(
-                'ml-auto',
+                cm.sp('ml', 'auto'),
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'rounded-full border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {/* TODO: open edit-profile flow */}
@@ -252,25 +283,47 @@ export function Account() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'relative overflow-hidden bg-gradient-to-br from-primary/10 to-accent/10 rounded-2xl border border-primary/30',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary', 10),
+            cm.gradientTo('accent', 10),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('primary', undefined, 30),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
             <span
               className={cm.cn(
-                'w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center',
+                cm.w(12),
+                cm.h(12),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
                 {hostMode ? 'cottage' : 'add_home'}
               </span>
             </span>
-            <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+            <div
+              className={cm.cn(
+                cm.flex({ direction: 'col', gap: 'xs' }),
+                cm.flexFactor(1),
+                cm.minW(0),
+              )}
+            >
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('account.hostBlock.eyebrow', {}, { defaultValue: 'Host mode' })}
@@ -288,7 +341,7 @@ export function Account() {
                       { defaultValue: 'Share your space with {{appName}}' },
                     )}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {hostMode
                   ? t(
                       'account.hostBlock.onBody',
@@ -312,7 +365,12 @@ export function Account() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-md',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
+                cm.shadow('md'),
               )}
             >
               {hostMode
@@ -327,7 +385,9 @@ export function Account() {
                 cm.sp('mt', 4),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'inline-block text-primary hover:underline',
+                cm.display('inline-block'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t(
@@ -343,7 +403,10 @@ export function Account() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
@@ -359,7 +422,8 @@ export function Account() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {/* TODO: open add-card flow */}
@@ -372,24 +436,40 @@ export function Account() {
                 key={pm.id}
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'rounded-xl bg-surface-container-low border border-outline-variant/40',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
                   cm.flex({ align: 'center', gap: 'md' }),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
                   )}
                 >
                   <span className="material-symbols-outlined" aria-hidden="true">
                     credit_card
                   </span>
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ direction: 'col', gap: 'xs' }),
+                    cm.flexFactor(1),
+                    cm.minW(0),
+                  )}
+                >
                   <p className={cm.fontWeight('bold')}>
                     {pm.brand} ···· {pm.last4}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'account.payments.expires',
                       { exp: pm.exp },
@@ -402,7 +482,13 @@ export function Account() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 1),
-                      'bg-primary/10 text-primary rounded-full text-xs font-bold uppercase tracking-widest',
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('account.payments.default', {}, { defaultValue: 'Default' })}
@@ -417,7 +503,10 @@ export function Account() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <h2
@@ -430,7 +519,8 @@ export function Account() {
             <li
               className={cm.cn(
                 cm.sp('py', 3),
-                'border-b border-outline-variant/40',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
                 cm.flex({ align: 'center', justify: 'between' }),
               )}
             >
@@ -438,7 +528,7 @@ export function Account() {
                 <p className={cm.fontWeight('bold')}>
                   {t('account.notifications.email', {}, { defaultValue: 'Email notifications' })}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'account.notifications.emailHint',
                     {},
@@ -455,14 +545,25 @@ export function Account() {
                 }}
                 aria-pressed={emailNotifs}
                 className={cm.cn(
-                  'w-12 h-7 rounded-full transition-colors relative',
-                  emailNotifs ? 'bg-primary' : 'bg-outline-variant',
+                  cm.w(12),
+                  cm.h(7),
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
+                  cm.position('relative'),
+                  emailNotifs ? cm.bgColor('primary') : cm.bgColor('outline-variant'),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'absolute top-1 w-5 h-5 rounded-full bg-surface shadow transition-transform',
-                    emailNotifs ? 'right-1' : 'left-1',
+                    cm.position('absolute'),
+                    cm.offset('top', 1),
+                    cm.w(5),
+                    cm.h(5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface'),
+                    cm.shadow(),
+                    cm.transition('transform'),
+                    emailNotifs ? cm.offset('right', 1) : cm.offset('left', 1),
                   )}
                 />
               </button>
@@ -472,7 +573,7 @@ export function Account() {
                 <p className={cm.fontWeight('bold')}>
                   {t('settings.pushNotifications', {}, { defaultValue: 'Push notifications' })}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'account.notifications.pushHint',
                     {},
@@ -489,14 +590,25 @@ export function Account() {
                 }}
                 aria-pressed={pushNotifs}
                 className={cm.cn(
-                  'w-12 h-7 rounded-full transition-colors relative',
-                  pushNotifs ? 'bg-primary' : 'bg-outline-variant',
+                  cm.w(12),
+                  cm.h(7),
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
+                  cm.position('relative'),
+                  pushNotifs ? cm.bgColor('primary') : cm.bgColor('outline-variant'),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'absolute top-1 w-5 h-5 rounded-full bg-surface shadow transition-transform',
-                    pushNotifs ? 'right-1' : 'left-1',
+                    cm.position('absolute'),
+                    cm.offset('top', 1),
+                    cm.w(5),
+                    cm.h(5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface'),
+                    cm.shadow(),
+                    cm.transition('transform'),
+                    pushNotifs ? cm.offset('right', 1) : cm.offset('left', 1),
                   )}
                 />
               </button>
@@ -508,16 +620,21 @@ export function Account() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
           )}
         >
-          <div className={'min-w-0'}>
+          <div className={cm.minW(0)}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.security', {}, { defaultValue: 'Security' })}
@@ -529,7 +646,7 @@ export function Account() {
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
                   cm.sp('ml', 2),
-                  twoFactorEnabled ? 'text-success' : 'text-on-surface-variant',
+                  twoFactorEnabled ? cm.textColor('success') : cm.textColor('on-surface-variant'),
                 )}
               >
                 {twoFactorEnabled
@@ -537,7 +654,13 @@ export function Account() {
                   : t('account.security.off', {}, { defaultValue: 'Off' })}
               </span>
             </p>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'account.security.twoFactorHint',
                 {},
@@ -564,7 +687,13 @@ export function Account() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).borderColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {twoFactorEnabled
@@ -598,7 +727,7 @@ export function Account() {
         ) : null}
         {tfModal === 'enable' && tfSetup?.QRImageUrl ? (
           <div className={cm.cn(cm.sp('mb', 4), cm.flex({ direction: 'col', gap: 'sm' }))}>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'account.security.scan',
                 {},
@@ -611,14 +740,15 @@ export function Account() {
             <img
               src={tfSetup.QRImageUrl}
               alt={t('account.security.qrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-              className={cm.cn('mx-auto', cm.maxW('xs'))}
+              className={cm.cn(cm.sp('mx', 'auto'), cm.maxW('xs'))}
             />
             {tfSetup.secret ? (
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.textCenter,
-                  'text-on-surface-variant break-all',
+                  cm.textColor('on-surface-variant'),
+                  cm.wordBreak('all'),
                 )}
               >
                 {tfSetup.secret}
@@ -639,7 +769,9 @@ export function Account() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('account.security.code', {}, { defaultValue: 'Authentication code' })}

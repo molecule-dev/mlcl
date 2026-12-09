@@ -32,10 +32,22 @@ interface QueueItemRowProps {
 }
 
 const PRIORITY_DOT: Record<NonNullable<QueueItem['priority']>, string> = {
-  urgent: 'bg-red-500',
-  high: 'bg-amber-500',
-  normal: 'bg-sky-500',
-  low: 'bg-border-secondary border border-outline-variant',
+  get urgent() {
+    return getClassMap().bgColor('red-500')
+  },
+  get high() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get normal() {
+    return getClassMap().bgColor('sky-500')
+  },
+  get low() {
+    return getClassMap().cn(
+      getClassMap().bgColor('border-secondary'),
+      getClassMap().borderWidth(),
+      getClassMap().borderColor('outline-variant'),
+    )
+  },
 }
 
 /**
@@ -66,12 +78,22 @@ export function QueueItemRow({
       data-mol-id={`queue-row-${item.id}`}
       data-active={active || undefined}
       className={cm.cn(
-        'h-[56px] hover:bg-surface-container-low/50 transition-colors group',
-        active ? 'bg-primary/10' : '',
+        cm.h({ px: 56 }),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+        cm.transition('colors'),
+        'group',
+        active ? cm.bgColor('primary', 10) : '',
       )}
     >
       {selectable && (
-        <td className={cm.cn('px-4 text-center align-middle w-10')}>
+        <td
+          className={cm.cn(
+            cm.sp('px', 4),
+            cm.textAlign('center'),
+            cm.verticalAlign('middle'),
+            cm.w(10),
+          )}
+        >
           <input
             type="checkbox"
             aria-label={t(
@@ -81,42 +103,80 @@ export function QueueItemRow({
             )}
             checked={!!selected}
             onChange={() => onToggleSelect?.(item.id)}
-            className={cm.cn('w-4 h-4 rounded text-primary focus:ring-primary')}
+            className={cm.cn(
+              cm.w(4),
+              cm.h(4),
+              cm.cornerRadius('default'),
+              cm.textColor('primary'),
+              cm.when({ on: 'focus' }).ringColor('primary'),
+            )}
           />
         </td>
       )}
-      <td className={cm.cn('px-4 text-center align-middle w-12')}>
+      <td
+        className={cm.cn(
+          cm.sp('px', 4),
+          cm.textAlign('center'),
+          cm.verticalAlign('middle'),
+          cm.w(12),
+        )}
+      >
         <span
           aria-label={t(
             'queue.priorityLabel',
             { priority: item.priority ?? 'normal' },
             { defaultValue: `Priority ${item.priority ?? 'normal'}` },
           )}
-          className={cm.cn('inline-block w-2 h-2 rounded-full', dot)}
+          className={cm.cn(
+            cm.display('inline-block'),
+            cm.w(2),
+            cm.h(2),
+            cm.cornerRadius('full'),
+            dot,
+          )}
         />
       </td>
-      <td className={cm.cn('px-4 py-2 align-middle')}>
+      <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 2), cm.verticalAlign('middle'))}>
         <Link
           to={`/queue/${item.id}`}
           className={cm.cn(
-            'line-clamp-2 text-xs leading-snug text-on-surface font-medium hover:text-primary transition-colors',
+            cm.lineClamp(2),
+            cm.textSize('xs'),
+            cm.lineHeight('snug'),
+            cm.textColor('on-surface'),
+            cm.fontWeight('medium'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {item.preview}
         </Link>
       </td>
-      <td className={cm.cn('px-4 text-xs text-on-surface-variant align-middle whitespace-nowrap')}>
+      <td
+        className={cm.cn(
+          cm.sp('px', 4),
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.verticalAlign('middle'),
+          cm.whiteSpace('nowrap'),
+        )}
+      >
         {item.source}
       </td>
-      <td className={cm.cn('px-4 align-middle')}>
+      <td className={cm.cn(cm.sp('px', 4), cm.verticalAlign('middle'))}>
         <VerdictBadge verdict={item.verdict} />
       </td>
-      <td className={cm.cn('px-4 align-middle w-32')}>
+      <td className={cm.cn(cm.sp('px', 4), cm.verticalAlign('middle'), cm.w(32))}>
         <ConfidenceMeter value={item.confidence} variant="compact" />
       </td>
       <td
         className={cm.cn(
-          'px-4 text-right text-xs text-on-surface-variant whitespace-nowrap align-middle',
+          cm.sp('px', 4),
+          cm.textAlign('right'),
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.whiteSpace('nowrap'),
+          cm.verticalAlign('middle'),
         )}
       >
         {item.age}

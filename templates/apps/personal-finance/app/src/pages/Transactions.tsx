@@ -131,7 +131,7 @@ function Transactions() {
       {/* TopAppBar */}
       <TopAppBar />
       {/* Content Canvas */}
-      <div className={cm.cn(cm.sp('p', 8), 'max-w-7xl', cm.mxAuto, cm.stack(8))}>
+      <div className={cm.cn(cm.sp('p', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
         {/* Page Header */}
         <TransactionsPageHeader
           activeRange={activeRange}

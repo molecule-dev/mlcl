@@ -19,7 +19,9 @@ export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('2xl'),
-            'font-headline tracking-tight text-on-surface',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {title}
@@ -29,7 +31,8 @@ export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'font-body text-on-surface-variant',
+              cm.fontFamily('body'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {subtitle}

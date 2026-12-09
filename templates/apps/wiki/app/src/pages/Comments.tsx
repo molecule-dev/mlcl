@@ -119,15 +119,25 @@ export function Comments() {
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('comments.eyebrow', {}, { defaultValue: 'Workspace conversations' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('comments.heading', {}, { defaultValue: 'Unresolved threads' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'comments.subtitle',
             {
@@ -148,13 +158,18 @@ export function Comments() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-xl border border-outline-variant/40 bg-surface-container-lowest hover:shadow-sm transition-shadow',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'hover' }).shadow('sm'),
+              cm.transition('shadow'),
             )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                'flex-wrap',
+                cm.flexWrap('wrap'),
               )}
             >
               <div className={cm.stack(1)}>
@@ -162,12 +177,16 @@ export function Comments() {
                   to={`/page/${thread.pageId}`}
                   className={cm.cn(
                     cm.textSize('lg'),
-                    'font-extrabold tracking-tight text-on-surface hover:text-primary transition-colors',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {thread.pageTitle}
                 </Link>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {thread.breadcrumb.join(' / ')}
                 </p>
               </div>
@@ -184,13 +203,18 @@ export function Comments() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'h-6 w-6 rounded-full bg-secondary/15 text-secondary font-semibold',
+                        cm.h(6),
+                        cm.w(6),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('secondary', 15),
+                        cm.textColor('secondary'),
+                        cm.fontWeight('semibold'),
                       )}
                       aria-hidden="true"
                     >
@@ -204,7 +228,11 @@ export function Comments() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded-full border border-dashed border-outline-variant text-on-surface-variant',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderStyle('dashed'),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('status.unassigned', {}, { defaultValue: 'Unassigned' })}
@@ -216,23 +244,37 @@ export function Comments() {
             <blockquote
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-lg border-l-[3px] border-secondary bg-secondary-light/40 text-on-surface italic',
+                cm.cornerRadius('lg'),
+                cm.borderWidth({ px: 3 }, 'left'),
+                cm.borderColor('secondary'),
+                cm.bgColor('secondary-light', 40),
+                cm.textColor('on-surface'),
+                cm.italic,
               )}
             >
-              <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>
-                <span className={cm.cn('font-semibold not-italic')}>{thread.startedBy}: </span>
+              <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>
+                <span className={cm.cn(cm.fontWeight('semibold'), cm.notItalic)}>
+                  {thread.startedBy}:{' '}
+                </span>
                 <span>
                   {highlightExcerpt(
                     thread.excerpt,
                     thread.highlighted,
-                    cm.cn('rounded bg-secondary/30 px-1 not-italic font-semibold text-on-surface'),
+                    cm.cn(
+                      cm.cornerRadius('default'),
+                      cm.bgColor('secondary', 30),
+                      cm.sp('px', 1),
+                      cm.notItalic,
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                    ),
                   )}
                 </span>
               </p>
             </blockquote>
 
             <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'comments.replyCount',
                   { count: thread.replyCount },
@@ -246,7 +288,15 @@ export function Comments() {
                     cm.sp('px', 4),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'h-9 inline-flex items-center rounded-md border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors',
+                    cm.h(9),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('comments.openThread', {}, { defaultValue: 'Open thread' })}
@@ -260,11 +310,17 @@ export function Comments() {
                     cm.sp('px', 4),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'h-9 rounded-md bg-success text-on-primary hover:bg-success-hover disabled:opacity-60 transition-colors',
+                    cm.h(9),
+                    cm.cornerRadius('md'),
+                    cm.bgColor('success'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('success-hover'),
+                    cm.when({ on: 'disabled' }).opacity(60),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[16px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                     aria-hidden="true"
                   >
                     {resolving === thread.id ? 'progress_activity' : 'check'}

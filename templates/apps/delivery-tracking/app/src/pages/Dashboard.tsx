@@ -107,10 +107,11 @@ export function Dashboard() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -121,10 +122,18 @@ export function Dashboard() {
         className={cm.flex({ align: 'baseline', justify: 'between', wrap: 'wrap', gap: 'md' })}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('dashboard.heading', {}, { defaultValue: 'Operations dashboard' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subheading',
               {},
@@ -177,22 +186,45 @@ export function Dashboard() {
           label={t('dashboard.kpi.exceptions', {}, { defaultValue: 'Exception rate' })}
           value={`${(stats?.exception_rate ?? 0).toFixed(1)}%`}
           tone={(stats?.exception_rate ?? 0) > 2 ? 'error' : 'warning'}
-          valueTone={(stats?.exception_rate ?? 0) > 2 ? 'text-error' : 'text-on-surface'}
+          valueTone={
+            (stats?.exception_rate ?? 0) > 2 ? cm.textColor('error') : cm.textColor('on-surface')
+          }
           meta={t('dashboard.kpi.exceptionsMeta', {}, { defaultValue: 'needs attention' })}
         />
       </section>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={'lg:col-span-2'}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div className={cm.when({ from: 'lg' }).columnSpan(2)}>
           <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-            <h2 className={'text-xl font-bold'}>
+            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
               {t('dashboard.activeShipmentsHeading', {}, { defaultValue: 'In transit + flagged' })}
             </h2>
-            <Link to="/shipments" className={'text-sm font-bold text-primary hover:underline'}>
+            <Link
+              to="/shipments"
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
+            >
               {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
             </Link>
           </div>
-          <p className={'text-sm text-on-surface-variant mt-1 mb-4'}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+              cm.sp('mb', 4),
+            )}
+          >
             {t(
               'dashboard.activeShipmentsSubtitle',
               { count: shipments.length },
@@ -203,7 +235,7 @@ export function Dashboard() {
         </div>
 
         <aside>
-          <h2 className={'text-xl font-bold mb-4'}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
             {t('form.priority', {}, { defaultValue: 'Priority' })}
           </h2>
           <EtaCountdown alerts={alerts} />

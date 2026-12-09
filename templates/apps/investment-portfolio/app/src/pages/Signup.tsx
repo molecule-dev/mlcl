@@ -21,7 +21,11 @@ export function Signup() {
   // bonded legal HTML is pre-loaded via loadContent before each modal opens.
   // The standalone /privacy and /terms routes still exist for deep links.
   const { openPrivacy, openTerms, modals } = useLegalModals({ appName: APP_NAME, loadContent })
-  const legalLinkClass = cm.cn(cm.fontWeight('semibold'), 'text-primary-dark hover:underline')
+  const legalLinkClass = cm.cn(
+    cm.fontWeight('semibold'),
+    cm.textColor('primary-dark'),
+    cm.when({ on: 'hover' }).textDecoration('underline'),
+  )
   // Cross-view auth form persistence via the shared @molecule hook: the
   // non-secret identity fields (email, name) are shared across the auth
   // views (Login/Signup/Forgot/Reset) and cleared on success. Secrets
@@ -103,7 +107,13 @@ export function Signup() {
           placeholder={t('auth.login.password', {}, { defaultValue: 'Password' })}
         />
 
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'signup.legalPrefix',
             { appName: APP_NAME },
@@ -126,7 +136,17 @@ export function Signup() {
             cm.sp('px', 5),
             cm.sp('py', 4),
             cm.fontWeight('bold'),
-            'bg-primary text-on-primary rounded-full hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).shadow('md'),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(2),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -144,7 +164,11 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/10 text-error border border-error/20',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 20),
             )}
           >
             {error.message}

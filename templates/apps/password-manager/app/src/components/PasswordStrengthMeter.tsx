@@ -20,17 +20,33 @@ const STRENGTH_BY_SEGMENTS: Record<1 | 2 | 3 | 4, PasswordStrength> = {
 }
 
 const COLORS: Record<PasswordStrength, string> = {
-  weak: 'bg-red-500',
-  fair: 'bg-red-500',
-  medium: 'bg-amber-500',
-  strong: 'bg-emerald-500',
+  get weak() {
+    return getClassMap().bgColor('red-500')
+  },
+  get fair() {
+    return getClassMap().bgColor('red-500')
+  },
+  get medium() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get strong() {
+    return getClassMap().bgColor('emerald-500')
+  },
 }
 
 const LABEL_COLORS: Record<PasswordStrength, string> = {
-  weak: 'text-error',
-  fair: 'text-error',
-  medium: 'text-warning',
-  strong: 'text-success',
+  get weak() {
+    return getClassMap().textColor('error')
+  },
+  get fair() {
+    return getClassMap().textColor('error')
+  },
+  get medium() {
+    return getClassMap().textColor('warning')
+  },
+  get strong() {
+    return getClassMap().textColor('success')
+  },
 }
 
 /**
@@ -51,7 +67,8 @@ export function PasswordStrengthMeter({
   const fillColor = COLORS[strength]
   const labelColor = LABEL_COLORS[strength]
 
-  const trackWidth = width === 'sm' ? 'w-[80px]' : width === 'md' ? 'w-[140px]' : 'w-full'
+  const trackWidth =
+    width === 'sm' ? cm.w({ px: 80 }) : width === 'md' ? cm.w({ px: 140 }) : cm.w('full')
 
   const resolvedLabel =
     label ??
@@ -72,17 +89,27 @@ export function PasswordStrengthMeter({
 
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))} aria-label={resolvedLabel}>
-      <div className={cm.cn('flex gap-0.5 h-1.5 rounded-full overflow-hidden', trackWidth)}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.gap(0.5),
+          cm.h(1.5),
+          cm.cornerRadius('full'),
+          cm.overflow('hidden'),
+          trackWidth,
+        )}
+      >
         {[1, 2, 3, 4].map((i) => {
           const isFilled = i <= segments
           return (
             <div
               key={i}
               className={cm.cn(
-                'h-full flex-1',
-                isFilled ? fillColor : 'bg-surface-container',
-                i === 1 && 'rounded-l-full',
-                i === 4 && 'rounded-r-full',
+                cm.h('full'),
+                cm.flexFactor(1),
+                isFilled ? fillColor : cm.bgColor('surface-container'),
+                i === 1 && cm.cornerRadius('full', 'left'),
+                i === 4 && cm.cornerRadius('full', 'right'),
               )}
             />
           )

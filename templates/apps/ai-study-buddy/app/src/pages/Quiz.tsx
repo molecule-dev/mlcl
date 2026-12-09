@@ -105,7 +105,7 @@ export function Quiz() {
   return (
     <div
       data-mol-id="page-quiz"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('quiz.eyebrow', {}, { defaultValue: 'Quiz' })}
@@ -122,10 +122,10 @@ export function Quiz() {
       />
 
       <PageBody>
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
 
         {quiz === null && !error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('quiz.loading', {}, { defaultValue: 'Loading quiz…' })}
           </p>
         ) : total === 0 ? (
@@ -133,13 +133,20 @@ export function Quiz() {
             className={cm.cn(
               cm.sp('p', 12),
               cm.textCenter,
-              'rounded-3xl border border-dashed border-outline-variant/30',
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <span
-              className={
-                'material-symbols-outlined text-5xl mb-3 opacity-50 text-on-surface-variant'
-              }
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.sp('mb', 3),
+                cm.opacity(50),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               quiz
@@ -148,12 +155,20 @@ export function Quiz() {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'mb-1 text-on-surface',
+                cm.sp('mb', 1),
+                cm.textColor('on-surface'),
               )}
             >
               {t('quiz.empty.title', {}, { defaultValue: 'No questions yet' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                'serif-text',
+                cm.italic,
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('quiz.empty.body', {}, { defaultValue: 'This quiz has no questions to answer.' })}
             </p>
           </div>
@@ -161,12 +176,23 @@ export function Quiz() {
           <>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
               <div
-                className={'h-1.5 flex-1 overflow-hidden rounded-full bg-surface-container-highest'}
+                className={cm.cn(
+                  cm.h(1.5),
+                  cm.flexFactor(1),
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container-highest'),
+                )}
               >
                 <div
-                  className={
-                    'h-full rounded-full bg-gradient-to-r from-primary to-inverse-primary transition-all'
-                  }
+                  className={cm.cn(
+                    cm.h('full'),
+                    cm.cornerRadius('full'),
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('inverse-primary'),
+                    cm.transition('all'),
+                  )}
                   style={{ width: `${((questionIndex + 1) / total) * 100}%` }}
                 />
               </div>
@@ -174,7 +200,10 @@ export function Quiz() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'tabular-nums uppercase tracking-widest text-on-surface-variant',
+                  cm.tabularNumbers,
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {questionIndex + 1} / {total}
@@ -187,14 +216,19 @@ export function Quiz() {
                 cm.maxW('2xl'),
                 cm.mxAuto,
                 cm.w('full'),
-                'rounded-[2rem] bg-surface-container-lowest shadow-ambient',
+                cm.cornerRadius({ rem: 2 }),
+                cm.bgColor('surface-container-lowest'),
+                'shadow-ambient',
               )}
             >
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-primary mb-4',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                  cm.sp('mb', 4),
                 )}
               >
                 {t('quiz.questionLabel', {}, { defaultValue: 'Question' })}
@@ -202,7 +236,11 @@ export function Quiz() {
               <h2
                 className={cm.cn(
                   cm.textSize('2xl'),
-                  'serif-text font-bold leading-snug text-on-surface mb-8',
+                  'serif-text',
+                  cm.fontWeight('bold'),
+                  cm.lineHeight('snug'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mb', 8),
                 )}
               >
                 {current.question}
@@ -234,10 +272,18 @@ export function Quiz() {
                           cm.sp('p', 4),
                           cm.flex({ align: 'center', gap: 'sm' }),
                           cm.w('full'),
-                          'rounded-2xl border-2 transition-colors text-left',
+                          cm.cornerRadius('2xl'),
+                          cm.borderWidth(2),
+                          cm.transition('colors'),
+                          cm.textAlign('left'),
                           isSelected
-                            ? 'border-primary bg-primary-container/15'
-                            : 'border-outline-variant/30 bg-surface-container-lowest hover:border-primary/40 hover:bg-primary-container/5',
+                            ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 15))
+                            : cm.cn(
+                                cm.borderColor('outline-variant', undefined, 30),
+                                cm.bgColor('surface-container-lowest'),
+                                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                                cm.when({ on: 'hover' }).bgColor('primary-container', 5),
+                              ),
                         )}
                       >
                         <span
@@ -247,7 +293,10 @@ export function Quiz() {
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.fontWeight('bold'),
                             cm.textSize('sm'),
-                            'rounded-full bg-surface-container-low text-on-surface uppercase',
+                            cm.cornerRadius('full'),
+                            cm.bgColor('surface-container-low'),
+                            cm.textColor('on-surface'),
+                            cm.textTransform('uppercase'),
                           )}
                         >
                           {String.fromCharCode(65 + i)}
@@ -256,7 +305,8 @@ export function Quiz() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('medium'),
-                            'flex-1 text-on-surface',
+                            cm.flexFactor(1),
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {opt}
@@ -276,10 +326,13 @@ export function Quiz() {
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'text-on-surface-variant hover:text-primary disabled:opacity-30 transition-colors',
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.when({ on: 'disabled' }).opacity(30),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     arrow_back
                   </span>
                   {t('quiz.prev', {}, { defaultValue: 'Previous' })}
@@ -294,7 +347,14 @@ export function Quiz() {
                       cm.sp('px', 6),
                       cm.sp('py', 3),
                       cm.fontWeight('semibold'),
-                      'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 disabled:opacity-50 transition-opacity',
+                      cm.cornerRadius('xl'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('primary-container'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      cm.transition('opacity'),
                     )}
                   >
                     {t('quiz.next', {}, { defaultValue: 'Next →' })}
@@ -312,7 +372,14 @@ export function Quiz() {
                       cm.sp('px', 6),
                       cm.sp('py', 3),
                       cm.fontWeight('semibold'),
-                      'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 disabled:opacity-50 transition-opacity',
+                      cm.cornerRadius('xl'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('primary-container'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      cm.transition('opacity'),
                     )}
                   >
                     {submitting
@@ -330,10 +397,12 @@ export function Quiz() {
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
                   cm.flex({ align: 'center', gap: 'xs' }),
-                  'text-on-surface-variant hover:text-primary transition-colors',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                   flag
                 </span>
                 {t('quiz.endQuiz', {}, { defaultValue: 'End quiz' })}

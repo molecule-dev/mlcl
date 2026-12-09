@@ -37,7 +37,7 @@ export function AccountSettings() {
 }
 
 const cardClass = (cm: ReturnType<typeof getClassMap>) =>
-  cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')
+  cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))
 const headingClass = (cm: ReturnType<typeof getClassMap>) =>
   cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))
 
@@ -136,10 +136,14 @@ function AccountEmailCard() {
         </h2>
         {saving || savingName ? <Spinner size="xs" /> : null}
       </Flex>
-      <div className={cm.cn('space-y-1', 'max-w-md')}>
+      <div className={cm.cn(cm.spaceBetween(1, 'vertical'), cm.maxW('md'))}>
         <label
           htmlFor="settings-account-name-input"
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('settings.name', {}, { defaultValue: 'Name' })}
         </label>
@@ -155,12 +159,18 @@ function AccountEmailCard() {
           }}
           onBlur={handleSaveName}
         />
-        {nameError ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{nameError}</p> : null}
+        {nameError ? (
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{nameError}</p>
+        ) : null}
       </div>
-      <div className={cm.cn('space-y-1', 'max-w-md')}>
+      <div className={cm.cn(cm.spaceBetween(1, 'vertical'), cm.maxW('md'))}>
         <label
           htmlFor="settings-account-email-input"
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('settings.email', {}, { defaultValue: 'Email address' })}
         </label>
@@ -177,7 +187,7 @@ function AccountEmailCard() {
           }}
         />
       </div>
-      {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+      {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
       <Flex align="center" gap="sm">
         <Button
           variant="outline"
@@ -189,7 +199,7 @@ function AccountEmailCard() {
           {t('settings.saveEmail', {}, { defaultValue: 'Save email' })}
         </Button>
         {saved ? (
-          <span className={cm.cn(cm.textSize('sm'), 'text-success')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}>
             {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
           </span>
         ) : null}
@@ -318,7 +328,7 @@ function SecurityCard() {
       <h2 className={headingClass(cm)}>
         {t('settings.authentication', {}, { defaultValue: 'Security' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'settings.passwordHelp',
           {},
@@ -339,7 +349,13 @@ function SecurityCard() {
           <span className={cm.cn(cm.textSize('sm'))}>
             {t('settings.twoFactor', {}, { defaultValue: 'Two-factor authentication' })}
             {twoFactorEnabled ? (
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('ml', 2))}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('ml', 2),
+                )}
+              >
                 {t('settings.twoFactorOn', {}, { defaultValue: 'On' })}
               </span>
             ) : null}
@@ -388,8 +404,8 @@ function SecurityCard() {
               )}
           </Alert>
         ) : null}
-        <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
-          <div className={cm.cn('space-y-1')}>
+        <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+          <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
             <label
               htmlFor="settings-current-password"
               className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}
@@ -409,7 +425,7 @@ function SecurityCard() {
               onChange={(e) => setCurrentPassword((e.target as HTMLInputElement).value)}
             />
           </div>
-          <div className={cm.cn('space-y-1')}>
+          <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
             <label
               htmlFor="settings-new-password"
               className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}
@@ -466,8 +482,8 @@ function SecurityCard() {
           </Flex>
         ) : null}
         {tfModal === 'enable' && tfSetup?.QRImageUrl ? (
-          <div className={cm.cn('space-y-3', cm.sp('mb', 4))}>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <div className={cm.cn(cm.spaceBetween(3, 'vertical'), cm.sp('mb', 4))}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.twoFactorScan',
                 {},
@@ -480,14 +496,15 @@ function SecurityCard() {
             <img
               src={tfSetup.QRImageUrl}
               alt={t('settings.twoFactorQrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-              className={cm.cn('mx-auto', 'max-w-xs')}
+              className={cm.cn(cm.sp('mx', 'auto'), cm.maxW('xs'))}
             />
             {tfSetup.secret ? (
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'text-center break-all',
+                  cm.textColor('on-surface-variant'),
+                  cm.textAlign('center'),
+                  cm.wordBreak('all'),
                 )}
               >
                 {tfSetup.secret}
@@ -501,9 +518,9 @@ function SecurityCard() {
               e.preventDefault()
               void submitTf(tfModal === 'disable' ? 'disable' : 'enable')
             }}
-            className={cm.cn('space-y-4')}
+            className={cm.cn(cm.spaceBetween(4, 'vertical'))}
           >
-            <div className={cm.cn('space-y-1')}>
+            <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
               <label
                 htmlFor="settings-two-factor-token"
                 className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}
@@ -676,15 +693,20 @@ function DevicesCard() {
         {devices === null ? <Spinner size="xs" /> : null}
       </Flex>
       {devices === null ? null : devices.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('settings.noDevices', {}, { defaultValue: 'No registered devices.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-2')}>
+        <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           {devices.map((device) => (
             <li
               key={device.id}
-              className={cm.cn(cm.sp('py', 2), 'border-b border-outline-variant last:border-b-0')}
+              className={cm.cn(
+                cm.sp('py', 2),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
+                cm.when({ last: true }).borderWidth(0, 'bottom'),
+              )}
             >
               <Flex align="center" justify="between">
                 <div>
@@ -696,7 +718,7 @@ function DevicesCard() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                           cm.sp('ml', 2),
                         )}
                       >
@@ -705,7 +727,7 @@ function DevicesCard() {
                     ) : null}
                   </span>
                   {device.name && device.platform ? (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {device.platform}
                     </p>
                   ) : null}
@@ -713,7 +735,13 @@ function DevicesCard() {
                 {trailing(device)}
               </Flex>
               {confirmingId === device.id ? (
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {t(
                     'settings.revokeDeviceWarning',
                     {},
@@ -762,13 +790,20 @@ function DangerZoneCard() {
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 5), 'space-y-3 rounded-xl border border-error/40 bg-error/5')}
+      className={cm.cn(
+        cm.sp('p', 5),
+        cm.spaceBetween(3, 'vertical'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('error', undefined, 40),
+        cm.bgColor('error', 5),
+      )}
       data-mol-id="settings-account-delete"
     >
-      <h2 className={cm.cn(headingClass(cm), 'text-error')}>
+      <h2 className={cm.cn(headingClass(cm), cm.textColor('error'))}>
         {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'settings.deleteAccountModal.warning',
           {},
@@ -796,7 +831,7 @@ function DangerZoneCard() {
         }}
         title={t('settings.deleteAccountModal.title', {}, { defaultValue: 'Delete account' })}
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}>
           {t(
             'settings.deleteAccountModal.confirm',
             {},
@@ -808,8 +843,8 @@ function DangerZoneCard() {
             {error}
           </Alert>
         ) : null}
-        <form onSubmit={handleDelete} className={cm.cn('space-y-4')}>
-          <div className={cm.cn('space-y-1')}>
+        <form onSubmit={handleDelete} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+          <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
             <label
               htmlFor="settings-delete-password"
               className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}

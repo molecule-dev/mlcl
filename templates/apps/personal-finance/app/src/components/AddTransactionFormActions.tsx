@@ -14,7 +14,7 @@ function AddTransactionFormActions({ submitting = false, onCancel }: FormActions
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'end', gap: 'lg' }),
         cm.sp('pt', 6),
-        'border-t-0',
+        cm.borderWidth(0, 'top'),
       )}
     >
       <button
@@ -23,7 +23,9 @@ function AddTransactionFormActions({ submitting = false, onCancel }: FormActions
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'text-outline hover:text-on-surface transition-colors',
+          cm.textColor('outline'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
         )}
         type="button"
         onClick={onCancel}
@@ -37,7 +39,17 @@ function AddTransactionFormActions({ submitting = false, onCancel }: FormActions
           cm.textSize('sm'),
           cm.fontWeight('bold'),
           cm.flex({ align: 'center', gap: 'sm' }),
-          'bg-gradient-to-br from-primary to-primary-container text-white rounded-xl shadow-xl shadow-primary/20 hover:scale-[0.98] transition-transform disabled:opacity-50 disabled:cursor-not-allowed',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
+          cm.cornerRadius('xl'),
+          cm.shadow('xl'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).scale({ ratio: 0.98 }),
+          cm.transition('transform'),
+          cm.when({ on: 'disabled' }).opacity(50),
+          cm.when({ on: 'disabled' }).cursor('not-allowed'),
         )}
         type="submit"
         disabled={submitting}

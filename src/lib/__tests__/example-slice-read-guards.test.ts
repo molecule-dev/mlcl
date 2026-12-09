@@ -60,6 +60,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { FileDropzoneProps } from '@molecule/app-file-dropzone-react'
 import { fromBrowserFile } from '@molecule/app-filesystem'
+import type * as AppUi from '@molecule/app-ui'
 
 interface FetchRequest {
   url: string
@@ -85,11 +86,11 @@ const http = vi.hoisted(() => ({ calls: [] as HttpCall[] }))
 /** URLs every mocked EventSource was constructed with, in order. */
 const eventSources = vi.hoisted(() => ({ urls: [] as string[] }))
 
-vi.mock('@molecule/app-ui', () => ({
-  // Every ClassMap helper collapses to `undefined`, which React accepts for both
-  // `className` and `style` (a string would be rejected as a `style` value).
-  getClassMap: () => new Proxy({}, { get: () => () => undefined }),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 
 vi.mock('@molecule/app-react', () => ({
   useTranslation: () => ({

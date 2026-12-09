@@ -32,13 +32,18 @@ export function VivaceAuthShell({ heading, subheading, children, footer }: Vivac
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'font-body relative overflow-hidden',
+        cm.fontFamily('body'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       style={{ backgroundColor: 'var(--anim-background)', color: 'var(--anim-text)' }}
     >
-      <div aria-hidden className={cm.cn('absolute inset-0 pointer-events-none')}>
+      <div
+        aria-hidden
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.pointerEvents('none'))}
+      >
         <svg
-          className={cm.cn('w-full h-full opacity-40')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.opacity(40))}
           preserveAspectRatio="xMidYMid slice"
           viewBox="0 0 1000 1000"
         >
@@ -75,13 +80,25 @@ export function VivaceAuthShell({ heading, subheading, children, footer }: Vivac
         </svg>
         <div
           className={cm.cn(
-            'absolute -top-40 -right-40 w-[480px] h-[480px] rounded-full blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('top', -40),
+            cm.offset('right', -40),
+            cm.w({ px: 480 }),
+            cm.h({ px: 480 }),
+            cm.cornerRadius('full'),
+            cm.blur({ px: 120 }),
           )}
           style={{ backgroundColor: 'color-mix(in srgb, var(--anim-primary) 15%, transparent)' }}
         />
         <div
           className={cm.cn(
-            'absolute -bottom-40 -left-40 w-[480px] h-[480px] rounded-full blur-[120px]',
+            cm.position('absolute'),
+            cm.offset('bottom', -40),
+            cm.offset('left', -40),
+            cm.w({ px: 480 }),
+            cm.h({ px: 480 }),
+            cm.cornerRadius('full'),
+            cm.blur({ px: 120 }),
           )}
           style={{ backgroundColor: 'color-mix(in srgb, var(--anim-secondary) 15%, transparent)' }}
         />
@@ -92,14 +109,21 @@ export function VivaceAuthShell({ heading, subheading, children, footer }: Vivac
           cm.flex1,
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('px', 4),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
-        <div className={cm.cn(cm.w('full'), 'max-w-[440px]')}>
+        <div className={cm.cn(cm.w('full'), cm.maxW({ px: 440 }))}>
           <div className={cm.cn(cm.textCenter, cm.sp('mb', 8))}>
             <VivaceWordmark size="xl" />
             <p
-              className={cm.cn(cm.sp('mt', 3), 'font-mono text-[11px] uppercase tracking-widest')}
+              className={cm.cn(
+                cm.sp('mt', 3),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--anim-text-muted)' }}
             >
               {t('vivaceAuthShell.tagline', {}, { defaultValue: 'Motion brought to life' })}
@@ -107,7 +131,7 @@ export function VivaceAuthShell({ heading, subheading, children, footer }: Vivac
           </div>
 
           <div
-            className={cm.cn(cm.sp('p', 8), 'rounded-2xl backdrop-blur-md')}
+            className={cm.cn(cm.sp('p', 8), cm.cornerRadius('2xl'), cm.backdropBlur('md'))}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--anim-surface) 80%, transparent)',
               border: '1px solid var(--anim-border)',
@@ -119,7 +143,8 @@ export function VivaceAuthShell({ heading, subheading, children, footer }: Vivac
                 className={cm.cn(
                   cm.textSize('2xl'),
                   cm.fontWeight('bold'),
-                  'font-headline tracking-tight',
+                  cm.fontFamily('headline'),
+                  cm.letterSpacing('tight'),
                 )}
                 style={{ color: 'var(--anim-text)' }}
               >
@@ -150,18 +175,23 @@ export function VivaceAuthShell({ heading, subheading, children, footer }: Vivac
         className={cm.cn(
           cm.flex({ justify: 'center', gap: 6 }),
           cm.sp('py', 6),
-          'relative z-10 font-mono text-[10px] uppercase tracking-widest',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
         style={{ color: 'var(--anim-text-muted)' }}
       >
         <LegalModalLinks
-          linkClassName={cm.cn('transition-colors')}
+          linkClassName={cm.cn(cm.transition('colors'))}
           appName={APP_NAME}
           loadContent={loadContent}
           privacyLabel={t('nav.privacy', {}, { defaultValue: 'Privacy' })}
           termsLabel={t('nav.terms', {}, { defaultValue: 'Terms' })}
         />
-        <span className={cm.cn('font-bold')} style={{ color: 'var(--anim-primary)' }}>
+        <span className={cm.cn(cm.fontWeight('bold'))} style={{ color: 'var(--anim-primary)' }}>
           {t(
             'vivaceAuthShell.footer.copyright',
             { appName: APP_NAME },

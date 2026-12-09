@@ -26,7 +26,11 @@ export function MainNavLinks() {
   return (
     <nav
       aria-label="Primary"
-      className={cm.cn(cm.flex({ align: 'center', gap: 5 }), 'hidden md:flex')}
+      className={cm.cn(
+        cm.flex({ align: 'center', gap: 5 }),
+        cm.display('hidden'),
+        cm.when({ from: 'md' }).display('flex'),
+      )}
     >
       {NAV_ITEMS.map((item) => (
         <NavLink
@@ -35,12 +39,22 @@ export function MainNavLinks() {
           className={({ isActive }) =>
             cm.cn(
               cm.flex({ align: 'center', gap: 1 }),
-              'text-sm font-bold rounded-lg px-1 py-1 transition-colors',
-              isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface',
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.cornerRadius('lg'),
+              cm.sp('px', 1),
+              cm.sp('py', 1),
+              cm.transition('colors'),
+              isActive
+                ? cm.textColor('primary')
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )
           }
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             {item.glyph}
           </span>
           {t(item.key, {}, { defaultValue: item.label })}

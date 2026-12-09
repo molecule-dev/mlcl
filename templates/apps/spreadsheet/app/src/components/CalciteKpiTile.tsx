@@ -18,27 +18,77 @@ export interface CalciteKpiTileProps {
 }
 
 const ACCENT_BORDER: Record<NonNullable<CalciteKpiTileProps['accent']>, string> = {
-  primary: 'border-primary',
-  success: 'border-emerald-500',
-  warning: 'border-amber-500',
-  error: 'border-error',
-  info: 'border-violet-500',
+  get primary() {
+    return getClassMap().borderColor('primary')
+  },
+  get success() {
+    return getClassMap().borderColor('emerald-500')
+  },
+  get warning() {
+    return getClassMap().borderColor('amber-500')
+  },
+  get error() {
+    return getClassMap().borderColor('error')
+  },
+  get info() {
+    return getClassMap().borderColor('violet-500')
+  },
 }
 
 const ACCENT_BG: Record<NonNullable<CalciteKpiTileProps['accent']>, string> = {
-  primary: 'bg-primary-fixed text-primary',
-  success: 'bg-success-light text-success',
-  warning: 'bg-warning-light text-warning',
-  error: 'bg-error-container text-error',
-  info: 'bg-violet-100 dark:bg-violet-500/15 text-violet-600 dark:text-violet-300',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-fixed'),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get error() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('error'),
+    )
+  },
+  get info() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-100'),
+      getClassMap().when({ dark: true }).bgColor('violet-500', 15),
+      getClassMap().textColor('violet-600'),
+      getClassMap().when({ dark: true }).textColor('violet-300'),
+    )
+  },
 }
 
 const STATUS_TEXT: Record<NonNullable<CalciteKpiTileProps['accent']>, string> = {
-  primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
-  error: 'text-error',
-  info: 'text-violet-600 dark:text-violet-300',
+  get primary() {
+    return getClassMap().textColor('primary')
+  },
+  get success() {
+    return getClassMap().textColor('success')
+  },
+  get warning() {
+    return getClassMap().textColor('warning')
+  },
+  get error() {
+    return getClassMap().textColor('error')
+  },
+  get info() {
+    return getClassMap().cn(
+      getClassMap().textColor('violet-600'),
+      getClassMap().when({ dark: true }).textColor('violet-300'),
+    )
+  },
 }
 
 /**
@@ -63,7 +113,13 @@ export function CalciteKpiTile({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-xl border-t-4 shadow-sm hover:-translate-y-0.5 transition-transform duration-300',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(4, 'top'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
+        cm.duration(300),
         ACCENT_BORDER[accent],
       )}
     >
@@ -71,7 +127,8 @@ export function CalciteKpiTile({
         <span
           className={cm.cn(
             cm.sp('p', 2),
-            'material-symbols-outlined rounded-lg',
+            cm.iconGlyphFont,
+            cm.cornerRadius('lg'),
             ACCENT_BG[accent],
           )}
           style={{ fontVariationSettings: "'FILL' 1" }}
@@ -87,7 +144,11 @@ export function CalciteKpiTile({
       </div>
       <p
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
           cm.sp('mb', 2),
         )}
       >
@@ -96,13 +157,16 @@ export function CalciteKpiTile({
       <p
         className={cm.cn(
           cm.textSize('4xl'),
-          'font-extrabold tracking-tight text-on-surface tabular-nums',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+          cm.tabularNumbers,
         )}
       >
         {value}
       </p>
       {hint && (
-        <p className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {hint}
         </p>
       )}

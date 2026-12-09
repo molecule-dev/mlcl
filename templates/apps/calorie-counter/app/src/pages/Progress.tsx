@@ -168,7 +168,9 @@ export function Progress() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 1),
-              'rounded-full bg-surface-variant gap-1',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-variant'),
+              cm.gap(1),
             )}
           >
             {PERIODS.map((p) => (
@@ -183,10 +185,20 @@ export function Progress() {
                   cm.sp('px', 4),
                   cm.sp('py', 1),
                   cm.textSize('sm'),
-                  'rounded-full transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   period === p.key
-                    ? 'bg-surface text-primary font-semibold shadow-sm'
-                    : 'text-on-surface-variant font-medium hover:text-on-surface',
+                    ? cm.cn(
+                        cm.bgColor('surface'),
+                        cm.textColor('primary'),
+                        cm.fontWeight('semibold'),
+                        cm.shadow('sm'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.fontWeight('medium'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {t(
@@ -205,7 +217,9 @@ export function Progress() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -213,24 +227,31 @@ export function Progress() {
         </div>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
         {[
           {
             key: 'avg',
             value: avg.calories.toLocaleString(),
-            tone: 'text-primary',
+            tone: cm.textColor('primary'),
             label: t('nosh.progress.stat.avg', {}, { defaultValue: 'Avg daily kcal' }),
           },
           {
             key: 'streak',
             value: String(streak ?? 0),
-            tone: 'text-accent',
+            tone: cm.textColor('accent'),
             label: t('nosh.progress.stat.streak', {}, { defaultValue: 'Day streak' }),
           },
           {
             key: 'goalDays',
             value: `${goalDays}/${days.length || PERIODS.find((p) => p.key === period)?.days || 7}`,
-            tone: 'text-success',
+            tone: cm.textColor('success'),
             label: t('nosh.progress.stat.goalDays', {}, { defaultValue: 'Days at goal' }),
           },
         ].map((s) => (
@@ -238,34 +259,64 @@ export function Progress() {
             key={s.key}
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface rounded-2xl shadow-sm border border-outline/20',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 20),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {s.label}
             </p>
-            <p className={cm.cn('text-4xl font-extrabold tabular-nums mt-2', s.tone)}>{s.value}</p>
+            <p
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.sp('mt', 2),
+                s.tone,
+              )}
+            >
+              {s.value}
+            </p>
           </div>
         ))}
       </div>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
-        <h3 className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), 'text-on-surface')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
+        <h3
+          className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 4), cm.textColor('on-surface'))}
+        >
           {t('nosh.progress.calorieChart.title', {}, { defaultValue: 'Calories by day' })}
         </h3>
         {loading ? (
           <div
-            className={cm.cn('h-[260px] rounded-xl bg-surface-variant/60 animate-pulse')}
+            className={cm.cn(
+              cm.h({ px: 260 }),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-variant', 60),
+              cm.animation('pulse'),
+            )}
             aria-hidden="true"
           />
         ) : days.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'nosh.progress.empty',
               {},
@@ -274,7 +325,14 @@ export function Progress() {
           </p>
         ) : (
           <div
-            className={cm.cn('h-[260px] flex items-end gap-3 overflow-x-auto pb-1')}
+            className={cm.cn(
+              cm.h({ px: 260 }),
+              cm.display('flex'),
+              cm.alignItems('end'),
+              cm.gap(3),
+              cm.overflow('auto', 'x'),
+              cm.sp('pb', 1),
+            )}
             role="img"
             aria-label={t(
               'nosh.progress.calorieChart.label',
@@ -287,16 +345,40 @@ export function Progress() {
               const heightPct = (cal / max) * 100
               const goalPct = (goal / max) * 100
               const tone =
-                cal > goal ? 'bg-over-goal' : cal > goal * 0.85 ? 'bg-near-goal' : 'bg-primary'
+                cal > goal
+                  ? cm.bgColor('over-goal')
+                  : cal > goal * 0.85
+                    ? cm.bgColor('near-goal')
+                    : cm.bgColor('primary')
               return (
                 <div
                   key={d.date}
-                  className={cm.cn('flex-1 min-w-[28px] flex flex-col items-center gap-2 group')}
+                  className={cm.cn(
+                    cm.flexFactor(1),
+                    cm.minW({ px: 28 }),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    'group',
+                  )}
                 >
-                  <div className={cm.cn('relative flex-1 w-full flex items-end')}>
+                  <div
+                    className={cm.cn(
+                      cm.position('relative'),
+                      cm.flexFactor(1),
+                      cm.w('full'),
+                      cm.display('flex'),
+                      cm.alignItems('end'),
+                    )}
+                  >
                     <div
                       className={cm.cn(
-                        'w-full rounded-t-lg transition-all duration-300 group-hover:opacity-80',
+                        cm.w('full'),
+                        cm.cornerRadius('lg', 'top'),
+                        cm.transition('all'),
+                        cm.duration(300),
+                        cm.when({ group: 'hover' }).opacity(80),
                         tone,
                       )}
                       style={{ height: `${heightPct}%` }}
@@ -304,7 +386,12 @@ export function Progress() {
                     />
                     <div
                       className={cm.cn(
-                        'absolute left-0 right-0 border-t-2 border-dashed border-accent/70',
+                        cm.position('absolute'),
+                        cm.offset('left', 0),
+                        cm.offset('right', 0),
+                        cm.borderWidth(2, 'top'),
+                        cm.borderStyle('dashed'),
+                        cm.borderColor('accent', undefined, 70),
                       )}
                       style={{ bottom: `${goalPct}%` }}
                       aria-hidden="true"
@@ -314,12 +401,18 @@ export function Progress() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {dayLabel(d.date, period)}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface tabular-nums')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {Math.round(cal).toLocaleString()}
                   </span>
                 </div>
@@ -332,25 +425,41 @@ export function Progress() {
             cm.flex({ align: 'center', gap: 'lg' }),
             cm.textSize('xs'),
             cm.sp('mt', 4),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-            <span className={cm.cn('w-3 h-3 rounded-sm bg-primary')} aria-hidden="true" />
+            <span
+              className={cm.cn(cm.w(3), cm.h(3), cm.cornerRadius('sm'), cm.bgColor('primary'))}
+              aria-hidden="true"
+            />
             {t('nosh.progress.legend.under', {}, { defaultValue: 'Under goal' })}
           </span>
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-            <span className={cm.cn('w-3 h-3 rounded-sm bg-near-goal')} aria-hidden="true" />
+            <span
+              className={cm.cn(cm.w(3), cm.h(3), cm.cornerRadius('sm'), cm.bgColor('near-goal'))}
+              aria-hidden="true"
+            />
             {t('nosh.progress.legend.near', {}, { defaultValue: 'Near goal' })}
           </span>
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-            <span className={cm.cn('w-3 h-3 rounded-sm bg-over-goal')} aria-hidden="true" />
+            <span
+              className={cm.cn(cm.w(3), cm.h(3), cm.cornerRadius('sm'), cm.bgColor('over-goal'))}
+              aria-hidden="true"
+            />
             {t('nosh.progress.legend.over', {}, { defaultValue: 'Over goal' })}
           </span>
         </div>
       </section>
 
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(6),
+        )}
+      >
         <StreakCard
           days={streak ?? 0}
           headline={t(
@@ -367,7 +476,11 @@ export function Progress() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl shadow-sm border border-outline/20',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 20),
           )}
         >
           <h3
@@ -375,10 +488,10 @@ export function Progress() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('semibold'),
               cm.sp('mb', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-primary')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}>
               spa
             </span>
             {t('nosh.progress.macros.title', {}, { defaultValue: 'Macro split' })}
@@ -389,19 +502,19 @@ export function Progress() {
                 key: 'protein',
                 label: t('nosh.progress.macro.protein', {}, { defaultValue: 'Protein' }),
                 value: macroSplit.protein,
-                tone: 'bg-protein',
+                tone: cm.bgColor('protein'),
               },
               {
                 key: 'carbs',
                 label: t('nosh.progress.macro.carbs', {}, { defaultValue: 'Carbs' }),
                 value: macroSplit.carbs,
-                tone: 'bg-carbs',
+                tone: cm.bgColor('carbs'),
               },
               {
                 key: 'fat',
                 label: t('nosh.progress.macro.fat', {}, { defaultValue: 'Fat' }),
                 value: macroSplit.fat,
-                tone: 'bg-fat',
+                tone: cm.bgColor('fat'),
               },
             ].map((m) => (
               <div key={m.key}>
@@ -413,11 +526,23 @@ export function Progress() {
                     cm.sp('mb', 1),
                   )}
                 >
-                  <span className={cm.cn('text-on-surface')}>{m.label}</span>
-                  <span className={cm.cn('text-on-surface-variant tabular-nums')}>{m.value}%</span>
+                  <span className={cm.cn(cm.textColor('on-surface'))}>{m.label}</span>
+                  <span className={cm.cn(cm.textColor('on-surface-variant'), cm.tabularNumbers)}>
+                    {m.value}%
+                  </span>
                 </div>
-                <div className={cm.cn('h-2 bg-outline/20 rounded-full overflow-hidden')}>
-                  <div className={`${m.tone} h-2 rounded-full`} style={{ width: `${m.value}%` }} />
+                <div
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.bgColor('outline', 20),
+                    cm.cornerRadius('full'),
+                    cm.overflow('hidden'),
+                  )}
+                >
+                  <div
+                    className={[m.tone, cm.h(2), cm.cornerRadius('full')].join(' ')}
+                    style={{ width: `${m.value}%` }}
+                  />
                 </div>
               </div>
             ))}

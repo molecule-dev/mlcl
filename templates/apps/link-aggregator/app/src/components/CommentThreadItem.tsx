@@ -56,7 +56,9 @@ export function CommentThreadItem({ comment, depth = 0, onVote, onReply }: Comme
         className={cm.cn(
           cm.flex({ gap: 'sm' }),
           cm.sp('p', 3),
-          'rounded-lg hover:bg-primary/5 transition-colors',
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('primary', 5),
+          cm.transition('colors'),
         )}
       >
         <VoteCluster
@@ -65,12 +67,15 @@ export function CommentThreadItem({ comment, depth = 0, onVote, onReply }: Comme
           size="sm"
           onVote={(next) => onVote?.(comment.id, next)}
         />
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+        <div
+          className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.flexFactor(1), cm.minW(0))}
+        >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
-              'flex-wrap text-on-surface-variant',
+              cm.flexWrap('wrap'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <button
@@ -78,7 +83,10 @@ export function CommentThreadItem({ comment, depth = 0, onVote, onReply }: Comme
               onClick={() => setCollapsed((c) => !c)}
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'font-mono text-outline hover:text-primary transition-colors',
+                cm.fontFamily('mono'),
+                cm.textColor('outline'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               aria-label={
                 collapsed
@@ -88,7 +96,7 @@ export function CommentThreadItem({ comment, depth = 0, onVote, onReply }: Comme
             >
               {collapsed ? '[+]' : '[–]'}
             </button>
-            <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
               {comment.author_name || comment.author_id}
             </span>
             {typeof comment.author_karma === 'number' && (
@@ -97,7 +105,10 @@ export function CommentThreadItem({ comment, depth = 0, onVote, onReply }: Comme
                   cm.sp('px', 2),
                   cm.roundedFull,
                   cm.fontWeight('semibold'),
-                  'py-0.5 bg-[color:var(--color-karma-light)] text-[color:var(--color-karma)] tabular-nums',
+                  cm.sp('py', 0.5),
+                  cm.bgColor({ var: '--color-karma-light' }),
+                  cm.textColor({ var: '--color-karma' }),
+                  cm.tabularNumbers,
                 )}
               >
                 {t(
@@ -107,12 +118,12 @@ export function CommentThreadItem({ comment, depth = 0, onVote, onReply }: Comme
                 )}
               </span>
             )}
-            <span className="text-outline">·</span>
+            <span className={cm.textColor('outline')}>·</span>
             <time dateTime={comment.created_at}>{timeAgo(comment.created_at)}</time>
             {collapsed && childCount > 0 && (
               <>
-                <span className="text-outline">·</span>
-                <span className="italic">
+                <span className={cm.textColor('outline')}>·</span>
+                <span className={cm.italic}>
                   {t(
                     'commentThreadItem.childCount',
                     { count: childCount },
@@ -127,7 +138,10 @@ export function CommentThreadItem({ comment, depth = 0, onVote, onReply }: Comme
               <p
                 className={cm.cn(
                   cm.textSize('base'),
-                  'text-on-surface leading-relaxed whitespace-pre-wrap break-words',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('relaxed'),
+                  cm.whiteSpace('pre-wrap'),
+                  cm.wordBreak('words'),
                 )}
               >
                 {comment.body}
@@ -140,10 +154,13 @@ export function CommentThreadItem({ comment, depth = 0, onVote, onReply }: Comme
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant hover:text-primary transition-colors w-fit',
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
+                    cm.w('fit'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-base'}>reply</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>reply</span>
                   {t('common.reply', {}, { defaultValue: 'Reply' })}
                 </button>
               )}

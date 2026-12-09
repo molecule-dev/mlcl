@@ -23,10 +23,58 @@ interface Bot {
 }
 
 const iconContainerStyles = [
-  'w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary border-2 border-primary/5',
-  'w-14 h-14 rounded-full bg-secondary-container/30 flex items-center justify-center text-secondary border-2 border-secondary/5',
-  'w-14 h-14 rounded-full bg-surface-dim flex items-center justify-center text-on-surface-variant border-2 border-outline-variant/10',
-  'w-14 h-14 rounded-full bg-tertiary-fixed-dim/20 flex items-center justify-center text-tertiary border-2 border-tertiary/5',
+  () =>
+    getClassMap().cn(
+      getClassMap().w(14),
+      getClassMap().h(14),
+      getClassMap().cornerRadius('full'),
+      getClassMap().bgColor('primary', 10),
+      getClassMap().display('flex'),
+      getClassMap().alignItems('center'),
+      getClassMap().justifyContent('center'),
+      getClassMap().textColor('primary'),
+      getClassMap().borderWidth(2),
+      getClassMap().borderColor('primary', undefined, 5),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().w(14),
+      getClassMap().h(14),
+      getClassMap().cornerRadius('full'),
+      getClassMap().bgColor('secondary-container', 30),
+      getClassMap().display('flex'),
+      getClassMap().alignItems('center'),
+      getClassMap().justifyContent('center'),
+      getClassMap().textColor('secondary'),
+      getClassMap().borderWidth(2),
+      getClassMap().borderColor('secondary', undefined, 5),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().w(14),
+      getClassMap().h(14),
+      getClassMap().cornerRadius('full'),
+      getClassMap().bgColor('surface-dim'),
+      getClassMap().display('flex'),
+      getClassMap().alignItems('center'),
+      getClassMap().justifyContent('center'),
+      getClassMap().textColor('on-surface-variant'),
+      getClassMap().borderWidth(2),
+      getClassMap().borderColor('outline-variant', undefined, 10),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().w(14),
+      getClassMap().h(14),
+      getClassMap().cornerRadius('full'),
+      getClassMap().bgColor('tertiary-fixed-dim', 20),
+      getClassMap().display('flex'),
+      getClassMap().alignItems('center'),
+      getClassMap().justifyContent('center'),
+      getClassMap().textColor('tertiary'),
+      getClassMap().borderWidth(2),
+      getClassMap().borderColor('tertiary', undefined, 5),
+    ),
 ]
 
 function BotsList() {
@@ -91,16 +139,32 @@ function BotsList() {
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'tracking-tight text-on-surface hidden sm:block',
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('block'),
         )}
       >
         {t('nav.myBots', {}, { defaultValue: 'My Bots' })}
       </h1>
-      <div className={cm.cn(cm.maxW('md'), 'relative hidden md:block w-full')}>
+      <div
+        className={cm.cn(
+          cm.maxW('md'),
+          cm.position('relative'),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+          cm.w('full'),
+        )}
+      >
         <span
           className={cm.cn(
             cm.textSize('xl'),
-            'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant',
+            cm.iconGlyphFont,
+            cm.position('absolute'),
+            cm.offset('left', 3),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.textColor('outline-variant'),
           )}
           aria-hidden="true"
         >
@@ -113,7 +177,14 @@ function BotsList() {
             cm.sp('py', 2),
             cm.sp('pr', 4),
             cm.sp('pl', 10),
-            'w-full bg-surface-container-highest border-none rounded-lg focus:ring-2 focus:ring-primary/40 focus:bg-surface-container-lowest transition-all',
+            cm.w('full'),
+            cm.bgColor('surface-container-highest'),
+            cm.borderStyle('none'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 40),
+            cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+            cm.transition('all'),
           )}
           placeholder={t('botsList.searchPlaceholder', {}, { defaultValue: 'Search your bots...' })}
           type="text"
@@ -128,7 +199,18 @@ function BotsList() {
     <>
       <Link
         className={cm.cn(
-          'btn-gradient text-on-primary px-5 py-2 rounded-lg font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform',
+          'btn-gradient',
+          cm.textColor('on-primary'),
+          cm.sp('px', 5),
+          cm.sp('py', 2),
+          cm.cornerRadius('lg'),
+          cm.fontWeight('bold'),
+          cm.textSize('sm'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('transform'),
         )}
         to="/bots/new"
       >
@@ -143,13 +225,18 @@ function BotsList() {
     <AppShell leading={shellLeading} actions={shellActions}>
       {/* Main Canvas */}
       {/* Content Area */}
-      <div className={cm.cn(cm.sp('p', 4), cm.stack(8), 'md:p-8')}>
+      <div className={cm.cn(cm.sp('p', 4), cm.stack(8), cm.when({ from: 'md' }).sp('p', 8))}>
         {/* Mobile-only search (hidden in the header below md) */}
-        <div className={cm.cn('relative md:hidden')}>
+        <div className={cm.cn(cm.position('relative'), cm.hiddenFrom('md'))}>
           <span
             className={cm.cn(
               cm.textSize('xl'),
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('outline-variant'),
             )}
             aria-hidden="true"
           >
@@ -166,7 +253,14 @@ function BotsList() {
               cm.sp('py', 2),
               cm.sp('pr', 4),
               cm.sp('pl', 10),
-              'w-full bg-surface-container-highest border-none rounded-lg focus:ring-2 focus:ring-primary/40 focus:bg-surface-container-lowest transition-all',
+              cm.w('full'),
+              cm.bgColor('surface-container-highest'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+              cm.transition('all'),
             )}
             placeholder={t(
               'botsList.searchPlaceholder',
@@ -191,12 +285,18 @@ function BotsList() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.flex({ align: 'center', justify: 'between' }),
-              'rounded-lg bg-surface-container text-on-surface-variant',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'))}>{actionError}</span>
             <button
-              className={cm.cn(cm.textSize('sm'), 'underline underline-offset-2')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textDecoration('underline'),
+                cm.underlineOffset(2),
+              )}
               onClick={() => setActionError(null)}
             >
               {t('common.dismiss', {}, { defaultValue: 'Dismiss' })}
@@ -204,14 +304,23 @@ function BotsList() {
           </div>
         )}
         {loading && (
-          <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'xl:grid-cols-2')}>
+          <section
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'lg' }),
+              cm.when({ from: 'xl' }).gridColumns(2),
+            )}
+          >
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
                 aria-hidden="true"
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'bg-surface-container-lowest rounded-xl border border-outline-variant/15 animate-pulse',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.animation('pulse'),
                 )}
                 style={{ minHeight: 220 }}
               />
@@ -219,7 +328,12 @@ function BotsList() {
           </section>
         )}
         {!loading && filtered.length > 0 && (
-          <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'xl:grid-cols-2')}>
+          <section
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'lg' }),
+              cm.when({ from: 'xl' }).gridColumns(2),
+            )}
+          >
             {filtered.map((bot, index) => (
               <div
                 key={bot.id}
@@ -237,7 +351,17 @@ function BotsList() {
                 <div
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'bg-surface-container-lowest rounded-xl border border-outline-variant/15 hover:shadow-xl hover:shadow-on-surface/5 transition-all group relative overflow-hidden cursor-pointer',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
+                    cm.when({ on: 'hover' }).shadow('xl'),
+                    cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+                    cm.transition('all'),
+                    'group',
+                    cm.position('relative'),
+                    cm.overflow('hidden'),
+                    cm.cursor('pointer'),
                   )}
                 >
                   <div
@@ -246,8 +370,8 @@ function BotsList() {
                       cm.sp('mb', 4),
                     )}
                   >
-                    <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
-                      <div className={iconContainerStyles[index % iconContainerStyles.length]}>
+                    <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
+                      <div className={iconContainerStyles[index % iconContainerStyles.length]()}>
                         <span
                           aria-hidden="true"
                           className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined')}
@@ -261,26 +385,31 @@ function BotsList() {
                           className={cm.cn(
                             cm.textSize('lg'),
                             cm.fontWeight('bold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {bot.name}
                         </h3>
-                        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-1.5')}>
+                        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(1.5))}>
                           <span
                             className={cm.cn(
-                              'w-2 h-2 rounded-full',
+                              cm.w(2),
+                              cm.h(2),
+                              cm.cornerRadius('full'),
                               bot.status?.toLowerCase() === 'online'
-                                ? 'bg-tertiary'
-                                : 'bg-outline-variant',
+                                ? cm.bgColor('tertiary')
+                                : cm.bgColor('outline-variant'),
                             )}
                           ></span>
                           <span
                             className={cm.cn(
-                              'text-[10px] font-bold uppercase tracking-wider',
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('bold'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
                               bot.status?.toLowerCase() === 'online'
-                                ? 'text-tertiary'
-                                : 'text-outline-variant',
+                                ? cm.textColor('tertiary')
+                                : cm.textColor('outline-variant'),
                             )}
                           >
                             {bot.status ?? t('settings.offline', {}, { defaultValue: 'Offline' })}
@@ -288,7 +417,7 @@ function BotsList() {
                         </div>
                       </div>
                     </div>
-                    <div className={cm.cn('relative')}>
+                    <div className={cm.cn(cm.position('relative'))}>
                       <button
                         aria-label={t(
                           'botsList.botActions',
@@ -297,7 +426,10 @@ function BotsList() {
                         )}
                         className={cm.cn(
                           cm.sp('p', 1),
-                          'material-symbols-outlined text-outline hover:text-on-surface transition-colors',
+                          cm.iconGlyphFont,
+                          cm.textColor('outline'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                          cm.transition('colors'),
                         )}
                         onClick={(e) => {
                           e.preventDefault()
@@ -312,7 +444,16 @@ function BotsList() {
                           role="presentation"
                           className={cm.cn(
                             cm.sp('mt', 1),
-                            'absolute right-0 top-full bg-surface-container-lowest border border-outline-variant/20 rounded-lg shadow-lg z-10 min-w-[140px]',
+                            cm.position('absolute'),
+                            cm.offset('right', 0),
+                            cm.offset('top', 'full'),
+                            cm.bgColor('surface-container-lowest'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant', undefined, 20),
+                            cm.cornerRadius('lg'),
+                            cm.shadow('lg'),
+                            cm.zIndex(10),
+                            cm.minW({ px: 140 }),
                           )}
                           onClick={(e) => e.stopPropagation()}
                         >
@@ -322,7 +463,10 @@ function BotsList() {
                               cm.textSize('sm'),
                               cm.sp('px', 4),
                               cm.sp('py', 2),
-                              'block w-full text-left hover:bg-surface-container',
+                              cm.display('block'),
+                              cm.w('full'),
+                              cm.textAlign('left'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
                             )}
                             onClick={() => setOpenMenuId(null)}
                           >
@@ -334,7 +478,10 @@ function BotsList() {
                               cm.textSize('sm'),
                               cm.sp('px', 4),
                               cm.sp('py', 2),
-                              'block w-full text-left hover:bg-surface-container',
+                              cm.display('block'),
+                              cm.w('full'),
+                              cm.textAlign('left'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
                             )}
                             onClick={() => setOpenMenuId(null)}
                           >
@@ -346,7 +493,10 @@ function BotsList() {
                               cm.textSize('sm'),
                               cm.sp('px', 4),
                               cm.sp('py', 2),
-                              'block w-full text-left hover:bg-surface-container',
+                              cm.display('block'),
+                              cm.w('full'),
+                              cm.textAlign('left'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
                             )}
                             onClick={() => setOpenMenuId(null)}
                           >
@@ -358,7 +508,10 @@ function BotsList() {
                               cm.textSize('sm'),
                               cm.sp('px', 4),
                               cm.sp('py', 2),
-                              'block w-full text-left hover:bg-surface-container',
+                              cm.display('block'),
+                              cm.w('full'),
+                              cm.textAlign('left'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
                             )}
                             onClick={() => setOpenMenuId(null)}
                           >
@@ -401,7 +554,12 @@ function BotsList() {
                               cm.textSize('sm'),
                               cm.sp('px', 4),
                               cm.sp('py', 2),
-                              'w-full justify-start text-left hover:bg-surface-container border-t border-outline-variant/20',
+                              cm.w('full'),
+                              cm.justifyContent('start'),
+                              cm.textAlign('left'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
+                              cm.borderWidth(undefined, 'top'),
+                              cm.borderColor('outline-variant', undefined, 20),
                             )}
                           />
                         </div>
@@ -412,18 +570,29 @@ function BotsList() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('mb', 6),
-                      'text-on-surface-variant leading-relaxed',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {bot.description}
                   </p>
                   <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), cm.sp('mb', 6))}>
-                    <div className={cm.cn(cm.sp('p', 3), 'bg-surface-container-low rounded-lg')}>
+                    <div
+                      className={cm.cn(
+                        cm.sp('p', 3),
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('lg'),
+                      )}
+                    >
                       <span
                         className={cm.cn(
                           cm.fontWeight('bold'),
                           cm.sp('mb', 1),
-                          'block text-[10px] text-outline-variant uppercase tracking-tight',
+                          cm.display('block'),
+                          cm.textSize({ px: 10 }),
+                          cm.textColor('outline-variant'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('tight'),
                         )}
                       >
                         {t('botsList.conversations', {}, { defaultValue: 'Conversations' })}
@@ -432,18 +601,28 @@ function BotsList() {
                         className={cm.cn(
                           cm.textSize('lg'),
                           cm.fontWeight('bold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {bot.conversations ?? '—'}
                       </span>
                     </div>
-                    <div className={cm.cn(cm.sp('p', 3), 'bg-surface-container-low rounded-lg')}>
+                    <div
+                      className={cm.cn(
+                        cm.sp('p', 3),
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('lg'),
+                      )}
+                    >
                       <span
                         className={cm.cn(
                           cm.fontWeight('bold'),
                           cm.sp('mb', 1),
-                          'block text-[10px] text-outline-variant uppercase tracking-tight',
+                          cm.display('block'),
+                          cm.textSize({ px: 10 }),
+                          cm.textColor('outline-variant'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('tight'),
                         )}
                       >
                         {t('botsList.satisfaction', {}, { defaultValue: 'Satisfaction' })}
@@ -453,7 +632,8 @@ function BotsList() {
                           cm.textSize('lg'),
                           cm.fontWeight('bold'),
                           cm.flex({ align: 'center' }),
-                          'text-on-surface gap-1',
+                          cm.textColor('on-surface'),
+                          cm.gap(1),
                         )}
                       >
                         {bot.satisfaction ?? '—'}
@@ -462,7 +642,8 @@ function BotsList() {
                             aria-hidden="true"
                             className={cm.cn(
                               cm.textSize('sm'),
-                              'material-symbols-outlined text-warning',
+                              cm.iconGlyphFont,
+                              cm.textColor('warning'),
                             )}
                             style={{ fontVariationSettings: "'FILL' 1" }}
                           >
@@ -472,8 +653,20 @@ function BotsList() {
                       </span>
                     </div>
                   </div>
-                  <div className={cm.cn('flex items-center justify-between')}>
-                    <span className={cm.cn('text-xs text-outline-variant italic')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('outline-variant'),
+                        cm.italic,
+                      )}
+                    >
                       {bot.updatedAt
                         ? t(
                             'botsList.updatedAt',
@@ -485,11 +678,22 @@ function BotsList() {
                     <Link
                       to={`/bots/${bot.id}/editor`}
                       className={cm.cn(
-                        'bg-primary-fixed-dim/20 text-on-primary-fixed-variant px-4 py-1.5 rounded-lg text-sm font-bold hover:bg-primary-fixed-dim/40 transition-colors flex items-center gap-2',
+                        cm.bgColor('primary-fixed-dim', 20),
+                        cm.textColor('on-primary-fixed-variant'),
+                        cm.sp('px', 4),
+                        cm.sp('py', 1.5),
+                        cm.cornerRadius('lg'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.when({ on: 'hover' }).bgColor('primary-fixed-dim', 40),
+                        cm.transition('colors'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-sm')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                         aria-hidden="true"
                       >
                         edit
@@ -503,7 +707,13 @@ function BotsList() {
           </section>
         )}
         {!loading && search && filtered.length === 0 && (
-          <p className={cm.cn('text-center text-on-surface-variant py-16')}>
+          <p
+            className={cm.cn(
+              cm.textAlign('center'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('py', 16),
+            )}
+          >
             {t(
               'botsList.noResults',
               { query: search },
@@ -514,26 +724,60 @@ function BotsList() {
         {!loading && !search && bots.length === 0 && (
           <section
             className={cm.cn(
-              'bg-surface-container-low rounded-3xl p-16 flex flex-col items-center text-center max-w-4xl mx-auto border-2 border-dashed border-outline-variant/20',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('3xl'),
+              cm.sp('p', 16),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.textAlign('center'),
+              cm.maxW('4xl'),
+              cm.sp('mx', 'auto'),
+              cm.borderWidth(2),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 20),
             )}
           >
             <div
               className={cm.cn(
-                'w-48 h-48 mb-8 bg-surface-container-highest rounded-full flex items-center justify-center overflow-hidden',
+                cm.w(48),
+                cm.h(48),
+                cm.sp('mb', 8),
+                cm.bgColor('surface-container-highest'),
+                cm.cornerRadius('full'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.overflow('hidden'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-primary opacity-80')}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.opacity(80))}
                 style={{ fontSize: '8rem', fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
                 smart_toy
               </span>
             </div>
-            <h2 className={cm.cn('text-3xl font-bold text-on-surface mb-4 tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+                cm.sp('mb', 4),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('botsList.emptyTitle', {}, { defaultValue: 'No bots yet' })}
             </h2>
-            <p className={cm.cn('text-on-surface-variant max-w-md mb-10 text-lg')}>
+            <p
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.maxW('md'),
+                cm.sp('mb', 10),
+                cm.textSize('lg'),
+              )}
+            >
               {t(
                 'botsList.emptyBody',
                 {},
@@ -545,7 +789,21 @@ function BotsList() {
             </p>
             <Link
               className={cm.cn(
-                'btn-gradient text-on-primary px-8 py-4 rounded-xl font-bold text-lg flex items-center gap-3 shadow-lg shadow-primary/20 hover:-translate-y-1 transition-all active:scale-95',
+                'btn-gradient',
+                cm.textColor('on-primary'),
+                cm.sp('px', 8),
+                cm.sp('py', 4),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.shadow('lg'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'hover' }).translateY(-1),
+                cm.transition('all'),
+                cm.when({ on: 'active' }).scale(95),
               )}
               to="/bots/new"
             >

@@ -19,7 +19,8 @@ export function ProjectNav({ projectId }: { projectId: string }) {
     <nav
       className={cm.cn(
         cm.flex({ gap: 'xs', align: 'center', wrap: 'wrap' }),
-        'border-b border-outline-variant',
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant'),
       )}
       aria-label={t('project.navLabel', {}, { defaultValue: 'Project sections' })}
     >
@@ -35,10 +36,18 @@ export function ProjectNav({ projectId }: { projectId: string }) {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'rounded-t-md',
+              cm.cornerRadius('md', 'top'),
               isActive
-                ? 'bg-surface-container text-on-surface border-b-2 border-primary'
-                : 'text-on-surface-variant hover:bg-surface-container-low',
+                ? cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.borderColor('primary'),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  ),
             )
           }
         >

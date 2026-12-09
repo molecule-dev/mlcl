@@ -105,15 +105,19 @@ export function Dashboard() {
     })) ?? []
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'bg-background min-h-screen')}>
-      <div className={cm.cn('max-w-7xl', cm.mxAuto, cm.stack(8))}>
+    <div className={cm.cn(cm.sp('p', 8), cm.bgColor('background'), cm.minH('screen'))}>
+      <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
         <div
           className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
         >
           <div>
             <h1
               className={cm.cn(
-                'text-3xl font-extrabold tracking-tight font-serif text-on-background',
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
+                cm.textColor('on-background'),
               )}
             >
               {t(
@@ -142,10 +146,15 @@ export function Dashboard() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'bg-secondary text-white rounded-full hover:bg-secondary-dark transition-colors shadow-sm',
+              cm.bgColor('secondary'),
+              cm.textColor('white'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('secondary-dark'),
+              cm.transition('colors'),
+              cm.shadow('sm'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               edit_document
             </span>
             {t('dashboard.startWriting', {}, { defaultValue: 'Start a new document' })}
@@ -158,7 +167,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -173,7 +184,12 @@ export function Dashboard() {
         />
 
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
         >
           <WritingStatCard
             labelKey="dashboard.kpi.totalDocs"
@@ -207,16 +223,28 @@ export function Dashboard() {
           />
         </section>
 
-        <div className={cm.cn(cm.grid({ gap: 'xl' }), 'grid-cols-1 lg:grid-cols-3')}>
-          <section className={cm.cn('lg:col-span-2', cm.stack(4))}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'xl' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
+          <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.stack(4))}>
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
               <h2
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'text-xl font-extrabold tracking-tight font-serif',
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.fontFamily('serif'),
                 )}
               >
-                <span className="material-symbols-outlined text-primary" aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
+                  aria-hidden="true"
+                >
                   history_edu
                 </span>
                 {t('dashboard.continueWriting', {}, { defaultValue: 'Continue writing' })}
@@ -226,7 +254,8 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:text-primary-dark',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary-dark'),
                 )}
               >
                 {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -241,16 +270,27 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-                  'rounded-xl border border-outline-variant bg-surface text-center',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.textAlign('center'),
                 )}
               >
                 <span
-                  className="material-symbols-outlined text-on-surface-variant"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                   aria-hidden="true"
                 >
                   edit_note
                 </span>
-                <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textMuted,
+                    cm.fontFamily('serif'),
+                    cm.italic,
+                  )}
+                >
                   {t(
                     'dashboard.noDocuments',
                     {},
@@ -264,14 +304,24 @@ export function Dashboard() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'rounded-full bg-primary text-white hover:bg-primary-dark transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('dashboard.createFirst', {}, { defaultValue: 'Create document' })}
                 </Link>
               </div>
             ) : (
-              <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+              <div
+                className={cm.cn(
+                  cm.grid({ gap: 'md' }),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'sm' }).gridColumns(2),
+                )}
+              >
                 {recentDocuments.map((doc) => (
                   <DocumentCard key={doc.id} document={doc} />
                 ))}
@@ -283,7 +333,11 @@ export function Dashboard() {
             <div
               className={cm.cn(
                 cm.sp('p', 5),
-                'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.shadow('sm'),
               )}
             >
               <h3
@@ -291,11 +345,11 @@ export function Dashboard() {
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 1),
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-secondary text-lg')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'), cm.textSize('lg'))}
                   aria-hidden="true"
                 >
                   local_fire_department
@@ -313,12 +367,19 @@ export function Dashboard() {
                   { defaultValue: 'You have written {{words}} words this week.' },
                 )}
               </p>
-              <div className={cm.cn('grid grid-cols-7 gap-1.5 mb-2')}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(7),
+                  cm.gap(1.5),
+                  cm.sp('mb', 2),
+                )}
+              >
                 {(streak?.heatmap ?? Array.from({ length: 14 }, () => ({ intensity: 0 }))).map(
                   (cell, i) => (
                     <div
                       key={i}
-                      className={cm.cn('aspect-square rounded-[4px]')}
+                      className={cm.cn(cm.aspectRatio('square'), cm.cornerRadius({ px: 4 }))}
                       style={{
                         backgroundColor:
                           cell.intensity === 0
@@ -332,7 +393,11 @@ export function Dashboard() {
               <div
                 className={cm.cn(
                   cm.flex({ justify: 'between' }),
-                  'text-[10px] uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span>{t('dashboard.days.sun', {}, { defaultValue: 'Sun' })}</span>

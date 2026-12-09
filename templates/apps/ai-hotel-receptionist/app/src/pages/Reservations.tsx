@@ -37,24 +37,46 @@ const STATUS_FILTERS = [
  * broken states go error, everything else stays neutral surface.
  */
 function statusChipClass(status: string): string {
+  const cm = getClassMap()
   if (status === 'confirmed') {
-    return 'bg-tertiary-fixed/40 border border-tertiary-fixed text-on-tertiary-fixed-variant'
+    return cm.cn(
+      cm.bgColor('tertiary-fixed', 40),
+      cm.borderWidth(),
+      cm.borderColor('tertiary-fixed'),
+      cm.textColor('on-tertiary-fixed-variant'),
+    )
   }
   if (status === 'checked_in' || status === 'held') {
-    return 'bg-secondary/10 border border-secondary/30 text-secondary'
+    return cm.cn(
+      cm.bgColor('secondary', 10),
+      cm.borderWidth(),
+      cm.borderColor('secondary', undefined, 30),
+      cm.textColor('secondary'),
+    )
   }
   if (status === 'cancelled' || status === 'no_show') {
-    return 'bg-error/10 border border-error/30 text-error'
+    return cm.cn(
+      cm.bgColor('error', 10),
+      cm.borderWidth(),
+      cm.borderColor('error', undefined, 30),
+      cm.textColor('error'),
+    )
   }
-  return 'bg-surface-container border border-outline-variant text-on-surface'
+  return cm.cn(
+    cm.bgColor('surface-container'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.textColor('on-surface'),
+  )
 }
 
 /** Chip status dot — gold/green/ink to match the chip tone. */
 function statusDotClass(status: string): string {
-  if (status === 'confirmed') return 'bg-on-tertiary-container'
-  if (status === 'checked_in' || status === 'held') return 'bg-secondary'
-  if (status === 'cancelled' || status === 'no_show') return 'bg-error'
-  return 'bg-on-surface-variant'
+  const cm = getClassMap()
+  if (status === 'confirmed') return cm.bgColor('on-tertiary-container')
+  if (status === 'checked_in' || status === 'held') return cm.bgColor('secondary')
+  if (status === 'cancelled' || status === 'no_show') return cm.bgColor('error')
+  return cm.bgColor('on-surface-variant')
 }
 
 /** Source glyph — the acquisition channel icon from the ledger design. */
@@ -90,8 +112,16 @@ function KpiCard(props: {
       data-mol-id={props.id}
       className={cm.cn(
         cm.sp('p', 5),
-        'sb-card-shadow flex flex-col justify-between rounded-lg border bg-surface-container-lowest',
-        gold ? 'border-secondary/40' : 'border-outline-variant/50',
+        'sb-card-shadow',
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.justifyContent('between'),
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.bgColor('surface-container-lowest'),
+        gold
+          ? cm.borderColor('secondary', undefined, 40)
+          : cm.borderColor('outline-variant', undefined, 50),
       )}
     >
       <div
@@ -100,15 +130,21 @@ function KpiCard(props: {
           cm.sp('mb', 3),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-wider',
-          gold ? 'text-secondary' : 'text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          gold ? cm.textColor('secondary') : cm.textColor('on-surface-variant'),
         )}
       >
         <span>{props.label}</span>
         <span
           className={cm.cn(
-            'sb-icon flex h-5 w-5 items-center justify-center',
-            gold && 'text-secondary',
+            'sb-icon',
+            cm.display('flex'),
+            cm.h(5),
+            cm.w(5),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            gold && cm.textColor('secondary'),
           )}
           aria-hidden="true"
         >
@@ -117,14 +153,22 @@ function KpiCard(props: {
       </div>
       <div>
         <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }))}>
-          <span className={cm.cn('sb-serif text-3xl font-medium tracking-tight text-primary')}>
+          <span
+            className={cm.cn(
+              'sb-serif',
+              cm.textSize('3xl'),
+              cm.fontWeight('medium'),
+              cm.letterSpacing('tight'),
+              cm.textColor('primary'),
+            )}
+          >
             {props.value}
           </span>
           <span
             className={cm.cn(
               cm.textSize('sm'),
               gold ? cm.fontWeight('semibold') : cm.fontWeight('normal'),
-              gold ? 'text-secondary' : 'text-primary',
+              gold ? cm.textColor('secondary') : cm.textColor('primary'),
             )}
           >
             {props.unit}
@@ -135,7 +179,9 @@ function KpiCard(props: {
             cm.sp('mt', 3),
             cm.sp('pt', 3),
             cm.textSize('xs'),
-            'border-t border-outline-variant/30 text-on-surface-variant',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {props.sub}
@@ -193,7 +239,9 @@ export function Reservations() {
       <div
         className={cm.cn(
           cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }),
-          'border-b border-outline-variant/60 pb-6',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('pb', 6),
         )}
       >
         <div>
@@ -202,26 +250,47 @@ export function Reservations() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>
               {t('reservations.eyebrow', {}, { defaultValue: 'Switchboard autonomous ledger' })}
             </span>
-            <span className="sb-icon flex h-3 w-3 items-center justify-center" aria-hidden="true">
+            <span
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(3),
+                cm.w(3),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
+              aria-hidden="true"
+            >
               <span className="material-symbols-outlined">chevron_right</span>
             </span>
-            <span className="text-secondary">
+            <span className={cm.textColor('secondary')}>
               {t('reservations.eyebrowSegment', {}, { defaultValue: 'Reservation dispatch' })}
             </span>
           </p>
           <h1
-            className={cm.cn('sb-serif mt-1 text-3xl font-normal tracking-tight text-primary')}
+            className={cm.cn(
+              'sb-serif',
+              cm.sp('mt', 1),
+              cm.textSize('3xl'),
+              cm.fontWeight('normal'),
+              cm.letterSpacing('tight'),
+              cm.textColor('primary'),
+            )}
             data-mol-id="reservations-heading"
           >
             {t('reservations.heading', {}, { defaultValue: 'Reservations' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'reservations.description',
               {},
@@ -241,10 +310,24 @@ export function Reservations() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-lg bg-primary text-on-primary hover:bg-primary-light transition-colors',
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.transition('colors'),
           )}
         >
-          <span className="sb-icon flex h-4 w-4 items-center justify-center" aria-hidden="true">
+          <span
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(4),
+              cm.w(4),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+            aria-hidden="true"
+          >
             <span className="material-symbols-outlined">add</span>
           </span>
           <span>{t('reservations.newButton', {}, { defaultValue: 'New reservation' })}</span>
@@ -252,7 +335,16 @@ export function Reservations() {
       </div>
 
       {/* KPI bento strip — ledger telemetry from the fetched rows */}
-      <div className={cm.cn('mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.gap(4),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <KpiCard
           id="reservations-kpi-active"
           label={t('reservations.kpiActive', {}, { defaultValue: 'Active ledger' })}
@@ -322,10 +414,23 @@ export function Reservations() {
               cm.sp('py', 1.5),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'whitespace-nowrap rounded-full border transition-colors',
+              cm.whiteSpace('nowrap'),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.transition('colors'),
               status === value
-                ? 'border-primary-container bg-primary-container text-on-primary-container'
-                : 'border-outline-variant/60 bg-surface text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(
+                    cm.borderColor('primary-container'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
+                  )
+                : cm.cn(
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {value === 'all'
@@ -342,7 +447,11 @@ export function Reservations() {
             cm.sp('mt', 4),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg bg-error/10 text-error border border-error/30',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -353,37 +462,51 @@ export function Reservations() {
       <div
         className={cm.cn(
           cm.sp('mt', 4),
-          'sb-card-shadow overflow-hidden rounded-lg border border-outline-variant/50 bg-surface-container-lowest',
+          'sb-card-shadow',
+          cm.overflow('hidden'),
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 50),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         {rows === null ? (
           <p
             data-mol-id="reservations-loading"
-            className={cm.cn(cm.sp('p', 6), 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('p', 6), cm.textColor('on-surface-variant'))}
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : rows.length === 0 ? (
           <p
             data-mol-id="reservations-empty"
-            className={cm.cn(cm.sp('p', 6), 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('p', 6), cm.textColor('on-surface-variant'))}
           >
             {t('reservations.empty', {}, { defaultValue: 'No reservations match this filter.' })}
           </p>
         ) : (
           // Horizontal scroll on narrow screens — the ledger stays legible
           // instead of being crushed into the card.
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
               <thead>
-                <tr className="border-b border-outline-variant/40 bg-surface-container-low/70 text-left text-on-surface-variant">
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low', 70),
+                    cm.textAlign('left'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   <th
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-wider',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                     scope="col"
                   >
@@ -395,7 +518,8 @@ export function Reservations() {
                       cm.sp('py', 3),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-wider',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                     scope="col"
                   >
@@ -407,7 +531,8 @@ export function Reservations() {
                       cm.sp('py', 3),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-wider',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                     scope="col"
                   >
@@ -419,7 +544,8 @@ export function Reservations() {
                       cm.sp('py', 3),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-wider',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                     scope="col"
                   >
@@ -431,7 +557,8 @@ export function Reservations() {
                       cm.sp('py', 3),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-wider',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                     scope="col"
                   >
@@ -439,11 +566,15 @@ export function Reservations() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/30">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
                 {rows.map((r) => (
                   <tr
                     key={r.id}
-                    className="bg-surface/80 transition-colors hover:bg-surface-container-low/60"
+                    className={cm.cn(
+                      cm.bgColor('surface', 80),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                    )}
                   >
                     <td className={cm.sp('px', 5)}>
                       <div
@@ -453,7 +584,14 @@ export function Reservations() {
                           aria-hidden="true"
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'center' }),
-                            'h-9 w-9 shrink-0 rounded-full border border-outline-variant/60 bg-surface-container-high text-primary',
+                            cm.h(9),
+                            cm.w(9),
+                            cm.flexShrink(0),
+                            cm.cornerRadius('full'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant', undefined, 60),
+                            cm.bgColor('surface-container-high'),
+                            cm.textColor('primary'),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
                           )}
@@ -465,16 +603,22 @@ export function Reservations() {
                             to={'/reservations/' + r.id}
                             data-mol-id={'reservation-row-' + r.confirmation_code}
                             className={cm.cn(
-                              '-my-2 inline-block py-2 text-primary',
+                              cm.sp('my', -2),
+                              cm.display('inline-block'),
+                              cm.sp('py', 2),
+                              cm.textColor('primary'),
                               cm.fontWeight('semibold'),
-                              'hover:text-secondary hover:underline',
+                              cm.when({ on: 'hover' }).textColor('secondary'),
+                              cm.when({ on: 'hover' }).textDecoration('underline'),
                             )}
                           >
                             {r.guest_name}
                           </Link>
                           <span
                             className={cm.cn(
-                              'block font-mono text-on-surface-variant',
+                              cm.display('block'),
+                              cm.fontFamily('mono'),
+                              cm.textColor('on-surface-variant'),
                               cm.sp('mt', 0.5),
                               cm.textSize('xs'),
                             )}
@@ -484,13 +628,14 @@ export function Reservations() {
                         </span>
                       </div>
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), 'whitespace-nowrap')}>
-                      <span className="font-medium text-primary">
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), cm.whiteSpace('nowrap'))}>
+                      <span className={cm.cn(cm.fontWeight('medium'), cm.textColor('primary'))}>
                         {formatDate(r.check_in)} → {formatDate(r.check_out)}
                       </span>
                       <span
                         className={cm.cn(
-                          'block text-on-surface-variant',
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
                           cm.sp('mt', 0.5),
                           cm.textSize('xs'),
                         )}
@@ -501,14 +646,15 @@ export function Reservations() {
                           : t('reservations.guestsCol', {}, { defaultValue: 'guests' })}
                       </span>
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), 'whitespace-nowrap')}>
-                      <span className={cm.fontWeight('semibold') + ' text-primary'}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 4), cm.whiteSpace('nowrap'))}>
+                      <span className={cm.fontWeight('semibold') + ' ' + cm.textColor('primary')}>
                         {formatCents(r.total_cents)}
                       </span>
                       {r.nights > 0 ? (
                         <span
                           className={cm.cn(
-                            'block text-on-surface-variant',
+                            cm.display('block'),
+                            cm.textColor('on-surface-variant'),
                             cm.sp('mt', 0.5),
                             cm.textSize('xs'),
                           )}
@@ -527,12 +673,19 @@ export function Reservations() {
                           cm.sp('py', 1),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'whitespace-nowrap rounded border',
+                          cm.whiteSpace('nowrap'),
+                          cm.cornerRadius('default'),
+                          cm.borderWidth(),
                           statusChipClass(r.status),
                         )}
                       >
                         <span
-                          className={cm.cn('h-1.5 w-1.5 rounded-full', statusDotClass(r.status))}
+                          className={cm.cn(
+                            cm.h(1.5),
+                            cm.w(1.5),
+                            cm.cornerRadius('full'),
+                            statusDotClass(r.status),
+                          )}
                           aria-hidden="true"
                         />
                         {t(
@@ -547,11 +700,19 @@ export function Reservations() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'xs' }),
                           cm.textSize('sm'),
-                          'whitespace-nowrap text-on-surface-variant',
+                          cm.whiteSpace('nowrap'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         <span
-                          className="sb-icon flex h-4 w-4 items-center justify-center"
+                          className={cm.cn(
+                            'sb-icon',
+                            cm.display('flex'),
+                            cm.h(4),
+                            cm.w(4),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                          )}
                           aria-hidden="true"
                         >
                           <span className="material-symbols-outlined">{sourceIcon(r.source)}</span>
@@ -576,7 +737,10 @@ export function Reservations() {
               cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'border-t border-outline-variant/40 bg-surface-container-low/50 text-on-surface-variant',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-low', 50),
+              cm.textColor('on-surface-variant'),
               cm.textSize('xs'),
             )}
           >
@@ -591,7 +755,12 @@ export function Reservations() {
               className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.fontWeight('medium'))}
             >
               <span
-                className="h-1.5 w-1.5 rounded-full bg-on-tertiary-container"
+                className={cm.cn(
+                  cm.h(1.5),
+                  cm.w(1.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('on-tertiary-container'),
+                )}
                 aria-hidden="true"
               />
               {t(

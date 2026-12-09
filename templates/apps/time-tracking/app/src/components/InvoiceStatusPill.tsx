@@ -12,13 +12,52 @@ import { getClassMap } from '@molecule/app-ui'
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'void'
 
 const STATUS_TONE: Record<InvoiceStatus, { bg: string; text: string; icon: string }> = {
-  draft: { bg: 'bg-surface-secondary', text: 'text-foreground', icon: 'edit_note' },
-  sent: { bg: 'bg-blue-100', text: 'text-blue-700', icon: 'send' },
-  paid: { bg: 'bg-success-light', text: 'text-success', icon: 'check_circle' },
-  overdue: { bg: 'bg-rose-100', text: 'text-error', icon: 'priority_high' },
+  draft: {
+    get bg() {
+      return getClassMap().bgColor('surface-secondary')
+    },
+    get text() {
+      return getClassMap().textColor('foreground')
+    },
+    icon: 'edit_note',
+  },
+  sent: {
+    get bg() {
+      return getClassMap().bgColor('blue-100')
+    },
+    get text() {
+      return getClassMap().textColor('blue-700')
+    },
+    icon: 'send',
+  },
+  paid: {
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+    icon: 'check_circle',
+  },
+  overdue: {
+    get bg() {
+      return getClassMap().bgColor('rose-100')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    icon: 'priority_high',
+  },
   void: {
-    bg: 'bg-surface-secondary',
-    text: 'text-foreground-secondary line-through',
+    get bg() {
+      return getClassMap().bgColor('surface-secondary')
+    },
+    get text() {
+      return getClassMap().cn(
+        getClassMap().textColor('foreground-secondary'),
+        getClassMap().textDecoration('line-through'),
+      )
+    },
     icon: 'block',
   },
 }
@@ -37,7 +76,12 @@ export function InvoiceStatusPill({ status }: InvoiceStatusPillProps) {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.sp('px', 3),
-        'h-6 rounded-full text-[10px] font-black uppercase tracking-widest',
+        cm.h(6),
+        cm.cornerRadius('full'),
+        cm.textSize({ px: 10 }),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
         tone.bg,
         tone.text,
       )}

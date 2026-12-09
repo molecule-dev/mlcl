@@ -1,5 +1,6 @@
 import { useTranslation } from '@molecule/app-react'
 import { SidebarLayout } from '@molecule/app-sidebar-layout-react'
+import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
 import { useIsMobile } from '../lib/use-is-mobile.js'
@@ -22,6 +23,7 @@ const NAV_KEYS = [
 ] as const
 
 export function AuctionPlatformLayout() {
+  const cm = getClassMap()
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const navItems = NAV_KEYS.map((item) => ({
@@ -41,7 +43,7 @@ export function AuctionPlatformLayout() {
     return (
       <AuctionMobileShell
         navItems={navItems}
-        userMenu={<UserMenu className="min-w-0 max-w-full" />}
+        userMenu={<UserMenu className={cm.cn(cm.minW(0), cm.maxW('full'))} />}
       />
     )
   }

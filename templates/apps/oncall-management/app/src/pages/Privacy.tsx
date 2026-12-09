@@ -21,9 +21,14 @@ export function Privacy() {
     backgroundColor: 'var(--color-surface)',
     border: '1px solid var(--color-border)',
   }
-  const h2 = cm.cn('text-xl font-extrabold tracking-tight mb-2')
+  const h2 = cm.cn(
+    cm.textSize('xl'),
+    cm.fontWeight('extrabold'),
+    cm.letterSpacing('tight'),
+    cm.sp('mb', 2),
+  )
   const h2Style = { color: 'var(--color-text)' }
-  const body = 'text-sm leading-relaxed'
+  const body = cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))
   const bodyStyle = { color: muted }
 
   return (
@@ -40,7 +45,7 @@ export function Privacy() {
       ctaBodyDefault="Connect your monitoring stack — alert routing ships with absolute data isolation and a zero-snooping pipeline."
     >
       {/* 01 — ingestion boundaries */}
-      <section data-mol-id="privacy-ingestion" className={cm.cn('space-y-3')}>
+      <section data-mol-id="privacy-ingestion" className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <h2 className={h2} style={h2Style}>
           {t(
             'privacy.ingestionHeading',
@@ -58,22 +63,34 @@ export function Privacy() {
             },
           )}
         </p>
-        <div className={cm.cn('rounded-xl overflow-x-auto')} style={card}>
-          <table className={cm.cn('w-full min-w-[560px] text-sm border-collapse')}>
+        <div className={cm.cn(cm.cornerRadius('xl'), cm.overflow('auto', 'x'))} style={card}>
+          <table
+            className={cm.cn(
+              cm.w('full'),
+              cm.minW({ px: 560 }),
+              cm.textSize('sm'),
+              cm.tableBorders('collapse'),
+            )}
+          >
             <thead>
               <tr
                 className={cm.cn(
-                  'font-mono text-[10px] uppercase tracking-widest text-left border-b',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textAlign('left'),
+                  cm.borderWidth(undefined, 'bottom'),
                 )}
                 style={{ borderColor: 'var(--color-border)', color: 'var(--color-text-tertiary)' }}
               >
-                <th className={cm.cn('py-2 px-4 font-black')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.sp('px', 4), cm.fontWeight('black'))}>
                   {t('privacy.tableVector', {}, { defaultValue: 'Data vector' })}
                 </th>
-                <th className={cm.cn('py-2 px-4 font-black')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.sp('px', 4), cm.fontWeight('black'))}>
                   {t('privacy.tablePurpose', {}, { defaultValue: 'Operational purpose' })}
                 </th>
-                <th className={cm.cn('py-2 px-4 font-black')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.sp('px', 4), cm.fontWeight('black'))}>
                   {t('privacy.tableRetention', {}, { defaultValue: 'Default retention' })}
                 </th>
               </tr>
@@ -113,11 +130,19 @@ export function Privacy() {
               ].map((row) => (
                 <tr
                   key={row.key}
-                  className={cm.cn('border-b last:border-b-0')}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
+                  )}
                   style={{ borderColor: 'var(--color-border-subtle)' }}
                 >
                   <th
-                    className={cm.cn('py-2.5 px-4 text-left font-medium')}
+                    className={cm.cn(
+                      cm.sp('py', 2.5),
+                      cm.sp('px', 4),
+                      cm.textAlign('left'),
+                      cm.fontWeight('medium'),
+                    )}
                     style={{ color: 'var(--color-text)' }}
                   >
                     {t(
@@ -128,7 +153,15 @@ export function Privacy() {
                       },
                     )}
                   </th>
-                  <td className={cm.cn('py-2.5 px-4 font-mono text-xs')} style={bodyStyle}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('py', 2.5),
+                      cm.sp('px', 4),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                    )}
+                    style={bodyStyle}
+                  >
                     {t(
                       `privacy.purpose.${row.key}` as 'privacy.purpose.identity',
                       {},
@@ -138,7 +171,12 @@ export function Privacy() {
                     )}
                   </td>
                   <td
-                    className={cm.cn('py-2.5 px-4 font-mono text-xs')}
+                    className={cm.cn(
+                      cm.sp('py', 2.5),
+                      cm.sp('px', 4),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                    )}
                     style={{ color: 'var(--color-severity-resolved)' }}
                   >
                     {t(
@@ -157,7 +195,7 @@ export function Privacy() {
       </section>
 
       {/* 02 — carrier & push privacy */}
-      <section data-mol-id="privacy-carrier" className={cm.cn('space-y-3')}>
+      <section data-mol-id="privacy-carrier" className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <h2 className={h2} style={h2Style}>
           {t(
             'privacy.carrierHeading',
@@ -165,7 +203,14 @@ export function Privacy() {
             { defaultValue: 'Carrier Telephony, Direct SS7 & Push Notification Privacy' },
           )}
         </h2>
-        <div className={cm.cn('grid gap-4 grid-cols-1 sm:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           {[
             {
               key: 'relay',
@@ -182,12 +227,24 @@ export function Privacy() {
           ].map((item) => (
             <div
               key={item.key}
-              className={cm.cn('rounded-xl p-4 flex items-start gap-3')}
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.sp('p', 4),
+                cm.display('flex'),
+                cm.alignItems('start'),
+                cm.gap(3),
+              )}
               style={card}
             >
               <span
                 className={cm.cn(
-                  'inline-flex h-9 w-9 items-center justify-center rounded-lg shrink-0',
+                  cm.display('inline-flex'),
+                  cm.h(9),
+                  cm.w(9),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.cornerRadius('lg'),
+                  cm.flexShrink(0),
                 )}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--color-primary) 12%, transparent)',
@@ -195,10 +252,15 @@ export function Privacy() {
                 }}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-[20px]')}>{item.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                  {item.icon}
+                </span>
               </span>
-              <div className={cm.cn('min-w-0')}>
-                <p className={cm.cn('text-sm font-bold')} style={{ color: 'var(--color-text)' }}>
+              <div className={cm.cn(cm.minW(0))}>
+                <p
+                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
+                  style={{ color: 'var(--color-text)' }}
+                >
                   {t(
                     `privacy.carrier.${item.key}.title` as 'privacy.carrier.relay.title',
                     {},
@@ -207,7 +269,7 @@ export function Privacy() {
                     },
                   )}
                 </p>
-                <p className={cm.cn('text-xs mt-1')} style={bodyStyle}>
+                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1))} style={bodyStyle}>
                   {t(
                     `privacy.carrier.${item.key}.body` as 'privacy.carrier.relay.body',
                     {},
@@ -223,7 +285,7 @@ export function Privacy() {
       </section>
 
       {/* 03 — retention ladder */}
-      <section data-mol-id="privacy-retention" className={cm.cn('space-y-3')}>
+      <section data-mol-id="privacy-retention" className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <h2 className={h2} style={h2Style}>
           {t(
             'privacy.retentionHeading',
@@ -241,7 +303,14 @@ export function Privacy() {
             },
           )}
         </p>
-        <ol className={cm.cn('grid gap-3 grid-cols-1 sm:grid-cols-2')}>
+        <ol
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(3),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           {[
             {
               key: 'proxy',
@@ -264,9 +333,19 @@ export function Privacy() {
               body: 'Cryptographic key deletion renders raw blocks unrecoverable.',
             },
           ].map((stage) => (
-            <li key={stage.key} className={cm.cn('rounded-xl p-4')} style={card}>
+            <li
+              key={stage.key}
+              className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 4))}
+              style={card}
+            >
               <p
-                className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
                 style={{ color: 'var(--color-primary)' }}
               >
                 {t(
@@ -277,7 +356,7 @@ export function Privacy() {
                   },
                 )}
               </p>
-              <p className={cm.cn('text-sm mt-1')} style={bodyStyle}>
+              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1))} style={bodyStyle}>
                 {t(
                   `privacy.stage.${stage.key}.body` as 'privacy.stage.proxy.body',
                   {},
@@ -292,7 +371,10 @@ export function Privacy() {
       </section>
 
       {/* 04 — subprocessors */}
-      <section data-mol-id="privacy-subprocessors" className={cm.cn('space-y-3')}>
+      <section
+        data-mol-id="privacy-subprocessors"
+        className={cm.cn(cm.spaceBetween(3, 'vertical'))}
+      >
         <h2 className={h2} style={h2Style}>
           {t(
             'privacy.subprocessorsHeading',
@@ -310,7 +392,7 @@ export function Privacy() {
             },
           )}
         </p>
-        <ul className={cm.cn('space-y-2')}>
+        <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           {[
             {
               key: 'hosting',
@@ -337,9 +419,19 @@ export function Privacy() {
               locations: 'United States',
             },
           ].map((row) => (
-            <li key={row.key} className={cm.cn('rounded-xl p-4')} style={card}>
-              <div className={cm.cn('flex items-baseline gap-2 flex-wrap')}>
-                <p className={cm.cn('text-sm font-bold')} style={{ color: 'var(--color-text)' }}>
+            <li key={row.key} className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 4))} style={card}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('baseline'),
+                  cm.gap(2),
+                  cm.flexWrap('wrap'),
+                )}
+              >
+                <p
+                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
+                  style={{ color: 'var(--color-text)' }}
+                >
                   {t(
                     `privacy.vendor.${row.key}.name` as 'privacy.vendor.hosting.name',
                     {},
@@ -349,7 +441,12 @@ export function Privacy() {
                   )}
                 </p>
                 <span
-                  className={cm.cn('font-mono text-[10px] uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: 'var(--color-severity-resolved)' }}
                 >
                   {t(
@@ -361,7 +458,7 @@ export function Privacy() {
                   )}
                 </span>
               </div>
-              <p className={cm.cn('text-xs mt-1')} style={bodyStyle}>
+              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1))} style={bodyStyle}>
                 {t(
                   `privacy.vendor.${row.key}.role` as 'privacy.vendor.hosting.role',
                   {},
@@ -376,7 +473,7 @@ export function Privacy() {
       </section>
 
       {/* 05 — enterprise rights & DSR */}
-      <section data-mol-id="privacy-dsr" className={cm.cn('space-y-3')}>
+      <section data-mol-id="privacy-dsr" className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <h2 className={h2} style={h2Style}>
           {t(
             'privacy.dsrHeading',
@@ -394,16 +491,21 @@ export function Privacy() {
             },
           )}
         </p>
-        <ul className={cm.cn('space-y-2 text-sm')} style={bodyStyle}>
+        <ul className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))} style={bodyStyle}>
           {[
             'access — export every incident, schedule, and retrospective tied to a subject',
             'rectification — correct identity and routing records on request',
             'erasure — cryptographic key deletion renders residual records unrecoverable',
             'portability — machine-readable export of tenant telemetry',
           ].map((right, i) => (
-            <li key={i} className={cm.cn('flex items-start gap-2')}>
+            <li key={i} className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(2))}>
               <span
-                className={cm.cn('material-symbols-outlined text-base shrink-0 mt-0.5')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.flexShrink(0),
+                  cm.sp('mt', 0.5),
+                )}
                 style={{ color: 'var(--color-severity-resolved)' }}
                 aria-hidden="true"
               >
@@ -416,7 +518,7 @@ export function Privacy() {
       </section>
 
       {/* 06 — security governance & audits */}
-      <section data-mol-id="privacy-audits" className={cm.cn('space-y-3')}>
+      <section data-mol-id="privacy-audits" className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
         <h2 className={h2} style={h2Style}>
           {t(
             'privacy.auditsHeading',
@@ -434,7 +536,14 @@ export function Privacy() {
             },
           )}
         </p>
-        <ul className={cm.cn('grid gap-3 grid-cols-1 sm:grid-cols-2')}>
+        <ul
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(3),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           {[
             {
               key: 'soc2',
@@ -453,8 +562,11 @@ export function Privacy() {
               note: 'Contractual incident-notification window',
             },
           ].map((item) => (
-            <li key={item.key} className={cm.cn('rounded-xl p-4')} style={card}>
-              <p className={cm.cn('text-sm font-bold')} style={{ color: 'var(--color-text)' }}>
+            <li key={item.key} className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 4))} style={card}>
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
+                style={{ color: 'var(--color-text)' }}
+              >
                 {t(
                   `privacy.audit.${item.key}.title` as 'privacy.audit.soc2.title',
                   {},
@@ -463,7 +575,7 @@ export function Privacy() {
                   },
                 )}
               </p>
-              <p className={cm.cn('text-xs mt-0.5')} style={bodyStyle}>
+              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 0.5))} style={bodyStyle}>
                 {t(
                   `privacy.audit.${item.key}.note` as 'privacy.audit.soc2.note',
                   {},

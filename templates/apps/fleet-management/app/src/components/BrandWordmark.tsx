@@ -34,27 +34,39 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
-        'inline-flex items-baseline gap-1.5 font-black tracking-tighter uppercase leading-none',
+        cm.display('inline-flex'),
+        cm.alignItems('baseline'),
+        cm.gap(1.5),
+        cm.fontWeight('black'),
+        cm.letterSpacing('tighter'),
+        cm.textTransform('uppercase'),
+        cm.lineHeight('none'),
         textSize,
-        invert ? 'text-on-surface' : 'text-white',
+        invert ? cm.textColor('on-surface') : cm.textColor('white'),
       )}
       aria-label={APP_NAME}
     >
       {APP_NAME}
       <span
-        className={'w-1.5 h-1.5 rounded-full bg-[var(--color-brand-cyan-bright)]'}
+        className={cm.cn(
+          cm.w(1.5),
+          cm.h(1.5),
+          cm.cornerRadius('full'),
+          cm.bgColor({ var: '--color-brand-cyan-bright' }),
+        )}
         aria-hidden="true"
       />
     </span>
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

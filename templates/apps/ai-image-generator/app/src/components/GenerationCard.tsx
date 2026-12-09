@@ -23,12 +23,24 @@ export interface GenerationCardProps {
 }
 
 const ASPECT_CLASS: Record<Generation['aspectRatio'], string> = {
-  '1:1': 'aspect-square',
-  '16:9': 'aspect-video',
-  '9:16': 'aspect-[9/16]',
-  '4:3': 'aspect-[4/3]',
-  '3:4': 'aspect-[3/4]',
-  '21:9': 'aspect-[21/9]',
+  get '1:1'() {
+    return getClassMap().aspectRatio('square')
+  },
+  get '16:9'() {
+    return getClassMap().aspectRatio('video')
+  },
+  get '9:16'() {
+    return getClassMap().aspectRatio([9, 16])
+  },
+  get '4:3'() {
+    return getClassMap().aspectRatio([4, 3])
+  },
+  get '3:4'() {
+    return getClassMap().aspectRatio([3, 4])
+  },
+  get '21:9'() {
+    return getClassMap().aspectRatio([21, 9])
+  },
 }
 
 /**
@@ -45,21 +57,42 @@ export function GenerationCard({ generation, aspectClass }: GenerationCardProps)
     <Link
       to={`/images/${generation.id}`}
       className={cm.cn(
-        'group relative block overflow-hidden rounded-2xl bg-surface-container-low border border-outline-variant/15 shadow-sm hover:shadow-xl hover:shadow-primary/15 transition-shadow duration-300',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-low'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.when({ on: 'hover' }).shadowColor('primary', 15),
+        cm.transition('shadow'),
+        cm.duration(300),
       )}
     >
       <div
         className={cm.cn(
-          'relative w-full',
+          cm.position('relative'),
+          cm.w('full'),
           aspect,
-          'bg-gradient-to-br from-primary/30 to-secondary/30',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary', 30),
+          cm.gradientTo('secondary', 30),
         )}
       >
         {generation.thumbnailUrl ? (
           <img
             src={generation.thumbnailUrl}
             alt={generation.prompt}
-            className={cm.cn('absolute inset-0 h-full w-full object-cover')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.h('full'),
+              cm.w('full'),
+              cm.objectFit('cover'),
+            )}
             loading="lazy"
           />
         ) : (
@@ -67,7 +100,10 @@ export function GenerationCard({ generation, aspectClass }: GenerationCardProps)
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.fontWeight('bold'),
-              'absolute inset-0 text-white/80 text-3xl',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.textColor('white', 80),
+              cm.textSize('3xl'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 48 }}>
@@ -75,7 +111,14 @@ export function GenerationCard({ generation, aspectClass }: GenerationCardProps)
             </span>
           </div>
         )}
-        <div className={cm.cn('absolute top-3 right-3 z-10')}>
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('right', 3),
+            cm.zIndex(10),
+          )}
+        >
           <GenerationStatusPill status={generation.status} size="sm" />
         </div>
         <div
@@ -84,13 +127,27 @@ export function GenerationCard({ generation, aspectClass }: GenerationCardProps)
             cm.sp('p', 4),
             // Touch devices never hover — keep the prompt/actions visible at
             // <md and restore the hover-reveal only where a pointer exists.
-            'absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity',
+            cm.position('absolute'),
+            cm.inset(0, 'x'),
+            cm.offset('bottom', 0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('black', 80),
+            cm.gradientVia('black', 40),
+            cm.gradientTo('transparent'),
+            cm.textColor('white'),
+            cm.opacity(100),
+            cm.when({ from: 'md' }).opacity(0),
+            cm.when({ from: 'md', group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
           )}
         >
           <p
             className={cm.cn(
               cm.fontWeight('semibold'),
-              'text-sm leading-snug line-clamp-2 text-white/95',
+              cm.textSize('sm'),
+              cm.lineHeight('snug'),
+              cm.lineClamp(2),
+              cm.textColor('white', 95),
             )}
           >
             {generation.prompt}
@@ -99,7 +156,8 @@ export function GenerationCard({ generation, aspectClass }: GenerationCardProps)
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.textSize('xs'),
-              'font-mono text-white/80',
+              cm.fontFamily('mono'),
+              cm.textColor('white', 80),
             )}
           >
             <span>{generation.model}</span>
@@ -117,12 +175,15 @@ export function GenerationCard({ generation, aspectClass }: GenerationCardProps)
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant font-mono uppercase tracking-widest',
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {generation.aspectRatio}
         </span>
-        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t('generation.created', { when: generation.createdAt }, { defaultValue: '{{when}}' })}
         </span>
       </div>

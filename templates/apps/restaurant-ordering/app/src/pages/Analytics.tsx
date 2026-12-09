@@ -69,7 +69,7 @@ export function Analytics() {
       delta: t('status.today', {}, { defaultValue: 'Today' }),
       deltaDirection: 'neutral',
       icon: 'paid',
-      tint: 'text-success',
+      tint: cm.textColor('success'),
     },
     {
       key: 'covers',
@@ -78,7 +78,7 @@ export function Analytics() {
       delta: t('status.today', {}, { defaultValue: 'Today' }),
       deltaDirection: 'neutral',
       icon: 'group',
-      tint: 'text-primary',
+      tint: cm.textColor('primary'),
     },
     {
       key: 'avgCheck',
@@ -87,7 +87,7 @@ export function Analytics() {
       delta: t('status.today', {}, { defaultValue: 'Today' }),
       deltaDirection: 'neutral',
       icon: 'receipt',
-      tint: 'text-warning',
+      tint: cm.textColor('warning'),
     },
     {
       key: 'busiest',
@@ -98,7 +98,7 @@ export function Analytics() {
         data?.busiestHour && data.busiestHour.cents > 0 ? fmtCents(data.busiestHour.cents) : '',
       deltaDirection: 'neutral',
       icon: 'autorenew',
-      tint: 'text-tertiary',
+      tint: cm.textColor('tertiary'),
     },
   ]
 
@@ -110,15 +110,24 @@ export function Analytics() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('analytics.eyebrow', {}, { defaultValue: 'Service analytics' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
+          )}
+        >
           {t('analytics.heading', {}, { defaultValue: 'Today, by the numbers' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'analytics.subheading',
             {},
@@ -130,20 +139,25 @@ export function Analytics() {
       {error ? (
         <p
           data-testid="analytics-error"
-          className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
         >
           {error}
         </p>
       ) : null}
 
       {loading && !data ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('analytics.loading', {}, { defaultValue: 'Loading analytics…' })}
         </p>
       ) : (
         <>
           <section
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(12),
+              cm.alignItems('stretch'),
+            )}
           >
             <RevenueHeroCard
               revenueCents={revenueCents}
@@ -155,7 +169,12 @@ export function Analytics() {
               className={cm.cn(
                 cm.flex({ direction: 'col', justify: 'between' }),
                 cm.sp('p', 6),
-                'lg:col-span-4 bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+                cm.when({ from: 'lg' }).columnSpan(4),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.when({ on: 'hover' }).shadow('2xl'),
+                cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+                cm.transition('all'),
               )}
             >
               <div>
@@ -164,7 +183,7 @@ export function Analytics() {
                     cm.fontWeight('bold'),
                     cm.textSize('lg'),
                     cm.sp('mb', 6),
-                    'font-display',
+                    cm.fontFamily('display'),
                   )}
                 >
                   {t('analytics.shiftsHeading', {}, { defaultValue: 'Service rhythm' })}
@@ -197,39 +216,65 @@ export function Analytics() {
 
           <KitchenStatTriad stats={stats} />
 
-          <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
+          <section
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             <div
               className={cm.cn(
                 cm.sp('p', 6),
-                'lg:col-span-2 bg-surface-container-lowest rounded-2xl shadow-sm',
+                cm.when({ from: 'lg' }).columnSpan(2),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
                 cm.stack(4),
               )}
             >
               <h2
-                className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight font-display')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.fontFamily('display'),
+                )}
               >
                 {t('analytics.hourlyHeading', {}, { defaultValue: 'Hourly revenue' })}
               </h2>
               {hourBars.length === 0 ? (
                 <p
                   data-testid="analytics-no-hours"
-                  className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.sp('py', 8),
+                    cm.textCenter,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t('analytics.noHourly', {}, { defaultValue: 'No revenue recorded today yet.' })}
                 </p>
               ) : (
-                <div className={cm.cn(cm.flex({ align: 'end', gap: 'xs' }), 'h-48')}>
+                <div className={cm.cn(cm.flex({ align: 'end', gap: 'xs' }), cm.h(48))}>
                   {hourBars.map((h) => (
                     <div
                       key={h.hour}
                       className={cm.cn(
                         cm.flex({ direction: 'col', align: 'center', justify: 'end' }),
-                        'flex-1 group',
+                        cm.flexFactor(1),
+                        'group',
                       )}
                     >
                       <div
                         className={cm.cn(
-                          'w-full rounded-t-md bg-gradient-to-t from-primary to-primary/40 transition-all group-hover:from-tertiary group-hover:to-tertiary/40',
+                          cm.w('full'),
+                          cm.cornerRadius('md', 'top'),
+                          cm.gradientDirection('t'),
+                          cm.gradientFrom('primary'),
+                          cm.gradientTo('primary', 40),
+                          cm.transition('all'),
+                          cm.when({ group: 'hover' }).gradientFrom('tertiary'),
+                          cm.when({ group: 'hover' }).gradientTo('tertiary', 40),
                         )}
                         style={{ height: `${Math.max(8, (h.cents / max) * 100)}%` }}
                         aria-label={`${formatHour(h.hour)} — ${fmtCents(h.cents)}`}
@@ -238,7 +283,8 @@ export function Analytics() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.sp('mt', 1),
-                          'text-on-surface-variant tabular-nums',
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {h.hour}
@@ -252,19 +298,30 @@ export function Analytics() {
             <div
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface-container-lowest rounded-2xl shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
                 cm.stack(3),
               )}
             >
               <h2
-                className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight font-display')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.fontFamily('display'),
+                )}
               >
                 {t('analytics.topItems', {}, { defaultValue: 'Top items today' })}
               </h2>
               {(data?.topItems ?? []).length === 0 ? (
                 <p
                   data-testid="analytics-no-items"
-                  className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.sp('py', 8),
+                    cm.textCenter,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t('analytics.noTopItems', {}, { defaultValue: 'No items sold today yet.' })}
                 </p>
@@ -278,7 +335,10 @@ export function Analytics() {
                           cm.w(8),
                           cm.h(8),
                           cm.roundedFull,
-                          'bg-primary/10 text-primary font-extrabold tabular-nums',
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary'),
+                          cm.fontWeight('extrabold'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {i + 1}
@@ -287,7 +347,7 @@ export function Analytics() {
                         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                           {it.name}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {t(
                             'analytics.itemSold',
                             { count: it.sold },
@@ -295,7 +355,13 @@ export function Analytics() {
                           )}
                         </p>
                       </div>
-                      <span className={cm.cn(cm.textSize('sm'), 'font-bold tabular-nums')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
+                          cm.tabularNumbers,
+                        )}
+                      >
                         {fmtCents(it.grossCents)}
                       </span>
                     </li>
@@ -315,11 +381,24 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className={cm.flex({ align: 'center', justify: 'between' })}>
       <dt
-        className={cm.cn('text-[11px] uppercase tracking-widest font-bold text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize({ px: 11 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.fontWeight('bold'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {label}
       </dt>
-      <dd className={cm.cn(cm.textSize('base'), 'font-extrabold tabular-nums font-display')}>
+      <dd
+        className={cm.cn(
+          cm.textSize('base'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.fontFamily('display'),
+        )}
+      >
         {value}
       </dd>
     </div>

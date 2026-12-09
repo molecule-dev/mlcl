@@ -97,21 +97,41 @@ export function Prompts() {
   }, [prompts, filter])
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('prompts.eyebrow', {}, { defaultValue: 'A starting place' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t('prompts.heading', {}, { defaultValue: 'Prompt library' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'prompts.subheading',
             {},
@@ -120,7 +140,7 @@ export function Prompts() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
         {FILTERS.map((f) => (
           <button
             key={f.key}
@@ -130,10 +150,18 @@ export function Prompts() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.fontWeight('bold'),
-              'rounded-full text-[11px] uppercase tracking-widest transition-colors',
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'text-white shadow-sm'
-                : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                ? cm.cn(cm.textColor('white'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  ),
             )}
             style={
               filter === f.key
@@ -150,7 +178,7 @@ export function Prompts() {
       </div>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('prompts.loading', {}, { defaultValue: 'Loading prompts…' })}
         </p>
       ) : error ? (
@@ -160,11 +188,17 @@ export function Prompts() {
           onRetry={() => setReload((r) => r + 1)}
         />
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('prompts.empty', {}, { defaultValue: 'No prompts match this filter yet.' })}
         </p>
       ) : (
-        <ul className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+        <ul
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           {filtered.map((p) => {
             const meta = CATEGORY_META[p.category]
             return (
@@ -173,7 +207,12 @@ export function Prompts() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.accentCard({ tone: 'custom' }),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform group',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('transform'),
+                  'group',
                 )}
                 style={{ ['--mol-accent' as string]: meta.color }}
               >
@@ -189,12 +228,15 @@ export function Prompts() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.fontWeight('bold'),
-                      'rounded-full text-[10px] uppercase tracking-widest',
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{ backgroundColor: `${meta.color}22`, color: meta.color }}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       {meta.icon}
@@ -212,7 +254,13 @@ export function Prompts() {
                     )}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'w-11 h-11 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors',
+                      cm.w(11),
+                      cm.h(11),
+                      cm.cornerRadius('full'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.transition('colors'),
                     )}
                   >
                     <span
@@ -231,7 +279,8 @@ export function Prompts() {
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
-                    'italic text-on-surface',
+                    cm.italic,
+                    cm.textColor('on-surface'),
                   )}
                 >
                   “{p.text}”
@@ -242,11 +291,17 @@ export function Prompts() {
                     cm.sp('mt', 4),
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'inline-flex items-center gap-2 uppercase tracking-widest text-primary hover:opacity-80',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).opacity(80),
                   )}
                 >
                   {t('prompts.writeAbout', {}, { defaultValue: 'Write about this' })}
-                  <span className={cm.cn('material-symbols-outlined text-base')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                     arrow_forward
                   </span>
                 </Link>

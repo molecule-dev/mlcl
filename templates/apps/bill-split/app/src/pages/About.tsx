@@ -42,7 +42,12 @@ const TEAM = [
     role: 'Co-Founder & CEO',
     bio: 'Former fintech product lead. Obsessed with eradicating social frictions in modern consumer experiences.',
     memory: 'Lake Tahoe groceries & firewood organizer',
-    tile: 'bg-primary-fixed text-on-primary-fixed',
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary-fixed'),
+        getClassMap().textColor('on-primary-fixed'),
+      )
+    },
   },
   {
     initials: 'DP',
@@ -50,7 +55,12 @@ const TEAM = [
     role: 'Co-Founder & CTO',
     bio: 'Distributed systems researcher. Architect of our zero-overhead combinatorial debt settlement engine.',
     memory: 'Algorithmic debt routing architect',
-    tile: 'bg-secondary-fixed text-on-secondary-fixed',
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary-fixed'),
+        getClassMap().textColor('on-secondary-fixed'),
+      )
+    },
   },
   {
     initials: 'SK',
@@ -58,7 +68,12 @@ const TEAM = [
     role: 'Head of Product Design',
     bio: 'Crafting interfaces that feel as low-pressure as sharing a beverage on a sunny afternoon with friends.',
     memory: 'Joshua Tree sunset dinner bill splitter',
-    tile: 'bg-tertiary-fixed text-on-tertiary-fixed',
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary-fixed'),
+        getClassMap().textColor('on-tertiary-fixed'),
+      )
+    },
   },
   {
     initials: 'CT',
@@ -66,7 +81,12 @@ const TEAM = [
     role: 'Head of Engineering',
     bio: 'Ex-payments infrastructure lead ensuring micro-cent accuracy, uptime reliability, and bank-level data encryption.',
     memory: 'Bushwick 4-roommate ledger guru',
-    tile: 'bg-surface-container-highest text-on-surface',
+    get tile() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-container-highest'),
+        getClassMap().textColor('on-surface'),
+      )
+    },
   },
 ] as const
 
@@ -88,18 +108,24 @@ export function About() {
   const { t } = useTranslation()
   const card = cm.cn(
     cm.sp('p', 6),
-    'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+    cm.cornerRadius('2xl'),
+    cm.bgColor('surface'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 40),
+    cm.shadow('sm'),
   )
   const eyebrow = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'uppercase tracking-widest text-primary',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('primary'),
   )
   const heading2 = cm.cn(
     cm.textSize('2xl'),
     cm.sp('mt', 2),
     cm.fontWeight('extrabold'),
-    'tracking-tight',
+    cm.letterSpacing('tight'),
   )
 
   return (
@@ -113,14 +139,26 @@ export function About() {
     >
       {/* Mission — Stitch hero statement */}
       <section className={cm.stack(4)} data-mol-id="about-intro">
-        <h2 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), 'tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t(
             'about.missionTitle',
             {},
             { defaultValue: 'Built to keep shared moments shared, not awkward.' },
           )}
         </h2>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {t(
             'about.intro',
             { app: APP_NAME },
@@ -130,16 +168,41 @@ export function About() {
             },
           )}
         </p>
-        <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
+        <dl
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.gap(4),
+            cm.sp('pt', 2),
+          )}
+        >
           {STATS.map((stat) => (
             <div
               key={stat.label}
-              className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-surface-container-low text-center')}
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textAlign('center'),
+              )}
             >
-              <dt className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'text-primary')}>
+              <dt
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('primary'),
+                )}
+              >
                 {stat.value}
               </dt>
-              <dd className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+              <dd
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(`about.stat.${stat.label}`, {}, { defaultValue: stat.label })}
               </dd>
             </div>
@@ -156,7 +219,7 @@ export function About() {
           {t('about.storyTitle', {}, { defaultValue: 'The ski cabin that started it all.' })}
         </h2>
         <div className={cm.cn(cm.stack(3), cm.sp('mt', 2))}>
-          <p className="text-on-surface-variant leading-relaxed">
+          <p className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}>
             {t(
               'about.storyBody1',
               {},
@@ -166,7 +229,7 @@ export function About() {
               },
             )}
           </p>
-          <p className="text-on-surface-variant leading-relaxed">
+          <p className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}>
             {t(
               'about.storyBody2',
               {},
@@ -176,7 +239,7 @@ export function About() {
               },
             )}
           </p>
-          <p className="text-on-surface-variant leading-relaxed">
+          <p className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}>
             {t(
               'about.storyBody3',
               { app: APP_NAME },
@@ -188,23 +251,32 @@ export function About() {
           </p>
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mt', 2))}>
-          <span className={cm.cn(cm.flex({ align: 'center' }), '-space-x-2')} aria-hidden="true">
+          <span
+            className={cm.cn(cm.flex({ align: 'center' }), cm.spaceBetween(-2, 'horizontal'))}
+            aria-hidden="true"
+          >
             {['ML', 'DP'].map((initials) => (
               <span
                 key={initials}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-9 w-9 rounded-full text-xs font-bold ring-2 ring-surface',
+                  cm.h(9),
+                  cm.w(9),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.ring(2),
+                  cm.ringColor('surface'),
                   initials === 'ML'
-                    ? 'bg-primary-fixed text-on-primary-fixed'
-                    : 'bg-secondary-fixed text-on-secondary-fixed',
+                    ? cm.cn(cm.bgColor('primary-fixed'), cm.textColor('on-primary-fixed'))
+                    : cm.cn(cm.bgColor('secondary-fixed'), cm.textColor('on-secondary-fixed')),
                 )}
               >
                 {initials}
               </span>
             ))}
           </span>
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'about.storyFounders',
               { app: APP_NAME },
@@ -230,9 +302,9 @@ export function About() {
           <p
             className={cm.cn(
               cm.textSize('base'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
               cm.sp('mt', 3),
-              'max-w-2xl',
+              cm.maxW('2xl'),
             )}
           >
             {t(
@@ -245,7 +317,14 @@ export function About() {
             )}
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(6),
+          )}
+        >
           {PRINCIPLES.map((principle) => (
             <article key={principle.title} className={card}>
               <div
@@ -253,11 +332,14 @@ export function About() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(12),
                   cm.h(12),
-                  'rounded-xl mb-4 bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-primary',
+                  cm.cornerRadius('xl'),
+                  cm.sp('mb', 4),
+                  cm.bgColor({ var: '--color-primary' }, 10),
+                  cm.textColor('primary'),
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-2xl')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>
                   {principle.icon}
                 </span>
               </div>
@@ -267,9 +349,9 @@ export function About() {
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mt', 2),
-                  'leading-relaxed',
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {t(`about.principleBody.${principle.title}`, {}, { defaultValue: principle.body })}
@@ -279,11 +361,11 @@ export function About() {
                   cm.flex({ align: 'center', gap: 2 }),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-primary',
+                  cm.textColor('primary'),
                   cm.sp('mt', 3),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   check_circle
                 </span>
                 {t(
@@ -308,8 +390,9 @@ export function About() {
         <p
           className={cm.cn(
             cm.textSize('base'),
-            'text-on-surface-variant leading-relaxed',
-            'max-w-3xl',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+            cm.maxW('3xl'),
           )}
         >
           {t(
@@ -329,12 +412,12 @@ export function About() {
           ].map((point, i) => (
             <li key={point} className={cm.flex({ align: 'center', gap: 2 })}>
               <span
-                className={cm.cn('material-symbols-outlined text-lg text-primary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('primary'))}
                 aria-hidden="true"
               >
                 done
               </span>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                 {t(`about.minimizerPoint.${i}`, {}, { defaultValue: point })}
               </span>
             </li>
@@ -358,9 +441,9 @@ export function About() {
           <p
             className={cm.cn(
               cm.textSize('base'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
               cm.sp('mt', 3),
-              'max-w-2xl',
+              cm.maxW('2xl'),
             )}
           >
             {t(
@@ -373,7 +456,15 @@ export function About() {
             )}
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(6),
+          )}
+        >
           {TEAM.map((member) => (
             <article
               key={member.name}
@@ -384,7 +475,9 @@ export function About() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(12),
                   cm.h(12),
-                  'rounded-full text-sm font-bold',
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
                   member.tile,
                 )}
                 aria-hidden="true"
@@ -394,14 +487,32 @@ export function About() {
               <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
                 {t(`about.teamMember.${member.name}`, {}, { defaultValue: member.name })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-primary')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('primary'),
+                )}
+              >
                 {t(`about.teamRole.${member.name}`, {}, { defaultValue: member.role })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {t(`about.teamBio.${member.name}`, {}, { defaultValue: member.bio })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
-                <span className={cm.fontWeight('bold') + ' block'}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
+                <span className={cm.fontWeight('bold') + ' ' + cm.display('block')}>
                   {t('about.teamMemoryLabel', {}, { defaultValue: 'Favorite split memory' })}
                 </span>
                 {t(`about.teamMemory.${member.name}`, {}, { defaultValue: member.memory })}
@@ -413,14 +524,20 @@ export function About() {
 
       {/* Trust — Stitch "Institutional-grade trust for casual moments." */}
       <section className={cm.stack(4)} data-mol-id="about-trust">
-        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), 'tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t(
             'about.trustTitle',
             {},
             { defaultValue: 'Institutional-grade trust for casual moments.' },
           )}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'about.trustBody',
             { app: APP_NAME },
@@ -430,30 +547,45 @@ export function About() {
             },
           )}
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.gap(4),
+          )}
+        >
           {TRUST_ITEMS.map((item) => (
             <div
               key={item.title}
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-xl bg-surface-container-low',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
                 cm.flex({ align: 'center', gap: 3 }),
               )}
             >
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-10 w-10 shrink-0 rounded-lg bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)] text-primary',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.flexShrink(0),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor({ var: '--color-primary' }, 10),
+                  cm.textColor('primary'),
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-xl')}>{item.icon}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{item.icon}</span>
               </span>
               <span>
-                <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'block')}>
+                <span
+                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.display('block'))}
+                >
                   {t(`about.trust.${item.title}`, {}, { defaultValue: item.title })}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(`about.trustBody.${item.title}`, {}, { defaultValue: item.body })}
                 </span>
               </span>
@@ -467,13 +599,27 @@ export function About() {
         data-mol-id="about-cta"
         className={cm.cn(
           cm.sp('p', 8),
-          'rounded-3xl bg-gradient-to-br from-primary to-[color:var(--color-surface-tint)] text-on-primary text-center shadow-xl',
+          cm.cornerRadius('3xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo({ var: '--color-surface-tint' }),
+          cm.textColor('on-primary'),
+          cm.textAlign('center'),
+          cm.shadow('xl'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('about.ctaTitle', {}, { defaultValue: 'Ready to make group splits effortless?' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-primary-container', cm.sp('mt', 2))}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-primary-container'), cm.sp('mt', 2))}
+        >
           {t(
             'about.ctaBody',
             { app: APP_NAME },
@@ -491,11 +637,21 @@ export function About() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'mt-6 rounded-xl bg-on-primary text-primary shadow-lg inline-flex items-center gap-2 transition-transform hover:scale-[1.02] active:scale-[0.98]',
+            cm.sp('mt', 6),
+            cm.cornerRadius('xl'),
+            cm.bgColor('on-primary'),
+            cm.textColor('primary'),
+            cm.shadow('lg'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
           )}
         >
           {t('common.startFree', {}, { defaultValue: 'Get Started Free' })}
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </a>
@@ -503,7 +659,7 @@ export function About() {
 
       <p
         data-mol-id="about-contact"
-        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
       >
         {t(
           'about.contactBody',

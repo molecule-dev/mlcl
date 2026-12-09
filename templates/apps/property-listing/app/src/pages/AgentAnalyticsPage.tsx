@@ -11,11 +11,14 @@ function AgentAnalyticsChrome({ children }: { children: ReactNode }) {
   const cm = getClassMap()
   return (
     <AdminShell
-      className="text-on-surface selection:bg-primary-fixed-dim"
+      className={cm.cn(
+        cm.textColor('on-surface'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed-dim'),
+      )}
       contentMolId="main_wrapper"
-      contentClassName={cm.cn('min-h-screen flex flex-col')}
+      contentClassName={cm.cn(cm.minH('screen'), cm.display('flex'), cm.flexDirection('col'))}
     >
-      <div className={cm.cn('flex-1')}>{children}</div>
+      <div className={cm.cn(cm.flexFactor(1))}>{children}</div>
       <AgentAnalyticsFooter />
     </AdminShell>
   )

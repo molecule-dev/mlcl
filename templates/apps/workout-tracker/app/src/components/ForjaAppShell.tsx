@@ -71,7 +71,7 @@ function ForjaNavLinks({ items }: { items: NavItem[] }) {
   const isActive = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
 
   return (
-    <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none')}>
+    <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.listStyle('none'))}>
       {items.map((item) => {
         const active = isActive(item.to)
         return (
@@ -84,15 +84,28 @@ function ForjaNavLinks({ items }: { items: NavItem[] }) {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl transition-colors duration-200 active:scale-95',
+                cm.cornerRadius('xl'),
+                cm.transition('colors'),
+                cm.duration(200),
+                cm.when({ on: 'active' }).scale(95),
                 active
-                  ? 'bg-primary text-on-primary font-semibold shadow-sm'
-                  : 'text-white/80 font-medium hover:bg-surface/5 hover:text-white',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.fontWeight('semibold'),
+                      cm.shadow('sm'),
+                    )
+                  : cm.cn(
+                      cm.textColor('white', 80),
+                      cm.fontWeight('medium'),
+                      cm.when({ on: 'hover' }).bgColor('surface', 5),
+                      cm.when({ on: 'hover' }).textColor('white'),
+                    ),
               )}
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-[22px] shrink-0')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }), cm.flexShrink(0))}
                 style={item.filledIcon ? { fontVariationSettings: "'FILL' 1" } : undefined}
               >
                 {item.icon}
@@ -116,12 +129,17 @@ function ForjaBrand() {
   const { t } = useTranslation()
 
   return (
-    <Link to="/dashboard" className={cm.cn(cm.sp('px', 2), cm.sp('mb', 6), 'block')}>
+    <Link to="/dashboard" className={cm.cn(cm.sp('px', 2), cm.sp('mb', 6), cm.display('block'))}>
       <BrandWordmark as="span" size="lg" invert />
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'block text-white/60 font-bold tracking-[0.18em] uppercase mt-1',
+          cm.display('block'),
+          cm.textColor('white', 60),
+          cm.fontWeight('bold'),
+          cm.letterSpacing({ em: 0.18 }),
+          cm.textTransform('uppercase'),
+          cm.sp('mt', 1),
         )}
       >
         {t('forja.nav.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -151,18 +169,18 @@ export function ForjaAppShell() {
   return (
     <ResponsiveAppShell
       sidebarWidth={260}
-      className={cm.cn('bg-background text-on-surface antialiased')}
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
     >
       {/* Mobile-only: carries the drawer trigger + wordmark; the desktop brand
           lives in the Sidebar and pages render their own headers. */}
       <ResponsiveAppShell.TopBar
         mobileOnly
-        className={cm.cn('bg-accent text-white shadow-sm')}
+        className={cm.cn(cm.bgColor('accent'), cm.textColor('white'), cm.shadow('sm'))}
         brand={<BrandWordmark to="/dashboard" size="sm" invert />}
       />
       <ResponsiveAppShell.Sidebar
         navLabel={navLabel}
-        className={cm.cn('bg-accent text-white')}
+        className={cm.cn(cm.bgColor('accent'), cm.textColor('white'))}
         footer={<ForjaNavLinks items={SECONDARY_ITEMS} />}
       >
         <ForjaBrand />
@@ -171,7 +189,7 @@ export function ForjaAppShell() {
       <ResponsiveAppShell.Drawer
         navLabel={navLabel}
         header={<ForjaBrand />}
-        className={cm.cn('h-full bg-accent text-white')}
+        className={cm.cn(cm.h('full'), cm.bgColor('accent'), cm.textColor('white'))}
         footer={<ForjaNavLinks items={SECONDARY_ITEMS} />}
       >
         <ForjaNavLinks items={PRIMARY_ITEMS} />
@@ -180,7 +198,9 @@ export function ForjaAppShell() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'lg' }),
           cm.sp('p', 4),
-          'md:p-8 tabular-nums max-w-[1200px]',
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.tabularNumbers,
+          cm.maxW({ px: 1200 }),
         )}
       >
         <Outlet />

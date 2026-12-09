@@ -45,7 +45,11 @@ function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 6 }),
         cm.sp('p', 6),
-        'bg-surface rounded-lg shadow-sm border border-border',
+        cm.bgColor('surface'),
+        cm.cornerRadius('lg'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
       )}
     >
       <div
@@ -53,11 +57,15 @@ function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
           cm.w(32),
           cm.h(32),
           cm.shrink0,
-          'bg-surface-secondary rounded-md overflow-hidden border border-border',
+          cm.bgColor('surface-secondary'),
+          cm.cornerRadius('md'),
+          cm.overflow('hidden'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
         )}
       >
         <img
-          className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
           alt={item.product.name}
           src={item.product.thumbnails?.[0] || 'https://picsum.photos/seed/CartItem-1/1200/800'}
         />
@@ -66,21 +74,27 @@ function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between' }),
           cm.flex1,
-          'md:flex-row md:items-center',
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('center'),
         )}
       >
         <div>
-          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+          <h3
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}
+          >
             {item.product.name}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-text-secondary')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('text-secondary'))}>
             {item.product.variant || ''}
           </p>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))}>
             <div
               className={cm.cn(
                 cm.flex({ align: 'center' }),
-                'border border-border rounded-md bg-surface-secondary',
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface-secondary'),
               )}
             >
               <button
@@ -88,7 +102,8 @@ function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'hover:text-primary transition-colors',
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
                 data-mol-id="qty-minus-1"
                 onClick={handleMinus}
@@ -102,7 +117,8 @@ function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'hover:text-primary transition-colors',
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
                 data-mol-id="qty-plus-1"
                 onClick={handlePlus}
@@ -115,7 +131,9 @@ function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
                 cm.flex({ align: 'center', gap: 1 }),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-foreground-tertiary hover:text-error transition-colors',
+                cm.textColor('foreground-tertiary'),
+                cm.when({ on: 'hover' }).textColor('error'),
+                cm.transition('colors'),
               )}
               data-mol-id="delete-1"
               onClick={() => onRemove(item.id)}
@@ -125,12 +143,13 @@ function CartItem({ item, onUpdateQuantity, onRemove }: CartItemProps) {
             </button>
           </div>
         </div>
-        <div className={cm.cn(cm.textRight, cm.sp('mt', 4), 'md:mt-0')}>
+        <div className={cm.cn(cm.textRight, cm.sp('mt', 4), cm.when({ from: 'md' }).sp('mt', 0))}>
           <p
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'price-tabular text-foreground',
+              'price-tabular',
+              cm.textColor('foreground'),
             )}
           >
             {formatPrice((item.product.sale_price ?? item.product.price) * qty)}

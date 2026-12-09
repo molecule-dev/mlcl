@@ -103,7 +103,9 @@ export function Nearby() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
           )}
         >
           {t('nearby.eyebrow', {}, { defaultValue: 'City transit' })}
@@ -112,12 +114,15 @@ export function Nearby() {
           className={cm.cn(
             cm.textSize('4xl'),
             cm.fontWeight('bold'),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nearby.title', {}, { defaultValue: 'Find your stop' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'nearby.subtitle',
             {},
@@ -141,7 +146,8 @@ export function Nearby() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('nearby.manageSaved', {}, { defaultValue: 'Manage' })}
@@ -169,7 +175,7 @@ export function Nearby() {
         </h2>
         {error ? (
           <div className={cm.cn(cm.sp('py', 8), cm.textCenter)}>
-            <p className={'text-error'}>{error}</p>
+            <p className={cm.textColor('error')}>{error}</p>
             <button
               type="button"
               onClick={() => setNonce((n) => n + 1)}
@@ -179,14 +185,17 @@ export function Nearby() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg text-primary hover:bg-primary/10 transition-colors',
+                cm.cornerRadius('lg'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 10),
+                cm.transition('colors'),
               )}
             >
               {t('common.retry', {}, { defaultValue: 'Retry' })}
             </button>
           </div>
         ) : loading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('nearby.loading', {}, { defaultValue: 'Loading stops…' })}
           </p>
         ) : (
@@ -211,7 +220,10 @@ export function Nearby() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.sp('mt', 3),
-            'bg-surface rounded-2xl ring-1 ring-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 40),
             cm.flex({ direction: 'col', gap: 'md' }),
           )}
         >
@@ -221,13 +233,24 @@ export function Nearby() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(10),
                 cm.h(10),
-                'shrink-0 rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20',
+                cm.flexShrink(0),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
+                cm.ring(1),
+                cm.ringColor('primary', 20),
               )}
               aria-hidden="true"
             >
-              <span className="material-symbols-outlined text-xl">directions_walk</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>directions_walk</span>
             </span>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {nearestHub
                 ? t(
                     'nearby.radarBody',
@@ -255,7 +278,11 @@ export function Nearby() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-xl bg-surface-container-low ring-1 ring-outline-variant/40 tabular-nums',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant', 40),
+                  cm.tabularNumbers,
                 )}
               >
                 <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
@@ -266,7 +293,11 @@ export function Nearby() {
                   )}
                 </span>
                 <span
-                  className={cm.cn(cm.textSize('xs'), cm.sp('ml', 2), 'text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('ml', 2),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     `nearby.walkBufferZone.${buffer.zone}`,
@@ -293,7 +324,8 @@ export function Nearby() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('nearby.healthAlertsLink', {}, { defaultValue: 'Service alerts' })}
@@ -309,7 +341,10 @@ export function Nearby() {
                   cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'bg-surface rounded-xl ring-1 ring-outline-variant/40',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant', 40),
                 )}
               >
                 <LineBadge line={line} size="sm" />
@@ -320,7 +355,12 @@ export function Nearby() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'ml-auto inline-flex items-center gap-1.5 uppercase tracking-widest',
+                    cm.sp('ml', 'auto'),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{ color: 'var(--color-live)' }}
                 >

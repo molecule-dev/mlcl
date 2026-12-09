@@ -34,8 +34,9 @@ const NAV_KEYS = [
  */
 
 function BrandMark() {
+  const cm = getClassMap()
   return (
-    <Link to="/dashboard" data-mol-id="layout-brand" className="min-w-0">
+    <Link to="/dashboard" data-mol-id="layout-brand" className={cm.minW(0)}>
       <BrandWordmark to="/dashboard" as="span" size="sm" />
     </Link>
   )
@@ -75,7 +76,8 @@ export function EventTicketingLayout() {
                 cm.sp('px', 3),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'font-medium rounded-xl',
+                cm.fontWeight('medium'),
+                cm.cornerRadius('xl'),
                 isActive
                   ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                   : cm.cn(cm.textMuted, cm.link),
@@ -95,12 +97,18 @@ export function EventTicketingLayout() {
   )
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className="antialiased">
+    <ResponsiveAppShell sidebarWidth="md" className={cm.antialiased}>
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={<BrandMark />}
         actions={
-          <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
+          >
             <UserMenu />
           </div>
         }
@@ -111,7 +119,13 @@ export function EventTicketingLayout() {
       <ResponsiveAppShell.Sidebar
         navLabel={navAriaLabel}
         footer={
-          <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
+          >
             <UserMenu />
           </div>
         }

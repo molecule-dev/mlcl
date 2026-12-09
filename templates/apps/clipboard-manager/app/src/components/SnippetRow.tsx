@@ -58,8 +58,20 @@ export function SnippetRow({ snippet, active = false, onSelect }: SnippetRowProp
         cm.flex({ align: 'center' }),
         cm.w('full'),
         cm.sp('px', 3),
-        'group relative text-left rounded-md transition-colors hover:bg-surface-container-low min-h-[44px] md:min-h-0 py-3 md:py-2 border md:border-0 border-outline-variant/40',
-        active ? 'bg-primary-container/30' : 'bg-surface-container-lowest',
+        'group',
+        cm.position('relative'),
+        cm.textAlign('left'),
+        cm.cornerRadius('md'),
+        cm.transition('colors'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.minH({ px: 44 }),
+        cm.when({ from: 'md' }).minH(0),
+        cm.sp('py', 3),
+        cm.when({ from: 'md' }).sp('py', 2),
+        cm.borderWidth(),
+        cm.when({ from: 'md' }).borderWidth(0),
+        cm.borderColor('outline-variant', undefined, 40),
+        active ? cm.bgColor('primary-container', 30) : cm.bgColor('surface-container-lowest'),
       )}
       style={{
         boxShadow: active
@@ -73,7 +85,12 @@ export function SnippetRow({ snippet, active = false, onSelect }: SnippetRowProp
     >
       <span
         aria-hidden="true"
-        className={cm.cn('material-symbols-outlined mr-3 text-[16px] flex-shrink-0')}
+        className={cm.cn(
+          cm.iconGlyphFont,
+          cm.sp('mr', 3),
+          cm.textSize({ px: 16 }),
+          cm.flexShrink(0),
+        )}
         style={{
           color: leftIcon.color,
           fontVariationSettings: snippet.pinned ? "'FILL' 1" : "'FILL' 0",
@@ -85,39 +102,57 @@ export function SnippetRow({ snippet, active = false, onSelect }: SnippetRowProp
       <span
         className={cm.cn(
           cm.textSize('sm'),
-          'flex-1 truncate font-mono text-on-surface',
-          snippet.encrypted ? 'tracking-widest' : '',
+          cm.flexFactor(1),
+          cm.textTruncate,
+          cm.fontFamily('mono'),
+          cm.textColor('on-surface'),
+          snippet.encrypted ? cm.letterSpacing('widest') : '',
         )}
       >
         {previewText}
       </span>
 
-      <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-shrink-0 ml-3')}>
+      <span
+        className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0), cm.sp('ml', 3))}
+      >
         <CategoryPill category={snippet.category} compact />
 
         {snippet.sourceIcon && snippet.sourceLabel && (
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-[10px] text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
               {snippet.sourceIcon}
             </span>
-            <span className={cm.cn('hidden md:inline')}>{snippet.sourceLabel}</span>
+            <span
+              className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('inline'))}
+            >
+              {snippet.sourceLabel}
+            </span>
           </span>
         )}
 
         {snippet.shortcut ? (
-          <span className={cm.cn('opacity-0 group-hover:opacity-100 transition-opacity')}>
+          <span
+            className={cm.cn(
+              cm.opacity(0),
+              cm.when({ group: 'hover' }).opacity(100),
+              cm.transition('opacity'),
+            )}
+          >
             <KbdBadge>{snippet.shortcut}</KbdBadge>
           </span>
         ) : (
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant font-mono whitespace-nowrap',
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
+              cm.whiteSpace('nowrap'),
             )}
           >
             {snippet.timestamp}

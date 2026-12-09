@@ -42,10 +42,30 @@ const STATUS_BORDER: Record<RefillStatus, string> = {
 }
 
 const STATUS_PILL: Record<RefillStatus, string> = {
-  urgent: 'bg-error-container text-on-error-container',
-  due_soon: 'bg-warning-container text-on-warning-container',
-  fine: 'bg-success-container text-on-success-container',
-  requested: 'bg-info-container text-on-info-container',
+  get urgent() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get due_soon() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get fine() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get requested() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
 }
 
 export function RefillAlertCard({
@@ -70,7 +90,14 @@ export function RefillAlertCard({
         cm.sp('p', 5),
         // Row on tablet/desktop; at phone width the four sections (icon,
         // pharmacy block, days stat, status+request) wrap instead of cramming.
-        'flex-wrap gap-y-3 rounded-2xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        cm.flexWrap('wrap'),
+        cm.rowGap(3),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: STATUS_BORDER[status] }}
@@ -82,19 +109,21 @@ export function RefillAlertCard({
           cm.h(14),
           cm.w(14),
           cm.roundedFull,
-          'shadow-sm',
+          cm.shadow('sm'),
         )}
         style={{ backgroundColor: PILL_BG[pillColor], color: 'white' }}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')}>medication</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>medication</span>
       </div>
 
-      <div className={cm.cn(cm.flex1, 'min-w-[140px]')}>
-        <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'truncate')}>
+      <div className={cm.cn(cm.flex1, cm.minW({ px: 140 }))}>
+        <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.textTruncate)}>
           {medicationName}
         </p>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate')}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.textTruncate)}
+        >
           {pharmacyPhone
             ? t(
                 'refillAlertCard.pharmacyWithPhone',
@@ -103,7 +132,7 @@ export function RefillAlertCard({
               )
             : pharmacy}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'refillAlertCard.refillsRemaining',
             { count: refillsRemaining },
@@ -116,13 +145,14 @@ export function RefillAlertCard({
         <p
           className={cm.cn(
             cm.textSize('3xl'),
-            'font-extrabold tracking-tight',
-            status === 'urgent' ? 'text-error' : '',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            status === 'urgent' ? cm.textColor('error') : '',
           )}
         >
           {daysRemaining}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'refillAlertCard.daysAt',
             { count: countRemaining },
@@ -135,7 +165,12 @@ export function RefillAlertCard({
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'px-3 py-1 text-[10px] uppercase tracking-widest rounded-full',
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
             STATUS_PILL[status],
           )}
         >
@@ -152,7 +187,12 @@ export function RefillAlertCard({
               cm.fontWeight('semibold'),
               // 44px floor — refill requests are often made by older adults
               // on phones; sub-40px targets mis-tap.
-              'rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity min-h-[44px]',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.minH({ px: 44 }),
             )}
           >
             {t('refillAlertCard.request', {}, { defaultValue: 'Request' })}

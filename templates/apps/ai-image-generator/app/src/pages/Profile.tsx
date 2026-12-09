@@ -54,7 +54,7 @@ export function Profile() {
           subtitle=""
         />
         <div className={cm.cn(cm.sp('p', 8))}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         </div>
@@ -71,7 +71,7 @@ export function Profile() {
           subtitle=""
         />
         <div className={cm.cn(cm.sp('p', 8))}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{profileState.error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{profileState.error}</p>
         </div>
       </AiImageGeneratorLayout>
     )
@@ -122,7 +122,14 @@ export function Profile() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             onClick={follow}
           >
@@ -143,13 +150,26 @@ export function Profile() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 8),
-            'relative overflow-hidden rounded-3xl text-white shadow-xl shadow-primary/30',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius('3xl'),
+            cm.textColor('white'),
+            cm.shadow('xl'),
+            cm.shadowColor('primary', 30),
             profile.bannerGradient,
           )}
         >
           <div
             className={cm.cn(
-              'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.w(72),
+              cm.h(72),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
           />
           <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -157,7 +177,13 @@ export function Profile() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
-                'h-16 w-16 rounded-full bg-surface/20 backdrop-blur-md text-2xl tracking-tight',
+                cm.h(16),
+                cm.w(16),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textSize('2xl'),
+                cm.letterSpacing('tight'),
               )}
               aria-hidden="true"
             >
@@ -169,18 +195,39 @@ export function Profile() {
                 .toUpperCase()}
             </span>
             <div className={cm.flex({ direction: 'col', gap: 'xs' })}>
-              <h2 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tighter')}>
+              <h2
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('3xl'),
+                  cm.letterSpacing('tighter'),
+                )}
+              >
                 {profile.name}
               </h2>
-              <span className={cm.cn('font-mono text-sm text-white/80')}>@{profile.handle}</span>
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.textColor('white', 80),
+                )}
+              >
+                @{profile.handle}
+              </span>
             </div>
           </div>
           {profile.bio && (
-            <p className={cm.cn(cm.textSize('base'), 'max-w-2xl text-white/85 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.maxW('2xl'),
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {profile.bio}
             </p>
           )}
-          <div className={cm.cn(cm.flex({ gap: 'md' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ gap: 'md' }), cm.flexWrap('wrap'))}>
             {stats.map((stat) => (
               <div
                 key={stat.id}
@@ -188,17 +235,30 @@ export function Profile() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-full bg-surface/15 backdrop-blur-md',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 15),
+                  cm.backdropBlur('md'),
                 )}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
                   {stat.icon}
                 </span>
-                <span className={cm.cn(cm.fontWeight('bold'), 'font-mono text-base')}>
+                <span
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('base'),
+                  )}
+                >
                   {Number(stat.value).toLocaleString()}
                 </span>
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-white/80')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('white', 80),
+                  )}
                 >
                   {t(stat.labelKey, {}, { defaultValue: stat.label })}
                 </span>
@@ -212,17 +272,18 @@ export function Profile() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xl'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('profile.publicWorks', {}, { defaultValue: 'Public works' })}
           </h3>
           {generationsState.loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('profile.loadingWorks', {}, { defaultValue: 'Loading public works…' })}
             </p>
           ) : generations.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'profile.noPublicWorks',
                 {},
@@ -230,7 +291,15 @@ export function Profile() {
               )}
             </p>
           ) : (
-            <div className={cm.cn('grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.gap(4),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.when({ from: 'xl' }).gridColumns(4),
+              )}
+            >
               {generations.map((generation) => (
                 <GenerationCard key={generation.id} generation={generation} />
               ))}

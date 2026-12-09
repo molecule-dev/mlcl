@@ -65,8 +65,8 @@ function FeaturedPostsSection() {
 
   if (posts === null) {
     return (
-      <section className={cm.cn(cm.sp('px', 6), 'max-w-7xl', cm.mxAuto, 'py-20')}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <section className={cm.cn(cm.sp('px', 6), cm.maxW('7xl'), cm.mxAuto, cm.sp('py', 20))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('featuredPostsSection.loading', {}, { defaultValue: 'Loading posts…' })}
         </p>
       </section>
@@ -75,16 +75,16 @@ function FeaturedPostsSection() {
 
   if (error) {
     return (
-      <section className={cm.cn(cm.sp('px', 6), 'max-w-7xl', cm.mxAuto, 'py-20')}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+      <section className={cm.cn(cm.sp('px', 6), cm.maxW('7xl'), cm.mxAuto, cm.sp('py', 20))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
       </section>
     )
   }
 
   if (posts.length === 0) {
     return (
-      <section className={cm.cn(cm.sp('px', 6), 'max-w-7xl', cm.mxAuto, 'py-20')}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <section className={cm.cn(cm.sp('px', 6), cm.maxW('7xl'), cm.mxAuto, cm.sp('py', 20))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'featuredPostsSection.empty',
             {},
@@ -96,8 +96,15 @@ function FeaturedPostsSection() {
   }
 
   return (
-    <section className={cm.cn(cm.sp('px', 6), 'max-w-7xl', cm.mxAuto, 'py-20')}>
-      <div className={cm.cn(cm.grid({ gap: 'xl' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}>
+    <section className={cm.cn(cm.sp('px', 6), cm.maxW('7xl'), cm.mxAuto, cm.sp('py', 20))}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'xl' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         {cards.map((post) => {
           const dateLabel = formatDate(post.published_at ?? post.publishedAt)
           return (
@@ -111,7 +118,10 @@ function FeaturedPostsSection() {
                 <div
                   className={cm.cn(
                     cm.sp('mb', 6),
-                    'aspect-video overflow-hidden rounded-lg bg-surface-container-low',
+                    cm.aspectRatio('video'),
+                    cm.overflow('hidden'),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   {post.cover_image_url ? (
@@ -119,7 +129,10 @@ function FeaturedPostsSection() {
                       className={cm.cn(
                         cm.w('full'),
                         cm.h('full'),
-                        'object-cover group-hover:scale-105 transition-transform duration-500',
+                        cm.objectFit('cover'),
+                        cm.when({ group: 'hover' }).scale(105),
+                        cm.transition('transform'),
+                        cm.duration(500),
                       )}
                       alt={post.title}
                       src={post.cover_image_url}
@@ -130,7 +143,7 @@ function FeaturedPostsSection() {
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 3))}>
                     {post.authorAvatarUrl ? (
                       <img
-                        className={cm.cn(cm.w(6), cm.h(6), cm.roundedFull, 'object-cover')}
+                        className={cm.cn(cm.w(6), cm.h(6), cm.roundedFull, cm.objectFit('cover'))}
                         alt={post.authorName}
                         src={post.authorAvatarUrl}
                       />
@@ -140,25 +153,34 @@ function FeaturedPostsSection() {
                           cm.w(6),
                           cm.h(6),
                           cm.roundedFull,
-                          'bg-surface-container-low',
+                          cm.bgColor('surface-container-low'),
                         )}
                       />
                     )}
                     <span
-                      className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {post.authorName}
                     </span>
                     {dateLabel ? (
                       <>
                         <span
-                          className={cm.cn(cm.roundedFull, 'w-0.5 h-0.5 bg-outline-variant')}
+                          className={cm.cn(
+                            cm.roundedFull,
+                            cm.w(0.5),
+                            cm.h(0.5),
+                            cm.bgColor('outline-variant'),
+                          )}
                         ></span>
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('medium'),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {dateLabel}
@@ -172,7 +194,7 @@ function FeaturedPostsSection() {
                       cm.sp('mb', 3),
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {dateLabel}
@@ -182,7 +204,11 @@ function FeaturedPostsSection() {
                   className={cm.cn(
                     cm.textSize('2xl'),
                     cm.sp('mb', 3),
-                    'font-headline font-extrabold leading-snug group-hover:text-primary transition-colors',
+                    cm.fontFamily('headline'),
+                    cm.fontWeight('extrabold'),
+                    cm.lineHeight('snug'),
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {post.title}
@@ -191,19 +217,22 @@ function FeaturedPostsSection() {
                   <p
                     className={cm.cn(
                       cm.sp('mb', 6),
-                      'font-body text-on-surface-variant line-clamp-2 leading-relaxed',
+                      cm.fontFamily('body'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineClamp(2),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {post.excerpt}
                   </p>
                 ) : null}
                 {post.readMinutes ? (
-                  <div className={cm.cn(cm.flex({ align: 'center' }), 'mt-auto')}>
+                  <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mt', 'auto'))}>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('medium'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -224,10 +253,20 @@ function FeaturedPostsSection() {
         <div
           className={cm.cn(
             cm.grid({ gap: 'xl' }),
-            'mt-20 grid-cols-1 lg:grid-cols-12 border-t border-outline-variant/10 pt-20',
+            cm.sp('mt', 20),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 10),
+            cm.sp('pt', 20),
           )}
         >
-          <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }), 'lg:col-span-8')}>
+          <div
+            className={cm.cn(
+              cm.flex({ direction: 'col', gap: 'xl' }),
+              cm.when({ from: 'lg' }).columnSpan(8),
+            )}
+          >
             {linears.map((post) => {
               const dateLabel = formatDate(post.published_at ?? post.publishedAt)
               return (
@@ -242,17 +281,27 @@ function FeaturedPostsSection() {
                       cm.flex({ direction: 'col', align: 'start', gap: 'xl' }),
                       cm.cursorPointer,
                       cm.sp('p', 6),
-                      'md:flex-row group bg-surface-container-low hover:bg-surface-container rounded-xl transition-colors',
+                      cm.when({ from: 'md' }).flexDirection('row'),
+                      'group',
+                      cm.bgColor('surface-container-low'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.cornerRadius('xl'),
+                      cm.transition('colors'),
                     )}
                   >
-                    <div className={cm.cn(cm.flex1, 'order-2 md:order-1')}>
+                    <div className={cm.cn(cm.flex1, cm.order(2), cm.when({ from: 'md' }).order(1))}>
                       {post.authorName ? (
                         <div
                           className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 3))}
                         >
                           {post.authorAvatarUrl ? (
                             <img
-                              className={cm.cn(cm.w(5), cm.h(5), cm.roundedFull, 'object-cover')}
+                              className={cm.cn(
+                                cm.w(5),
+                                cm.h(5),
+                                cm.roundedFull,
+                                cm.objectFit('cover'),
+                              )}
                               alt={post.authorName}
                               src={post.authorAvatarUrl}
                             />
@@ -262,7 +311,7 @@ function FeaturedPostsSection() {
                                 cm.w(5),
                                 cm.h(5),
                                 cm.roundedFull,
-                                'bg-surface-container',
+                                cm.bgColor('surface-container'),
                               )}
                             />
                           )}
@@ -270,7 +319,7 @@ function FeaturedPostsSection() {
                             className={cm.cn(
                               cm.textSize('xs'),
                               cm.fontWeight('bold'),
-                              'text-on-surface',
+                              cm.textColor('on-surface'),
                             )}
                           >
                             {post.authorName}
@@ -282,7 +331,10 @@ function FeaturedPostsSection() {
                           cm.textSize('3xl'),
                           cm.sp('mb', 3),
                           cm.fontWeight('bold'),
-                          'font-headline leading-tight group-hover:text-primary transition-colors',
+                          cm.fontFamily('headline'),
+                          cm.lineHeight('tight'),
+                          cm.when({ group: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         {post.title}
@@ -291,7 +343,10 @@ function FeaturedPostsSection() {
                         <p
                           className={cm.cn(
                             cm.sp('mb', 4),
-                            'font-body text-on-surface-variant max-w-xl leading-relaxed',
+                            cm.fontFamily('body'),
+                            cm.textColor('on-surface-variant'),
+                            cm.maxW('xl'),
+                            cm.lineHeight('relaxed'),
                           )}
                         >
                           {post.excerpt}
@@ -302,7 +357,9 @@ function FeaturedPostsSection() {
                           cm.flex({ align: 'center', gap: 'md' }),
                           cm.fontWeight('medium'),
                           cm.textSize('xs'),
-                          'tracking-widest text-on-surface-variant uppercase',
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTransform('uppercase'),
                         )}
                       >
                         {dateLabel ? <span>{dateLabel}</span> : null}
@@ -324,14 +381,22 @@ function FeaturedPostsSection() {
                       <div
                         className={cm.cn(
                           cm.w('full'),
-                          'md:w-48 aspect-square rounded overflow-hidden order-1 md:order-2',
+                          cm.when({ from: 'md' }).w(48),
+                          cm.aspectRatio('square'),
+                          cm.cornerRadius('default'),
+                          cm.overflow('hidden'),
+                          cm.order(1),
+                          cm.when({ from: 'md' }).order(2),
                         )}
                       >
                         <img
                           className={cm.cn(
                             cm.w('full'),
                             cm.h('full'),
-                            'object-cover group-hover:scale-110 transition-transform duration-700',
+                            cm.objectFit('cover'),
+                            cm.when({ group: 'hover' }).scale(110),
+                            cm.transition('transform'),
+                            cm.duration(700),
                           )}
                           alt={post.title}
                           src={post.cover_image_url}

@@ -102,7 +102,9 @@ export function Favorites() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('favorites.eyebrow', {}, { defaultValue: 'Saved for later' })}
@@ -112,13 +114,16 @@ export function Favorites() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
           >
             {t('favorites.heading', {}, { defaultValue: 'Saved properties' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'favorites.subheading',
               { count: visible.length },
@@ -131,13 +136,26 @@ export function Favorites() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className={cm.cn('aspect-[4/3] rounded-2xl bg-surface-container animate-pulse')}
+              className={cm.cn(
+                cm.aspectRatio([4, 3]),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container'),
+                cm.animation('pulse'),
+              )}
             />
           ))}
         </div>
@@ -150,7 +168,11 @@ export function Favorites() {
           )}
         >
           <span
-            className="material-symbols-outlined text-6xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             favorite
@@ -158,7 +180,9 @@ export function Favorites() {
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('favorites.empty', {}, { defaultValue: 'No saved properties yet.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('sm'))}
+          >
             {t(
               'favorites.emptyHint',
               {},
@@ -174,14 +198,27 @@ export function Favorites() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'inline-block bg-primary text-on-primary rounded-full hover:bg-primary-container transition-colors',
+              cm.display('inline-block'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('nav.browseStays', {}, { defaultValue: 'Browse stays' })}
           </Link>
         </div>
       ) : (
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+          )}
+        >
           {visible.map((f) => (
             <PropertyListingCard
               key={f.id}

@@ -76,14 +76,27 @@ function SpreadsheetNav() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-lg transition-colors duration-200 min-h-[44px]',
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
+              cm.duration(200),
+              cm.minH({ px: 44 }),
               isActive
-                ? 'bg-primary-fixed text-primary border-l-4 border-primary font-bold'
-                : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                ? cm.cn(
+                    cm.bgColor('primary-fixed'),
+                    cm.textColor('primary'),
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('primary'),
+                    cm.fontWeight('bold'),
+                  )
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )
           }
         >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
             {item.icon}
           </span>
           <span>{t(item.labelKey, {}, { defaultValue: item.defaultLabel })}</span>
@@ -109,7 +122,12 @@ function UserCard() {
         cm.flex({ align: 'center', gap: 'sm' }),
         cm.sp('px', 3),
         cm.sp('py', 3),
-        'rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors min-h-[44px]',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container'),
+        cm.textColor('on-surface'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+        cm.transition('colors'),
+        cm.minH({ px: 44 }),
       )}
     >
       <span
@@ -117,15 +135,39 @@ function UserCard() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(8),
           cm.h(8),
-          'rounded-full bg-primary-fixed text-primary text-xs font-extrabold shrink-0',
+          cm.cornerRadius('full'),
+          cm.bgColor('primary-fixed'),
+          cm.textColor('primary'),
+          cm.textSize('xs'),
+          cm.fontWeight('extrabold'),
+          cm.flexShrink(0),
         )}
         aria-hidden="true"
       >
         {initials}
       </span>
-      <span className={cm.cn(cm.flex1, 'min-w-0')}>
-        <span className={'block text-sm font-bold text-on-surface truncate'}>{displayName}</span>
-        <span className="block text-[10px] uppercase tracking-widest text-on-surface-variant truncate">
+      <span className={cm.cn(cm.flex1, cm.minW(0))}>
+        <span
+          className={cm.cn(
+            cm.display('block'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface'),
+            cm.textTruncate,
+          )}
+        >
+          {displayName}
+        </span>
+        <span
+          className={cm.cn(
+            cm.display('block'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.textTruncate,
+          )}
+        >
           {role}
         </span>
       </span>
@@ -149,10 +191,20 @@ function SignOutButton({ onSignOut }: SignOutButtonProps) {
         cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
         cm.sp('px', 3),
         cm.sp('py', 3),
-        'rounded-xl text-xs font-bold uppercase tracking-widest text-on-surface-variant hover:bg-surface-container hover:text-error transition-colors min-h-[44px] w-full',
+        cm.cornerRadius('xl'),
+        cm.textSize('xs'),
+        cm.fontWeight('bold'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.textColor('on-surface-variant'),
+        cm.when({ on: 'hover' }).bgColor('surface-container'),
+        cm.when({ on: 'hover' }).textColor('error'),
+        cm.transition('colors'),
+        cm.minH({ px: 44 }),
+        cm.w('full'),
       )}
     >
-      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
         logout
       </span>
       {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -203,7 +255,7 @@ export function SpreadsheetShell({ children }: SpreadsheetShellProps) {
         brand={
           <NavLink
             to="/workbooks"
-            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
           >
             <BrandWordmark as="span" size="sm" tagline={APP_TAGLINE} />
           </NavLink>
@@ -216,7 +268,13 @@ export function SpreadsheetShell({ children }: SpreadsheetShellProps) {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(9),
               cm.h(9),
-              'rounded-full bg-primary-fixed text-primary text-xs font-extrabold min-h-[36px] min-w-[36px]',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-fixed'),
+              cm.textColor('primary'),
+              cm.textSize('xs'),
+              cm.fontWeight('extrabold'),
+              cm.minH({ px: 36 }),
+              cm.minW({ px: 36 }),
             )}
           >
             {initials}
@@ -253,7 +311,7 @@ export function SpreadsheetShell({ children }: SpreadsheetShellProps) {
       <ResponsiveAppShell.Drawer
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         header={<BrandWordmark as="span" size="md" />}
         footer={
           <>

@@ -47,13 +47,23 @@ export function Groups() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('groups.heading', {}, { defaultValue: 'Groups' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t('groups.subheading', { count: list.length }, { defaultValue: '{{count}} groups' })}
           </p>
         </div>
@@ -64,7 +74,9 @@ export function Groups() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('groups.newLabel', {}, { defaultValue: 'New group' })}
@@ -72,17 +84,24 @@ export function Groups() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : list.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('groups.empty', {}, { defaultValue: 'No groups yet — create one to get started.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {list.map((g) => (
             <li key={g.id}>
               <Link
@@ -91,7 +110,7 @@ export function Groups() {
                   cm.card(),
                   cm.sp('p', 5),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'hover:bg-surface-container',
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 <div
@@ -99,7 +118,9 @@ export function Groups() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.h(12),
                     cm.w(12),
-                    'rounded-full text-white shrink-0',
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.flexShrink(0),
                   )}
                   style={{ backgroundColor: AVATAR_BG[g.avatar_index % AVATAR_BG.length] }}
                 >
@@ -107,16 +128,20 @@ export function Groups() {
                     group
                   </span>
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
                   <div className={cm.flex({ align: 'baseline', gap: 'xs' })}>
                     <p
-                      className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'truncate')}
+                      className={cm.cn(
+                        cm.textSize('base'),
+                        cm.fontWeight('semibold'),
+                        cm.textTruncate,
+                      )}
                     >
                       {g.name}
                     </p>
                     {g.encrypted && (
                       <span
-                        className={'material-symbols-outlined text-base'}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         style={{ opacity: 0.5 }}
                         aria-label={t(
                           'common.endToEndEncrypted',
@@ -128,16 +153,26 @@ export function Groups() {
                       </span>
                     )}
                   </div>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {g.description}
                   </p>
                 </div>
                 <div className={cm.cn(cm.shrink0, cm.textCenter)}>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {g.member_count} {t('groups.membersLabel', {}, { defaultValue: 'members' })}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 1),
+                    )}
                   >
                     {new Date(g.last_active_at).toLocaleDateString()}
                   </p>
@@ -147,7 +182,10 @@ export function Groups() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.sp('px', 2),
-                      'rounded-full bg-primary text-white shrink-0',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.flexShrink(0),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                     )}

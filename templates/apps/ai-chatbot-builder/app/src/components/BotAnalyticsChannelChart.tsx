@@ -9,7 +9,11 @@ function BotAnalyticsChannelChart() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.sp('p', 8),
-        'glass-card rounded-[2rem] border border-surface shadow-sm',
+        'glass-card',
+        cm.cornerRadius({ rem: 2 }),
+        cm.borderWidth(),
+        cm.borderColor('surface'),
+        cm.shadow('sm'),
       )}
       data-mol-id="doughnut-chart"
     >
@@ -18,19 +22,25 @@ function BotAnalyticsChannelChart() {
           cm.textSize('lg'),
           cm.fontWeight('bold'),
           cm.sp('mb', 2),
-          'text-on-surface',
+          cm.textColor('on-surface'),
         )}
       >
         {t('botAnalyticsChannelChart.title', {}, { defaultValue: 'Traffic by Channel' })}
       </h4>
-      <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 10), 'text-outline')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 10), cm.textColor('outline'))}>
         {t(
           'botAnalyticsChannelChart.subtitle',
           {},
           { defaultValue: 'Usage distribution across platforms' },
         )}
       </p>
-      <div className={cm.cn(cm.flex({ justify: 'center', align: 'center' }), cm.flex1, 'relative')}>
+      <div
+        className={cm.cn(
+          cm.flex({ justify: 'center', align: 'center' }),
+          cm.flex1,
+          cm.position('relative'),
+        )}
+      >
         {/* Doughnut Visual */}
         <div
           className={cm.cn(
@@ -38,26 +48,54 @@ function BotAnalyticsChannelChart() {
             cm.roundedFull,
             cm.w(48),
             cm.h(48),
-            'border-[20px] border-primary-container relative',
+            cm.borderWidth({ px: 20 }),
+            cm.borderColor('primary-container'),
+            cm.position('relative'),
           )}
         >
           <div
             className={cm.cn(
               cm.roundedFull,
-              'absolute inset-[-20px] border-[20px] border-tertiary-fixed-dim border-l-transparent border-b-transparent rotate-[20deg]',
+              cm.position('absolute'),
+              cm.inset({ px: -20 }),
+              cm.borderWidth({ px: 20 }),
+              cm.borderColor('tertiary-fixed-dim'),
+              cm.borderColor('transparent', 'left'),
+              cm.borderColor('transparent', 'bottom'),
+              cm.rotate(20),
             )}
           ></div>
           <div
             className={cm.cn(
               cm.roundedFull,
-              'absolute inset-[-20px] border-[20px] border-secondary-container border-t-transparent border-l-transparent border-r-transparent -rotate-[60deg]',
+              cm.position('absolute'),
+              cm.inset({ px: -20 }),
+              cm.borderWidth({ px: 20 }),
+              cm.borderColor('secondary-container'),
+              cm.borderColor('transparent', 'top'),
+              cm.borderColor('transparent', 'left'),
+              cm.borderColor('transparent', 'right'),
+              cm.rotate(-60),
             )}
           ></div>
           <div className={cm.textCenter}>
-            <span className={cm.cn(cm.textSize('3xl'), 'font-extrabold text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('botAnalyticsChannelChart.totalPercent', {}, { defaultValue: '100%' })}
             </span>
-            <p className={cm.cn(cm.fontWeight('bold'), 'text-[10px] uppercase text-outline')}>
+            <p
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.textColor('outline'),
+              )}
+            >
               {t('botAnalyticsChannelChart.totalLabel', {}, { defaultValue: 'Total Active' })}
             </p>
           </div>
@@ -65,11 +103,11 @@ function BotAnalyticsChannelChart() {
       </div>
       <div className={cm.cn(cm.sp('mt', 10), cm.stack(3))}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
             <span
-              className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, 'bg-primary-container')}
+              className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, cm.bgColor('primary-container'))}
             ></span>
-            <span className={cm.cn(cm.fontWeight('medium'), 'text-on-surface')}>
+            <span className={cm.cn(cm.fontWeight('medium'), cm.textColor('on-surface'))}>
               {t('botAnalyticsChannelChart.channelWeb', {}, { defaultValue: 'Web' })}
             </span>
           </div>
@@ -82,11 +120,11 @@ function BotAnalyticsChannelChart() {
           </span>
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
             <span
-              className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, 'bg-tertiary-fixed-dim')}
+              className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, cm.bgColor('tertiary-fixed-dim'))}
             ></span>
-            <span className={cm.cn(cm.fontWeight('medium'), 'text-on-surface')}>
+            <span className={cm.cn(cm.fontWeight('medium'), cm.textColor('on-surface'))}>
               {t('botAnalyticsChannelChart.channelMobile', {}, { defaultValue: 'Mobile' })}
             </span>
           </div>
@@ -99,11 +137,11 @@ function BotAnalyticsChannelChart() {
           </span>
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
             <span
-              className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, 'bg-secondary-container')}
+              className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, cm.bgColor('secondary-container'))}
             ></span>
-            <span className={cm.cn(cm.fontWeight('medium'), 'text-on-surface')}>
+            <span className={cm.cn(cm.fontWeight('medium'), cm.textColor('on-surface'))}>
               {t('botAnalyticsChannelChart.channelApi', {}, { defaultValue: 'API' })}
             </span>
           </div>

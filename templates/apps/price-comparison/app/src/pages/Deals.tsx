@@ -74,29 +74,57 @@ export function Deals() {
   const hottest = sorted[0]
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')} data-test="deals-page">
+    <div
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}
+      data-test="deals-page"
+    >
       <header
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-error to-primary text-on-primary',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('error'),
+          cm.gradientTo('primary'),
+          cm.textColor('on-primary'),
         )}
       >
-        <div className={cm.cn('relative space-y-4 max-w-2xl')}>
+        <div
+          className={cm.cn(cm.position('relative'), cm.spaceBetween(4, 'vertical'), cm.maxW('2xl'))}
+        >
           <p
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-[10px] font-black uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               local_fire_department
             </span>
             {t('deals.eyebrow', {}, { defaultValue: 'Trending drops' })}
           </p>
-          <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('tight'),
+            )}
+          >
             {t('deals.heading', {}, { defaultValue: 'Hottest drops right now' })}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-primary/85 leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-primary', 85),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'deals.subheading',
               {},
@@ -112,11 +140,20 @@ export function Deals() {
               cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-wider',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {hottest && (
-              <span className={cm.cn('rounded-full bg-surface/20 backdrop-blur-md px-3 py-1')}>
+              <span
+                className={cm.cn(
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                )}
+              >
                 {t(
                   'deals.hottest',
                   { name: hottest.brand, pct: hottest.drop_pct ?? 0 },
@@ -124,7 +161,15 @@ export function Deals() {
                 )}
               </span>
             )}
-            <span className={cm.cn('rounded-full bg-secondary px-3 py-1 text-on-secondary')}>
+            <span
+              className={cm.cn(
+                cm.cornerRadius('full'),
+                cm.bgColor('secondary'),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.textColor('on-secondary'),
+              )}
+            >
               {t(
                 'deals.totalCount',
                 { count: deals.length },
@@ -148,7 +193,11 @@ export function Deals() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {loading
@@ -160,7 +209,10 @@ export function Deals() {
           data-test="deals-grid"
           className={cm.cn(
             cm.grid({ gap: 'md' }),
-            'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.when({ from: 'xl' }).gridColumns(4),
           )}
         >
           {sorted.map((p) => (

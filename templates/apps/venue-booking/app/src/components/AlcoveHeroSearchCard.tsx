@@ -51,8 +51,14 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
       className={cm.cn(
         cm.sp('p', compact ? 6 : 10),
         cm.flex({ direction: 'col', justify: 'between' }),
-        compact ? 'min-h-[200px]' : 'min-h-[520px]',
-        'bg-gradient-to-br from-forest-deep to-primary rounded-[2rem] text-on-primary relative overflow-hidden',
+        compact ? cm.minH({ px: 200 }) : cm.minH({ px: 520 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('forest-deep'),
+        cm.gradientTo('primary'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('on-primary'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
@@ -60,7 +66,11 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-24 -top-24 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', -24),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
@@ -69,23 +79,29 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
           cm.w(64),
           cm.h(64),
           cm.roundedFull,
-          'absolute -left-20 -bottom-20 bg-accent/30 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('accent', 30),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
 
       {!compact ? (
-        <div className={cm.cn('relative z-10', cm.maxW('2xl'))}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('2xl'))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
               cm.sp('mb', 4),
               cm.flex({ align: 'center', gap: 'sm' }),
-              'tracking-[0.25em] uppercase text-accent',
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textTransform('uppercase'),
+              cm.textColor('accent'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               auto_awesome
             </span>
             {t(
@@ -97,7 +113,12 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
           <h1
             className={cm.cn(
               cm.sp('mb', 4),
-              'text-5xl md:text-6xl lg:text-7xl tracking-tight leading-[0.95] font-extrabold',
+              cm.textSize('5xl'),
+              cm.when({ from: 'md' }).textSize('6xl'),
+              cm.when({ from: 'lg' }).textSize('7xl'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 0.95 }),
+              cm.fontWeight('extrabold'),
             )}
             style={{ fontFamily: '"DM Sans", system-ui, sans-serif' }}
           >
@@ -107,7 +128,8 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
             className={cm.cn(
               cm.textSize('lg'),
               cm.maxW('xl'),
-              'text-on-primary/85 leading-relaxed',
+              cm.textColor('on-primary', 85),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -127,15 +149,36 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
         className={cm.cn(
           cm.sp('p', 3),
           cm.sp('mt', compact ? 0 : 8),
-          'relative z-10 grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1fr_0.9fr_auto] gap-2 bg-surface/95 backdrop-blur-xl rounded-2xl shadow-2xl text-on-surface',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm
+            .when({ from: 'md' })
+            .gridTemplate([{ fr: 1.4 }, { fr: 1 }, { fr: 1 }, { fr: 0.9 }, 'auto']),
+          cm.gap(2),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur('xl'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('2xl'),
+          cm.textColor('on-surface'),
         )}
       >
-        <label className={cm.cn(cm.sp('px', 4), cm.sp('py', 2), 'flex flex-col')}>
+        <label
+          className={cm.cn(
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+          )}
+        >
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('alcoveHeroSearchCard.locationLabel', {}, { defaultValue: 'Where' })}
@@ -152,7 +195,10 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'bg-transparent border-0 outline-none placeholder:text-on-surface-variant/60',
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.outline('none'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
             )}
             aria-label={t('form.location', {}, { defaultValue: 'Location' })}
           />
@@ -161,14 +207,19 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'flex flex-col border-l border-outline-variant/40',
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('alcoveHeroSearchCard.typeLabel', {}, { defaultValue: 'Space' })}
@@ -179,7 +230,9 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'bg-transparent border-0 outline-none',
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.outline('none'),
             )}
             aria-label={t('alcoveHeroSearchCard.typeAria', {}, { defaultValue: 'Space type' })}
           >
@@ -194,14 +247,19 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'flex flex-col border-l border-outline-variant/40',
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('alcoveHeroSearchCard.dateLabel', {}, { defaultValue: 'Date' })}
@@ -213,7 +271,9 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'bg-transparent border-0 outline-none',
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.outline('none'),
             )}
             aria-label={t('alcoveHeroSearchCard.dateAria', {}, { defaultValue: 'Booking date' })}
           />
@@ -222,14 +282,19 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'flex flex-col border-l border-outline-variant/40',
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.guests', {}, { defaultValue: 'Guests' })}
@@ -242,7 +307,9 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'bg-transparent border-0 outline-none',
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.outline('none'),
             )}
             aria-label={t('alcoveHeroSearchCard.guestsAria', {}, { defaultValue: 'Guest count' })}
           />
@@ -254,10 +321,15 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-            'bg-primary text-on-primary rounded-xl hover:bg-primary-container transition-colors shadow-lg',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('xl'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('lg'),
           )}
         >
-          <span className={'material-symbols-outlined text-xl'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
             search
           </span>
           {t('common.search', {}, { defaultValue: 'Search' })}
@@ -267,7 +339,8 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
       {!compact ? (
         <div
           className={cm.cn(
-            'relative z-10',
+            cm.position('relative'),
+            cm.zIndex(10),
             cm.sp('mt', 6),
             cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
           )}
@@ -276,11 +349,11 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
-              'text-on-primary/85',
+              cm.textColor('on-primary', 85),
             )}
           >
             <span
-              className="material-symbols-outlined text-accent"
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}
               aria-hidden="true"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
@@ -296,10 +369,10 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
-              'text-on-primary/85',
+              cm.textColor('on-primary', 85),
             )}
           >
-            <span className="material-symbols-outlined text-accent" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))} aria-hidden="true">
               bolt
             </span>
             {t(
@@ -312,10 +385,10 @@ export function AlcoveHeroSearchCard({ compact = false }: { compact?: boolean })
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
-              'text-on-primary/85',
+              cm.textColor('on-primary', 85),
             )}
           >
-            <span className="material-symbols-outlined text-accent" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))} aria-hidden="true">
               price_check
             </span>
             {t(

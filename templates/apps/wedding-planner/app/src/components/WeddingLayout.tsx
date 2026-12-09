@@ -68,15 +68,27 @@ export function WeddingLayout(): ReactElement {
             data-mol-id={`nav-${item.key}`}
             aria-current={isActive ? 'page' : undefined}
             className={cm.cn(
-              'flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium min-h-[40px]',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.minH({ px: 40 }),
               isActive
                 ? // The container pair, NOT bgPrimarySubtle + textPrimary — brand
                   // on a 10% tint of itself fails the 4.5:1 AA floor.
                   cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-                : cm.cn('text-on-surface-variant hover:bg-surface-variant', cm.link),
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                    cm.link,
+                  ),
             )}
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
               {item.icon}
             </span>
             <span>
@@ -92,7 +104,7 @@ export function WeddingLayout(): ReactElement {
   // the desktop sidebar's nav column and the drawer header; only one mounts
   // per breakpoint, so it never duplicates in the DOM.
   const brand = (
-    <Link to={safeTarget('/dashboard')} className="block">
+    <Link to={safeTarget('/dashboard')} className={cm.display('block')}>
       <BrandWordmark as="span" size="sm" />
     </Link>
   )
@@ -101,10 +113,24 @@ export function WeddingLayout(): ReactElement {
   // shell's footer slot owns the row layout and top border).
   const chromeFooter = (
     <>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+        )}
+      >
         <UserMenu />
       </div>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-variant">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('surface-variant'),
+        )}
+      >
         <ThemeToggle />
       </div>
     </>
@@ -128,11 +154,21 @@ export function WeddingLayout(): ReactElement {
       {/* Mobile drawer (<768px): full APG dialog contract over the same nav. */}
       <ResponsiveAppShell.Drawer
         navLabel={navAriaLabel}
-        className="h-full"
+        className={cm.h('full')}
         header={brand}
         footer={
           // The drawer's footer slot is a column — restore the original row.
-          <div className="flex w-full items-center justify-between gap-2">{chromeFooter}</div>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.w('full'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+              cm.gap(2),
+            )}
+          >
+            {chromeFooter}
+          </div>
         }
       >
         {nav}

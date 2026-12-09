@@ -143,22 +143,37 @@ export function Courses() {
   return (
     <div className={cm.stack(8)} data-testid="courses-root">
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div className={cm.stack(1)}>
-          <span className={cm.cn('text-[11px] font-black uppercase tracking-widest text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('courses.eyebrow', {}, { defaultValue: 'Courses' })}
           </span>
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('courses.title', {}, { defaultValue: 'Your learning library' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+          >
             {t(
               'courses.body',
               {},
@@ -179,10 +194,16 @@ export function Courses() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-md shadow-primary/20',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
           {t('courses.create', {}, { defaultValue: 'Create course' })}
         </button>
       </header>
@@ -194,14 +215,26 @@ export function Courses() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/15',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
           )}
         >
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('courses.fieldCode', {}, { defaultValue: 'Course code' })}
@@ -216,14 +249,24 @@ export function Courses() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-xl bg-surface-container-low border-0 text-on-surface focus:ring-2 focus:ring-primary/30 outline-none',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.outline('none'),
                 )}
               />
             </label>
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.title', {}, { defaultValue: 'Title' })}
@@ -238,14 +281,24 @@ export function Courses() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-xl bg-surface-container-low border-0 text-on-surface focus:ring-2 focus:ring-primary/30 outline-none',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.outline('none'),
                 )}
               />
             </label>
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('courses.fieldTerm', {}, { defaultValue: 'Term' })}
@@ -258,14 +311,24 @@ export function Courses() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-xl bg-surface-container-low border-0 text-on-surface focus:ring-2 focus:ring-primary/30 outline-none',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.outline('none'),
                 )}
               />
             </label>
-            <label className={cm.cn(cm.stack(1), 'md:col-span-2')}>
+            <label className={cm.cn(cm.stack(1), cm.when({ from: 'md' }).columnSpan(2))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.description', {}, { defaultValue: 'Description' })}
@@ -278,13 +341,19 @@ export function Courses() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-xl bg-surface-container-low border-0 text-on-surface focus:ring-2 focus:ring-primary/30 outline-none',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.outline('none'),
                 )}
               />
             </label>
           </div>
           {createError ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {createError}
             </p>
           ) : null}
@@ -298,7 +367,12 @@ export function Courses() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50 transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.transition('colors'),
               )}
             >
               {creating
@@ -313,7 +387,11 @@ export function Courses() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -322,7 +400,7 @@ export function Courses() {
         </form>
       )}
 
-      <nav className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+      <nav className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -333,10 +411,15 @@ export function Courses() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full transition-colors',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === tab.key
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {tab.label}
@@ -347,14 +430,19 @@ export function Courses() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error-container text-on-error-container')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+          )}
         >
           {error}
         </div>
       ) : null}
 
       {loading ? (
-        <div className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('courses.loading', {}, { defaultValue: 'Loading courses…' })}
         </div>
       ) : visible.length === 0 ? (
@@ -362,7 +450,9 @@ export function Courses() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.textCenter,
-            'rounded-2xl bg-surface-container-lowest text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {filter === 'browse'
@@ -384,7 +474,9 @@ export function Courses() {
           data-testid="courses-list"
           className={cm.cn(
             cm.grid({ cols: 1, gap: 'lg' }),
-            'md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3',
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.when({ from: 'xl' }).gridColumns(3),
           )}
         >
           {visible.map((course) => (
@@ -410,7 +502,12 @@ export function Courses() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'self-start rounded-xl bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+                    cm.alignSelf('start'),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('courses.enroll', {}, { defaultValue: 'Enroll in this course' })}

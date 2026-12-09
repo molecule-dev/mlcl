@@ -15,12 +15,15 @@ function KnowledgeBasePageHeader({ onAddSource }: KnowledgeBasePageHeaderProps) 
         <h1
           className={cm.cn(
             cm.textSize('3xl'),
-            'font-headline font-extrabold text-on-surface tracking-tight',
+            cm.fontFamily('headline'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('knowledgeBasePageHeader.title', {}, { defaultValue: 'Knowledge Base' })}
         </h1>
-        <p className={cm.cn(cm.maxW('md'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.maxW('md'), cm.textColor('on-surface-variant'))}>
           {t(
             'knowledgeBasePageHeader.description',
             {},
@@ -37,7 +40,14 @@ function KnowledgeBasePageHeader({ onAddSource }: KnowledgeBasePageHeaderProps) 
           cm.sp('px', 6),
           cm.sp('py', 3),
           cm.fontWeight('semibold'),
-          'gap-2 bg-primary text-on-primary rounded-xl hover:opacity-95 transition-all shadow-lg shadow-primary/10',
+          cm.gap(2),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('xl'),
+          cm.when({ on: 'hover' }).opacity(95),
+          cm.transition('all'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 10),
         )}
         onClick={() => onAddSource?.()}
       >

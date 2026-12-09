@@ -42,13 +42,24 @@ function ShellBrand() {
       to="/"
       className={cm.cn(cm.sp('px', 6), cm.sp('mb', 8), cm.flex({ direction: 'col', gap: 'xs' }))}
     >
-      <span className={cm.cn(cm.textSize('lg'), 'font-black text-primary tracking-tighter')}>
+      <span
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.fontWeight('black'),
+          cm.textColor('primary'),
+          cm.letterSpacing('tighter'),
+        )}
+      >
         {t('sideNavBar.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
       </span>
       <span
         className={cm.cn(
           cm.fontWeight('semibold'),
-          "font-['Manrope'] uppercase tracking-widest text-[10px] text-foreground-secondary",
+          cm.fontFamily('Manrope'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textSize({ px: 10 }),
+          cm.textColor('foreground-secondary'),
         )}
       >
         {t('sideNavBar.tagline', {}, { defaultValue: 'The Financial Curator' })}
@@ -77,7 +88,13 @@ function ShellNavLinks() {
           cm.sp('px', 4),
           cm.sp('py', 3),
           cm.flex({ align: 'center', gap: 'sm' }),
-          'bg-surface text-primary shadow-sm rounded-lg transition-all border-l-4 border-primary',
+          cm.bgColor('surface'),
+          cm.textColor('primary'),
+          cm.shadow('sm'),
+          cm.cornerRadius('lg'),
+          cm.transition('all'),
+          cm.borderWidth(4, 'left'),
+          cm.borderColor('primary'),
         )
       : cm.cn(
           cm.sp('px', 4),
@@ -85,12 +102,20 @@ function ShellNavLinks() {
           cm.sp('mx', 2),
           cm.sp('my', 1),
           cm.flex({ align: 'center', gap: 'sm' }),
-          'text-foreground-secondary hover:text-success transition-all hover:bg-success-light border-l-4 border-transparent',
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('success'),
+          cm.transition('all'),
+          cm.when({ on: 'hover' }).bgColor('success-light'),
+          cm.borderWidth(4, 'left'),
+          cm.borderColor('transparent'),
         )
 
   const labelClass = cm.cn(
     cm.fontWeight('semibold'),
-    "font-['Manrope'] uppercase tracking-widest text-[10px]",
+    cm.fontFamily('Manrope'),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textSize({ px: 10 }),
   )
 
   const items: { to: string; icon: string; labelKey: string; defaultLabel: string }[] = [
@@ -187,13 +212,30 @@ export default function FinanceShell({ children }: FinanceShellProps) {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>

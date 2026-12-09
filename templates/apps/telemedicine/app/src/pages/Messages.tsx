@@ -88,10 +88,11 @@ export function Messages() {
     }
   }
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -104,12 +105,14 @@ export function Messages() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('messages.eyebrow', {}, { defaultValue: 'Secure inbox' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.messages', {}, { defaultValue: 'Messages' })}
         </h1>
         {list.length > 0
@@ -124,7 +127,10 @@ export function Messages() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'bg-primary-container text-primary uppercase tracking-wider',
+                      cm.bgColor('primary-container'),
+                      cm.textColor('primary'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                   >
                     {t(
@@ -140,7 +146,10 @@ export function Messages() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'bg-success-light text-success uppercase tracking-wider',
+                      cm.bgColor('success-light'),
+                      cm.textColor('success'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                   >
                     {t(
@@ -156,14 +165,23 @@ export function Messages() {
       </header>
 
       <div
-        className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-12')}
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
         style={{ minHeight: '480px' }}
       >
         <aside
-          className={cm.cn('col-span-1 lg:col-span-4', cm.card(), 'overflow-y-auto')}
+          className={cm.cn(
+            cm.columnSpan(1),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.card(),
+            cm.overflow('auto', 'y'),
+          )}
           style={{ maxHeight: '600px' }}
         >
-          <ul className="divide-y divide-outline-variant">
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
             {list.map((m) => {
               const isSelected = m.id === selectedId
               return (
@@ -174,13 +192,21 @@ export function Messages() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'block w-full text-left',
-                      isSelected ? 'bg-primary-container' : 'hover:bg-surface-container',
+                      cm.display('block'),
+                      cm.w('full'),
+                      cm.textAlign('left'),
+                      isSelected
+                        ? cm.bgColor('primary-container')
+                        : cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <div className={cm.flex({ align: 'baseline', gap: 'sm' })}>
                       <p
-                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textTruncate,
+                        )}
                       >
                         {m.from_name}
                       </p>
@@ -188,7 +214,9 @@ export function Messages() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('medium'),
-                          'shrink-0 uppercase tracking-wider',
+                          cm.flexShrink(0),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                         style={{ color: ROLE_COLOR[m.from_role] }}
                       >
@@ -199,7 +227,10 @@ export function Messages() {
                           className={cm.cn(
                             cm.h(2),
                             cm.w(2),
-                            'rounded-full bg-primary shrink-0 ml-auto',
+                            cm.cornerRadius('full'),
+                            cm.bgColor('primary'),
+                            cm.flexShrink(0),
+                            cm.sp('ml', 'auto'),
                           )}
                           aria-label={t('status.unread', {}, { defaultValue: 'Unread' })}
                         />
@@ -208,8 +239,8 @@ export function Messages() {
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
-                        'truncate',
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
                         cm.sp('mt', 1),
                       )}
                     >
@@ -218,7 +249,7 @@ export function Messages() {
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                         cm.sp('mt', 1),
                       )}
                     >
@@ -236,10 +267,24 @@ export function Messages() {
           </ul>
         </aside>
 
-        <main className={cm.cn('col-span-1 lg:col-span-8 space-y-3', cm.card(), cm.sp('p', 5))}>
+        <main
+          className={cm.cn(
+            cm.columnSpan(1),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.spaceBetween(3, 'vertical'),
+            cm.card(),
+            cm.sp('p', 5),
+          )}
+        >
           {selected ? (
             <>
-              <header className={cm.cn(cm.sp('pb', 3), 'border-b border-outline-variant')}>
+              <header
+                className={cm.cn(
+                  cm.sp('pb', 3),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <div className={cm.flex({ align: 'baseline', gap: 'sm' })}>
                   <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                     {selected.from_name}
@@ -248,24 +293,38 @@ export function Messages() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'uppercase tracking-wider',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                     )}
                     style={{ color: ROLE_COLOR[selected.from_role] }}
                   >
                     {selected.from_role}
                   </span>
                 </div>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {new Date(selected.created_at).toLocaleString()}
                 </p>
               </header>
               <p
-                className={cm.cn(cm.textSize('sm'), 'whitespace-pre-wrap')}
+                className={cm.cn(cm.textSize('sm'), cm.whiteSpace('pre-wrap'))}
                 style={{ minHeight: '160px' }}
               >
                 {selected.body}
               </p>
-              <div className={cm.cn(cm.sp('pt', 3), 'border-t border-outline-variant space-y-2')}>
+              <div
+                className={cm.cn(
+                  cm.sp('pt', 3),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
+                  cm.spaceBetween(2, 'vertical'),
+                )}
+              >
                 <textarea
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
@@ -277,7 +336,10 @@ export function Messages() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'w-full border border-outline-variant rounded-md',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
                   )}
                   rows={3}
                 />
@@ -292,7 +354,10 @@ export function Messages() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     disabled={!reply.trim() || sending}
                   >
@@ -304,8 +369,10 @@ export function Messages() {
               </div>
             </>
           ) : (
-            <div className={'space-y-3'}>
-              <p className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-on-surface-variant')}>
+            <div className={cm.spaceBetween(3, 'vertical')}>
+              <p
+                className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('on-surface-variant'))}
+              >
                 {list.length === 0
                   ? t(
                       'messages.startNew',
@@ -329,7 +396,10 @@ export function Messages() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'w-full border border-outline-variant rounded-md',
+                      cm.w('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
                     )}
                     rows={4}
                   />
@@ -344,7 +414,10 @@ export function Messages() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.cornerRadius('md'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       disabled={!reply.trim() || sending}
                     >

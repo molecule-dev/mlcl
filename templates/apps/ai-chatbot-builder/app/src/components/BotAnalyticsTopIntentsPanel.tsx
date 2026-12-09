@@ -45,15 +45,24 @@ function BotAnalyticsTopIntentsPanel() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), 'glass-card rounded-[2rem] border border-surface shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        'glass-card',
+        cm.cornerRadius({ rem: 2 }),
+        cm.borderWidth(),
+        cm.borderColor('surface'),
+        cm.shadow('sm'),
+      )}
       data-mol-id="intents-section"
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'end' }), cm.sp('mb', 8))}>
         <div>
-          <h4 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <h4
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('botAnalyticsTopIntentsPanel.title', {}, { defaultValue: 'Top Intents' })}
           </h4>
-          <p className={cm.cn(cm.textSize('sm'), 'text-outline')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('outline'))}>
             {t(
               'botAnalyticsTopIntentsPanel.subtitle',
               {},
@@ -76,7 +85,8 @@ function BotAnalyticsTopIntentsPanel() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center' }),
-            'gap-1 hover:underline',
+            cm.gap(1),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t(
@@ -95,7 +105,7 @@ function BotAnalyticsTopIntentsPanel() {
       <div className={cm.stack(6)}>
         {displayIntents.length === 0 && (
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             data-mol-id="intents-empty"
           >
             {t(
@@ -119,8 +129,8 @@ function BotAnalyticsTopIntentsPanel() {
                   cm.fontWeight('bold'),
                 )}
               >
-                <span className={cm.cn('text-on-surface')}>{name}</span>
-                <span className={cm.cn('text-outline')}>
+                <span className={cm.cn(cm.textColor('on-surface'))}>{name}</span>
+                <span className={cm.cn(cm.textColor('outline'))}>
                   {t(
                     'botAnalyticsTopIntentsPanel.requestCount',
                     { count: count.toLocaleString() },
@@ -133,14 +143,17 @@ function BotAnalyticsTopIntentsPanel() {
                   cm.h(3),
                   cm.w('full'),
                   cm.roundedFull,
-                  'bg-surface-container-highest overflow-hidden',
+                  cm.bgColor('surface-container-highest'),
+                  cm.overflow('hidden'),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.h('full'),
                     cm.roundedFull,
-                    'bg-gradient-to-r from-primary to-primary-container',
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-container'),
                   )}
                   style={{ width: `${Math.min(pct, 100)}%` }}
                 ></div>

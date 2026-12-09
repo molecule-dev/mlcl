@@ -121,7 +121,7 @@ export function StatusOverviewCard({
 
   return (
     <article
-      className={cm.cn('relative overflow-hidden rounded-[2rem]')}
+      className={cm.cn(cm.position('relative'), cm.overflow('hidden'), cm.cornerRadius({ rem: 2 }))}
       style={{
         backgroundImage: `linear-gradient(135deg, ${tone.gradFrom}, ${tone.gradTo})`,
         backgroundColor: 'var(--mol-color-text-inverse)',
@@ -132,27 +132,60 @@ export function StatusOverviewCard({
       {/* Decorative blurred orbs */}
       <div
         className={cm.cn(
-          'absolute -right-20 -bottom-24 h-72 w-72 rounded-full blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ backgroundColor: tone.orb }}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -left-20 -top-24 h-56 w-56 rounded-full blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('top', -24),
+          cm.h(56),
+          cm.w(56),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ backgroundColor: 'rgba(99, 102, 241, 0.20)' }}
         aria-hidden="true"
       />
 
-      <div className={cm.cn('relative p-8 md:p-10')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 10),
+        )}
+      >
         <p
           className={cm.cn(
-            'font-mono text-[11px] font-black uppercase tracking-widest text-white/70',
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
           )}
         >
           <span
-            className={cm.cn('inline-block h-2 w-2 rounded-full mr-2 align-middle animate-pulse')}
+            className={cm.cn(
+              cm.display('inline-block'),
+              cm.h(2),
+              cm.w(2),
+              cm.cornerRadius('full'),
+              cm.sp('mr', 2),
+              cm.verticalAlign('middle'),
+              cm.animation('pulse'),
+            )}
             style={{ backgroundColor: tone.pill, boxShadow: `0 0 0 3px ${tone.gradFrom}` }}
             aria-hidden="true"
           />
@@ -161,62 +194,126 @@ export function StatusOverviewCard({
 
         <div
           className={cm.cn(
-            'mt-3 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,auto)] gap-8 items-start',
+            cm.sp('mt', 3),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridTemplate([
+              { min: 0, max: { fr: 1 } },
+              { min: 0, max: 'auto' },
+            ]),
+            cm.gap(8),
+            cm.alignItems('start'),
           )}
         >
           <div>
             <h2
               className={cm.cn(
-                'text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[0.98] text-white',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.when({ from: 'lg' }).textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 0.98 }),
+                cm.textColor('white'),
               )}
             >
               {headline ?? defaultHeadline}
             </h2>
-            <p className={cm.cn('mt-3 text-base text-white/75 max-w-2xl')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 3),
+                cm.textSize('base'),
+                cm.textColor('white', 75),
+                cm.maxW('2xl'),
+              )}
+            >
               {subhead ?? defaultSubhead}
             </p>
 
-            <dl className={cm.cn('mt-6 flex flex-wrap items-end gap-x-8 gap-y-3')}>
+            <dl
+              className={cm.cn(
+                cm.sp('mt', 6),
+                cm.display('flex'),
+                cm.flexWrap('wrap'),
+                cm.alignItems('end'),
+                cm.columnGap(8),
+                cm.rowGap(3),
+              )}
+            >
               <div>
                 <dt
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest text-white/55',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('white', 55),
                   )}
                 >
                   {t('statusOverviewCard.servicesUp', {}, { defaultValue: 'Services up' })}
                 </dt>
                 <dd
-                  className={cm.cn('font-mono text-3xl font-extrabold tracking-tighter text-white')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tighter'),
+                    cm.textColor('white'),
+                  )}
                 >
                   {operationalServices}
-                  <span className={cm.cn('opacity-50')}>/{totalServices}</span>
+                  <span className={cm.cn(cm.opacity(50))}>/{totalServices}</span>
                 </dd>
               </div>
               {uptimePct90 != null ? (
                 <div>
                   <dt
                     className={cm.cn(
-                      'font-mono text-[10px] font-black uppercase tracking-widest text-white/55',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('white', 55),
                     )}
                   >
                     {t('statusOverviewCard.uptime90', {}, { defaultValue: '90-day uptime' })}
                   </dt>
                   <dd
                     className={cm.cn(
-                      'font-mono text-3xl font-extrabold tracking-tighter text-white',
+                      cm.fontFamily('mono'),
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tighter'),
+                      cm.textColor('white'),
                     )}
                   >
                     {uptimePct90.toFixed(2)}
-                    <span className={cm.cn('ml-0.5 text-base font-bold opacity-70')}>%</span>
+                    <span
+                      className={cm.cn(
+                        cm.sp('ml', 0.5),
+                        cm.textSize('base'),
+                        cm.fontWeight('bold'),
+                        cm.opacity(70),
+                      )}
+                    >
+                      %
+                    </span>
                   </dd>
                 </div>
               ) : null}
             </dl>
           </div>
 
-          <div className={cm.cn('hidden lg:block')}>
+          <div className={cm.cn(cm.display('hidden'), cm.when({ from: 'lg' }).display('block'))}>
             <div
-              className={cm.cn('rounded-2xl px-5 py-4 backdrop-blur-md')}
+              className={cm.cn(
+                cm.cornerRadius('2xl'),
+                cm.sp('px', 5),
+                cm.sp('py', 4),
+                cm.backdropBlur('md'),
+              )}
               style={{
                 backgroundColor: 'rgba(255,255,255,0.10)',
                 border: '1px solid rgba(255,255,255,0.16)',
@@ -224,12 +321,25 @@ export function StatusOverviewCard({
             >
               <p
                 className={cm.cn(
-                  'font-mono text-[10px] font-black uppercase tracking-widest text-white/65',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 65),
                 )}
               >
                 {t('statusOverviewCard.lastIncident', {}, { defaultValue: 'Last update' })}
               </p>
-              <p className={cm.cn('mt-1 font-mono text-base font-extrabold text-white')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.fontFamily('mono'),
+                  cm.textSize('base'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('white'),
+                )}
+              >
                 {lastUpdatedAt ? fmtRelative(lastUpdatedAt) : '—'}
               </p>
             </div>

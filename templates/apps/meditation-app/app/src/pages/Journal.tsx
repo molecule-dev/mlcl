@@ -11,10 +11,46 @@ import type { ApiJournalEntry, ApiSession } from '../lib/api.js'
 type Mood = 1 | 2 | 3 | 4 | 5
 
 const MOOD_PALETTE: Record<Mood, { emoji: string; label: string; tone: string }> = {
-  1: { emoji: '🌧️', label: 'Tense', tone: 'bg-error-container text-on-error-container' },
-  2: { emoji: '☁️', label: 'Off', tone: 'bg-warning-container text-on-warning-container' },
-  3: { emoji: '🌤️', label: 'Steady', tone: 'bg-secondary-container text-on-secondary-container' },
-  4: { emoji: '🌿', label: 'Calm', tone: 'bg-primary-container text-on-primary-container' },
+  1: {
+    emoji: '🌧️',
+    label: 'Tense',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-container'),
+        getClassMap().textColor('on-error-container'),
+      )
+    },
+  },
+  2: {
+    emoji: '☁️',
+    label: 'Off',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-container'),
+        getClassMap().textColor('on-warning-container'),
+      )
+    },
+  },
+  3: {
+    emoji: '🌤️',
+    label: 'Steady',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary-container'),
+        getClassMap().textColor('on-secondary-container'),
+      )
+    },
+  },
+  4: {
+    emoji: '🌿',
+    label: 'Calm',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary-container'),
+        getClassMap().textColor('on-primary-container'),
+      )
+    },
+  },
   5: { emoji: '✨', label: 'Bright', tone: 'bg-accent-container text-on-accent-container' },
 }
 
@@ -140,13 +176,24 @@ export function Journal() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline/30',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline', undefined, 30),
         )}
       >
-        <h2 className={cm.cn(cm.fontWeight('bold'), 'text-lg text-on-surface tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('lg'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('stillpoint.journal.todayHeading', {}, { defaultValue: 'How was your practice?' })}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {([1, 2, 3, 4, 5] as const).map((m) => {
             const palette = MOOD_PALETTE[m]
             const active = draftMood === m
@@ -162,10 +209,15 @@ export function Journal() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full transition-all',
+                  cm.cornerRadius('full'),
+                  cm.transition('all'),
                   active
                     ? palette.tone
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-variant',
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                      ),
                 )}
               >
                 <span aria-hidden="true">{palette.emoji}</span>
@@ -187,16 +239,31 @@ export function Journal() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('base'),
-            'w-full bg-surface rounded-xl border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors text-on-surface placeholder:text-on-surface-variant resize-y',
+            cm.w('full'),
+            cm.bgColor('surface'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.outline('none'),
+            cm.transition('colors'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+            cm.resize('y'),
           )}
         />
         {saveError ? (
-          <p data-testid="journal-save-error" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p
+            data-testid="journal-save-error"
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          >
             {saveError}
           </p>
         ) : null}
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'stillpoint.journal.privacy',
               {},
@@ -213,7 +280,13 @@ export function Journal() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {saving
@@ -224,13 +297,26 @@ export function Journal() {
       </section>
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-        <h2 className={cm.cn(cm.fontWeight('bold'), 'text-lg text-on-surface tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('lg'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('stillpoint.journal.recentHeading', {}, { defaultValue: 'Recent reflections' })}
         </h2>
         {error ? (
           <div
             data-testid="journal-error"
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl border border-error text-error')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('error'),
+              cm.textColor('error'),
+            )}
           >
             {t(
               'stillpoint.journal.loadError',
@@ -241,7 +327,7 @@ export function Journal() {
         ) : loading ? (
           <div
             data-testid="journal-loading"
-            className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('on-surface-variant'))}
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </div>
@@ -251,7 +337,11 @@ export function Journal() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.textCenter,
-              'rounded-2xl border border-dashed border-outline text-on-surface-variant',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -263,7 +353,7 @@ export function Journal() {
         ) : (
           <ul
             data-testid="journal-list"
-            className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}
+            className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}
           >
             {sortedEntries.map((entry) => {
               const mood = (entry.mood ?? 3) as Mood
@@ -276,7 +366,13 @@ export function Journal() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'sm' }),
                     cm.sp('p', 5),
-                    'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline/20 hover:shadow-md transition-shadow',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow('sm'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline', undefined, 20),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('shadow'),
                   )}
                 >
                   <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -288,7 +384,9 @@ export function Journal() {
                           cm.sp('py', 1),
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'rounded-full uppercase tracking-widest',
+                          cm.cornerRadius('full'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           palette.tone,
                         )}
                       >
@@ -300,7 +398,7 @@ export function Journal() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {session.title}
@@ -310,7 +408,7 @@ export function Journal() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {entry.title}
@@ -320,7 +418,9 @@ export function Journal() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant uppercase tracking-widest',
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                     >
                       {formatRelative(entry.written_at, t)}
@@ -329,7 +429,9 @@ export function Journal() {
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'text-on-surface-variant leading-relaxed whitespace-pre-wrap',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                      cm.whiteSpace('pre-wrap'),
                     )}
                   >
                     {entry.body}

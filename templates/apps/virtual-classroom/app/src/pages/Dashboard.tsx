@@ -119,7 +119,7 @@ export function Dashboard() {
 
   if (loading && !data) {
     return (
-      <div className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('dashboard.loading', {}, { defaultValue: 'Loading your dashboard…' })}
       </div>
     )
@@ -129,7 +129,12 @@ export function Dashboard() {
     return (
       <div
         role="alert"
-        className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-error-container text-on-error-container')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('error-container'),
+          cm.textColor('on-error-container'),
+        )}
       >
         {t('dashboard.error', { error }, { defaultValue: 'Could not load dashboard: {{error}}' })}
       </div>
@@ -156,12 +161,13 @@ export function Dashboard() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t(greetingKey(), {}, { defaultValue: greetingDefault() })}
         </h1>
-        <span className={cm.cn(cm.textSize('sm'), cm.textMuted, 'tabular-nums')}>
+        <span className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.tabularNumbers)}>
           {new Date().toLocaleDateString(undefined, {
             weekday: 'long',
             month: 'long',
@@ -190,7 +196,13 @@ export function Dashboard() {
         />
       ) : null}
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <StatPill
           icon="cast_for_education"
           tone="primary"
@@ -236,15 +248,23 @@ export function Dashboard() {
         />
       </section>
 
-      <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), 'items-start')}>
-        <div className={cm.cn('col-span-12 lg:col-span-8', cm.stack(8))}>
+      <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), cm.alignItems('start'))}>
+        <div
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8), cm.stack(8))}
+        >
           <section data-testid="dashboard-courses-section">
             <div
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}
             >
               <div className={cm.stack(1)}>
                 <span
-                  className={cm.cn('text-[11px] font-black uppercase tracking-widest text-primary')}
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
+                  )}
                 >
                   {t('dashboard.continueEyebrow', {}, { defaultValue: 'Continue learning' })}
                 </span>
@@ -252,7 +272,8 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.textSize('2xl'),
                     cm.fontWeight('bold'),
-                    'tracking-tight text-on-surface',
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('dashboard.continueTitle', {}, { defaultValue: 'Pick up where you left off' })}
@@ -263,7 +284,8 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('dashboard.continueAll', {}, { defaultValue: 'Browse catalogue →' })}
@@ -273,7 +295,9 @@ export function Dashboard() {
               <div
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface-container-lowest text-on-surface-variant',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -284,7 +308,11 @@ export function Dashboard() {
               </div>
             ) : (
               <div
-                className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 xl:grid-cols-3')}
+                className={cm.cn(
+                  cm.grid({ cols: 1, gap: 'lg' }),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.when({ from: 'xl' }).gridColumns(3),
+                )}
               >
                 {courses.slice(0, 6).map((course) => (
                   <CourseTileCard
@@ -312,7 +340,11 @@ export function Dashboard() {
               <div className={cm.stack(1)}>
                 <span
                   className={cm.cn(
-                    'text-[11px] font-black uppercase tracking-widest text-secondary-dark',
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('secondary-dark'),
                   )}
                 >
                   {t('dashboard.assignmentsEyebrow', {}, { defaultValue: 'On your desk' })}
@@ -321,7 +353,8 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.textSize('2xl'),
                     cm.fontWeight('bold'),
-                    'tracking-tight text-on-surface',
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t('dashboard.assignmentsTitle', {}, { defaultValue: 'Assignments due soon' })}
@@ -332,7 +365,8 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('dashboard.assignmentsAll', {}, { defaultValue: 'See all →' })}
@@ -340,11 +374,23 @@ export function Dashboard() {
             </div>
             <div
               className={cm.cn(
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/10 divide-y divide-outline-variant/15 overflow-hidden',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 10),
+                cm.divider('y'),
+                cm.dividerColor('outline-variant', 15),
+                cm.overflow('hidden'),
               )}
             >
               {assignments.length === 0 ? (
-                <div className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('p', 6),
+                    cm.textCenter,
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'dashboard.noAssignments',
                     {},
@@ -372,7 +418,9 @@ export function Dashboard() {
           </section>
         </div>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4', cm.stack(8))}>
+        <aside
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4), cm.stack(8))}
+        >
           <section data-testid="dashboard-schedule-section">
             <div
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
@@ -381,7 +429,8 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('dashboard.upcomingTitle', {}, { defaultValue: "Today's schedule" })}
@@ -391,7 +440,8 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('dashboard.upcomingAll', {}, { defaultValue: 'Calendar →' })}
@@ -402,7 +452,10 @@ export function Dashboard() {
                 <div
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-2xl bg-surface-container-lowest text-on-surface-variant text-sm',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('sm'),
                   )}
                 >
                   {t(
@@ -452,20 +505,36 @@ export function Dashboard() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/10',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mb', 3))}>
               <span
                 className={cm.cn(
-                  'h-9 w-9 rounded-xl bg-secondary/20 text-secondary-dark flex items-center justify-center',
+                  cm.h(9),
+                  cm.w(9),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('secondary', 20),
+                  cm.textColor('secondary-dark'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[20px]')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                   tips_and_updates
                 </span>
               </span>
-              <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(
                   'dashboard.tipTitle',
                   { appName: APP_NAME },
@@ -477,7 +546,8 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mb', 4),
-                'text-on-surface-variant leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {t(
@@ -496,11 +566,12 @@ export function Dashboard() {
                   cm.flex({ align: 'center', gap: 1 }),
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('dashboard.tipCta', {}, { defaultValue: 'Try the whiteboard' })}
-                <span className={cm.cn('material-symbols-outlined text-[16px]')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
                   arrow_forward
                 </span>
               </Link>

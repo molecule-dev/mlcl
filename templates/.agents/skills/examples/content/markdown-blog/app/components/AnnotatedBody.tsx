@@ -5,8 +5,6 @@ import { getClassMap } from '@molecule/app-ui'
 
 import { AnnotatedParagraph, type ProvenanceSpan } from './AnnotatedProse.js'
 
-const cm = getClassMap()
-
 /**
  * The reading layout for annotated + summarised prose: paragraphs on the
  * left, their summary and prompt block on the right, one row per paragraph
@@ -131,15 +129,36 @@ function hasCommentary(row: ProvenanceRow): boolean {
 
 /** The summary block: a quiet tinted panel with a small label. */
 function SummaryBlock({ summary, id }: { summary: SectionSummary; id: string }) {
+  const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div data-mol-id={id} className="rounded-md bg-surface-variant/60 px-3 py-2 leading-normal">
-      <span className="block text-[0.6875rem] font-semibold uppercase tracking-wide text-on-surface-variant">
+    <div
+      data-mol-id={id}
+      className={cm.cn(
+        cm.cornerRadius('md'),
+        cm.bgColor('surface-variant', 60),
+        cm.sp('px', 3),
+        cm.sp('py', 2),
+        cm.lineHeight('normal'),
+      )}
+    >
+      <span
+        className={cm.cn(
+          cm.displayBlock,
+          cm.textSize({ rem: 0.6875 }),
+          cm.fontWeight('semibold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('summaries.tldr', undefined, { defaultValue: 'TL;DR' })}
       </span>
-      <span className="mt-1 block">{summary.tldr}</span>
+      <span className={cm.cn(cm.sp('mt', 1), cm.displayBlock)}>{summary.tldr}</span>
       {summary.ai ? (
-        <span className="block text-xs text-on-surface-variant">
+        <span
+          className={cm.cn(cm.displayBlock, cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+        >
           {t('summaries.aiWritten', undefined, { defaultValue: 'AI-written' })}
           {summary.model ? ` · ${summary.model}` : ''}
         </span>
@@ -164,18 +183,53 @@ function PromptBlock({
   id: string
   open: boolean
 }) {
+  const cm = getClassMap()
   const { t } = useTranslation()
   return (
     <details
       open={open}
       data-mol-id={id}
-      className="border-l-2 border-tertiary/60 pl-2 text-[0.8125rem] leading-normal text-on-surface-variant"
+      className={cm.cn(
+        cm.borderWidth(2, 'left'),
+        cm.borderColor('tertiary', undefined, 60),
+        cm.sp('pl', 2),
+        cm.textSize({ rem: 0.8125 }),
+        cm.lineHeight('normal'),
+        cm.textColor('on-surface-variant'),
+      )}
     >
-      <summary className="cursor-pointer list-none font-semibold text-on-surface">
+      <summary
+        className={cm.cn(
+          cm.cursorPointer,
+          cm.listStyle('none'),
+          cm.fontWeight('semibold'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {t('provenance.promptLabel', undefined, { defaultValue: 'Prompt' })}
-        {model ? <span className="ml-1 font-normal text-on-surface-variant">· {model}</span> : null}
+        {model ? (
+          <span
+            className={cm.cn(
+              cm.sp('ml', 1),
+              cm.fontWeight('normal'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
+            · {model}
+          </span>
+        ) : null}
       </summary>
-      <q className="mt-1 block font-mono text-[0.75rem] leading-snug">{prompt}</q>
+      <q
+        className={cm.cn(
+          cm.sp('mt', 1),
+          cm.displayBlock,
+          cm.fontFamily('mono'),
+          cm.textSize({ rem: 0.75 }),
+          cm.lineHeight('snug'),
+        )}
+      >
+        {prompt}
+      </q>
     </details>
   )
 }
@@ -202,16 +256,26 @@ function MobileCommentary({
   onToggleSummaries: () => void
   onToggleAnnotations: () => void
 }) {
+  const cm = getClassMap()
   const { t } = useTranslation()
   const summary = showSummaries && row?.summary ? row.summary : null
   const prompts = showAnnotations && row ? shownPrompts(row).slice(0, 3) : []
   const open = (showSummaries || showAnnotations) && (summary !== null || prompts.length > 0)
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 md:hidden" data-mol-id="prov-mobile">
+    <div
+      className={cm.cn(
+        cm.position('fixed'),
+        cm.inset(0, 'x'),
+        cm.offset('bottom', 0),
+        cm.zIndex(30),
+        cm.hiddenFrom('md'),
+      )}
+      data-mol-id="prov-mobile"
+    >
       {/* The panel slides up from BENEATH the bar (the bar is later in DOM
           order and so paints on top). translate keeps the slide on the
-          compositor; motion-reduce drops it for readers who asked. */}
+          compositor. */}
       <div
         role="region"
         aria-label={t('provenance.sectionCommentary', undefined, {
@@ -220,11 +284,25 @@ function MobileCommentary({
         data-mol-id="prov-mobile-panel"
         aria-hidden={!open}
         className={cm.cn(
-          'max-h-[45vh] overflow-y-auto border-t border-outline-variant bg-surface px-4 pb-3 pt-3 text-[0.9375rem] leading-normal shadow-lg transition-transform duration-200 motion-reduce:transition-none',
-          open ? 'translate-y-0' : 'pointer-events-none translate-y-full',
+          cm.maxH({ vh: 45 }),
+          cm.overflow('auto', 'y'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
+          cm.sp('px', 4),
+          cm.sp('pb', 3),
+          cm.sp('pt', 3),
+          cm.textSize({ rem: 0.9375 }),
+          cm.lineHeight('normal'),
+          cm.shadow('lg'),
+          cm.transition('transform'),
+          cm.duration(200),
+          open ? cm.translateY(0) : cm.cn(cm.pointerEvents('none'), cm.translateY('full')),
         )}
       >
-        <div className="mx-auto flex max-w-[34rem] flex-col gap-3">
+        <div
+          className={cm.cn(cm.mxAuto, cm.flex({ direction: 'col', gap: 3 }), cm.maxW({ rem: 34 }))}
+        >
           {summary ? <SummaryBlock summary={summary} id="prov-mobile-summary" /> : null}
           {prompts.map((p, k) => (
             <PromptBlock
@@ -241,7 +319,14 @@ function MobileCommentary({
           semantics, and each control is ≥44px in BOTH directions. */}
       <div
         data-mol-id="prov-mobile-bar"
-        className="flex items-center justify-center gap-2 border-t border-outline-variant bg-surface px-4 py-2"
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
+          cm.sp('px', 4),
+          cm.sp('py', 2),
+        )}
       >
         <button
           type="button"
@@ -250,10 +335,15 @@ function MobileCommentary({
           data-mol-id="prov-mobile-summaries"
           onClick={onToggleSummaries}
           className={cm.cn(
-            'min-h-[44px] min-w-[44px] rounded-full px-4 text-sm font-medium',
+            cm.minH({ px: 44 }),
+            cm.minW({ px: 44 }),
+            cm.roundedFull,
+            cm.sp('px', 4),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
             showSummaries
-              ? 'bg-primary text-on-primary'
-              : 'bg-surface-variant text-on-surface-variant',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+              : cm.cn(cm.bgColor('surface-variant'), cm.textColor('on-surface-variant')),
           )}
         >
           {t('summaries.toggle', undefined, { defaultValue: 'Summary' })}
@@ -265,10 +355,15 @@ function MobileCommentary({
           data-mol-id="prov-mobile-prompts"
           onClick={onToggleAnnotations}
           className={cm.cn(
-            'min-h-[44px] min-w-[44px] rounded-full px-4 text-sm font-medium',
+            cm.minH({ px: 44 }),
+            cm.minW({ px: 44 }),
+            cm.roundedFull,
+            cm.sp('px', 4),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
             showAnnotations
-              ? 'bg-primary text-on-primary'
-              : 'bg-surface-variant text-on-surface-variant',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+              : cm.cn(cm.bgColor('surface-variant'), cm.textColor('on-surface-variant')),
           )}
         >
           {t('provenance.toggle', undefined, { defaultValue: 'Prompt' })}
@@ -337,6 +432,7 @@ export function AnnotatedBody({
     return () => observer.disconnect()
   }, [rows.length])
 
+  const cm = getClassMap()
   const panelOpen =
     (summariesOn || annotationsOn) && rows[activeRow] ? hasCommentary(rows[activeRow]) : false
 
@@ -347,18 +443,29 @@ export function AnnotatedBody({
     // keeps the last paragraph clear of the fixed bar (and the open panel).
     <div
       className={cm.cn(
-        'grid items-start gap-y-4 pb-[4.5rem] md:grid-cols-[minmax(0,34rem)_18rem] md:gap-x-10 md:pb-0',
-        panelOpen ? 'pb-[calc(4.5rem+45vh)]' : '',
+        cm.display('grid'),
+        cm.alignItems('start'),
+        cm.rowGap(4),
+        cm.sp('pb', { rem: 4.5 }),
+        cm.when({ from: 'md' }).gridTemplate([{ min: 0, max: { rem: 34 } }, { rem: 18 }]),
+        cm.when({ from: 'md' }).columnGap(10),
+        cm.when({ from: 'md' }).sp('pb', 0),
       )}
+      style={panelOpen ? { paddingBottom: 'calc(4.5rem + 45vh)' } : undefined}
     >
       {rows.map((row, i) => (
-        <div key={i} className="contents">
+        <div key={i} className={cm.display('contents')}>
           <div
             ref={(el) => {
               rowRefs.current[i] = el
             }}
             data-prov-row={i}
-            className="prose-column flex flex-col gap-4 text-[1.125rem] leading-[1.7] md:text-[1.25rem]"
+            className={cm.cn(
+              cm.flex({ direction: 'col', gap: 'md' }),
+              cm.textSize({ rem: 1.125 }),
+              cm.lineHeight({ ratio: 1.7 }),
+              cm.when({ from: 'md' }).textSize({ rem: 1.25 }),
+            )}
           >
             {row.paragraphs.map((spans, j) => (
               <AnnotatedParagraph key={j} spans={spans} showAnnotations={annotationsOn} />
@@ -370,7 +477,17 @@ export function AnnotatedBody({
             // follows the reader through its own row and releases at its end.
             <aside
               data-mol-id={`prov-side-${i}`}
-              className="side-block hidden flex-col gap-3 text-[0.875rem] leading-normal md:sticky md:top-24 md:flex md:self-start"
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.flexDirection('col'),
+                cm.gap(3),
+                cm.textSize({ rem: 0.875 }),
+                cm.lineHeight('normal'),
+                cm.when({ from: 'md' }).position('sticky'),
+                cm.when({ from: 'md' }).offset('top', 24),
+                cm.when({ from: 'md' }).display('flex'),
+                cm.when({ from: 'md' }).alignSelf('start'),
+              )}
             >
               {row.summary && summariesOn ? (
                 <SummaryBlock summary={row.summary} id={`prov-summary-${i}`} />
@@ -390,7 +507,10 @@ export function AnnotatedBody({
                 : null}
             </aside>
           ) : (
-            <div className="hidden md:block" aria-hidden="true" />
+            <div
+              className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).displayBlock)}
+              aria-hidden="true"
+            />
           )}
         </div>
       ))}

@@ -37,7 +37,11 @@ export function SiftCrumbs({ crumbs }: SiftCrumbsProps) {
     <nav
       className={cm.cn(
         cm.flex({ align: 'center' }),
-        'gap-2 text-sm font-medium font-inter min-w-0',
+        cm.gap(2),
+        cm.textSize('sm'),
+        cm.fontWeight('medium'),
+        'font-inter',
+        cm.minW(0),
       )}
       aria-label={t('topbar.breadcrumbs', {}, { defaultValue: 'Breadcrumbs' })}
     >
@@ -45,12 +49,17 @@ export function SiftCrumbs({ crumbs }: SiftCrumbsProps) {
         const isLast = idx === trail.length - 1
         return (
           <span key={`${crumb.label}-${idx}`} className={cm.flex({ align: 'center' })}>
-            {idx > 0 && <span className={cm.cn('mx-2 text-foreground-tertiary')}>/</span>}
+            {idx > 0 && (
+              <span className={cm.cn(cm.sp('mx', 2), cm.textColor('foreground-tertiary'))}>/</span>
+            )}
             {!isLast && crumb.to ? (
               <SafeLink
                 to={crumb.to}
                 className={cm.cn(
-                  'text-foreground-secondary hover:text-primary transition-colors whitespace-nowrap',
+                  cm.textColor('foreground-secondary'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                  cm.whiteSpace('nowrap'),
                 )}
               >
                 {crumb.label}
@@ -58,7 +67,14 @@ export function SiftCrumbs({ crumbs }: SiftCrumbsProps) {
             ) : (
               <span
                 className={cm.cn(
-                  'text-primary font-bold border-b-2 border-primary pb-5 truncate max-w-[38vw] md:max-w-none',
+                  cm.textColor('primary'),
+                  cm.fontWeight('bold'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('primary'),
+                  cm.sp('pb', 5),
+                  cm.textTruncate,
+                  cm.maxW({ vw: 38 }),
+                  cm.when({ from: 'md' }).maxW('none'),
                 )}
               >
                 {crumb.label}
@@ -95,7 +111,11 @@ export function SiftTopBarActions({ actions, showSearch = true }: SiftTopBarActi
       {showSearch && (
         <form
           role="search"
-          className={cm.cn('relative hidden md:block')}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('block'),
+          )}
           onSubmit={(event) => {
             event.preventDefault()
             const q = query.trim()
@@ -105,7 +125,14 @@ export function SiftTopBarActions({ actions, showSearch = true }: SiftTopBarActi
           <span
             aria-hidden="true"
             className={cm.cn(
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary text-[20px] pointer-events-none',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
+              cm.textSize({ px: 20 }),
+              cm.pointerEvents('none'),
             )}
           >
             search
@@ -122,7 +149,21 @@ export function SiftTopBarActions({ actions, showSearch = true }: SiftTopBarActi
             )}
             aria-label={t('common.search', {}, { defaultValue: 'Search' })}
             className={cm.cn(
-              'pl-10 pr-4 py-2 bg-surface-container-low border-b-2 border-transparent focus:border-primary outline-none text-sm w-40 lg:w-64 transition-colors font-inter text-on-surface rounded-md',
+              cm.sp('pl', 10),
+              cm.sp('pr', 4),
+              cm.sp('py', 2),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(2, 'bottom'),
+              cm.borderColor('transparent'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
+              cm.textSize('sm'),
+              cm.w(40),
+              cm.when({ from: 'lg' }).w(64),
+              cm.transition('colors'),
+              'font-inter',
+              cm.textColor('on-surface'),
+              cm.cornerRadius('md'),
             )}
           />
         </form>
@@ -131,19 +172,38 @@ export function SiftTopBarActions({ actions, showSearch = true }: SiftTopBarActi
       <SafeLink
         to="/notifications"
         data-mol-id="nav-notifications"
-        className={cm.cn('text-foreground-secondary hover:text-primary transition-colors p-1')}
+        className={cm.cn(
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
+          cm.sp('p', 1),
+        )}
         aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
       >
-        <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-[22px]')}>
+        <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>
           notifications
         </span>
       </SafeLink>
       {/* Styled hosts for the shared controls — bare, they read as unstyled
           browser widgets bolted onto the styled console top bar. */}
-      <div className="text-foreground-secondary hover:text-primary transition-colors rounded-md">
+      <div
+        className={cm.cn(
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
+          cm.cornerRadius('md'),
+        )}
+      >
         <ThemeToggle />
       </div>
-      <div className="text-foreground-secondary hover:text-primary transition-colors rounded-md">
+      <div
+        className={cm.cn(
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
+          cm.cornerRadius('md'),
+        )}
+      >
         <UserMenu />
       </div>
     </>

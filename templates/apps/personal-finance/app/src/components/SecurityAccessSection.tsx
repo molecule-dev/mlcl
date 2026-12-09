@@ -170,10 +170,20 @@ function SecurityAccessSection() {
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 8), 'rounded-3xl', 'bg-surface-container-lowest ambient-shadow')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.cornerRadius('3xl'),
+        cm.bgColor('surface-container-lowest'),
+        'ambient-shadow',
+      )}
     >
       <h2
-        className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 6), 'text-success')}
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mb', 6),
+          cm.textColor('success'),
+        )}
       >
         {t('securityAccess.title', {}, { defaultValue: 'Security & Access' })}
       </h2>
@@ -182,7 +192,8 @@ function SecurityAccessSection() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 4),
-            'rounded-xl bg-surface-container-low',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -192,7 +203,8 @@ function SecurityAccessSection() {
                 cm.h(10),
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-success-light text-success',
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
               )}
             >
               <span className={cm.cn('material-symbols-outlined')} data-icon="lock">
@@ -203,7 +215,7 @@ function SecurityAccessSection() {
               <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>
                 {t('securityAccess.passwordLabel', {}, { defaultValue: 'Account Password' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
                 {t(
                   'securityAccess.passwordLastChanged',
                   { months: 3 },
@@ -226,7 +238,10 @@ function SecurityAccessSection() {
               cm.fontWeight('bold'),
               cm.textSize('xs'),
               cm.textPrimary,
-              'bg-surface-container-high rounded-lg hover:bg-surface-container-highest transition-colors',
+              cm.bgColor('surface-container-high'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+              cm.transition('colors'),
             )}
           >
             {open
@@ -238,7 +253,12 @@ function SecurityAccessSection() {
           <form
             onSubmit={handleChangePassword}
             data-mol-id="security-change-password-form"
-            className={cm.cn(cm.sp('p', 4), cm.stack(3), 'rounded-xl bg-surface-container-low')}
+            className={cm.cn(
+              cm.sp('p', 4),
+              cm.stack(3),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+            )}
           >
             <input
               data-mol-id="security-current-password"
@@ -252,7 +272,13 @@ function SecurityAccessSection() {
               )}
               value={currentPw}
               onChange={(e) => setCurrentPw(e.target.value)}
-              className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-surface text-on-surface w-full')}
+              className={cm.cn(
+                cm.sp('p', 3),
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.w('full'),
+              )}
             />
             <input
               data-mol-id="security-new-password"
@@ -267,13 +293,19 @@ function SecurityAccessSection() {
               )}
               value={newPw}
               onChange={(e) => setNewPw(e.target.value)}
-              className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-surface text-on-surface w-full')}
+              className={cm.cn(
+                cm.sp('p', 3),
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.w('full'),
+              )}
             />
             {err && (
               <p
                 role="alert"
                 data-mol-id="security-change-password-error"
-                className={cm.cn(cm.textSize('xs'), 'text-tertiary')}
+                className={cm.cn(cm.textSize('xs'), cm.textColor('tertiary'))}
               >
                 {err}
               </p>
@@ -287,7 +319,11 @@ function SecurityAccessSection() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'bg-primary text-on-primary rounded-lg w-fit disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('lg'),
+                cm.w('fit'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -315,13 +351,13 @@ function SecurityAccessSection() {
               {twoFactorEnabled ? (
                 <span
                   data-mol-id="security-two-factor-status"
-                  className={cm.cn(cm.textSize('xs'), cm.sp('ml', 2), 'text-success')}
+                  className={cm.cn(cm.textSize('xs'), cm.sp('ml', 2), cm.textColor('success'))}
                 >
                   {t('securityAccess.twoFactorOn', {}, { defaultValue: 'On' })}
                 </span>
               ) : null}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
               {t(
                 'securityAccess.twoFactorDescription',
                 {},
@@ -343,7 +379,11 @@ function SecurityAccessSection() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'text-tertiary bg-surface-container-high rounded-lg hover:bg-surface-container-highest transition-colors',
+                cm.textColor('tertiary'),
+                cm.bgColor('surface-container-high'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                cm.transition('colors'),
               )}
             >
               {t('securityAccess.twoFactorDisable', {}, { defaultValue: 'Disable' })}
@@ -361,7 +401,10 @@ function SecurityAccessSection() {
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 cm.textPrimary,
-                'bg-surface-container-high rounded-lg hover:bg-surface-container-highest transition-colors',
+                cm.bgColor('surface-container-high'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                cm.transition('colors'),
               )}
             >
               {t('securityAccess.twoFactorEnable', {}, { defaultValue: 'Enable' })}
@@ -378,23 +421,41 @@ function SecurityAccessSection() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('p', 4),
-            'fixed inset-0 z-50',
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
           )}
         >
           {/* Pointer-only dismiss layer; keyboard users close via Escape or the cancel button. */}
           <div
             aria-hidden="true"
             onClick={closeTf}
-            className={cm.cn('absolute inset-0 bg-on-surface/40 backdrop-blur-sm')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.bgColor('on-surface', 40),
+              cm.backdropBlur('sm'),
+            )}
           />
           <div
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'relative w-full max-w-sm rounded-3xl bg-surface-container-lowest ambient-shadow',
+              cm.position('relative'),
+              cm.w('full'),
+              cm.maxW('sm'),
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              'ambient-shadow',
             )}
           >
-            <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {tfModal === 'disable'
                 ? t(
                     'securityAccess.twoFactorDisableTitle',
@@ -411,19 +472,19 @@ function SecurityAccessSection() {
               <p
                 role="alert"
                 data-mol-id="security-two-factor-error"
-                className={cm.cn(cm.textSize('xs'), 'text-tertiary')}
+                className={cm.cn(cm.textSize('xs'), cm.textColor('tertiary'))}
               >
                 {tfError}
               </p>
             )}
             {tfModal === 'enable' && tfLoading && !tfSetup ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                 {t('securityAccess.twoFactorPreparing', {}, { defaultValue: 'Preparing setup…' })}
               </p>
             ) : null}
             {tfModal === 'enable' && tfSetup?.QRImageUrl ? (
               <div className={cm.stack(3)}>
-                <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                   {t(
                     'securityAccess.twoFactorScan',
                     {},
@@ -440,13 +501,15 @@ function SecurityAccessSection() {
                     {},
                     { defaultValue: 'Two-factor QR code' },
                   )}
-                  className={cm.cn('mx-auto block max-w-[200px]')}
+                  className={cm.cn(cm.sp('mx', 'auto'), cm.display('block'), cm.maxW({ px: 200 }))}
                 />
                 {tfSetup.secret ? (
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-foreground-secondary text-center break-all',
+                      cm.textColor('foreground-secondary'),
+                      cm.textAlign('center'),
+                      cm.wordBreak('all'),
                     )}
                   >
                     {tfSetup.secret}
@@ -476,7 +539,13 @@ function SecurityAccessSection() {
                   )}
                   value={tfToken}
                   onChange={(e) => setTfToken(e.target.value)}
-                  className={cm.cn(cm.sp('p', 3), 'rounded-lg bg-surface text-on-surface w-full')}
+                  className={cm.cn(
+                    cm.sp('p', 3),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.w('full'),
+                  )}
                 />
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
                   <button
@@ -488,7 +557,10 @@ function SecurityAccessSection() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'bg-primary text-on-primary rounded-lg disabled:opacity-50',
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.cornerRadius('lg'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {tfModal === 'disable'
@@ -509,7 +581,10 @@ function SecurityAccessSection() {
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
                       cm.textPrimary,
-                      'bg-surface-container-high rounded-lg hover:bg-surface-container-highest transition-colors',
+                      cm.bgColor('surface-container-high'),
+                      cm.cornerRadius('lg'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}

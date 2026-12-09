@@ -68,11 +68,15 @@ export function PriorityPill({ priority, size = 'md' }: PriorityPillProps) {
         cm.fontWeight('bold'),
         cm.sp('px', padX),
         cm.sp('py', padY),
-        'self-start text-[10px] uppercase tracking-widest rounded-full',
+        cm.alignSelf('start'),
+        cm.textSize({ px: 10 }),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.cornerRadius('full'),
       )}
       style={{ backgroundColor: cfg.bg, color: cfg.fg }}
     >
-      <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
         {cfg.icon}
       </span>
       {t(cfg.key, {}, { defaultValue: cfg.defaultLabel })}

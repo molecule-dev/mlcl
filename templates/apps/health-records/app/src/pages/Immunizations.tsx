@@ -163,10 +163,21 @@ export function Immunizations() {
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 1),
+            )}
+          >
             {t('immunizations.eyebrow', {}, { defaultValue: 'Vaccinations' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('immunizations.title', {}, { defaultValue: 'Immunizations' })}
           </h1>
         </div>
@@ -174,7 +185,13 @@ export function Immunizations() {
           {overdue > 0 && (
             <span
               className={cm.cn(
-                'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'var(--color-clinical-overdue-bg)',
@@ -191,7 +208,15 @@ export function Immunizations() {
           {inProgress > 0 && (
             <span
               className={cm.cn(
-                'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-info-container text-on-info-container',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('info-container'),
+                cm.textColor('on-info-container'),
               )}
             >
               {t(
@@ -209,7 +234,10 @@ export function Immunizations() {
           className={cm.cn(
             cm.sp('mb', 4),
             cm.textSize('xs'),
-            'text-on-surface-variant uppercase tracking-widest font-bold',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
           )}
         >
           {error}
@@ -222,7 +250,9 @@ export function Immunizations() {
         </p>
       ) : items.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-          <span className={cm.cn('text-3xl material-symbols-outlined text-outline')}>vaccines</span>
+          <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('outline'))}>
+            vaccines
+          </span>
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
             {t('immunizations.empty.title', {}, { defaultValue: 'No vaccinations recorded yet.' })}
           </p>
@@ -230,7 +260,11 @@ export function Immunizations() {
       ) : (
         <div
           className={cm.cn(
-            'bg-surface-container-lowest rounded-2xl shadow-sm divide-y divide-outline-variant/20',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 20),
           )}
         >
           {items.map((i) => (
@@ -248,9 +282,22 @@ export function Immunizations() {
       )}
 
       {/* Reference rail: CDC-style adult schedule + travel guidance */}
-      <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4', cm.sp('mt', 8))}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(4),
+          cm.sp('mt', 8),
+        )}
+      >
         <section
-          className={cm.cn(cm.sp('p', 5), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 5),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="adult-schedule"
         >
           <h3
@@ -259,12 +306,12 @@ export function Immunizations() {
               cm.textSize('base'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-primary text-xl')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('xl'))}
             >
               calendar_month
             </span>
@@ -278,17 +325,19 @@ export function Immunizations() {
                   cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                   cm.textSize('sm'),
                   cm.sp('pb', 2),
-                  'border-b border-outline-variant/20 last:border-b-0',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
                 )}
               >
-                <span className={cm.cn('text-on-surface-variant')}>
+                <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                   {t(
                     `immunizations.adultSchedule.${s.key}.vaccine`,
                     {},
                     { defaultValue: s.vaccine },
                   )}
                 </span>
-                <span className={cm.cn(cm.fontWeight('medium'), 'text-on-surface')}>
+                <span className={cm.cn(cm.fontWeight('medium'), cm.textColor('on-surface'))}>
                   {t(
                     `immunizations.adultSchedule.${s.key}.cadence`,
                     {},
@@ -303,7 +352,17 @@ export function Immunizations() {
             onClick={handleDownloadSchedule}
             data-mol-id="download-schedule"
             className={cm.cn(
-              'w-full mt-4 py-2 border border-outline-variant rounded-lg text-sm font-medium text-on-surface hover:bg-surface-container transition-colors',
+              cm.w('full'),
+              cm.sp('mt', 4),
+              cm.sp('py', 2),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('lg'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t(
@@ -315,7 +374,12 @@ export function Immunizations() {
         </section>
 
         <section
-          className={cm.cn(cm.sp('p', 5), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 5),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="travel-requirements"
         >
           <h3
@@ -324,18 +388,20 @@ export function Immunizations() {
               cm.textSize('base'),
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-primary text-xl')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('xl'))}
             >
               flight_takeoff
             </span>
             {t('immunizations.travel.title', {}, { defaultValue: 'Travel Requirements' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}
+          >
             {t(
               'immunizations.travel.body',
               {},
@@ -350,13 +416,19 @@ export function Immunizations() {
               e.preventDefault()
               handleTravelCheck()
             }}
-            className="relative"
+            className={cm.position('relative')}
           >
             <fieldset style={{ display: 'contents' }} disabled={!destination.trim()}>
               <span
                 aria-hidden="true"
                 className={cm.cn(
-                  'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg',
+                  cm.iconGlyphFont,
+                  cm.position('absolute'),
+                  cm.offset('left', 3),
+                  cm.offset('top', '1/2'),
+                  cm.translateY('-1/2'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('lg'),
                 )}
               >
                 location_on
@@ -376,14 +448,35 @@ export function Immunizations() {
                   { defaultValue: 'Enter destination country...' },
                 )}
                 className={cm.cn(
-                  'w-full pl-9 pr-4 py-2 bg-surface-container border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none',
+                  cm.w('full'),
+                  cm.sp('pl', 9),
+                  cm.sp('pr', 4),
+                  cm.sp('py', 2),
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.transition('all'),
+                  cm.outline('none'),
                 )}
               />
             </fieldset>
           </form>
           {travelOpen ? (
             <div className={cm.cn(cm.sp('mt', 4), cm.stack(2))} role="status">
-              <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(
                   'immunizations.travel.forDestination',
                   { destination: destination.trim() },
@@ -397,12 +490,16 @@ export function Immunizations() {
                     className={cm.cn(
                       cm.flex({ align: 'start', gap: 'xs' }),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <span
                       aria-hidden="true"
-                      className={cm.cn('material-symbols-outlined text-sm text-success')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('sm'),
+                        cm.textColor('success'),
+                      )}
                     >
                       check_circle
                     </span>

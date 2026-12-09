@@ -160,7 +160,7 @@ export function SourceDetail() {
     return (
       <p
         data-testid="sourceDetail-loading"
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
       >
         {t('sourceDetail.loading', {}, { defaultValue: 'Loading source\u2026' })}
       </p>
@@ -180,7 +180,7 @@ export function SourceDetail() {
           cm.textCenter,
         )}
       >
-        <p className={cm.cn(cm.textSize('lg'), 'font-bold text-error')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('error'))}>
           {error || t('sourceDetail.notFound', {}, { defaultValue: 'Source not found.' })}
         </p>
         <Link
@@ -188,7 +188,9 @@ export function SourceDetail() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
             cm.textSize('sm'),
-            'font-semibold text-primary hover:underline',
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           <span
@@ -215,7 +217,10 @@ export function SourceDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'font-semibold text-on-surface-variant hover:text-primary transition-colors',
+          cm.fontWeight('semibold'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
         <span
@@ -230,7 +235,13 @@ export function SourceDetail() {
 
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t(
@@ -241,11 +252,15 @@ export function SourceDetail() {
         </p>
         <h1
           data-testid="sourceDetail-title"
-          className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
         >
           {source.label}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'sourceDetail.kindHint',
             { kind: source.kind },
@@ -257,14 +272,20 @@ export function SourceDetail() {
         {error ? (
           <p
             data-testid="sourceDetail-sync-error"
-            className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
           >
             {error}
           </p>
         ) : null}
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+        )}
+      >
         <EngramMetricTile
           label={t('sourceDetail.metric.docs', {}, { defaultValue: 'Linked docs' })}
           value={(linkedDocs.length || source.doc_count || 0).toLocaleString()}
@@ -306,7 +327,17 @@ export function SourceDetail() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-full bg-primary text-on-primary disabled:opacity-50 hover:opacity-90 transition-opacity inline-flex items-center gap-1 shadow-md shadow-primary/20',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
         >
           <span
@@ -326,7 +357,10 @@ export function SourceDetail() {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.textSize('xs'),
-            'rounded-full font-bold uppercase tracking-widest',
+            cm.cornerRadius('full'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           style={{
             background: `color-mix(in srgb, ${statusColor} 15%, transparent)`,
@@ -342,10 +376,14 @@ export function SourceDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-bold mb-3')}>
+          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
             {t('sourceDetail.config.heading', {}, { defaultValue: 'Configuration' })}
           </h2>
           <pre
@@ -353,7 +391,13 @@ export function SourceDetail() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('xs'),
-              'rounded-lg bg-surface-container-low border border-outline-variant/30 font-mono whitespace-pre-wrap break-all',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.fontFamily('mono'),
+              cm.whiteSpace('pre-wrap'),
+              cm.wordBreak('all'),
             )}
           >
             {JSON.stringify(config, null, 2)}
@@ -362,13 +406,13 @@ export function SourceDetail() {
       ) : null}
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-bold')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t('sourceDetail.docs.heading', {}, { defaultValue: 'Documents from this source' })}
         </h2>
         {linkedDocs.length === 0 ? (
           <p
             data-testid="sourceDetail-docs-empty"
-            className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}
           >
             {t(
               'sourceDetail.docs.empty',
@@ -389,19 +433,33 @@ export function SourceDetail() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md transition-shadow',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
                 )}
               >
                 <Link
                   to={`/documents/${d.id}`}
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'font-semibold text-on-surface hover:text-primary',
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
                   )}
                 >
                   {d.title}
                 </Link>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {fmtClock(d.created_at)}
                 </span>
               </li>

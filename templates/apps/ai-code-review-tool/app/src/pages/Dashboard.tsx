@@ -165,7 +165,10 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary font-mono',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.fontFamily('mono'),
             )}
           >
             {t(
@@ -179,7 +182,7 @@ export function Dashboard() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
@@ -193,10 +196,16 @@ export function Dashboard() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full bg-primary-dark text-white hover:opacity-90 transition-opacity shadow-sm shadow-primary/30',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary-dark'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.shadow('sm'),
+            cm.shadowColor('primary', 30),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add_link
           </span>
           {t('dashboard.connectRepoCta', {}, { defaultValue: 'Connect repository' })}
@@ -212,15 +221,22 @@ export function Dashboard() {
 
       <SeverityBadgeRow counts={severityCounts} />
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-8')}>
-        <div className={cm.cn('lg:col-span-2')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(8),
+        )}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2))}>
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
             <h2
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {t('dashboard.recentHeading', {}, { defaultValue: 'Recent pull requests' })}
@@ -230,14 +246,23 @@ export function Dashboard() {
               className={cm.cn(
                 // Negative margins grow the tap target to 44px without
                 // shifting the baseline-aligned header row.
-                'inline-flex items-center px-1 -mx-1 py-3 -my-3 text-sm font-bold text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.sp('px', 1),
+                cm.sp('mx', -1),
+                cm.sp('py', 3),
+                cm.sp('my', -3),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.viewAllPrs', {}, { defaultValue: 'Review history →' })}
             </Link>
           </div>
           {error ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : loading ? (
             <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -253,7 +278,14 @@ export function Dashboard() {
           ) : (
             <ul
               className={cm.cn(
-                'divide-y divide-outline-variant/40 bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm border border-outline-variant/30',
+                cm.divider('y'),
+                cm.dividerColor('outline-variant', 40),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.overflow('hidden'),
+                cm.shadow('sm'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
               )}
             >
               {visiblePrs.slice(0, 6).map((pr) => (
@@ -297,7 +329,11 @@ export function Dashboard() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
           >
             <h3
@@ -305,17 +341,20 @@ export function Dashboard() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'uppercase tracking-widest text-on-surface-variant font-mono',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
               )}
             >
               {t('dashboard.insightsHeading', {}, { defaultValue: 'AI insights' })}
             </h3>
             {loading ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : insights.length === 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('dashboard.insightsEmpty', {}, { defaultValue: 'No AI insights yet.' })}
               </p>
             ) : (
@@ -324,22 +363,24 @@ export function Dashboard() {
                   const sev = ins.severity ?? 'info'
                   const tint =
                     sev === 'high' || sev === 'critical'
-                      ? { dot: 'bg-red-500', fg: 'text-error' }
+                      ? { dot: cm.bgColor('red-500'), fg: cm.textColor('error') }
                       : sev === 'med' || sev === 'warning' || sev === 'changes_requested'
-                        ? { dot: 'bg-amber-500', fg: 'text-warning' }
-                        : { dot: 'bg-violet-500', fg: 'text-violet-600' }
+                        ? { dot: cm.bgColor('amber-500'), fg: cm.textColor('warning') }
+                        : { dot: cm.bgColor('violet-500'), fg: cm.textColor('violet-600') }
                   return (
                     <li key={ins.id} className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
                       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                         <span
-                          className={cm.cn('w-2 h-2 rounded-full', tint.dot)}
+                          className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'), tint.dot)}
                           aria-hidden="true"
                         />
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'uppercase tracking-widest font-mono',
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.fontFamily('mono'),
                             tint.fg,
                           )}
                         >
@@ -348,7 +389,11 @@ export function Dashboard() {
                         {ins.file_path ? (
                           <span
                             className={cm.cn(
-                              'ml-auto text-[10px] font-mono text-on-surface-variant truncate',
+                              cm.sp('ml', 'auto'),
+                              cm.textSize({ px: 10 }),
+                              cm.fontFamily('mono'),
+                              cm.textColor('on-surface-variant'),
+                              cm.textTruncate,
                             )}
                           >
                             {ins.file_path}
@@ -359,7 +404,8 @@ export function Dashboard() {
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant leading-relaxed',
+                          cm.textColor('on-surface-variant'),
+                          cm.lineHeight('relaxed'),
                         )}
                         data-mol-id="ai-insight-body"
                       >
@@ -375,37 +421,64 @@ export function Dashboard() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
             data-mol-id="dashboard-active-repos"
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
               <span
                 className={cm.cn(
-                  'w-7 h-7 rounded-md bg-primary/10 inline-flex items-center justify-center',
+                  cm.w(7),
+                  cm.h(7),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('primary', 10),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[16px] text-primary">code</span>
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 16 }),
+                    cm.textColor('primary'),
+                  )}
+                >
+                  code
+                </span>
               </span>
               <h3
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant font-mono',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {t('dashboard.activeReposHeading', {}, { defaultValue: 'Active repositories' })}
               </h3>
               <Link
                 to="/repos"
-                className={cm.cn('ml-auto text-[11px] font-bold text-primary hover:underline')}
+                className={cm.cn(
+                  cm.sp('ml', 'auto'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t('dashboard.activeReposViewAll', {}, { defaultValue: 'View all' })}
               </Link>
             </div>
             {!loading && repos.length === 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dashboard.activeReposEmpty',
                   {},
@@ -424,27 +497,52 @@ export function Dashboard() {
                         cm.flex({ align: 'center', gap: 'sm' }),
                         cm.sp('px', 2),
                         cm.sp('py', 1),
-                        'rounded-md -mx-2 hover:bg-surface-container-low transition-colors group',
+                        cm.cornerRadius('md'),
+                        cm.sp('mx', -2),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                        'group',
                       )}
                     >
                       <span
                         className={cm.cn(
-                          'w-6 h-6 rounded-md bg-inverse-surface text-inverse-on-surface inline-flex items-center justify-center shrink-0',
+                          cm.w(6),
+                          cm.h(6),
+                          cm.cornerRadius('md'),
+                          cm.bgColor('inverse-surface'),
+                          cm.textColor('inverse-on-surface'),
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.flexShrink(0),
                         )}
                         aria-hidden="true"
                       >
-                        <span className="material-symbols-outlined text-[13px]">code</span>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 13 }))}>
+                          code
+                        </span>
                       </span>
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'font-mono text-on-surface truncate group-hover:text-primary transition-colors',
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
+                          cm.when({ group: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         {r.full_name}
                       </span>
                       <span
-                        className={cm.cn('ml-auto w-2 h-2 rounded-full bg-success shrink-0')}
+                        className={cm.cn(
+                          cm.sp('ml', 'auto'),
+                          cm.w(2),
+                          cm.h(2),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('success'),
+                          cm.flexShrink(0),
+                        )}
                         aria-hidden="true"
                       />
                     </Link>

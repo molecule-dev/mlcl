@@ -11,7 +11,7 @@ export function NotFound() {
 
   return (
     <div
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
       data-mol-id="page-not-found"
     >
       <main
@@ -21,7 +21,8 @@ export function NotFound() {
           cm.sp('px', 6),
           cm.sp('py', 16),
           cm.textCenter,
-          'relative overflow-hidden',
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
         <div
@@ -29,7 +30,12 @@ export function NotFound() {
             cm.w(80),
             cm.h(80),
             cm.roundedFull,
-            'absolute -right-24 -top-24 bg-primary/20 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('top', -24),
+            cm.bgColor('primary', 20),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           aria-hidden="true"
         />
@@ -38,7 +44,12 @@ export function NotFound() {
             cm.w(64),
             cm.h(64),
             cm.roundedFull,
-            'absolute -left-24 bottom-0 bg-accent/20 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('left', -24),
+            cm.offset('bottom', 0),
+            cm.bgColor('accent', 20),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           aria-hidden="true"
         />
@@ -50,14 +61,15 @@ export function NotFound() {
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('mb', 6),
-            'shadow-lg shadow-primary/20',
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 20),
           )}
           style={{
             background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
           }}
         >
           <span
-            className="material-symbols-outlined text-5xl text-white"
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('white'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-hidden="true"
           >
@@ -70,7 +82,9 @@ export function NotFound() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: 'Lost in space' })}
@@ -80,7 +94,8 @@ export function NotFound() {
             cm.textSize('6xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mb', 4),
-            'tracking-tighter text-on-surface',
+            cm.letterSpacing('tighter'),
+            cm.textColor('on-surface'),
           )}
         >
           404
@@ -90,7 +105,7 @@ export function NotFound() {
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('notFound.title', {}, { defaultValue: 'This campaign drifted off course' })}
@@ -100,7 +115,7 @@ export function NotFound() {
             cm.textSize('base'),
             cm.sp('mb', 8),
             cm.maxW('xl'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -114,7 +129,10 @@ export function NotFound() {
         </p>
 
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center', gap: 'md' }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center', gap: 'md' }),
+            cm.flexWrap('wrap'),
+          )}
         >
           <Link
             to="/"
@@ -123,7 +141,12 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg text-white shadow-md hover:shadow-lg active:scale-95 transition-all',
+              cm.cornerRadius('lg'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
             )}
             style={{
               background:
@@ -139,7 +162,12 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container transition-colors',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.discover', {}, { defaultValue: 'Discover campaigns' })}

@@ -21,40 +21,51 @@ export interface KpiTile {
 const ACCENT: Record<string, { accent: string; glyph: string; icon: string; stroke: string }> = {
   queries: {
     accent: 'var(--color-primary)',
-    glyph: 'text-primary',
+    get glyph() {
+      return getClassMap().textColor('primary')
+    },
     icon: 'query_stats',
     stroke: 'var(--color-primary)',
   },
   datasets: {
     accent: 'var(--color-secondary)',
-    glyph: 'text-secondary',
+    get glyph() {
+      return getClassMap().textColor('secondary')
+    },
     icon: 'database',
     stroke: 'var(--color-secondary)',
   },
   insights: {
     accent: 'var(--color-tertiary-container)',
-    glyph: 'text-tertiary-container',
+    get glyph() {
+      return getClassMap().textColor('tertiary-container')
+    },
     icon: 'auto_awesome',
     stroke: 'var(--color-tertiary-container)',
   },
   shared: {
     accent: 'var(--color-success)',
-    glyph: 'text-success',
+    get glyph() {
+      return getClassMap().textColor('success')
+    },
     icon: 'ios_share',
     stroke: 'var(--color-success)',
   },
 }
 const FALLBACK = {
   accent: 'var(--color-outline-variant)',
-  glyph: 'text-on-surface-variant',
+  get glyph() {
+    return getClassMap().textColor('on-surface-variant')
+  },
   icon: 'insights',
   stroke: 'var(--color-primary)',
 }
 
 function deltaTone(n: number): string {
-  if (n > 0) return 'text-success'
-  if (n < 0) return 'text-error'
-  return 'text-on-surface-variant'
+  const cm = getClassMap()
+  if (n > 0) return cm.textColor('success')
+  if (n < 0) return cm.textColor('error')
+  return cm.textColor('on-surface-variant')
 }
 
 export interface KpiTileGridProps {
@@ -67,7 +78,11 @@ export function KpiTileGrid({ tiles }: KpiTileGridProps) {
 
   return (
     <section
-      className={cm.cn(cm.grid({ cols: 1, gap: 5 }), 'sm:grid-cols-2 lg:grid-cols-4')}
+      className={cm.cn(
+        cm.grid({ cols: 1, gap: 5 }),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
       aria-label={t('kpiTileGrid.label', {}, { defaultValue: 'Key metrics' })}
     >
       {tiles.map((tile) => {
@@ -91,7 +106,13 @@ export function KpiTileGrid({ tiles }: KpiTileGridProps) {
             className={cm.cn(
               cm.sp('p', 5),
               cm.flex({ direction: 'col', gap: 3 }),
-              'rounded-2xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('all'),
+              cm.duration(200),
               cm.accentCard({ tone: 'custom' }),
             )}
             style={{ ['--mol-accent' as string]: accent.accent }}
@@ -111,7 +132,11 @@ export function KpiTileGrid({ tiles }: KpiTileGridProps) {
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'font-headline tabular-nums leading-none text-on-surface tracking-tight',
+                  cm.fontFamily('headline'),
+                  cm.tabularNumbers,
+                  cm.lineHeight('none'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {tile.value}
@@ -121,13 +146,15 @@ export function KpiTileGrid({ tiles }: KpiTileGridProps) {
                   cm.textSize('xs'),
                   cm.sp('mt', 2),
                   cm.fontWeight('semibold'),
-                  'tabular-nums',
+                  cm.tabularNumbers,
                   deltaTone(tile.delta_pct),
                 )}
               >
                 {positive ? '+' : ''}
                 {tile.delta_pct.toFixed(1)}%{' '}
-                <span className={cm.cn(cm.fontWeight('normal'), 'text-on-surface-variant')}>
+                <span
+                  className={cm.cn(cm.fontWeight('normal'), cm.textColor('on-surface-variant'))}
+                >
                   {t('kpiTileGrid.momSuffix', {}, { defaultValue: 'vs last month' })}
                 </span>
               </p>
@@ -136,7 +163,7 @@ export function KpiTileGrid({ tiles }: KpiTileGridProps) {
             <svg
               viewBox="0 0 120 32"
               preserveAspectRatio="none"
-              className={'w-full h-12'}
+              className={cm.cn(cm.w('full'), cm.h(12))}
               aria-hidden="true"
             >
               <path d={areaPath} fill={accent.stroke} opacity="0.12" />

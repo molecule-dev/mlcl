@@ -277,10 +277,15 @@ function GroceryWeek({
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
             refresh
           </span>
           {regenerating
@@ -299,7 +304,14 @@ function GroceryWeek({
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline text-on-surface-variant hover:border-error hover:text-error transition-colors disabled:opacity-60',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).borderColor('error'),
+              cm.when({ on: 'hover' }).textColor('error'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {t('simmer.groceries.clearChecked', {}, { defaultValue: 'Clear checked' })}
@@ -312,20 +324,48 @@ function GroceryWeek({
         className={cm.cn(
           cm.sp('p', 4),
           cm.flex({ direction: 'col', gap: 'xs' }),
-          'bg-surface rounded-2xl shadow-sm border border-outline/20',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline', undefined, 20),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('simmer.groceries.progress', {}, { defaultValue: 'Shopping progress' })}
           </span>
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {checkedCount} / {totalCount}
           </span>
         </div>
-        <div className={cm.cn('h-2 rounded-full bg-surface-variant overflow-hidden')}>
+        <div
+          className={cm.cn(
+            cm.h(2),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-variant'),
+            cm.overflow('hidden'),
+          )}
+        >
           <div
-            className={cm.cn('h-full rounded-full bg-primary transition-all')}
+            className={cm.cn(
+              cm.h('full'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.transition('all'),
+            )}
             style={{ width: totalCount === 0 ? '0%' : `${(checkedCount / totalCount) * 100}%` }}
           />
         </div>
@@ -336,7 +376,9 @@ function GroceryWeek({
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -357,7 +399,20 @@ function GroceryWeek({
             { defaultValue: 'Add something else… (e.g. dish soap)' },
           )}
           className={cm.cn(
-            'flex-1 h-12 px-4 rounded-xl bg-surface border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant outline-none',
+            cm.flexFactor(1),
+            cm.h(12),
+            cm.sp('px', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.transition('all'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+            cm.outline('none'),
           )}
         />
         <button
@@ -367,7 +422,15 @@ function GroceryWeek({
           aria-label={t('simmer.groceries.addCta', {}, { defaultValue: 'Add item' })}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-12 h-12 flex-none rounded-xl bg-accent text-on-accent hover:bg-accent/90 transition-colors disabled:opacity-50',
+            cm.w(12),
+            cm.h(12),
+            cm.flexFactor('none'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('accent'),
+            cm.textColor('on-accent'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -377,7 +440,7 @@ function GroceryWeek({
       </form>
 
       {items === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('simmer.groceries.loading', {}, { defaultValue: 'Loading the list…' })}
         </p>
       ) : totalCount === 0 ? (
@@ -385,19 +448,24 @@ function GroceryWeek({
           className={cm.cn(
             cm.sp('p', 8),
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-            'bg-surface rounded-2xl shadow-sm text-center',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.textAlign('center'),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-5xl text-primary')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary'))}
           >
             shopping_cart
           </span>
-          <h2 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h2 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
             {t('simmer.groceries.empty.title', {}, { defaultValue: 'Nothing to shop for yet' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('sm'))}
+          >
             {t(
               'simmer.groceries.empty.body',
               {},
@@ -406,7 +474,15 @@ function GroceryWeek({
           </p>
         </div>
       ) : (
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4 items-start')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(4),
+            cm.alignItems('start'),
+          )}
+        >
           {grouped.map((group) => (
             <section
               key={group.key}
@@ -414,7 +490,9 @@ function GroceryWeek({
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.flex({ direction: 'col', gap: 'xs' }),
-                'bg-surface rounded-2xl shadow-sm',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
               )}
             >
               <h2
@@ -422,21 +500,27 @@ function GroceryWeek({
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wide text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+                <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                   {group.icon}
                 </span>
                 {t(`simmer.categories.${group.key}`, {}, { defaultValue: group.label })}
-                <span className={cm.cn('ml-auto', 'text-on-surface-variant/70')}>
+                <span
+                  className={cm.cn(cm.sp('ml', 'auto'), cm.textColor('on-surface-variant', 70))}
+                >
                   {group.items.length}
                 </span>
               </h2>
               <ul
                 className={cm.cn(
                   cm.flex({ direction: 'col' }),
-                  'list-none divide-y divide-outline/20',
+                  cm.listStyle('none'),
+                  cm.divider('y'),
+                  cm.dividerColor('outline', 20),
                 )}
               >
                 {group.items.map((item) => (
@@ -451,7 +535,8 @@ function GroceryWeek({
                     <label
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'xs' }),
-                        'cursor-pointer min-w-0',
+                        cm.cursor('pointer'),
+                        cm.minW(0),
                       )}
                     >
                       <input
@@ -460,16 +545,24 @@ function GroceryWeek({
                         checked={isChecked(item)}
                         onChange={() => toggleItem(item)}
                         className={cm.cn(
-                          'w-5 h-5 rounded-sm border-outline text-primary focus:ring-primary/30',
+                          cm.w(5),
+                          cm.h(5),
+                          cm.cornerRadius('sm'),
+                          cm.borderColor('outline'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'focus' }).ringColor('primary', 30),
                         )}
                       />
-                      <span className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+                      <span className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
                         <span
                           className={cm.cn(
                             cm.textSize('sm'),
                             isChecked(item)
-                              ? 'line-through text-on-surface-variant'
-                              : 'text-on-surface',
+                              ? cm.cn(
+                                  cm.textDecoration('line-through'),
+                                  cm.textColor('on-surface-variant'),
+                                )
+                              : cm.textColor('on-surface'),
                           )}
                         >
                           {item.name}
@@ -477,7 +570,8 @@ function GroceryWeek({
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant tabular-nums',
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {formatQuantityWithUnit(item.quantity, item.unit)}
@@ -493,7 +587,10 @@ function GroceryWeek({
                               cm.sp('px', 2),
                               cm.textSize('xs'),
                               cm.fontWeight('semibold'),
-                              'w-fit rounded-full bg-have-it-light text-have-it',
+                              cm.w('fit'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('have-it-light'),
+                              cm.textColor('have-it'),
                             )}
                           >
                             {t(
@@ -516,12 +613,22 @@ function GroceryWeek({
                       onClick={() => void removeItem(item)}
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'w-8 h-8 flex-none rounded-full text-on-surface-variant opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-error focus:opacity-100 transition-opacity',
+                        cm.w(8),
+                        cm.h(8),
+                        cm.flexFactor('none'),
+                        cm.cornerRadius('full'),
+                        cm.textColor('on-surface-variant'),
+                        cm.opacity(100),
+                        cm.when({ from: 'md' }).opacity(0),
+                        cm.when({ from: 'md', group: 'hover' }).opacity(100),
+                        cm.when({ on: 'hover' }).textColor('error'),
+                        cm.when({ on: 'focus' }).opacity(100),
+                        cm.transition('opacity'),
                       )}
                     >
                       <span
                         aria-hidden="true"
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       >
                         close
                       </span>

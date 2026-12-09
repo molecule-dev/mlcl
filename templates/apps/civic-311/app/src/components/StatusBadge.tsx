@@ -9,21 +9,41 @@ export function StatusBadge({ status }: { status: string }) {
   const label = useStatusLabel()(status)
   const tone =
     status === 'resolved'
-      ? 'bg-[var(--color-status-resolved)]/15 text-[var(--color-status-resolved)]'
+      ? cm.cn(
+          cm.bgColor({ var: '--color-status-resolved' }, 15),
+          cm.textColor({ var: '--color-status-resolved' }),
+        )
       : status === 'dismissed'
-        ? 'bg-[var(--color-status-dismissed)]/15 text-[var(--color-status-dismissed)]'
+        ? cm.cn(
+            cm.bgColor({ var: '--color-status-dismissed' }, 15),
+            cm.textColor({ var: '--color-status-dismissed' }),
+          )
         : status === 'in_review'
-          ? 'bg-[var(--color-status-in-review)]/15 text-[var(--color-status-in-review)]'
+          ? cm.cn(
+              cm.bgColor({ var: '--color-status-in-review' }, 15),
+              cm.textColor({ var: '--color-status-in-review' }),
+            )
           : status === 'acknowledged'
-            ? 'bg-[var(--color-status-acknowledged)]/15 text-[var(--color-status-acknowledged)]'
-            : 'bg-[var(--color-status-submitted)]/15 text-[var(--color-status-submitted)]'
+            ? cm.cn(
+                cm.bgColor({ var: '--color-status-acknowledged' }, 15),
+                cm.textColor({ var: '--color-status-acknowledged' }),
+              )
+            : cm.cn(
+                cm.bgColor({ var: '--color-status-submitted' }, 15),
+                cm.textColor({ var: '--color-status-submitted' }),
+              )
   return (
     <span
       data-mol-id="status-badge"
       data-status={status}
       className={cm.cn(
         cm.sp('px', 2),
-        'inline-flex items-center rounded-full text-xs font-semibold whitespace-nowrap',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.cornerRadius('full'),
+        cm.textSize('xs'),
+        cm.fontWeight('semibold'),
+        cm.whiteSpace('nowrap'),
         tone,
       )}
       style={{ paddingTop: '0.125rem', paddingBottom: '0.125rem' }}
@@ -51,12 +71,18 @@ export function CategoryBadge({
       data-category={category}
       className={cm.cn(
         cm.sp('px', 2),
-        'inline-flex items-center gap-1 rounded-full text-xs font-medium whitespace-nowrap',
-        'bg-[var(--color-cat-other)]/10',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        cm.cornerRadius('full'),
+        cm.textSize('xs'),
+        cm.fontWeight('medium'),
+        cm.whiteSpace('nowrap'),
+        cm.bgColor({ var: '--color-cat-other' }, 10),
       )}
       style={{ paddingTop: '0.125rem', paddingBottom: '0.125rem' }}
     >
-      <span className="material-symbols-outlined text-sm" aria-hidden>
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden>
         {icon}
       </span>
       {t('category.label', { category: label }, { defaultValue: '{{category}}' })}
@@ -82,12 +108,12 @@ export function PageHeader({
       <div className={cm.stack(1)}>
         <h1
           data-mol-id={molId}
-          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-on-surface')}
+          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
         >
           {title}
         </h1>
         {subtitle && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{subtitle}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>{subtitle}</p>
         )}
       </div>
       {action}

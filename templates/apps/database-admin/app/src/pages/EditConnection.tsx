@@ -92,7 +92,10 @@ export function EditConnection() {
   if (!form) {
     return (
       <DatabaseAdminLayout>
-        <div data-mol-id="ec-page" className={cm.cn('flex-1 overflow-y-auto p-6')}>
+        <div
+          data-mol-id="ec-page"
+          className={cm.cn(cm.flexFactor(1), cm.overflow('auto', 'y'), cm.sp('p', 6))}
+        >
           {error ?? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       </DatabaseAdminLayout>
@@ -103,23 +106,49 @@ export function EditConnection() {
     <DatabaseAdminLayout>
       <div
         data-mol-id="ec-page"
-        className={cm.cn('flex-1 overflow-y-auto p-6 space-y-6')}
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.overflow('auto', 'y'),
+          cm.sp('p', 6),
+          cm.spaceBetween(6, 'vertical'),
+        )}
         aria-label={t('editConnection.title', {}, { defaultValue: 'Edit connection' })}
       >
-        <header className={cm.cn('flex items-center justify-between')}>
-          <h1 className={cm.cn('text-2xl font-bold')}>
+        <header
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+          )}
+        >
+          <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
             {t('editConnection.title', {}, { defaultValue: 'Edit connection' })}
           </h1>
           <button
             type="button"
             onClick={() => navigate('/connections')}
-            className={cm.cn('rounded border border-border px-3 py-1 text-xs')}
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.textSize('xs'),
+            )}
           >
             {t('common.back', {}, { defaultValue: 'Back' })}
           </button>
         </header>
 
-        <form onSubmit={onSubmit} className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
+        <form
+          onSubmit={onSubmit}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(4),
+          )}
+        >
           <Field
             id="conn-name"
             label={t('form.name', {}, { defaultValue: 'Name' })}
@@ -168,12 +197,28 @@ export function EditConnection() {
             onChange={setPassword}
           />
 
-          <div className={cm.cn('md:col-span-2 flex items-center gap-3 pt-2')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'md' }).columnSpan(2),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.sp('pt', 2),
+            )}
+          >
             <button
               type="submit"
               data-mol-id="ec-save"
               disabled={saving || !connectionId}
-              className={cm.cn('rounded bg-primary px-3 py-2 text-sm font-bold text-on-primary')}
+              className={cm.cn(
+                cm.cornerRadius('default'),
+                cm.bgColor('primary'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+              )}
             >
               {saving
                 ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
@@ -199,7 +244,15 @@ export function EditConnection() {
             <div
               data-mol-id="ec-saved"
               className={cm.cn(
-                'md:col-span-2 rounded border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-primary',
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 30),
+                cm.bgColor('primary', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.textSize('xs'),
+                cm.textColor('primary'),
               )}
             >
               {t('editConnection.saved', {}, { defaultValue: 'Connection saved.' })}
@@ -210,7 +263,15 @@ export function EditConnection() {
               role="alert"
               data-mol-id="ec-error"
               className={cm.cn(
-                'md:col-span-2 rounded border border-error/30 bg-error/10 px-3 py-2 text-xs text-error',
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
+                cm.bgColor('error', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.textSize('xs'),
+                cm.textColor('error'),
               )}
             >
               {error}
@@ -239,8 +300,16 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('space-y-1')}>
-      <label htmlFor={id} className={cm.cn('block text-xs uppercase text-muted')}>
+    <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+      <label
+        htmlFor={id}
+        className={cm.cn(
+          cm.display('block'),
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          'text-muted',
+        )}
+      >
         {label}
       </label>
       <input
@@ -251,7 +320,18 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cm.cn(
-          'h-10 w-full rounded border border-border bg-bg px-3 font-mono text-sm text-text focus:border-primary focus:outline-none',
+          cm.h(10),
+          cm.w('full'),
+          cm.cornerRadius('default'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          'bg-bg',
+          cm.sp('px', 3),
+          cm.fontFamily('mono'),
+          cm.textSize('sm'),
+          'text-text',
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).outline('none'),
         )}
       />
     </div>

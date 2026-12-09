@@ -52,10 +52,16 @@ export function Field(props: InputFieldProps) {
   return (
     <label htmlFor={id} className={cm.stack(1)}>
       <span
-        className={cm.cn('text-[10px] font-bold uppercase tracking-wider text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {label}
-        {required && <span className={cm.cn('text-error ml-1')}>*</span>}
+        {required && <span className={cm.cn(cm.textColor('error'), cm.sp('ml', 1))}>*</span>}
       </span>
       <input
         id={id}
@@ -70,10 +76,22 @@ export function Field(props: InputFieldProps) {
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'rounded-lg border border-outline-variant bg-background-secondary text-sm text-on-surface focus:border-primary focus:bg-surface outline-none',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('background-secondary'),
+          cm.textSize('sm'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).bgColor('surface'),
+          cm.outline('none'),
         )}
       />
-      {hint && <span className={cm.cn('text-[10px] text-on-surface-variant')}>{hint}</span>}
+      {hint && (
+        <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
+          {hint}
+        </span>
+      )}
     </label>
   )
 }
@@ -97,10 +115,16 @@ export function SelectField({
   return (
     <label htmlFor={id} className={cm.stack(1)}>
       <span
-        className={cm.cn('text-[10px] font-bold uppercase tracking-wider text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {label}
-        {required && <span className={cm.cn('text-error ml-1')}>*</span>}
+        {required && <span className={cm.cn(cm.textColor('error'), cm.sp('ml', 1))}>*</span>}
       </span>
       <select
         id={id}
@@ -110,7 +134,15 @@ export function SelectField({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'rounded-lg border border-outline-variant bg-background-secondary text-sm text-on-surface focus:border-primary focus:bg-surface outline-none',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('background-secondary'),
+          cm.textSize('sm'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).bgColor('surface'),
+          cm.outline('none'),
         )}
       >
         {placeholder && <option value="">{placeholder}</option>}
@@ -120,7 +152,11 @@ export function SelectField({
           </option>
         ))}
       </select>
-      {hint && <span className={cm.cn('text-[10px] text-on-surface-variant')}>{hint}</span>}
+      {hint && (
+        <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
+          {hint}
+        </span>
+      )}
     </label>
   )
 }
@@ -139,10 +175,16 @@ export function TextareaField({
   return (
     <label htmlFor={id} className={cm.stack(1)}>
       <span
-        className={cm.cn('text-[10px] font-bold uppercase tracking-wider text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {label}
-        {required && <span className={cm.cn('text-error ml-1')}>*</span>}
+        {required && <span className={cm.cn(cm.textColor('error'), cm.sp('ml', 1))}>*</span>}
       </span>
       <textarea
         id={id}
@@ -153,10 +195,23 @@ export function TextareaField({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'rounded-lg border border-outline-variant bg-background-secondary text-sm text-on-surface focus:border-primary focus:bg-surface outline-none resize-y',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('background-secondary'),
+          cm.textSize('sm'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).bgColor('surface'),
+          cm.outline('none'),
+          cm.resize('y'),
         )}
       />
-      {hint && <span className={cm.cn('text-[10px] text-on-surface-variant')}>{hint}</span>}
+      {hint && (
+        <span className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}>
+          {hint}
+        </span>
+      )}
     </label>
   )
 }

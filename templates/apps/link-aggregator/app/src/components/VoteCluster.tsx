@@ -26,17 +26,20 @@ export function VoteCluster({ score, direction = null, size = 'md', onVote }: Vo
 
   // 40px on the feed (md), 36px in dense comment threads (sm) — the mobile
   // floor for a comfortable thumb target.
-  const btnSize = size === 'sm' ? 'w-9 h-9 text-lg' : 'w-10 h-10 text-xl'
+  const btnSize =
+    size === 'sm'
+      ? cm.cn(cm.w(9), cm.h(9), cm.textSize('lg'))
+      : cm.cn(cm.w(10), cm.h(10), cm.textSize('xl'))
   const scoreSize = size === 'sm' ? cm.textSize('xs') : cm.textSize('sm')
 
   const upActive = direction === 'up'
   const downActive = direction === 'down'
 
   const scoreClass = upActive
-    ? 'text-[color:var(--color-upvote)]'
+    ? cm.textColor({ var: '--color-upvote' })
     : downActive
-      ? 'text-[color:var(--color-downvote)]'
-      : 'text-on-surface'
+      ? cm.textColor({ var: '--color-downvote' })
+      : cm.textColor('on-surface')
 
   const handleClick = (next: 'up' | 'down') => {
     if (!onVote) return
@@ -48,7 +51,7 @@ export function VoteCluster({ score, direction = null, size = 'md', onVote }: Vo
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'xs' }),
         cm.sp('py', 1),
-        'select-none',
+        cm.userSelect('none'),
       )}
     >
       <button
@@ -60,11 +63,16 @@ export function VoteCluster({ score, direction = null, size = 'md', onVote }: Vo
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.roundedFull,
-          'transition-all duration-150',
+          cm.transition('all'),
+          cm.duration(150),
           btnSize,
           upActive
-            ? 'bg-[color:var(--color-upvote)] text-white shadow-sm'
-            : 'text-outline hover:text-[color:var(--color-upvote)] hover:bg-[color:var(--color-upvote)]/10',
+            ? cm.cn(cm.bgColor({ var: '--color-upvote' }), cm.textColor('white'), cm.shadow('sm'))
+            : cm.cn(
+                cm.textColor('outline'),
+                cm.when({ on: 'hover' }).textColor({ var: '--color-upvote' }),
+                cm.when({ on: 'hover' }).bgColor({ var: '--color-upvote' }, 10),
+              ),
         )}
       >
         <span
@@ -79,7 +87,8 @@ export function VoteCluster({ score, direction = null, size = 'md', onVote }: Vo
           scoreSize,
           cm.fontWeight('bold'),
           scoreClass,
-          'tabular-nums tracking-tight',
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
         )}
       >
         {formatScore(score)}
@@ -93,11 +102,16 @@ export function VoteCluster({ score, direction = null, size = 'md', onVote }: Vo
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.roundedFull,
-          'transition-all duration-150',
+          cm.transition('all'),
+          cm.duration(150),
           btnSize,
           downActive
-            ? 'bg-[color:var(--color-downvote)] text-white shadow-sm'
-            : 'text-outline hover:text-[color:var(--color-downvote)] hover:bg-[color:var(--color-downvote)]/10',
+            ? cm.cn(cm.bgColor({ var: '--color-downvote' }), cm.textColor('white'), cm.shadow('sm'))
+            : cm.cn(
+                cm.textColor('outline'),
+                cm.when({ on: 'hover' }).textColor({ var: '--color-downvote' }),
+                cm.when({ on: 'hover' }).bgColor({ var: '--color-downvote' }, 10),
+              ),
         )}
       >
         <span

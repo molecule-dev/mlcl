@@ -33,7 +33,15 @@ export function CuisineDiscoveryCard({ cuisine }: { cuisine: Cuisine }) {
     <Link
       to={href}
       className={cm.cn(
-        'group relative aspect-[4/3] block overflow-hidden rounded-2xl shadow-sm hover:shadow-2xl transition-all',
+        'group',
+        cm.position('relative'),
+        cm.aspectRatio([4, 3]),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.transition('all'),
       )}
     >
       <img
@@ -46,12 +54,22 @@ export function CuisineDiscoveryCard({ cuisine }: { cuisine: Cuisine }) {
         className={cm.cn(
           cm.w('full'),
           cm.h('full'),
-          'absolute inset-0 object-cover transition-transform duration-700 group-hover:scale-110',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.objectFit('cover'),
+          cm.transition('transform'),
+          cm.duration(700),
+          cm.when({ group: 'hover' }).scale(110),
         )}
       />
       <div
         className={cm.cn(
-          'absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.gradientDirection('t'),
+          cm.gradientFrom('black', 80),
+          cm.gradientVia('black', 30),
+          cm.gradientTo('transparent'),
         )}
         aria-hidden="true"
       />
@@ -62,21 +80,44 @@ export function CuisineDiscoveryCard({ cuisine }: { cuisine: Cuisine }) {
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute top-4 left-4 uppercase tracking-widest rounded-full bg-accent text-on-secondary backdrop-blur-md shadow-sm',
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('left', 4),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.bgColor('accent'),
+            cm.textColor('on-secondary'),
+            cm.backdropBlur('md'),
+            cm.shadow('sm'),
           )}
         >
           {cuisine.pill}
         </span>
       ) : null}
-      <div className={cm.cn('absolute inset-x-0 bottom-0', cm.sp('p', 6))}>
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0, 'x'),
+          cm.offset('bottom', 0),
+          cm.sp('p', 6),
+        )}
+      >
         <h3
-          className={cm.cn(cm.textSize('3xl'), 'text-white leading-tight')}
+          className={cm.cn(cm.textSize('3xl'), cm.textColor('white'), cm.lineHeight('tight'))}
           style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
         >
-          {cuisine.emoji ? <span className={'mr-2'}>{cuisine.emoji}</span> : null}
+          {cuisine.emoji ? <span className={cm.sp('mr', 2)}>{cuisine.emoji}</span> : null}
           {cuisine.name}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-white/85 line-clamp-2')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('white', 85),
+            cm.lineClamp(2),
+          )}
+        >
           {cuisine.subtitle}
         </p>
         <span
@@ -85,11 +126,16 @@ export function CuisineDiscoveryCard({ cuisine }: { cuisine: Cuisine }) {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-accent opacity-0 group-hover:opacity-100 transition-opacity',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('accent'),
+            cm.opacity(0),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
           )}
         >
           {t('cuisineDiscoveryCard.exploreCta', {}, { defaultValue: 'Browse spots' })}
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </span>

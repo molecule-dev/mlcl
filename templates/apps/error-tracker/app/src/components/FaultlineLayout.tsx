@@ -37,8 +37,13 @@ const NAV_KEYS = [
 ] as const
 
 /** Focus ring shared by the nav links (kept from the hand-rolled shell). */
-const focusRing =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const focusRing = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 export function FaultlineLayout(): ReactElement {
   const { t } = useTranslation()
@@ -80,16 +85,29 @@ export function FaultlineLayout(): ReactElement {
             data-mol-id={`nav-${item.key}`}
             aria-current={isActive ? 'page' : undefined}
             className={cm.cn(
-              'flex min-h-[44px] items-center gap-2 rounded-full px-3 py-2 font-mono text-sm font-medium',
+              cm.display('flex'),
+              cm.minH({ px: 44 }),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
               isActive
                 ? // The container pair, NOT bgPrimarySubtle + textPrimary — brand
                   // on a 10% tint of itself fails the 4.5:1 AA floor.
                   cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-                : cm.cn('text-on-surface-variant hover:bg-surface-variant', cm.link),
-              focusRing,
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                    cm.link,
+                  ),
+              focusRing(),
             )}
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
               {item.icon}
             </span>
             <span>{label(item)}</span>
@@ -102,7 +120,7 @@ export function FaultlineLayout(): ReactElement {
   // Brand — leads the desktop sidebar, rides in the mobile-only TopBar and
   // the Drawer header. Breakpoint-exclusive mounts, so never duplicated.
   const brand = (
-    <Link to={safeTarget('/dashboard')} data-mol-id="nav-brand" className="block">
+    <Link to={safeTarget('/dashboard')} data-mol-id="nav-brand" className={cm.display('block')}>
       <BrandWordmark to="/dashboard" as="span" />
     </Link>
   )
@@ -126,7 +144,7 @@ export function FaultlineLayout(): ReactElement {
         actions={
           // Cap the user card so the email truncates instead of squeezing
           // the brand off a phone-width top bar.
-          <div className="max-w-[46vw] shrink-0">
+          <div className={cm.cn(cm.maxW({ vw: 46 }), cm.flexShrink(0))}>
             <UserMenu />
           </div>
         }

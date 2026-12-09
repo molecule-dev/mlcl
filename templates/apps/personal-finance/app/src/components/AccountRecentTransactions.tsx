@@ -44,17 +44,27 @@ function AccountRecentTransactions({
     : transactions
   return (
     <section
-      className={cm.cn(cm.sp('p', 10), 'col-span-12 bg-surface-container-low rounded-[2rem]')}
+      className={cm.cn(
+        cm.sp('p', 10),
+        cm.columnSpan(12),
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius({ rem: 2 }),
+      )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 8))}>
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
           {t('accountRecentTransactions.title', {}, { defaultValue: 'Recent Transactions' })}
         </h3>
-        <div className={cm.cn('relative group')}>
+        <div className={cm.cn(cm.position('relative'), 'group')}>
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
             )}
           >
             search
@@ -67,7 +77,11 @@ function AccountRecentTransactions({
               cm.textSize('sm'),
               cm.roundedFull,
               cm.w(64),
-              'bg-surface-container-lowest border-none focus:ring-2 ring-primary/20 placeholder:text-foreground-tertiary',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.ringColor('primary', 20),
+              cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
             )}
             aria-label={t(
               'accountRecentTransactions.searchAriaLabel',
@@ -96,7 +110,13 @@ function AccountRecentTransactions({
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('p', 5),
-                'bg-surface-container-lowest rounded-2xl hover:shadow-xl hover:shadow-on-surface/5 transition-all duration-300 group',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.when({ on: 'hover' }).shadow('xl'),
+                cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+                cm.transition('all'),
+                cm.duration(300),
+                'group',
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
@@ -106,23 +126,23 @@ function AccountRecentTransactions({
                     cm.h(12),
                     cm.roundedFull,
                     cm.flex({ align: 'center', justify: 'center' }),
-                    isIncome ? 'bg-success-light' : 'bg-surface-secondary',
+                    isIncome ? cm.bgColor('success-light') : cm.bgColor('surface-secondary'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       'material-symbols-outlined',
-                      isIncome ? 'text-success' : 'text-foreground-secondary',
+                      isIncome ? cm.textColor('success') : cm.textColor('foreground-secondary'),
                     )}
                   >
                     {icon}
                   </span>
                 </div>
                 <div>
-                  <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                  <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                     {tx.description}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-foreground-tertiary')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-tertiary'))}>
                     {t(
                       'accountRecentTransactions.transactionMeta',
                       {
@@ -140,7 +160,7 @@ function AccountRecentTransactions({
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  `${isIncome ? 'text-primary' : 'text-tertiary'}`,
+                  `${isIncome ? cm.textColor('primary') : cm.textColor('tertiary')}`,
                 )}
               >
                 {isIncome
@@ -154,7 +174,16 @@ function AccountRecentTransactions({
       </div>
       <Link
         className={cm.cn(
-          'block w-full mt-8 py-4 text-sm font-bold text-center text-foreground-secondary hover:text-primary transition-colors',
+          cm.display('block'),
+          cm.w('full'),
+          cm.sp('mt', 8),
+          cm.sp('py', 4),
+          cm.textSize('sm'),
+          cm.fontWeight('bold'),
+          cm.textAlign('center'),
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
         to="/transactions"
       >

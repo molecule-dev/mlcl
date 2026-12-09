@@ -26,14 +26,29 @@ export function VaultHeroCard({ itemCount, strengthScore, syncedLabel }: VaultHe
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
-        'p-6 md:p-10',
-        'min-h-[240px] md:min-h-[320px] bg-gradient-to-br from-primary to-indigo-900 rounded-[2rem] text-white relative overflow-hidden',
+        cm.sp('p', 6),
+        cm.when({ from: 'md' }).sp('p', 10),
+        cm.minH({ px: 240 }),
+        cm.when({ from: 'md' }).minH({ px: 320 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('indigo-900'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10', cm.flex({ direction: 'col', gap: 'md' }))}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flex({ direction: 'col', gap: 'md' }),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <span
-            className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined text-emerald-300')}
+            className={cm.cn(cm.textSize('xl'), cm.iconGlyphFont, cm.textColor('emerald-300'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-hidden="true"
           >
@@ -43,15 +58,24 @@ export function VaultHeroCard({ itemCount, strengthScore, syncedLabel }: VaultHe
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'uppercase tracking-widest text-white/80',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 80),
             )}
           >
             {t('vaultHeroCard.title', {}, { defaultValue: 'Items Sealed' })}
           </h2>
         </div>
 
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), 'flex-wrap')}>
-          <span className={cm.cn('text-5xl md:text-6xl font-extrabold tracking-tighter')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.flexWrap('wrap'))}>
+          <span
+            className={cm.cn(
+              cm.textSize('5xl'),
+              cm.when({ from: 'md' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+            )}
+          >
             {t('vaultHeroCard.count', { count: itemCount }, { defaultValue: '{{count}}' })}
           </span>
           <span
@@ -62,7 +86,8 @@ export function VaultHeroCard({ itemCount, strengthScore, syncedLabel }: VaultHe
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
             <span
@@ -80,13 +105,19 @@ export function VaultHeroCard({ itemCount, strengthScore, syncedLabel }: VaultHe
         </div>
       </div>
 
-      <div className={cm.cn('relative z-10', cm.flex({ direction: 'col', gap: 'sm' }))}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flex({ direction: 'col', gap: 'sm' }),
+        )}
+      >
         <div
           className={cm.cn(
             cm.h(20),
             cm.w('full'),
             cm.flex({ align: 'end', gap: 'xs' }),
-            'opacity-50',
+            cm.opacity(50),
           )}
         >
           <svg
@@ -114,10 +145,10 @@ export function VaultHeroCard({ itemCount, strengthScore, syncedLabel }: VaultHe
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-white/70',
+              cm.textColor('white', 70),
             )}
           >
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               cloud_done
             </span>
             {syncedLabel}
@@ -130,7 +161,11 @@ export function VaultHeroCard({ itemCount, strengthScore, syncedLabel }: VaultHe
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
@@ -139,7 +174,11 @@ export function VaultHeroCard({ itemCount, strengthScore, syncedLabel }: VaultHe
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-10 top-10 bg-emerald-300/30 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.bgColor('emerald-300', 30),
+          cm.blur('xl'),
         )}
         aria-hidden="true"
       />

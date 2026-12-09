@@ -241,15 +241,31 @@ export function MatchDetail() {
   const awayWon = isFinal && (match.away_score ?? 0) > (match.home_score ?? 0)
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
+    >
       <Link
         to="/matches"
         className={cm.cn(
           cm.textSize('sm'),
-          'font-bold text-primary hover:underline inline-flex items-center gap-1 w-fit',
+          cm.fontWeight('bold'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.w('fit'),
         )}
       >
-        <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+        <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
           arrow_back
         </span>
         {t('matchDetail.back', {}, { defaultValue: 'Back to matches' })}
@@ -257,7 +273,14 @@ export function MatchDetail() {
 
       <section
         className={cm.cn(
-          'rounded-[2rem] text-white relative overflow-hidden shadow-xl p-5 sm:p-8 md:p-10',
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.shadow('xl'),
+          cm.sp('p', 5),
+          cm.when({ from: 'sm' }).sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 10),
         )}
         style={{
           // scoreboard (not secondary): the hero carries white text and must
@@ -266,10 +289,15 @@ export function MatchDetail() {
             'linear-gradient(135deg, var(--color-scoreboard), var(--color-primary-dark) 60%, var(--color-primary))',
         }}
       >
-        <div className={cm.cn('relative z-10')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <p
             className={cm.cn(
-              'text-[11px] font-black uppercase tracking-[0.28em] text-white/70 mb-3',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.28 }),
+              cm.textColor('white', 70),
+              cm.sp('mb', 3),
             )}
           >
             {isLive
@@ -278,25 +306,63 @@ export function MatchDetail() {
                 ? t('matchDetail.finalScore', {}, { defaultValue: 'Final' })
                 : t('status.upcoming', {}, { defaultValue: 'Upcoming' })}
           </p>
-          <div className={cm.cn('grid grid-cols-3 items-center gap-2 sm:gap-4 md:gap-6')}>
-            <div className={cm.cn('text-center md:text-left')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(3),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.when({ from: 'sm' }).gap(4),
+              cm.when({ from: 'md' }).gap(6),
+            )}
+          >
+            <div
+              className={cm.cn(cm.textAlign('center'), cm.when({ from: 'md' }).textAlign('left'))}
+            >
               <div
-                className={cm.cn('flex items-center gap-3 justify-center md:justify-start mb-2')}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.justifyContent('center'),
+                  cm.when({ from: 'md' }).justifyContent('start'),
+                  cm.sp('mb', 2),
+                )}
               >
                 <span
                   aria-hidden="true"
-                  className={cm.cn('inline-block w-10 h-10 rounded-md ring-1 ring-white/20')}
+                  className={cm.cn(
+                    cm.display('inline-block'),
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('md'),
+                    cm.ring(1),
+                    cm.ringColor('white', 20),
+                  )}
                   style={{ backgroundColor: teamColor(match.home_team, 'var(--color-primary)') }}
                 />
-                <span className={cm.cn('text-xl font-bold tracking-tight')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {match.home_team?.name ?? match.home_team_id}
                 </span>
               </div>
               <span
                 className={cm.cn(
-                  'block tabular-nums leading-none',
-                  awayWon ? 'text-white/50' : 'text-white',
-                  'text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold tracking-tighter',
+                  cm.display('block'),
+                  cm.tabularNumbers,
+                  cm.lineHeight('none'),
+                  awayWon ? cm.textColor('white', 50) : cm.textColor('white'),
+                  cm.textSize('5xl'),
+                  cm.when({ from: 'sm' }).textSize('6xl'),
+                  cm.when({ from: 'md' }).textSize('7xl'),
+                  cm.when({ from: 'lg' }).textSize('8xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
                 )}
                 style={{ fontFamily: "'JetBrains Mono', monospace" }}
               >
@@ -304,25 +370,44 @@ export function MatchDetail() {
               </span>
             </div>
 
-            <div className={cm.cn('text-center')}>
+            <div className={cm.cn(cm.textAlign('center'))}>
               {isLive ? (
                 <div className={cm.cn(cm.flex({ direction: 'col', align: 'center', gap: 'xs' }))}>
                   <span
                     className={cm.cn(
-                      'px-3 py-1 rounded-full bg-live text-xs font-extrabold uppercase tracking-widest inline-flex items-center gap-2',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('live'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('extrabold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
                     )}
                     style={{ color: 'var(--color-on-live)' }}
                   >
                     <span
                       aria-hidden="true"
                       className={cm.cn(
-                        'inline-block w-2 h-2 rounded-full bg-surface animate-pulse',
+                        cm.display('inline-block'),
+                        cm.w(2),
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface'),
+                        cm.animation('pulse'),
                       )}
                     />
                     {t('matchDetail.live', {}, { defaultValue: 'LIVE' })}
                   </span>
                   <span
-                    className={cm.cn('text-2xl font-extrabold tabular-nums')}
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                    )}
                     style={{ fontFamily: "'JetBrains Mono', monospace" }}
                   >
                     {t(
@@ -335,14 +420,28 @@ export function MatchDetail() {
               ) : isFinal ? (
                 <span
                   className={cm.cn(
-                    'px-3 py-1 rounded-full bg-surface/20 backdrop-blur-md text-xs font-extrabold uppercase tracking-widest',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 20),
+                    cm.backdropBlur('md'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('extrabold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('matchDetail.final', {}, { defaultValue: 'FINAL' })}
                 </span>
               ) : (
                 <span
-                  className={cm.cn('text-sm uppercase tracking-widest text-white/80 tabular-nums')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('white', 80),
+                    cm.tabularNumbers,
+                  )}
                 >
                   {match.date ? new Date(match.date).toLocaleDateString() : ''}
                   {match.time ? ` · ${match.time}` : ''}
@@ -350,22 +449,53 @@ export function MatchDetail() {
               )}
             </div>
 
-            <div className={cm.cn('text-center md:text-right')}>
-              <div className={cm.cn('flex items-center gap-3 justify-center md:justify-end mb-2')}>
-                <span className={cm.cn('text-xl font-bold tracking-tight')}>
+            <div
+              className={cm.cn(cm.textAlign('center'), cm.when({ from: 'md' }).textAlign('right'))}
+            >
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.justifyContent('center'),
+                  cm.when({ from: 'md' }).justifyContent('end'),
+                  cm.sp('mb', 2),
+                )}
+              >
+                <span
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {match.away_team?.name ?? match.away_team_id}
                 </span>
                 <span
                   aria-hidden="true"
-                  className={cm.cn('inline-block w-10 h-10 rounded-md ring-1 ring-white/20')}
+                  className={cm.cn(
+                    cm.display('inline-block'),
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('md'),
+                    cm.ring(1),
+                    cm.ringColor('white', 20),
+                  )}
                   style={{ backgroundColor: teamColor(match.away_team, 'var(--color-danger)') }}
                 />
               </div>
               <span
                 className={cm.cn(
-                  'block tabular-nums leading-none',
-                  homeWon ? 'text-white/50' : 'text-white',
-                  'text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold tracking-tighter',
+                  cm.display('block'),
+                  cm.tabularNumbers,
+                  cm.lineHeight('none'),
+                  homeWon ? cm.textColor('white', 50) : cm.textColor('white'),
+                  cm.textSize('5xl'),
+                  cm.when({ from: 'sm' }).textSize('6xl'),
+                  cm.when({ from: 'md' }).textSize('7xl'),
+                  cm.when({ from: 'lg' }).textSize('8xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
                 )}
                 style={{ fontFamily: "'JetBrains Mono', monospace" }}
               >
@@ -377,12 +507,23 @@ export function MatchDetail() {
           {match.venue ? (
             <p
               className={cm.cn(
-                'mt-8 text-center text-sm text-white/70 uppercase tracking-widest font-bold',
+                cm.sp('mt', 8),
+                cm.textAlign('center'),
+                cm.textSize('sm'),
+                cm.textColor('white', 70),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
               )}
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-sm align-text-bottom mr-1')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('sm'),
+                  cm.verticalAlign('text-bottom'),
+                  cm.sp('mr', 1),
+                )}
               >
                 place
               </span>
@@ -392,13 +533,29 @@ export function MatchDetail() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-24 -bottom-24 w-80 h-80 rounded-full bg-surface/10 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.w(80),
+            cm.h(80),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-16 -top-16 w-48 h-48 rounded-full bg-accent/30 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('left', -16),
+            cm.offset('top', -16),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor('accent', 30),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           aria-hidden="true"
         />
@@ -409,14 +566,20 @@ export function MatchDetail() {
           {t('matchDetail.eventsHeading', {}, { defaultValue: 'Play-by-play' })}
         </h2>
         {events.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('matchDetail.noEvents', {}, { defaultValue: 'No events recorded yet.' })}
           </p>
         ) : (
           <ol
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'divide-y divide-outline-variant/40 rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden',
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 40),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.overflow('hidden'),
             )}
           >
             {events.map((evt, i) => (
@@ -426,22 +589,40 @@ export function MatchDetail() {
               >
                 <span
                   className={cm.cn(
-                    'inline-flex items-center justify-center w-16 text-xs font-extrabold uppercase tracking-widest tabular-nums rounded-md py-1',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.w(16),
+                    cm.textSize('xs'),
+                    cm.fontWeight('extrabold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.tabularNumbers,
+                    cm.cornerRadius('md'),
+                    cm.sp('py', 1),
                     evt.team === 'home'
-                      ? 'bg-primary-container text-on-primary-container'
+                      ? cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
                       : evt.team === 'away'
-                        ? 'bg-error-container text-on-error-container'
-                        : 'bg-surface-container text-on-surface-variant',
+                        ? cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container'))
+                        : cm.cn(
+                            cm.bgColor('surface-container'),
+                            cm.textColor('on-surface-variant'),
+                          ),
                   )}
                 >
                   {evt.type}
                 </span>
-                <p className={cm.cn(cm.textSize('sm'), cm.flex1, 'text-on-surface')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.flex1, cm.textColor('on-surface'))}>
                   {evt.description ?? '—'}
                 </p>
                 <span
                   className={cm.cn(
-                    'text-[11px] font-bold uppercase tracking-widest tabular-nums text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
                   )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >

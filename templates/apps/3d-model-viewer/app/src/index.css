@@ -121,15 +121,6 @@
 }
 
 /* Custom scrollbar for horizontal scroll */
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
 .jetbrains-mono {
   font-family: 'JetBrains Mono', monospace;
 }

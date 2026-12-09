@@ -112,7 +112,7 @@ export function Dashboard() {
   }
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -121,10 +121,16 @@ export function Dashboard() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('dashboard.heading', {}, { defaultValue: 'Overview' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t('dashboard.subheading', {}, { defaultValue: 'Money in motion, always clear.' })}
         </p>
       </header>
@@ -132,7 +138,12 @@ export function Dashboard() {
       {/* Hero row: BalanceHero (8 col) + CashCredit (4 col) */}
       {stats && (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.alignItems('stretch'),
+          )}
         >
           <BalanceHeroCard
             totalCents={stats.net_worth_cents}
@@ -157,8 +168,13 @@ export function Dashboard() {
             to="/accounts"
             className={cm.cn(
               cm.textSize('sm'),
-              'font-bold text-primary hover:underline',
-              'inline-flex items-center min-h-[36px] self-center',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.minH({ px: 36 }),
+              cm.alignSelf('center'),
             )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -175,8 +191,13 @@ export function Dashboard() {
             to="/transactions"
             className={cm.cn(
               cm.textSize('sm'),
-              'font-bold text-primary hover:underline',
-              'inline-flex items-center min-h-[36px] self-center',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.minH({ px: 36 }),
+              cm.alignSelf('center'),
             )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -192,12 +213,15 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'text-on-surface line-clamp-1',
+                    cm.textColor('on-surface'),
+                    cm.lineClamp(1),
                   )}
                 >
                   {tx.merchant}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{tx.category}</p>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                  {tx.category}
+                </p>
               </div>
             ),
           },
@@ -205,7 +229,7 @@ export function Dashboard() {
             key: 'date',
             header: t('form.date', {}, { defaultValue: 'Date' }),
             cell: (tx) => (
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {fmtRelative(tx.posted_at)}
               </span>
             ),
@@ -219,8 +243,8 @@ export function Dashboard() {
               <span
                 className={cm.cn(
                   cm.fontWeight('semibold'),
-                  'tabular-nums',
-                  tx.amount_cents >= 0 ? 'text-success' : 'text-error',
+                  cm.tabularNumbers,
+                  tx.amount_cents >= 0 ? cm.textColor('success') : cm.textColor('error'),
                 )}
               >
                 {fmt(tx.amount_cents)}

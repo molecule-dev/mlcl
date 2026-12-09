@@ -43,21 +43,34 @@ export function NimbusFileRow({
         cm.flex({ align: 'center', gap: 'md' }),
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'group hover:bg-surface-container-low transition-colors text-on-surface',
+        'group',
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
+        cm.textColor('on-surface'),
       )}
       data-mol-id={`file-row-${id}`}
     >
       <NimbusFileTypeIcon kind={kind} size="sm" />
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-grow min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexGrow(), cm.minW(0))}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'truncate text-on-surface')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textTruncate,
+            cm.textColor('on-surface'),
+          )}
         >
           {name}
         </span>
       </div>
       {starred && (
         <span
-          className={cm.cn('material-symbols-outlined text-base text-warning shrink-0')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.textColor('warning'),
+            cm.flexShrink(0),
+          )}
           style={{ fontVariationSettings: "'FILL' 1" }}
           aria-label={t('status.starred', {}, { defaultValue: 'Starred' })}
         >
@@ -67,7 +80,12 @@ export function NimbusFileRow({
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'w-40 shrink-0 hidden md:inline text-on-surface-variant tabular-nums',
+          cm.w(40),
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('inline'),
+          cm.textColor('on-surface-variant'),
+          cm.tabularNumbers,
         )}
       >
         {modifiedLabel}
@@ -76,7 +94,13 @@ export function NimbusFileRow({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'w-24 shrink-0 hidden md:inline text-on-surface tabular-nums text-right',
+          cm.w(24),
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('inline'),
+          cm.textColor('on-surface'),
+          cm.tabularNumbers,
+          cm.textAlign('right'),
         )}
       >
         {sizeLabel}
@@ -84,7 +108,12 @@ export function NimbusFileRow({
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'w-20 shrink-0 hidden md:inline text-on-surface-variant truncate',
+          cm.w(20),
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('inline'),
+          cm.textColor('on-surface-variant'),
+          cm.textTruncate,
         )}
       >
         {sharedWith ?? '—'}

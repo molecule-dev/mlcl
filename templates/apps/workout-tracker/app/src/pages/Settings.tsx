@@ -183,7 +183,7 @@ export function Settings() {
         title={t('nav.settings', {}, { defaultValue: 'Settings' })}
         eyebrow={
           <>
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               settings
             </span>
             <span>
@@ -204,7 +204,9 @@ export function Settings() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {saveError}
@@ -218,7 +220,11 @@ export function Settings() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 4),
-            'rounded-xl bg-volume-up/15 text-on-surface border border-volume-up/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('volume-up', 15),
+            cm.textColor('on-surface'),
+            cm.borderWidth(),
+            cm.borderColor('volume-up', undefined, 40),
           )}
         >
           {t('forja.settings.danger.resetSuccess', {}, { defaultValue: 'Local cache cleared.' })}
@@ -228,12 +234,23 @@ export function Settings() {
       {/* Below lg the group nav becomes a horizontal chip row and the panel
           gets the full width — a 200px+panel split at 768px leaves the pref
           rows ~220px wide, narrower than a phone, and overflows the row. */}
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)] gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ px: 200 }, { min: 0, max: { fr: 1 } }]),
+          cm.gap(6),
+        )}
+      >
         <nav
           aria-label={t('forja.settings.groupsNavLabel', {}, { defaultValue: 'Settings groups' })}
           className={cm.cn(
             cm.flex({ gap: 'xs' }),
-            'flex-row overflow-x-auto lg:flex-col lg:overflow-visible list-none',
+            cm.flexDirection('row'),
+            cm.overflow('auto', 'x'),
+            cm.when({ from: 'lg' }).flexDirection('col'),
+            cm.when({ from: 'lg' }).overflow('visible'),
+            cm.listStyle('none'),
           )}
         >
           {PREF_GROUPS.map((g) => (
@@ -248,10 +265,19 @@ export function Settings() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'shrink-0 whitespace-nowrap rounded-xl text-left transition-colors uppercase tracking-widest',
+                cm.flexShrink(0),
+                cm.whiteSpace('nowrap'),
+                cm.cornerRadius('xl'),
+                cm.textAlign('left'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 activeGroup === g.groupKey
-                  ? 'bg-primary text-on-primary'
-                  : 'text-on-surface hover:bg-surface-variant',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                    ),
               )}
             >
               <span>{g.groupLabel}</span>
@@ -260,39 +286,50 @@ export function Settings() {
         </nav>
 
         <section
-          className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'min-w-0')}
+          className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.minW(0))}
           data-testid="settings-panel"
         >
           {!loaded ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('forja.settings.loading', {}, { defaultValue: 'Loading preferences…' })}
             </p>
           ) : null}
 
           {activeGroup === 'units' ? (
-            <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}>
+            <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}>
               <li
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface border border-outline/40',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 40),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-12 h-12 rounded-full bg-primary-container text-primary shrink-0',
+                    cm.w(12),
+                    cm.h(12),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('primary'),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
                     monitor_weight
                   </span>
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
-                  <label htmlFor="pref-weight-unit" className={cm.cn('font-bold text-on-surface')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}>
+                  <label
+                    htmlFor="pref-weight-unit"
+                    className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}
+                  >
                     {t('forja.settings.units.weight.title', {}, { defaultValue: 'Weight unit' })}
                   </label>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'forja.settings.units.weight.body',
                       {},
@@ -308,7 +345,13 @@ export function Settings() {
                   onChange={(e) => update('weightUnit', e.target.value as 'kg' | 'lbs')}
                   className={cm.cn(
                     cm.sp('px', 3),
-                    'h-10 rounded-lg border border-outline bg-surface text-on-surface font-bold',
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   <option value="kg">kg</option>
@@ -319,23 +362,31 @@ export function Settings() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface border border-outline/40',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 40),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-12 h-12 rounded-full bg-primary-container text-primary shrink-0',
+                    cm.w(12),
+                    cm.h(12),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('primary'),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
                     straighten
                   </span>
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}>
                   <label
                     htmlFor="pref-distance-unit"
-                    className={cm.cn('font-bold text-on-surface')}
+                    className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}
                   >
                     {t(
                       'forja.settings.units.distance.title',
@@ -343,7 +394,7 @@ export function Settings() {
                       { defaultValue: 'Distance unit' },
                     )}
                   </label>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'forja.settings.units.distance.body',
                       {},
@@ -359,7 +410,13 @@ export function Settings() {
                   onChange={(e) => update('distanceUnit', e.target.value as 'km' | 'mi')}
                   className={cm.cn(
                     cm.sp('px', 3),
-                    'h-10 rounded-lg border border-outline bg-surface text-on-surface font-bold',
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   <option value="km">km</option>
@@ -370,28 +427,39 @@ export function Settings() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface border border-outline/40',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 40),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-12 h-12 rounded-full bg-primary-container text-primary shrink-0',
+                    cm.w(12),
+                    cm.h(12),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('primary'),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
                     timer
                   </span>
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
-                  <label htmlFor="pref-rest-timer" className={cm.cn('font-bold text-on-surface')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}>
+                  <label
+                    htmlFor="pref-rest-timer"
+                    className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}
+                  >
                     {t(
                       'forja.settings.units.rest.title',
                       {},
                       { defaultValue: 'Default rest timer' },
                     )}
                   </label>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'forja.settings.units.rest.body',
                       {},
@@ -407,7 +475,13 @@ export function Settings() {
                   onChange={(e) => update('restTimerSeconds', Number(e.target.value))}
                   className={cm.cn(
                     cm.sp('px', 3),
-                    'h-10 rounded-lg border border-outline bg-surface text-on-surface font-bold',
+                    cm.h(10),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.bgColor('surface'),
+                    cm.textColor('on-surface'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {REST_TIMER_OPTIONS.map((s) => (
@@ -422,24 +496,32 @@ export function Settings() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface border border-outline/40',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 40),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-12 h-12 rounded-full bg-primary-container text-primary shrink-0',
+                    cm.w(12),
+                    cm.h(12),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('primary'),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
                     language
                   </span>
                 </span>
-                <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
-                  <span className={cm.cn('font-bold text-on-surface')}>
+                <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}>
+                  <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                     {t('footer.language', {}, { defaultValue: 'Language' })}
                   </span>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'common.chooseTheLanguage',
                       {},
@@ -453,7 +535,7 @@ export function Settings() {
           ) : null}
 
           {activeGroup === 'notifications' ? (
-            <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}>
+            <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}>
               <NotifyRow
                 cm={cm}
                 icon="notifications_active"
@@ -494,7 +576,7 @@ export function Settings() {
           ) : null}
 
           {activeGroup === 'integrations' ? (
-            <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}>
+            <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}>
               <NotifyRow
                 cm={cm}
                 icon="download"
@@ -514,13 +596,16 @@ export function Settings() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
-              'rounded-2xl bg-error-container/30 border border-error/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('error-container', 30),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
-            <h3 className={cm.cn(cm.fontWeight('bold'), 'text-error')}>
+            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textColor('error'))}>
               {t('nav.dangerZone', {}, { defaultValue: 'Danger zone' })}
             </h3>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'forja.settings.danger.body',
                 {},
@@ -529,7 +614,7 @@ export function Settings() {
                 },
               )}
             </p>
-            <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
               <button
                 type="button"
                 onClick={handleResetCache}
@@ -539,7 +624,15 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-surface text-on-surface border border-outline hover:bg-surface-variant transition-colors uppercase tracking-wide',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('forja.settings.danger.reset', {}, { defaultValue: 'Reset cache' })}
@@ -553,7 +646,13 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-error text-on-error hover:bg-error/90 transition-colors uppercase tracking-wide',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.when({ on: 'hover' }).bgColor('error', 90),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
@@ -567,13 +666,20 @@ export function Settings() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
-              'bg-surface-container-low rounded-xl',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
             )}
           >
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.toggleLightDark',
                 {},
@@ -595,11 +701,16 @@ export function Settings() {
             { defaultValue: 'Confirm account deletion' },
           )}
           data-testid="settings-delete-modal"
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'fixed inset-0 z-50')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center' }),
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+          )}
         >
           <div
             role="presentation"
-            className={cm.cn('absolute inset-0 bg-black/60')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('black', 60))}
             onClick={() => setShowDeleteModal(false)}
           />
           <form
@@ -607,13 +718,27 @@ export function Settings() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 6),
-              'relative w-full max-w-md rounded-2xl bg-surface border border-outline shadow-xl',
+              cm.position('relative'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.shadow('xl'),
             )}
           >
-            <h2 className={cm.cn('text-xl font-extrabold tracking-tight text-error')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('error'),
+              )}
+            >
               {t('forja.settings.danger.deleteTitle', {}, { defaultValue: 'Delete this account?' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'forja.settings.danger.deleteWarning',
                 {},
@@ -627,7 +752,10 @@ export function Settings() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-widest text-on-surface',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t(
@@ -645,12 +773,17 @@ export function Settings() {
                 required
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'h-12 rounded-lg border border-outline bg-surface text-on-surface',
+                  cm.h(12),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
             {deleteError ? (
-              <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+              <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
                 {deleteError}
               </p>
             ) : null}
@@ -664,7 +797,14 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-error text-on-error hover:bg-error/90 transition-colors uppercase tracking-wide disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('error'),
+                  cm.textColor('on-error'),
+                  cm.when({ on: 'hover' }).bgColor('error', 90),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {deleting
@@ -687,7 +827,15 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-surface text-on-surface border border-outline hover:bg-surface-variant transition-colors uppercase tracking-wide',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                  cm.transition('colors'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -731,24 +879,32 @@ function NotifyRow({
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
         cm.sp('p', 5),
-        'rounded-xl bg-surface border border-outline/40',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor('outline', undefined, 40),
       )}
     >
       <span
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-12 h-12 rounded-full bg-primary-container text-primary shrink-0',
+          cm.w(12),
+          cm.h(12),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary-container'),
+          cm.textColor('primary'),
+          cm.flexShrink(0),
         )}
       >
         <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
           {icon}
         </span>
       </span>
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
-        <span className={cm.cn('font-bold text-on-surface')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}>
+        <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
           {t(titleKey, {}, { defaultValue: titleDefault })}
         </span>
-        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(bodyKey, {}, { defaultValue: bodyDefault })}
         </span>
       </div>

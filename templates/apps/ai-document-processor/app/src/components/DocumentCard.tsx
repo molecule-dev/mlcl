@@ -80,23 +80,48 @@ export function DocumentCard({
     <Link
       to={`/documents/${id}`}
       className={cm.cn(
-        'block group rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden',
+        cm.display('block'),
+        'group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.overflow('hidden'),
       )}
     >
       <div
         className={cm.cn(
-          'relative h-40 bg-surface-container flex items-center justify-center overflow-hidden',
+          cm.position('relative'),
+          cm.h(40),
+          cm.bgColor('surface-container'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.overflow('hidden'),
         )}
       >
         {/* Faux paper stack thumbnail */}
         <div
-          className={cm.cn('absolute inset-0 opacity-60')}
+          className={cm.cn(cm.position('absolute'), cm.inset(0), cm.opacity(60))}
           style={{
             background:
               'repeating-linear-gradient(180deg, var(--color-surface) 0 14px, var(--color-surface-container-low) 14px 16px)',
           }}
         />
-        <div className={cm.cn('relative flex flex-col items-center gap-1 text-on-surface-variant')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <span
             className={cm.cn('material-symbols-outlined')}
             style={{ fontSize: 48 }}
@@ -105,7 +130,14 @@ export function DocumentCard({
             description
           </span>
           {pageCount ? (
-            <span className={cm.cn('text-[10px] font-bold uppercase tracking-widest')}>
+            <span
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
+            >
               {t(
                 'documentCard.pageBadge',
                 { count: pageCount },
@@ -115,7 +147,9 @@ export function DocumentCard({
           ) : null}
         </div>
         {type ? (
-          <div className={cm.cn('absolute top-3 left-3')}>
+          <div
+            className={cm.cn(cm.position('absolute'), cm.offset('top', 3), cm.offset('left', 3))}
+          >
             <DocumentTypeBadge type={type} />
           </div>
         ) : null}
@@ -125,12 +159,15 @@ export function DocumentCard({
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-on-surface line-clamp-1',
+            cm.textColor('on-surface'),
+            cm.lineClamp(1),
           )}
         >
           {filename}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant line-clamp-1')}>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.lineClamp(1))}
+        >
           {meta.join(' · ')}
         </p>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mt', 2))}>
@@ -142,7 +179,7 @@ export function DocumentCard({
             )}
           >
             <span
-              className={cm.cn('w-2 h-2 rounded-full')}
+              className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
               style={{ background: STATUS_HEX[status] }}
               aria-hidden="true"
             />

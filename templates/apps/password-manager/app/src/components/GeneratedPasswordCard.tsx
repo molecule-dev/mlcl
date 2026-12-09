@@ -51,15 +51,33 @@ export function GeneratedPasswordCard({
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'bg-surface rounded-[1.5rem] shadow-lg shadow-primary-light/40 border border-surface/60 relative overflow-hidden',
+        cm.bgColor('surface'),
+        cm.cornerRadius({ rem: 1.5 }),
+        cm.shadow('lg'),
+        cm.shadowColor('primary-light', 40),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 60),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       aria-label={t('generatedPasswordCard.aria', {}, { defaultValue: 'Generated password' })}
     >
-      <div className="absolute inset-0 bg-gradient-to-b from-primary-light/30 to-transparent pointer-events-none" />
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.gradientDirection('b'),
+          cm.gradientFrom('primary-light', 30),
+          cm.gradientTo('transparent'),
+          cm.pointerEvents('none'),
+        )}
+      />
 
       <div
         className={cm.cn(
-          'relative z-10 w-full',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.w('full'),
           cm.maxW('2xl'),
           cm.flex({ direction: 'col', gap: 'lg', align: 'center' }),
         )}
@@ -69,13 +87,24 @@ export function GeneratedPasswordCard({
             cm.sp('p', 6),
             cm.w('full'),
             cm.textCenter,
-            'bg-surface-container-low border border-primary-light/40 rounded-xl select-all cursor-text',
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 40),
+            cm.cornerRadius('xl'),
+            cm.userSelect('all'),
+            cm.cursor('text'),
           )}
         >
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'font-mono text-lg sm:text-2xl md:text-[32px] tracking-[0.08em] text-primary break-all',
+              cm.fontFamily('mono'),
+              cm.textSize('lg'),
+              cm.when({ from: 'sm' }).textSize('2xl'),
+              cm.when({ from: 'md' }).textSize({ px: 32 }),
+              cm.letterSpacing({ em: 0.08 }),
+              cm.textColor('primary'),
+              cm.wordBreak('all'),
             )}
           >
             {password}
@@ -95,7 +124,7 @@ export function GeneratedPasswordCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {entropyLabel}
@@ -104,7 +133,10 @@ export function GeneratedPasswordCard({
         </div>
 
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'center', gap: 'sm' }), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
+            cm.flexWrap('wrap'),
+          )}
         >
           <button
             type="button"
@@ -115,10 +147,15 @@ export function GeneratedPasswordCard({
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-primary hover:bg-primary-hover text-white rounded-lg shadow-sm transition-colors',
+              cm.bgColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.textColor('white'),
+              cm.cornerRadius('lg'),
+              cm.shadow('sm'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               refresh
             </span>
             {t('generatedPasswordCard.regenerate', {}, { defaultValue: 'Regenerate' })}
@@ -132,10 +169,17 @@ export function GeneratedPasswordCard({
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-surface border border-primary-light/60 hover:bg-surface-container-low text-on-surface rounded-lg shadow-sm transition-colors',
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('primary-light', undefined, 60),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.cornerRadius('lg'),
+              cm.shadow('sm'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               {copied ? 'check' : 'content_copy'}
             </span>
             {copied
@@ -151,10 +195,14 @@ export function GeneratedPasswordCard({
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-primary-light hover:bg-primary-light/80 text-primary rounded-lg transition-colors',
+              cm.bgColor('primary-light'),
+              cm.when({ on: 'hover' }).bgColor('primary-light', 80),
+              cm.textColor('primary'),
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               login
             </span>
             {t('generatedPasswordCard.useInLogin', {}, { defaultValue: 'Use in new login' })}

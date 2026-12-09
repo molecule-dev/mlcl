@@ -75,19 +75,30 @@ export function SleepTrendChart({
       : []
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('mb', 4),
-          'flex-wrap gap-3',
+          cm.flexWrap('wrap'),
+          cm.gap(3),
         )}
       >
         <div>
           <h3
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {title ?? t('sleepTrendChart.title', {}, { defaultValue: 'Duration trend' })}
@@ -97,7 +108,7 @@ export function SleepTrendChart({
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {caption ??
@@ -108,16 +119,19 @@ export function SleepTrendChart({
               )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
-              className={cm.cn('rounded-sm')}
+              className={cm.cn(cm.cornerRadius('sm'))}
               style={{ width: 12, height: 3, backgroundColor: 'var(--color-border-focus)' }}
             />
             {t('sleepTrendChart.legendDuration', {}, { defaultValue: 'Hours' })}
@@ -127,11 +141,14 @@ export function SleepTrendChart({
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
-                className={cm.cn('rounded-sm')}
+                className={cm.cn(cm.cornerRadius('sm'))}
                 style={{ width: 12, height: 3, backgroundColor: 'var(--color-accent-amber)' }}
               />
               {t('sleepTrendChart.legendScore', {}, { defaultValue: 'Score' })}
@@ -139,7 +156,7 @@ export function SleepTrendChart({
           ) : null}
         </div>
       </div>
-      <div className={cm.cn('overflow-x-auto')}>
+      <div className={cm.cn(cm.overflow('auto', 'x'))}>
         <svg
           viewBox={`0 0 ${chartW} ${chartH}`}
           width="100%"

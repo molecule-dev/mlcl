@@ -19,19 +19,54 @@ const TONE_VAR: Record<StatPillTone, string> = {
 }
 
 const TONE_ICON_BG: Record<StatPillTone, string> = {
-  primary: 'bg-primary-container text-on-primary-container',
-  secondary: 'bg-secondary/15 text-secondary-dark',
-  success: 'bg-success/15 text-success',
-  tertiary: 'bg-tertiary-container text-on-tertiary-container',
-  error: 'bg-error-container text-on-error-container',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get secondary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary-dark'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get tertiary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
+  get error() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 const TONE_DELTA: Record<StatPillTone, string> = {
-  primary: 'text-primary',
-  secondary: 'text-secondary-dark',
-  success: 'text-success',
-  tertiary: 'text-tertiary',
-  error: 'text-error',
+  get primary() {
+    return getClassMap().textColor('primary')
+  },
+  get secondary() {
+    return getClassMap().textColor('secondary-dark')
+  },
+  get success() {
+    return getClassMap().textColor('success')
+  },
+  get tertiary() {
+    return getClassMap().textColor('tertiary')
+  },
+  get error() {
+    return getClassMap().textColor('error')
+  },
 }
 
 export interface StatPillProps {
@@ -69,19 +104,31 @@ export function StatPill({
       className={cm.cn(
         cm.sp('p', 6),
         cm.accentCard({ tone: 'custom' }),
-        'group bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10',
-        'hover:-translate-y-0.5 hover:shadow-md transition-all',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
       )}
       style={{ ['--mol-accent' as string]: TONE_VAR[tone] }}
     >
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between' }), cm.sp('mb', 4))}>
         <div
           className={cm.cn(
-            'h-11 w-11 rounded-xl flex items-center justify-center',
+            cm.h(11),
+            cm.w(11),
+            cm.cornerRadius('xl'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
             TONE_ICON_BG[tone],
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[22px]')}>{icon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>{icon}</span>
         </div>
         {delta ? (
           <span
@@ -92,7 +139,7 @@ export function StatPill({
               TONE_DELTA[tone],
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[16px]')}>{trendIcon}</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>{trendIcon}</span>
             {delta}
           </span>
         ) : null}
@@ -102,12 +149,23 @@ export function StatPill({
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.sp('mt', 1),
-          'text-3xl leading-none tracking-tight tabular-nums text-on-surface',
+          cm.textSize('3xl'),
+          cm.lineHeight('none'),
+          cm.letterSpacing('tight'),
+          cm.tabularNumbers,
+          cm.textColor('on-surface'),
         )}
       >
         {value}
         {unit ? (
-          <span className={cm.cn('ml-1 text-base font-semibold text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.sp('ml', 1),
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {unit}
           </span>
         ) : null}

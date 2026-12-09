@@ -31,12 +31,13 @@ const STATUS_TONE = (
   mastery: number,
 ): { bg: string; fg: string; labelKey: string; labelDefault: string; icon: string } => {
   // Distribute lessons across statuses based on overall topic mastery.
+  const cm = getClassMap()
   const ratio = total > 0 ? idx / total : 0
   const masteredThreshold = mastery / 100
   if (ratio < masteredThreshold * 0.6) {
     return {
-      bg: 'bg-success-light/60',
-      fg: 'text-success',
+      bg: cm.bgColor('success-light', 60),
+      fg: cm.textColor('success'),
       labelKey: 'courseDetail.status.mastered',
       labelDefault: 'Mastered',
       icon: 'check_circle',
@@ -44,8 +45,8 @@ const STATUS_TONE = (
   }
   if (ratio < masteredThreshold) {
     return {
-      bg: 'bg-primary-container/15',
-      fg: 'text-primary',
+      bg: cm.bgColor('primary-container', 15),
+      fg: cm.textColor('primary'),
       labelKey: 'courseDetail.status.reviewing',
       labelDefault: 'Reviewing',
       icon: 'autorenew',
@@ -53,16 +54,16 @@ const STATUS_TONE = (
   }
   if (ratio < masteredThreshold + 0.2) {
     return {
-      bg: 'bg-info-container/30',
-      fg: 'text-info',
+      bg: cm.bgColor('info-container', 30),
+      fg: cm.textColor('info'),
       labelKey: 'courseDetail.status.learning',
       labelDefault: 'Learning',
       icon: 'bolt',
     }
   }
   return {
-    bg: 'bg-surface-container-high',
-    fg: 'text-on-surface-variant',
+    bg: cm.bgColor('surface-container-high'),
+    fg: cm.textColor('on-surface-variant'),
     labelKey: 'courseDetail.status.notStarted',
     labelDefault: 'Not started',
     icon: 'lock',
@@ -126,7 +127,7 @@ export function CourseDetail() {
   return (
     <div
       data-mol-id="page-course-detail"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('nav.course', {}, { defaultValue: 'Course' })}
@@ -150,10 +151,16 @@ export function CourseDetail() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 transition-opacity',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 play_arrow
               </span>
               {t('common.continue', {}, { defaultValue: 'Continue' })}
@@ -163,10 +170,10 @@ export function CourseDetail() {
       />
 
       <PageBody>
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
 
         {topic === null && !error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('courseDetail.loading', {}, { defaultValue: 'Loading course…' })}
           </p>
         ) : topic ? (
@@ -175,25 +182,43 @@ export function CourseDetail() {
               <p
                 className={cm.cn(
                   cm.textSize('base'),
-                  'serif-text leading-relaxed text-on-surface-variant',
+                  'serif-text',
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {topic.description}
               </p>
             ) : null}
 
-            <section className={'grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]'}>
+            <section
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.gap(6),
+                cm.when({ from: 'lg' }).gridTemplate([{ px: 260 }, { fr: 1 }]),
+              )}
+            >
               <aside
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-[2rem] bg-surface-container-lowest shadow-ambient flex flex-col items-center',
+                  cm.cornerRadius({ rem: 2 }),
+                  cm.bgColor('surface-container-lowest'),
+                  'shadow-ambient',
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
                 )}
               >
                 <MasteryRing size={180} segments={segments} />
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'mt-4 serif-text italic text-center text-on-surface-variant',
+                    cm.sp('mt', 4),
+                    'serif-text',
+                    cm.italic,
+                    cm.textAlign('center'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -212,13 +237,20 @@ export function CourseDetail() {
                   className={cm.cn(
                     cm.sp('p', 12),
                     cm.textCenter,
-                    'rounded-3xl border border-dashed border-outline-variant/30',
+                    cm.cornerRadius('3xl'),
+                    cm.borderWidth(),
+                    cm.borderStyle('dashed'),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                 >
                   <span
-                    className={
-                      'material-symbols-outlined text-5xl mb-3 opacity-50 text-on-surface-variant'
-                    }
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('5xl'),
+                      cm.sp('mb', 3),
+                      cm.opacity(50),
+                      cm.textColor('on-surface-variant'),
+                    )}
                     aria-hidden="true"
                   >
                     collections_bookmark
@@ -227,7 +259,8 @@ export function CourseDetail() {
                     className={cm.cn(
                       cm.textSize('lg'),
                       cm.fontWeight('semibold'),
-                      'mb-1 text-on-surface',
+                      cm.sp('mb', 1),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t('courseDetail.empty.title', {}, { defaultValue: 'No lessons yet' })}
@@ -235,7 +268,9 @@ export function CourseDetail() {
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'serif-text italic text-on-surface-variant',
+                      'serif-text',
+                      cm.italic,
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -255,7 +290,12 @@ export function CourseDetail() {
                           className={cm.cn(
                             cm.sp('p', 5),
                             cm.flex({ align: 'center', gap: 'md' }),
-                            'rounded-2xl border border-outline-variant/20 bg-surface-container-lowest hover:bg-surface-container-low transition-colors',
+                            cm.cornerRadius('2xl'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant', undefined, 20),
+                            cm.bgColor('surface-container-lowest'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            cm.transition('colors'),
                           )}
                         >
                           <span
@@ -265,7 +305,10 @@ export function CourseDetail() {
                               cm.flex({ align: 'center', justify: 'center' }),
                               cm.fontWeight('bold'),
                               cm.textSize('sm'),
-                              'rounded-full bg-surface-container-high text-on-surface-variant tabular-nums',
+                              cm.cornerRadius('full'),
+                              cm.bgColor('surface-container-high'),
+                              cm.textColor('on-surface-variant'),
+                              cm.tabularNumbers,
                             )}
                           >
                             {String(i + 1).padStart(2, '0')}
@@ -275,7 +318,7 @@ export function CourseDetail() {
                               className={cm.cn(
                                 cm.textSize('base'),
                                 cm.fontWeight('semibold'),
-                                'text-on-surface',
+                                cm.textColor('on-surface'),
                               )}
                             >
                               {lesson.title}
@@ -283,7 +326,9 @@ export function CourseDetail() {
                             <p
                               className={cm.cn(
                                 cm.textSize('xs'),
-                                'mt-0.5 text-on-surface-variant tabular-nums',
+                                cm.sp('mt', 0.5),
+                                cm.textColor('on-surface-variant'),
+                                cm.tabularNumbers,
                               )}
                             >
                               {(lesson.material_type ?? 'notes').toUpperCase()}
@@ -296,13 +341,15 @@ export function CourseDetail() {
                               cm.sp('py', 1),
                               cm.textSize('xs'),
                               cm.fontWeight('bold'),
-                              'rounded-full uppercase tracking-wider',
+                              cm.cornerRadius('full'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
                               tone.bg,
                               tone.fg,
                             )}
                           >
                             <span
-                              className={'material-symbols-outlined text-sm'}
+                              className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                               aria-hidden="true"
                             >
                               {tone.icon}

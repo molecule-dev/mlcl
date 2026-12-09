@@ -43,11 +43,15 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
-        className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.shrink0, 'rounded-xl')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'center' }),
+          cm.shrink0,
+          cm.cornerRadius('xl'),
+        )}
         style={
           invert
             ? {
@@ -80,9 +84,11 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          `text-${textSize}`,
-          'tracking-tight leading-none truncate',
-          invert ? 'text-surface' : 'text-on-surface',
+          cm.textSize(textSize),
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          invert ? cm.textColor('surface') : cm.textColor('on-surface'),
         )}
       >
         {APP_NAME}
@@ -94,7 +100,7 @@ export function BrandWordmark({
     <Link
       to={to}
       aria-label={APP_NAME}
-      className={cm.cn(cm.displayInlineBlock, 'shrink-0 leading-none')}
+      className={cm.cn(cm.displayInlineBlock, cm.flexShrink(0), cm.lineHeight('none'))}
     >
       {mark}
     </Link>

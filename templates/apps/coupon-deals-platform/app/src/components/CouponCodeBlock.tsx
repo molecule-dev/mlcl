@@ -56,20 +56,38 @@ export function CouponCodeBlock({ code, caption, showQr = false, onCopy }: Coupo
       data-mol-id="coupon-code-block"
       className={cm.cn(
         cm.sp('p', 5),
-        'relative rounded-xl border-2 border-dashed border-outline-variant',
-        'bg-surface-container-low',
+        cm.position('relative'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(2),
+        cm.borderStyle('dashed'),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface-container-low'),
       )}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
-          'absolute -left-2 top-1/2 -translate-y-1/2 h-4 w-4 rounded-full bg-surface',
+          cm.position('absolute'),
+          cm.offset('left', -2),
+          cm.offset('top', '1/2'),
+          cm.translateY('-1/2'),
+          cm.h(4),
+          cm.w(4),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface'),
         )}
       />
       <span
         aria-hidden="true"
         className={cm.cn(
-          'absolute -right-2 top-1/2 -translate-y-1/2 h-4 w-4 rounded-full bg-surface',
+          cm.position('absolute'),
+          cm.offset('right', -2),
+          cm.offset('top', '1/2'),
+          cm.translateY('-1/2'),
+          cm.h(4),
+          cm.w(4),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface'),
         )}
       />
 
@@ -79,7 +97,9 @@ export function CouponCodeBlock({ code, caption, showQr = false, onCopy }: Coupo
             cm.textCenter,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {caption}
@@ -94,7 +114,13 @@ export function CouponCodeBlock({ code, caption, showQr = false, onCopy }: Coupo
       >
         <code
           className={cm.cn(
-            'flex-1 font-mono tabular-nums font-bold text-2xl tracking-[0.2em] text-on-surface',
+            cm.flexFactor(1),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.fontWeight('bold'),
+            cm.textSize('2xl'),
+            cm.letterSpacing({ em: 0.2 }),
+            cm.textColor('on-surface'),
           )}
         >
           {code}
@@ -110,12 +136,18 @@ export function CouponCodeBlock({ code, caption, showQr = false, onCopy }: Coupo
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary uppercase tracking-wider transition-all',
-            'hover:opacity-90 active:scale-95',
-            copied && 'ring-2 ring-primary/40',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'active' }).scale(95),
+            copied && cm.cn(cm.ring(2), cm.ringColor('primary', 40)),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             {copied ? 'check' : copyFailed ? 'error' : 'content_copy'}
           </span>
           {copied
@@ -137,17 +169,24 @@ export function CouponCodeBlock({ code, caption, showQr = false, onCopy }: Coupo
             aria-hidden="true"
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-32 w-32 rounded-md bg-surface-container-highest',
+              cm.h(32),
+              cm.w(32),
+              cm.cornerRadius('md'),
+              cm.bgColor('surface-container-highest'),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-6xl text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('6xl'),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               qr_code_2
             </span>
           </div>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'couponCodeBlock.qrHint',
               {},

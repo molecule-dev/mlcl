@@ -87,7 +87,11 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
 
   return (
     <article
-      className={cm.cn('relative overflow-hidden rounded-[1.5rem]')}
+      className={cm.cn(
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 1.5 }),
+      )}
       style={{
         backgroundImage: `linear-gradient(135deg, ${tone.gradFrom}, ${tone.gradTo})`,
         backgroundColor: 'var(--color-surface)',
@@ -97,34 +101,61 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
     >
       {/* Decorative blurred orb */}
       <div
-        className={
-          'absolute -right-16 -bottom-20 h-56 w-56 rounded-full blur-3xl pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -16),
+          cm.offset('bottom', -20),
+          cm.h(56),
+          cm.w(56),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+        )}
         style={{ backgroundColor: tone.orb }}
         aria-hidden="true"
       />
 
-      <header className={'relative p-6 pb-5'}>
+      <header className={cm.cn(cm.position('relative'), cm.sp('p', 6), cm.sp('pb', 5))}>
         {/* Wrap allows the traffic pill to drop under the name row on phone
             widths instead of overflowing the card edge. */}
         <div
           className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}
           style={{ flexWrap: 'wrap', rowGap: '0.5rem' }}
         >
-          <div className={'flex items-center gap-3 min-w-0'}>
-            <h3 className={'text-2xl font-extrabold tracking-tight text-on-surface truncate'}>
+          <div
+            className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3), cm.minW(0))}
+          >
+            <h3
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.textTruncate,
+              )}
+            >
               {environment.name}
             </h3>
             <StatusPill status={environment.status === 'down' ? 'failed' : environment.status} />
           </div>
           <span
-            className={
-              'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest backdrop-blur-md'
-            }
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.backdropBlur('md'),
+            )}
             style={{ backgroundColor: 'rgba(255,255,255,0.10)', color: 'var(--color-on-surface)' }}
           >
-            <span className="font-mono">{environment.traffic_pct}%</span>
-            <span className="opacity-70">
+            <span className={cm.fontFamily('mono')}>{environment.traffic_pct}%</span>
+            <span className={cm.opacity(70)}>
               {t('environmentCard.traffic', {}, { defaultValue: 'traffic' })}
             </span>
           </span>
@@ -133,56 +164,121 @@ export function EnvironmentCard({ environment }: EnvironmentCardProps) {
           href={environment.url}
           target="_blank"
           rel="noreferrer"
-          className={
-            'mt-1 inline-flex items-center gap-1 py-1.5 font-mono text-xs text-on-surface-variant hover:text-primary transition-colors'
-          }
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.sp('py', 1.5),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+          )}
         >
-          <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
             link
           </span>
           {environment.url.replace(/^https?:\/\//, '')}
         </a>
       </header>
 
-      <section className={'relative px-6 pb-5'}>
-        <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+      <section className={cm.cn(cm.position('relative'), cm.sp('px', 6), cm.sp('pb', 5))}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('environmentCard.currentDeploy', {}, { defaultValue: 'Current deploy' })}
         </p>
-        <p className={'mt-1.5 font-mono text-2xl font-extrabold tracking-tighter text-on-surface'}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1.5),
+            cm.fontFamily('mono'),
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {sha}
         </p>
-        <p className={'mt-1 font-mono text-xs text-on-surface-variant'}>
-          <span style={{ color: tone.accent }} className="font-semibold">
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
+          <span style={{ color: tone.accent }} className={cm.fontWeight('semibold')}>
             {environment.current_deploy.branch}
           </span>
-          <span className={'mx-1.5 opacity-50'}>·</span>
+          <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
           <span>{environment.current_deploy.deployed_by}</span>
-          <span className={'mx-1.5 opacity-50'}>·</span>
-          <span className="whitespace-nowrap">
+          <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
+          <span className={cm.whiteSpace('nowrap')}>
             {fmtRelative(environment.current_deploy.deployed_at)}
           </span>
         </p>
       </section>
 
       <section
-        className={'relative border-t px-6 py-5'}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.borderWidth(undefined, 'top'),
+          cm.sp('px', 6),
+          cm.sp('py', 5),
+        )}
         style={{ borderColor: 'rgba(30, 41, 59, 0.8)', backgroundColor: 'rgba(12, 14, 20, 0.35)' }}
       >
         <p
-          className={
-            'mb-3 text-[10px] font-black uppercase tracking-widest text-on-surface-variant'
-          }
+          className={cm.cn(
+            cm.sp('mb', 3),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('environmentCard.recentDeploys', {}, { defaultValue: 'Recent deploys' })}
         </p>
-        <ul className={'space-y-2.5'}>
+        <ul className={cm.spaceBetween(2.5, 'vertical')}>
           {environment.recent_deploys.slice(0, 3).map((d, idx) => (
-            <li key={`${d.sha}-${idx}`} className={'flex items-center gap-3 text-xs'}>
+            <li
+              key={`${d.sha}-${idx}`}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.textSize('xs'),
+              )}
+            >
               <StatusPill status={DEPLOY_STATUS_TO_PIPELINE[d.status]} />
-              <span className={'font-mono font-semibold text-on-surface flex-1 truncate'}>
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                  cm.flexFactor(1),
+                  cm.textTruncate,
+                )}
+              >
                 {d.sha.slice(0, 7)}
               </span>
-              <span className="font-mono text-on-surface-variant whitespace-nowrap">
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('nowrap'),
+                )}
+              >
                 {fmtRelative(d.deployed_at)}
               </span>
             </li>

@@ -20,7 +20,15 @@ function DashboardTopBar() {
         cm.w('full'),
         // md+ page chrome inside the shell's Content — sticky within the
         // scroll; the shell's mobile TopBar replaces it below the breakpoint.
-        'hidden md:flex sticky top-0 h-[56px] z-20 bg-surface/80 dark:bg-surface-container-lowest/80 backdrop-blur-xl',
+        cm.display('hidden'),
+        cm.when({ from: 'md' }).display('flex'),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.h({ px: 56 }),
+        cm.zIndex(20),
+        cm.bgColor('surface', 80),
+        cm.when({ dark: true }).bgColor('surface-container-lowest', 80),
+        cm.backdropBlur('xl'),
       )}
     >
       {/* Search Bar Area (on_left) */}
@@ -29,15 +37,22 @@ function DashboardTopBar() {
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
           cm.sp('py', 2),
-          'w-36 sm:w-52 md:w-64',
-          'bg-surface-container-low rounded-xl hover:bg-surface-container-high transition-colors min-w-0',
+          cm.w(36),
+          cm.when({ from: 'sm' }).w(52),
+          cm.when({ from: 'md' }).w(64),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+          cm.transition('colors'),
+          cm.minW(0),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mr', 2),
-            'material-symbols-outlined text-secondary',
+            cm.iconGlyphFont,
+            cm.textColor('secondary'),
           )}
         >
           search
@@ -47,7 +62,11 @@ function DashboardTopBar() {
             cm.textSize('sm'),
             cm.w('full'),
             cm.sp('p', 0),
-            'bg-transparent border-none focus:ring-0 placeholder-secondary text-on-surface',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.when({ part: 'placeholder' }).textColor('secondary'),
+            cm.textColor('on-surface'),
           )}
           aria-label={t('dashboardTopBar.searchLabel', {}, { defaultValue: 'Search models' })}
           type="text"
@@ -68,14 +87,28 @@ function DashboardTopBar() {
           to="/notifications"
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           className={cm.cn(
-            'text-foreground-secondary hover:bg-surface-secondary dark:hover:bg-surface/5 rounded-full p-2 scale-95 active:transition-all',
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+            cm.when({ dark: true, on: 'hover' }).bgColor('surface', 5),
+            cm.cornerRadius('full'),
+            cm.sp('p', 2),
+            cm.scale(95),
+            cm.when({ on: 'active' }).transition('all'),
           )}
         >
           <span className="material-symbols-outlined">notifications</span>
         </Link>
         {/* Styled host for the shared control — bare, it reads as an
             unstyled browser widget bolted onto the styled bar. */}
-        <div className="text-on-surface-variant hover:text-on-surface hover:bg-surface/5 rounded-lg transition-colors">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface', 5),
+            cm.cornerRadius('lg'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu />
         </div>
       </div>

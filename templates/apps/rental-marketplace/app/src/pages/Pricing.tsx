@@ -121,7 +121,9 @@ export function Pricing() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('pricing.eyebrow', {}, { defaultValue: 'Simple, transparent' })}
@@ -131,12 +133,16 @@ export function Pricing() {
               cm.textSize('5xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 3),
-              'leading-[0.95] tracking-tight font-display',
+              cm.lineHeight({ ratio: 0.95 }),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
             )}
           >
             {t('pricing.heading', {}, { defaultValue: 'A plan that fits your travel rhythm' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 4), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('lg'), cm.sp('mt', 4), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'pricing.subheading',
               {},
@@ -150,7 +156,7 @@ export function Pricing() {
 
         {error ? (
           <p
-            className={cm.cn(cm.sp('mt', 8), cm.textCenter, 'text-error')}
+            className={cm.cn(cm.sp('mt', 8), cm.textCenter, cm.textColor('error'))}
             role="alert"
             data-mol-id="pricing-error"
           >
@@ -159,11 +165,18 @@ export function Pricing() {
         ) : null}
 
         {tiers === null && !error ? (
-          <p className={cm.cn(cm.sp('mt', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('mt', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('nav.loadingPlans', undefined, { defaultValue: 'Loading plans…' })}
           </p>
         ) : tiers !== null ? (
-          <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
+          <section
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(6),
+            )}
+          >
             {tiers.map((tier) => {
               const monthPrice = tier.prices.find((p) => p.period === 'month') ?? tier.prices[0]
               const isHighlight = tier.key === 'pro'
@@ -189,10 +202,22 @@ export function Pricing() {
                   data-mol-id={`pricing-tier-${tier.key}`}
                   className={cm.cn(
                     cm.sp('p', 8),
-                    'rounded-[2rem] shadow-md flex flex-col',
+                    cm.cornerRadius({ rem: 2 }),
+                    cm.shadow('md'),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
                     isHighlight
-                      ? 'bg-gradient-to-br from-primary to-primary-container text-white relative overflow-hidden ring-2 ring-accent'
-                      : 'bg-surface',
+                      ? cm.cn(
+                          cm.gradientDirection('br'),
+                          cm.gradientFrom('primary'),
+                          cm.gradientTo('primary-container'),
+                          cm.textColor('white'),
+                          cm.position('relative'),
+                          cm.overflow('hidden'),
+                          cm.ring(2),
+                          cm.ringColor('accent'),
+                        )
+                      : cm.bgColor('surface'),
                   )}
                 >
                   {isHighlight ? (
@@ -201,18 +226,25 @@ export function Pricing() {
                         cm.w(48),
                         cm.h(48),
                         cm.roundedFull,
-                        'absolute -right-12 -top-12 bg-accent/40 blur-3xl',
+                        cm.position('absolute'),
+                        cm.offset('right', -12),
+                        cm.offset('top', -12),
+                        cm.bgColor('accent', 40),
+                        cm.blur('3xl'),
                       )}
                       aria-hidden="true"
                     />
                   ) : null}
-                  <div className="relative z-10">
+                  <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-[0.25em]',
-                        isHighlight ? 'text-accent-on-surface' : 'text-primary-dark',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing({ em: 0.25 }),
+                        isHighlight
+                          ? cm.textColor('accent-on-surface')
+                          : cm.textColor('primary-dark'),
                       )}
                     >
                       {t(`pricing.plan.${tier.key}.tier`, {}, { defaultValue: tier.name })}
@@ -222,7 +254,8 @@ export function Pricing() {
                         className={cm.cn(
                           cm.textSize('5xl'),
                           cm.fontWeight('extrabold'),
-                          'tabular-nums font-display',
+                          cm.tabularNumbers,
+                          cm.fontFamily('display'),
                         )}
                       >
                         {monthPrice?.price ?? '—'}
@@ -230,7 +263,9 @@ export function Pricing() {
                       <span
                         className={cm.cn(
                           cm.textSize('sm'),
-                          isHighlight ? 'text-white/80' : 'text-on-surface-variant',
+                          isHighlight
+                            ? cm.textColor('white', 80)
+                            : cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(`pricing.plan.${tier.key}.cadence`, {}, { defaultValue: copy.cadence })}
@@ -240,8 +275,10 @@ export function Pricing() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mt', 4),
-                        isHighlight ? 'text-white/85' : 'text-on-surface-variant',
-                        'leading-relaxed',
+                        isHighlight
+                          ? cm.textColor('white', 85)
+                          : cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {t(`pricing.plan.${tier.key}.blurb`, {}, { defaultValue: copy.blurb })}
@@ -258,7 +295,9 @@ export function Pricing() {
                           <span
                             className={cm.cn(
                               'material-symbols-outlined',
-                              isHighlight ? 'text-accent-on-surface' : 'text-primary-dark',
+                              isHighlight
+                                ? cm.textColor('accent-on-surface')
+                                : cm.textColor('primary-dark'),
                             )}
                             aria-hidden="true"
                             style={{ fontVariationSettings: "'FILL' 1" }}
@@ -278,8 +317,13 @@ export function Pricing() {
                           cm.sp('px', 5),
                           cm.sp('py', 3),
                           cm.fontWeight('bold'),
-                          'block w-full text-center rounded-full',
-                          'bg-primary text-on-primary hover:bg-primary-container',
+                          cm.display('block'),
+                          cm.w('full'),
+                          cm.textAlign('center'),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.when({ on: 'hover' }).bgColor('primary-container'),
                         )}
                       >
                         {ctaLabel}
@@ -295,10 +339,23 @@ export function Pricing() {
                           cm.sp('px', 5),
                           cm.sp('py', 3),
                           cm.fontWeight('bold'),
-                          'block w-full text-center rounded-full disabled:opacity-50',
+                          cm.display('block'),
+                          cm.w('full'),
+                          cm.textAlign('center'),
+                          cm.cornerRadius('full'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                           isHighlight
-                            ? 'bg-accent text-on-primary hover:bg-accent-hover shadow-lg'
-                            : 'bg-primary text-on-primary hover:bg-primary-container',
+                            ? cm.cn(
+                                cm.bgColor('accent'),
+                                cm.textColor('on-primary'),
+                                cm.when({ on: 'hover' }).bgColor('accent-hover'),
+                                cm.shadow('lg'),
+                              )
+                            : cm.cn(
+                                cm.bgColor('primary'),
+                                cm.textColor('on-primary'),
+                                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                              ),
                         )}
                       >
                         {busyKey === tier.key

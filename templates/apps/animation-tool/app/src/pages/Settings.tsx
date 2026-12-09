@@ -151,10 +151,17 @@ export function Settings() {
     return cm.cn(
       cm.sp('p', 6),
       cm.stack(4),
-      'rounded-2xl border bg-[var(--anim-surface)] transition-all',
+      cm.cornerRadius('2xl'),
+      cm.borderWidth(),
+      cm.bgColor({ var: '--anim-surface' }),
+      cm.transition('all'),
       section === id
-        ? 'border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--anim-primary)_30%,transparent)]'
-        : 'border-[var(--anim-border)]',
+        ? cm.cn(
+            cm.borderColor({ var: '--anim-primary' }, undefined, 40),
+            cm.ring(1),
+            cm.ringColor({ var: '--anim-primary' }, 30),
+          )
+        : cm.borderColor({ var: '--anim-border' }),
     )
   }
 
@@ -168,14 +175,25 @@ export function Settings() {
       )}
     >
       <div
-        className={cm.cn('grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6')}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridTemplate([{ px: 200 }, { fr: 1 }]),
+          cm.gap(6),
+        )}
         data-mol-section={section}
       >
         <nav
           className={cm.cn(
             cm.stack(1),
             cm.sp('p', 3),
-            'rounded-xl bg-[var(--anim-surface)] border border-[var(--anim-border)] h-fit sticky top-4',
+            cm.cornerRadius('xl'),
+            cm.bgColor({ var: '--anim-surface' }),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--anim-border' }),
+            cm.h('fit'),
+            cm.position('sticky'),
+            cm.offset('top', 4),
           )}
           aria-label={t('settings.sectionsNav', {}, { defaultValue: 'Settings sections' })}
         >
@@ -195,13 +213,23 @@ export function Settings() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-md transition-colors',
+                cm.cornerRadius('md'),
+                cm.transition('colors'),
                 section === s.id
-                  ? 'bg-[color-mix(in_srgb,var(--anim-primary)_10%,transparent)] text-[var(--anim-primary)] border-l-2 border-[var(--anim-primary)]'
-                  : 'text-[var(--anim-text-secondary)] hover:bg-[var(--anim-surface-elevated)] hover:text-[var(--anim-text)]',
+                  ? cm.cn(
+                      cm.bgColor({ var: '--anim-primary' }, 10),
+                      cm.textColor({ var: '--anim-primary' }),
+                      cm.borderWidth(2, 'left'),
+                      cm.borderColor({ var: '--anim-primary' }),
+                    )
+                  : cm.cn(
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm.when({ on: 'hover' }).bgColor({ var: '--anim-surface-elevated' }),
+                      cm.when({ on: 'hover' }).textColor({ var: '--anim-text' }),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>{s.icon}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>{s.icon}</span>
               <span className={cm.fontWeight('medium')}>
                 {t(s.label, {}, { defaultValue: s.defaultLabel })}
               </span>
@@ -216,7 +244,8 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'font-headline text-[var(--anim-text)]',
+                  cm.fontFamily('headline'),
+                  cm.textColor({ var: '--anim-text' }),
                 )}
               >
                 {t('settings.account', {}, { defaultValue: 'Account' })}
@@ -225,7 +254,7 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
-                  'text-[var(--anim-text-secondary)]',
+                  cm.textColor({ var: '--anim-text-secondary' }),
                 )}
               >
                 {t(
@@ -245,7 +274,10 @@ export function Settings() {
                   htmlFor="settings-name"
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-mono uppercase tracking-widest text-[var(--anim-text-muted)]',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--anim-text-muted' }),
                   )}
                 >
                   {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -260,7 +292,13 @@ export function Settings() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'rounded-md bg-[var(--anim-background)] border border-[var(--anim-border)] text-[var(--anim-text)] focus:border-[var(--anim-primary)] focus:outline-none',
+                    cm.cornerRadius('md'),
+                    cm.bgColor({ var: '--anim-background' }),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--anim-border' }),
+                    cm.textColor({ var: '--anim-text' }),
+                    cm.when({ on: 'focus' }).borderColor({ var: '--anim-primary' }),
+                    cm.when({ on: 'focus' }).outline('none'),
                   )}
                 />
               </div>
@@ -269,7 +307,10 @@ export function Settings() {
                   htmlFor="settings-email"
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-mono uppercase tracking-widest text-[var(--anim-text-muted)]',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--anim-text-muted' }),
                   )}
                 >
                   {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -284,14 +325,24 @@ export function Settings() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'rounded-md bg-[var(--anim-background)] border border-[var(--anim-border)] text-[var(--anim-text)] focus:border-[var(--anim-primary)] focus:outline-none',
+                    cm.cornerRadius('md'),
+                    cm.bgColor({ var: '--anim-background' }),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--anim-border' }),
+                    cm.textColor({ var: '--anim-text' }),
+                    cm.when({ on: 'focus' }).borderColor({ var: '--anim-primary' }),
+                    cm.when({ on: 'focus' }).outline('none'),
                   )}
                 />
               </div>
               {accountError ? (
                 <p
                   role="alert"
-                  className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-danger)] font-mono')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor({ var: '--anim-danger' }),
+                    cm.fontFamily('mono'),
+                  )}
                 >
                   {accountError}
                 </p>
@@ -301,7 +352,10 @@ export function Settings() {
                   role="status"
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-[var(--anim-primary)] font-mono uppercase tracking-widest',
+                    cm.textColor({ var: '--anim-primary' }),
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('common.saved', {}, { defaultValue: 'Saved' })}
@@ -316,7 +370,15 @@ export function Settings() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'w-fit rounded-lg bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white hover:opacity-90 transition-opacity disabled:opacity-60',
+                  cm.w('fit'),
+                  cm.cornerRadius('lg'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom({ var: '--anim-primary' }),
+                  cm.gradientTo({ var: '--anim-secondary' }),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {accountSaving
@@ -330,14 +392,17 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(3),
-                  'rounded-2xl bg-[var(--anim-surface)] border border-[var(--anim-border)]',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor({ var: '--anim-surface' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--anim-border' }),
                 )}
               >
                 <h3
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-[var(--anim-text)]',
+                    cm.textColor({ var: '--anim-text' }),
                   )}
                 >
                   {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -355,7 +420,13 @@ export function Settings() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'w-fit rounded-lg border border-[var(--anim-border)] text-[var(--anim-primary)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] transition-colors',
+                    cm.w('fit'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--anim-border' }),
+                    cm.textColor({ var: '--anim-primary' }),
+                    cm.when({ on: 'hover' }).borderColor({ var: '--anim-primary' }, undefined, 40),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
@@ -382,7 +453,13 @@ export function Settings() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'rounded-md bg-[var(--anim-background)] border border-[var(--anim-border)] text-[var(--anim-text)] focus:border-[var(--anim-primary)] focus:outline-none',
+                      cm.cornerRadius('md'),
+                      cm.bgColor({ var: '--anim-background' }),
+                      cm.borderWidth(),
+                      cm.borderColor({ var: '--anim-border' }),
+                      cm.textColor({ var: '--anim-text' }),
+                      cm.when({ on: 'focus' }).borderColor({ var: '--anim-primary' }),
+                      cm.when({ on: 'focus' }).outline('none'),
                     )}
                   />
                   <input
@@ -401,13 +478,23 @@ export function Settings() {
                       cm.sp('px', 3),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'rounded-md bg-[var(--anim-background)] border border-[var(--anim-border)] text-[var(--anim-text)] focus:border-[var(--anim-primary)] focus:outline-none',
+                      cm.cornerRadius('md'),
+                      cm.bgColor({ var: '--anim-background' }),
+                      cm.borderWidth(),
+                      cm.borderColor({ var: '--anim-border' }),
+                      cm.textColor({ var: '--anim-text' }),
+                      cm.when({ on: 'focus' }).borderColor({ var: '--anim-primary' }),
+                      cm.when({ on: 'focus' }).outline('none'),
                     )}
                   />
                   {pwError ? (
                     <p
                       role="alert"
-                      className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-danger)] font-mono')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor({ var: '--anim-danger' }),
+                        cm.fontFamily('mono'),
+                      )}
                     >
                       {pwError.message}
                     </p>
@@ -420,7 +507,15 @@ export function Settings() {
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-fit rounded-lg bg-gradient-to-r from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white hover:opacity-90 transition-opacity disabled:opacity-60',
+                      cm.w('fit'),
+                      cm.cornerRadius('lg'),
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom({ var: '--anim-primary' }),
+                      cm.gradientTo({ var: '--anim-secondary' }),
+                      cm.textColor('white'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.transition('opacity'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     {pwStatus === 'pending'
@@ -441,7 +536,13 @@ export function Settings() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'w-fit rounded-lg border border-[var(--anim-border)] text-[var(--anim-danger)] hover:border-[color-mix(in_srgb,var(--anim-danger)_40%,transparent)] transition-colors',
+                    cm.w('fit'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--anim-border' }),
+                    cm.textColor({ var: '--anim-danger' }),
+                    cm.when({ on: 'hover' }).borderColor({ var: '--anim-danger' }, undefined, 40),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -456,7 +557,8 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'font-headline text-[var(--anim-text)]',
+                  cm.fontFamily('headline'),
+                  cm.textColor({ var: '--anim-text' }),
                 )}
               >
                 {t(
@@ -469,7 +571,7 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
-                  'text-[var(--anim-text-secondary)]',
+                  cm.textColor({ var: '--anim-text-secondary' }),
                 )}
               >
                 {t(
@@ -479,7 +581,14 @@ export function Settings() {
                 )}
               </p>
             </header>
-            <div className={cm.cn('grid grid-cols-2 lg:grid-cols-4 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(4),
+                cm.gap(4),
+              )}
+            >
               <MotionStatTile
                 label={t('settings.preferences.fps', {}, { defaultValue: 'Avg frame rate' })}
                 value={String(avgFps)}
@@ -512,12 +621,14 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-[var(--anim-text)]',
+                  cm.textColor({ var: '--anim-text' }),
                 )}
               >
                 {t('footer.language', {}, { defaultValue: 'Language' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+              <p
+                className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--anim-text-secondary' }))}
+              >
                 {t(
                   'common.chooseTheLanguage',
                   {},
@@ -531,7 +642,7 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-[var(--anim-text)]',
+                  cm.textColor({ var: '--anim-text' }),
                 )}
               >
                 {t('settings.preferences.shortcuts', {}, { defaultValue: 'Keyboard shortcuts' })}
@@ -563,15 +674,25 @@ export function Settings() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.textSize('xs'),
-                    'py-1',
+                    cm.sp('py', 1),
                   )}
                 >
-                  <span className={cm.cn('text-[var(--anim-text)]')}>
+                  <span className={cm.cn(cm.textColor({ var: '--anim-text' }))}>
                     {t(row.actionKey, {}, { defaultValue: row.defaultLabel })}
                   </span>
                   <kbd
                     className={cm.cn(
-                      'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)] bg-[var(--anim-background)] border border-[var(--anim-border)] rounded px-2 py-0.5',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor({ var: '--anim-primary' }),
+                      cm.bgColor({ var: '--anim-background' }),
+                      cm.borderWidth(),
+                      cm.borderColor({ var: '--anim-border' }),
+                      cm.cornerRadius('default'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
                     )}
                   >
                     {row.key}
@@ -581,12 +702,24 @@ export function Settings() {
             </div>
           </section>
 
-          <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+            )}
+          >
             <div className={cm.sp('mb', 6)}>
-              <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.toggleLightDark',
                   {},
@@ -602,7 +735,8 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'font-headline text-[var(--anim-text)]',
+                  cm.fontFamily('headline'),
+                  cm.textColor({ var: '--anim-text' }),
                 )}
               >
                 {t('nav.team', {}, { defaultValue: 'Team' })}
@@ -611,7 +745,7 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
-                  'text-[var(--anim-text-secondary)]',
+                  cm.textColor({ var: '--anim-text-secondary' }),
                 )}
               >
                 {t(
@@ -626,7 +760,10 @@ export function Settings() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 3 }),
                   cm.sp('p', 3),
-                  'rounded-lg bg-[var(--anim-background)] border border-[var(--anim-border)]',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor({ var: '--anim-background' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--anim-border' }),
                 )}
               >
                 <div
@@ -634,7 +771,9 @@ export function Settings() {
                     cm.w(10),
                     cm.h(10),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-full text-white font-bold',
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.fontWeight('bold'),
                   )}
                   style={{
                     background:
@@ -643,12 +782,12 @@ export function Settings() {
                 >
                   {ownerHandle.slice(0, 1).toUpperCase()}
                 </div>
-                <div className={cm.cn('flex-1')}>
+                <div className={cm.cn(cm.flexFactor(1))}>
                   <div
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-[var(--anim-text)]',
+                      cm.textColor({ var: '--anim-text' }),
                     )}
                   >
                     {name || t('nav.you', {}, { defaultValue: 'You' })}
@@ -656,7 +795,8 @@ export function Settings() {
                   <div
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-[var(--anim-text-secondary)] font-mono',
+                      cm.textColor({ var: '--anim-text-secondary' }),
+                      cm.fontFamily('mono'),
                     )}
                   >
                     {email}
@@ -664,7 +804,11 @@ export function Settings() {
                 </div>
                 <span
                   className={cm.cn(
-                    'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)]',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor({ var: '--anim-primary' }),
                   )}
                 >
                   {t('settings.team.owner', {}, { defaultValue: 'Owner' })}
@@ -672,13 +816,20 @@ export function Settings() {
               </div>
               <div
                 className={cm.cn(
-                  'rounded-lg border border-dashed border-[var(--anim-border)] bg-[var(--anim-background)]/40 text-center',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor({ var: '--anim-border' }),
+                  cm.bgColor({ var: '--anim-background' }, 40),
+                  cm.textAlign('center'),
                   cm.sp('p', 6),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined text-3xl text-[var(--anim-text-muted)]',
+                    cm.iconGlyphFont,
+                    cm.textSize('3xl'),
+                    cm.textColor({ var: '--anim-text-muted' }),
                   )}
                 >
                   group_add
@@ -687,7 +838,7 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 2),
-                    'text-[var(--anim-text-secondary)]',
+                    cm.textColor({ var: '--anim-text-secondary' }),
                   )}
                 >
                   {t(
@@ -709,7 +860,8 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
-                  'font-headline text-[var(--anim-text)]',
+                  cm.fontFamily('headline'),
+                  cm.textColor({ var: '--anim-text' }),
                 )}
               >
                 {t('settings.billing', {}, { defaultValue: 'Billing' })}
@@ -718,7 +870,7 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('mt', 1),
-                  'text-[var(--anim-text-secondary)]',
+                  cm.textColor({ var: '--anim-text-secondary' }),
                 )}
               >
                 {t('settings.section.billing.subhead', {}, { defaultValue: 'Plan and invoices.' })}
@@ -728,13 +880,31 @@ export function Settings() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.stack(3),
-                'rounded-2xl bg-gradient-to-br from-[var(--anim-primary)] to-[var(--anim-secondary)] text-white',
+                cm.cornerRadius('2xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom({ var: '--anim-primary' }),
+                cm.gradientTo({ var: '--anim-secondary' }),
+                cm.textColor('white'),
               )}
             >
-              <p className={cm.cn('font-mono text-[10px] uppercase tracking-widest text-white/80')}>
+              <p
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 80),
+                )}
+              >
                 {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
               </p>
-              <h3 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'font-headline')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('bold'),
+                  cm.fontFamily('headline'),
+                )}
+              >
                 {(user as unknown as { planKey?: string })?.planKey
                   ? t(
                       'settings.billing.namedPlan',
@@ -743,7 +913,7 @@ export function Settings() {
                     )
                   : t('nav.free', {}, { defaultValue: 'Free' })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'opacity-90')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.opacity(90))}>
                 {t(
                   'settings.billing.usage',
                   { count: projectCount },
@@ -759,7 +929,12 @@ export function Settings() {
                   cm.fontWeight('semibold'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'w-fit rounded-lg bg-white/20 hover:bg-white/30 transition-colors text-sm',
+                  cm.w('fit'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('white', 20),
+                  cm.when({ on: 'hover' }).bgColor('white', 30),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
               >
                 {showPlans
@@ -772,19 +947,27 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(3),
-                  'rounded-2xl bg-[var(--anim-surface)] border border-[var(--anim-border)]',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor({ var: '--anim-surface' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--anim-border' }),
                 )}
               >
                 <h3
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-[var(--anim-text)]',
+                    cm.textColor({ var: '--anim-text' }),
                   )}
                 >
                   {t('settings.billing.plansHeading', {}, { defaultValue: 'Plan comparison' })}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor({ var: '--anim-text-secondary' }),
+                  )}
+                >
                   {t(
                     'settings.billing.plansBody',
                     {},
@@ -803,7 +986,13 @@ export function Settings() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'w-fit rounded-lg border border-[var(--anim-border)] text-[var(--anim-primary)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] transition-colors',
+                    cm.w('fit'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--anim-border' }),
+                    cm.textColor({ var: '--anim-primary' }),
+                    cm.when({ on: 'hover' }).borderColor({ var: '--anim-primary' }, undefined, 40),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('settings.billing.openPricing', {}, { defaultValue: 'Open full pricing →' })}
@@ -813,7 +1002,11 @@ export function Settings() {
             {projectsError ? (
               <p
                 role="alert"
-                className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-danger)] font-mono')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor({ var: '--anim-danger' }),
+                  cm.fontFamily('mono'),
+                )}
               >
                 {projectsError}
               </p>
@@ -823,12 +1016,14 @@ export function Settings() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-[var(--anim-text)]',
+                  cm.textColor({ var: '--anim-text' }),
                 )}
               >
                 {t('settings.billing.invoices', {}, { defaultValue: 'Recent invoices' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}>
+              <p
+                className={cm.cn(cm.textSize('xs'), cm.textColor({ var: '--anim-text-secondary' }))}
+              >
                 {t(
                   'settings.billing.invoicesEmpty',
                   {},

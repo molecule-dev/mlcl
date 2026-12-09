@@ -23,11 +23,24 @@ export function CommandHint({ children, variant = 'subtle', size = 'sm' }: Comma
     <kbd
       data-mol-id="command-hint"
       className={cm.cn(
-        'inline-flex items-center justify-center font-mono font-medium leading-none rounded',
-        size === 'xs' ? 'text-[10px] px-1.5 py-0.5' : 'text-[11px] px-2 py-0.5',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.fontFamily('mono'),
+        cm.fontWeight('medium'),
+        cm.lineHeight('none'),
+        cm.cornerRadius('default'),
+        size === 'xs'
+          ? cm.cn(cm.textSize({ px: 10 }), cm.sp('px', 1.5), cm.sp('py', 0.5))
+          : cm.cn(cm.textSize({ px: 11 }), cm.sp('px', 2), cm.sp('py', 0.5)),
         variant === 'solid'
-          ? 'bg-surface2 text-text border border-border'
-          : 'border border-border/70 text-muted bg-transparent',
+          ? cm.cn('bg-surface2 text-text', cm.borderWidth(), cm.borderColor('border'))
+          : cm.cn(
+              cm.borderWidth(),
+              cm.borderColor('border', undefined, 70),
+              'text-muted',
+              cm.bgColor('transparent'),
+            ),
       )}
     >
       {children}

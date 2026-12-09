@@ -96,10 +96,11 @@ export function Home() {
       .slice(0, 6)
   }, [tracks])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -112,12 +113,36 @@ export function Home() {
   const featuredAlbums = albums.slice(0, 4)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-12')}>
-      <header className={cm.cn('space-y-2')}>
-        <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(12, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('status.today', {}, { defaultValue: 'Today' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
           {t(
             `home.greeting.${greeting}`,
             {},
@@ -140,12 +165,24 @@ export function Home() {
       />
 
       {madeForYou.length > 0 && (
-        <section className={cm.cn('space-y-4')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('home.madeForYou', {}, { defaultValue: 'Made for you' })}
             </h2>
-            <p className={cm.cn('text-xs text-on-surface-variant font-medium')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('medium'),
+              )}
+            >
               {t('home.madeForYouSub', {}, { defaultValue: 'Refreshed daily by your taste' })}
             </p>
           </div>
@@ -159,9 +196,15 @@ export function Home() {
         seeAllHref="/library"
       />
 
-      <section className={cm.cn('space-y-4')}>
+      <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('home.recentTracks', {}, { defaultValue: 'Picked from your recents' })}
           </h2>
         </div>
@@ -169,8 +212,14 @@ export function Home() {
       </section>
 
       {recentlyPlayed.length > 0 && (
-        <section className={cm.cn('space-y-4')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('home.recentlyPlayed', {}, { defaultValue: 'Recently played' })}
           </h2>
           <PlaylistGrid playlists={recentlyPlayed} />
@@ -178,8 +227,14 @@ export function Home() {
       )}
 
       {featured.length > 0 && (
-        <section className={cm.cn('space-y-4')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('home.featured', {}, { defaultValue: 'Featured editorial' })}
           </h2>
           <PlaylistGrid playlists={featured} trendingId={featured[0]?.id} />
@@ -187,8 +242,14 @@ export function Home() {
       )}
 
       {moods.length > 0 && (
-        <section className={cm.cn('space-y-4')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('home.moods', {}, { defaultValue: 'Moods & moments' })}
           </h2>
           <PlaylistGrid playlists={moods} />

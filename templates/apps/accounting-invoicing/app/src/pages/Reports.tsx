@@ -145,13 +145,13 @@ export function Reports() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error || !data)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('reports.empty', {}, { defaultValue: 'No data.' })}
       </div>
     )
@@ -167,7 +167,7 @@ export function Reports() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('nav.reports', {}, { defaultValue: 'Reports' })}
@@ -179,7 +179,10 @@ export function Reports() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('medium'),
-            'border border-outline rounded-md hover:bg-surface-container',
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {exported
@@ -189,11 +192,18 @@ export function Reports() {
       </header>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-7', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.pnlHeading', {}, { defaultValue: 'Profit & loss (12 months)' })}
           </h2>
-          <svg viewBox="0 0 600 200" className={cm.cn('w-full h-48')} role="img">
+          <svg viewBox="0 0 600 200" className={cm.cn(cm.w('full'), cm.h(48))} role="img">
             {data.pnl_history.map((p, i, arr) => {
               const w = 600 / arr.length
               const x = i * w + 4
@@ -221,13 +231,22 @@ export function Reports() {
           </svg>
         </section>
 
-        <section className={cm.cn('col-span-12 lg:col-span-5', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 1),
-              'uppercase tracking-[0.2em] text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('reports.expensesByCategory', {}, { defaultValue: 'Expenses by category' })}
@@ -235,7 +254,7 @@ export function Reports() {
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.expensesHeading', {}, { defaultValue: 'Expense breakdown' })}
           </h2>
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {data.expense_breakdown.map((e) => {
               const pct = totalExpenses > 0 ? (e.amount_cents / totalExpenses) * 100 : 0
               return (
@@ -248,15 +267,20 @@ export function Reports() {
                     )}
                   >
                     <span className={cm.fontWeight('medium')}>{e.category}</span>
-                    <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                       {fmtUsd(e.amount_cents)} ({pct.toFixed(0)}%)
                     </span>
                   </div>
                   <div
-                    className={cm.cn('h-2', cm.roundedFull, 'bg-surface-container overflow-hidden')}
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.roundedFull,
+                      cm.bgColor('surface-container'),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     <div
-                      className={cm.cn('h-full', cm.roundedFull)}
+                      className={cm.cn(cm.h('full'), cm.roundedFull)}
                       style={{ width: `${pct}%`, backgroundColor: e.color }}
                     />
                   </div>
@@ -271,7 +295,7 @@ export function Reports() {
         <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
           {t('reports.cashFlowHeading', {}, { defaultValue: 'Cash flow (12 months)' })}
         </h2>
-        <svg viewBox="0 0 600 200" className={cm.cn('w-full h-48')} role="img">
+        <svg viewBox="0 0 600 200" className={cm.cn(cm.w('full'), cm.h(48))} role="img">
           <polyline
             fill="none"
             stroke="var(--mol-color-success)"
@@ -303,15 +327,33 @@ export function Reports() {
             cm.flex({ gap: 'md' }),
             cm.textSize('xs'),
             cm.sp('mt', 2),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>
-            <span className={cm.cn('inline-block w-3 h-0.5 bg-success align-middle mr-1')} />{' '}
+            <span
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.w(3),
+                cm.h(0.5),
+                cm.bgColor('success'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
+            />{' '}
             {t('reports.cashIn', {}, { defaultValue: 'Cash in' })}
           </span>
           <span>
-            <span className={cm.cn('inline-block w-3 h-0.5 bg-error align-middle mr-1')} />{' '}
+            <span
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.w(3),
+                cm.h(0.5),
+                cm.bgColor('error'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
+            />{' '}
             {t('reports.cashOut', {}, { defaultValue: 'Cash out' })}
           </span>
         </div>
@@ -323,26 +365,26 @@ export function Reports() {
         </h2>
         <dl className={cm.cn(cm.grid({ cols: 3, gap: 'md' }), cm.textSize('sm'))}>
           <div>
-            <dt className={'text-on-surface-variant'}>
+            <dt className={cm.textColor('on-surface-variant')}>
               {t('reports.assets', {}, { defaultValue: 'Assets' })}
             </dt>
-            <dd className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+            <dd className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
               {fmtUsd(data.balance_sheet.assets_cents)}
             </dd>
           </div>
           <div>
-            <dt className={'text-on-surface-variant'}>
+            <dt className={cm.textColor('on-surface-variant')}>
               {t('reports.liabilities', {}, { defaultValue: 'Liabilities' })}
             </dt>
-            <dd className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+            <dd className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
               {fmtUsd(data.balance_sheet.liabilities_cents)}
             </dd>
           </div>
           <div>
-            <dt className={'text-on-surface-variant'}>
+            <dt className={cm.textColor('on-surface-variant')}>
               {t('reports.equity', {}, { defaultValue: 'Equity' })}
             </dt>
-            <dd className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+            <dd className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
               {fmtUsd(data.balance_sheet.equity_cents)}
             </dd>
           </div>
@@ -366,14 +408,19 @@ function TopClients({ clients }: { clients: { name: string; amount_cents: number
   const max = Math.max(...clients.map((c) => c.amount_cents), 1)
   return (
     <section
-      className={cm.cn('col-span-12 lg:col-span-6', cm.card(), cm.sp('p', 6))}
+      className={cm.cn(
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(6),
+        cm.card(),
+        cm.sp('p', 6),
+      )}
       aria-labelledby="reports-top-clients"
     >
       <h2 id="reports-top-clients" className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
         {t('reports.topClientsHeading', {}, { defaultValue: 'Top clients by revenue' })}
       </h2>
       {clients.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'reports.topClientsEmpty',
             {},
@@ -381,7 +428,7 @@ function TopClients({ clients }: { clients: { name: string; amount_cents: number
           )}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-2')}>
+        <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           {clients.map((c) => (
             <li key={c.name}>
               <div
@@ -392,13 +439,20 @@ function TopClients({ clients }: { clients: { name: string; amount_cents: number
                 )}
               >
                 <span className={cm.fontWeight('medium')}>{c.name}</span>
-                <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                   {fmtUsd(c.amount_cents)}
                 </span>
               </div>
-              <div className={cm.cn('h-2', cm.roundedFull, 'bg-surface-container overflow-hidden')}>
+              <div
+                className={cm.cn(
+                  cm.h(2),
+                  cm.roundedFull,
+                  cm.bgColor('surface-container'),
+                  cm.overflow('hidden'),
+                )}
+              >
                 <div
-                  className={cm.cn('h-full bg-primary', cm.roundedFull)}
+                  className={cm.cn(cm.h('full'), cm.bgColor('primary'), cm.roundedFull)}
                   style={{ width: `${(c.amount_cents / max) * 100}%` }}
                 />
               </div>
@@ -423,26 +477,31 @@ function AgingReport({
   const max = Math.max(...buckets.map((b) => b.amount_cents), 1)
   return (
     <section
-      className={cm.cn('col-span-12 lg:col-span-6', cm.card(), cm.sp('p', 6))}
+      className={cm.cn(
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(6),
+        cm.card(),
+        cm.sp('p', 6),
+      )}
       aria-labelledby="reports-aging"
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
         <h2 id="reports-aging" className={cm.sectionHeading}>
           {t('reports.agingHeading', {}, { defaultValue: 'Outstanding invoices aging' })}
         </h2>
-        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('reports.agingTotal', {}, { defaultValue: 'Total unpaid:' })}{' '}
-          <span className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}>
+          <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
             {fmtUsd(totalCents)}
           </span>
         </span>
       </div>
       {buckets.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('reports.agingEmpty', {}, { defaultValue: 'No outstanding invoices.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {buckets.map((b) => (
             <li key={b.bucket}>
               <div
@@ -459,16 +518,23 @@ function AgingReport({
                     { defaultValue: '{{bucket}} days' },
                   )}
                 </span>
-                <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                   {fmtUsd(b.amount_cents)}
                 </span>
               </div>
-              <div className={cm.cn('h-2', cm.roundedFull, 'bg-surface-container overflow-hidden')}>
+              <div
+                className={cm.cn(
+                  cm.h(2),
+                  cm.roundedFull,
+                  cm.bgColor('surface-container'),
+                  cm.overflow('hidden'),
+                )}
+              >
                 <div
                   className={cm.cn(
-                    'h-full',
+                    cm.h('full'),
                     cm.roundedFull,
-                    b.bucket === '90+' ? 'bg-error' : 'bg-warning',
+                    b.bucket === '90+' ? cm.bgColor('error') : cm.bgColor('warning'),
                   )}
                   style={{ width: `${(b.amount_cents / max) * 100}%` }}
                 />
@@ -494,37 +560,53 @@ function RecentReports({ history }: { history: ReportHistoryEntry[] }) {
         {t('reports.recentHeading', {}, { defaultValue: 'Recent reports' })}
       </h2>
       {history.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('reports.recentEmpty', {}, { defaultValue: 'Reports you export will appear here.' })}
         </p>
       ) : (
-        <ul className="space-y-1">
+        <ul className={cm.spaceBetween(1, 'vertical')}>
           {history.map((h, i) => (
             <li
               key={`${h.at}-${i}`}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('py', 2),
-                'border-b border-outline-variant last:border-b-0',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
+                cm.when({ last: true }).borderWidth(0, 'bottom'),
               )}
             >
               <span className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
                   className={cm.cn(
                     cm.sp('p', 1),
-                    'rounded-md bg-surface-container flex items-center justify-center',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('surface-container'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
                   )}
                   aria-hidden="true"
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     description
                   </span>
                 </span>
                 <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{h.name}</span>
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'tabular-nums')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {new Date(h.at).toLocaleString(undefined, {
                   dateStyle: 'medium',
                   timeStyle: 'short',

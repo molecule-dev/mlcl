@@ -11,20 +11,31 @@ export default function AuthFooter() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const legalLinkClass = cm.cn(
-    'text-[10px] uppercase tracking-[0.15em] font-bold text-on-surface-variant hover:text-primary transition-colors',
+    cm.textSize({ px: 10 }),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing({ em: 0.15 }),
+    cm.fontWeight('bold'),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.transition('colors'),
   )
   return (
     <footer
       className={cm.cn(
         cm.flex({ justify: 'center', gap: 'xl', wrap: 'wrap' }),
         cm.sp('px', 8),
-        'w-full shrink-0 pt-8',
+        cm.w('full'),
+        cm.flexShrink(0),
+        cm.sp('pt', 8),
       )}
     >
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-[10px] uppercase tracking-[0.15em] text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.15 }),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t(
@@ -43,7 +54,13 @@ export default function AuthFooter() {
         />
         <Link
           className={cm.cn(
-            'text-[10px] uppercase tracking-[0.15em] font-bold text-on-surface-variant hover:text-primary transition-colors',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.15 }),
+            cm.fontWeight('bold'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
           to="/help"
         >

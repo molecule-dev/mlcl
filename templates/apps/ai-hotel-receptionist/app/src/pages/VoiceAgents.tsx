@@ -101,7 +101,7 @@ export function VoiceAgents() {
       >
         {t('voiceAgents.heading', {}, { defaultValue: 'Voice agents' })}
       </h1>
-      <p className={cm.cn(cm.sp('mt', 1), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
         {t(
           'voiceAgents.subheading',
           {},
@@ -119,7 +119,11 @@ export function VoiceAgents() {
             cm.sp('mt', 4),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-xl bg-error/10 text-error border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -128,7 +132,7 @@ export function VoiceAgents() {
 
       <ul className={cm.cn(cm.sp('mt', 6), cm.flex({ direction: 'col', gap: 'lg' }))}>
         {agents.length === 0 ? (
-          <li data-mol-id="voice-agents-empty" className="text-on-surface-variant">
+          <li data-mol-id="voice-agents-empty" className={cm.textColor('on-surface-variant')}>
             {t('voiceAgents.empty', {}, { defaultValue: 'No voice agents configured yet.' })}
           </li>
         ) : (
@@ -141,7 +145,10 @@ export function VoiceAgents() {
                 data-mol-id={'voice-agent-' + agent.id}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface border border-outline-variant',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' })}>
@@ -149,7 +156,7 @@ export function VoiceAgents() {
                     <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                       {agent.name}
                     </h2>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {agent.phone_number}
                     </p>
                   </div>
@@ -161,7 +168,11 @@ export function VoiceAgents() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('bold'),
-                      'rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-colors',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary-container'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('voiceAgents.simulateCall', {}, { defaultValue: 'Simulate a call' })}
@@ -174,7 +185,9 @@ export function VoiceAgents() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('voiceAgents.languagesLabel', {}, { defaultValue: 'Languages spoken' })}
@@ -198,10 +211,26 @@ export function VoiceAgents() {
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
                             // Touch-first: every chip is a >=40px tall target.
-                            'inline-flex min-h-10 items-center justify-center rounded-full border transition-colors disabled:opacity-60',
+                            cm.display('inline-flex'),
+                            cm.minH(10),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                            cm.cornerRadius('full'),
+                            cm.borderWidth(),
+                            cm.transition('colors'),
+                            cm.when({ on: 'disabled' }).opacity(60),
                             on
-                              ? 'bg-primary text-on-primary border-primary'
-                              : 'bg-surface text-on-surface-variant border-outline-variant hover:border-primary',
+                              ? cm.cn(
+                                  cm.bgColor('primary'),
+                                  cm.textColor('on-primary'),
+                                  cm.borderColor('primary'),
+                                )
+                              : cm.cn(
+                                  cm.bgColor('surface'),
+                                  cm.textColor('on-surface-variant'),
+                                  cm.borderColor('outline-variant'),
+                                  cm.when({ on: 'hover' }).borderColor('primary'),
+                                ),
                           )}
                         >
                           {lang}
@@ -225,7 +254,7 @@ export function VoiceAgents() {
                       void toggleUpsell(agent, (e.target as HTMLInputElement).checked)
                     }
                   />
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'voiceAgents.maxDiscount',
                       { percent: agent.max_discount_percent },
@@ -249,7 +278,11 @@ export function VoiceAgents() {
                       cm.sp('mt', 3),
                       cm.sp('p', 3),
                       cm.textSize('sm'),
-                      'rounded-xl bg-surface-container-low border border-outline-variant italic',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.italic,
                     )}
                   >
                     {agent.after_hours_message}

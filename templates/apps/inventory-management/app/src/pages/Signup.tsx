@@ -89,7 +89,14 @@ export function Signup() {
         bottomLinkTo="/login"
       >
         <form onSubmit={handleSubmit} className={cm.cn(cm.w('full'), cm.stack(5))}>
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(4),
+            )}
+          >
             <FormField
               label={t('form.firstName', {}, { defaultValue: 'First name' })}
               icon="person"
@@ -153,7 +160,11 @@ export function Signup() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-lg bg-error-container text-on-error-container border border-error/20',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 20),
               )}
             >
               {submitError}
@@ -168,14 +179,24 @@ export function Signup() {
               cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
               cm.h(12),
               cm.fontWeight('bold'),
-              'rounded-xl bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg shadow-primary/30 hover:opacity-95 active:scale-[0.98] disabled:opacity-60 transition-all',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-dark'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.transition('all'),
             )}
           >
             {isSubmitting
               ? t('common.creatingAccountEllipsis', {}, { defaultValue: 'Creating account…' })
               : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
             <span
-              className={cm.cn('material-symbols-outlined text-[18px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
               data-icon="arrow_forward"
             >
               arrow_forward
@@ -185,12 +206,22 @@ export function Signup() {
 
         <OAuthButtons />
 
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant text-center')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
+          )}
+        >
           {t('auth.legalConsent', {}, { defaultValue: 'By continuing, you agree to our' })}{' '}
           <button
             type="button"
             onClick={openTerms}
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('nav.terms', {}, { defaultValue: 'Terms' })}
           </button>{' '}
@@ -198,7 +229,11 @@ export function Signup() {
           <button
             type="button"
             onClick={openPrivacy}
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
           </button>

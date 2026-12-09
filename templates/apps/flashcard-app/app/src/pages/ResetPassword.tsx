@@ -65,10 +65,15 @@ export function ResetPassword() {
           <Link
             to="/login"
             className={cm.cn(
-              'font-bold text-primary hover:underline inline-flex items-center gap-1',
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -122,7 +127,11 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/50 text-on-error-container border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 50),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
             role="alert"
           >
@@ -143,7 +152,15 @@ export function ResetPassword() {
             cm.sp('px', 6),
             cm.sp('py', 4),
             cm.fontWeight('bold'),
-            'rounded-2xl bg-primary text-on-primary text-sm shadow-md hover:scale-[1.01] transition-transform disabled:opacity-50 disabled:hover:scale-100',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textSize('sm'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+            cm.transition('transform'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: ['disabled', 'hover'] }).scale(100),
           )}
           data-mol-id="reset-submit"
         >

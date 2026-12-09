@@ -45,7 +45,11 @@ export function Reports() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] uppercase tracking-[0.22em] font-black text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.fontWeight('black'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -59,13 +63,19 @@ export function Reports() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'font-headline tracking-tight',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('nav.reports', {}, { defaultValue: 'Reports' })}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-xl')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 1),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
           >
             {t(
               'reports.subhead',
@@ -86,7 +96,13 @@ export function Reports() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm hover:opacity-90 transition-opacity',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
           <span
@@ -102,24 +118,38 @@ export function Reports() {
       {error ? (
         <LoadErrorBanner data-mol-id="reports-load-error" message={error} onRetry={load} />
       ) : loading ? (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-2 xl:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 4 }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
+        >
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
               aria-hidden="true"
-              className={'rounded-2xl bg-surface-container-low animate-pulse h-[260px]'}
+              className={cm.cn(
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-low'),
+                cm.animation('pulse'),
+                cm.h({ px: 260 }),
+              )}
             />
           ))}
         </div>
       ) : reports.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('reports.empty', {}, { defaultValue: 'No reports yet — run a query and save it.' })}
         </p>
       ) : (
         <ul
           className={cm.cn(
             cm.grid({ cols: 1, gap: 4 }),
-            'sm:grid-cols-2 xl:grid-cols-3 list-none p-0',
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+            cm.listStyle('none'),
+            cm.sp('p', 0),
           )}
         >
           {reports.map((r) => (

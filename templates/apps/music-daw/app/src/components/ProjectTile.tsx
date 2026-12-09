@@ -61,19 +61,34 @@ export function ProjectGrid({ projects, limit, activeId }: ProjectGridProps) {
         className={cm.cn(
           cm.sp('py', 16),
           cm.textCenter,
-          'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline-variant'),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('5xl'),
+            cm.textColor('on-surface-variant'),
+          )}
           aria-hidden="true"
         >
           folder_open
         </span>
-        <p className={cm.cn(cm.sp('mt', 4), 'text-base font-semibold text-on-surface')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.textSize('base'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('projectGrid.emptyTitle', {}, { defaultValue: 'No projects yet' })}
         </p>
-        <p className={cm.cn(cm.sp('mt', 1), 'text-sm text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'projectGrid.emptyBody',
             {},
@@ -88,25 +103,42 @@ export function ProjectGrid({ projects, limit, activeId }: ProjectGridProps) {
     <div
       className={cm.cn(
         cm.grid({ gap: 'lg' }),
-        'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
+        cm.gridColumns(2),
+        cm.when({ from: 'sm' }).gridColumns(3),
+        cm.when({ from: 'lg' }).gridColumns(4),
+        cm.when({ from: 'xl' }).gridColumns(5),
       )}
     >
       {visible.map((p) => {
         const gradient = COVER_GRADIENTS[p.cover_index % COVER_GRADIENTS.length]
         const isActive = activeId === p.id
         return (
-          <Link key={p.id} to={`/projects/${p.id}`} className={cm.cn('group block')}>
-            <div className={cm.cn('relative')}>
+          <Link key={p.id} to={`/projects/${p.id}`} className={cm.cn('group', cm.display('block'))}>
+            <div className={cm.cn(cm.position('relative'))}>
               <div
                 className={cm.cn(
-                  'aspect-square rounded-2xl shadow-md group-hover:shadow-2xl group-hover:shadow-on-surface/15 transition-all overflow-hidden flex items-center justify-center relative',
+                  cm.aspectRatio('square'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('md'),
+                  cm.when({ group: 'hover' }).shadow('2xl'),
+                  cm.when({ group: 'hover' }).shadowColor('on-surface', 15),
+                  cm.transition('all'),
+                  cm.overflow('hidden'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.position('relative'),
                 )}
                 style={{ background: gradient }}
                 aria-hidden="true"
               >
                 <span
                   className={cm.cn(
-                    'material-symbols-outlined text-[80px] text-white/40 group-hover:scale-110 transition-transform',
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 80 }),
+                    cm.textColor('white', 40),
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
                   )}
                 >
                   graphic_eq
@@ -114,11 +146,22 @@ export function ProjectGrid({ projects, limit, activeId }: ProjectGridProps) {
                 {p.is_pinned && (
                   <span
                     className={cm.cn(
-                      'absolute top-2 left-2 w-7 h-7 rounded-full bg-foreground/40 backdrop-blur-md text-white flex items-center justify-center',
+                      cm.position('absolute'),
+                      cm.offset('top', 2),
+                      cm.offset('left', 2),
+                      cm.w(7),
+                      cm.h(7),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('foreground', 40),
+                      cm.backdropBlur('md'),
+                      cm.textColor('white'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       push_pin
@@ -128,11 +171,32 @@ export function ProjectGrid({ projects, limit, activeId }: ProjectGridProps) {
                 {isActive && (
                   <span
                     className={cm.cn(
-                      'absolute top-2 right-2 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-error text-on-error shadow flex items-center gap-1',
+                      cm.position('absolute'),
+                      cm.offset('top', 2),
+                      cm.offset('right', 2),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 9 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('error'),
+                      cm.textColor('on-error'),
+                      cm.shadow(),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1),
                     )}
                   >
                     <span
-                      className={cm.cn('w-1.5 h-1.5 rounded-full bg-on-error animate-pulse')}
+                      className={cm.cn(
+                        cm.w(1.5),
+                        cm.h(1.5),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('on-error'),
+                        cm.animation('pulse'),
+                      )}
                       aria-hidden="true"
                     />
                     {t('status.live', {}, { defaultValue: 'Live' })}
@@ -140,16 +204,41 @@ export function ProjectGrid({ projects, limit, activeId }: ProjectGridProps) {
                 )}
                 <div
                   className={cm.cn(
-                    'absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end pb-3 pr-3',
+                    cm.position('absolute'),
+                    cm.inset(0, 'x'),
+                    cm.offset('bottom', 0),
+                    cm.h(16),
+                    cm.gradientDirection('t'),
+                    cm.gradientFrom('black', 40),
+                    cm.gradientTo('transparent'),
+                    cm.opacity(0),
+                    cm.when({ group: 'hover' }).opacity(100),
+                    cm.transition('opacity'),
+                    cm.display('flex'),
+                    cm.alignItems('end'),
+                    cm.justifyContent('end'),
+                    cm.sp('pb', 3),
+                    cm.sp('pr', 3),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'w-12 h-12 rounded-full bg-surface shadow-lg flex items-center justify-center',
+                      cm.w(12),
+                      cm.h(12),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface'),
+                      cm.shadow('lg'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-[28px] text-on-surface')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 28 }),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       play_arrow
                     </span>
@@ -157,11 +246,15 @@ export function ProjectGrid({ projects, limit, activeId }: ProjectGridProps) {
                 </div>
               </div>
             </div>
-            <div className={cm.cn('mt-3')}>
+            <div className={cm.cn(cm.sp('mt', 3))}>
               {p.last_edited && (
                 <p
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {p.last_edited}
@@ -169,14 +262,28 @@ export function ProjectGrid({ projects, limit, activeId }: ProjectGridProps) {
               )}
               <h3
                 className={cm.cn(
-                  'text-sm font-extrabold tracking-tight text-on-surface line-clamp-1 mt-0.5 group-hover:text-primary transition-colors',
+                  cm.textSize('sm'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.lineClamp(1),
+                  cm.sp('mt', 0.5),
+                  cm.when({ group: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
                 {p.name}
               </h3>
               <div
                 className={cm.cn(
-                  'flex items-center gap-2 mt-1.5 text-[11px] text-on-surface-variant font-mono tabular-nums',
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('mt', 1.5),
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
                 )}
               >
                 <span>{p.bpm} BPM</span>
@@ -185,7 +292,13 @@ export function ProjectGrid({ projects, limit, activeId }: ProjectGridProps) {
                 <span aria-hidden="true">·</span>
                 <span>{fmtDuration(p.duration_seconds)}</span>
               </div>
-              <p className={cm.cn('text-[11px] text-on-surface-variant mt-0.5')}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 0.5),
+                )}
+              >
                 {t(
                   'projectGrid.trackCount',
                   { count: p.track_count },

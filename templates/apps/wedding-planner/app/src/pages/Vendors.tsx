@@ -161,8 +161,16 @@ export function Vendors() {
   }
 
   const inputCls = cm.cn(
-    'w-full rounded-xl border border-outline-variant/60 bg-input-background px-3 py-2',
-    'focus:outline-none focus:ring-2 focus:ring-primary/40',
+    cm.w('full'),
+    cm.cornerRadius('xl'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 60),
+    cm.bgColor('input-background'),
+    cm.sp('px', 3),
+    cm.sp('py', 2),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 40),
   )
 
   // Group vendors by category for display.
@@ -175,21 +183,51 @@ export function Vendors() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), cm.sp('px', 8), 'max-w-6xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('px', 8),
+        cm.maxW('6xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-vendors"
     >
-      <header className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), 'flex-wrap gap-4')}>
+      <header
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('text-xs font-black uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--color-accent)' }}
           >
             {t('vendors.eyebrow', {}, { defaultValue: 'Suppliers' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('vendors.title', {}, { defaultValue: 'Vendor Pipeline & Collective' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'mt-2 text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
+          >
             {t(
               'vendors.subtitle',
               {},
@@ -205,7 +243,13 @@ export function Vendors() {
           onClick={() => setShowForm((v) => !v)}
           data-mol-id="vendors-toggle-form"
           className={cm.cn(
-            'px-4 py-2.5 rounded-xl font-bold text-white shadow-md shadow-primary/30',
+            cm.sp('px', 4),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
           )}
           style={{ background: 'var(--color-primary)' }}
         >
@@ -219,7 +263,12 @@ export function Vendors() {
         <p
           className={cm.cn(
             cm.sp('p', 3),
-            'mt-4 rounded-xl bg-error-light text-error font-bold text-sm',
+            cm.sp('mt', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
           )}
           data-mol-id="vendors-error"
           role="alert"
@@ -230,18 +279,31 @@ export function Vendors() {
 
       {/* Pipeline summary */}
       <div
-        className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), 'mt-6')}
+        className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), cm.sp('mt', 6))}
         data-mol-id="vendors-pipeline"
       >
         {STATUSES.map((status) => (
           <span
             key={status}
             data-mol-id={`vendors-count-${status}`}
-            className={cm.cn('px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wide')}
+            className={cm.cn(
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('full'),
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+            )}
             style={{ background: STATUS_STYLES[status].bg, color: STATUS_STYLES[status].fg }}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-sm align-middle mr-1')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('sm'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               {STATUS_STYLES[status].icon}
@@ -258,15 +320,26 @@ export function Vendors() {
           data-mol-id="vendors-add-form"
           className={cm.cn(
             cm.sp('p', 6),
-            'mt-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
-            'grid gap-4 sm:grid-cols-2 lg:grid-cols-4',
+            cm.sp('mt', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
+            cm.display('grid'),
+            cm.gap(4),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
           )}
         >
           <label className={cm.cn(cm.stack(1))}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('vendors.form.name', {}, { defaultValue: 'Vendor name' })}
@@ -285,7 +358,10 @@ export function Vendors() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('vendors.form.category', {}, { defaultValue: 'Category' })}
@@ -313,7 +389,10 @@ export function Vendors() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('vendors.form.contact', {}, { defaultValue: 'Contact (optional)' })}
@@ -333,7 +412,13 @@ export function Vendors() {
               disabled={saving || !form.name.trim()}
               data-mol-id="vendors-form-submit"
               className={cm.cn(
-                'w-full px-5 py-2.5 rounded-xl font-bold text-white disabled:opacity-50',
+                cm.w('full'),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('white'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{ background: 'var(--color-primary)' }}
             >
@@ -346,11 +431,11 @@ export function Vendors() {
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : byCategory.size === 0 ? (
-        <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'vendors.empty',
             {},
@@ -358,17 +443,28 @@ export function Vendors() {
           )}
         </p>
       ) : (
-        <div className={cm.cn('mt-8 grid gap-6 lg:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 8),
+            cm.display('grid'),
+            cm.gap(6),
+            cm.when({ from: 'lg' }).gridColumns(2),
+          )}
+        >
           {Array.from(byCategory.entries()).map(([category, vendors]) => (
             <section
               key={category}
               data-mol-id={`vendors-category-${category}`}
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
               )}
             >
-              <h2 className={cm.cn('text-lg font-bold mb-4')}>
+              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
                 {t(
                   `vendors.category.${category}`,
                   {},
@@ -377,7 +473,13 @@ export function Vendors() {
                       CATEGORY_LABELS[category as (typeof CATEGORIES)[number]] ?? category,
                   },
                 )}{' '}
-                <span className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface-variant')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   ({vendors.length})
                 </span>
               </h2>
@@ -388,12 +490,16 @@ export function Vendors() {
                     data-mol-id={`vendor-row-${vendor.id}`}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }),
-                      'px-4 py-3 rounded-xl bg-surface-container gap-3',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container'),
+                      cm.gap(3),
                     )}
                   >
                     <div>
-                      <p className={cm.cn('font-bold')}>{vendor.name}</p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.fontWeight('bold'))}>{vendor.name}</p>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {vendor.contact ??
                           t('vendors.noContact', {}, { defaultValue: 'No contact yet' })}
                       </p>
@@ -409,7 +515,15 @@ export function Vendors() {
                         )}
                         data-mol-id={`vendor-status-${vendor.id}`}
                         className={cm.cn(
-                          'px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wide border-0 cursor-pointer',
+                          cm.sp('px', 2.5),
+                          cm.sp('py', 1),
+                          cm.cornerRadius('full'),
+                          cm.textSize('xs'),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wide'),
+                          cm.borderWidth(0),
+                          cm.cursor('pointer'),
                         )}
                         style={{
                           background: STATUS_STYLES[vendor.status].bg,
@@ -425,7 +539,7 @@ export function Vendors() {
                       <ConfirmButton
                         label={
                           <span
-                            className="material-symbols-outlined text-[20px]"
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                             aria-hidden="true"
                           >
                             delete

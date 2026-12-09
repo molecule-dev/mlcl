@@ -140,29 +140,59 @@ export function Pricing() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-on-surface font-body',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
       )}
     >
       <Header />
       <main
         data-mol-id="page-pricing"
         data-testid="pricing-page"
-        className={cm.cn(cm.flex1, cm.mxAuto, 'w-full max-w-6xl', cm.sp('px', 6), cm.sp('py', 12))}
+        className={cm.cn(
+          cm.flex1,
+          cm.mxAuto,
+          cm.w('full'),
+          cm.maxW('6xl'),
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+        )}
       >
-        <header className={cm.cn(cm.maxW('xl'), 'mx-auto', cm.textCenter, cm.sp('mb', 8))}>
+        <header
+          className={cm.cn(cm.maxW('xl'), cm.sp('mx', 'auto'), cm.textCenter, cm.sp('mb', 8))}
+        >
           <p
-            className={cm.cn('text-[10px] uppercase tracking-widest font-black text-primary mb-2')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('black'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+            )}
           >
             {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
           </p>
           <h1
             className={cm.cn(
-              'text-3xl md:text-5xl font-extrabold tracking-tight mb-3 font-display',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mb', 3),
+              cm.fontFamily('display'),
             )}
           >
             {t('pricing.heading', { app: APP_NAME }, { defaultValue: 'Choose your {{app}} plan' })}
           </h1>
-          <p className={cm.cn('text-sm text-on-surface-variant max-w-md mx-auto')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('md'),
+              cm.sp('mx', 'auto'),
+            )}
+          >
             {t(
               'pricing.subhead',
               {},
@@ -184,10 +214,17 @@ export function Pricing() {
               data-testid="period-month"
               aria-pressed={period === 'month'}
               className={cm.cn(
-                'px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-widest transition-colors',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.fontWeight('extrabold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 period === 'month'
-                  ? 'bg-primary text-white'
-                  : 'bg-surface-container-low text-on-surface-variant',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                  : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant')),
               )}
             >
               {t('status.monthly', {}, { defaultValue: 'Monthly' })}
@@ -198,10 +235,17 @@ export function Pricing() {
               data-testid="period-year"
               aria-pressed={period === 'year'}
               className={cm.cn(
-                'px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-widest transition-colors',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.fontWeight('extrabold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 period === 'year'
-                  ? 'bg-primary text-white'
-                  : 'bg-surface-container-low text-on-surface-variant',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                  : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant')),
               )}
             >
               {t('pricing.yearly', {}, { defaultValue: 'Yearly' })}
@@ -210,11 +254,23 @@ export function Pricing() {
         </header>
 
         {error ? (
-          <div className={cm.cn(cm.maxW('lg'), 'mx-auto', cm.sp('px', 6), cm.sp('mt', 6))}>
+          <div
+            className={cm.cn(cm.maxW('lg'), cm.sp('mx', 'auto'), cm.sp('px', 6), cm.sp('mt', 6))}
+          >
             <p
               data-testid="pricing-error"
               className={cm.cn(
-                'text-sm font-bold text-error bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-2xl px-4 py-3',
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('error'),
+                cm.bgColor('rose-50'),
+                cm.when({ dark: true }).bgColor('rose-500', 10),
+                cm.borderWidth(),
+                cm.borderColor('rose-200'),
+                cm.when({ dark: true }).borderColor('rose-500', undefined, 30),
+                cm.cornerRadius('2xl'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
               )}
             >
               {error}
@@ -222,17 +278,25 @@ export function Pricing() {
           </div>
         ) : null}
 
-        <section className={cm.cn(cm.maxW('xl'), 'mx-auto', cm.sp('py', 4))}>
+        <section className={cm.cn(cm.maxW('xl'), cm.sp('mx', 'auto'), cm.sp('py', 4))}>
           {loading ? (
             <p
-              className={cm.cn(cm.textCenter, 'text-sm font-bold text-on-surface-variant')}
+              className={cm.cn(
+                cm.textCenter,
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+              )}
               data-testid="pricing-loading"
             >
               {t('nav.loadingPlans', {}, { defaultValue: 'Loading plans…' })}
             </p>
           ) : (
             <div
-              className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-3')}
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'lg' }),
+                cm.when({ from: 'md' }).gridColumns(3),
+              )}
               data-testid="pricing-tiers"
             >
               {tiers.map((tier) => {
@@ -244,23 +308,39 @@ export function Pricing() {
                     key={tier.key}
                     data-testid={`tier-${tier.key}`}
                     className={cm.cn(
-                      'rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm flex flex-col',
+                      cm.cornerRadius('3xl'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.shadow('sm'),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
                       cm.sp('p', 6),
                     )}
                   >
                     <header className={cm.cn(cm.stack(2), cm.sp('mb', 5))}>
                       <p
                         className={cm.cn(
-                          'text-[10px] uppercase tracking-widest font-black text-primary',
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.fontWeight('black'),
+                          cm.textColor('primary'),
                         )}
                       >
                         {tier.name}
                       </p>
-                      <p className={cm.cn('text-3xl font-extrabold tracking-tight')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('3xl'),
+                          cm.fontWeight('extrabold'),
+                          cm.letterSpacing('tight'),
+                        )}
+                      >
                         {price?.price ?? '$0'}
                       </p>
                     </header>
-                    <ul className={cm.cn(cm.stack(2), 'text-sm flex-1')}>
+                    <ul className={cm.cn(cm.stack(2), cm.textSize('sm'), cm.flexFactor(1))}>
                       <li>{t('pricing.dailyWord', {}, { defaultValue: 'The daily word' })}</li>
                       <li>
                         {t(
@@ -304,12 +384,29 @@ export function Pricing() {
                       data-testid={`checkout-${tier.key}`}
                       className={cm.cn(
                         cm.sp('mt', 6),
-                        'w-full px-4 py-3 rounded-2xl font-extrabold uppercase tracking-widest text-xs transition-colors',
+                        cm.w('full'),
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.cornerRadius('2xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textSize('xs'),
+                        cm.transition('colors'),
                         isCurrent
-                          ? 'bg-emerald-500/20 text-success'
+                          ? cm.cn(cm.bgColor('emerald-500', 20), cm.textColor('success'))
                           : isFree
-                            ? 'bg-surface-container-low text-on-surface-variant cursor-default'
-                            : 'bg-primary text-white hover:bg-primary/90 disabled:opacity-50',
+                            ? cm.cn(
+                                cm.bgColor('surface-container-low'),
+                                cm.textColor('on-surface-variant'),
+                                cm.cursor('default'),
+                              )
+                            : cm.cn(
+                                cm.bgColor('primary'),
+                                cm.textColor('white'),
+                                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                                cm.when({ on: 'disabled' }).opacity(50),
+                              ),
                       )}
                     >
                       {isCurrent
@@ -327,8 +424,8 @@ export function Pricing() {
           )}
         </section>
 
-        <p className={cm.cn(cm.textCenter, cm.sp('mt', 8), 'text-xs')}>
-          <Link to="/" className={cm.cn('text-primary font-bold')}>
+        <p className={cm.cn(cm.textCenter, cm.sp('mt', 8), cm.textSize('xs'))}>
+          <Link to="/" className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
             {t('auth.backToHomeArrow', {}, { defaultValue: '← Back to home' })}
           </Link>
         </p>

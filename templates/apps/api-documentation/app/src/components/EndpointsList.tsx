@@ -21,11 +21,46 @@ interface EndpointsListProps {
 }
 
 const METHOD_TINT: Record<Method, { bg: string; text: string }> = {
-  GET: { bg: 'bg-emerald-500/15', text: 'text-success' },
-  POST: { bg: 'bg-blue-500/15', text: 'text-blue-500' },
-  PUT: { bg: 'bg-amber-500/15', text: 'text-warning' },
-  DELETE: { bg: 'bg-red-500/15', text: 'text-error' },
-  PATCH: { bg: 'bg-violet-500/15', text: 'text-violet-500' },
+  GET: {
+    get bg() {
+      return getClassMap().bgColor('emerald-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+  },
+  POST: {
+    get bg() {
+      return getClassMap().bgColor('blue-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('blue-500')
+    },
+  },
+  PUT: {
+    get bg() {
+      return getClassMap().bgColor('amber-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  DELETE: {
+    get bg() {
+      return getClassMap().bgColor('red-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+  },
+  PATCH: {
+    get bg() {
+      return getClassMap().bgColor('violet-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('violet-500')
+    },
+  },
 }
 
 /**
@@ -40,7 +75,14 @@ export function EndpointsList({ endpoints, limit }: EndpointsListProps) {
 
   if (visible.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 8),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t('endpointsList.empty', {}, { defaultValue: 'No endpoints in this group yet.' })}
       </p>
     )
@@ -49,7 +91,12 @@ export function EndpointsList({ endpoints, limit }: EndpointsListProps) {
   return (
     <ul
       className={cm.cn(
-        'divide-y divide-outline-variant/40 bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm',
+        cm.divider('y'),
+        cm.dividerColor('outline-variant', 40),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.overflow('hidden'),
+        cm.shadow('sm'),
       )}
     >
       {visible.map((e) => {
@@ -57,36 +104,96 @@ export function EndpointsList({ endpoints, limit }: EndpointsListProps) {
         return (
           <li
             key={e.id}
-            className={cm.cn('group hover:bg-surface-container-low transition-colors')}
+            className={cm.cn(
+              'group',
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
+            )}
           >
             <Link
               to={`/docs/endpoints/${e.id}`}
-              className={cm.cn('flex items-center gap-4 px-5 py-3.5')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(4),
+                cm.sp('px', 5),
+                cm.sp('py', 3.5),
+              )}
             >
               <span
                 className={cm.cn(
-                  'px-2.5 py-1 rounded-md text-[10px] font-extrabold tracking-widest font-mono shrink-0 w-[64px] text-center',
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('md'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('widest'),
+                  cm.fontFamily('mono'),
+                  cm.flexShrink(0),
+                  cm.w({ px: 64 }),
+                  cm.textAlign('center'),
                   tint.bg,
                   tint.text,
                 )}
               >
                 {e.method}
               </span>
-              <span className={cm.cn('flex-1 min-w-0 flex items-baseline gap-3 flex-wrap')}>
-                <code className={cm.cn('font-mono text-sm text-on-surface font-bold truncate')}>
+              <span
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.minW(0),
+                  cm.display('flex'),
+                  cm.alignItems('baseline'),
+                  cm.gap(3),
+                  cm.flexWrap('wrap'),
+                )}
+              >
+                <code
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface'),
+                    cm.fontWeight('bold'),
+                    cm.textTruncate,
+                  )}
+                >
                   {e.path}
                 </code>
-                <span className={cm.cn('text-sm text-on-surface-variant truncate')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTruncate,
+                  )}
+                >
                   {e.summary}
                 </span>
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant shrink-0">
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                )}
+              >
                 {e.resource}
               </span>
               {e.deprecated && (
                 <span
                   className={cm.cn(
-                    'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-warning/10 text-warning shrink-0',
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 9 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.bgColor('warning', 10),
+                    cm.textColor('warning'),
+                    cm.flexShrink(0),
                   )}
                 >
                   {t('endpointsList.deprecated', {}, { defaultValue: 'Deprecated' })}
@@ -94,7 +201,13 @@ export function EndpointsList({ endpoints, limit }: EndpointsListProps) {
               )}
               <span
                 className={cm.cn(
-                  'material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all text-base shrink-0',
+                  cm.iconGlyphFont,
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ group: 'hover' }).textColor('primary'),
+                  cm.when({ group: 'hover' }).translateX(0.5),
+                  cm.transition('all'),
+                  cm.textSize('base'),
+                  cm.flexShrink(0),
                 )}
                 aria-hidden="true"
               >

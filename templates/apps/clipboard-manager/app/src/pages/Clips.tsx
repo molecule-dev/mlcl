@@ -287,11 +287,36 @@ export function Clips() {
     }
   }, [active, busy, http, clipsState])
 
-  const iconBtn =
-    'w-10 h-10 md:w-8 md:h-8 rounded-md hover:bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+  const iconBtn = [
+    cm.w(10),
+    cm.h(10),
+    cm.when({ from: 'md' }).w(8),
+    cm.when({ from: 'md' }).h(8),
+    cm.cornerRadius('md'),
+    cm.when({ on: 'hover' }).bgColor('surface-container'),
+    cm.display('flex'),
+    cm.alignItems('center'),
+    cm.justifyContent('center'),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('on-surface'),
+    cm.transition('colors'),
+    cm.when({ on: 'focus-visible' }).outline(),
+    cm.when({ on: 'focus-visible' }).outline(2),
+    cm.when({ on: 'focus-visible' }).outlineOffset(2),
+    cm.when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
   const renderRows = (rows: Array<SnippetItem & { detail: ClipDetail }>) => (
-    <div className={cm.cn('grid grid-cols-1 gap-2 md:flex md:flex-col md:gap-1')}>
+    <div
+      className={cm.cn(
+        cm.display('grid'),
+        cm.gridColumns(1),
+        cm.gap(2),
+        cm.when({ from: 'md' }).display('flex'),
+        cm.when({ from: 'md' }).flexDirection('col'),
+        cm.when({ from: 'md' }).gap(1),
+      )}
+    >
       {rows.map((s) => (
         <SnippetRow key={s.id} snippet={s} active={s.id === activeId} onSelect={selectClip} />
       ))}
@@ -308,11 +333,15 @@ export function Clips() {
               className={cm.cn(
                 cm.h(12),
                 cm.w('full'),
-                'animate-pulse rounded-md bg-surface-container border border-outline-variant/20',
+                cm.animation('pulse'),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
               )}
             />
           ))}
-          <span className="sr-only">
+          <span className={cm.srOnly}>
             {t('clips.loading', {}, { defaultValue: 'Loading clips…' })}
           </span>
         </div>
@@ -339,7 +368,7 @@ export function Clips() {
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-[12px] text-warning')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }), cm.textColor('warning'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               push_pin
@@ -348,7 +377,9 @@ export function Clips() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('clips.pinnedHeading', {}, { defaultValue: 'Pinned' })}
@@ -371,7 +402,9 @@ export function Clips() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('status.recent', {}, { defaultValue: 'Recent' })}
@@ -390,7 +423,11 @@ export function Clips() {
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-4xl text-on-surface-variant/40')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant', 40),
+            )}
           >
             {filter.trim() ? 'search_off' : 'content_paste_off'}
           </span>
@@ -398,7 +435,8 @@ export function Clips() {
             className={cm.cn(
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant max-w-[260px]',
+              cm.textColor('on-surface-variant'),
+              cm.maxW({ px: 260 }),
             )}
           >
             {filter.trim()
@@ -417,7 +455,18 @@ export function Clips() {
               onClick={() => setAdding(true)}
               className={cm.cn(
                 cm.sp('px', 4),
-                'min-h-[40px] mt-2 rounded-md text-sm font-semibold text-white hover:opacity-90 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                cm.minH({ px: 40 }),
+                cm.sp('mt', 2),
+                cm.cornerRadius('md'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'focus-visible' }).outline(),
+                cm.when({ on: 'focus-visible' }).outline(2),
+                cm.when({ on: 'focus-visible' }).outlineOffset(2),
+                cm.when({ on: 'focus-visible' }).outlineColor('primary'),
               )}
               style={{ background: 'var(--color-primary)' }}
             >
@@ -430,14 +479,20 @@ export function Clips() {
   )
 
   return (
-    <div className={cm.cn(cm.flex(), cm.h('screen'), 'overflow-hidden')}>
+    <div className={cm.cn(cm.flex(), cm.h('screen'), cm.overflow('hidden'))}>
       {/* Pane 1 — list (full width on mobile; the detail pane swaps in
           when a clip is selected). */}
       <section
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'flex-1 min-w-0 lg:max-w-[640px] lg:min-w-[400px] border-outline-variant/40 lg:border-r bg-surface-container-low',
-          isNarrow && active ? 'hidden' : 'flex',
+          cm.flexFactor(1),
+          cm.minW(0),
+          cm.when({ from: 'lg' }).maxW({ px: 640 }),
+          cm.when({ from: 'lg' }).minW({ px: 400 }),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.when({ from: 'lg' }).borderWidth(undefined, 'right'),
+          cm.bgColor('surface-container-low'),
+          isNarrow && active ? cm.display('hidden') : cm.display('flex'),
         )}
       >
         <header
@@ -445,13 +500,25 @@ export function Clips() {
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
             cm.sp('px', 3),
             cm.sp('py', 3),
-            'border-b border-outline-variant/40 bg-surface-container-low/95 backdrop-blur-sm sticky top-0 z-10',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-low', 95),
+            cm.backdropBlur('sm'),
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(10),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-1 min-w-0')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexFactor(1), cm.minW(0))}
+          >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-[18px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 18 }),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               filter_list
             </span>
@@ -465,7 +532,13 @@ export function Clips() {
                 cm.w('full'),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'bg-transparent border-none outline-none focus:ring-0 placeholder:text-on-surface-variant/60 min-w-0 min-h-[36px]',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.minW(0),
+                cm.minH({ px: 36 }),
               )}
             />
           </div>
@@ -477,24 +550,38 @@ export function Clips() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('px', 3),
-              'min-h-[36px] shrink-0',
+              cm.minH({ px: 36 }),
+              cm.flexShrink(0),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'rounded-md text-white hover:opacity-90 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+              cm.cornerRadius('md'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.when({ on: 'focus-visible' }).outline(),
+              cm.when({ on: 'focus-visible' }).outline(2),
+              cm.when({ on: 'focus-visible' }).outlineOffset(2),
+              cm.when({ on: 'focus-visible' }).outlineColor('primary'),
             )}
             style={{ background: 'var(--color-primary)' }}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
               add
             </span>
-            <span className="hidden sm:inline">
+            <span
+              className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}
+            >
               {t('clips.newClip', {}, { defaultValue: 'New clip' })}
             </span>
-            <span className="sm:hidden sr-only">
+            <span className={cm.cn(cm.hiddenFrom('sm'), cm.srOnly)}>
               {t('clips.newClip', {}, { defaultValue: 'New clip' })}
             </span>
           </button>
-          <KbdBadge className="hidden md:inline-flex">⌘K</KbdBadge>
+          <KbdBadge
+            className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('inline-flex'))}
+          >
+            ⌘K
+          </KbdBadge>
         </header>
 
         {adding && (
@@ -503,7 +590,9 @@ export function Clips() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 3),
-              'border-b border-outline-variant/40 bg-surface-container-lowest',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
             <textarea
@@ -521,20 +610,29 @@ export function Clips() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-md border border-outline-variant bg-surface-container-lowest font-mono focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.fontFamily('mono'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                'flex-wrap',
+                cm.flexWrap('wrap'),
               )}
             >
               <label
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
-                  'text-on-surface-variant min-h-[36px]',
+                  cm.textColor('on-surface-variant'),
+                  cm.minH({ px: 36 }),
                 )}
               >
                 <input
@@ -551,10 +649,16 @@ export function Clips() {
                 disabled={busy || !draftContent.trim()}
                 className={cm.cn(
                   cm.sp('px', 4),
-                  'min-h-[36px]',
+                  cm.minH({ px: 36 }),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'rounded-md text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                  cm.cornerRadius('md'),
+                  cm.textColor('white'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'focus-visible' }).outline(),
+                  cm.when({ on: 'focus-visible' }).outline(2),
+                  cm.when({ on: 'focus-visible' }).outlineOffset(2),
+                  cm.when({ on: 'focus-visible' }).outlineColor('primary'),
                 )}
                 style={{ background: 'var(--color-primary)' }}
               >
@@ -566,7 +670,9 @@ export function Clips() {
           </form>
         )}
 
-        <div className={cm.cn('flex-1 overflow-y-auto', cm.sp('p', 3))}>{listBody}</div>
+        <div className={cm.cn(cm.flexFactor(1), cm.overflow('auto', 'y'), cm.sp('p', 3))}>
+          {listBody}
+        </div>
       </section>
 
       {/* Pane 2 — detail (full-screen view on mobile once a clip is
@@ -574,8 +680,17 @@ export function Clips() {
       <aside
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'w-full lg:w-[420px] flex-shrink-0 bg-surface',
-          isNarrow && !active ? 'hidden' : 'flex flex-1 lg:flex-none',
+          cm.w('full'),
+          cm.when({ from: 'lg' }).w({ px: 420 }),
+          cm.flexShrink(0),
+          cm.bgColor('surface'),
+          isNarrow && !active
+            ? cm.display('hidden')
+            : cm.cn(
+                cm.display('flex'),
+                cm.flexFactor(1),
+                cm.when({ from: 'lg' }).flexFactor('none'),
+              ),
         )}
         data-mol-id="clip-detail-pane"
       >
@@ -586,10 +701,17 @@ export function Clips() {
                 cm.flex({ align: 'center', justify: 'between', gap: 'xs' }),
                 cm.sp('px', 3),
                 cm.sp('py', 3),
-                'border-b border-outline-variant/40',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 flex-1')}>
+              <div
+                className={cm.cn(
+                  cm.flex({ align: 'center', gap: 'sm' }),
+                  cm.minW(0),
+                  cm.flexFactor(1),
+                )}
+              >
                 {isMobile && (
                   <button
                     type="button"
@@ -598,32 +720,47 @@ export function Clips() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.roundedFull,
-                      'h-10 w-10 -ml-2 shrink-0 text-on-surface-variant hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                      cm.h(10),
+                      cm.w(10),
+                      cm.sp('ml', -2),
+                      cm.flexShrink(0),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'focus-visible' }).outline(),
+                      cm.when({ on: 'focus-visible' }).outline(2),
+                      cm.when({ on: 'focus-visible' }).outlineOffset(2),
+                      cm.when({ on: 'focus-visible' }).outlineColor('primary'),
                     )}
                   >
-                    <span aria-hidden="true" className="material-symbols-outlined text-[20px]">
+                    <span
+                      aria-hidden="true"
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                    >
                       arrow_back
                     </span>
                   </button>
                 )}
-                <div className="min-w-0">
+                <div className={cm.minW(0)}>
                   <CategoryPill category={active.category} />
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.textSize('xs'),
                       cm.sp('mt', 1),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                      aria-hidden="true"
+                    >
                       {active.source.icon}
                     </span>
-                    <span className="truncate">{active.source.label}</span>
+                    <span className={cm.textTruncate}>{active.source.label}</span>
                   </span>
                 </div>
               </div>
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}>
                 <button
                   onClick={() => void handleCopy()}
                   type="button"
@@ -633,11 +770,14 @@ export function Clips() {
                       : t('clips.copyAction', {}, { defaultValue: 'Copy clip' })
                   }
                   data-mol-id="clip-copy"
-                  className={cm.cn(iconBtn, copied && 'text-primary bg-primary-container/40')}
+                  className={cm.cn(
+                    iconBtn,
+                    copied && cm.cn(cm.textColor('primary'), cm.bgColor('primary-container', 40)),
+                  )}
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                   >
                     {copied ? 'check' : 'content_copy'}
                   </span>
@@ -648,12 +788,15 @@ export function Clips() {
                   type="button"
                   aria-pressed={active.isPinned}
                   aria-label={t('clips.pinAction', {}, { defaultValue: 'Pin clip' })}
-                  className={cm.cn(iconBtn, active.isPinned ? 'text-on-surface' : undefined)}
+                  className={cm.cn(
+                    iconBtn,
+                    active.isPinned ? cm.textColor('on-surface') : undefined,
+                  )}
                   style={active.isPinned ? { color: 'var(--color-icon-pin)' } : undefined}
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                     style={active.isPinned ? { fontVariationSettings: "'FILL' 1" } : undefined}
                   >
                     push_pin
@@ -666,12 +809,15 @@ export function Clips() {
                   aria-pressed={active.isFavorite}
                   aria-label={t('clips.favoriteAction', {}, { defaultValue: 'Favorite clip' })}
                   data-mol-id="clip-favorite"
-                  className={cm.cn(iconBtn, active.isFavorite ? 'text-on-surface' : undefined)}
+                  className={cm.cn(
+                    iconBtn,
+                    active.isFavorite ? cm.textColor('on-surface') : undefined,
+                  )}
                   style={active.isFavorite ? { color: 'var(--color-icon-pin)' } : undefined}
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                     style={active.isFavorite ? { fontVariationSettings: "'FILL' 1" } : undefined}
                   >
                     star
@@ -683,12 +829,15 @@ export function Clips() {
                   type="button"
                   aria-pressed={active.isSensitive}
                   aria-label={t('clips.encryptAction', {}, { defaultValue: 'Encrypt clip' })}
-                  className={cm.cn(iconBtn, active.isSensitive ? 'text-on-surface' : undefined)}
+                  className={cm.cn(
+                    iconBtn,
+                    active.isSensitive ? cm.textColor('on-surface') : undefined,
+                  )}
                   style={active.isSensitive ? { color: 'var(--color-icon-lock)' } : undefined}
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                   >
                     lock
                   </span>
@@ -697,7 +846,7 @@ export function Clips() {
                   label={
                     <span
                       aria-hidden="true"
-                      className={cm.cn('material-symbols-outlined text-[18px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                     >
                       delete
                     </span>
@@ -719,18 +868,34 @@ export function Clips() {
               </div>
             </header>
 
-            <div className={cm.cn(cm.sp('p', 4), 'flex-1 overflow-y-auto lg:p-5')}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.flexFactor(1),
+                cm.overflow('auto', 'y'),
+                cm.when({ from: 'lg' }).sp('p', 5),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant/40 group relative',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  'group',
+                  cm.position('relative'),
                 )}
               >
                 <pre
                   data-mol-id="clip-body"
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'font-mono leading-relaxed text-on-surface whitespace-pre-wrap break-words',
+                    cm.fontFamily('mono'),
+                    cm.lineHeight('relaxed'),
+                    cm.textColor('on-surface'),
+                    cm.whiteSpace('pre-wrap'),
+                    cm.wordBreak('words'),
                   )}
                 >
                   {active.body}
@@ -744,38 +909,51 @@ export function Clips() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'absolute top-3 right-3 rounded-md text-white transition-opacity hidden lg:group-hover:opacity-100 lg:opacity-0 lg:flex',
+                    cm.position('absolute'),
+                    cm.offset('top', 3),
+                    cm.offset('right', 3),
+                    cm.cornerRadius('md'),
+                    cm.textColor('white'),
+                    cm.transition('opacity'),
+                    cm.display('hidden'),
+                    cm.when({ from: 'lg', group: 'hover' }).opacity(100),
+                    cm.when({ from: 'lg' }).opacity(0),
+                    cm.when({ from: 'lg' }).display('flex'),
                   )}
                   style={{ background: 'var(--color-primary)' }}
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn('material-symbols-outlined text-[14px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                   >
                     content_copy
                   </span>
                   <span>{t('common.copy', {}, { defaultValue: 'Copy' })}</span>
                 </button>
-                <span role="status" className="sr-only">
+                <span role="status" className={cm.srOnly}>
                   {copied
                     ? t('clips.copiedFeedback', {}, { defaultValue: 'Copied to clipboard' })
                     : ''}
                 </span>
               </div>
 
-              <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2', cm.sp('mt', 5))}>
+              <div className={cm.cn(cm.grid({ gap: 'md' }), cm.gridColumns(2), cm.sp('mt', 5))}>
                 <div>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.sp('mb', 1),
-                      'uppercase tracking-widest text-on-surface-variant/70 font-mono block',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant', 70),
+                      cm.fontFamily('mono'),
+                      cm.display('block'),
                     )}
                   >
                     {t('clips.metaCreated', {}, { defaultValue: 'Created' })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface'))}>
                     {active.createdAt}
                   </span>
                 </div>
@@ -785,14 +963,22 @@ export function Clips() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.sp('mb', 1),
-                      'uppercase tracking-widest text-on-surface-variant/70 font-mono block',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant', 70),
+                      cm.fontFamily('mono'),
+                      cm.display('block'),
                     )}
                   >
                     {t('clips.metaCharacters', {}, { defaultValue: 'Characters' })}
                   </span>
                   <span
                     data-mol-id="clip-char-count"
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface font-mono')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface'),
+                      cm.fontFamily('mono'),
+                    )}
                   >
                     {active.characters}
                   </span>
@@ -811,11 +997,15 @@ export function Clips() {
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant/40')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('on-surface-variant', 40),
+              )}
             >
               inbox
             </span>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'clips.detailEmpty',
                 {},

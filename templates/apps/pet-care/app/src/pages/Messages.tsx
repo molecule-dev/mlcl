@@ -63,15 +63,21 @@ export function Messages() {
       <div className={cm.cn(cm.sp('mb', 6))}>
         <p
           className={cm.cn(
-            'text-[10px] font-bold uppercase tracking-widest text-primary-dark dark:text-primary mb-1',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
+            cm.when({ dark: true }).textColor('primary'),
+            cm.sp('mb', 1),
           )}
         >
           {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.messages', {}, { defaultValue: 'Messages' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'messages.subtitle',
             {},
@@ -89,12 +95,22 @@ export function Messages() {
         </p>
       ) : sorted.length === 0 ? (
         <div
-          className={cm.cn(cm.textCenter, cm.sp('py', 12), 'rounded-xl bg-surface-container-low')}
+          className={cm.cn(
+            cm.textCenter,
+            cm.sp('py', 12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+          )}
           data-mol-id="messages-empty"
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-6xl text-primary mb-2 block opacity-50',
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+              cm.display('block'),
+              cm.opacity(50),
             )}
           >
             chat
@@ -102,7 +118,7 @@ export function Messages() {
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {t('messages.empty.title', {}, { defaultValue: 'No conversations yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'messages.empty.body',
               {},
@@ -117,7 +133,9 @@ export function Messages() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl text-white inline-flex',
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.display('inline-flex'),
             )}
             style={{
               background:
@@ -147,7 +165,10 @@ export function Messages() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('p', 4),
-                  'rounded-xl bg-surface-container-lowest hover:bg-surface-container-low transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
                 data-mol-id={`message-thread-${b.id}`}
               >
@@ -156,7 +177,11 @@ export function Messages() {
                     cm.shrink0,
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
-                    'w-10 h-10 text-white text-xs font-bold',
+                    cm.w(10),
+                    cm.h(10),
+                    cm.textColor('white'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
                   )}
                   style={{
                     background:
@@ -166,11 +191,17 @@ export function Messages() {
                 >
                   {initials}
                 </span>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'truncate')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textTruncate)}>
                     {b.sitter_name || t('messages.sitterFallback', {}, { defaultValue: 'Sitter' })}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {[b.service, b.pet_name].filter(Boolean).join(' · ')}
                   </p>
                 </div>
@@ -180,13 +211,20 @@ export function Messages() {
                     cm.flex({ direction: 'col', align: 'end', gap: 'xs' }),
                   )}
                 >
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {dateLabel}
                   </span>
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'px-2 py-0.5 text-[10px] uppercase tracking-widest rounded-full bg-surface-container-high text-on-surface-variant',
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-high'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(

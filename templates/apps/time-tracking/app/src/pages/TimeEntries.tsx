@@ -230,20 +230,33 @@ export function TimeEntries() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(6), 'max-w-[1400px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(6), cm.maxW({ px: 1400 }), cm.sp('mx', 'auto'))}
       data-test="entries-page"
     >
       <section className={cm.flex({ justify: 'between', align: 'end', wrap: 'wrap' })}>
         <div className={cm.stack(2)}>
-          <p className={cm.cn('text-[11px] uppercase tracking-widest font-bold text-blue-600')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('blue-600'),
+            )}
+          >
             {t('timeEntries.eyebrow', {}, { defaultValue: 'Activity log' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-foreground')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+            )}
           >
             {t('timeEntries.title', {}, { defaultValue: 'Time entries' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('foreground-secondary'))}>
             {t(
               'timeEntries.subtitle',
               {},
@@ -261,7 +274,13 @@ export function TimeEntries() {
               cm.sp('py', 2.5),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
             data-test="export-csv"
           >
@@ -279,7 +298,14 @@ export function TimeEntries() {
               cm.sp('py', 2.5),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-md hover:shadow-lg transition-all',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('blue-600'),
+              cm.gradientTo('emerald-500'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
             )}
             data-test="add-entry-toggle"
           >
@@ -294,7 +320,11 @@ export function TimeEntries() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'text-error bg-rose-50 border border-rose-200 rounded-lg',
+            cm.textColor('error'),
+            cm.bgColor('rose-50'),
+            cm.borderWidth(),
+            cm.borderColor('rose-200'),
+            cm.cornerRadius('lg'),
           )}
           data-test="entries-error"
         >
@@ -311,20 +341,35 @@ export function TimeEntries() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'bg-surface rounded-2xl shadow-sm border border-border',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
           )}
           data-test="add-entry-form"
         >
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-foreground')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('foreground'))}
+          >
             {t('timeEntries.addManual', {}, { defaultValue: 'Add manual entry' })}
           </h2>
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(4),
+            )}
+          >
             <label className={cm.stack(1)}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('form.description', {}, { defaultValue: 'Description' })}
@@ -336,7 +381,12 @@ export function TimeEntries() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('blue-500', 30),
                 )}
                 data-test="add-entry-description"
               />
@@ -346,7 +396,9 @@ export function TimeEntries() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('timeEntries.projectLabel', {}, { defaultValue: 'Project' })}
@@ -357,7 +409,12 @@ export function TimeEntries() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('blue-500', 30),
                 )}
                 data-test="add-entry-project"
               >
@@ -376,7 +433,9 @@ export function TimeEntries() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('form.date', {}, { defaultValue: 'Date' })}
@@ -385,17 +444,25 @@ export function TimeEntries() {
                 type="date"
                 value={form.date}
                 onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
-                className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'border border-border rounded-lg')}
+                className={cm.cn(
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.cornerRadius('lg'),
+                )}
                 data-test="add-entry-date"
               />
             </label>
-            <div className={cm.cn('grid grid-cols-2 gap-2')}>
+            <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(2))}>
               <label className={cm.stack(1)}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-foreground-secondary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('foreground-secondary'),
                   )}
                 >
                   {t('common.start', {}, { defaultValue: 'Start' })}
@@ -407,7 +474,9 @@ export function TimeEntries() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'border border-border rounded-lg',
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.cornerRadius('lg'),
                   )}
                   data-test="add-entry-start"
                 />
@@ -417,7 +486,9 @@ export function TimeEntries() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-foreground-secondary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('foreground-secondary'),
                   )}
                 >
                   {t('timeEntries.endLabel', {}, { defaultValue: 'End' })}
@@ -429,7 +500,9 @@ export function TimeEntries() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'border border-border rounded-lg',
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.cornerRadius('lg'),
                   )}
                   data-test="add-entry-end"
                 />
@@ -443,7 +516,7 @@ export function TimeEntries() {
               onChange={(e) => setForm((f) => ({ ...f, is_billable: e.target.checked }))}
               data-test="add-entry-billable"
             />
-            <span className={cm.cn(cm.textSize('sm'), 'text-foreground')}>
+            <span className={cm.cn(cm.textSize('sm'), cm.textColor('foreground'))}>
               {t('timeEntries.billableLabel', {}, { defaultValue: 'Billable time' })}
             </span>
           </label>
@@ -456,7 +529,12 @@ export function TimeEntries() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-inverse-surface text-inverse-on-surface hover:bg-inverse-surface transition-colors disabled:opacity-60',
+                cm.cornerRadius('xl'),
+                cm.bgColor('inverse-surface'),
+                cm.textColor('inverse-on-surface'),
+                cm.when({ on: 'hover' }).bgColor('inverse-surface'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               data-test="add-entry-submit"
             >
@@ -472,7 +550,13 @@ export function TimeEntries() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.textColor('foreground'),
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -481,7 +565,14 @@ export function TimeEntries() {
         </form>
       )}
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         <SummaryCell
           label={t('timeEntries.summary.total', {}, { defaultValue: 'Total tracked' })}
           value={formatHourMinute(totalAll)}
@@ -506,7 +597,12 @@ export function TimeEntries() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.sp('px', 1),
-          'inline-flex bg-surface rounded-full border border-border self-start',
+          cm.display('inline-flex'),
+          cm.bgColor('surface'),
+          cm.cornerRadius('full'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.alignSelf('start'),
         )}
       >
         {filters.map((f) => (
@@ -519,10 +615,14 @@ export function TimeEntries() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full transition-colors',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-inverse-surface text-inverse-on-surface'
-                : 'text-foreground-secondary hover:text-foreground',
+                ? cm.cn(cm.bgColor('inverse-surface'), cm.textColor('inverse-on-surface'))
+                : cm.cn(
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textColor('foreground'),
+                  ),
             )}
             data-test={`filter-${f.key}`}
           >
@@ -534,16 +634,29 @@ export function TimeEntries() {
       {runningRow && (
         <section
           className={cm.cn(
-            'bg-success-light rounded-2xl border border-emerald-200/60 overflow-hidden',
+            cm.bgColor('success-light'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('emerald-200', undefined, 60),
+            cm.overflow('hidden'),
           )}
           data-test="entries-running"
         >
-          <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 3), 'border-b border-emerald-200/60')}>
+          <div
+            className={cm.cn(
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('emerald-200', undefined, 60),
+            )}
+          >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-success',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('success'),
               )}
             >
               {t('timeEntries.runningHeader', {}, { defaultValue: 'Running now' })}
@@ -553,14 +666,21 @@ export function TimeEntries() {
         </section>
       )}
 
-      <section className={cm.cn('bg-surface rounded-2xl shadow-sm overflow-hidden')}>
+      <section
+        className={cm.cn(
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+        )}
+      >
         {loading ? (
           <p
             className={cm.cn(
               cm.sp('p', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-foreground-secondary',
+              cm.textColor('foreground-secondary'),
             )}
           >
             {t('timeEntries.loading', {}, { defaultValue: 'Loading entries…' })}
@@ -571,7 +691,7 @@ export function TimeEntries() {
               cm.sp('p', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-foreground-secondary',
+              cm.textColor('foreground-secondary'),
             )}
             data-test="entries-empty"
           >
@@ -591,24 +711,33 @@ export function TimeEntries() {
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('px', 6),
                     cm.sp('py', 3),
-                    'bg-surface-secondary border-y border-border',
+                    cm.bgColor('surface-secondary'),
+                    cm.borderWidth(undefined, 'y'),
+                    cm.borderColor('border'),
                   )}
                 >
                   <span
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-foreground')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('foreground'),
+                    )}
                   >
                     {formatRelativeDay(key)}
                   </span>
                   <span
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'tabular-nums font-mono font-bold text-foreground',
+                      cm.tabularNumbers,
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('foreground'),
                     )}
                   >
                     {formatHourMinute(dayTotal)}
                   </span>
                 </div>
-                <div className={cm.cn('divide-y divide-border')}>
+                <div className={cm.cn(cm.divider('y'), cm.dividerColor('border'))}>
                   {dayEntries.map((e) => {
                     const project = e.project_id ? projectById.get(e.project_id) : null
                     const row: RowEntry = {
@@ -659,7 +788,9 @@ function SummaryCell({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface rounded-xl shadow-sm',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
       )}
       style={{ ['--mol-accent' as string]: tone }}
       data-test={testId}
@@ -668,7 +799,11 @@ function SummaryCell({
       <p
         className={cm.cn(
           cm.textSize('2xl'),
-          'font-extrabold tabular-nums font-mono text-foreground mt-1',
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.fontFamily('mono'),
+          cm.textColor('foreground'),
+          cm.sp('mt', 1),
         )}
       >
         {value}

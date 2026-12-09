@@ -13,18 +13,66 @@ interface TasksEditorialProps {
 }
 
 const PRIORITY_TINT: Record<Priority, { bg: string; ring: string; flag: string }> = {
-  1: { bg: 'bg-red-500', ring: 'ring-red-500', flag: 'text-error' },
-  2: { bg: 'bg-amber-500', ring: 'ring-amber-500', flag: 'text-warning' },
-  3: { bg: 'bg-sky-500', ring: 'ring-sky-500', flag: 'text-sky-500' },
-  4: { bg: 'bg-border-secondary', ring: 'ring-border-secondary', flag: 'text-foreground-tertiary' },
+  1: {
+    get bg() {
+      return getClassMap().bgColor('red-500')
+    },
+    get ring() {
+      return getClassMap().ringColor('red-500')
+    },
+    get flag() {
+      return getClassMap().textColor('error')
+    },
+  },
+  2: {
+    get bg() {
+      return getClassMap().bgColor('amber-500')
+    },
+    get ring() {
+      return getClassMap().ringColor('amber-500')
+    },
+    get flag() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  3: {
+    get bg() {
+      return getClassMap().bgColor('sky-500')
+    },
+    get ring() {
+      return getClassMap().ringColor('sky-500')
+    },
+    get flag() {
+      return getClassMap().textColor('sky-500')
+    },
+  },
+  4: {
+    get bg() {
+      return getClassMap().bgColor('border-secondary')
+    },
+    get ring() {
+      return getClassMap().ringColor('border-secondary')
+    },
+    get flag() {
+      return getClassMap().textColor('foreground-tertiary')
+    },
+  },
 }
 
 const LABEL_TINT = [
-  'bg-indigo-500/10 text-indigo-600',
-  'bg-emerald-500/10 text-success',
-  'bg-amber-500/10 text-warning',
-  'bg-pink-500/10 text-pink-600',
-  'bg-cyan-500/10 text-cyan-600',
+  () =>
+    getClassMap().cn(
+      getClassMap().bgColor('indigo-500', 10),
+      getClassMap().textColor('indigo-600'),
+    ),
+  () =>
+    getClassMap().cn(getClassMap().bgColor('emerald-500', 10), getClassMap().textColor('success')),
+  () =>
+    getClassMap().cn(getClassMap().bgColor('amber-500', 10), getClassMap().textColor('warning')),
+  () =>
+    getClassMap().cn(getClassMap().bgColor('pink-500', 10), getClassMap().textColor('pink-600')),
+  () =>
+    getClassMap().cn(getClassMap().bgColor('cyan-500', 10), getClassMap().textColor('cyan-600')),
 ]
 
 function fmtDue(iso: string | null): string {
@@ -57,15 +105,24 @@ export function TasksEditorial({ tasks, onToggle, emptyMessage }: TasksEditorial
   if (tasks.length === 0) {
     return (
       <div
-        className={cm.cn(cm.sp('py', 12), cm.textCenter, 'rounded-2xl bg-surface-container-low')}
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.textCenter,
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-low'),
+        )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant/40')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('5xl'),
+            cm.textColor('on-surface-variant', 40),
+          )}
           aria-hidden="true"
         >
           task_alt
         </span>
-        <p className={cm.cn('text-sm text-on-surface-variant mt-3')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 3))}>
           {emptyMessage ??
             t('tasksEditorial.empty', {}, { defaultValue: "You're all caught up — beautiful." })}
         </p>
@@ -76,7 +133,12 @@ export function TasksEditorial({ tasks, onToggle, emptyMessage }: TasksEditorial
   return (
     <ul
       className={cm.cn(
-        'divide-y divide-outline-variant/40 bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm',
+        cm.divider('y'),
+        cm.dividerColor('outline-variant', 40),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.overflow('hidden'),
+        cm.shadow('sm'),
       )}
     >
       {tasks.map((task) => {
@@ -94,9 +156,19 @@ export function TasksEditorial({ tasks, onToggle, emptyMessage }: TasksEditorial
         return (
           <li
             key={task.id}
-            className={cm.cn('group hover:bg-surface-container-low transition-colors')}
+            className={cm.cn(
+              'group',
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
+            )}
           >
-            <div className={cm.cn(cm.flex({ align: 'start', gap: 'md' }), 'px-5 py-3.5')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'start', gap: 'md' }),
+                cm.sp('px', 5),
+                cm.sp('py', 3.5),
+              )}
+            >
               <button
                 type="button"
                 onClick={() => onToggle?.(task.id)}
@@ -118,15 +190,35 @@ export function TasksEditorial({ tasks, onToggle, emptyMessage }: TasksEditorial
                 className={cm.cn(
                   // Visual circle stays 20px; the `before` pseudo extends the
                   // hit area to a 44px touch target without shifting the row.
-                  "relative mt-0.5 w-5 h-5 rounded-full ring-2 ring-offset-1 ring-offset-surface-container-lowest flex items-center justify-center shrink-0 transition-colors before:content-[''] before:absolute before:-inset-3 before:rounded-full",
+                  cm.position('relative'),
+                  cm.sp('mt', 0.5),
+                  cm.w(5),
+                  cm.h(5),
+                  cm.cornerRadius('full'),
+                  cm.ring(2),
+                  cm.ringOffset(1),
+                  cm.ringOffsetColor('surface-container-lowest'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.flexShrink(0),
+                  cm.transition('colors'),
+                  cm.when({ part: 'before' }).content(''),
+                  cm.when({ part: 'before' }).position('absolute'),
+                  cm.when({ part: 'before' }).inset(-3),
+                  cm.when({ part: 'before' }).cornerRadius('full'),
                   task.completed
-                    ? cm.cn('bg-success ring-success', 'text-white')
-                    : cm.cn(tint.ring, 'bg-transparent hover:bg-surface-container-low'),
+                    ? cm.cn(cm.bgColor('success'), cm.ringColor('success'), cm.textColor('white'))
+                    : cm.cn(
+                        tint.ring,
+                        cm.bgColor('transparent'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      ),
                 )}
               >
                 {task.completed && (
                   <span
-                    className={cm.cn('material-symbols-outlined text-[12px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                     aria-hidden="true"
                   >
                     check
@@ -134,11 +226,21 @@ export function TasksEditorial({ tasks, onToggle, emptyMessage }: TasksEditorial
                 )}
               </button>
 
-              <Link to={`/tasks/${task.id}`} className={cm.cn(cm.flex1, 'min-w-0 -my-3.5 py-3.5')}>
-                <div className={cm.cn('flex items-baseline gap-2 flex-wrap')}>
+              <Link
+                to={`/tasks/${task.id}`}
+                className={cm.cn(cm.flex1, cm.minW(0), cm.sp('my', -3.5), cm.sp('py', 3.5))}
+              >
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('baseline'),
+                    cm.gap(2),
+                    cm.flexWrap('wrap'),
+                  )}
+                >
                   {task.priority < 4 && (
                     <span
-                      className={cm.cn('material-symbols-outlined text-[14px]', tint.flag)}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }), tint.flag)}
                       aria-hidden="true"
                       title={`P${task.priority}`}
                     >
@@ -147,25 +249,41 @@ export function TasksEditorial({ tasks, onToggle, emptyMessage }: TasksEditorial
                   )}
                   <p
                     className={cm.cn(
-                      'text-sm',
+                      cm.textSize('sm'),
                       task.completed
-                        ? 'text-on-surface-variant line-through'
-                        : 'font-bold text-on-surface',
+                        ? cm.cn(
+                            cm.textColor('on-surface-variant'),
+                            cm.textDecoration('line-through'),
+                          )
+                        : cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface')),
                     )}
                   >
                     {task.title}
                   </p>
                 </div>
 
-                <div className={cm.cn('flex items-center gap-2 mt-1.5 flex-wrap')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('mt', 1.5),
+                    cm.flexWrap('wrap'),
+                  )}
+                >
                   {task.project && (
                     <span
                       className={cm.cn(
-                        'inline-flex items-center gap-1 text-[10px] font-bold text-on-surface-variant',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[10px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 10 }))}
                         aria-hidden="true"
                       >
                         folder
@@ -176,11 +294,16 @@ export function TasksEditorial({ tasks, onToggle, emptyMessage }: TasksEditorial
                   {task.recurring && (
                     <span
                       className={cm.cn(
-                        'inline-flex items-center gap-0.5 text-[10px] font-bold text-on-surface-variant',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(0.5),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[10px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 10 }))}
                         aria-hidden="true"
                       >
                         refresh
@@ -192,8 +315,14 @@ export function TasksEditorial({ tasks, onToggle, emptyMessage }: TasksEditorial
                     <span
                       key={label}
                       className={cm.cn(
-                        'px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest',
-                        LABEL_TINT[i % LABEL_TINT.length],
+                        cm.sp('px', 1.5),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 9 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        LABEL_TINT[i % LABEL_TINT.length](),
                       )}
                     >
                       {label}
@@ -205,12 +334,18 @@ export function TasksEditorial({ tasks, onToggle, emptyMessage }: TasksEditorial
               {task.due_date && (
                 <span
                   className={cm.cn(
-                    'shrink-0 text-[11px] font-mono tabular-nums',
+                    cm.flexShrink(0),
+                    cm.textSize({ px: 11 }),
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
                     overdue
-                      ? 'text-error font-bold'
+                      ? cm.cn(cm.textColor('error'), cm.fontWeight('bold'))
                       : task.completed
-                        ? 'text-on-surface-variant line-through'
-                        : 'text-on-surface-variant',
+                        ? cm.cn(
+                            cm.textColor('on-surface-variant'),
+                            cm.textDecoration('line-through'),
+                          )
+                        : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {fmtDue(task.due_date)}

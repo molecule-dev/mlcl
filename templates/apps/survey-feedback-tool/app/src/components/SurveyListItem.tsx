@@ -55,27 +55,47 @@ function SurveyListItem({
       className={cm.cn(
         cm.flex({ align: 'start', justify: 'between', gap: 4 }),
         cm.sp('p', 5),
-        'rounded-xl bg-surface border border-[color:var(--color-border)] hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-200 shadow-sm',
-        active && 'border-primary',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor({ var: '--color-border' }),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.duration(200),
+        cm.shadow('sm'),
+        active && cm.borderColor('primary'),
       )}
     >
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 2 }), cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 2 }), cm.flex1, cm.minW(0))}>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
           <StatusPill variant={status} />
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {meta}
           </span>
         </div>
-        <h3 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h3
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {title}
         </h3>
         {description && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+          >
             {description}
           </p>
         )}
@@ -83,14 +103,18 @@ function SurveyListItem({
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'end', gap: 2 }),
-          'shrink-0 text-right',
+          cm.flexShrink(0),
+          cm.textAlign('right'),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col' }))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('surveyListItem.responses', {}, { defaultValue: 'Responses' })}
@@ -98,7 +122,10 @@ function SurveyListItem({
           <span
             className={cm.cn(
               cm.textSize('xl'),
-              'font-extrabold tracking-tight text-on-surface tabular-nums',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
             )}
           >
             {responses.toLocaleString()}
@@ -109,7 +136,7 @@ function SurveyListItem({
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('surveyListItem.nps', { nps }, { defaultValue: 'NPS {{nps}}' })}
@@ -120,7 +147,7 @@ function SurveyListItem({
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(

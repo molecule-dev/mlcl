@@ -119,26 +119,42 @@ export function ShowDetail() {
     })
   }
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!show)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('showDetail.notFound', {}, { defaultValue: 'Show not found.' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6 px-4 sm:px-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+      )}
+    >
       <header
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-lg flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6',
+          cm.cornerRadius('lg'),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.when({ from: 'sm' }).flexDirection('row'),
+          cm.when({ from: 'sm' }).alignItems('end'),
+          cm.gap(4),
+          cm.when({ from: 'sm' }).gap(6),
         )}
         style={{
           background: `var(--color-cover-${show.cover_index})`,
@@ -147,13 +163,26 @@ export function ShowDetail() {
         }}
       >
         <div
-          className={cm.cn('h-28 w-28 rounded shadow-2xl shrink-0 sm:h-40 sm:w-40')}
+          className={cm.cn(
+            cm.h(28),
+            cm.w(28),
+            cm.cornerRadius('default'),
+            cm.shadow('2xl'),
+            cm.flexShrink(0),
+            cm.when({ from: 'sm' }).h(40),
+            cm.when({ from: 'sm' }).w(40),
+          )}
           style={{ background: `var(--color-cover-${show.cover_index})` }}
           aria-hidden="true"
         />
-        <div className={cm.flex1 + ' min-w-0'}>
+        <div className={cm.flex1 + ' ' + cm.minW(0)}>
           <p
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'uppercase tracking-wider')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+            )}
           >
             {t('showDetail.label', {}, { defaultValue: APP_NAME })}
           </p>
@@ -161,7 +190,10 @@ export function ShowDetail() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'text-3xl sm:text-5xl tracking-tight break-words',
+              cm.textSize('3xl'),
+              cm.when({ from: 'sm' }).textSize('5xl'),
+              cm.letterSpacing('tight'),
+              cm.wordBreak('words'),
             )}
           >
             {show.title}
@@ -176,7 +208,7 @@ export function ShowDetail() {
         </div>
       </header>
 
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.maxW('2xl'))}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
         {show.description}
       </p>
 
@@ -191,7 +223,10 @@ export function ShowDetail() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'rounded-full bg-primary text-on-primary disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           <span className="material-symbols-outlined" aria-hidden="true">
@@ -209,7 +244,10 @@ export function ShowDetail() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full border-2 border-outline-variant disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.borderWidth(2),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {subscribed
@@ -220,13 +258,13 @@ export function ShowDetail() {
 
       {episodes.length === 0 ? (
         <p
-          className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
           data-testid="show-episodes-empty"
         >
           {t('showDetail.noEpisodes', {}, { defaultValue: 'No episodes published yet.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {episodes.map((e) => {
             const progressPct =
               e.duration_seconds > 0
@@ -240,23 +278,34 @@ export function ShowDetail() {
                     cm.card(),
                     cm.sp('p', 4),
                     cm.flex({ align: 'start', gap: 'md' }),
-                    'hover:bg-surface-container',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   <div
-                    className={cm.cn(cm.h(11), cm.w(11), 'rounded shrink-0')}
+                    className={cm.cn(
+                      cm.h(11),
+                      cm.w(11),
+                      cm.cornerRadius('default'),
+                      cm.flexShrink(0),
+                    )}
                     style={{ background: `var(--color-cover-${e.cover_index})` }}
                     aria-hidden="true"
                   />
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                    <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {e.title}
                     </p>
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
-                        'line-clamp-2',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineClamp(2),
                         cm.sp('mt', 1),
                       )}
                     >
@@ -267,18 +316,30 @@ export function ShowDetail() {
                       style={{ marginTop: '8px' }}
                     >
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'font-mono')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.fontFamily('mono'),
+                        )}
                       >
                         {Math.floor(e.duration_seconds / 60)}:
                         {(e.duration_seconds % 60).toString().padStart(2, '0')}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>·</span>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
+                        ·
+                      </span>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {new Date(e.published_at).toLocaleDateString()}
                       </span>
                       {e.played_position > 0 && !e.played && (
                         <>
-                          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <span
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             ·
                           </span>
                           <span
@@ -294,10 +355,14 @@ export function ShowDetail() {
                       )}
                       {e.played && (
                         <>
-                          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <span
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             ·
                           </span>
-                          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <span
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             ✓ {t('showDetail.completed', {}, { defaultValue: 'Played' })}
                           </span>
                         </>

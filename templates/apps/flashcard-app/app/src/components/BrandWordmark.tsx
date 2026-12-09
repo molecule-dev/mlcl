@@ -34,24 +34,36 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tileSize = size === 'sm' ? 'h-7 w-7' : size === 'lg' ? 'h-10 w-10' : 'h-9 w-9'
-  const glyphSize = size === 'sm' ? 'text-sm' : size === 'lg' ? 'text-xl' : 'text-lg'
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.h(7), cm.w(7))
+      : size === 'lg'
+        ? cm.cn(cm.h(10), cm.w(10))
+        : cm.cn(cm.h(9), cm.w(9))
+  const glyphSize =
+    size === 'sm' ? cm.textSize('sm') : size === 'lg' ? cm.textSize('xl') : cm.textSize('lg')
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
-          'rounded-xl bg-gradient-to-br from-primary to-primary-container shadow-md shrink-0',
+          cm.cornerRadius('xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.shadow('md'),
+          cm.flexShrink(0),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-white', glyphSize)}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('white'), glyphSize)}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           psychology
@@ -60,9 +72,11 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          'tracking-tight leading-none truncate',
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
           textSize,
-          invert ? 'text-surface' : 'text-on-surface',
+          invert ? cm.textColor('surface') : cm.textColor('on-surface'),
         )}
       >
         {APP_NAME}
@@ -71,7 +85,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

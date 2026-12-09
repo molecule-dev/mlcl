@@ -63,7 +63,11 @@ export function Help() {
           </h2>
           <div className={cm.flex({ gap: 4, align: 'center' })}>
             <LegalModalLinks
-              linkClassName={cm.cn('text-primary hover:underline transition-colors')}
+              linkClassName={cm.cn(
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.transition('colors'),
+              )}
               appName={APP_NAME}
               loadContent={loadContent}
               privacyLabel={t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}

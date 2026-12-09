@@ -112,15 +112,26 @@ export function NewConnection() {
     <DatabaseAdminLayout>
       <div
         data-mol-id="new-conn-page"
-        className={cm.cn('flex-1 overflow-y-auto p-6 space-y-6')}
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.overflow('auto', 'y'),
+          cm.sp('p', 6),
+          cm.spaceBetween(6, 'vertical'),
+        )}
         aria-label={t('newConnection.title', {}, { defaultValue: 'New connection' })}
       >
-        <header className={cm.cn('flex items-center justify-between')}>
+        <header
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+          )}
+        >
           <div>
-            <h1 className={cm.cn('text-2xl font-bold')}>
+            <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
               {t('newConnection.title', {}, { defaultValue: 'New connection' })}
             </h1>
-            <p className={cm.cn('text-sm text-muted')}>
+            <p className={cm.cn(cm.textSize('sm'), 'text-muted')}>
               {t(
                 'newConnection.subtitle',
                 {},
@@ -131,17 +142,40 @@ export function NewConnection() {
           <button
             type="button"
             onClick={() => navigate('/connections')}
-            className={cm.cn('rounded border border-border px-3 py-1.5 text-xs')}
+            className={cm.cn(
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.textSize('xs'),
+            )}
           >
             {t('common.back', {}, { defaultValue: 'Back' })}
           </button>
         </header>
 
-        <fieldset className={cm.cn('rounded border border-border bg-surface p-4 space-y-2')}>
-          <legend className={cm.cn('px-1 text-xs uppercase text-muted')}>
+        <fieldset
+          className={cm.cn(
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 4),
+            cm.spaceBetween(2, 'vertical'),
+          )}
+        >
+          <legend
+            className={cm.cn(
+              cm.sp('px', 1),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              'text-muted',
+            )}
+          >
             {t('newConnection.engine', {}, { defaultValue: 'Engine' })}
           </legend>
-          <label className={cm.cn('flex items-center gap-2')}>
+          <label className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
             <input
               data-mol-id="engine-postgresql"
               type="radio"
@@ -152,11 +186,25 @@ export function NewConnection() {
             />
             <span>PostgreSQL</span>
           </label>
-          <label className={cm.cn('flex items-center gap-2 opacity-60')}>
+          <label
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.opacity(60),
+            )}
+          >
             <input data-mol-id="engine-mysql" type="radio" name="engine" disabled />
             <span>{t('newConnection.mysqlSoon', {}, { defaultValue: 'MySQL (coming soon)' })}</span>
           </label>
-          <label className={cm.cn('flex items-center gap-2 opacity-60')}>
+          <label
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.opacity(60),
+            )}
+          >
             <input data-mol-id="engine-sqlite" type="radio" name="engine" disabled />
             <span>
               {t('newConnection.sqliteSoon', {}, { defaultValue: 'SQLite (coming soon)' })}
@@ -164,7 +212,15 @@ export function NewConnection() {
           </label>
         </fieldset>
 
-        <form onSubmit={onSubmit} className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4')}>
+        <form
+          onSubmit={onSubmit}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(4),
+          )}
+        >
           <Field
             id="conn-name"
             label={t('form.name', {}, { defaultValue: 'Name' })}
@@ -209,13 +265,28 @@ export function NewConnection() {
             type="password"
           />
 
-          <div className={cm.cn('md:col-span-2 flex items-center gap-3 pt-2')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'md' }).columnSpan(2),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.sp('pt', 2),
+            )}
+          >
             <button
               type="button"
               data-mol-id="new-conn-test-button"
               disabled={testStatus === 'pending'}
               onClick={onTest}
-              className={cm.cn('rounded border border-border px-3 py-2 text-sm')}
+              className={cm.cn(
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+              )}
             >
               {testStatus === 'pending'
                 ? t('newConnection.testing', {}, { defaultValue: 'Testing…' })
@@ -225,7 +296,15 @@ export function NewConnection() {
               type="submit"
               data-mol-id="new-conn-save"
               disabled={saving}
-              className={cm.cn('rounded bg-primary px-3 py-2 text-sm font-bold text-on-primary')}
+              className={cm.cn(
+                cm.cornerRadius('default'),
+                cm.bgColor('primary'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+              )}
             >
               {saving
                 ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
@@ -237,7 +316,15 @@ export function NewConnection() {
             <div
               data-mol-id="new-conn-test-ok"
               className={cm.cn(
-                'md:col-span-2 rounded border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-primary',
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 30),
+                cm.bgColor('primary', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.textSize('xs'),
+                cm.textColor('primary'),
               )}
             >
               {t('newConnection.testOk', {}, { defaultValue: 'Connection probe succeeded.' })}
@@ -247,7 +334,15 @@ export function NewConnection() {
             <div
               data-mol-id="new-conn-test-fail"
               className={cm.cn(
-                'md:col-span-2 rounded border border-error/30 bg-error/10 px-3 py-2 text-xs text-error',
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
+                cm.bgColor('error', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.textSize('xs'),
+                cm.textColor('error'),
               )}
             >
               {testError ??
@@ -259,7 +354,15 @@ export function NewConnection() {
               data-mol-id="new-conn-save-error"
               role="alert"
               className={cm.cn(
-                'md:col-span-2 rounded border border-error/30 bg-error/10 px-3 py-2 text-xs text-error',
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
+                cm.bgColor('error', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.textSize('xs'),
+                cm.textColor('error'),
               )}
             >
               {saveError}
@@ -283,8 +386,16 @@ interface FieldProps {
 function Field({ id, label, value, onChange, required, type = 'text' }: FieldProps) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('space-y-1')}>
-      <label htmlFor={id} className={cm.cn('block text-xs uppercase text-muted')}>
+    <div className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
+      <label
+        htmlFor={id}
+        className={cm.cn(
+          cm.display('block'),
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          'text-muted',
+        )}
+      >
         {label}
       </label>
       <input
@@ -295,7 +406,18 @@ function Field({ id, label, value, onChange, required, type = 'text' }: FieldPro
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cm.cn(
-          'h-10 w-full rounded border border-border bg-bg px-3 font-mono text-sm text-text focus:border-primary focus:outline-none',
+          cm.h(10),
+          cm.w('full'),
+          cm.cornerRadius('default'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          'bg-bg',
+          cm.sp('px', 3),
+          cm.fontFamily('mono'),
+          cm.textSize('sm'),
+          'text-text',
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).outline('none'),
         )}
       />
     </div>

@@ -26,7 +26,11 @@ export function AuthShell({ heading, tagline, children, footer }: AuthShellProps
   return (
     <AuthShellContainer
       className={cm.cn(
-        'font-body antialiased selection:bg-primary/30 selection:text-white grid-bg',
+        cm.fontFamily('body'),
+        cm.antialiased,
+        cm.when({ part: 'selection' }).bgColor('primary', 30),
+        cm.when({ part: 'selection' }).textColor('white'),
+        'grid-bg',
       )}
     >
       <AuthShellDecoration>
@@ -34,45 +38,101 @@ export function AuthShell({ heading, tagline, children, footer }: AuthShellProps
         <div className={cm.cn('glow-cyan')} aria-hidden="true" />
       </AuthShellDecoration>
 
-      <main className={cm.cn('relative z-10 w-full max-w-[420px] p-6')} data-mol-id="auth-shell">
+      <main
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.w('full'),
+          cm.maxW({ px: 420 }),
+          cm.sp('p', 6),
+        )}
+        data-mol-id="auth-shell"
+      >
         <AuthShellCard
           outerClassName={cm.cn(cm.w('full'))}
           surfaceClassName={cm.cn(
-            'rounded-lg border border-border bg-surface shadow-2xl backdrop-blur-sm',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.shadow('2xl'),
+            cm.backdropBlur('sm'),
           )}
           className={cm.cn(cm.flex({ direction: 'col', gap: 'xl' }), cm.sp('p', 10))}
         >
           <header
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-              'text-center',
+              cm.textAlign('center'),
             )}
           >
-            <div className={cm.cn('mb-4')}>
+            <div className={cm.cn(cm.sp('mb', 4))}>
               <QuarryBrandMark size="lg" />
             </div>
-            <h1 className={cm.cn('text-xl font-headline font-semibold text-text')}>{heading}</h1>
+            <h1
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontFamily('headline'),
+                cm.fontWeight('semibold'),
+                'text-text',
+              )}
+            >
+              {heading}
+            </h1>
             {tagline ? (
-              <p className={cm.cn('text-sm font-mono tracking-wide text-muted')}>{tagline}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontFamily('mono'),
+                  cm.letterSpacing('wide'),
+                  'text-muted',
+                )}
+              >
+                {tagline}
+              </p>
             ) : null}
           </header>
 
           {children}
 
           {footer ? (
-            <div className={cm.cn('pt-2 text-center text-sm text-muted')}>{footer}</div>
+            <div
+              className={cm.cn(
+                cm.sp('pt', 2),
+                cm.textAlign('center'),
+                cm.textSize('sm'),
+                'text-muted',
+              )}
+            >
+              {footer}
+            </div>
           ) : null}
         </AuthShellCard>
 
         <div
           className={cm.cn(
-            'mt-8 flex items-center justify-center gap-3 text-[10px] font-mono uppercase tracking-widest text-muted/50',
+            cm.sp('mt', 8),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.gap(3),
+            cm.textSize({ px: 10 }),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            'text-muted/50',
           )}
         >
           <span>v1.0.4</span>
-          <span aria-hidden="true" className={cm.cn('h-1 w-1 rounded-full bg-border')} />
+          <span
+            aria-hidden="true"
+            className={cm.cn(cm.h(1), cm.w(1), cm.cornerRadius('full'), cm.bgColor('border'))}
+          />
           <span>{t('authShell.ssoSupported', {}, { defaultValue: 'SSO supported' })}</span>
-          <span aria-hidden="true" className={cm.cn('h-1 w-1 rounded-full bg-border')} />
+          <span
+            aria-hidden="true"
+            className={cm.cn(cm.h(1), cm.w(1), cm.cornerRadius('full'), cm.bgColor('border'))}
+          />
           <CommandHint size="xs">⌘K</CommandHint>
           <span>{t('authShell.commands', {}, { defaultValue: 'Commands' })}</span>
         </div>

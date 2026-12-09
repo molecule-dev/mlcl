@@ -24,31 +24,46 @@ function AgentPerformanceTable({
   const filtered = agents.filter((a) => a.name.toLowerCase().includes(search.toLowerCase()))
 
   return (
-    <div className={cm.cn('bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden')}>
+    <div
+      className={cm.cn(
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
+      )}
+    >
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center' }),
           cm.sp('px', 8),
           cm.sp('py', 6),
-          'bg-surface-container-low/30',
+          cm.bgColor('surface-container-low', 30),
         )}
       >
         <h3
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('agentPerformanceTable.title', {}, { defaultValue: 'Agent Performance' })}
         </h3>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <input
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('pl', 8),
               cm.sp('pr', 4),
-              'bg-surface-container-lowest border-0 ring-1 ring-outline-variant/20 rounded-md py-1.5 focus:ring-primary transition-all',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(0),
+              cm.ring(1),
+              cm.ringColor('outline-variant', 20),
+              cm.cornerRadius('md'),
+              cm.sp('py', 1.5),
+              cm.when({ on: 'focus' }).ringColor('primary'),
+              cm.transition('all'),
             )}
             placeholder={t(
               'agentPerformanceTable.searchPlaceholder',
@@ -62,20 +77,30 @@ function AgentPerformanceTable({
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 2.5),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             search
           </span>
         </div>
       </div>
-      <div className={cm.cn('overflow-x-auto')}>
-        <table className={cm.cn(cm.w('full'), 'text-left border-collapse')}>
+      <div className={cm.cn(cm.overflow('auto', 'x'))}>
+        <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.tableBorders('collapse'))}>
           <thead>
             <tr
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant/70 border-b border-outline-variant/10',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant', 70),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 10),
               )}
             >
               <th className={cm.cn(cm.sp('px', 8), cm.sp('py', 4))}>
@@ -110,7 +135,7 @@ function AgentPerformanceTable({
                     cm.sp('py', 10),
                     cm.textCenter,
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -129,16 +154,19 @@ function AgentPerformanceTable({
                   .toUpperCase()
                   .slice(0, 2)
                 const cc = [
-                  'bg-primary-container/20 text-primary',
-                  'bg-secondary-container/20 text-secondary',
-                  'bg-tertiary-container/20 text-tertiary',
-                  'bg-error-container/20 text-error',
+                  cm.cn(cm.bgColor('primary-container', 20), cm.textColor('primary')),
+                  cm.cn(cm.bgColor('secondary-container', 20), cm.textColor('secondary')),
+                  cm.cn(cm.bgColor('tertiary-container', 20), cm.textColor('tertiary')),
+                  cm.cn(cm.bgColor('error-container', 20), cm.textColor('error')),
                 ][idx % 4]
                 const stars = Math.round(agent.rating * 2) / 2
                 return (
                   <tr
                     key={agent.id}
-                    className={cm.cn('hover:bg-surface-container-low/30 transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 30),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td
                       className={cm.cn(
@@ -160,7 +188,7 @@ function AgentPerformanceTable({
                       >
                         {ini}
                       </div>
-                      <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                      <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                         {agent.name}
                       </span>
                     </td>
@@ -171,7 +199,7 @@ function AgentPerformanceTable({
                       {agent.avg_time}
                     </td>
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 5))}>
-                      <div className={cm.cn(cm.flex(), 'text-warning gap-0.5')}>
+                      <div className={cm.cn(cm.flex(), cm.textColor('warning'), cm.gap(0.5))}>
                         {Array.from({ length: 5 }).map((_, si: number) => (
                           <span
                             key={si}

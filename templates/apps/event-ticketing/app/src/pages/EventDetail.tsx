@@ -164,10 +164,18 @@ export function EventDetail() {
   if (!evt || !start) {
     return (
       <div className={cm.cn(cm.sp('p', 8), cm.textCenter)} data-mol-id="page-event-detail">
-        <p role="alert" className={cm.cn('text-on-error font-bold')}>
+        <p role="alert" className={cm.cn(cm.textColor('on-error'), cm.fontWeight('bold'))}>
           {t('eventDetail.notFound', {}, { defaultValue: error ?? 'Event not found.' })}
         </p>
-        <Link to="/events" className={cm.cn('inline-block mt-4 text-primary font-bold')}>
+        <Link
+          to="/events"
+          className={cm.cn(
+            cm.display('inline-block'),
+            cm.sp('mt', 4),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
+        >
           {t('eventDetail.back', {}, { defaultValue: 'Back to discover' })}
         </Link>
       </div>
@@ -176,13 +184,27 @@ export function EventDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-7xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.stack(8),
+        cm.maxW('7xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-event-detail"
     >
       {/* Hero banner */}
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-3xl text-white shadow-2xl shadow-primary/30 min-h-[360px] p-10 md:p-16',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('3xl'),
+          cm.textColor('white'),
+          cm.shadow('2xl'),
+          cm.shadowColor('primary', 30),
+          cm.minH({ px: 360 }),
+          cm.sp('p', 10),
+          cm.when({ from: 'md' }).sp('p', 16),
         )}
         style={{
           background:
@@ -191,55 +213,102 @@ export function EventDetail() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
-          className={cm.cn('absolute -left-12 top-0 w-48 h-48 rounded-full opacity-30 blur-3xl')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('left', -12),
+            cm.offset('top', 0),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.opacity(30),
+            cm.blur('3xl'),
+          )}
           style={{ background: 'var(--color-accent)' }}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative z-10 max-w-3xl')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('3xl'))}>
           <Link
             to="/events"
             className={cm.cn(
-              'inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-white/70 hover:text-white mb-6',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
+              cm.when({ on: 'hover' }).textColor('white'),
+              cm.sp('mb', 6),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_back
             </span>
             {t('eventDetail.back', {}, { defaultValue: 'Back to discover' })}
           </Link>
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest opacity-80 mb-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(80),
+              cm.sp('mb', 3),
+            )}
+          >
             {evt.category}
           </p>
           <h1
-            className={cm.cn('text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.05]')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
+            )}
           >
             {evt.title}
           </h1>
           <div
             className={cm.cn(
-              'mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium',
+              cm.sp('mt', 6),
+              cm.display('flex'),
+              cm.flexWrap('wrap'),
+              cm.alignItems('center'),
+              cm.columnGap(6),
+              cm.rowGap(3),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
             )}
           >
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 event
               </span>
               {start.weekday} · {start.date}
             </span>
             <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 schedule
               </span>
               {evt.start_time ?? start.time} {evt.end_time ? `– ${evt.end_time}` : null}
             </span>
             {evt.venue ? (
               <span className={cm.flex({ align: 'center', gap: 'xs' })}>
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   place
                 </span>
                 {evt.venue}
@@ -250,32 +319,88 @@ export function EventDetail() {
         </div>
       </section>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3 items-start')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.alignItems('start'),
+        )}
+      >
         {/* Left — about + venue + organizer */}
-        <div className={cm.cn('lg:col-span-2 stack-y space-y-8')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(2),
+            'stack-y',
+            cm.spaceBetween(8, 'vertical'),
+          )}
+        >
           <article
             className={cm.cn(
-              'p-8 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm stack-y space-y-3',
+              cm.sp('p', 8),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('sm'),
+              'stack-y',
+              cm.spaceBetween(3, 'vertical'),
             )}
           >
-            <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+              )}
+            >
               {t('nav.about', {}, { defaultValue: 'About' })}
             </p>
-            <h2 className={cm.cn('text-2xl font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('eventDetail.aboutHeading', {}, { defaultValue: 'What to expect' })}
             </h2>
             {evt.description ? (
-              <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant leading-relaxed')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {evt.description}
               </p>
             ) : null}
             {Array.isArray(evt.tags) && evt.tags.length > 0 ? (
-              <div className={cm.cn('mt-4 flex items-center gap-3 flex-wrap')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 4),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.flexWrap('wrap'),
+                )}
+              >
                 {evt.tags.map((tag) => (
                   <span
                     key={tag}
                     className={cm.cn(
-                      'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface-container-low text-on-surface-variant',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {tag}
@@ -287,25 +412,52 @@ export function EventDetail() {
 
           <article
             className={cm.cn(
-              'p-8 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm stack-y space-y-4',
+              cm.sp('p', 8),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('sm'),
+              'stack-y',
+              cm.spaceBetween(4, 'vertical'),
             )}
           >
-            <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+              )}
+            >
               {t('eventDetail.venueEyebrow', {}, { defaultValue: 'Venue' })}
             </p>
-            <h2 className={cm.cn('text-2xl font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {evt.venue ??
                 t('eventDetail.venueTbd', {}, { defaultValue: 'Venue to be announced' })}
             </h2>
             {evt.venue_address ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {evt.venue_address}
                 {evt.city ? `, ${evt.city}` : ''}
               </p>
             ) : null}
             <div
               className={cm.cn(
-                'mt-2 h-48 rounded-xl border border-outline-variant/40 relative overflow-hidden',
+                cm.sp('mt', 2),
+                cm.h(48),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.position('relative'),
+                cm.overflow('hidden'),
               )}
               style={{
                 background:
@@ -315,14 +467,31 @@ export function EventDetail() {
             >
               <span
                 className={cm.cn(
-                  'absolute inset-0 flex items-center justify-center material-symbols-outlined text-5xl text-primary/50',
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.textColor('primary', 50),
                 )}
               >
                 map
               </span>
               <div
                 className={cm.cn(
-                  'absolute right-4 top-4 px-3 py-1 rounded-full text-xs font-bold bg-surface/95 shadow-md text-primary',
+                  cm.position('absolute'),
+                  cm.offset('right', 4),
+                  cm.offset('top', 4),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.bgColor('surface', 95),
+                  cm.shadow('md'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('eventDetail.directions', {}, { defaultValue: 'Get directions →' })}
@@ -332,19 +501,46 @@ export function EventDetail() {
         </div>
 
         {/* Right — ticket tier selector */}
-        <aside className={cm.cn('lg:sticky lg:top-6 stack-y space-y-4')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 6),
+            'stack-y',
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           <article
             className={cm.cn(
-              'p-6 rounded-2xl bg-surface border-2 border-primary/30 shadow-lg shadow-primary/10 stack-y space-y-5',
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(2),
+              cm.borderColor('primary', undefined, 30),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 10),
+              'stack-y',
+              cm.spaceBetween(5, 'vertical'),
             )}
           >
             <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-              <h3 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('eventDetail.ticketsHeading', {}, { defaultValue: 'Tickets' })}
               </h3>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 2),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
                 )}
                 style={{ background: 'var(--color-success-light)', color: 'var(--color-success)' }}
               >
@@ -353,7 +549,14 @@ export function EventDetail() {
             </header>
             <div className={cm.cn(cm.stack(3))}>
               {list.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant text-center py-4')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('center'),
+                    cm.sp('py', 4),
+                  )}
+                >
                   {t(
                     'eventDetail.noTiers',
                     {},
@@ -369,7 +572,7 @@ export function EventDetail() {
                 return (
                   <div
                     key={tier.id}
-                    className={cm.cn('p-4 rounded-xl border')}
+                    className={cm.cn(cm.sp('p', 4), cm.cornerRadius('xl'), cm.borderWidth())}
                     style={{
                       borderStyle: 'dashed',
                       borderColor: 'var(--color-border-secondary)',
@@ -377,15 +580,22 @@ export function EventDetail() {
                     }}
                   >
                     <div className={cm.flex({ align: 'start', justify: 'between', gap: 'md' })}>
-                      <div className={cm.cn(cm.stack(1), 'flex-1 min-w-0')}>
-                        <p className={cm.cn(cm.textSize('sm'), 'font-extrabold text-on-surface')}>
+                      <div className={cm.cn(cm.stack(1), cm.flexFactor(1), cm.minW(0))}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('extrabold'),
+                            cm.textColor('on-surface'),
+                          )}
+                        >
                           {tier.name}
                         </p>
                         {tier.description ? (
                           <p
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'text-on-surface-variant leading-snug',
+                              cm.textColor('on-surface-variant'),
+                              cm.lineHeight('snug'),
                             )}
                           >
                             {tier.description}
@@ -393,7 +603,11 @@ export function EventDetail() {
                         ) : null}
                         <p
                           className={cm.cn(
-                            'text-lg font-extrabold tabular-nums tracking-tight mt-1',
+                            cm.textSize('lg'),
+                            cm.fontWeight('extrabold'),
+                            cm.tabularNumbers,
+                            cm.letterSpacing('tight'),
+                            cm.sp('mt', 1),
                           )}
                           style={{ color: 'var(--color-primary)' }}
                         >
@@ -403,14 +617,26 @@ export function EventDetail() {
                       {soldOut ? (
                         <span
                           className={cm.cn(
-                            'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-white',
+                            cm.sp('px', 3),
+                            cm.sp('py', 1),
+                            cm.cornerRadius('full'),
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('white'),
                           )}
                           style={{ background: 'var(--color-error)' }}
                         >
                           {t('eventDetail.soldOut', {}, { defaultValue: 'Sold out' })}
                         </span>
                       ) : (
-                        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+                        <div
+                          className={cm.cn(
+                            cm.flex({ align: 'center', gap: 'xs' }),
+                            cm.flexShrink(0),
+                          )}
+                        >
                           <button
                             type="button"
                             aria-label={t(
@@ -421,12 +647,27 @@ export function EventDetail() {
                             disabled={count === 0}
                             onClick={() => adjust(tier.id, -1, available)}
                             className={cm.cn(
-                              'w-9 h-9 rounded-lg border border-primary/40 text-primary font-bold disabled:opacity-40 hover:bg-primary/5',
+                              cm.w(9),
+                              cm.h(9),
+                              cm.cornerRadius('lg'),
+                              cm.borderWidth(),
+                              cm.borderColor('primary', undefined, 40),
+                              cm.textColor('primary'),
+                              cm.fontWeight('bold'),
+                              cm.when({ on: 'disabled' }).opacity(40),
+                              cm.when({ on: 'hover' }).bgColor('primary', 5),
                             )}
                           >
                             −
                           </button>
-                          <span className={cm.cn('w-7 text-center font-bold tabular-nums')}>
+                          <span
+                            className={cm.cn(
+                              cm.w(7),
+                              cm.textAlign('center'),
+                              cm.fontWeight('bold'),
+                              cm.tabularNumbers,
+                            )}
+                          >
                             {count}
                           </span>
                           <button
@@ -435,7 +676,12 @@ export function EventDetail() {
                             onClick={() => adjust(tier.id, +1, available)}
                             disabled={count >= available}
                             className={cm.cn(
-                              'w-9 h-9 rounded-lg text-white font-bold disabled:opacity-40',
+                              cm.w(9),
+                              cm.h(9),
+                              cm.cornerRadius('lg'),
+                              cm.textColor('white'),
+                              cm.fontWeight('bold'),
+                              cm.when({ on: 'disabled' }).opacity(40),
                             )}
                             style={{
                               background:
@@ -449,7 +695,7 @@ export function EventDetail() {
                     </div>
                     {lowStock ? (
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'mt-2 font-bold')}
+                        className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.fontWeight('bold'))}
                         style={{ color: 'var(--color-warning)' }}
                       >
                         {t(
@@ -465,19 +711,34 @@ export function EventDetail() {
             </div>
 
             <div
-              className={cm.cn('p-4 rounded-xl flex items-center justify-between')}
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.cornerRadius('xl'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+              )}
               style={{ background: 'var(--color-background-secondary)' }}
             >
               <div>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
                 </p>
                 <p
-                  className={cm.cn('text-2xl font-extrabold tabular-nums tracking-tight')}
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.letterSpacing('tight'),
+                  )}
                   style={{ color: 'var(--color-primary)' }}
                 >
                   {fmtPrice(subtotal)}
@@ -491,8 +752,19 @@ export function EventDetail() {
                 className={cm.cn(
                   cm.sp('px', 6),
                   cm.sp('py', 3),
-                  'rounded-full text-white font-bold shadow-md shadow-primary/30 hover:-translate-y-0.5 transition-transform inline-flex items-center gap-2',
-                  totalCount === 0 || purchasing ? 'opacity-50 cursor-not-allowed' : '',
+                  cm.cornerRadius('full'),
+                  cm.textColor('white'),
+                  cm.fontWeight('bold'),
+                  cm.shadow('md'),
+                  cm.shadowColor('primary', 30),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('transform'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  totalCount === 0 || purchasing
+                    ? cm.cn(cm.opacity(50), cm.cursor('not-allowed'))
+                    : '',
                 )}
                 style={{
                   background:
@@ -512,13 +784,16 @@ export function EventDetail() {
                         { count: totalCount },
                         { defaultValue: 'Buy now · {{count}}' },
                       )}
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   arrow_forward
                 </span>
               </button>
             </div>
             {purchaseError ? (
-              <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error font-bold')}>
+              <p
+                role="alert"
+                className={cm.cn(cm.textSize('xs'), cm.textColor('error'), cm.fontWeight('bold'))}
+              >
                 {purchaseError}
               </p>
             ) : null}
@@ -529,23 +804,44 @@ export function EventDetail() {
             <Link
               to={`/events/${evt.id}/attendees`}
               className={cm.cn(
-                'p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-between hover:-translate-y-0.5 hover:shadow-sm transition-all',
+                cm.sp('p', 4),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'hover' }).shadow('sm'),
+                cm.transition('all'),
               )}
             >
               <div>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('eventDetail.organizerTools', {}, { defaultValue: 'Organizer tools' })}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface mt-0.5')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                    cm.sp('mt', 0.5),
+                  )}
+                >
                   {t('eventDetail.attendeesCta', {}, { defaultValue: 'Attendees & check-in →' })}
                 </p>
               </div>
               <span
-                className={cm.cn('material-symbols-outlined text-2xl text-primary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('primary'))}
                 aria-hidden="true"
               >
                 qr_code_scanner

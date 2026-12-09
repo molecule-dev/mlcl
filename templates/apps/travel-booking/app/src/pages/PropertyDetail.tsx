@@ -183,25 +183,49 @@ export function PropertyDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'text-on-surface-variant hover:text-primary',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('propertyDetail.backLink', {}, { defaultValue: 'Back to search' })}
       </Link>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
         <div className={cm.cn(cm.sp('mt', 6), cm.flex({ direction: 'col', gap: 'md' }))}>
-          <div className={cm.cn('aspect-[16/8] rounded-2xl bg-surface-container animate-pulse')} />
-          <div className={cm.cn('h-10 w-1/2 rounded-xl bg-surface-container animate-pulse')} />
-          <div className={cm.cn('h-4 w-1/3 rounded-xl bg-surface-container animate-pulse')} />
+          <div
+            className={cm.cn(
+              cm.aspectRatio([16, 8]),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container'),
+              cm.animation('pulse'),
+            )}
+          />
+          <div
+            className={cm.cn(
+              cm.h(10),
+              cm.w('1/2'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container'),
+              cm.animation('pulse'),
+            )}
+          />
+          <div
+            className={cm.cn(
+              cm.h(4),
+              cm.w('1/3'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container'),
+              cm.animation('pulse'),
+            )}
+          />
         </div>
       ) : !property ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('propertyDetail.notFound', {}, { defaultValue: 'Property not found.' })}
         </p>
       ) : (
@@ -209,13 +233,23 @@ export function PropertyDetail() {
           <div
             className={cm.cn(
               cm.sp('mt', 6),
-              'grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-3 rounded-2xl overflow-hidden',
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridTemplate([{ fr: 2 }, { fr: 1 }]),
+              cm.gap(3),
+              cm.cornerRadius('2xl'),
+              cm.overflow('hidden'),
             )}
           >
             <div
-              className={
-                'relative aspect-[4/3] lg:aspect-auto lg:h-[480px] bg-surface-variant overflow-hidden'
-              }
+              className={cm.cn(
+                cm.position('relative'),
+                cm.aspectRatio([4, 3]),
+                cm.when({ from: 'lg' }).aspectRatio('auto'),
+                cm.when({ from: 'lg' }).h({ px: 480 }),
+                cm.bgColor('surface-variant'),
+                cm.overflow('hidden'),
+              )}
             >
               <img
                 src={property.gallery[0] ?? ''}
@@ -224,10 +258,15 @@ export function PropertyDetail() {
                   { name: property.name },
                   { defaultValue: '{{name}} hero photograph' },
                 )}
-                className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               />
               <div
-                className={cm.cn('absolute top-4 left-4', cm.flex({ direction: 'col', gap: 'xs' }))}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('top', 4),
+                  cm.offset('left', 4),
+                  cm.flex({ direction: 'col', gap: 'xs' }),
+                )}
               >
                 {heroBadges.slice(0, 2).map((b) => (
                   <span
@@ -237,7 +276,12 @@ export function PropertyDetail() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest rounded-full bg-accent/95 text-on-accent backdrop-blur-md',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('accent', 95),
+                      cm.textColor('on-accent'),
+                      cm.backdropBlur('md'),
                     )}
                   >
                     {t(`propertyDetail.badge.${b}`, {}, { defaultValue: b.replace('_', ' ') })}
@@ -267,12 +311,18 @@ export function PropertyDetail() {
                   cm.h(11),
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
-                  'absolute top-4 right-4 bg-surface/95 shadow-md hover:scale-110 transition-transform',
+                  cm.position('absolute'),
+                  cm.offset('top', 4),
+                  cm.offset('right', 4),
+                  cm.bgColor('surface', 95),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).scale(110),
+                  cm.transition('transform'),
                 )}
                 aria-label={t('propertyDetail.bookmarkAria', {}, { defaultValue: 'Save property' })}
               >
                 <span
-                  className="material-symbols-outlined text-accent"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}
                   style={{ fontVariationSettings: bookmarked ? "'FILL' 1" : "'FILL' 0" }}
                   aria-hidden="true"
                 >
@@ -280,18 +330,36 @@ export function PropertyDetail() {
                 </span>
               </button>
             </div>
-            <div className={'hidden lg:grid grid-cols-2 grid-rows-2 gap-3'}>
+            <div
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'lg' }).display('grid'),
+                cm.gridColumns(2),
+                cm.gridRows(2),
+                cm.gap(3),
+              )}
+            >
               {property.gallery.slice(1, 5).map((src, i) => (
-                <div key={i} className="relative aspect-[4/3] bg-surface-variant overflow-hidden">
+                <div
+                  key={i}
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.aspectRatio([4, 3]),
+                    cm.bgColor('surface-variant'),
+                    cm.overflow('hidden'),
+                  )}
+                >
                   <img
                     src={src}
                     alt=""
-                    className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                    className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                   />
                   {i === 3 ? (
                     <div
                       className={cm.cn(
-                        'absolute inset-0 bg-foreground/30',
+                        cm.position('absolute'),
+                        cm.inset(0),
+                        cm.bgColor('foreground', 30),
                         cm.flex({ align: 'center', justify: 'center' }),
                       )}
                     >
@@ -307,7 +375,12 @@ export function PropertyDetail() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest bg-surface text-primary rounded-full shadow-md',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.bgColor('surface'),
+                          cm.textColor('primary'),
+                          cm.cornerRadius('full'),
+                          cm.shadow('md'),
                         )}
                       >
                         {t(
@@ -323,13 +396,23 @@ export function PropertyDetail() {
             </div>
           </div>
 
-          <div className={cm.cn(cm.sp('mt', 8), 'grid grid-cols-1 lg:grid-cols-12 gap-10')}>
-            <div className={'lg:col-span-8'}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 8),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(12),
+              cm.gap(10),
+            )}
+          >
+            <div className={cm.when({ from: 'lg' }).columnSpan(8)}>
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('primary'),
                 )}
               >
                 {property.city}, {property.country}
@@ -339,7 +422,8 @@ export function PropertyDetail() {
                   cm.textSize('5xl'),
                   cm.fontWeight('extrabold'),
                   cm.sp('mt', 2),
-                  'leading-tight tracking-tight',
+                  cm.lineHeight('tight'),
+                  cm.letterSpacing('tight'),
                 )}
                 style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
               >
@@ -358,14 +442,16 @@ export function PropertyDetail() {
                   )}
                 >
                   <span
-                    className="material-symbols-outlined text-warning"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('warning'))}
                     aria-hidden="true"
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
                     star
                   </span>
                   {property.rating.toFixed(1)}
-                  <span className={cm.cn(cm.fontWeight('normal'), 'text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(cm.fontWeight('normal'), cm.textColor('on-surface-variant'))}
+                  >
                     {' '}
                     {t(
                       'propertyDetail.reviewCount',
@@ -378,10 +464,10 @@ export function PropertyDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     verified
                   </span>
                   {t(
@@ -394,16 +480,16 @@ export function PropertyDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     shield_lock
                   </span>
                   {t('propertyDetail.freeCancellation', {}, { defaultValue: 'Free cancellation' })}
                 </span>
               </div>
-              <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 6), 'leading-relaxed')}>
+              <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 6), cm.lineHeight('relaxed'))}>
                 {property.description}
               </p>
 
@@ -413,7 +499,8 @@ export function PropertyDetail() {
                     cm.textSize('2xl'),
                     cm.fontWeight('extrabold'),
                     cm.sp('mb', 4),
-                    'leading-tight tracking-tight',
+                    cm.lineHeight('tight'),
+                    cm.letterSpacing('tight'),
                   )}
                   style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
                 >
@@ -423,17 +510,28 @@ export function PropertyDetail() {
                     { defaultValue: 'What this place offers' },
                   )}
                 </h2>
-                <ul className={'grid grid-cols-2 md:grid-cols-3 gap-3'}>
+                <ul
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(2),
+                    cm.when({ from: 'md' }).gridColumns(3),
+                    cm.gap(3),
+                  )}
+                >
                   {property.amenities.map((a) => (
                     <li
                       key={a}
                       className={cm.cn(
                         cm.sp('p', 4),
                         cm.flex({ align: 'center', gap: 'sm' }),
-                        'bg-surface-container-low rounded-xl',
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('xl'),
                       )}
                     >
-                      <span className="material-symbols-outlined text-primary" aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
+                        aria-hidden="true"
+                      >
                         {AMENITY_ICON[a] ?? 'check_circle'}
                       </span>
                       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{a}</span>
@@ -449,7 +547,8 @@ export function PropertyDetail() {
                       className={cm.cn(
                         cm.textSize('2xl'),
                         cm.fontWeight('extrabold'),
-                        'leading-tight tracking-tight',
+                        cm.lineHeight('tight'),
+                        cm.letterSpacing('tight'),
                       )}
                       style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
                     >
@@ -462,7 +561,7 @@ export function PropertyDetail() {
                       )}
                     >
                       <span
-                        className="material-symbols-outlined text-warning"
+                        className={cm.cn(cm.iconGlyphFont, cm.textColor('warning'))}
                         aria-hidden="true"
                         style={{ fontVariationSettings: "'FILL' 1" }}
                       >
@@ -473,7 +572,7 @@ export function PropertyDetail() {
                         className={cm.cn(
                           cm.fontWeight('normal'),
                           cm.textSize('sm'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {' '}
@@ -481,11 +580,22 @@ export function PropertyDetail() {
                       </span>
                     </span>
                   </div>
-                  <ul className={'grid grid-cols-1 md:grid-cols-2 gap-4'}>
+                  <ul
+                    className={cm.cn(
+                      cm.display('grid'),
+                      cm.gridColumns(1),
+                      cm.when({ from: 'md' }).gridColumns(2),
+                      cm.gap(4),
+                    )}
+                  >
                     {reviews.slice(0, 4).map((r) => (
                       <li
                         key={r.id}
-                        className={cm.cn(cm.sp('p', 5), 'bg-surface-container-low rounded-2xl')}
+                        className={cm.cn(
+                          cm.sp('p', 5),
+                          cm.bgColor('surface-container-low'),
+                          cm.cornerRadius('2xl'),
+                        )}
                       >
                         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -496,14 +606,20 @@ export function PropertyDetail() {
                                 cm.roundedFull,
                                 cm.flex({ align: 'center', justify: 'center' }),
                                 cm.fontWeight('bold'),
-                                'bg-primary text-on-primary',
+                                cm.bgColor('primary'),
+                                cm.textColor('on-primary'),
                               )}
                             >
                               {r.author.charAt(0)}
                             </div>
                             <div>
                               <p className={cm.cn(cm.fontWeight('semibold'))}>{r.author}</p>
-                              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                              <p
+                                className={cm.cn(
+                                  cm.textSize('xs'),
+                                  cm.textColor('on-surface-variant'),
+                                )}
+                              >
                                 {new Date(r.date_iso).toLocaleDateString(undefined, {
                                   month: 'short',
                                   year: 'numeric',
@@ -519,7 +635,11 @@ export function PropertyDetail() {
                             )}
                           >
                             <span
-                              className={'material-symbols-outlined text-base text-warning'}
+                              className={cm.cn(
+                                cm.iconGlyphFont,
+                                cm.textSize('base'),
+                                cm.textColor('warning'),
+                              )}
                               aria-hidden="true"
                               style={{ fontVariationSettings: "'FILL' 1" }}
                             >
@@ -528,7 +648,13 @@ export function PropertyDetail() {
                             {r.rating.toFixed(1)}
                           </span>
                         </div>
-                        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'leading-relaxed')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.sp('mt', 3),
+                            cm.lineHeight('relaxed'),
+                          )}
+                        >
                           {r.body}
                         </p>
                       </li>
@@ -538,11 +664,17 @@ export function PropertyDetail() {
               ) : null}
             </div>
 
-            <aside className={'lg:col-span-4'}>
+            <aside className={cm.when({ from: 'lg' }).columnSpan(4)}>
               <div
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'bg-surface rounded-2xl shadow-xl sticky top-24 border border-outline-variant/40',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('xl'),
+                  cm.position('sticky'),
+                  cm.offset('top', 24),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }), cm.sp('mb', 4))}>
@@ -550,33 +682,43 @@ export function PropertyDetail() {
                     className={cm.cn(
                       cm.textSize('3xl'),
                       cm.fontWeight('extrabold'),
-                      'tabular-nums',
+                      cm.tabularNumbers,
                     )}
                   >
                     {fmtPrice(property.price_per_night_cents)}
                   </span>
-                  <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {' '}
                     / {t('propertyDetail.night', {}, { defaultValue: 'night' })}
                   </span>
                 </div>
                 <div
                   className={cm.cn(
-                    'grid grid-cols-2 border border-outline-variant rounded-xl overflow-hidden',
+                    cm.display('grid'),
+                    cm.gridColumns(2),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('xl'),
+                    cm.overflow('hidden'),
                   )}
                 >
                   <label
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'flex flex-col border-r border-outline-variant',
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.borderWidth(undefined, 'right'),
+                      cm.borderColor('outline-variant'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('form.checkIn', {}, { defaultValue: 'Check in' })}
@@ -588,16 +730,27 @@ export function PropertyDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'bg-transparent border-0 outline-none',
+                        cm.bgColor('transparent'),
+                        cm.borderWidth(0),
+                        cm.outline('none'),
                       )}
                     />
                   </label>
-                  <label className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'flex flex-col')}>
+                  <label
+                    className={cm.cn(
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                    )}
+                  >
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('form.checkOut', {}, { defaultValue: 'Check out' })}
@@ -609,7 +762,9 @@ export function PropertyDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'bg-transparent border-0 outline-none',
+                        cm.bgColor('transparent'),
+                        cm.borderWidth(0),
+                        cm.outline('none'),
                       )}
                     />
                   </label>
@@ -617,14 +772,20 @@ export function PropertyDetail() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'col-span-2 flex flex-col border-t border-outline-variant',
+                      cm.columnSpan(2),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-widest text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('nav.guests', {}, { defaultValue: 'Guests' })}
@@ -635,7 +796,9 @@ export function PropertyDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'bg-transparent border-0 outline-none',
+                        cm.bgColor('transparent'),
+                        cm.borderWidth(0),
+                        cm.outline('none'),
                       )}
                     >
                       {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -667,11 +830,19 @@ export function PropertyDetail() {
                     cm.sp('mt', 4),
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-                    'block w-full text-center bg-primary text-on-primary rounded-xl hover:bg-primary-container transition-colors shadow-lg',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('center'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('primary-container'),
+                    cm.transition('colors'),
+                    cm.shadow('lg'),
                   )}
                 >
                   {t('propertyDetail.bookCta', {}, { defaultValue: 'Reserve' })}
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     arrow_forward
                   </span>
                 </Link>
@@ -680,7 +851,7 @@ export function PropertyDetail() {
                     cm.textSize('xs'),
                     cm.textCenter,
                     cm.sp('mt', 3),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -696,40 +867,51 @@ export function PropertyDetail() {
                       cm.sp('mt', 5),
                       cm.sp('pt', 5),
                       cm.flex({ direction: 'col', gap: 'sm' }),
-                      'border-t border-outline-variant/60 text-sm',
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant', undefined, 60),
+                      cm.textSize('sm'),
                     )}
                   >
                     <li className={cm.flex({ align: 'center', justify: 'between' })}>
-                      <span className="text-on-surface-variant">
+                      <span className={cm.textColor('on-surface-variant')}>
                         {t(
                           'propertyDetail.lineRate',
                           { price: fmtPrice(property.price_per_night_cents), nights },
                           { defaultValue: '{{price}} × {{nights}} nights' },
                         )}
                       </span>
-                      <span className="tabular-nums font-semibold">{fmtPrice(subtotal)}</span>
+                      <span className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                        {fmtPrice(subtotal)}
+                      </span>
                     </li>
                     <li className={cm.flex({ align: 'center', justify: 'between' })}>
-                      <span className="text-on-surface-variant">
+                      <span className={cm.textColor('on-surface-variant')}>
                         {t('propertyDetail.lineCleaning', {}, { defaultValue: 'Cleaning fee' })}
                       </span>
-                      <span className="tabular-nums font-semibold">{fmtPrice(cleaningFee)}</span>
+                      <span className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                        {fmtPrice(cleaningFee)}
+                      </span>
                     </li>
                     <li className={cm.flex({ align: 'center', justify: 'between' })}>
-                      <span className="text-on-surface-variant">
+                      <span className={cm.textColor('on-surface-variant')}>
                         {t('propertyDetail.lineTaxes', {}, { defaultValue: 'Taxes & fees' })}
                       </span>
-                      <span className="tabular-nums font-semibold">{fmtPrice(taxes)}</span>
+                      <span className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
+                        {fmtPrice(taxes)}
+                      </span>
                     </li>
                     <li
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'between' }),
                         cm.sp('pt', 3),
-                        'border-t border-outline-variant/60 font-bold text-base',
+                        cm.borderWidth(undefined, 'top'),
+                        cm.borderColor('outline-variant', undefined, 60),
+                        cm.fontWeight('bold'),
+                        cm.textSize('base'),
                       )}
                     >
                       <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
-                      <span className="tabular-nums">{fmtPrice(total)}</span>
+                      <span className={cm.tabularNumbers}>{fmtPrice(total)}</span>
                     </li>
                   </ul>
                 ) : (
@@ -738,7 +920,7 @@ export function PropertyDetail() {
                       cm.textSize('xs'),
                       cm.sp('mt', 4),
                       cm.textCenter,
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -762,14 +944,30 @@ export function PropertyDetail() {
                 { defaultValue: 'Property photo gallery' },
               )}
               data-testid="property-gallery-modal"
-              className="fixed inset-0 z-50 bg-inverse-surface/90 flex flex-col"
+              className={cm.cn(
+                cm.position('fixed'),
+                cm.inset(0),
+                cm.zIndex(50),
+                cm.bgColor('inverse-surface', 90),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+              )}
             >
               <div
                 role="presentation"
-                className="flex items-center justify-between p-4 text-inverse-on-surface"
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.sp('p', 4),
+                  cm.textColor('inverse-on-surface'),
+                )}
                 onClick={() => setGalleryOpen(false)}
               >
-                <span className="text-sm tabular-nums" data-testid="property-gallery-counter">
+                <span
+                  className={cm.cn(cm.textSize('sm'), cm.tabularNumbers)}
+                  data-testid="property-gallery-counter"
+                >
                   {t(
                     'propertyDetail.galleryCounter',
                     { current: galleryIndex + 1, total: property.gallery.length },
@@ -783,7 +981,12 @@ export function PropertyDetail() {
                     e.stopPropagation()
                     setGalleryOpen(false)
                   }}
-                  className="rounded-full bg-surface/15 hover:bg-surface/25 p-2"
+                  className={cm.cn(
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 15),
+                    cm.when({ on: 'hover' }).bgColor('surface', 25),
+                    cm.sp('p', 2),
+                  )}
                   aria-label={t(
                     'propertyDetail.galleryCloseAria',
                     {},
@@ -795,7 +998,16 @@ export function PropertyDetail() {
                   </span>
                 </button>
               </div>
-              <div className="flex-1 flex items-center justify-center px-4 pb-4">
+              <div
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.sp('px', 4),
+                  cm.sp('pb', 4),
+                )}
+              >
                 <button
                   type="button"
                   data-testid="property-gallery-prev"
@@ -805,7 +1017,14 @@ export function PropertyDetail() {
                     )
                   }
                   disabled={property.gallery.length <= 1}
-                  className="rounded-full bg-inverse-on-surface/15 hover:bg-inverse-on-surface/25 text-inverse-on-surface p-3 disabled:opacity-40"
+                  className={cm.cn(
+                    cm.cornerRadius('full'),
+                    cm.bgColor('inverse-on-surface', 15),
+                    cm.when({ on: 'hover' }).bgColor('inverse-on-surface', 25),
+                    cm.textColor('inverse-on-surface'),
+                    cm.sp('p', 3),
+                    cm.when({ on: 'disabled' }).opacity(40),
+                  )}
                   aria-label={t(
                     'propertyDetail.galleryPrevAria',
                     {},
@@ -823,14 +1042,27 @@ export function PropertyDetail() {
                     { name: property.name, n: galleryIndex + 1 },
                     { defaultValue: '{{name}} photo {{n}}' },
                   )}
-                  className="max-h-[80vh] max-w-full object-contain rounded-xl mx-4"
+                  className={cm.cn(
+                    cm.maxH({ vh: 80 }),
+                    cm.maxW('full'),
+                    cm.objectFit('contain'),
+                    cm.cornerRadius('xl'),
+                    cm.sp('mx', 4),
+                  )}
                 />
                 <button
                   type="button"
                   data-testid="property-gallery-next"
                   onClick={() => setGalleryIndex((i) => (i + 1) % property.gallery.length)}
                   disabled={property.gallery.length <= 1}
-                  className="rounded-full bg-inverse-on-surface/15 hover:bg-inverse-on-surface/25 text-inverse-on-surface p-3 disabled:opacity-40"
+                  className={cm.cn(
+                    cm.cornerRadius('full'),
+                    cm.bgColor('inverse-on-surface', 15),
+                    cm.when({ on: 'hover' }).bgColor('inverse-on-surface', 25),
+                    cm.textColor('inverse-on-surface'),
+                    cm.sp('p', 3),
+                    cm.when({ on: 'disabled' }).opacity(40),
+                  )}
                   aria-label={t(
                     'propertyDetail.galleryNextAria',
                     {},

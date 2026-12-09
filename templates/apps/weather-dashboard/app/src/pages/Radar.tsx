@@ -71,16 +71,23 @@ export function Radar() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('radar.eyebrow', {}, { defaultValue: 'Live radar' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('radar.heading', {}, { defaultValue: 'Centered on your default location' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'radar.subheading',
@@ -108,10 +115,19 @@ export function Radar() {
                 cm.roundedFull,
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'transition-colors',
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-on-primary shadow-lg shadow-primary/30'
-                  : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container-low',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('lg'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -128,7 +144,7 @@ export function Radar() {
       </div>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 24), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 24), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('radar.loading', {}, { defaultValue: 'Locating your sky…' })}
         </p>
       ) : !defaultLocation || lat == null || lon == null ? (
@@ -137,10 +153,18 @@ export function Radar() {
             cm.sp('p', 8),
             cm.stack(3),
             cm.textCenter,
-            'rounded-2xl bg-surface-container-lowest text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined', cm.textSize('5xl'), 'text-primary')}>
+          <span
+            className={cm.cn(
+              'material-symbols-outlined',
+              cm.textSize('5xl'),
+              cm.textColor('primary'),
+            )}
+          >
             radar
           </span>
           <p className={cm.fontWeight('bold')}>
@@ -166,7 +190,14 @@ export function Radar() {
               className={cm.cn(
                 cm.sp('px', 5),
                 cm.sp('py', 3),
-                'rounded-full bg-primary text-on-primary font-bold inline-flex items-center gap-2 hover:opacity-90',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.fontWeight('bold'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.when({ on: 'hover' }).opacity(90),
               )}
             >
               <span className="material-symbols-outlined">add_location</span>
@@ -204,7 +235,14 @@ function RadarMap({ lat, lon, locationName, layer }: RadarMapProps) {
     <div className={cm.stack(3)}>
       <div
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] bg-surface-container-low shadow-2xl shadow-primary/20 border border-outline-variant',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.bgColor('surface-container-low'),
+          cm.shadow('2xl'),
+          cm.shadowColor('primary', 20),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
         )}
         style={{ minHeight: '480px' }}
       >
@@ -221,13 +259,20 @@ function RadarMap({ lat, lon, locationName, layer }: RadarMapProps) {
         />
         <div
           className={cm.cn(
-            'absolute top-4 left-4 px-3 py-2 rounded-full bg-surface/80 backdrop-blur-md',
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('left', 4),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 80),
+            cm.backdropBlur('md'),
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.fontWeight('bold'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-primary', cm.textSize('base'))}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('base'))}
             aria-hidden="true"
           >
             location_on
@@ -238,7 +283,18 @@ function RadarMap({ lat, lon, locationName, layer }: RadarMapProps) {
         </div>
         <div
           className={cm.cn(
-            'absolute top-4 right-4 px-3 py-1 rounded-full bg-primary/90 text-on-primary text-[10px] font-bold uppercase tracking-widest',
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('right', 4),
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 90),
+            cm.textColor('on-primary'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {t(`radar.layer.${layer}`, {}, { defaultValue: layer })}
@@ -247,7 +303,7 @@ function RadarMap({ lat, lon, locationName, layer }: RadarMapProps) {
       <div
         className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }))}
       >
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'radar.attribution',
             {},
@@ -267,7 +323,11 @@ function RadarMap({ lat, lon, locationName, layer }: RadarMapProps) {
             cm.roundedFull,
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'bg-surface-container hover:bg-surface-container-high inline-flex items-center gap-1',
+            cm.bgColor('surface-container'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
           <span className="material-symbols-outlined" aria-hidden="true">

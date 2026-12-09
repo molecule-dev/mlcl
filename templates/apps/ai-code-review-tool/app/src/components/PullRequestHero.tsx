@@ -41,37 +41,42 @@ export function PullRequestHero({
       key: 'prs',
       label: t('pullRequestHero.prsLabel', {}, { defaultValue: 'PRs' }),
       value: String(prCount),
-      color: 'text-violet-300',
+      color: cm.textColor('violet-300'),
     },
     {
       key: 'repos',
       label: t('pullRequestHero.reposLabel', {}, { defaultValue: 'Repos' }),
       value: String(reposConnected),
-      color: 'text-cyan-300',
+      color: cm.textColor('cyan-300'),
     },
     {
       key: 'score',
       label: t('pullRequestHero.scoreLabel', {}, { defaultValue: 'Avg score' }),
       value: avgScore.toFixed(1),
-      color: 'text-emerald-300',
+      color: cm.textColor('emerald-300'),
     },
     {
       key: 'uptime',
       label: t('pullRequestHero.uptimeLabel', {}, { defaultValue: 'Uptime' }),
       value: `${uptimePct.toFixed(1)}%`,
-      color: 'text-cyan-300',
+      color: cm.textColor('cyan-300'),
     },
   ]
 
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-on-surface/10',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.shadow('2xl'),
+        cm.shadowColor('on-surface', 10),
       )}
       style={{ backgroundColor: 'var(--color-ink-panel-bright)', minHeight: '420px' }}
     >
       <div
-        className={cm.cn('absolute inset-0')}
+        className={cm.cn(cm.position('absolute'), cm.inset(0))}
         style={{
           backgroundImage:
             'radial-gradient(circle at 18% 35%, rgba(124, 58, 237, 0.34) 0%, transparent 38%),' +
@@ -81,7 +86,7 @@ export function PullRequestHero({
         aria-hidden="true"
       />
       <div
-        className={cm.cn('absolute inset-0 opacity-15')}
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.opacity(15))}
         style={{
           backgroundImage:
             'radial-gradient(circle, rgba(167, 139, 250, 0.65) 1px, transparent 1px)',
@@ -92,33 +97,82 @@ export function PullRequestHero({
 
       <div
         className={cm.cn(
-          'absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-violet-500/25 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('bottom', -24),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('violet-500', 25),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <div
-        className={cm.cn('absolute right-12 top-12 w-20 h-20 rounded-full bg-cyan-400/30 blur-2xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 12),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('cyan-400', 30),
+          cm.blur('2xl'),
+        )}
         aria-hidden="true"
       />
 
       <div
         className={cm.cn(
-          'relative z-10 p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center min-h-[420px]',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('p', 8),
+          cm.when({ from: 'lg' }).sp('p', 10),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('center'),
+          cm.minH({ px: 420 }),
         )}
       >
-        <div className={cm.cn('lg:col-span-7')}>
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-            <span className={cm.cn('relative flex h-3 w-3')} aria-hidden="true">
+            <span
+              className={cm.cn(cm.position('relative'), cm.display('flex'), cm.h(3), cm.w(3))}
+              aria-hidden="true"
+            >
               <span
                 className={cm.cn(
-                  'absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75 animate-ping',
+                  cm.position('absolute'),
+                  cm.display('inline-flex'),
+                  cm.h('full'),
+                  cm.w('full'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('cyan-400'),
+                  cm.opacity(75),
+                  cm.animation('ping'),
                 )}
               />
-              <span className={cm.cn('relative inline-flex rounded-full h-3 w-3 bg-cyan-400')} />
+              <span
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.h(3),
+                  cm.w(3),
+                  cm.bgColor('cyan-400'),
+                )}
+              />
             </span>
             <span
               className={cm.cn(
-                'text-[11px] font-bold uppercase tracking-widest text-cyan-300 font-mono',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('cyan-300'),
+                cm.fontFamily('mono'),
               )}
             >
               {t(
@@ -131,7 +185,14 @@ export function PullRequestHero({
 
           <p
             className={cm.cn(
-              'text-[11px] font-bold uppercase tracking-widest text-violet-300/90 mt-4 mb-2 font-mono',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('violet-300', 90),
+              cm.sp('mt', 4),
+              cm.sp('mb', 2),
+              cm.fontFamily('mono'),
             )}
           >
             {t(
@@ -140,10 +201,27 @@ export function PullRequestHero({
               { defaultValue: '{{appName}} · pull request review · v3.2' },
             )}
           </p>
-          <h2 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('tight'),
+            )}
+          >
             {t('pullRequestHero.headline', {}, { defaultValue: 'Code in a new light' })}
           </h2>
-          <p className={cm.cn('text-sm md:text-base text-white/85 mt-3 max-w-xl leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.when({ from: 'md' }).textSize('base'),
+              cm.textColor('white', 85),
+              cm.sp('mt', 3),
+              cm.maxW('xl'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'pullRequestHero.subline',
               { count: prCount },
@@ -154,14 +232,29 @@ export function PullRequestHero({
             )}
           </p>
 
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), 'mt-6')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), cm.sp('mt', 6))}
+          >
             <Link
               to="/repos"
               className={cm.cn(
-                'inline-flex items-center gap-2 px-7 py-3 font-semibold text-sm bg-violet-600 text-white rounded-full hover:bg-violet-500 transition-colors shadow-lg shadow-violet-500/30',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 7),
+                cm.sp('py', 3),
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.bgColor('violet-600'),
+                cm.textColor('white'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('violet-500'),
+                cm.transition('colors'),
+                cm.shadow('lg'),
+                cm.shadowColor('violet-500', 30),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 add_link
               </span>
               {t('pullRequestHero.connectRepoCta', {}, { defaultValue: 'Connect repository' })}
@@ -169,32 +262,57 @@ export function PullRequestHero({
             <Link
               to="/history"
               className={cm.cn(
-                'inline-flex items-center gap-2 px-7 py-3 font-semibold text-sm rounded-full border border-surface/20 hover:bg-surface/10 transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 7),
+                cm.sp('py', 3),
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 20),
+                cm.when({ on: 'hover' }).bgColor('surface', 10),
+                cm.transition('colors'),
               )}
             >
               {t('pullRequestHero.browseHistoryCta', {}, { defaultValue: 'Browse review history' })}
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
           </div>
 
-          <div className={cm.cn(cm.grid({ cols: 4, gap: 'md' }), 'mt-6 max-w-xl')}>
+          <div className={cm.cn(cm.grid({ cols: 4, gap: 'md' }), cm.sp('mt', 6), cm.maxW('xl'))}>
             {stats.map((stat) => (
               <div
                 key={stat.key}
-                className={cm.cn('bg-surface/10 backdrop-blur-md rounded-xl p-3')}
+                className={cm.cn(
+                  cm.bgColor('surface', 10),
+                  cm.backdropBlur('md'),
+                  cm.cornerRadius('xl'),
+                  cm.sp('p', 3),
+                )}
               >
                 <p
                   className={cm.cn(
-                    'text-[10px] font-bold uppercase tracking-widest text-white/60 font-mono',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('white', 60),
+                    cm.fontFamily('mono'),
                   )}
                 >
                   {stat.label}
                 </p>
                 <p
                   className={cm.cn(
-                    'text-2xl font-extrabold tabular-nums mt-1 font-mono',
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.sp('mt', 1),
+                    cm.fontFamily('mono'),
                     stat.color,
                   )}
                 >
@@ -205,53 +323,163 @@ export function PullRequestHero({
           </div>
         </div>
 
-        <div className={cm.cn('lg:col-span-5')}>
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(5))}>
           <div
             className={cm.cn(
-              'rounded-2xl shadow-2xl shadow-black/40 overflow-hidden border border-surface/10',
+              cm.cornerRadius('2xl'),
+              cm.shadow('2xl'),
+              cm.shadowColor('black', 40),
+              cm.overflow('hidden'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 10),
             )}
             style={{ backgroundColor: 'var(--color-ink-deep)' }}
           >
-            <div className={cm.cn('flex items-center gap-2 px-4 py-2 border-b border-surface/10')}>
-              <span className={cm.cn('w-3 h-3 rounded-full bg-red-400/70')} aria-hidden="true" />
-              <span className={cm.cn('w-3 h-3 rounded-full bg-amber-400/70')} aria-hidden="true" />
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('surface', undefined, 10),
+              )}
+            >
               <span
-                className={cm.cn('w-3 h-3 rounded-full bg-emerald-400/70')}
+                className={cm.cn(
+                  cm.w(3),
+                  cm.h(3),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('red-400', 70),
+                )}
                 aria-hidden="true"
               />
-              <span className={cm.cn('ml-3 text-[10px] font-mono text-white/50')}>
+              <span
+                className={cm.cn(
+                  cm.w(3),
+                  cm.h(3),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('amber-400', 70),
+                )}
+                aria-hidden="true"
+              />
+              <span
+                className={cm.cn(
+                  cm.w(3),
+                  cm.h(3),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('emerald-400', 70),
+                )}
+                aria-hidden="true"
+              />
+              <span
+                className={cm.cn(
+                  cm.sp('ml', 3),
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.textColor('white', 50),
+                )}
+              >
                 {sampleRepo} · {sampleBranch}
               </span>
             </div>
-            <div className={cm.cn('p-4 font-mono text-[12px] leading-relaxed space-y-1.5')}>
-              <p className={cm.cn('text-white/70')}>@@ -42,6 +42,8 @@ src/auth/oauth.ts</p>
-              <p className={cm.cn('text-white/85')}>
-                <span className={cm.cn('text-white/60 mr-3 select-none')}>42</span>
+            <div
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 12 }),
+                cm.lineHeight('relaxed'),
+                cm.spaceBetween(1.5, 'vertical'),
+              )}
+            >
+              <p className={cm.cn(cm.textColor('white', 70))}>
+                @@ -42,6 +42,8 @@ src/auth/oauth.ts
+              </p>
+              <p className={cm.cn(cm.textColor('white', 85))}>
+                <span
+                  className={cm.cn(
+                    cm.textColor('white', 60),
+                    cm.sp('mr', 3),
+                    cm.userSelect('none'),
+                  )}
+                >
+                  42
+                </span>
                 export function rotateToken(user: User) &#123;
               </p>
-              <p className={cm.cn('bg-red-500/15 border-l-2 border-red-400 -mx-4 px-4')}>
-                <span className={cm.cn('text-red-400 mr-3 select-none')}>43</span>
-                <span className={cm.cn('text-red-300')}>- const fresh = sql`SELECT … `</span>
+              <p
+                className={cm.cn(
+                  cm.bgColor('red-500', 15),
+                  cm.borderWidth(2, 'left'),
+                  cm.borderColor('red-400'),
+                  cm.sp('mx', -4),
+                  cm.sp('px', 4),
+                )}
+              >
+                <span
+                  className={cm.cn(cm.textColor('red-400'), cm.sp('mr', 3), cm.userSelect('none'))}
+                >
+                  43
+                </span>
+                <span className={cm.cn(cm.textColor('red-300'))}>
+                  - const fresh = sql`SELECT … `
+                </span>
               </p>
-              <p className={cm.cn('bg-emerald-500/15 border-l-2 border-emerald-400 -mx-4 px-4')}>
-                <span className={cm.cn('text-emerald-400 mr-3 select-none')}>43</span>
-                <span className={cm.cn('text-emerald-300')}>
+              <p
+                className={cm.cn(
+                  cm.bgColor('emerald-500', 15),
+                  cm.borderWidth(2, 'left'),
+                  cm.borderColor('emerald-400'),
+                  cm.sp('mx', -4),
+                  cm.sp('px', 4),
+                )}
+              >
+                <span
+                  className={cm.cn(
+                    cm.textColor('emerald-400'),
+                    cm.sp('mr', 3),
+                    cm.userSelect('none'),
+                  )}
+                >
+                  43
+                </span>
+                <span className={cm.cn(cm.textColor('emerald-300'))}>
                   + const fresh = await users.rotate(user.id)
                 </span>
               </p>
-              <p className={cm.cn('text-white/85')}>
-                <span className={cm.cn('text-white/60 mr-3 select-none')}>44</span>
+              <p className={cm.cn(cm.textColor('white', 85))}>
+                <span
+                  className={cm.cn(
+                    cm.textColor('white', 60),
+                    cm.sp('mr', 3),
+                    cm.userSelect('none'),
+                  )}
+                >
+                  44
+                </span>
                 return signJwt(fresh)
               </p>
-              <div className={cm.cn('border-t border-surface/10 my-2')} />
-              <div className={cm.cn('flex items-start gap-2')}>
+              <div
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('surface', undefined, 10),
+                  cm.sp('my', 2),
+                )}
+              />
+              <div className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(2))}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-violet-300 text-[14px] mt-0.5')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('violet-300'),
+                    cm.textSize({ px: 14 }),
+                    cm.sp('mt', 0.5),
+                  )}
                   aria-hidden="true"
                 >
                   auto_awesome
                 </span>
-                <p className={cm.cn('text-violet-200/90')}>
+                <p className={cm.cn(cm.textColor('violet-200', 90))}>
                   {t(
                     'pullRequestHero.aiNote',
                     {},
@@ -262,19 +490,45 @@ export function PullRequestHero({
                   )}
                 </p>
               </div>
-              <div className={cm.cn('flex items-center gap-3 text-[11px] mt-2')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.textSize({ px: 11 }),
+                  cm.sp('mt', 2),
+                )}
+              >
                 <span
                   className={cm.cn(
-                    'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold',
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('emerald-500', 20),
+                    cm.textColor('emerald-300'),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   +24
                 </span>
-                <span className={cm.cn('px-2 py-0.5 rounded bg-red-500/20 text-red-300 font-bold')}>
+                <span
+                  className={cm.cn(
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('red-500', 20),
+                    cm.textColor('red-300'),
+                    cm.fontWeight('bold'),
+                  )}
+                >
                   -18
                 </span>
-                <span className={cm.cn('ml-auto text-white/60')}>
-                  score <span className={cm.cn('text-emerald-300 font-bold')}>9.1</span> / 10
+                <span className={cm.cn(cm.sp('ml', 'auto'), cm.textColor('white', 60))}>
+                  score{' '}
+                  <span className={cm.cn(cm.textColor('emerald-300'), cm.fontWeight('bold'))}>
+                    9.1
+                  </span>{' '}
+                  / 10
                 </span>
               </div>
             </div>

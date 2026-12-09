@@ -37,14 +37,20 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
-        'inline-flex items-baseline font-black tracking-tight leading-none truncate',
+        cm.display('inline-flex'),
+        cm.alignItems('baseline'),
+        cm.fontWeight('black'),
+        cm.letterSpacing('tight'),
+        cm.lineHeight('none'),
+        cm.textTruncate,
         textSize,
-        invert ? 'text-[var(--quorum-footer-fg)]' : 'text-on-surface',
+        invert ? cm.textColor({ var: '--quorum-footer-fg' }) : cm.textColor('on-surface'),
       )}
     >
       {APP_NAME}
@@ -54,7 +60,12 @@ export function BrandWordmark({
   return (
     <Link
       to="/"
-      className={cm.cn('group shrink-0 active:opacity-80 transition-opacity')}
+      className={cm.cn(
+        'group',
+        cm.flexShrink(0),
+        cm.when({ on: 'active' }).opacity(80),
+        cm.transition('opacity'),
+      )}
       aria-label={APP_NAME}
     >
       {mark}

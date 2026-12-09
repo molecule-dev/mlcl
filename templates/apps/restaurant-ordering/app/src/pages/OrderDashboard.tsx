@@ -34,13 +34,27 @@ const COLUMNS: ReadonlyArray<{ status: OrderStatus; defaultLabel: string }> = [
 ]
 
 const COLUMN_TONE: Record<OrderStatus, string> = {
-  pending: 'border-t-info',
-  new: 'border-t-info',
-  preparing: 'border-t-warning',
-  ready: 'border-t-success',
-  served: 'border-t-on-surface-variant',
-  paid: 'border-t-success',
-  cancelled: 'border-t-error',
+  get pending() {
+    return getClassMap().borderColor('info', 'top')
+  },
+  get new() {
+    return getClassMap().borderColor('info', 'top')
+  },
+  get preparing() {
+    return getClassMap().borderColor('warning', 'top')
+  },
+  get ready() {
+    return getClassMap().borderColor('success', 'top')
+  },
+  get served() {
+    return getClassMap().borderColor('on-surface-variant', 'top')
+  },
+  get paid() {
+    return getClassMap().borderColor('success', 'top')
+  },
+  get cancelled() {
+    return getClassMap().borderColor('error', 'top')
+  },
 }
 
 export function OrderDashboard() {
@@ -167,7 +181,7 @@ export function OrderDashboard() {
       delta: t('orderDashboard.activeDelta', {}, { defaultValue: 'Live now' }),
       deltaDirection: 'neutral',
       icon: 'soup_kitchen',
-      tint: 'text-warning',
+      tint: cm.textColor('warning'),
     },
     {
       key: 'readyForPickup',
@@ -176,7 +190,7 @@ export function OrderDashboard() {
       delta: t('orderDashboard.readyDelta', {}, { defaultValue: 'Ring the bell' }),
       deltaDirection: 'up',
       icon: 'restaurant_menu',
-      tint: 'text-success',
+      tint: cm.textColor('success'),
     },
     {
       key: 'avgTicket',
@@ -189,7 +203,7 @@ export function OrderDashboard() {
       ),
       deltaDirection: 'up',
       icon: 'paid',
-      tint: 'text-primary',
+      tint: cm.textColor('primary'),
     },
     {
       key: 'covers',
@@ -198,12 +212,12 @@ export function OrderDashboard() {
       delta: t('status.today', {}, { defaultValue: 'Today' }),
       deltaDirection: 'neutral',
       icon: 'group',
-      tint: 'text-tertiary',
+      tint: cm.textColor('tertiary'),
     },
   ]
 
   if (error) {
-    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   }
 
   return (
@@ -215,15 +229,26 @@ export function OrderDashboard() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('orderDashboard.eyebrow', {}, { defaultValue: 'Service in progress' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('orderDashboard.heading', {}, { defaultValue: 'Tonight on the floor' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'orderDashboard.subheading',
               {},
@@ -233,14 +258,24 @@ export function OrderDashboard() {
         </div>
         <Link
           to="/orders/history"
-          className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('orderDashboard.history', {}, { defaultValue: 'View history →' })}
         </Link>
       </header>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <RevenueHeroCard
           revenueCents={revenueCents}
@@ -252,7 +287,12 @@ export function OrderDashboard() {
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 6),
-            'lg:col-span-4 bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.when({ on: 'hover' }).shadow('2xl'),
+            cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+            cm.transition('all'),
           )}
         >
           <div>
@@ -261,7 +301,7 @@ export function OrderDashboard() {
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
                 cm.sp('mb', 6),
-                'font-display',
+                cm.fontFamily('display'),
               )}
             >
               {t('orderDashboard.snapshot', {}, { defaultValue: 'Today at a glance' })}
@@ -270,14 +310,23 @@ export function OrderDashboard() {
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <dt
                   className={cm.cn(
-                    'text-[11px] uppercase tracking-widest font-bold text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('orderDashboard.coversLabel', {}, { defaultValue: 'Covers today' })}
                 </dt>
                 <dd
                   data-testid="dashboard-covers"
-                  className={cm.cn(cm.textSize('xl'), 'font-extrabold tabular-nums font-display')}
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.fontFamily('display'),
+                  )}
                 >
                   {coversToday}
                 </dd>
@@ -285,14 +334,23 @@ export function OrderDashboard() {
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <dt
                   className={cm.cn(
-                    'text-[11px] uppercase tracking-widest font-bold text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('orderDashboard.activeLabel', {}, { defaultValue: 'Active orders' })}
                 </dt>
                 <dd
                   data-testid="dashboard-active"
-                  className={cm.cn(cm.textSize('xl'), 'font-extrabold tabular-nums font-display')}
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.fontFamily('display'),
+                  )}
                 >
                   {activeOrders}
                 </dd>
@@ -300,14 +358,23 @@ export function OrderDashboard() {
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <dt
                   className={cm.cn(
-                    'text-[11px] uppercase tracking-widest font-bold text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('orderDashboard.readyLabel', {}, { defaultValue: 'Ready' })}
                 </dt>
                 <dd
                   data-testid="dashboard-ready"
-                  className={cm.cn(cm.textSize('xl'), 'font-extrabold tabular-nums font-display')}
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.fontFamily('display'),
+                  )}
                 >
                   {readyCount}
                 </dd>
@@ -315,7 +382,11 @@ export function OrderDashboard() {
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <dt
                   className={cm.cn(
-                    'text-[11px] uppercase tracking-widest font-bold text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('orderDashboard.avgCheckLabel', {}, { defaultValue: 'Avg check' })}
@@ -323,7 +394,10 @@ export function OrderDashboard() {
                 <dd
                   className={cm.cn(
                     cm.textSize('xl'),
-                    'font-extrabold tabular-nums font-display text-primary',
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.fontFamily('display'),
+                    cm.textColor('primary'),
                   )}
                 >
                   ${(avgTicketCents / 100).toFixed(2)}
@@ -338,10 +412,17 @@ export function OrderDashboard() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight font-display')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('orderDashboard.boardHeading', {}, { defaultValue: 'Order board' })}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {loading
               ? t('orderDashboard.loadingHint', {}, { defaultValue: 'Refreshing tickets…' })
               : t(
@@ -352,14 +433,23 @@ export function OrderDashboard() {
           </p>
         </div>
 
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
+        >
           {ordersByStatus.map((col) => (
             <div
               key={col.status}
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.stack(3),
-                'bg-surface-container-low rounded-2xl border-t-4',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(4, 'top'),
                 COLUMN_TONE[col.status],
               )}
             >
@@ -368,13 +458,20 @@ export function OrderDashboard() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(`orderDashboard.column.${col.status}`, {}, { defaultValue: col.defaultLabel })}
                 </h3>
                 <span
-                  className={cm.cn(cm.textSize('sm'), 'font-extrabold tabular-nums font-display')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.fontFamily('display'),
+                  )}
                 >
                   {col.orders.length}
                 </span>
@@ -386,7 +483,8 @@ export function OrderDashboard() {
                       cm.textSize('xs'),
                       cm.sp('py', 4),
                       cm.textCenter,
-                      'text-on-surface-variant italic',
+                      cm.textColor('on-surface-variant'),
+                      cm.italic,
                     )}
                   >
                     {t('orderDashboard.columnEmpty', {}, { defaultValue: 'Quiet for now.' })}

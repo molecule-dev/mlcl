@@ -21,17 +21,36 @@ export function Graph() {
   const fetchError = wsError ?? pagesError
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 10), 'mx-auto w-full max-w-4xl')}>
-      <header className={cm.cn('mb-10 max-w-2xl')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('4xl'),
+      )}
+    >
+      <header className={cm.cn(cm.sp('mb', 10), cm.maxW('2xl'))}>
         <p
           className={cm.cn(
-            'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant mb-2',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('on-surface-variant'),
+            cm.sp('mb', 2),
           )}
         >
           {t('graph.eyebrow', {}, { defaultValue: 'Graph' })}
         </p>
         <h1
-          className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
           style={{
             fontFamily: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
           }}
@@ -39,7 +58,7 @@ export function Graph() {
           {t('graph.title', {}, { defaultValue: 'Knowledge graph' })}
         </h1>
         <p
-          className={cm.cn(cm.sp('mt', 3), 'text-on-surface-variant text-base')}
+          className={cm.cn(cm.sp('mt', 3), cm.textColor('on-surface-variant'), cm.textSize('base'))}
           data-testid="graph-summary"
         >
           {fetchError
@@ -64,20 +83,43 @@ export function Graph() {
       <div
         className={cm.cn(
           cm.sp('p', 10),
-          'rounded-2xl border border-dashed border-outline-variant text-center',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline-variant'),
+          cm.textAlign('center'),
         )}
         data-testid="graph-placeholder"
       >
         <span
-          className={cm.cn('material-symbols-outlined text-[44px] text-on-surface-variant')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize({ px: 44 }),
+            cm.textColor('on-surface-variant'),
+          )}
           aria-hidden="true"
         >
           hub
         </span>
-        <p className={cm.cn('mt-3 text-on-surface text-lg font-bold')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 3),
+            cm.textColor('on-surface'),
+            cm.textSize('lg'),
+            cm.fontWeight('bold'),
+          )}
+        >
           {t('graph.placeholderTitle', {}, { defaultValue: 'Backlink graph coming soon' })}
         </p>
-        <p className={cm.cn('mt-2 text-on-surface-variant text-sm max-w-md mx-auto')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.textSize('sm'),
+            cm.maxW('md'),
+            cm.sp('mx', 'auto'),
+          )}
+        >
           {t(
             'graph.placeholderBody',
             {},
@@ -90,7 +132,14 @@ export function Graph() {
         <Link
           to="/notes"
           className={cm.cn(
-            'mt-4 inline-flex min-h-[40px] items-center text-sm font-bold text-primary hover:opacity-80',
+            cm.sp('mt', 4),
+            cm.display('inline-flex'),
+            cm.minH({ px: 40 }),
+            cm.alignItems('center'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).opacity(80),
           )}
         >
           {t('graph.goToNotes', {}, { defaultValue: 'Browse notes →' })}

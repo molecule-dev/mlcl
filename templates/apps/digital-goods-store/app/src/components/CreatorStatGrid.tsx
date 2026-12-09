@@ -32,10 +32,27 @@ const ACCENT_TONE: Record<NonNullable<CreatorStat['accent']>, AccentTone> = {
 }
 
 const ACCENT_ICON: Record<NonNullable<CreatorStat['accent']>, string> = {
-  primary: 'text-primary bg-primary-light',
-  accent: 'text-accent bg-accent-light',
-  success: 'text-success bg-success-light',
-  info: 'text-info bg-info-light',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().textColor('primary'),
+      getClassMap().bgColor('primary-light'),
+    )
+  },
+  get accent() {
+    return getClassMap().cn(
+      getClassMap().textColor('accent'),
+      getClassMap().bgColor('accent-light'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().textColor('success'),
+      getClassMap().bgColor('success-light'),
+    )
+  },
+  get info() {
+    return getClassMap().cn(getClassMap().textColor('info'), getClassMap().bgColor('info-light'))
+  },
 }
 
 interface CreatorStatGridProps {
@@ -47,7 +64,12 @@ export default function CreatorStatGrid({ stats }: CreatorStatGridProps) {
   const { t } = useTranslation()
   return (
     <section
-      className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
       aria-label={t('creatorStatGrid.label', {}, { defaultValue: 'Creator highlights' })}
     >
       {stats.map((stat) => {
@@ -58,7 +80,13 @@ export default function CreatorStatGrid({ stats }: CreatorStatGridProps) {
             className={cm.cn(
               cm.sp('p', 6),
               cm.accentCard({ tone: ACCENT_TONE[accent] }),
-              'bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('all'),
+              cm.duration(300),
             )}
             style={
               accent === 'accent'
@@ -86,7 +114,7 @@ export default function CreatorStatGrid({ stats }: CreatorStatGridProps) {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    stat.deltaPositive ? 'text-success' : 'text-error',
+                    stat.deltaPositive ? cm.textColor('success') : cm.textColor('error'),
                   )}
                 >
                   {stat.delta}
@@ -99,7 +127,7 @@ export default function CreatorStatGrid({ stats }: CreatorStatGridProps) {
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
               style={{ fontVariantNumeric: 'tabular-nums' }}
             >

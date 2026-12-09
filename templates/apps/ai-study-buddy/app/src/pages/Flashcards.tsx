@@ -80,7 +80,7 @@ export function Flashcards() {
   return (
     <div
       data-mol-id="page-flashcards"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('flashcards.eyebrow', {}, { defaultValue: 'Decks' })}
@@ -101,10 +101,16 @@ export function Flashcards() {
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 transition-opacity',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               add
             </span>
             {showCreate
@@ -122,7 +128,10 @@ export function Flashcards() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.flex({ direction: 'col', gap: 'sm' }),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <label
@@ -130,7 +139,9 @@ export function Flashcards() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('flashcards.nameLabel', {}, { defaultValue: 'Deck name' })}
@@ -151,11 +162,17 @@ export function Flashcards() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl border border-outline-variant/30 bg-surface-container-low text-on-surface focus:border-primary focus:outline-none',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
             {createError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{createError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{createError}</p>
             ) : null}
             <div className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }))}>
               <button
@@ -167,7 +184,14 @@ export function Flashcards() {
                   cm.sp('py', 2.5),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 disabled:opacity-50 transition-opacity',
+                  cm.cornerRadius('xl'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.transition('opacity'),
                 )}
               >
                 {creating
@@ -179,24 +203,31 @@ export function Flashcards() {
         ) : null}
 
         {decks === null ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('flashcards.loading', {}, { defaultValue: 'Loading decks…' })}
           </p>
         ) : error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
         ) : decks.length === 0 ? (
           <div
             data-mol-id="flashcards-empty"
             className={cm.cn(
               cm.sp('p', 12),
               cm.textCenter,
-              'rounded-3xl border border-dashed border-outline-variant/30',
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <span
-              className={
-                'material-symbols-outlined text-5xl mb-3 opacity-50 text-on-surface-variant'
-              }
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.sp('mb', 3),
+                cm.opacity(50),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               style
@@ -205,12 +236,20 @@ export function Flashcards() {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'mb-1 text-on-surface',
+                cm.sp('mb', 1),
+                cm.textColor('on-surface'),
               )}
             >
               {t('flashcards.empty.title', {}, { defaultValue: 'No decks yet' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                'serif-text',
+                cm.italic,
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'flashcards.empty.body',
                 {},
@@ -219,7 +258,15 @@ export function Flashcards() {
             </p>
           </div>
         ) : (
-          <div className={'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.gap(4),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+            )}
+          >
             {decks.map((deck) => (
               <Link
                 key={deck.id}
@@ -228,7 +275,13 @@ export function Flashcards() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.flex({ direction: 'col', gap: 'md' }),
-                  'group rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-lowest transition-shadow hover:shadow-ambient',
+                  'group',
+                  cm.cornerRadius({ rem: 1.5 }),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.transition('shadow'),
+                  'hover:shadow-ambient',
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -237,11 +290,16 @@ export function Flashcards() {
                       cm.w(12),
                       cm.h(12),
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'rounded-2xl bg-primary-container/15',
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('primary-container', 15),
                     )}
                   >
                     <span
-                      className={'material-symbols-outlined text-primary text-2xl'}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textColor('primary'),
+                        cm.textSize('2xl'),
+                      )}
                       aria-hidden="true"
                     >
                       style
@@ -254,7 +312,10 @@ export function Flashcards() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.roundedFull,
-                      'uppercase tracking-wider bg-secondary-fixed-dim/30 text-secondary',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.bgColor('secondary-fixed-dim', 30),
+                      cm.textColor('secondary'),
                     )}
                   >
                     {deck.due_count > 0
@@ -268,14 +329,21 @@ export function Flashcards() {
                 </div>
                 <div>
                   <h3
-                    className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {deck.name}
                   </h3>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'mt-1 uppercase tracking-widest text-on-surface-variant',
+                      cm.sp('mt', 1),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -291,23 +359,42 @@ export function Flashcards() {
                       cm.flex({ justify: 'between' }),
                       cm.textSize('xs'),
                       cm.sp('mb', 2),
-                      'font-medium',
+                      cm.fontWeight('medium'),
                     )}
                   >
-                    <span className="text-on-surface-variant">
+                    <span className={cm.textColor('on-surface-variant')}>
                       {t('flashcards.mastery', {}, { defaultValue: 'Mastery' })}
                     </span>
-                    <span className="font-bold text-primary tabular-nums">{deck.mastery_pct}%</span>
+                    <span
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textColor('primary'),
+                        cm.tabularNumbers,
+                      )}
+                    >
+                      {deck.mastery_pct}%
+                    </span>
                   </div>
                   <div
-                    className={
-                      'h-2 w-full overflow-hidden rounded-full bg-surface-container-highest'
-                    }
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.w('full'),
+                      cm.overflow('hidden'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-highest'),
+                    )}
                   >
                     <div
-                      className={
-                        'h-full rounded-full bg-gradient-to-r from-primary to-inverse-primary transition-all duration-700 ease-out'
-                      }
+                      className={cm.cn(
+                        cm.h('full'),
+                        cm.cornerRadius('full'),
+                        cm.gradientDirection('r'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('inverse-primary'),
+                        cm.transition('all'),
+                        cm.duration(700),
+                        cm.ease('out'),
+                      )}
                       style={{ width: `${deck.mastery_pct}%` }}
                     />
                   </div>

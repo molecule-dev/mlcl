@@ -87,7 +87,9 @@ export function CustomerLibrary() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('nav.yourLibrary', {}, { defaultValue: 'Your library' })}
@@ -97,12 +99,12 @@ export function CustomerLibrary() {
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('library.title', {}, { defaultValue: 'Files & licenses' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'library.subtitle',
             { count: items.length },
@@ -112,15 +114,20 @@ export function CustomerLibrary() {
       </div>
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
         <div
-          className={cm.cn(cm.sp('p', 12), 'rounded-2xl bg-surface-container-lowest text-center')}
+          className={cm.cn(
+            cm.sp('p', 12),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+          )}
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 56 }}
           >
             folder_open
@@ -130,7 +137,7 @@ export function CustomerLibrary() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mt', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('library.empty', {}, { defaultValue: 'Your library is empty' })}
@@ -142,7 +149,14 @@ export function CustomerLibrary() {
               cm.sp('py', 3),
               cm.sp('mt', 6),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl hover:bg-primary-hover transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.transition('colors'),
             )}
           >
             {t('library.browse', {}, { defaultValue: 'Browse the storefront' })}
@@ -154,7 +168,10 @@ export function CustomerLibrary() {
             <p
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-xl bg-error-container text-on-error-container text-sm',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
+                cm.textSize('sm'),
               )}
               role="alert"
             >
@@ -162,14 +179,21 @@ export function CustomerLibrary() {
             </p>
           )}
           <ul
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(2),
+            )}
             data-testid="library-items"
           >
             {items.map((item) => (
               <li
                 key={item.id}
                 className={cm.cn(
-                  'rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
+                  cm.overflow('hidden'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ gap: 'md' }), cm.sp('p', 5))}>
@@ -177,22 +201,30 @@ export function CustomerLibrary() {
                     <img
                       src={item.cover_image}
                       alt=""
-                      className={cm.cn('rounded-xl object-cover')}
+                      className={cm.cn(cm.cornerRadius('xl'), cm.objectFit('cover'))}
                       style={{ width: 120, height: 80 }}
                     />
                   )}
-                  <div className={cm.cn('flex-1 min-w-0')}>
-                    <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface truncate')}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                    <p
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {item.name}
                     </p>
                     <p
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                       style={{ fontFamily: 'var(--font-family-mono)' }}
                     >
                       {item.file_type ?? '—'} · {item.version ?? 'v1.0'}
                       {item.size_mb && ` · ${item.size_mb} MB`}
                     </p>
-                    <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mt', 3), 'flex-wrap')}>
+                    <div
+                      className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mt', 3), cm.flexWrap('wrap'))}
+                    >
                       <button
                         type="button"
                         data-testid="library-download"
@@ -204,7 +236,15 @@ export function CustomerLibrary() {
                           cm.sp('py', 2),
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'inline-flex items-center gap-2 bg-primary text-on-primary rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-60',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.gap(2),
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.cornerRadius('lg'),
+                          cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                          cm.transition('colors'),
+                          cm.when({ on: 'disabled' }).opacity(60),
                         )}
                       >
                         <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -222,7 +262,13 @@ export function CustomerLibrary() {
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
                             cm.roundedFull,
-                            'inline-flex items-center gap-1 bg-success-light text-success uppercase tracking-widest',
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
+                            cm.gap(1),
+                            cm.bgColor('success-light'),
+                            cm.textColor('success'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                         >
                           <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
@@ -232,7 +278,9 @@ export function CustomerLibrary() {
                         </span>
                       )}
                       {typeof item.downloads_remaining === 'number' && (
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'library.downloadsLeft',
                             { count: item.downloads_remaining },

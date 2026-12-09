@@ -34,14 +34,51 @@ const ACTIVITY_ICON: Record<QuillonActivityType, string> = {
 }
 
 const ACTIVITY_TONE: Record<QuillonActivityType, string> = {
-  comment_added: 'bg-warning/15 text-warning',
-  comment_resolved: 'bg-success/15 text-success',
-  mention: 'bg-primary/15 text-primary',
-  shared: 'bg-info/15 text-info',
-  edited: 'bg-tertiary/15 text-tertiary',
-  suggestion: 'bg-secondary/15 text-secondary',
-  restored: 'bg-surface-container text-on-surface-variant',
-  system_message: 'bg-surface-container text-on-surface-variant',
+  get comment_added() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get comment_resolved() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get mention() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get shared() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get edited() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary', 15),
+      getClassMap().textColor('tertiary'),
+    )
+  },
+  get suggestion() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get restored() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get system_message() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 export interface QuillonActivityRowProps {
@@ -79,7 +116,13 @@ export function QuillonActivityRow({
     <>
       <span
         className={cm.cn(
-          'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+          cm.display('inline-flex'),
+          cm.h(9),
+          cm.w(9),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.cornerRadius('full'),
           ACTIVITY_TONE[type],
         )}
       >
@@ -91,18 +134,26 @@ export function QuillonActivityRow({
           {ACTIVITY_ICON[type]}
         </span>
       </span>
-      <div className={cm.cn('min-w-0 flex-1')}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+      <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
           <span className={cm.fontWeight('extrabold')}>{actor}</span> {description}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'mt-1 text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {fmtRelative(createdAt, t)}
         </p>
       </div>
       {unread ? (
         <span
           aria-label={t('status.unread', {}, { defaultValue: 'Unread' })}
-          className={cm.cn('ml-auto inline-flex h-2 w-2 shrink-0 rounded-full bg-primary')}
+          className={cm.cn(
+            cm.sp('ml', 'auto'),
+            cm.display('inline-flex'),
+            cm.h(2),
+            cm.w(2),
+            cm.flexShrink(0),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+          )}
         />
       ) : null}
     </>
@@ -112,8 +163,10 @@ export function QuillonActivityRow({
     cm.flex({ align: 'start', gap: 'sm' }),
     cm.sp('px', 3),
     cm.sp('py', 3),
-    'rounded-xl transition-colors hover:bg-surface-container',
-    unread ? 'bg-primary/5' : '',
+    cm.cornerRadius('xl'),
+    cm.transition('colors'),
+    cm.when({ on: 'hover' }).bgColor('surface-container'),
+    unread ? cm.bgColor('primary', 5) : '',
   )
 
   if (href) {

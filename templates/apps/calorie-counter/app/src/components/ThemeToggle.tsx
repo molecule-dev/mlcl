@@ -1,3 +1,4 @@
+import { getClassMap } from '@molecule/app-ui'
 import { ThemeToggle as SharedThemeToggle } from '@molecule/app-ui-react'
 
 /**
@@ -8,5 +9,6 @@ import { ThemeToggle as SharedThemeToggle } from '@molecule/app-ui-react'
  * 40px tap target (min-* overrides the shared fixed w/h utilities).
  */
 export function ThemeToggle() {
-  return <SharedThemeToggle className="min-h-10 min-w-10" />
+  const cm = getClassMap()
+  return <SharedThemeToggle className={cm.cn(cm.minH(10), cm.minW(10))} />
 }

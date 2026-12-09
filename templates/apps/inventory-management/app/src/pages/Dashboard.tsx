@@ -188,7 +188,7 @@ export function Dashboard() {
         data-mol-id="dashboard-loading"
       >
         <span
-          className={cm.cn('material-symbols-outlined animate-spin text-primary')}
+          className={cm.cn(cm.iconGlyphFont, cm.animation('spin'), cm.textColor('primary'))}
           aria-hidden="true"
         >
           progress_activity
@@ -203,18 +203,34 @@ export function Dashboard() {
   return (
     <div className={cm.stack(8)}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('dashboard.eyebrow', {}, { defaultValue: 'Operations control room' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('dashboard.title', {}, { defaultValue: 'Today across the fleet' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'dashboard.subtitle',
               { warehouses: snapshot.warehouses },
@@ -222,7 +238,7 @@ export function Dashboard() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
           <Link
             to="/transfers"
             className={cm.cn(
@@ -231,10 +247,15 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg border border-outline-variant text-on-surface hover:bg-background-secondary transition-colors',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('background-secondary'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="sync_alt">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="sync_alt">
               sync_alt
             </span>
             {t('dashboard.actions.transfer', {}, { defaultValue: 'New transfer' })}
@@ -247,11 +268,19 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-white shadow shadow-primary/30 hover:opacity-95 transition-all',
+              cm.cornerRadius('lg'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-dark'),
+              cm.textColor('white'),
+              cm.shadow(),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('all'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[18px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
               data-icon="qr_code_scanner"
             >
               qr_code_scanner
@@ -269,7 +298,15 @@ export function Dashboard() {
         periodLabel={t('dashboard.heroPeriod', {}, { defaultValue: 'Last 12 weeks' })}
       />
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <InventoryKpiCard
           label={t('dashboard.kpis.skus', {}, { defaultValue: 'Active SKUs' })}
           value={snapshot.uniqueSkus.toLocaleString()}
@@ -302,21 +339,30 @@ export function Dashboard() {
         />
       </section>
 
-      <div className={cm.cn('grid lg:grid-cols-5 gap-6')}>
+      <div className={cm.cn(cm.display('grid'), cm.when({ from: 'lg' }).gridColumns(5), cm.gap(6))}>
         <article
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
             // min-w-0: without it the grid item's automatic minimum propagates
             // the truncated rows' min-content and blows the track past 390px.
-            'min-w-0 lg:col-span-2 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.minW(0),
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
             <div className={cm.stack(1)}>
               <p
                 className={cm.cn(
-                  'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.2 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('dashboard.alerts.eyebrow', {}, { defaultValue: 'Reorder queue' })}
@@ -324,7 +370,9 @@ export function Dashboard() {
               <h2
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('dashboard.alerts.title', {}, { defaultValue: 'Low-stock alerts' })}
@@ -333,7 +381,12 @@ export function Dashboard() {
             <Link
               to="/notifications"
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-primary hover:underline',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -359,7 +412,7 @@ export function Dashboard() {
             </div>
           )}
           {errored && (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.italic)}>
               {t(
                 'dashboard.errorFallback',
                 {},
@@ -372,7 +425,13 @@ export function Dashboard() {
         <article
           className={cm.cn(
             cm.stack(4),
-            'min-w-0 lg:col-span-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest overflow-hidden',
+            cm.minW(0),
+            cm.when({ from: 'lg' }).columnSpan(3),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.overflow('hidden'),
           )}
         >
           <header
@@ -385,7 +444,11 @@ export function Dashboard() {
             <div className={cm.stack(1)}>
               <p
                 className={cm.cn(
-                  'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.2 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('dashboard.movements.eyebrow', {}, { defaultValue: 'Live ledger' })}
@@ -393,7 +456,9 @@ export function Dashboard() {
               <h2
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('dashboard.movements.title', {}, { defaultValue: 'Recent stock movements' })}
@@ -402,13 +467,18 @@ export function Dashboard() {
             <Link
               to="/inventory"
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-primary hover:underline',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.movements.viewAll', {}, { defaultValue: 'Open ledger' })}
             </Link>
           </header>
-          <div className={cm.cn('divide-y divide-outline-variant/50')}>
+          <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 50))}>
             {snapshot.movements.map((entry) => (
               <MovementRow key={entry.id} entry={entry} />
             ))}

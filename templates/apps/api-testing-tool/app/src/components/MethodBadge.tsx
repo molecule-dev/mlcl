@@ -78,8 +78,17 @@ export function MethodBadge({ method, density = 'compact', short = false }: Meth
   return (
     <span
       className={cm.cn(
-        'inline-flex items-center justify-center rounded-md font-mono uppercase tracking-widest font-extrabold',
-        isCompact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.cornerRadius('md'),
+        cm.fontFamily('mono'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.fontWeight('extrabold'),
+        isCompact
+          ? cm.cn(cm.sp('px', 1.5), cm.sp('py', 0.5), cm.textSize({ px: 10 }))
+          : cm.cn(cm.sp('px', 2), cm.sp('py', 0.5), cm.textSize({ px: 11 })),
       )}
       style={{
         backgroundColor: tint.bg,

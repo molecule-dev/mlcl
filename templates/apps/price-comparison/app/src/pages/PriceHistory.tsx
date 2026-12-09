@@ -208,7 +208,7 @@ export function PriceHistory() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}
       data-test="price-history-page"
     >
       <nav>
@@ -218,10 +218,13 @@ export function PriceHistory() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant hover:text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('priceHistory.backToProduct', {}, { defaultValue: 'Back to product' })}
@@ -229,14 +232,27 @@ export function PriceHistory() {
       </nav>
 
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {product.brand ?? '—'} ·{' '}
           {t('priceHistory.eyebrow', {}, { defaultValue: 'Price history deep-dive' })}
         </p>
         <h1
           data-test="history-product-name"
           className={cm.cn(
-            'mt-1 text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+            cm.sp('mt', 1),
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {product.name}
@@ -246,13 +262,19 @@ export function PriceHistory() {
             cm.flex({ align: 'baseline', gap: 'sm' }),
             cm.sp('mt', 2),
             cm.textSize('lg'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>{t('priceHistory.bestNow', {}, { defaultValue: 'Best now:' })}</span>
           <span
             data-test="history-best-now"
-            className={cm.cn('text-3xl font-extrabold tabular-nums tracking-tighter text-primary')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tighter'),
+              cm.textColor('primary'),
+            )}
           >
             {fmtUsd(Number(product.best_price ?? 0))}
           </span>
@@ -262,7 +284,11 @@ export function PriceHistory() {
       {insights.length > 0 && (
         <div
           data-test="history-insights"
-          className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 lg:grid-cols-4')}
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
         >
           {insights.map((ins) => (
             <div
@@ -270,7 +296,11 @@ export function PriceHistory() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.accentCard({ tone: ins.tone === 'bad' ? 'error' : 'custom' }),
-                'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
               style={
                 ins.tone === 'bad'
@@ -284,28 +314,35 @@ export function PriceHistory() {
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-9 w-9 rounded-lg',
+                  cm.h(9),
+                  cm.w(9),
+                  cm.cornerRadius('lg'),
                   ins.tone === 'good'
-                    ? 'bg-secondary/15 text-secondary'
+                    ? cm.cn(cm.bgColor('secondary', 15), cm.textColor('secondary'))
                     : ins.tone === 'bad'
-                      ? 'bg-error/15 text-error'
-                      : 'bg-tertiary/15 text-tertiary',
+                      ? cm.cn(cm.bgColor('error', 15), cm.textColor('error'))
+                      : cm.cn(cm.bgColor('tertiary', 15), cm.textColor('tertiary')),
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-xl')}>{ins.glyph}</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{ins.glyph}</span>
               </span>
               <p
                 className={cm.cn(
                   cm.accentCardLabel({ tone: ins.tone === 'bad' ? 'error' : 'custom' }),
-                  'mt-3',
+                  cm.sp('mt', 3),
                 )}
               >
                 {ins.label}
               </p>
               <p
                 className={cm.cn(
-                  'mt-1 text-2xl font-extrabold tabular-nums tracking-tight text-on-surface',
+                  cm.sp('mt', 1),
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {ins.value}
@@ -322,18 +359,38 @@ export function PriceHistory() {
       />
 
       {perRetailer.length > 0 && (
-        <section className={cm.cn('space-y-4')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <header>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-tertiary')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('tertiary'),
+              )}
+            >
               {t('priceHistory.byRetailerEyebrow', {}, { defaultValue: 'Per retailer' })}
             </p>
-            <h2 className={cm.cn('mt-1 text-2xl font-extrabold tracking-tight text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('priceHistory.byRetailerHeading', {}, { defaultValue: 'Who drops the deepest?' })}
             </h2>
           </header>
           <div
             data-test="history-by-retailer"
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {perRetailer.map((r) => (
               <article
@@ -341,18 +398,27 @@ export function PriceHistory() {
                 data-test={`history-retailer-${r.source.slug}`}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm space-y-3',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.shadow('sm'),
+                  cm.spaceBetween(3, 'vertical'),
                 )}
               >
                 <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-9 w-9 rounded-lg bg-primary/15 text-primary',
+                      cm.h(9),
+                      cm.w(9),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary', 15),
+                      cm.textColor('primary'),
                     )}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-lg')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>
                       {RETAILER_GLYPH[r.source.slug] ?? 'storefront'}
                     </span>
                   </span>
@@ -360,7 +426,8 @@ export function PriceHistory() {
                     className={cm.cn(
                       cm.textSize('base'),
                       cm.fontWeight('extrabold'),
-                      'text-on-surface tracking-tight',
+                      cm.textColor('on-surface'),
+                      cm.letterSpacing('tight'),
                     )}
                   >
                     {r.source.name}
@@ -370,10 +437,13 @@ export function PriceHistory() {
                       cm.sp('px', 2),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'ml-auto rounded-full uppercase tracking-wider',
+                      cm.sp('ml', 'auto'),
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                       r.dropPct >= 15
-                        ? 'bg-secondary/15 text-secondary'
-                        : 'bg-tertiary/15 text-tertiary',
+                        ? cm.cn(cm.bgColor('secondary', 15), cm.textColor('secondary'))
+                        : cm.cn(cm.bgColor('tertiary', 15), cm.textColor('tertiary')),
                     )}
                   >
                     -{r.dropPct}%

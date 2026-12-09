@@ -27,11 +27,16 @@ function SettingsSecuritySection() {
       data-mol-id="settings-security"
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_-2px_rgba(19,27,46,0.04),0_12px_40px_-8px_rgba(19,27,46,0.08)]',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow([
+          { x: 0, y: 4, blur: 20, spread: -2, color: { rgb: [19, 27, 46], alpha: 0.04 } },
+          { x: 0, y: 12, blur: 40, spread: -8, color: { rgb: [19, 27, 46], alpha: 0.08 } },
+        ]),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 8))}>
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('settingsSecurity.title', {}, { defaultValue: 'Security & Access' })}
         </h3>
         <span
@@ -41,7 +46,8 @@ function SettingsSecuritySection() {
             cm.sp('px', 3),
             cm.sp('py', 1),
             cm.roundedFull,
-            'bg-success-light text-success',
+            cm.bgColor('success-light'),
+            cm.textColor('success'),
           )}
         >
           {t('settingsSecurity.secureConnection', {}, { defaultValue: 'Secure Connection' })}
@@ -52,11 +58,12 @@ function SettingsSecuritySection() {
           className={cm.cn(
             cm.flex({ align: 'start', gap: 4 }),
             cm.sp('p', 4),
-            'rounded-lg bg-surface-container-low/40',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-low', 40),
           )}
           data-mol-id="security-summary-password"
         >
-          <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined text-primary')}>
+          <span className={cm.cn(cm.textSize('lg'), cm.iconGlyphFont, cm.textColor('primary'))}>
             lock
           </span>
           <div>
@@ -67,7 +74,7 @@ function SettingsSecuritySection() {
                 { defaultValue: 'Password authentication' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsSecurity.passwordSummaryBody',
                 {},
@@ -83,11 +90,12 @@ function SettingsSecuritySection() {
           className={cm.cn(
             cm.flex({ align: 'start', gap: 4 }),
             cm.sp('p', 4),
-            'rounded-lg bg-surface-container-low/40',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-low', 40),
           )}
           data-mol-id="security-summary-session"
         >
-          <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined text-primary')}>
+          <span className={cm.cn(cm.textSize('lg'), cm.iconGlyphFont, cm.textColor('primary'))}>
             shield
           </span>
           <div>
@@ -98,7 +106,7 @@ function SettingsSecuritySection() {
                 { defaultValue: 'Session management' },
               )}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settingsSecurity.sessionSummaryBody',
                 {},

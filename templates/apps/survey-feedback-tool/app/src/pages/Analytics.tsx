@@ -76,7 +76,10 @@ export function Analytics() {
             cm.flex({ align: 'center', gap: 1 }),
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'text-primary hover:underline uppercase tracking-widest',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 16 }} aria-hidden="true">
@@ -84,10 +87,17 @@ export function Analytics() {
           </span>
           {t('analytics.back', {}, { defaultValue: 'Survey overview' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.analytics', {}, { defaultValue: 'Analytics' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'analytics.subheading',
             {},
@@ -98,13 +108,18 @@ export function Analytics() {
           )}
         </p>
         {error && (
-          <p role="alert" className="text-[color:var(--color-on-error)] text-sm">
+          <p
+            role="alert"
+            className={cm.cn(cm.textColor({ var: '--color-on-error' }), cm.textSize('sm'))}
+          >
             {error}
           </p>
         )}
       </div>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 4 }), cm.when({ from: 'sm' }).gridColumns(3))}
+      >
         <KpiStatCard
           label={t('analytics.kpiNps', {}, { defaultValue: 'NPS score' })}
           value={npsScore !== null ? String(npsScore) : '—'}
@@ -148,19 +163,32 @@ export function Analytics() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 4 }),
           cm.sp('p', 6),
-          'rounded-xl bg-surface border border-[color:var(--color-border)]',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('analytics.npsEyebrow', {}, { defaultValue: 'NPS distribution' })}
           </span>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t(
               'analytics.npsHeading',
               {},
@@ -169,13 +197,13 @@ export function Analytics() {
           </h2>
         </div>
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('analytics.loading', {}, { defaultValue: 'Loading analytics…' })}
           </p>
         ) : total === 0 ? (
           <p
             data-testid="analytics-empty"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t(
               'analytics.empty',

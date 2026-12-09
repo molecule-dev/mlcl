@@ -90,7 +90,9 @@ function CourseHeader({ course, modules, activeModuleIdx, onModuleChange }: Cour
             className={cm.cn(
               cm.textSize('4xl'),
               cm.sp('mb', 2),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {course.name}
@@ -98,7 +100,10 @@ function CourseHeader({ course, modules, activeModuleIdx, onModuleChange }: Cour
           <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), cm.textSize('sm'))}>
             {instructorLabel ? (
               <div
-                className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'text-foreground-secondary')}
+                className={cm.cn(
+                  cm.flex({ align: 'center', gap: 2 }),
+                  cm.textColor('foreground-secondary'),
+                )}
                 data-mol-id="course-header-instructor"
               >
                 <img
@@ -107,7 +112,7 @@ function CourseHeader({ course, modules, activeModuleIdx, onModuleChange }: Cour
                     { name: instructorLabel },
                     { defaultValue: '{{name}}' },
                   )}
-                  className={cm.cn(cm.w(6), cm.h(6), cm.roundedFull, 'object-cover')}
+                  className={cm.cn(cm.w(6), cm.h(6), cm.roundedFull, cm.objectFit('cover'))}
                   src={`https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(instructorSeed)}`}
                 />
                 <span>{instructorLabel}</span>
@@ -116,16 +121,16 @@ function CourseHeader({ course, modules, activeModuleIdx, onModuleChange }: Cour
             {studentCount != null && studentCount > 0 ? (
               <>
                 {instructorLabel ? (
-                  <span className={cm.cn('text-foreground-tertiary')}>•</span>
+                  <span className={cm.cn(cm.textColor('foreground-tertiary'))}>•</span>
                 ) : null}
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 1 }),
-                    'text-foreground-secondary',
+                    cm.textColor('foreground-secondary'),
                   )}
                   data-mol-id="course-header-students"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[18px]')}>group</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>group</span>
                   <span>
                     {t(
                       'courseHeader.studentCount',
@@ -142,7 +147,13 @@ function CourseHeader({ course, modules, activeModuleIdx, onModuleChange }: Cour
           className={cm.cn(
             cm.sp('px', 6),
             cm.fontWeight('semibold'),
-            'py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-xl active:scale-95 transition-all',
+            cm.sp('py', 2.5),
+            cm.bgColor('surface-container-high'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+            cm.textColor('on-surface'),
+            cm.cornerRadius('xl'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
           )}
           data-mol-id="btn-share"
           onClick={() => {
@@ -153,7 +164,12 @@ function CourseHeader({ course, modules, activeModuleIdx, onModuleChange }: Cour
         </button>
       </div>
       <div
-        className={cm.cn(cm.flex({ gap: 8 }), cm.sp('mt', 8), 'border-b border-outline-variant/20')}
+        className={cm.cn(
+          cm.flex({ gap: 8 }),
+          cm.sp('mt', 8),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 20),
+        )}
       >
         {modules.map((mod, idx) => {
           const allCompleted = mod.lessons?.length > 0 && mod.lessons.every((l) => l.completed)
@@ -173,7 +189,9 @@ function CourseHeader({ course, modules, activeModuleIdx, onModuleChange }: Cour
                       cm.textSize('sm'),
                       cm.fontWeight('bold'),
                       cm.flex({ align: 'center', gap: 2 }),
-                      'text-primary border-b-2 border-primary',
+                      cm.textColor('primary'),
+                      cm.borderWidth(2, 'bottom'),
+                      cm.borderColor('primary'),
                     )
                   : isLocked
                     ? cm.cn(
@@ -181,27 +199,33 @@ function CourseHeader({ course, modules, activeModuleIdx, onModuleChange }: Cour
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
                         cm.flex({ align: 'center', gap: 2 }),
-                        'text-foreground-tertiary cursor-not-allowed',
+                        cm.textColor('foreground-tertiary'),
+                        cm.cursor('not-allowed'),
                       )
                     : cm.cn(
                         cm.sp('pb', 4),
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
                         cm.flex({ align: 'center', gap: 2 }),
-                        'text-foreground-secondary hover:text-primary',
+                        cm.textColor('foreground-secondary'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
                       )
               }
             >
               {allCompleted && !isActive && (
                 <span
-                  className={cm.cn('material-symbols-outlined text-success text-[18px]')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('success'),
+                    cm.textSize({ px: 18 }),
+                  )}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   check_circle
                 </span>
               )}
               {isLocked && (
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>lock</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>lock</span>
               )}
               {mod.title}
             </button>

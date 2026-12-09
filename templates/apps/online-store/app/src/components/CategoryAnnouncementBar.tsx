@@ -14,7 +14,7 @@ function CategoryAnnouncementBar() {
         cm.textCenter,
         cm.textSize('sm'),
         cm.fontWeight('medium'),
-        'bg-surface-secondary',
+        cm.bgColor('surface-secondary'),
       )}
       data-mol-id="announcement-bar-01"
     >
@@ -23,7 +23,14 @@ function CategoryAnnouncementBar() {
         { minAmount: '$75' },
         { defaultValue: 'Free shipping on orders over {{minAmount}} — ' },
       )}
-      <Link className={cm.cn('text-primary font-bold hover:underline')} to="/">
+      <Link
+        className={cm.cn(
+          cm.textColor('primary'),
+          cm.fontWeight('bold'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+        to="/"
+      >
         {t('categoryAnnouncementBar.shopNow', {}, { defaultValue: 'Shop now' })}
       </Link>
     </div>

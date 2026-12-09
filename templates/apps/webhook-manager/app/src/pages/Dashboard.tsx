@@ -166,14 +166,30 @@ export function Dashboard() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-7xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('7xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
       data-mol-id="dashboard-root"
     >
-      <div className={cm.cn('flex items-end justify-between gap-4 flex-wrap mb-6')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t(
@@ -183,13 +199,18 @@ export function Dashboard() {
             )}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--mol-color-text)' }}
           >
             {t('dashboard.heading', {}, { defaultValue: 'Every payload, accounted for.' })}
           </h1>
           <p
-            className={cm.cn('mt-2 text-sm max-w-xl')}
+            className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.maxW('xl'))}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {t(
@@ -202,7 +223,7 @@ export function Dashboard() {
             )}
           </p>
         </div>
-        <div className={cm.cn('flex items-center gap-2')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
           <StatusPill
             status={liveCount > 0 ? 'live' : 'paused'}
             pulse={liveCount > 0}
@@ -212,7 +233,18 @@ export function Dashboard() {
           <Link
             to="/endpoints/new"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 font-mono font-semibold text-sm rounded-md transition-all hover:opacity-90 shadow-lg',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.fontWeight('semibold'),
+              cm.textSize('sm'),
+              cm.cornerRadius('md'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.shadow('lg'),
             )}
             style={{
               backgroundColor: BRAND_COLOR,
@@ -221,7 +253,7 @@ export function Dashboard() {
                 '0 8px 24px -8px color-mix(in srgb, var(--mol-color-primary) 40%, transparent)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('dashboard.newEndpoint', {}, { defaultValue: 'New endpoint' })}
@@ -230,7 +262,15 @@ export function Dashboard() {
       </div>
 
       <div
-        className={cm.cn('relative overflow-hidden rounded-2xl mb-6 px-8 py-9 text-white')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('2xl'),
+          cm.sp('mb', 6),
+          cm.sp('px', 8),
+          cm.sp('py', 9),
+          cm.textColor('white'),
+        )}
         style={{
           background:
             'linear-gradient(135deg, var(--mol-color-primary-dark) 0%, var(--mol-color-primary) 35%, var(--mol-color-primary-light) 100%)',
@@ -239,30 +279,64 @@ export function Dashboard() {
         data-mol-id="dashboard-hero"
       >
         <div
-          className={cm.cn('absolute -right-24 -top-24 w-80 h-80 rounded-full pointer-events-none')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('top', -24),
+            cm.w(80),
+            cm.h(80),
+            cm.cornerRadius('full'),
+            cm.pointerEvents('none'),
+          )}
           style={{ backgroundColor: 'rgba(255,255,255,0.18)', filter: 'blur(60px)' }}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-20 -bottom-28 w-72 h-72 rounded-full pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('left', -20),
+            cm.offset('bottom', -28),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.pointerEvents('none'),
           )}
           style={{ backgroundColor: 'rgba(99, 102, 241, 0.32)', filter: 'blur(80px)' }}
           aria-hidden="true"
         />
 
-        <div className={cm.cn('relative grid gap-8 md:grid-cols-12 items-end')}>
-          <div className={cm.cn('md:col-span-7')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('grid'),
+            cm.gap(8),
+            cm.when({ from: 'md' }).gridColumns(12),
+            cm.alignItems('end'),
+          )}
+        >
+          <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(7))}>
             <p
-              className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 3),
+              )}
               style={{ color: 'rgba(255,255,255,0.85)' }}
             >
               {t('dashboard.heroEyebrow', {}, { defaultValue: '24h delivered · all endpoints' })}
             </p>
-            <div className={cm.cn('flex items-baseline gap-3')}>
+            <div className={cm.cn(cm.display('flex'), cm.alignItems('baseline'), cm.gap(3))}>
               <span
                 className={cm.cn(
-                  'font-mono text-6xl md:text-7xl font-extrabold tracking-tighter leading-none',
+                  cm.fontFamily('mono'),
+                  cm.textSize('6xl'),
+                  cm.when({ from: 'md' }).textSize('7xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.lineHeight('none'),
                 )}
                 style={{ color: '#f8fafc' }}
                 data-mol-id="dashboard-total-delivered"
@@ -271,7 +345,15 @@ export function Dashboard() {
               </span>
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold backdrop-blur-md',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('extrabold'),
+                  cm.backdropBlur('md'),
                 )}
                 style={{
                   backgroundColor: 'rgba(255,255,255,0.20)',
@@ -279,7 +361,7 @@ export function Dashboard() {
                   border: '1px solid rgba(255,255,255,0.35)',
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                   bolt
                 </span>
                 {totalAll === 0
@@ -291,7 +373,10 @@ export function Dashboard() {
                     )}
               </span>
             </div>
-            <p className={cm.cn('mt-3 text-sm')} style={{ color: 'rgba(255,255,255,0.85)' }}>
+            <p
+              className={cm.cn(cm.sp('mt', 3), cm.textSize('sm'))}
+              style={{ color: 'rgba(255,255,255,0.85)' }}
+            >
               {t(
                 'dashboard.heroSubcaption',
                 { p50, rate: firstTrySuccessRate.toFixed(1), endpoints: webhooks.length },
@@ -302,18 +387,36 @@ export function Dashboard() {
               )}
             </p>
 
-            <div className={cm.cn('mt-6 flex items-center gap-3 flex-wrap')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 6),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.flexWrap('wrap'),
+              )}
+            >
               <Link
                 to="/deliveries"
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-all hover:opacity-90',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('semibold'),
+                  cm.textSize('sm'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).opacity(90),
                 )}
                 style={{
                   backgroundColor: 'rgba(255,255,255,0.95)',
                   color: '#065f46',
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   send
                 </span>
                 {t('dashboard.viewDeliveries', {}, { defaultValue: 'Open delivery log' })}
@@ -321,21 +424,30 @@ export function Dashboard() {
               <Link
                 to="/audit"
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('semibold'),
+                  cm.textSize('sm'),
+                  cm.transition('colors'),
                 )}
                 style={{
                   border: '1px solid rgba(255,255,255,0.4)',
                   color: '#f8fafc',
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   lock_clock
                 </span>
                 {t('dashboard.viewAudit', {}, { defaultValue: 'View audit log' })}
               </Link>
             </div>
           </div>
-          <div className={cm.cn('md:col-span-5')}>
+          <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(5))}>
             <DeliverySparkline
               values={deliveredTrend.length ? deliveredTrend : [0, 0, 0, 0, 0]}
               width={420}
@@ -345,7 +457,7 @@ export function Dashboard() {
               strokeWidth={2.25}
               showLastDot={true}
               ariaLabel="Delivery throughput last 24h"
-              className={cm.cn('w-full')}
+              className={cm.cn(cm.w('full'))}
             />
             <DeliverySparkline
               values={failureTrend.length ? failureTrend : [0, 0, 0, 0, 0]}
@@ -356,10 +468,17 @@ export function Dashboard() {
               strokeWidth={1.75}
               showLastDot={false}
               ariaLabel="Failures last 24h"
-              className={cm.cn('w-full mt-1')}
+              className={cm.cn(cm.w('full'), cm.sp('mt', 1))}
             />
             <p
-              className={cm.cn('mt-1 font-mono text-[10px] font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'rgba(255,255,255,0.7)' }}
             >
               {t(
@@ -372,7 +491,16 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className={cm.cn('grid gap-4 mb-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.sp('mb', 6),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('dashboard.metric.delivered', {}, { defaultValue: 'Delivered' })}
           value={fmtNumber(totalDelivered)}
@@ -425,17 +553,33 @@ export function Dashboard() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <section className={cm.cn('lg:col-span-7')}>
-          <div className={cm.cn('flex items-end justify-between mb-4')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('end'),
+              cm.justifyContent('between'),
+              cm.sp('mb', 4),
+            )}
+          >
             <div>
               <h2
-                className={cm.cn('text-lg font-extrabold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ color: 'var(--mol-color-text)' }}
               >
                 {t('dashboard.recentTitle', {}, { defaultValue: 'Recent deliveries' })}
               </h2>
-              <p className={cm.cn('text-xs')} style={{ color: 'var(--mol-color-text-tertiary)' }}>
+              <p
+                className={cm.cn(cm.textSize('xs'))}
+                style={{ color: 'var(--mol-color-text-tertiary)' }}
+              >
                 {t(
                   'dashboard.recentSubtitle',
                   {},
@@ -445,36 +589,55 @@ export function Dashboard() {
             </div>
             <Link
               to="/deliveries"
-              className={cm.cn('font-mono text-xs font-bold tracking-wider hover:underline')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('wider'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               style={{ color: BRAND_COLOR }}
             >
               {t('dashboard.viewAll', {}, { defaultValue: 'view all →' })}
             </Link>
           </div>
-          <div className={cm.cn('flex flex-col gap-3')} data-mol-id="dashboard-recent-deliveries">
+          <div
+            className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}
+            data-mol-id="dashboard-recent-deliveries"
+          >
             {recentDeliveries.length === 0 ? (
               <div
-                className={cm.cn('rounded-xl px-6 py-10 text-center')}
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.sp('px', 6),
+                  cm.sp('py', 10),
+                  cm.textAlign('center'),
+                )}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--mol-color-surface) 40%, transparent)',
                   border: '1px dashed var(--mol-color-border)',
                 }}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-4xl mb-2 inline-block')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('4xl'),
+                    cm.sp('mb', 2),
+                    cm.display('inline-block'),
+                  )}
                   style={{ color: 'var(--mol-color-text-tertiary)' }}
                   aria-hidden="true"
                 >
                   send
                 </span>
                 <p
-                  className={cm.cn('font-mono text-sm font-bold')}
+                  className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), cm.fontWeight('bold'))}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                 >
                   {t('dashboard.recentEmpty', {}, { defaultValue: 'No deliveries yet.' })}
                 </p>
                 <p
-                  className={cm.cn('text-xs mt-1')}
+                  className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1))}
                   style={{ color: 'var(--mol-color-text-tertiary)' }}
                 >
                   {t(
@@ -509,16 +672,30 @@ export function Dashboard() {
           </div>
         </section>
 
-        <section className={cm.cn('lg:col-span-5')}>
-          <div className={cm.cn('flex items-end justify-between mb-4')}>
+        <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(5))}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('end'),
+              cm.justifyContent('between'),
+              cm.sp('mb', 4),
+            )}
+          >
             <div>
               <h2
-                className={cm.cn('text-lg font-extrabold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ color: 'var(--mol-color-text)' }}
               >
                 {t('dashboard.topEndpoints', {}, { defaultValue: 'Top endpoints' })}
               </h2>
-              <p className={cm.cn('text-xs')} style={{ color: 'var(--mol-color-text-tertiary)' }}>
+              <p
+                className={cm.cn(cm.textSize('xs'))}
+                style={{ color: 'var(--mol-color-text-tertiary)' }}
+              >
                 {t(
                   'dashboard.topEndpointsSubtitle',
                   {},
@@ -528,30 +705,49 @@ export function Dashboard() {
             </div>
             <Link
               to="/endpoints"
-              className={cm.cn('font-mono text-xs font-bold tracking-wider hover:underline')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('wider'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               style={{ color: BRAND_COLOR }}
             >
               {t('dashboard.viewAllEndpoints', {}, { defaultValue: 'all endpoints →' })}
             </Link>
           </div>
-          <div className={cm.cn('flex flex-col gap-3')} data-mol-id="dashboard-top-endpoints">
+          <div
+            className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}
+            data-mol-id="dashboard-top-endpoints"
+          >
             {topEndpoints.length === 0 ? (
               <div
-                className={cm.cn('rounded-xl px-6 py-10 text-center')}
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.sp('px', 6),
+                  cm.sp('py', 10),
+                  cm.textAlign('center'),
+                )}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--mol-color-surface) 40%, transparent)',
                   border: '1px dashed var(--mol-color-border)',
                 }}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-4xl mb-2 inline-block')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('4xl'),
+                    cm.sp('mb', 2),
+                    cm.display('inline-block'),
+                  )}
                   style={{ color: 'var(--mol-color-text-tertiary)' }}
                   aria-hidden="true"
                 >
                   cloud_off
                 </span>
                 <p
-                  className={cm.cn('font-mono text-sm font-bold')}
+                  className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'), cm.fontWeight('bold'))}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                 >
                   {t('dashboard.endpointsEmpty', {}, { defaultValue: 'No endpoints yet.' })}
@@ -559,7 +755,13 @@ export function Dashboard() {
                 <Link
                   to="/endpoints/new"
                   className={cm.cn(
-                    'mt-2 inline-block font-mono text-xs font-bold tracking-wider hover:underline',
+                    cm.sp('mt', 2),
+                    cm.display('inline-block'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('wider'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                   style={{ color: BRAND_COLOR }}
                 >

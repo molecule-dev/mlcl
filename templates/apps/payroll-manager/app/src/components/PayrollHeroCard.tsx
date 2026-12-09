@@ -73,16 +73,26 @@ export function PayrollHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 rounded-[2rem] text-white relative overflow-hidden bg-gradient-to-br from-primary to-secondary',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('secondary'),
       )}
     >
-      <div className="relative z-10">
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-white/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 80),
           )}
         >
           {t(
@@ -92,7 +102,14 @@ export function PayrollHeroCard({
           )}
         </p>
         <div className={cm.flex({ align: 'baseline', gap: 'md', wrap: 'wrap' })}>
-          <span className="text-6xl font-extrabold tracking-tighter tabular-nums">
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {fmtMoney(nextRunGross)}
           </span>
           <span
@@ -103,10 +120,11 @@ export function PayrollHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={cm.cn(`material-symbols-outlined text-sm`)} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               {positive ? 'trending_up' : 'trending_down'}
             </span>
             {t(
@@ -125,10 +143,11 @@ export function PayrollHeroCard({
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-surface/15 backdrop-blur-md',
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={cm.cn(`material-symbols-outlined text-sm`)} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               group
             </span>
             {t(
@@ -146,11 +165,14 @@ export function PayrollHeroCard({
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-surface text-primary hover:bg-surface/90 transition-colors',
+              cm.bgColor('surface'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('surface', 90),
+              cm.transition('colors'),
             )}
           >
             {t('payrollHeroCard.cta', {}, { defaultValue: 'Review and run' })}
-            <span className={cm.cn(`material-symbols-outlined text-base`)} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>
@@ -163,7 +185,8 @@ export function PayrollHeroCard({
           cm.h(24),
           cm.w('full'),
           cm.flex({ align: 'end' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <svg
@@ -178,12 +201,28 @@ export function PayrollHeroCard({
 
       <div
         className={cm.cn(
-          `absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface/10 blur-3xl pointer-events-none`,
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <div
         className={cm.cn(
-          `absolute right-10 top-10 w-20 h-20 rounded-full bg-surface/15 blur-xl pointer-events-none`,
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('xl'),
+          cm.pointerEvents('none'),
         )}
       />
     </div>

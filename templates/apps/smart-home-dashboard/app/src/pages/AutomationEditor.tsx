@@ -242,20 +242,23 @@ export function AutomationEditor() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             chevron_left
           </span>
           {t('automationEditor.back', {}, { defaultValue: 'All automations' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {isNew
             ? t('automationEditor.newHeading', {}, { defaultValue: 'New automation' })
             : t('automationEditor.editHeading', {}, { defaultValue: 'Edit automation' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'automationEditor.subheading',
             {},
@@ -271,7 +274,10 @@ export function AutomationEditor() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -283,7 +289,10 @@ export function AutomationEditor() {
           role="status"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-success-container text-on-success-container text-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
+            cm.textSize('sm'),
           )}
         >
           {info}
@@ -291,21 +300,29 @@ export function AutomationEditor() {
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 6), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 6), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
         <form
           aria-label={t('automationEditor.formLabel', {}, { defaultValue: 'Automation editor' })}
           onSubmit={handleSubmit}
-          className={cm.cn(cm.sp('p', 6), cm.stack(5), 'bg-surface-container-lowest rounded-2xl')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.stack(5),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+          )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <label
               htmlFor="automation-name"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.name', {}, { defaultValue: 'Name' })}
@@ -325,7 +342,13 @@ export function AutomationEditor() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -335,7 +358,10 @@ export function AutomationEditor() {
               htmlFor="automation-description"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.description', {}, { defaultValue: 'Description' })}
@@ -354,7 +380,13 @@ export function AutomationEditor() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -363,12 +395,21 @@ export function AutomationEditor() {
             <legend
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('automationEditor.field.trigger', {}, { defaultValue: 'Trigger' })}
             </legend>
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+              )}
+            >
               <select
                 id="automation-trigger-type"
                 name="trigger_type"
@@ -377,7 +418,13 @@ export function AutomationEditor() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               >
                 {TRIGGER_TYPES.map((opt) => (
@@ -400,7 +447,13 @@ export function AutomationEditor() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </div>
@@ -410,12 +463,21 @@ export function AutomationEditor() {
             <legend
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('automationEditor.field.action', {}, { defaultValue: 'Action' })}
             </legend>
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+              )}
+            >
               <input
                 id="automation-action-type"
                 name="action_type"
@@ -431,7 +493,13 @@ export function AutomationEditor() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
               <input
@@ -448,13 +516,19 @@ export function AutomationEditor() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </div>
           </fieldset>
 
-          <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+          <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}>
             <input
               type="checkbox"
               name="enabled"
@@ -483,7 +557,12 @@ export function AutomationEditor() {
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 cm.roundedFull,
-                'uppercase tracking-widest bg-surface-container text-on-surface hover:bg-surface-container-high disabled:opacity-50',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {testing
@@ -500,7 +579,12 @@ export function AutomationEditor() {
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 cm.roundedFull,
-                'uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {saving

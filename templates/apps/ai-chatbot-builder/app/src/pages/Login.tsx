@@ -11,7 +11,14 @@ function Login() {
   return (
     <div
       className={cm.cn(
-        'bg-surface font-body text-on-surface min-h-screen flex flex-col relative overflow-hidden',
+        cm.bgColor('surface'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.minH('screen'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       aria-label={t('login.pageLabel', {}, { defaultValue: 'Sign in to Chatbot Builder' })}
     >

@@ -16,15 +16,27 @@ export type LexletLogoProps = {
 }
 
 const SIZE_TO_TEXT = {
-  sm: 'text-xl',
-  md: 'text-2xl',
-  lg: 'text-[2rem]',
+  get sm() {
+    return getClassMap().textSize('xl')
+  },
+  get md() {
+    return getClassMap().textSize('2xl')
+  },
+  get lg() {
+    return getClassMap().textSize({ rem: 2 })
+  },
 } as const
 
 const SIZE_TO_MARK = {
-  sm: 'w-8 h-8',
-  md: 'w-10 h-10',
-  lg: 'w-12 h-12',
+  get sm() {
+    return getClassMap().cn(getClassMap().w(8), getClassMap().h(8))
+  },
+  get md() {
+    return getClassMap().cn(getClassMap().w(10), getClassMap().h(10))
+  },
+  get lg() {
+    return getClassMap().cn(getClassMap().w(12), getClassMap().h(12))
+  },
 } as const
 
 export function LexletLogo({ size = 'md', variant = 'onSurface' }: LexletLogoProps) {
@@ -37,27 +49,39 @@ export function LexletLogo({ size = 'md', variant = 'onSurface' }: LexletLogoPro
         className={cm.cn(
           SIZE_TO_MARK[size],
           cm.grid({ cols: 2, gap: 0.5 }),
-          'rotate-[-6deg]',
-          onPrimary ? 'opacity-90' : '',
+          cm.rotate(-6),
+          onPrimary ? cm.opacity(90) : '',
         )}
         aria-hidden="true"
       >
         {/* Tile grid: correct, empty, present, absent — one guess at a glance. */}
-        <span className="rounded-[4px] bg-[var(--puzzle-logo-tile-a)]" />
-        <span className="rounded-[4px] bg-[var(--puzzle-logo-tile-c)] opacity-40" />
-        <span className="rounded-[4px] bg-[var(--puzzle-logo-tile-b)]" />
-        <span className="rounded-[4px] bg-[var(--puzzle-logo-tile-c)]" />
+        <span
+          className={cm.cn(cm.cornerRadius({ px: 4 }), cm.bgColor({ var: '--puzzle-logo-tile-a' }))}
+        />
+        <span
+          className={cm.cn(
+            cm.cornerRadius({ px: 4 }),
+            cm.bgColor({ var: '--puzzle-logo-tile-c' }),
+            cm.opacity(40),
+          )}
+        />
+        <span
+          className={cm.cn(cm.cornerRadius({ px: 4 }), cm.bgColor({ var: '--puzzle-logo-tile-b' }))}
+        />
+        <span
+          className={cm.cn(cm.cornerRadius({ px: 4 }), cm.bgColor({ var: '--puzzle-logo-tile-c' }))}
+        />
       </span>
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
           SIZE_TO_TEXT[size],
-          'tracking-tight',
-          onPrimary ? 'text-white' : 'text-on-surface',
+          cm.letterSpacing('tight'),
+          onPrimary ? cm.textColor('white') : cm.textColor('on-surface'),
         )}
       >
         {APP_NAME.slice(0, -2)}
-        <span className={cm.cn('text-primary')}>{APP_NAME.slice(-2)}</span>
+        <span className={cm.cn(cm.textColor('primary'))}>{APP_NAME.slice(-2)}</span>
       </span>
     </span>
   )

@@ -75,3 +75,8 @@
 [data-mol-mode='dark'] .shadow-landing-nav {
   box-shadow: none;
 }
+
+@utility timeline-dashed-rail {
+  background-image: linear-gradient(to bottom, transparent 50%, currentColor 50%);
+  background-size: 2px 8px;
+}

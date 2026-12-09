@@ -34,11 +34,12 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       {footer ? null : (
         <span
@@ -47,8 +48,13 @@ export function BrandWordmark({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(8),
             cm.h(8),
-            'rounded-xl text-white shadow-md shrink-0',
-            'bg-gradient-to-br from-primary to-primary-container',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.flexShrink(0),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
           )}
         >
           <span
@@ -62,8 +68,13 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           textSize,
-          'font-headline font-semibold tracking-tighter leading-none',
-          'truncate min-w-0 text-on-surface',
+          cm.fontFamily('headline'),
+          cm.fontWeight('semibold'),
+          cm.letterSpacing('tighter'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          cm.minW(0),
+          cm.textColor('on-surface'),
         )}
       >
         {APP_NAME}
@@ -72,7 +83,11 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" aria-label={APP_NAME} className={cm.cn('rounded', 'shrink-0')}>
+    <Link
+      to="/"
+      aria-label={APP_NAME}
+      className={cm.cn(cm.cornerRadius('default'), cm.flexShrink(0))}
+    >
       {mark}
     </Link>
   )

@@ -65,7 +65,12 @@ export function Login() {
           {t('login.signupPrompt', { appName: APP_NAME }, { defaultValue: 'New to {{appName}}?' })}{' '}
           <Link
             to="/signup"
-            className={'font-semibold text-orange-700 dark:text-primary hover:underline'}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
           </Link>
@@ -78,7 +83,8 @@ export function Login() {
           className={cm.cn(
             cm.flex({ align: 'center' }),
             cm.sp('p', 1),
-            'rounded-full bg-surface-container-low',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
           )}
           role="tablist"
           aria-label={t('login.accountTypeAria', {}, { defaultValue: 'Account type' })}
@@ -96,10 +102,14 @@ export function Login() {
                 cm.sp('py', 2),
                 cm.w('full'),
                 cm.roundedFull,
-                'capitalize transition-colors',
+                cm.textTransform('capitalize'),
+                cm.transition('colors'),
                 accountType === type
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               {type === 'shopper'
@@ -110,7 +120,7 @@ export function Login() {
         </div>
 
         <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-          <span className="font-semibold text-on-surface-variant">
+          <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}>
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
           </span>
           <div
@@ -118,10 +128,18 @@ export function Login() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface-container-low border border-outline-variant focus-within:border-primary transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-on-surface-variant" aria-hidden>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+              aria-hidden
+            >
               alternate_email
             </span>
             <input
@@ -133,7 +151,11 @@ export function Login() {
               placeholder="you@example.com"
               className={cm.cn(
                 cm.w('full'),
-                'bg-transparent border-none focus:outline-none text-on-surface placeholder:text-on-surface-variant',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
               )}
             />
           </div>
@@ -141,14 +163,20 @@ export function Login() {
 
         <div className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
-            <label htmlFor="login-password" className="font-semibold text-on-surface-variant">
+            <label
+              htmlFor="login-password"
+              className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+            >
               {t('auth.login.password', {}, { defaultValue: 'Password' })}
             </label>
             <Link
               to="/forgot-password"
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-orange-700 dark:text-primary hover:underline font-semibold',
+                cm.textColor('orange-700'),
+                cm.when({ dark: true }).textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('semibold'),
               )}
             >
               {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
@@ -159,10 +187,18 @@ export function Login() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface-container-low border border-outline-variant focus-within:border-primary transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-on-surface-variant" aria-hidden>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+              aria-hidden
+            >
               lock
             </span>
             <input
@@ -175,7 +211,11 @@ export function Login() {
               placeholder="••••••••"
               className={cm.cn(
                 cm.w('full'),
-                'bg-transparent border-none focus:outline-none text-on-surface placeholder:text-on-surface-variant',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
               )}
             />
           </div>
@@ -187,7 +227,9 @@ export function Login() {
               cm.sp('p', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'rounded-xl bg-error/10 text-error',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
             )}
           >
             {error.message}
@@ -202,7 +244,13 @@ export function Login() {
             cm.fontWeight('bold'),
             cm.sp('py', 4),
             cm.roundedFull,
-            'bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-md shadow-primary/20 disabled:opacity-60',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           <span className="material-symbols-outlined" aria-hidden>
@@ -217,12 +265,17 @@ export function Login() {
 
         <OAuthButtons />
 
-        <p className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('login.legalPrefix', {}, { defaultValue: 'By signing in, you agree to our' })}{' '}
           <button
             type="button"
             onClick={openTerms}
-            className={'font-semibold text-orange-700 dark:text-primary hover:underline'}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}
           </button>{' '}
@@ -230,7 +283,12 @@ export function Login() {
           <button
             type="button"
             onClick={openPrivacy}
-            className={'font-semibold text-orange-700 dark:text-primary hover:underline'}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}
           </button>

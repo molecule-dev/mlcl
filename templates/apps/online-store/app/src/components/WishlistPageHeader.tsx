@@ -50,15 +50,23 @@ function WishlistPageHeader({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between', gap: 6 }),
         cm.sp('mb', 8),
-        'md:flex-row md:items-end',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
       )}
       data-mol-id="wishlist-header-01"
     >
       <div>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-black tracking-tight text-foreground')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('black'),
+            cm.letterSpacing('tight'),
+            cm.textColor('foreground'),
+          )}
+        >
           {t('wishlistPageHeader.title', {}, { defaultValue: 'My Wishlist' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), 'text-foreground-secondary')}>{subtitle}</p>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textColor('foreground-secondary'))}>{subtitle}</p>
       </div>
       {!loading && !error && itemCount > 0 && (
         <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }))} ref={sortRef}>
@@ -66,12 +74,12 @@ function WishlistPageHeader({
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-foreground-secondary',
+              cm.textColor('foreground-secondary'),
             )}
           >
             {t('wishlistPageHeader.sortBy', {}, { defaultValue: 'Sort by:' })}
           </span>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <button
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 2 }),
@@ -79,7 +87,10 @@ function WishlistPageHeader({
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'bg-surface/50 rounded-lg hover:bg-surface transition-colors',
+                cm.bgColor('surface', 50),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface'),
+                cm.transition('colors'),
               )}
               onClick={() => setSortOpen((o) => !o)}
             >
@@ -93,7 +104,13 @@ function WishlistPageHeader({
                 className={cm.cn(
                   cm.sp('mt', 1),
                   cm.sp('py', 1),
-                  'absolute right-0 bg-surface rounded-lg shadow-lg z-10 min-w-full',
+                  cm.position('absolute'),
+                  cm.offset('right', 0),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('lg'),
+                  cm.zIndex(10),
+                  cm.minW('full'),
                 )}
               >
                 {Object.keys(sortLabels).map((key) => (
@@ -103,10 +120,15 @@ function WishlistPageHeader({
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full text-left hover:bg-surface-secondary',
+                      cm.w('full'),
+                      cm.textAlign('left'),
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
                       sortBy === key
-                        ? cm.cn(cm.fontWeight('semibold'), 'text-[var(--mol-color-secondary)]')
-                        : 'text-foreground-secondary',
+                        ? cm.cn(
+                            cm.fontWeight('semibold'),
+                            cm.textColor({ var: '--mol-color-secondary' }),
+                          )
+                        : cm.textColor('foreground-secondary'),
                     )}
                     onClick={() => {
                       setSortBy(key as 'date' | 'price' | 'name')

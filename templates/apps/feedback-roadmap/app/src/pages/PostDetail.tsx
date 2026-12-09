@@ -112,7 +112,7 @@ export function PostDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -120,9 +120,13 @@ export function PostDetail() {
 
   if (error || !post) {
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'items-start')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.alignItems('start'))}>
         <p
-          className={cm.cn(cm.textSize('base'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {error}
         </p>
@@ -131,7 +135,8 @@ export function PostDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('postDetail.backToBoards', {}, { defaultValue: 'Back to boards' })}
@@ -143,17 +148,20 @@ export function PostDetail() {
   const status = displayStatus(post)
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'max-w-3xl')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.maxW('3xl'))}>
       <Link
         to={post.board ? `/b/${post.board.slug}` : '/boards'}
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'text-on-surface-variant hover:text-primary transition-colors self-start',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
+          cm.alignSelf('start'),
         )}
       >
-        <span className="material-symbols-outlined text-sm" aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
           arrow_back
         </span>
         {post.board?.name ?? t('postDetail.backToBoards', {}, { defaultValue: 'Back to boards' })}
@@ -167,15 +175,17 @@ export function PostDetail() {
           onVote={isAuthenticated ? toggleVote : undefined}
           disabled={voting}
         />
-        <div className={cm.cn(cm.flex1, cm.flex({ direction: 'col', gap: 'sm' }), 'min-w-0')}>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex1, cm.flex({ direction: 'col', gap: 'sm' }), cm.minW(0))}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
             <StatusBadge status={status} label={post.roadmap_label} size="md" />
           </div>
           <h1
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('2xl'),
-              'leading-snug tracking-tight text-on-surface',
+              cm.lineHeight('snug'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {post.title}
@@ -185,7 +195,8 @@ export function PostDetail() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'flex-wrap text-on-surface-variant',
+              cm.flexWrap('wrap'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span className={cm.cn(cm.fontWeight('semibold'))}>{authorName(post.author)}</span>
@@ -218,7 +229,8 @@ export function PostDetail() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('p', 4),
-            'rounded-xl border',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
           )}
           style={{
             borderColor: 'var(--color-status-merged)',
@@ -233,7 +245,7 @@ export function PostDetail() {
             {post.merged_into ? (
               <Link
                 to={`/post/${post.merged_into.id}`}
-                className={cm.cn(cm.fontWeight('bold'), 'underline')}
+                className={cm.cn(cm.fontWeight('bold'), cm.textDecoration('underline'))}
               >
                 {post.merged_into.title}
               </Link>
@@ -249,16 +261,23 @@ export function PostDetail() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'sm' }),
           cm.sp('p', 5),
-          'rounded-xl border border-outline-variant/40 bg-surface',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
         )}
       >
-        <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+        <h2
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.textColor('on-surface'))}
+        >
           {t('postDetail.problemStatement', {}, { defaultValue: 'Problem Statement' })}
         </h2>
         <p
           className={cm.cn(
             cm.textSize('base'),
-            'text-on-surface leading-relaxed whitespace-pre-wrap',
+            cm.textColor('on-surface'),
+            cm.lineHeight('relaxed'),
+            cm.whiteSpace('pre-wrap'),
           )}
         >
           {post.body}
@@ -282,11 +301,13 @@ export function PostDetail() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               cm.accentCardLabel({ tone: 'custom' }),
             )}
           >
-            <span className="material-symbols-outlined text-sm" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               verified
             </span>
             {t('postDetail.officialResponse', {}, { defaultValue: 'Official response' })}
@@ -294,13 +315,15 @@ export function PostDetail() {
           <p
             className={cm.cn(
               cm.textSize('base'),
-              'text-on-surface leading-relaxed whitespace-pre-wrap',
+              cm.textColor('on-surface'),
+              cm.lineHeight('relaxed'),
+              cm.whiteSpace('pre-wrap'),
             )}
           >
             {post.admin_response}
           </p>
           {post.admin_responded_at && (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'postDetail.respondedAt',
                 { date: formatDate(post.admin_responded_at) },
@@ -317,7 +340,8 @@ export function PostDetail() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('p', 4),
-            'rounded-xl border',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
           )}
           style={{
             borderColor: 'var(--color-status-shipped)',
@@ -338,7 +362,7 @@ export function PostDetail() {
       )}
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-        <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+        <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}>
           {t('postDetail.discussionTitle', {}, { defaultValue: 'Discussion' })}
         </h2>
 
@@ -357,7 +381,16 @@ export function PostDetail() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.textSize('sm'),
-                'w-full min-h-[80px] rounded-lg border border-outline-variant/50 bg-input-background text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary',
+                cm.w('full'),
+                cm.minH({ px: 80 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.bgColor('input-background'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
             {commentError && (
@@ -367,14 +400,18 @@ export function PostDetail() {
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
                   cm.sp('p', 3),
-                  'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error-container', 40),
+                  cm.textColor('on-error-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 40),
                 )}
               >
                 {commentError}
               </div>
             )}
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {commentBody.length}/5000
               </span>
               <button
@@ -389,7 +426,14 @@ export function PostDetail() {
                   cm.textSize('sm'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-full bg-primary text-on-primary disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary-active transition-colors self-end',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'disabled' }).opacity(40),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                  cm.when({ on: 'hover' }).bgColor('primary-active'),
+                  cm.transition('colors'),
+                  cm.alignSelf('end'),
                 )}
               >
                 {posting
@@ -399,10 +443,14 @@ export function PostDetail() {
             </div>
           </div>
         ) : (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             <Link
               to="/login"
-              className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>{' '}
@@ -418,7 +466,10 @@ export function PostDetail() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.sp('p', 4),
-                'rounded-xl border border-outline-variant/40 bg-surface',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
               )}
             >
               <div
@@ -426,7 +477,7 @@ export function PostDetail() {
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
@@ -445,14 +496,19 @@ export function PostDetail() {
                 >
                   {authorName(comment.author, '?').slice(0, 1).toUpperCase()}
                 </span>
-                <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                   {authorName(comment.author)}
                 </span>
                 {comment.author?.role === 'admin' && (
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'rounded-full px-1.5 py-0 text-[9px] uppercase tracking-widest',
+                      cm.cornerRadius('full'),
+                      cm.sp('px', 1.5),
+                      cm.sp('py', 0),
+                      cm.textSize({ px: 9 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{
                       backgroundColor: 'var(--color-secondary-container)',
@@ -468,7 +524,9 @@ export function PostDetail() {
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface leading-relaxed whitespace-pre-wrap',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('relaxed'),
+                  cm.whiteSpace('pre-wrap'),
                 )}
               >
                 {comment.body}
@@ -476,7 +534,7 @@ export function PostDetail() {
             </div>
           ))}
           {(post.comments ?? []).length === 0 && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('postDetail.noComments', {}, { defaultValue: 'No comments yet.' })}
             </p>
           )}

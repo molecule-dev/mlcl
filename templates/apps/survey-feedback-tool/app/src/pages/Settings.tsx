@@ -40,15 +40,22 @@ function Section({
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 4 }),
         cm.sp('p', 6),
-        'rounded-xl bg-surface border border-[color:var(--color-border)]',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor({ var: '--color-border' }),
       )}
     >
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }))}>
-        <h2 className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}>
+        <h2
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.textColor('on-surface'))}
+        >
           {title}
         </h2>
         {description && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{description}</p>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {description}
+          </p>
         )}
       </div>
       {children}
@@ -144,24 +151,40 @@ export function Settings() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('settings.subheading', {}, { defaultValue: 'Manage your subscription and billing.' })}
         </p>
         {error && (
-          <p role="alert" className="text-[color:var(--color-on-error)] text-sm">
+          <p
+            role="alert"
+            className={cm.cn(cm.textColor({ var: '--color-on-error' }), cm.textSize('sm'))}
+          >
             {error}
           </p>
         )}
         {info && (
-          <p role="status" className="text-[color:var(--color-on-success)] text-sm">
+          <p
+            role="status"
+            className={cm.cn(cm.textColor({ var: '--color-on-success' }), cm.textSize('sm'))}
+          >
             {info}
           </p>
         )}
@@ -179,25 +202,38 @@ export function Settings() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 4 }),
             cm.sp('p', 5),
-            'rounded-2xl bg-gradient-to-br from-primary to-secondary text-white shadow-md flex-wrap',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.flexWrap('wrap'),
           )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }))}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-white/80',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 80),
               )}
             >
               {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
             </span>
             <span
               data-testid="current-plan-name"
-              className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
             >
               {status?.name ?? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-white/85')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('white', 85))}>
               {status?.isFree
                 ? t('settings.billing.freeNote', {}, { defaultValue: 'You are on the Free plan.' })
                 : t(
@@ -218,7 +254,13 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-md bg-white/20 backdrop-blur-md text-white hover:bg-white/30 transition-colors disabled:opacity-60',
+                cm.cornerRadius('md'),
+                cm.bgColor('white', 20),
+                cm.backdropBlur('md'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('white', 30),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {canceling
@@ -229,17 +271,17 @@ export function Settings() {
         </div>
 
         {tiers === null ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('nav.loadingPlans', {}, { defaultValue: 'Loading plans…' })}
           </p>
         ) : tiers.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('settings.billing.noTiers', {}, { defaultValue: 'No plans configured.' })}
           </p>
         ) : (
           <ul
             data-testid="plan-options"
-            className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-3')}
+            className={cm.cn(cm.grid({ cols: 1, gap: 4 }), cm.when({ from: 'sm' }).gridColumns(3))}
           >
             {tiers.map((tier) => {
               const monthly = tier.prices.find((p) => p.period === 'month')
@@ -251,14 +293,19 @@ export function Settings() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 3 }),
                     cm.sp('p', 5),
-                    'rounded-xl bg-surface border border-[color:var(--color-border)]',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--color-border' }),
                   )}
                 >
                   <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                     <h3
                       className={cm.cn(
                         cm.textSize('lg'),
-                        'font-extrabold tracking-tight text-on-surface',
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {tier.name}
@@ -274,7 +321,9 @@ export function Settings() {
                     <p
                       className={cm.cn(
                         cm.textSize('xl'),
-                        'font-extrabold tracking-tight text-primary',
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('primary'),
                       )}
                     >
                       {monthly.price}
@@ -291,7 +340,12 @@ export function Settings() {
                         cm.sp('py', 2),
                         cm.fontWeight('bold'),
                         cm.textSize('sm'),
-                        'rounded-md bg-primary text-white hover:opacity-90 transition-opacity disabled:opacity-60',
+                        cm.cornerRadius('md'),
+                        cm.bgColor('primary'),
+                        cm.textColor('white'),
+                        cm.when({ on: 'hover' }).opacity(90),
+                        cm.transition('opacity'),
+                        cm.when({ on: 'disabled' }).opacity(60),
                       )}
                     >
                       {busyPriceId === monthly.stripePriceId
@@ -314,7 +368,13 @@ export function Settings() {
                         cm.sp('py', 2),
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'rounded-md border border-[color:var(--color-border)] text-on-surface hover:bg-surface-secondary transition-colors disabled:opacity-60',
+                        cm.cornerRadius('md'),
+                        cm.borderWidth(),
+                        cm.borderColor({ var: '--color-border' }),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(60),
                       )}
                     >
                       {t(
@@ -325,7 +385,7 @@ export function Settings() {
                     </button>
                   )}
                   {!monthly?.stripePriceId && !yearly?.stripePriceId && tier.key !== 'free' && (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'settings.billing.notConfigured',
                         {},

@@ -30,7 +30,9 @@ function Login() {
             cm.roundedFull,
             cm.h(12),
             cm.w(12),
-            'animate-spin border-b-2 border-stone-900',
+            cm.animation('spin'),
+            cm.borderWidth(2, 'bottom'),
+            cm.borderColor('stone-900'),
           )}
         ></div>
       </div>

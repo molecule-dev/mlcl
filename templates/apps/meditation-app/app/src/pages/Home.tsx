@@ -130,7 +130,12 @@ export function Home() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.textSize('xs'),
-                'rounded-full bg-primary-container text-on-primary-container font-bold uppercase tracking-widest',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('status.today', {}, { defaultValue: 'Today' })}
@@ -145,7 +150,11 @@ export function Home() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl border border-error text-error bg-error-container/30',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('error'),
+            cm.textColor('error'),
+            cm.bgColor('error-container', 30),
           )}
         >
           {t(
@@ -162,7 +171,11 @@ export function Home() {
               cm.sp('py', 1),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-full border border-error hover:bg-error/10 transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error', 10),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -170,7 +183,15 @@ export function Home() {
         </div>
       ) : null}
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('stretch'),
+        )}
+      >
         {todayCard ? (
           <TodaySessionHeroCard
             sessionId={todayCard.id}
@@ -184,7 +205,14 @@ export function Home() {
           <div
             data-testid="home-hero-empty"
             className={cm.cn(
-              'lg:col-span-8 rounded-2xl border border-dashed border-outline p-12 text-center text-on-surface-variant',
+              cm.when({ from: 'lg' }).columnSpan(8),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline'),
+              cm.sp('p', 12),
+              cm.textAlign('center'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {loading
@@ -196,7 +224,7 @@ export function Home() {
                 )}
           </div>
         )}
-        <div className={cm.cn('lg:col-span-4')}>
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(4))}>
           <StreakRingCard
             days={streak?.current_streak ?? 0}
             minutesThisWeek={minutesThisWeek}
@@ -211,10 +239,18 @@ export function Home() {
         </div>
       </div>
 
-      <div data-testid="home-kpis" className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-4')}>
+      <div
+        data-testid="home-kpis"
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         <KpiCard
           icon="self_improvement"
-          accent="text-primary"
+          accent={cm.textColor('primary')}
           bar="var(--color-primary)"
           label={t('stillpoint.home.kpi.minutes', {}, { defaultValue: 'Minutes today' })}
           value={String(minutesToday)}
@@ -222,7 +258,7 @@ export function Home() {
         />
         <KpiCard
           icon="spa"
-          accent="text-secondary"
+          accent={cm.textColor('secondary')}
           bar="var(--color-secondary)"
           label={t('stillpoint.home.kpi.sessions', {}, { defaultValue: 'Sessions this week' })}
           value={String(sessionsThisWeek)}
@@ -230,7 +266,7 @@ export function Home() {
         />
         <KpiCard
           icon="local_fire_department"
-          accent="text-accent"
+          accent={cm.textColor('accent')}
           bar="var(--color-accent)"
           label={t('stillpoint.home.kpi.streak', {}, { defaultValue: 'Day streak' })}
           value={String(streak?.current_streak ?? 0)}
@@ -240,7 +276,14 @@ export function Home() {
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('xl'),
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('stillpoint.home.recommendedHeading', {}, { defaultValue: 'Recommended for you' })}
           </h2>
           <Link
@@ -248,7 +291,8 @@ export function Home() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('stillpoint.home.viewAll', {}, { defaultValue: 'View library →' })}
@@ -257,7 +301,12 @@ export function Home() {
         {recommended.length > 0 ? (
           <div
             data-testid="home-recommended"
-            className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-4')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.gap(4),
+            )}
           >
             {recommended.map((s) => (
               <SessionCard key={s.id} session={s} />
@@ -269,7 +318,11 @@ export function Home() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.textCenter,
-              'rounded-2xl border border-dashed border-outline text-on-surface-variant',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -302,7 +355,11 @@ function KpiCard({ icon, accent, bar, label, value, testid }: KpiCardProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 5),
-        'rounded-2xl shadow-sm bg-surface-container-lowest hover:-translate-y-0.5 transition-transform',
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
         cm.accentCard({ tone: 'custom' }),
         accent,
       )}
@@ -311,14 +368,22 @@ function KpiCard({ icon, accent, bar, label, value, testid }: KpiCardProps) {
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
         <span
           aria-hidden="true"
-          className={cm.cn('material-symbols-outlined text-2xl')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           {icon}
         </span>
         <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }))}>{label}</span>
       </div>
-      <p className={cm.cn('text-4xl font-extrabold text-on-surface tabular-nums tracking-tight')}>
+      <p
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.textColor('on-surface'),
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
+        )}
+      >
         {value}
       </p>
     </div>

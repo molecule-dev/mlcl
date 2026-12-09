@@ -45,19 +45,25 @@ export function VocabReviewCard({
     <article
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl border border-outline-variant/20 hover:shadow-md transition-shadow',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
       )}
       data-testid="vocab-card"
       data-vocab-id={word.id}
       data-mastery={word.mastery}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-        <div className={cm.cn(cm.flex1, 'min-w-0')}>
+        <div className={cm.cn(cm.flex1, cm.minW(0))}>
           <h3
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight font-headline',
+              cm.letterSpacing('tight'),
+              cm.fontFamily('headline'),
             )}
           >
             {word.word}
@@ -66,7 +72,8 @@ export function VocabReviewCard({
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'font-mono text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {word.pronunciation}
@@ -81,7 +88,12 @@ export function VocabReviewCard({
             cm.h(11),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'bg-primary-container/40 text-primary hover:bg-primary hover:text-on-primary transition-all shrink-0',
+            cm.bgColor('primary-container', 40),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('primary'),
+            cm.when({ on: 'hover' }).textColor('on-primary'),
+            cm.transition('all'),
+            cm.flexShrink(0),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -97,7 +109,9 @@ export function VocabReviewCard({
         className={cm.cn(
           cm.textSize('sm'),
           cm.sp('mb', 5),
-          'italic text-on-surface-variant leading-relaxed',
+          cm.italic,
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
         )}
       >
         &ldquo;{word.example}&rdquo;
@@ -109,7 +123,11 @@ export function VocabReviewCard({
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <p
             className={cm.cn(
-              'font-black uppercase tracking-widest text-[10px] text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('vocabReviewCard.masteryLabel', {}, { defaultValue: 'Mastery' })}
@@ -123,13 +141,17 @@ export function VocabReviewCard({
                   cm.h(2),
                   cm.roundedFull,
                   i < word.mastery
-                    ? 'bg-gradient-to-r from-primary to-primary-light'
-                    : 'bg-surface-container-high',
+                    ? cm.cn(
+                        cm.gradientDirection('r'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('primary-light'),
+                      )
+                    : cm.bgColor('surface-container-high'),
                 )}
               />
             ))}
           </div>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('vocabReviewCard.due', { date: dueLabel }, { defaultValue: 'Due {{date}}' })}
           </span>
         </div>
@@ -144,7 +166,15 @@ export function VocabReviewCard({
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full bg-error-container/30 text-error hover:bg-error hover:text-on-error disabled:opacity-50 transition-colors uppercase tracking-widest',
+              cm.cornerRadius('full'),
+              cm.bgColor('error-container', 30),
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error'),
+              cm.when({ on: 'hover' }).textColor('on-error'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('vocabReviewCard.forgot', {}, { defaultValue: 'Forgot' })}
@@ -159,7 +189,14 @@ export function VocabReviewCard({
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50 transition-colors uppercase tracking-widest',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('vocabReviewCard.gotIt', {}, { defaultValue: 'Got it' })}

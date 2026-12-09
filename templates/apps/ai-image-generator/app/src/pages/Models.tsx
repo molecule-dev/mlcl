@@ -56,15 +56,22 @@ export function Models() {
 
       <div className={cm.cn(cm.sp('p', 8), cm.flex({ direction: 'col', gap: 'lg' }))}>
         {modelsState.loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('models.loading', {}, { defaultValue: 'Loading models…' })}
           </p>
         ) : models.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('models.empty', {}, { defaultValue: 'No models available.' })}
           </p>
         ) : (
-          <div className={cm.cn('grid gap-4 md:grid-cols-2 xl:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+            )}
+          >
             {models.map((model) => {
               const isActive = model.active === true
               return (
@@ -73,10 +80,14 @@ export function Models() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'sm' }),
                     cm.sp('p', 6),
-                    'rounded-3xl bg-surface-container-lowest border shadow-sm transition-all',
+                    cm.cornerRadius('3xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.shadow('sm'),
+                    cm.transition('all'),
                     isActive
-                      ? 'border-primary ring-2 ring-primary/30'
-                      : 'border-outline-variant/15',
+                      ? cm.cn(cm.borderColor('primary'), cm.ring(2), cm.ringColor('primary', 30))
+                      : cm.borderColor('outline-variant', undefined, 15),
                   )}
                 >
                   <header className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -84,7 +95,9 @@ export function Models() {
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.textSize('xs'),
-                        'uppercase tracking-widest text-primary',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('primary'),
                       )}
                     >
                       {model.vendor}
@@ -95,7 +108,11 @@ export function Models() {
                           cm.fontWeight('bold'),
                           cm.textSize('xs'),
                           cm.sp('px', 2),
-                          'rounded-full bg-primary text-on-primary uppercase tracking-widest',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         {t('status.active', {}, { defaultValue: 'Active' })}
@@ -106,29 +123,41 @@ export function Models() {
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('xl'),
-                      'tracking-tight text-on-surface',
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {model.name}
                   </h2>
                   <p
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                    )}
                   >
                     {model.description}
                   </p>
                   {samples.length > 0 && (
-                    <div className={cm.cn('grid grid-cols-3 gap-2 pt-2')}>
+                    <div
+                      className={cm.cn(
+                        cm.display('grid'),
+                        cm.gridColumns(3),
+                        cm.gap(2),
+                        cm.sp('pt', 2),
+                      )}
+                    >
                       {samples.map((generation) => (
                         <GenerationCard
                           key={`${model.id}-${generation.id}`}
                           generation={generation}
-                          aspectClass="aspect-square"
+                          aspectClass={cm.aspectRatio('square')}
                         />
                       ))}
                     </div>
                   )}
                   <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
-                    <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+                    <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
                       {model.capabilities.map((cap) => (
                         <span
                           key={cap}
@@ -136,7 +165,11 @@ export function Models() {
                             cm.fontWeight('semibold'),
                             cm.textSize('xs'),
                             cm.sp('px', 2),
-                            'rounded-full bg-primary-container/30 text-primary uppercase tracking-widest',
+                            cm.cornerRadius('full'),
+                            cm.bgColor('primary-container', 30),
+                            cm.textColor('primary'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                           )}
                         >
                           {cap}
@@ -151,10 +184,21 @@ export function Models() {
                         cm.textSize('xs'),
                         cm.sp('px', 3),
                         cm.sp('py', 1),
-                        'rounded-full transition-colors uppercase tracking-widest',
+                        cm.cornerRadius('full'),
+                        cm.transition('colors'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                         isActive
-                          ? 'bg-surface-container text-on-surface-variant cursor-default'
-                          : 'bg-primary text-on-primary hover:bg-primary-dim',
+                          ? cm.cn(
+                              cm.bgColor('surface-container'),
+                              cm.textColor('on-surface-variant'),
+                              cm.cursor('default'),
+                            )
+                          : cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
+                              cm.when({ on: 'hover' }).bgColor('primary-dim'),
+                            ),
                       )}
                       disabled={isActive || pendingId === model.id}
                     >

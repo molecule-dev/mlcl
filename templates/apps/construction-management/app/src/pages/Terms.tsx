@@ -32,15 +32,22 @@ export function Terms() {
     )
   }, [t])
 
-  const h2 = cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'tracking-tight')
+  const h2 = cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.letterSpacing('tight'))
   const h3 = cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))
-  const body = cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'leading-relaxed')
+  const body = cm.cn(
+    cm.textSize('sm'),
+    cm.textColor('on-surface-variant'),
+    cm.lineHeight('relaxed'),
+  )
   const chip = cm.cn(
     cm.sp('px', 2),
     cm.sp('py', 1),
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'rounded-full border border-outline-variant bg-surface-container',
+    cm.cornerRadius('full'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.bgColor('surface-container'),
   )
   const card = cm.cn(cm.card(), cm.sp('p', 6))
 
@@ -191,9 +198,18 @@ export function Terms() {
       bare
       containerSize="lg"
     >
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-3')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(3))}
+      >
         {/* Left rail — directory + commitments */}
-        <aside className={cm.cn('space-y-6 lg:sticky lg:top-8 lg:self-start')}>
+        <aside
+          className={cm.cn(
+            cm.spaceBetween(6, 'vertical'),
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 8),
+            cm.when({ from: 'lg' }).alignSelf('start'),
+          )}
+        >
           <nav
             aria-label={t('termsField.directoryLabel', {}, { defaultValue: 'Section Directory' })}
             className={card}
@@ -201,13 +217,25 @@ export function Terms() {
             <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
               {t('termsField.directory', {}, { defaultValue: 'Section Directory' })}
             </h2>
-            <ol className={cm.cn('space-y-1', cm.textSize('sm'))}>
+            <ol className={cm.cn(cm.spaceBetween(1, 'vertical'), cm.textSize('sm'))}>
               <li>
                 <a
                   href="#terms-preamble"
-                  className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.gap(2),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 1.5),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
+                  )}
                 >
-                  <span className="truncate">00. Master Service Agreement Preamble</span>
+                  <span className={cm.textTruncate}>00. Master Service Agreement Preamble</span>
                   <span aria-hidden="true">→</span>
                 </a>
               </li>
@@ -215,9 +243,21 @@ export function Terms() {
                 <li key={a.id}>
                   <a
                     href={`#${a.id}`}
-                    className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.gap(2),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 1.5),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
+                    )}
                   >
-                    <span className="truncate">{t(a.key, {}, { defaultValue: a.def })}</span>
+                    <span className={cm.textTruncate}>{t(a.key, {}, { defaultValue: a.def })}</span>
                     <span aria-hidden="true">→</span>
                   </a>
                 </li>
@@ -229,13 +269,20 @@ export function Terms() {
             <h3 className={cm.cn(h3, cm.sp('mb', 3))}>
               {t('termsField.commitments', {}, { defaultValue: 'Jobsite Commitments' })}
             </h3>
-            <ul className="space-y-3">
+            <ul className={cm.spaceBetween(3, 'vertical')}>
               {commitments.map((c) => (
                 <li key={c.key} className={cm.flex({ gap: 'sm', align: 'start' })}>
                   <span
                     aria-hidden="true"
                     className={cm.cn(
-                      'material-symbols-outlined text-tertiary shrink-0 inline-flex items-center justify-center w-6 h-6',
+                      cm.iconGlyphFont,
+                      cm.textColor('tertiary'),
+                      cm.flexShrink(0),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.w(6),
+                      cm.h(6),
                     )}
                   >
                     check_circle
@@ -244,7 +291,7 @@ export function Terms() {
                     <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                       {t(c.key, {}, { defaultValue: c.def })}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(c.bodyKey, {}, { defaultValue: c.bodyDef })}
                     </p>
                   </div>
@@ -255,9 +302,14 @@ export function Terms() {
         </aside>
 
         {/* Main body */}
-        <div className={cm.cn('lg:col-span-2 space-y-10')}>
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(10, 'vertical'))}
+        >
           {/* Preamble */}
-          <section id="terms-preamble" className="space-y-3 scroll-mt-8">
+          <section
+            id="terms-preamble"
+            className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+          >
             <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
               <span className={chip}>MSA</span>
               <h2 className={h2}>
@@ -292,7 +344,11 @@ export function Terms() {
 
           {/* Articles 01-10 */}
           {articles.map((a) => (
-            <section key={a.id} id={a.id} className="space-y-3 scroll-mt-8">
+            <section
+              key={a.id}
+              id={a.id}
+              className={cm.cn(cm.spaceBetween(3), cm.scrollMargin(8, 'top'))}
+            >
               <h2 className={h2}>{t(a.key, {}, { defaultValue: a.def })}</h2>
               <p className={body}>{t(a.bodyKey, {}, { defaultValue: a.bodyDef })}</p>
             </section>
@@ -301,7 +357,7 @@ export function Terms() {
           {/* Canonical bonded policy pointer */}
           <section
             data-mol-id="terms-full-policy"
-            className={cm.cn(card, 'bg-surface-container-low')}
+            className={cm.cn(card, cm.bgColor('surface-container-low'))}
           >
             <h2 className={cm.cn(h2, cm.sp('mb', 3))}>
               {t('termsField.fullPolicy', {}, { defaultValue: 'Full terms of service' })}

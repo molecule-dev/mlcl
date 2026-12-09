@@ -41,35 +41,43 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tileSize = size === 'lg' ? 'w-10 h-10 rounded-xl' : 'w-8 h-8 rounded-lg'
-  const iconSize = size === 'sm' ? 'text-lg' : 'text-xl'
+  const tileSize =
+    size === 'lg'
+      ? cm.cn(cm.w(10), cm.h(10), cm.cornerRadius('xl'))
+      : cm.cn(cm.w(8), cm.h(8), cm.cornerRadius('lg'))
+  const iconSize = size === 'sm' ? cm.textSize('lg') : cm.textSize('xl')
   const textSize = size === 'sm' ? cm.textSize('lg') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
-          'bg-primary/10 overflow-hidden shrink-0',
+          cm.bgColor('primary', 10),
+          cm.overflow('hidden'),
+          cm.flexShrink(0),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-primary', iconSize)}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), iconSize)}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           highlight
         </span>
       </span>
-      <span className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+      <span className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
         <span
           className={cm.cn(
-            'font-black tracking-tighter whitespace-nowrap truncate',
+            cm.fontWeight('black'),
+            cm.letterSpacing('tighter'),
+            cm.whiteSpace('nowrap'),
+            cm.textTruncate,
             textSize,
-            invert ? 'text-surface' : 'text-on-surface',
+            invert ? cm.textColor('surface') : cm.textColor('on-surface'),
           )}
           style={{ fontFamily: 'var(--font-headline)' }}
         >
@@ -79,7 +87,11 @@ export function BrandWordmark({
           <span
             className={cm.cn(
               cm.fontWeight('semibold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant/70 whitespace-nowrap',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant', 70),
+              cm.whiteSpace('nowrap'),
             )}
           >
             {APP_TAGLINE}
@@ -90,7 +102,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

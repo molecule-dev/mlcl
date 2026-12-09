@@ -11,12 +11,16 @@ function EmbedPageHeader() {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'font-headline text-[2.5rem] tracking-tight text-on-surface leading-none',
+            cm.fontFamily('headline'),
+            cm.textSize({ rem: 2.5 }),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.lineHeight('none'),
           )}
         >
           {t('embedPageHeader.title', {}, { defaultValue: 'Embed Configuration' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.maxW('2xl'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.maxW('2xl'), cm.textColor('on-surface-variant'))}>
           {t(
             'embedPageHeader.description',
             {},

@@ -20,21 +20,53 @@ function EmbedPreviewPanel() {
   }
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.w('full'), 'lg:w-3/5')}>
+    <div
+      className={cm.cn(
+        cm.flex({ direction: 'col' }),
+        cm.w('full'),
+        cm.when({ from: 'lg' }).w('3/5'),
+      )}
+    >
       <div
         ref={containerRef}
         className={cm.cn(
           cm.flex({ direction: 'col' }),
           cm.flex1,
-          'bg-surface-container-low rounded-xl relative overflow-hidden shadow-[0_0_32px_rgba(124,58,237,0.05)] border border-outline-variant/10 group min-h-[400px]',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.shadow({ x: 0, y: 0, blur: 32, color: { rgb: [124, 58, 237], alpha: 0.05 } }),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 10),
+          'group',
+          cm.minH({ px: 400 }),
         )}
       >
         {/* Overlay HUD */}
-        <div className={cm.cn(cm.flex({ gap: 2 }), 'absolute top-4 left-4 z-10')}>
+        <div
+          className={cm.cn(
+            cm.flex({ gap: 2 }),
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('left', 4),
+            cm.zIndex(10),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('py', 1),
-              'bg-surface/40 backdrop-blur-[20px] rounded px-2.5 text-on-surface font-mono text-[10px] uppercase tracking-widest border border-surface/5',
+              cm.bgColor('surface', 40),
+              cm.backdropBlur({ px: 20 }),
+              cm.cornerRadius('default'),
+              cm.sp('px', 2.5),
+              cm.textColor('on-surface'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 5),
             )}
           >
             {t('embedPreviewPanel.fps', { count: 60 }, { defaultValue: 'FPS: {{count}}' })}
@@ -42,7 +74,17 @@ function EmbedPreviewPanel() {
           <div
             className={cm.cn(
               cm.sp('py', 1),
-              'bg-surface/40 backdrop-blur-[20px] rounded px-2.5 text-on-surface font-mono text-[10px] uppercase tracking-widest border border-surface/5',
+              cm.bgColor('surface', 40),
+              cm.backdropBlur({ px: 20 }),
+              cm.cornerRadius('default'),
+              cm.sp('px', 2.5),
+              cm.textColor('on-surface'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 5),
             )}
           >
             {t(
@@ -52,28 +94,58 @@ function EmbedPreviewPanel() {
             )}
           </div>
         </div>
-        <div className="absolute top-4 right-4 z-10">
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('right', 4),
+            cm.zIndex(10),
+          )}
+        >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 1 }),
               cm.sp('py', 1),
-              'bg-surface/40 backdrop-blur-[20px] rounded px-2.5 text-primary font-mono text-[10px] uppercase tracking-widest border border-primary/20',
+              cm.bgColor('surface', 40),
+              cm.backdropBlur({ px: 20 }),
+              cm.cornerRadius('default'),
+              cm.sp('px', 2.5),
+              cm.textColor('primary'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 20),
             )}
           >
-            <span className="material-symbols-outlined text-[14px]" data-icon="visibility">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+              data-icon="visibility"
+            >
               visibility
             </span>
             {t('embedPreviewPanel.livePreview', {}, { defaultValue: 'Live Preview' })}
           </div>
         </div>
         {/* 3D Placeholder Image */}
-        <div className="absolute inset-0 bg-gradient-to-br from-surface-container to-surface-container-lowest">
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('surface-container'),
+            cm.gradientTo('surface-container-lowest'),
+          )}
+        >
           <img
             alt={t('embedPreviewPanel.modelAlt', {}, { defaultValue: '3D Abstract Model Preview' })}
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'object-cover opacity-80 mix-blend-screen',
+              cm.objectFit('cover'),
+              cm.opacity(80),
+              cm.mixBlend('screen'),
             )}
             data-alt="Abstract 3D rendering of smooth organic metallic shapes on a dark dramatic background with purple and blue rim lighting"
             src="https://picsum.photos/seed/EmbedPreviewPanel-1/1200/800"
@@ -87,7 +159,15 @@ function EmbedPreviewPanel() {
         {/* Mock Controls Bottom */}
         <div
           className={cm.cn(
-            'absolute bottom-4 left-1/2 -translate-x-1/2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300',
+            cm.position('absolute'),
+            cm.offset('bottom', 4),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.zIndex(10),
+            cm.opacity(0),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
+            cm.duration(300),
           )}
         >
           <div
@@ -95,11 +175,19 @@ function EmbedPreviewPanel() {
               cm.flex({ align: 'center', gap: 4 }),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'bg-surface/60 backdrop-blur-[20px] rounded-full border border-surface/10',
+              cm.bgColor('surface', 60),
+              cm.backdropBlur({ px: 20 }),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 10),
             )}
           >
             <button
-              className={cm.cn('text-on-surface hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
               onClick={() => setIsPlaying((p) => !p)}
             >
               <span
@@ -109,28 +197,46 @@ function EmbedPreviewPanel() {
                 {isPlaying ? 'pause' : 'play_arrow'}
               </span>
             </button>
-            <div className={cm.cn(cm.w('[1px]'), cm.h(4), 'bg-surface/20')}></div>
+            <div className={cm.cn(cm.w('[1px]'), cm.h(4), cm.bgColor('surface', 20))}></div>
             <button
-              className={`${isRotating ? 'text-primary' : 'text-on-surface'} hover:text-primary transition-colors`}
+              className={[
+                isRotating ? cm.textColor('primary') : cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              ].join(' ')}
               onClick={() => setIsRotating((r) => !r)}
             >
-              <span className="material-symbols-outlined text-[20px]" data-icon="360">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} data-icon="360">
                 360
               </span>
             </button>
             <button
-              className={cm.cn('text-on-surface hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
               onClick={() => setZoomLevel((z) => (z >= 2 ? 1 : z + 0.5))}
             >
-              <span className="material-symbols-outlined text-[20px]" data-icon="zoom_in">
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                data-icon="zoom_in"
+              >
                 zoom_in
               </span>
             </button>
             <button
-              className={cm.cn('text-on-surface hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
               onClick={handleFullscreen}
             >
-              <span className="material-symbols-outlined text-[20px]" data-icon="fullscreen">
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                data-icon="fullscreen"
+              >
                 fullscreen
               </span>
             </button>

@@ -103,15 +103,27 @@ export function Training() {
     <div data-mol-id="page-training" className={cm.flex({ direction: 'col', gap: 'lg' })}>
       <header>
         <p
-          className="text-[11px] font-black uppercase tracking-[0.3em]"
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+          )}
           style={{ color: 'var(--mol-color-secondary)' }}
         >
           {t('training.eyebrow', {}, { defaultValue: 'Onboarding · Training' })}
         </p>
-        <h1 className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 2), 'text-3xl tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.sp('mt', 2),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('training.title', {}, { defaultValue: 'Skills, tools, and stories — at your pace.' })}
         </h1>
-        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'max-w-2xl')}>
+        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), cm.maxW('2xl'))}>
           {t(
             'training.subtitle',
             {},
@@ -173,7 +185,10 @@ export function Training() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 6),
-                'transition-all duration-200 hover:-translate-y-1 hover:shadow-md',
+                cm.transition('all'),
+                cm.duration(200),
+                cm.when({ on: 'hover' }).translateY(-1),
+                cm.when({ on: 'hover' }).shadow('md'),
               )}
               style={{
                 background: 'var(--color-surface, var(--mol-color-surface))',
@@ -198,7 +213,12 @@ export function Training() {
                   </span>
                 </div>
                 <span
-                  className="text-[10px] font-black uppercase tracking-[0.18em]"
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.18 }),
+                  )}
                   style={{
                     color,
                     background: `color-mix(in srgb, ${color} 14%, transparent)`,
@@ -209,11 +229,17 @@ export function Training() {
                   {badge}
                 </span>
               </div>
-              <h3 className={cm.cn(cm.fontWeight('bold'), 'text-lg tracking-tight')}>
+              <h3
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {module.title}
               </h3>
               {module.description && (
-                <p className={cm.cn(cm.textMuted, 'text-sm')}>{module.description}</p>
+                <p className={cm.cn(cm.textMuted, cm.textSize('sm'))}>{module.description}</p>
               )}
 
               <div
@@ -234,7 +260,12 @@ export function Training() {
                   }}
                 />
               </div>
-              <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'text-xs')}>
+              <div
+                className={cm.cn(
+                  cm.flex({ align: 'center', justify: 'between' }),
+                  cm.textSize('xs'),
+                )}
+              >
                 <span className={cm.textMuted}>
                   {module.duration_minutes
                     ? t(

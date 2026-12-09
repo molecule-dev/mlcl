@@ -79,10 +79,11 @@ export function Dashboard() {
   const otherDecks = useMemo(() => decks.filter((d) => d.due_count === 0), [decks])
   const primaryDeckId = dueDecks[0]?.id ?? null
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -149,16 +150,29 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.textCenter,
-              'rounded-2xl border border-dashed border-outline-variant/40 bg-surface-container-lowest',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
-            <span className="material-symbols-outlined text-3xl text-success" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('success'))}
+              aria-hidden="true"
+            >
               check_circle
             </span>
             <p className={cm.cn(cm.sp('mt', 2), cm.fontWeight('semibold'))}>
               {t('dashboard.dueEmpty', {}, { defaultValue: 'Nothing due. Great consistency.' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'dashboard.dueEmptySub',
                 {},
@@ -196,31 +210,58 @@ export function Dashboard() {
               { defaultValue: 'Already mastered for today ({{count}})' },
             )}
           />
-          <ul className={cm.cn('grid gap-4 md:grid-cols-2 lg:grid-cols-3')}>
+          <ul
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {otherDecks.map((d) => (
               <li key={d.id}>
                 <Link
                   to={`/decks/${d.id}`}
                   className={cm.cn(
                     cm.sp('p', 5),
-                    'block rounded-2xl bg-surface-container-lowest border border-outline-variant/20 hover:shadow-md transition-shadow',
+                    cm.display('block'),
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('shadow'),
                   )}
                   data-mol-id={`caught-up-${d.id}`}
                 >
-                  <p className="text-[10px] font-black uppercase tracking-[0.25em] text-on-surface-variant">
+                  <p
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing({ em: 0.25 }),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(`dashboard.category.${d.category}`, {}, { defaultValue: d.category })}
                   </p>
                   <h3
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.sp('mt', 2),
-                      'text-base font-extrabold truncate',
+                      cm.textSize('base'),
+                      cm.fontWeight('extrabold'),
+                      cm.textTruncate,
                     )}
                   >
                     {d.name}
                   </h3>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'dashboard.cardCount',
@@ -242,12 +283,24 @@ function SectionHeading({ eyebrow, title }: { eyebrow: string; title: string }) 
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.sp('mb', 4))}>
-      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">{eyebrow}</p>
+      <p
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.3 }),
+          cm.textColor('primary'),
+        )}
+      >
+        {eyebrow}
+      </p>
       <h2
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.sp('mt', 1),
-          'text-xl font-extrabold tracking-tight',
+          cm.textSize('xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
         )}
       >
         {title}

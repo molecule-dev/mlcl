@@ -33,8 +33,13 @@ import { UserMenu } from './UserMenu.js'
 /** Flattened nav items, for longest-prefix active resolution. */
 const NAV_ITEMS = NAV_SECTIONS.flatMap((section) => section.items)
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('sky-400'),
+  ].join(' ')
 
 export function DashboardLayout(): ReactElement {
   const cm = getClassMap()
@@ -72,7 +77,12 @@ export function DashboardLayout(): ReactElement {
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-[0.18em] text-indigo-400 px-3 mb-1',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.18 }),
+            cm.textColor('indigo-400'),
+            cm.sp('px', 3),
+            cm.sp('mb', 1),
           )}
         >
           {t(
@@ -91,20 +101,33 @@ export function DashboardLayout(): ReactElement {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 3),
-                'min-h-[44px] rounded-lg text-sm font-medium transition-colors duration-150',
+                cm.minH({ px: 44 }),
+                cm.cornerRadius('lg'),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.transition('colors'),
+                cm.duration(150),
                 active
-                  ? 'bg-indigo-500/20 text-white shadow-inner'
-                  : 'text-indigo-100/80 hover:bg-surface/10 hover:text-white',
-                FOCUS_RING,
+                  ? cm.cn(cm.bgColor('indigo-500', 20), cm.textColor('white'), cm.shadow('inner'))
+                  : cm.cn(
+                      cm.textColor('indigo-100', 80),
+                      cm.when({ on: 'hover' }).bgColor('surface', 10),
+                      cm.when({ on: 'hover' }).textColor('white'),
+                    ),
+                FOCUS_RING(),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[20px]', active && 'text-sky-300')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 20 }),
+                  active && cm.textColor('sky-300'),
+                )}
                 style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
               >
                 {item.icon}
               </span>
-              <span className="truncate">
+              <span className={cm.textTruncate}>
                 {t(
                   `ascentSideNav.nav.${item.labelKey}` as 'ascentSideNav.nav.dashboard',
                   {},
@@ -120,7 +143,7 @@ export function DashboardLayout(): ReactElement {
   const brand = (
     <Link
       to={safeTarget('/dashboard')}
-      className={cm.cn(cm.flex({ align: 'center' }), cm.roundedFull, FOCUS_RING)}
+      className={cm.cn(cm.flex({ align: 'center' }), cm.roundedFull, FOCUS_RING())}
     >
       <BrandWordmark as="span" size="sm" />
     </Link>
@@ -131,7 +154,7 @@ export function DashboardLayout(): ReactElement {
   const drawerBrand = (
     <Link
       to={safeTarget('/dashboard')}
-      className={cm.cn(cm.flex({ align: 'center' }), cm.roundedFull, FOCUS_RING)}
+      className={cm.cn(cm.flex({ align: 'center' }), cm.roundedFull, FOCUS_RING())}
     >
       <BrandWordmark as="span" size="sm" invert withTagline />
     </Link>
@@ -150,11 +173,23 @@ export function DashboardLayout(): ReactElement {
       to="/objectives/new"
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-        'min-h-[44px] w-full font-bold text-sm rounded-xl text-white bg-gradient-to-br from-indigo-500 to-sky-500 shadow-lg shadow-indigo-500/30 active:scale-[0.99] transition-transform',
-        FOCUS_RING,
+        cm.minH({ px: 44 }),
+        cm.w('full'),
+        cm.fontWeight('bold'),
+        cm.textSize('sm'),
+        cm.cornerRadius('xl'),
+        cm.textColor('white'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('indigo-500'),
+        cm.gradientTo('sky-500'),
+        cm.shadow('lg'),
+        cm.shadowColor('indigo-500', 30),
+        cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+        cm.transition('transform'),
+        FOCUS_RING(),
       )}
     >
-      <span className="material-symbols-outlined text-[18px]">add</span>
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
       {t('ascentSideNav.newObjective', {}, { defaultValue: 'New objective' })}
     </Link>
   )
@@ -167,8 +202,12 @@ export function DashboardLayout(): ReactElement {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         cm.roundedFull,
-        'h-11 w-11 shrink-0 text-on-surface hover:bg-surface-container',
-        FOCUS_RING,
+        cm.h(11),
+        cm.w(11),
+        cm.flexShrink(0),
+        cm.textColor('on-surface'),
+        cm.when({ on: 'hover' }).bgColor('surface-container'),
+        FOCUS_RING(),
       )}
     >
       <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')} aria-hidden>
@@ -181,11 +220,19 @@ export function DashboardLayout(): ReactElement {
     <form
       role="search"
       onSubmit={handleSearchSubmit}
-      className={cm.cn(cm.flex({ align: 'center' }), 'relative')}
+      className={cm.cn(cm.flex({ align: 'center' }), cm.position('relative'))}
     >
       <span
         aria-hidden
-        className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px]"
+        className={cm.cn(
+          cm.iconGlyphFont,
+          cm.position('absolute'),
+          cm.offset('left', 3),
+          cm.offset('top', '1/2'),
+          cm.translateY('-1/2'),
+          cm.textColor('on-surface-variant', 60),
+          cm.textSize({ px: 20 }),
+        )}
       >
         search
       </span>
@@ -202,7 +249,16 @@ export function DashboardLayout(): ReactElement {
         className={cm.cn(
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'w-[clamp(12rem,24vw,28rem)] pl-10 pr-4 bg-surface-container-low rounded-xl border-none focus:ring-2 focus:ring-primary/30 outline-none transition-all',
+          cm.w('[clamp(12rem,24vw,28rem)]'),
+          cm.sp('pl', 10),
+          cm.sp('pr', 4),
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('xl'),
+          cm.borderStyle('none'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 30),
+          cm.outline('none'),
+          cm.transition('all'),
         )}
       />
     </form>
@@ -242,7 +298,11 @@ export function DashboardLayout(): ReactElement {
       <ResponsiveAppShell.Drawer
         header={drawerBrand}
         footer={newObjectiveCta}
-        className="h-full text-primary-light bg-[var(--color-nav-bg)]"
+        className={cm.cn(
+          cm.h('full'),
+          cm.textColor('primary-light'),
+          cm.bgColor({ var: '--color-nav-bg' }),
+        )}
       >
         {nav}
       </ResponsiveAppShell.Drawer>
@@ -252,7 +312,7 @@ export function DashboardLayout(): ReactElement {
         sits above the routed page; on mobile the wrapper passes the shell
         column's Content straight through.
       */}
-      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
         {isDesktop && (
           <ResponsiveAppShell.TopBar
             brand={brand}
@@ -265,8 +325,14 @@ export function DashboardLayout(): ReactElement {
             }
           />
         )}
-        <ResponsiveAppShell.Content className="p-4 md:p-8 overflow-x-hidden">
-          <div className="max-w-[1360px] mx-auto">
+        <ResponsiveAppShell.Content
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.when({ from: 'md' }).sp('p', 8),
+            cm.overflow('hidden', 'x'),
+          )}
+        >
+          <div className={cm.cn(cm.maxW({ px: 1360 }), cm.sp('mx', 'auto'))}>
             <Outlet />
           </div>
         </ResponsiveAppShell.Content>

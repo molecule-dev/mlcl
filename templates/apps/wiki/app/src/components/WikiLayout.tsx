@@ -121,10 +121,16 @@ export function WikiLayout() {
               data-mol-id="search-trigger"
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'h-10 w-10 rounded-md bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest transition-colors',
+                cm.h(10),
+                cm.w(10),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface-container-high'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden="true">
                 search
               </span>
             </button>
@@ -141,13 +147,30 @@ export function WikiLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
@@ -156,8 +179,15 @@ export function WikiLayout() {
         {sidebar}
       </ResponsiveAppShell.Sidebar>
       <ResponsiveAppShell.Drawer>{sidebar}</ResponsiveAppShell.Drawer>
-      <ResponsiveAppShell.Content className="px-4 py-6 sm:px-10 sm:py-10">
-        <div className={cm.cn('mx-auto max-w-6xl')}>
+      <ResponsiveAppShell.Content
+        className={cm.cn(
+          cm.sp('px', 4),
+          cm.sp('py', 6),
+          cm.when({ from: 'sm' }).sp('px', 10),
+          cm.when({ from: 'sm' }).sp('py', 10),
+        )}
+      >
+        <div className={cm.cn(cm.sp('mx', 'auto'), cm.maxW('6xl'))}>
           <Outlet />
         </div>
       </ResponsiveAppShell.Content>

@@ -39,18 +39,24 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tileSize = size === 'lg' ? 'w-9 h-9' : 'h-8 w-8'
-  const glyphSize = size === 'sm' ? 'text-lg' : 'text-xl'
-  const textSize = size === 'sm' ? 'text-lg' : 'text-xl'
+  const tileSize = size === 'lg' ? cm.cn(cm.w(9), cm.h(9)) : cm.cn(cm.h(8), cm.w(8))
+  const glyphSize = size === 'sm' ? cm.textSize('lg') : cm.textSize('xl')
+  const textSize = size === 'sm' ? cm.textSize('lg') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
-          'inline-flex items-center justify-center rounded-lg shrink-0 shadow-md shadow-primary/30',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.cornerRadius('lg'),
+          cm.flexShrink(0),
+          cm.shadow('md'),
+          cm.shadowColor('primary', 30),
           tileSize,
         )}
         style={{
@@ -59,18 +65,22 @@ export function BrandWordmark({
       >
         {/* Tile owns the sizing/centering — never the glyph span. */}
         <span
-          className={cm.cn('material-symbols-outlined text-on-primary', glyphSize)}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('on-primary'), glyphSize)}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           shield
         </span>
       </span>
-      <span className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+      <span className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
         <span
           className={cm.cn(
-            'font-black uppercase tracking-tighter leading-none truncate',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight('none'),
+            cm.textTruncate,
             textSize,
-            invert ? 'text-white' : 'text-primary',
+            invert ? cm.textColor('white') : cm.textColor('primary'),
           )}
         >
           {APP_NAME}
@@ -78,8 +88,13 @@ export function BrandWordmark({
         {tagline ? (
           <span
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-normal whitespace-nowrap mt-1',
-              invert ? 'text-slate-400' : 'text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('normal'),
+              cm.whiteSpace('nowrap'),
+              cm.sp('mt', 1),
+              invert ? cm.textColor('slate-400') : cm.textColor('on-surface-variant'),
             )}
           >
             {tagline}
@@ -94,7 +109,9 @@ export function BrandWordmark({
       to="/"
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
-        'min-w-0 whitespace-nowrap shrink-0',
+        cm.minW(0),
+        cm.whiteSpace('nowrap'),
+        cm.flexShrink(0),
       )}
     >
       {mark}

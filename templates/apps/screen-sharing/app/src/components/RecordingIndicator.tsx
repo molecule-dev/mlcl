@@ -18,27 +18,77 @@ interface RecordingIndicatorProps {
 }
 
 const dotColor: Record<RecordingIndicatorState, string> = {
-  live: 'bg-red-500',
-  processing: 'bg-amber-500',
-  ready: 'bg-emerald-500',
-  idle: 'bg-slate-400',
-  paused: 'bg-cyan-400',
+  get live() {
+    return getClassMap().bgColor('red-500')
+  },
+  get processing() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get ready() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get idle() {
+    return getClassMap().bgColor('slate-400')
+  },
+  get paused() {
+    return getClassMap().bgColor('cyan-400')
+  },
 }
 
 const ringColor: Record<RecordingIndicatorState, string> = {
-  live: 'bg-red-500/30',
-  processing: 'bg-amber-500/30',
-  ready: 'bg-emerald-500/30',
-  idle: 'bg-slate-400/30',
-  paused: 'bg-cyan-400/30',
+  get live() {
+    return getClassMap().bgColor('red-500', 30)
+  },
+  get processing() {
+    return getClassMap().bgColor('amber-500', 30)
+  },
+  get ready() {
+    return getClassMap().bgColor('emerald-500', 30)
+  },
+  get idle() {
+    return getClassMap().bgColor('slate-400', 30)
+  },
+  get paused() {
+    return getClassMap().bgColor('cyan-400', 30)
+  },
 }
 
 const tintBg: Record<RecordingIndicatorState, string> = {
-  live: 'bg-error-light text-error ring-red-100',
-  processing: 'bg-warning-light text-warning ring-amber-100',
-  ready: 'bg-success-light text-success ring-emerald-100',
-  idle: 'bg-surface-secondary text-foreground-secondary ring-border',
-  paused: 'bg-cyan-50 text-cyan-700 ring-cyan-100',
+  get live() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-light'),
+      getClassMap().textColor('error'),
+      getClassMap().ringColor('red-100'),
+    )
+  },
+  get processing() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+      getClassMap().ringColor('amber-100'),
+    )
+  },
+  get ready() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+      getClassMap().ringColor('emerald-100'),
+    )
+  },
+  get idle() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground-secondary'),
+      getClassMap().ringColor('border'),
+    )
+  },
+  get paused() {
+    return getClassMap().cn(
+      getClassMap().bgColor('cyan-50'),
+      getClassMap().textColor('cyan-700'),
+      getClassMap().ringColor('cyan-100'),
+    )
+  },
 }
 
 export function RecordingIndicator({ state, label, size = 'md' }: RecordingIndicatorProps) {
@@ -64,8 +114,14 @@ export function RecordingIndicator({ state, label, size = 'md' }: RecordingIndic
     )
 
   const padX = size === 'sm' ? 2 : size === 'lg' ? 4 : 3
-  const fontSize = size === 'sm' ? 'text-[10px]' : size === 'lg' ? 'text-sm' : 'text-xs'
-  const dot = size === 'sm' ? 'w-1.5 h-1.5' : size === 'lg' ? 'w-3 h-3' : 'w-2 h-2'
+  const fontSize =
+    size === 'sm' ? cm.textSize({ px: 10 }) : size === 'lg' ? cm.textSize('sm') : cm.textSize('xs')
+  const dot =
+    size === 'sm'
+      ? cm.cn(cm.w(1.5), cm.h(1.5))
+      : size === 'lg'
+        ? cm.cn(cm.w(3), cm.h(3))
+        : cm.cn(cm.w(2), cm.h(2))
 
   return (
     <span
@@ -74,21 +130,38 @@ export function RecordingIndicator({ state, label, size = 'md' }: RecordingIndic
         cm.sp('px', padX),
         cm.sp('py', 1),
         cm.fontWeight('bold'),
-        'rounded-full uppercase tracking-[0.2em] ring-1 transition-colors',
+        cm.cornerRadius('full'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing({ em: 0.2 }),
+        cm.ring(1),
+        cm.transition('colors'),
         fontSize,
         tintBg[state],
       )}
     >
-      <span className={cm.cn('relative inline-flex', dot)}>
+      <span className={cm.cn(cm.position('relative'), cm.display('inline-flex'), dot)}>
         <span
           aria-hidden="true"
           className={cm.cn(
-            'absolute inline-flex h-full w-full rounded-full opacity-75',
+            cm.position('absolute'),
+            cm.display('inline-flex'),
+            cm.h('full'),
+            cm.w('full'),
+            cm.cornerRadius('full'),
+            cm.opacity(75),
             ringColor[state],
-            state === 'live' && 'animate-ping',
+            state === 'live' && cm.animation('ping'),
           )}
         />
-        <span className={cm.cn('relative inline-flex rounded-full', dot, dotColor[state])} />
+        <span
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('inline-flex'),
+            cm.cornerRadius('full'),
+            dot,
+            dotColor[state],
+          )}
+        />
       </span>
       <span>{text}</span>
     </span>

@@ -44,8 +44,24 @@ const INTEGRATION_DESCRIPTIONS: Record<
 }
 
 const STATUS_TINT = {
-  connected: { bg: 'bg-emerald-500/15', fg: 'text-emerald-600', label: 'Connected' },
-  available: { bg: 'bg-slate-400/15', fg: 'text-slate-500', label: 'Connect' },
+  connected: {
+    get bg() {
+      return getClassMap().bgColor('emerald-500', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('emerald-600')
+    },
+    label: 'Connected',
+  },
+  available: {
+    get bg() {
+      return getClassMap().bgColor('slate-400', 15)
+    },
+    get fg() {
+      return getClassMap().textColor('slate-500')
+    },
+    label: 'Connect',
+  },
 } as const
 
 export function Settings() {
@@ -184,7 +200,10 @@ export function Settings() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontFamily('mono'),
           )}
         >
           {t(
@@ -198,12 +217,12 @@ export function Settings() {
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subheading',
             {},
@@ -212,30 +231,40 @@ export function Settings() {
         </p>
       </header>
 
-      {error ? <p className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}>{error}</p> : null}
+      {error ? (
+        <p className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}>{error}</p>
+      ) : null}
 
       <section
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
         aria-labelledby="settings-config-heading"
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
-            className="material-symbols-outlined text-on-surface-variant text-[20px]"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 20 }),
+            )}
             aria-hidden="true"
           >
             tune
           </span>
           <h2
             id="settings-config-heading"
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           >
             {t('settings.configurationHeading', {}, { defaultValue: 'Configuration' })}
           </h2>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 3))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 3))}>
           {t(
             'settings.configurationNote',
             {},
@@ -274,7 +303,15 @@ export function Settings() {
               <dt className={cm.textMuted}>
                 {t(`settings.configuration.${row.key}`, {}, { defaultValue: row.label })}
               </dt>
-              <dd className={cm.cn('font-mono text-on-surface text-right')}>{row.value}</dd>
+              <dd
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface'),
+                  cm.textAlign('right'),
+                )}
+              >
+                {row.value}
+              </dd>
             </div>
           ))}
         </dl>
@@ -282,18 +319,28 @@ export function Settings() {
 
       <section
         className={cm.cn(
-          'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <SettingsContainer onClose={() => navigate('/dashboard')}>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
             <span
-              className="material-symbols-outlined text-on-surface-variant text-[20px]"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant'),
+                cm.textSize({ px: 20 }),
+              )}
               aria-hidden="true"
             >
               manage_accounts
             </span>
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+            >
               {t('settings.section.account', {}, { defaultValue: 'Account & security' })}
             </h2>
           </div>
@@ -309,21 +356,31 @@ export function Settings() {
       <section
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
-            className="material-symbols-outlined text-on-surface-variant text-[20px]"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 20 }),
+            )}
             aria-hidden="true"
           >
             hub
           </span>
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('nav.integrations', {}, { defaultValue: 'Integrations' })}
           </h2>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 3))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 3))}>
           {t(
             'settings.integrationsIntro',
             {},
@@ -335,7 +392,10 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-on-surface-variant font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('settings.codeHostingHeading', {}, { defaultValue: 'Code hosting' })}
@@ -345,7 +405,7 @@ export function Settings() {
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : (
-          <ul className="divide-y divide-outline-variant/30">
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
             {integrationStatus.map(({ provider, existing }) => {
               const meta = INTEGRATION_DESCRIPTIONS[provider]
               const status = existing ? 'connected' : 'available'
@@ -357,17 +417,21 @@ export function Settings() {
                   className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('py', 3))}
                 >
                   <span
-                    className="material-symbols-outlined text-on-surface-variant text-[18px]"
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textColor('on-surface-variant'),
+                      cm.textSize({ px: 18 }),
+                    )}
                     aria-hidden="true"
                   >
                     {meta.icon}
                   </span>
-                  <div className={cm.cn('flex-1 min-w-0')}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {t(
@@ -376,7 +440,7 @@ export function Settings() {
                         { defaultValue: meta.label },
                       )}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         `settings.integration.${provider}.description`,
                         {},
@@ -391,7 +455,17 @@ export function Settings() {
                       existing ? handleDisconnect(provider, existing.id) : handleConnect(provider)
                     }
                     className={cm.cn(
-                      'px-3 min-h-[40px] inline-flex items-center rounded-md text-[10px] font-extrabold uppercase tracking-widest font-mono disabled:opacity-50',
+                      cm.sp('px', 3),
+                      cm.minH({ px: 40 }),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.cornerRadius('md'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('extrabold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontFamily('mono'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                       tint.bg,
                       tint.fg,
                     )}
@@ -412,21 +486,31 @@ export function Settings() {
       <section
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
-            className="material-symbols-outlined text-on-surface-variant text-[20px]"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 20 }),
+            )}
             aria-hidden="true"
           >
             key
           </span>
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('settings.section.apiKeys', {}, { defaultValue: 'API keys' })}
           </h2>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.apiKeys.integrationsNote',
             {},
@@ -440,45 +524,84 @@ export function Settings() {
       <section
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
-            className="material-symbols-outlined text-on-surface-variant text-[20px]"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 20 }),
+            )}
             aria-hidden="true"
           >
             group
           </span>
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('nav.team', {}, { defaultValue: 'Team' })}
           </h2>
         </div>
-        <ul className="divide-y divide-outline-variant/30">
+        <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
           <li className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('py', 3))}>
             <span
               className={cm.cn(
-                'w-9 h-9 rounded-full bg-surface-variant inline-flex items-center justify-center text-[12px] font-bold uppercase text-on-surface',
+                cm.w(9),
+                cm.h(9),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-variant'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textSize({ px: 12 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.textColor('on-surface'),
               )}
               aria-hidden="true"
             >
               {String(ownerName).slice(0, 2)}
             </span>
-            <div className={cm.cn('flex-1 min-w-0')}>
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+            <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(
                   'settings.team.owner',
                   { name: ownerName },
                   { defaultValue: '{{name}} — Owner' },
                 )}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{ownerEmail}</p>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                {ownerEmail}
+              </p>
             </div>
             <button
               type="button"
               onClick={() => navigate('/profile')}
               className={cm.cn(
-                'px-3 min-h-[40px] inline-flex items-center rounded-md text-[10px] font-extrabold uppercase tracking-widest font-mono bg-surface-container-low text-on-surface-variant',
+                cm.sp('px', 3),
+                cm.minH({ px: 40 }),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.cornerRadius('md'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('extrabold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontFamily('mono'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.profile', {}, { defaultValue: 'Profile' })}
@@ -490,21 +613,31 @@ export function Settings() {
       <section
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
-            className="material-symbols-outlined text-on-surface-variant text-[20px]"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 20 }),
+            )}
             aria-hidden="true"
           >
             language
           </span>
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('footer.language', {}, { defaultValue: 'Language' })}
           </h2>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 3))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 3))}>
           {t(
             'common.chooseTheLanguage',
             {},
@@ -514,12 +647,16 @@ export function Settings() {
         <LanguagePicker />
       </section>
 
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -527,22 +664,32 @@ export function Settings() {
             )}
           </p>
         </div>
-        <ThemeToggle className="w-11 h-11" />
+        <ThemeToggle className={cm.cn(cm.w(11), cm.h(11))} />
       </section>
       <section
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
-            className="material-symbols-outlined text-on-surface-variant text-[20px]"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 20 }),
+            )}
             aria-hidden="true"
           >
             notifications
           </span>
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {/* Not "Notifications": NotificationsSection above already owns that
                 heading and holds the actual delivery preferences. This card only
                 links to the inbox, so two headings announced identically left it
@@ -550,7 +697,7 @@ export function Settings() {
             {t('settings.notificationCenter', {}, { defaultValue: 'Notification center' })}
           </h2>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 3))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 3))}>
           {t(
             'settings.notifications.description',
             {},
@@ -567,7 +714,15 @@ export function Settings() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'min-h-[40px] inline-flex items-center rounded-full bg-primary-dark text-white hover:opacity-90 transition-opacity shadow-sm',
+            cm.minH({ px: 40 }),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary-dark'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.shadow('sm'),
           )}
         >
           {t('settings.notifications.openCta', {}, { defaultValue: 'Open notifications' })}
@@ -577,27 +732,46 @@ export function Settings() {
       <section
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl border border-red-500/40 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('red-500', undefined, 40),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
         aria-labelledby="settings-danger-heading"
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 3))}>
           <span
             className={cm.cn(
-              'w-7 h-7 rounded-md bg-red-500/10 inline-flex items-center justify-center',
+              cm.w(7),
+              cm.h(7),
+              cm.cornerRadius('md'),
+              cm.bgColor('red-500', 10),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
             )}
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[16px] text-error">warning</span>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.textColor('error'))}
+            >
+              warning
+            </span>
           </span>
           <h3
             id="settings-danger-heading"
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-error tracking-tight')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.textColor('error'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {t('settings.dangerZoneHeading', {}, { defaultValue: 'Danger zone' })}
           </h3>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}>
           {t(
             'settings.dangerZoneBody',
             {},
@@ -617,10 +791,20 @@ export function Settings() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'min-h-[40px] inline-flex items-center rounded-full transition-colors disabled:opacity-50',
+            cm.minH({ px: 40 }),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
             dangerArmed
-              ? 'bg-error text-white'
-              : 'border border-error/50 text-error hover:bg-error/10',
+              ? cm.cn(cm.bgColor('error'), cm.textColor('white'))
+              : cm.cn(
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 50),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).bgColor('error', 10),
+                ),
           )}
         >
           {dangerBusy
@@ -630,7 +814,9 @@ export function Settings() {
               : t('settings.dangerArmCta', {}, { defaultValue: 'Disconnect all integrations' })}
         </button>
         {!loading && credentials.length === 0 ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'settings.dangerNothingConnected',
               {},

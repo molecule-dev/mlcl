@@ -19,9 +19,12 @@ function npsToneFor(score: number): { bg: string; text: string } {
   // Saturated fills (the pastel *-light containers washed out against the
   // cell background); the score/count labels sit on a small surface chip so
   // they stay readable over either the fill or the pale cell.
-  if (score <= 6) return { bg: 'bg-error', text: 'text-[color:var(--color-on-error-container)]' }
-  if (score <= 8) return { bg: 'bg-warning', text: 'text-[color:var(--color-on-warning)]' }
-  return { bg: 'bg-success', text: 'text-[color:var(--color-on-success-container)]' }
+  const cm = getClassMap()
+  if (score <= 6)
+    return { bg: cm.bgColor('error'), text: cm.textColor({ var: '--color-on-error-container' }) }
+  if (score <= 8)
+    return { bg: cm.bgColor('warning'), text: cm.textColor({ var: '--color-on-warning' }) }
+  return { bg: cm.bgColor('success'), text: cm.textColor({ var: '--color-on-success-container' }) }
 }
 
 function npsLabelFor(score: number): string {
@@ -38,7 +41,7 @@ function NpsDistributionBar({ counts }: NpsDistributionBarProps) {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 3 }))}>
       <div
-        className={cm.cn(cm.flex({ gap: 1 }), cm.w('full'), 'items-stretch')}
+        className={cm.cn(cm.flex({ gap: 1 }), cm.w('full'), cm.alignItems('stretch'))}
         role="list"
         aria-label={t(
           'npsDistributionBar.aria',
@@ -56,8 +59,13 @@ function NpsDistributionBar({ counts }: NpsDistributionBarProps) {
               className={cm.cn(
                 cm.flex({ direction: 'col', justify: 'end', align: 'center' }),
                 cm.flex1,
-                'h-[8rem]',
-                'rounded-md bg-surface-secondary relative overflow-hidden border border-[color:var(--color-border)]',
+                cm.h({ rem: 8 }),
+                cm.cornerRadius('md'),
+                cm.bgColor('surface-secondary'),
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--color-border' }),
               )}
               aria-label={t(
                 'npsDistributionBar.cellAria',
@@ -67,14 +75,17 @@ function NpsDistributionBar({ counts }: NpsDistributionBarProps) {
             >
               <div
                 aria-hidden="true"
-                className={cm.cn(cm.w('full'), tone.bg, 'transition-all duration-500')}
+                className={cm.cn(cm.w('full'), tone.bg, cm.transition('all'), cm.duration(500))}
                 style={{ height: fillHeight }}
               />
               <div
                 className={cm.cn(
                   cm.flex({ direction: 'col', align: 'center', gap: 0 }),
                   cm.sp('py', 2),
-                  'absolute inset-x-0 bottom-0 z-10',
+                  cm.position('absolute'),
+                  cm.inset(0, 'x'),
+                  cm.offset('bottom', 0),
+                  cm.zIndex(10),
                 )}
               >
                 <span
@@ -82,7 +93,10 @@ function NpsDistributionBar({ counts }: NpsDistributionBarProps) {
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
                     tone.text,
-                    'rounded bg-surface/90 px-1 tabular-nums',
+                    cm.cornerRadius('default'),
+                    cm.bgColor('surface', 90),
+                    cm.sp('px', 1),
+                    cm.tabularNumbers,
                   )}
                 >
                   {score}
@@ -92,7 +106,10 @@ function NpsDistributionBar({ counts }: NpsDistributionBarProps) {
                     cm.textSize('xs'),
                     cm.fontWeight('medium'),
                     tone.text,
-                    'rounded bg-surface/90 px-1 tabular-nums',
+                    cm.cornerRadius('default'),
+                    cm.bgColor('surface', 90),
+                    cm.sp('px', 1),
+                    cm.tabularNumbers,
                   )}
                 >
                   {count}
@@ -107,16 +124,17 @@ function NpsDistributionBar({ counts }: NpsDistributionBarProps) {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-widest',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
-        <span className={cm.cn('text-[color:var(--color-on-error)]')}>
+        <span className={cm.cn(cm.textColor({ var: '--color-on-error' }))}>
           {t('npsDistributionBar.detractor', {}, { defaultValue: 'Detractor 0–6' })}
         </span>
-        <span className={cm.cn('text-[color:var(--color-on-warning)]')}>
+        <span className={cm.cn(cm.textColor({ var: '--color-on-warning' }))}>
           {t('npsDistributionBar.passive', {}, { defaultValue: 'Passive 7–8' })}
         </span>
-        <span className={cm.cn('text-[color:var(--color-on-success)]')}>
+        <span className={cm.cn(cm.textColor({ var: '--color-on-success' }))}>
           {t('npsDistributionBar.promoter', {}, { defaultValue: 'Promoter 9–10' })}
         </span>
       </div>

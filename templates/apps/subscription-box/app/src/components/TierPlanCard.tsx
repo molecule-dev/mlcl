@@ -49,11 +49,24 @@ export function TierPlanCard({ plan, cadence, selected, onSelect }: TierPlanCard
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'md' }),
         cm.sp('p', 8),
-        'relative rounded-2xl border-2 transition-all duration-200',
+        cm.position('relative'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(2),
+        cm.transition('all'),
+        cm.duration(200),
         selected
-          ? 'border-primary bg-primary-fixed/10 shadow-lg shadow-primary/10'
-          : 'border-outline-variant/40 bg-surface-container-lowest hover:border-outline-variant',
-        plan.popular ? 'lg:scale-[1.02]' : '',
+          ? cm.cn(
+              cm.borderColor('primary'),
+              cm.bgColor('primary-fixed', 10),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 10),
+            )
+          : cm.cn(
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'hover' }).borderColor('outline-variant'),
+            ),
+        plan.popular ? cm.when({ from: 'lg' }).scale({ ratio: 1.02 }) : '',
       )}
     >
       {plan.popular && (
@@ -63,7 +76,17 @@ export function TierPlanCard({ plan, cadence, selected, onSelect }: TierPlanCard
             cm.sp('py', 1),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'absolute -top-3 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-widest bg-secondary-container text-on-secondary-container shadow-sm whitespace-nowrap',
+            cm.position('absolute'),
+            cm.offset('top', -3),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.bgColor('secondary-container'),
+            cm.textColor('on-secondary-container'),
+            cm.shadow('sm'),
+            cm.whiteSpace('nowrap'),
           )}
         >
           {t('status.mostPopular', {}, { defaultValue: 'Most popular' })}
@@ -71,20 +94,48 @@ export function TierPlanCard({ plan, cadence, selected, onSelect }: TierPlanCard
       )}
 
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
-        <h3 className={cm.cn('text-lg font-extrabold tracking-tight text-on-surface uppercase')}>
+        <h3
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.textTransform('uppercase'),
+          )}
+        >
           {plan.name}
         </h3>
-        <p className={cm.cn('text-sm font-medium text-on-surface-variant')}>{plan.tagline}</p>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
+          {plan.tagline}
+        </p>
       </div>
 
       <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm', wrap: 'wrap' }))}>
         <span
-          className={cm.cn('text-5xl font-extrabold tracking-tighter text-on-surface tabular-nums')}
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('on-surface'),
+            cm.tabularNumbers,
+          )}
         >
           {priceLabel}
         </span>
         <span
-          className={cm.cn('text-sm font-bold uppercase tracking-widest text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {cadenceLabel}
         </span>
@@ -95,7 +146,11 @@ export function TierPlanCard({ plan, cadence, selected, onSelect }: TierPlanCard
               cm.sp('py', 1),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'text-[10px] uppercase tracking-widest bg-success-light text-success',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('success-light'),
+              cm.textColor('success'),
             )}
           >
             {t(
@@ -111,10 +166,19 @@ export function TierPlanCard({ plan, cadence, selected, onSelect }: TierPlanCard
         {plan.features.map((feature) => (
           <li
             key={feature}
-            className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }), 'text-sm text-on-surface')}
+            className={cm.cn(
+              cm.flex({ align: 'start', gap: 'sm' }),
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+            )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-base shrink-0 text-success')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.flexShrink(0),
+                cm.textColor('success'),
+              )}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               check_circle
@@ -133,10 +197,21 @@ export function TierPlanCard({ plan, cadence, selected, onSelect }: TierPlanCard
           cm.fontWeight('bold'),
           cm.roundedFull,
           cm.sp('mt', 4),
-          'transition-all duration-200 active:scale-[0.98]',
+          cm.transition('all'),
+          cm.duration(200),
+          cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
           selected
-            ? 'bg-on-surface text-surface-container-lowest hover:bg-on-surface/90'
-            : 'bg-primary text-on-primary hover:bg-primary-hover hover:shadow-md',
+            ? cm.cn(
+                cm.bgColor('on-surface'),
+                cm.textColor('surface-container-lowest'),
+                cm.when({ on: 'hover' }).bgColor('on-surface', 90),
+              )
+            : cm.cn(
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.when({ on: 'hover' }).shadow('md'),
+              ),
         )}
       >
         {selected

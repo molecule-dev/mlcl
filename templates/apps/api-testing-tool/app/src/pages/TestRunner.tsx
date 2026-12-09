@@ -192,19 +192,39 @@ export function TestRunner() {
   }))
 
   return (
-    <div className={cm.cn('p-6')}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-6')}>
+    <div className={cm.cn(cm.sp('p', 6))}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: 'var(--color-primary)' }}
           >
             {t('testRunner.eyebrow', {}, { defaultValue: '$ pylon test --watch' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('testRunner.heading', {}, { defaultValue: 'Test runner' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'testRunner.subheading',
               {},
@@ -212,13 +232,24 @@ export function TestRunner() {
             )}
           </p>
         </div>
-        <div className={cm.cn('flex items-center gap-2')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
           <button
             type="button"
             onClick={handleNewTest}
             disabled={busy !== null}
             className={cm.cn(
-              'px-3 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border transition-colors hover:opacity-80 disabled:opacity-50',
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.borderWidth(),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               borderColor: 'color-mix(in srgb, var(--color-text) 18%, transparent)',
@@ -234,7 +265,20 @@ export function TestRunner() {
             onClick={handleRunAll}
             disabled={busy !== null || allTests.length === 0}
             className={cm.cn(
-              'px-4 py-2 rounded-md font-mono text-xs font-extrabold uppercase tracking-widest transition-all hover:opacity-90 inline-flex items-center gap-2 disabled:opacity-60',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('extrabold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
             style={{
               backgroundColor: 'var(--color-primary)',
@@ -244,7 +288,7 @@ export function TestRunner() {
             }}
             data-mol-id="testrunner-run-all"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               play_arrow
             </span>
             {busy === 'all'
@@ -254,7 +298,15 @@ export function TestRunner() {
         </div>
       </header>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 6),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('testRunner.metric.passed', {}, { defaultValue: 'Passed' })}
           value={String(passedTests)}
@@ -284,27 +336,36 @@ export function TestRunner() {
 
       {tests === null ? (
         <p
-          className={cm.cn('text-sm py-8 text-center')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('testRunner.loading', {}, { defaultValue: 'Loading tests…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn('text-sm py-8 text-center')} style={{ color: 'var(--color-error)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
+          style={{ color: 'var(--color-error)' }}
+        >
           {error}
         </p>
       ) : allTests.length === 0 ? (
         <div
-          className={cm.cn('py-16 text-center')}
+          className={cm.cn(cm.sp('py', 16), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl opacity-40 mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.opacity(40),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
             aria-hidden="true"
           >
             playlist_add_check
           </span>
-          <p className={cm.cn('text-sm')}>
+          <p className={cm.cn(cm.textSize('sm'))}>
             {t(
               'testRunner.empty',
               {},
@@ -316,15 +377,29 @@ export function TestRunner() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(6),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {/* Suite list */}
           <aside
-            className={cm.cn('rounded-2xl overflow-hidden')}
+            className={cm.cn(cm.cornerRadius('2xl'), cm.overflow('hidden'))}
             style={{ backgroundColor: SURFACE_PANEL, border: `1px solid ${PANEL_BORDER}` }}
           >
             <header
               className={cm.cn(
-                'px-5 py-4 border-b font-mono text-[10px] font-black uppercase tracking-widest',
+                cm.sp('px', 5),
+                cm.sp('py', 4),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{ borderColor: PANEL_BORDER, color: 'var(--color-text-secondary)' }}
             >
@@ -342,7 +417,15 @@ export function TestRunner() {
                       type="button"
                       onClick={() => setActiveId(s.id)}
                       className={cm.cn(
-                        'w-full flex items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.03]',
+                        cm.w('full'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(3),
+                        cm.sp('px', 5),
+                        cm.sp('py', 3),
+                        cm.textAlign('left'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'hover' }).bgColor('white', 3),
                       )}
                       style={{
                         borderLeft: sActive ? `3px solid ${BRAND_COLOR}` : '3px solid transparent',
@@ -354,7 +437,16 @@ export function TestRunner() {
                     >
                       <span
                         className={cm.cn(
-                          'font-mono text-[11px] font-extrabold uppercase tracking-widest min-w-[2.5rem] text-center px-2 py-0.5 rounded',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('extrabold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.minW({ rem: 2.5 }),
+                          cm.textAlign('center'),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('default'),
                         )}
                         style={{
                           color:
@@ -367,15 +459,24 @@ export function TestRunner() {
                       >
                         {`${passingA}/${totalA}`}
                       </span>
-                      <div className={cm.cn('flex-1 min-w-0')}>
+                      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                         <p
-                          className={cm.cn('font-mono text-sm font-semibold truncate')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.fontWeight('semibold'),
+                            cm.textTruncate,
+                          )}
                           style={{ color: 'var(--color-text-primary)' }}
                         >
                           {s.name ?? ''}
                         </p>
                         <p
-                          className={cm.cn('font-mono text-[11px] mt-0.5')}
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textSize({ px: 11 }),
+                            cm.sp('mt', 0.5),
+                          )}
                           style={{ color: 'var(--color-text-muted)' }}
                         >
                           {s.last_run_at
@@ -393,22 +494,37 @@ export function TestRunner() {
           {/* Active suite assertions */}
           {active ? (
             <section
-              className={cm.cn('lg:col-span-2 rounded-2xl overflow-hidden')}
+              className={cm.cn(
+                cm.when({ from: 'lg' }).columnSpan(2),
+                cm.cornerRadius('2xl'),
+                cm.overflow('hidden'),
+              )}
               style={{ backgroundColor: SURFACE_PANEL, border: `1px solid ${PANEL_BORDER}` }}
             >
               <header
-                className={cm.cn('px-5 py-4 border-b flex items-center justify-between')}
+                className={cm.cn(
+                  cm.sp('px', 5),
+                  cm.sp('py', 4),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                )}
                 style={{ borderColor: PANEL_BORDER }}
               >
                 <h2
-                  className={cm.cn('text-lg font-extrabold tracking-tight')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
                   style={{ color: 'var(--color-text)' }}
                 >
                   {active.name ?? ''}
                 </h2>
-                <div className={cm.cn('flex items-center gap-3')}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
                   <span
-                    className={cm.cn('font-mono text-xs')}
+                    className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {decoratedAssertions.filter((a) => a.passed).length}/
@@ -420,7 +536,18 @@ export function TestRunner() {
                     onClick={() => runOne(active.id)}
                     disabled={busy !== null}
                     className={cm.cn(
-                      'px-3 py-1.5 rounded-md font-mono text-[11px] font-bold uppercase tracking-widest border transition-colors hover:opacity-80 disabled:opacity-50',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1.5),
+                      cm.cornerRadius('md'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.borderWidth(),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).opacity(80),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     style={{
                       borderColor: 'color-mix(in srgb, var(--color-text) 18%, transparent)',
@@ -434,10 +561,16 @@ export function TestRunner() {
                   </button>
                 </div>
               </header>
-              <ul className={cm.cn('divide-y')} style={{ borderColor: PANEL_BORDER }}>
+              <ul className={cm.cn(cm.divider('y'))} style={{ borderColor: PANEL_BORDER }}>
                 {decoratedAssertions.length === 0 ? (
                   <li
-                    className={cm.cn('px-5 py-6 font-mono text-sm text-center')}
+                    className={cm.cn(
+                      cm.sp('px', 5),
+                      cm.sp('py', 6),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.textAlign('center'),
+                    )}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {t(
@@ -453,13 +586,19 @@ export function TestRunner() {
                     return (
                       <li
                         key={i}
-                        className={cm.cn('px-5 py-3')}
+                        className={cm.cn(cm.sp('px', 5), cm.sp('py', 3))}
                         style={{ borderBottom: `1px solid ${PANEL_BORDER}` }}
                       >
-                        <div className={cm.cn('flex items-center gap-3')}>
+                        <div
+                          className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}
+                        >
                           <StatusPill status={statusToPill(status)} label={status.toUpperCase()} />
                           <span
-                            className={cm.cn('flex-1 font-mono text-[13px]')}
+                            className={cm.cn(
+                              cm.flexFactor(1),
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 13 }),
+                            )}
                             style={{
                               color:
                                 status === 'failed'
@@ -475,9 +614,12 @@ export function TestRunner() {
                   })
                 )}
               </ul>
-              <footer className={cm.cn('px-5 py-3 border-t')} style={{ borderColor: PANEL_BORDER }}>
+              <footer
+                className={cm.cn(cm.sp('px', 5), cm.sp('py', 3), cm.borderWidth(undefined, 'top'))}
+                style={{ borderColor: PANEL_BORDER }}
+              >
                 <p
-                  className={cm.cn('font-mono text-[11px]')}
+                  className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 11 }))}
                   style={{ color: 'var(--color-text-muted)' }}
                 >
                   {t(
@@ -498,12 +640,19 @@ export function TestRunner() {
       {/* Recent runs (per-test) */}
       {allTests.length > 0 ? (
         <section
-          className={cm.cn('mt-6 rounded-2xl overflow-hidden')}
+          className={cm.cn(cm.sp('mt', 6), cm.cornerRadius('2xl'), cm.overflow('hidden'))}
           style={{ backgroundColor: SURFACE_PANEL, border: `1px solid ${PANEL_BORDER}` }}
         >
           <header
             className={cm.cn(
-              'px-5 py-4 border-b font-mono text-[10px] font-black uppercase tracking-widest',
+              cm.sp('px', 5),
+              cm.sp('py', 4),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ borderColor: PANEL_BORDER, color: 'var(--color-text-secondary)' }}
           >
@@ -519,7 +668,16 @@ export function TestRunner() {
                   <li
                     key={run.id}
                     className={cm.cn(
-                      'px-5 py-3 grid grid-cols-[1fr_auto_auto_auto] gap-4 items-center font-mono text-sm border-b last:border-b-0',
+                      cm.sp('px', 5),
+                      cm.sp('py', 3),
+                      cm.display('grid'),
+                      cm.gridTemplate([{ fr: 1 }, 'auto', 'auto', 'auto']),
+                      cm.gap(4),
+                      cm.alignItems('center'),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                     style={{ borderColor: PANEL_BORDER, color: 'var(--color-text-primary)' }}
                   >
@@ -553,7 +711,13 @@ export function TestRunner() {
               })}
             {allTests.every((t) => !t.last_run_at) ? (
               <li
-                className={cm.cn('px-5 py-3 font-mono text-sm text-center')}
+                className={cm.cn(
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  cm.textAlign('center'),
+                )}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {t(

@@ -123,11 +123,12 @@ export function NimbusFilesLayout({
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.textSize('sm'),
-        'min-w-0 overflow-x-auto',
+        cm.minW(0),
+        cm.overflow('auto', 'x'),
       )}
     >
       {breadcrumbs.length === 0 ? (
-        <span className="text-on-surface-variant">
+        <span className={cm.textColor('on-surface-variant')}>
           {t('nimbusFilesLayout.defaultCrumb', {}, { defaultValue: 'Nimbus' })}
         </span>
       ) : (
@@ -142,8 +143,8 @@ export function NimbusFilesLayout({
               key={`${c.label}-${i}`}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'shrink-0',
-                brandCrumb && 'hidden sm:flex',
+                cm.flexShrink(0),
+                brandCrumb && cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('flex')),
               )}
             >
               {c.to && !last ? (
@@ -151,7 +152,9 @@ export function NimbusFilesLayout({
                   to={c.to}
                   className={cm.cn(
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant hover:text-primary transition-colors',
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {c.label}
@@ -160,13 +163,13 @@ export function NimbusFilesLayout({
                 <span
                   className={cm.cn(
                     cm.fontWeight(last ? 'bold' : 'medium'),
-                    last ? 'text-on-surface' : 'text-on-surface-variant',
+                    last ? cm.textColor('on-surface') : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {c.label}
                 </span>
               )}
-              {!last && <span className="text-on-surface-variant">›</span>}
+              {!last && <span className={cm.textColor('on-surface-variant')}>›</span>}
             </span>
           )
         })
@@ -180,7 +183,7 @@ export function NimbusFilesLayout({
   // breadcrumbs + actions render as the content column's header strip —
   // only one copy mounts per breakpoint.
   const topActions = (
-    <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+    <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
       {showSearch && (
         <Link
           to="/search"
@@ -189,10 +192,17 @@ export function NimbusFilesLayout({
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors w-72 hidden lg:flex',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
+            cm.w(72),
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-lg')}>search</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>search</span>
           <span>
             {t('nimbusFilesLayout.searchPlaceholder', {}, { defaultValue: 'Search Nimbus…' })}
           </span>
@@ -206,11 +216,18 @@ export function NimbusFilesLayout({
   const isDesktop = useIsDesktop()
 
   return (
-    <ResponsiveAppShell sidebarWidth={260} className="bg-background text-on-surface antialiased">
+    <ResponsiveAppShell
+      sidebarWidth={260}
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
+    >
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={breadcrumbsNav}
-        className="bg-surface/80 backdrop-blur-xl border-outline-variant/20"
+        className={cm.cn(
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('xl'),
+          cm.borderColor('outline-variant', undefined, 20),
+        )}
         actions={topActions}
       />
 
@@ -221,7 +238,11 @@ export function NimbusFilesLayout({
       <ResponsiveAppShell.Sidebar
         navLabel={navLabel}
         dataMolId="nimbus-side-nav"
-        className="bg-surface-container-low border-outline-variant/20 border-r"
+        className={cm.cn(
+          cm.bgColor('surface-container-low'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.borderWidth(undefined, 'right'),
+        )}
         footer={<NimbusStorageCard {...storage} />}
       >
         <NimbusBrandLink />
@@ -236,7 +257,12 @@ export function NimbusFilesLayout({
         navLabel={navLabel}
         header={<NimbusBrandLink />}
         footer={<NimbusStorageCard {...storage} />}
-        className="h-full bg-surface-container-low border-outline-variant/20 border-r"
+        className={cm.cn(
+          cm.h('full'),
+          cm.bgColor('surface-container-low'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.borderWidth(undefined, 'right'),
+        )}
       >
         <NimbusNavGroups />
       </ResponsiveAppShell.Drawer>
@@ -246,15 +272,25 @@ export function NimbusFilesLayout({
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'h-14 shrink-0 items-center border-b border-outline-variant/20 bg-surface/80 backdrop-blur-xl',
-              'sticky top-0 z-20 px-4 md:px-8',
+              cm.h(14),
+              cm.flexShrink(0),
+              cm.alignItems('center'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.bgColor('surface', 80),
+              cm.backdropBlur('xl'),
+              cm.position('sticky'),
+              cm.offset('top', 0),
+              cm.zIndex(20),
+              cm.sp('px', 4),
+              cm.when({ from: 'md' }).sp('px', 8),
             )}
           >
             {breadcrumbsNav}
             {topActions}
           </div>
         )}
-        <div className="p-4 md:p-8">{children}</div>
+        <div className={cm.cn(cm.sp('p', 4), cm.when({ from: 'md' }).sp('p', 8))}>{children}</div>
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>
   )

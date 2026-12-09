@@ -21,19 +21,23 @@ export function LandingFooter() {
       className={cm.cn(
         cm.sp('px', 6),
         cm.sp('py', 12),
-        'bg-surface-secondary border-t border-primary-container',
+        cm.bgColor('surface-secondary'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('primary-container'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between', align: 'center', gap: 'lg' }),
-          'max-w-7xl mx-auto md:flex-row',
+          cm.maxW('7xl'),
+          cm.sp('mx', 'auto'),
+          cm.when({ from: 'md' }).flexDirection('row'),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
-            'md:items-start',
+            cm.when({ from: 'md' }).alignItems('start'),
           )}
         >
           <Link
@@ -42,12 +46,13 @@ export function LandingFooter() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
               cm.textSize('xl'),
-              'text-primary font-headline',
+              cm.textColor('primary'),
+              cm.fontFamily('headline'),
             )}
           >
             <BrandWordmark footer as="span" size="md" />
           </Link>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.copyrightBuiltWithMolecule',
               { year: new Date().getFullYear(), app: APP_NAME },
@@ -58,28 +63,65 @@ export function LandingFooter() {
               href="https://molecule.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className={cm.cn('hover:underline font-medium')}
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('medium'),
+              )}
             >
               Molecule.dev
             </a>
           </p>
         </div>
         <div
-          className={cm.cn(cm.flex({ gap: 'lg' }), cm.textSize('sm'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.flex({ gap: 'lg' }),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
-          <Link to="/about" className={cm.cn('hover:text-primary transition-colors')}>
+          <Link
+            to="/about"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+          >
             {t('footer.about', { appName: APP_NAME }, { defaultValue: 'About' })}
           </Link>
-          <Link to="/privacy" className={cm.cn('hover:text-primary transition-colors')}>
+          <Link
+            to="/privacy"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+          >
             {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
           </Link>
-          <Link to="/terms" className={cm.cn('hover:text-primary transition-colors')}>
+          <Link
+            to="/terms"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+          >
             {t('nav.terms', {}, { defaultValue: 'Terms' })}
           </Link>
-          <Link to="/login" className={cm.cn('hover:text-primary transition-colors')}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+          >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
-          <Link to="/signup" className={cm.cn('hover:text-primary transition-colors')}>
+          <Link
+            to="/signup"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+          >
             {t('auth.login.signUp', {}, { defaultValue: 'Sign up' })}
           </Link>
         </div>

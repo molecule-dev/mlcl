@@ -14,7 +14,9 @@ const FEATURES = [
     defaultBody:
       'Layer audio, MIDI, and instrument lanes. Mute, solo, and arm with single keystrokes.',
     icon: 'view_stream',
-    tint: 'text-violet-400',
+    get tint() {
+      return getClassMap().textColor('violet-400')
+    },
   },
   {
     key: 'samples',
@@ -22,7 +24,9 @@ const FEATURES = [
     defaultBody:
       'Loops, one-shots, vocals, foley. Tag by key and BPM, drag straight onto the timeline.',
     icon: 'library_music',
-    tint: 'text-pink-400',
+    get tint() {
+      return getClassMap().textColor('pink-400')
+    },
   },
   {
     key: 'mixer',
@@ -30,30 +34,45 @@ const FEATURES = [
     defaultBody:
       'Channel strips, send routing, FX racks, and meter visualisation that updates at 60 Hz.',
     icon: 'tune',
-    tint: 'text-cyan-400',
+    get tint() {
+      return getClassMap().textColor('cyan-400')
+    },
   },
   {
     key: 'collab',
     defaultTitle: 'Live collaboration',
     defaultBody: 'Co-write in real time. See cursors, hear edits, never overwrite a take.',
     icon: 'group',
-    tint: 'text-emerald-400',
+    get tint() {
+      return getClassMap().textColor('emerald-400')
+    },
   },
 ] as const
 
 const STATS = [
-  { key: 'producers', defaultLabel: 'Producers', value: '120k', tint: 'text-on-surface' },
+  {
+    key: 'producers',
+    defaultLabel: 'Producers',
+    value: '120k',
+    get tint() {
+      return getClassMap().textColor('on-surface')
+    },
+  },
   {
     key: 'projects',
     defaultLabel: 'Tracks shipped',
     value: '4.7M',
-    tint: 'text-[var(--daw-track-audio)]',
+    get tint() {
+      return getClassMap().textColor({ var: '--daw-track-audio' })
+    },
   },
   {
     key: 'plugins',
     defaultLabel: 'Built-in FX',
     value: '60',
-    tint: 'text-[var(--daw-secondary-hover)]',
+    get tint() {
+      return getClassMap().textColor({ var: '--daw-secondary-hover' })
+    },
   },
 ]
 
@@ -61,44 +80,133 @@ const STATS = [
 const MOCKUP_TRACKS = [
   {
     name: 'Synth',
-    tint: 'text-[var(--daw-primary-hover)]',
+    get tint() {
+      return getClassMap().textColor({ var: '--daw-primary-hover' })
+    },
     clips: [
       {
-        left: 'left-4',
-        width: 'w-32',
-        tint: 'bg-[var(--daw-primary)]/40 border-[var(--daw-primary)]/50',
+        get left() {
+          return getClassMap().offset('left', 4)
+        },
+        get width() {
+          return getClassMap().w(32)
+        },
+        get tint() {
+          return getClassMap().cn(
+            getClassMap().bgColor({ var: '--daw-primary' }, 40),
+            getClassMap().borderColor({ var: '--daw-primary' }, undefined, 50),
+          )
+        },
       },
       {
-        left: 'left-40',
-        width: 'w-48',
-        tint: 'bg-[var(--daw-primary)]/40 border-[var(--daw-primary)]/50',
+        get left() {
+          return getClassMap().offset('left', 40)
+        },
+        get width() {
+          return getClassMap().w(48)
+        },
+        get tint() {
+          return getClassMap().cn(
+            getClassMap().bgColor({ var: '--daw-primary' }, 40),
+            getClassMap().borderColor({ var: '--daw-primary' }, undefined, 50),
+          )
+        },
       },
     ],
   },
   {
     name: 'Bass',
-    tint: 'text-[var(--daw-track-audio)]',
+    get tint() {
+      return getClassMap().textColor({ var: '--daw-track-audio' })
+    },
     clips: [
       {
-        left: 'left-10',
-        width: 'w-64',
-        tint: 'bg-[var(--daw-track-audio)]/40 border-[var(--daw-track-audio)]/50',
+        get left() {
+          return getClassMap().offset('left', 10)
+        },
+        get width() {
+          return getClassMap().w(64)
+        },
+        get tint() {
+          return getClassMap().cn(
+            getClassMap().bgColor({ var: '--daw-track-audio' }, 40),
+            getClassMap().borderColor({ var: '--daw-track-audio' }, undefined, 50),
+          )
+        },
       },
     ],
   },
   {
     name: 'Drums',
-    tint: 'text-orange-400',
+    get tint() {
+      return getClassMap().textColor('orange-400')
+    },
     clips: [
-      { left: 'left-4', width: 'w-16', tint: 'bg-orange-400/40 border-orange-400/50' },
-      { left: 'left-24', width: 'w-16', tint: 'bg-orange-400/40 border-orange-400/50' },
-      { left: 'left-44', width: 'w-16', tint: 'bg-orange-400/40 border-orange-400/50' },
+      {
+        get left() {
+          return getClassMap().offset('left', 4)
+        },
+        get width() {
+          return getClassMap().w(16)
+        },
+        get tint() {
+          return getClassMap().cn(
+            getClassMap().bgColor('orange-400', 40),
+            getClassMap().borderColor('orange-400', undefined, 50),
+          )
+        },
+      },
+      {
+        get left() {
+          return getClassMap().offset('left', 24)
+        },
+        get width() {
+          return getClassMap().w(16)
+        },
+        get tint() {
+          return getClassMap().cn(
+            getClassMap().bgColor('orange-400', 40),
+            getClassMap().borderColor('orange-400', undefined, 50),
+          )
+        },
+      },
+      {
+        get left() {
+          return getClassMap().offset('left', 44)
+        },
+        get width() {
+          return getClassMap().w(16)
+        },
+        get tint() {
+          return getClassMap().cn(
+            getClassMap().bgColor('orange-400', 40),
+            getClassMap().borderColor('orange-400', undefined, 50),
+          )
+        },
+      },
     ],
   },
   {
     name: 'Vocals',
-    tint: 'text-emerald-400',
-    clips: [{ left: 'left-48', width: 'w-40', tint: 'bg-emerald-400/40 border-emerald-400/50' }],
+    get tint() {
+      return getClassMap().textColor('emerald-400')
+    },
+    clips: [
+      {
+        get left() {
+          return getClassMap().offset('left', 48)
+        },
+        get width() {
+          return getClassMap().w(40)
+        },
+        get tint() {
+          return getClassMap().cn(
+            getClassMap().bgColor('emerald-400', 40),
+            getClassMap().borderColor('emerald-400', undefined, 50),
+          )
+        },
+      },
+    ],
   },
 ]
 
@@ -107,37 +215,70 @@ export function Landing() {
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <PublicNav />
 
       <main>
         {/* Hero — violet grid wash over the ink gradient, split copy/mockup */}
-        <section className={cm.cn('relative overflow-hidden')}>
+        <section className={cm.cn(cm.position('relative'), cm.overflow('hidden'))}>
           <div
             className={cm.cn(
-              'absolute inset-0 bg-gradient-to-b from-[var(--fugue-bg)] to-[var(--fugue-surface)]',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.gradientDirection('b'),
+              cm.gradientFrom({ var: '--fugue-bg' }),
+              cm.gradientTo({ var: '--fugue-surface' }),
             )}
             aria-hidden="true"
           />
-          <div className={cm.cn('absolute inset-0 fugue-hero-grid')} aria-hidden="true" />
+          <div
+            className={cm.cn(cm.position('absolute'), cm.inset(0), 'fugue-hero-grid')}
+            aria-hidden="true"
+          />
           <div
             className={cm.cn(
               cm.maxW('7xl'),
               cm.mxAuto,
               cm.sp('px', 6),
-              'relative pt-20 pb-24 md:pt-24 md:pb-32',
+              cm.position('relative'),
+              cm.sp('pt', 20),
+              cm.sp('pb', 24),
+              cm.when({ from: 'md' }).sp('pt', 24),
+              cm.when({ from: 'md' }).sp('pb', 32),
             )}
           >
-            <div className={cm.cn('grid grid-cols-1 lg:grid-cols-2 gap-16 items-center')}>
-              <div className={cm.cn('space-y-8')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'lg' }).gridColumns(2),
+                cm.gap(16),
+                cm.alignItems('center'),
+              )}
+            >
+              <div className={cm.cn(cm.spaceBetween(8, 'vertical'))}>
                 <div
                   className={cm.cn(
-                    'inline-flex items-center gap-2 px-3 py-1 rounded-full',
-                    'bg-[color-mix(in_oklab,var(--daw-primary)_12%,transparent)]',
-                    'text-[var(--daw-primary-hover)] text-sm font-medium',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                    cm.bgColor({ var: '--daw-primary' }, 12),
+                    cm.textColor({ var: '--daw-primary-hover' }),
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     graphic_eq
                   </span>
                   {t(
@@ -148,17 +289,34 @@ export function Landing() {
                 </div>
                 <h1
                   className={cm.cn(
-                    'text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-tight',
+                    cm.textSize('5xl'),
+                    cm.when({ from: 'md' }).textSize('6xl'),
+                    cm.when({ from: 'lg' }).textSize('7xl'),
+                    cm.fontWeight('black'),
+                    cm.letterSpacing('tight'),
+                    cm.lineHeight('tight'),
                   )}
                 >
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--daw-primary-hover)] to-[var(--daw-secondary-hover)]">
+                  <span
+                    className={cm.cn(
+                      cm.textColor('transparent'),
+                      cm.bgClip('text'),
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom({ var: '--daw-primary-hover' }),
+                      cm.gradientTo({ var: '--daw-secondary-hover' }),
+                    )}
+                  >
                     {t('landing.heroTitleLead', {}, { defaultValue: 'Layer' })}
                   </span>{' '}
                   {t('landing.heroTitleRest', {}, { defaultValue: 'everything, lose nothing.' })}
                 </h1>
                 <p
                   className={cm.cn(
-                    'text-lg md:text-xl text-on-surface-variant max-w-lg leading-relaxed',
+                    cm.textSize('lg'),
+                    cm.when({ from: 'md' }).textSize('xl'),
+                    cm.textColor('on-surface-variant'),
+                    cm.maxW('lg'),
+                    cm.lineHeight('relaxed'),
                   )}
                 >
                   {t(
@@ -175,10 +333,25 @@ export function Landing() {
                     to="/signup"
                     data-mol-id="landing-hero-cta"
                     className={cm.cn(
-                      'inline-flex items-center gap-2 px-8 py-4 font-bold whitespace-nowrap rounded-full transition-all',
-                      'bg-[var(--daw-primary)] text-[var(--color-on-primary)]',
-                      'shadow-[0_0_20px_color-mix(in_oklab,var(--daw-primary)_50%,transparent)]',
-                      'hover:bg-[var(--daw-primary-hover)]',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.sp('px', 8),
+                      cm.sp('py', 4),
+                      cm.fontWeight('bold'),
+                      cm.whiteSpace('nowrap'),
+                      cm.cornerRadius('full'),
+                      cm.transition('all'),
+                      cm.bgColor({ var: '--daw-primary' }),
+                      cm.textColor({ var: '--color-on-primary' }),
+                      cm.shadow({
+                        x: 0,
+                        y: 0,
+                        blur: 20,
+                        color: { var: '--daw-primary' },
+                        alpha: 50,
+                      }),
+                      cm.when({ on: 'hover' }).bgColor({ var: '--daw-primary-hover' }),
                     )}
                   >
                     {t(
@@ -187,7 +360,7 @@ export function Landing() {
                       { defaultValue: 'Start producing — free for 14 days' },
                     )}
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       arrow_forward
@@ -196,14 +369,21 @@ export function Landing() {
                   <Link
                     to="/login"
                     className={cm.cn(
-                      'px-8 py-4 font-bold rounded-full transition-all',
-                      'text-on-surface-variant hover:text-on-surface',
-                      'hover:bg-[color-mix(in_oklab,var(--color-on-surface)_5%,transparent)]',
-                      'inline-flex items-center gap-2',
+                      cm.sp('px', 8),
+                      cm.sp('py', 4),
+                      cm.fontWeight('bold'),
+                      cm.cornerRadius('full'),
+                      cm.transition('all'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor({ var: '--color-on-surface' }, 5),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       play_circle
@@ -214,12 +394,14 @@ export function Landing() {
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'lg' }),
-                    'pt-4 text-sm text-on-surface-variant',
+                    cm.sp('pt', 4),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[var(--daw-primary)]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textColor({ var: '--daw-primary' }))}
                       aria-hidden="true"
                     >
                       check_circle
@@ -228,7 +410,7 @@ export function Landing() {
                   </div>
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-[var(--daw-secondary)]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textColor({ var: '--daw-secondary' }))}
                       aria-hidden="true"
                     >
                       sync
@@ -239,67 +421,172 @@ export function Landing() {
               </div>
 
               {/* DAW window mockup — toolbar, colored track clips, glowing playhead */}
-              <div className={cm.cn('relative')} aria-hidden="true">
+              <div className={cm.cn(cm.position('relative'))} aria-hidden="true">
                 <div
                   className={cm.cn(
-                    'rounded-xl overflow-hidden border border-white/5 shadow-2xl',
-                    'bg-[var(--fugue-panel)]',
-                    'shadow-[0_20px_50px_color-mix(in_oklab,black_50%,transparent)]',
+                    cm.cornerRadius('xl'),
+                    cm.overflow('hidden'),
+                    cm.borderWidth(),
+                    cm.borderColor('white', undefined, 5),
+                    cm.shadow('2xl'),
+                    cm.bgColor({ var: '--fugue-panel' }),
+                    cm.shadow({ x: 0, y: 20, blur: 50, color: 'black', alpha: 50 }),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'h-12 flex items-center justify-between px-4 border-b border-white/5',
-                      'bg-[var(--fugue-bg)]',
+                      cm.h(12),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.sp('px', 4),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('white', undefined, 5),
+                      cm.bgColor({ var: '--fugue-bg' }),
                     )}
                   >
-                    <div className="flex gap-2">
-                      <div className="w-3 h-3 rounded-full bg-red-500/20" />
-                      <div className="w-3 h-3 rounded-full bg-yellow-500/20" />
-                      <div className="w-3 h-3 rounded-full bg-green-500/20" />
+                    <div className={cm.cn(cm.display('flex'), cm.gap(2))}>
+                      <div
+                        className={cm.cn(
+                          cm.w(3),
+                          cm.h(3),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('red-500', 20),
+                        )}
+                      />
+                      <div
+                        className={cm.cn(
+                          cm.w(3),
+                          cm.h(3),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('yellow-500', 20),
+                        )}
+                      />
+                      <div
+                        className={cm.cn(
+                          cm.w(3),
+                          cm.h(3),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('green-500', 20),
+                        )}
+                      />
                     </div>
-                    <div className="font-mono text-sm font-bold tracking-widest text-[var(--daw-track-audio)]">
+                    <div
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor({ var: '--daw-track-audio' }),
+                      )}
+                    >
                       00:42.16
                     </div>
                     <div
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'sm' }),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
-                      <span className="material-symbols-outlined text-lg">play_arrow</span>
-                      <span className="material-symbols-outlined text-lg">stop</span>
-                      <span className="material-symbols-outlined text-lg text-red-500">
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>play_arrow</span>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>stop</span>
+                      <span
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize('lg'),
+                          cm.textColor('red-500'),
+                        )}
+                      >
                         fiber_manual_record
                       </span>
                     </div>
                   </div>
-                  <div className={cm.cn('relative p-4 space-y-2')}>
+                  <div
+                    className={cm.cn(
+                      cm.position('relative'),
+                      cm.sp('p', 4),
+                      cm.spaceBetween(2, 'vertical'),
+                    )}
+                  >
                     {/* Playhead */}
                     <div
                       className={cm.cn(
-                        'absolute top-0 bottom-0 left-[40%] w-px bg-[var(--daw-track-audio)] z-10',
-                        'shadow-[0_0_8px_color-mix(in_oklab,var(--daw-track-audio)_80%,transparent)]',
+                        cm.position('absolute'),
+                        cm.offset('top', 0),
+                        cm.offset('bottom', 0),
+                        cm.offset('left', { percent: 40 }),
+                        cm.w('px'),
+                        cm.bgColor({ var: '--daw-track-audio' }),
+                        cm.zIndex(10),
+                        cm.shadow({
+                          x: 0,
+                          y: 0,
+                          blur: 8,
+                          color: { var: '--daw-track-audio' },
+                          alpha: 80,
+                        }),
                       )}
                     >
-                      <div className="absolute -top-1 -left-1.5 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[var(--daw-track-audio)]" />
+                      <div
+                        className={cm.cn(
+                          cm.position('absolute'),
+                          cm.offset('top', -1),
+                          cm.offset('left', -1.5),
+                          cm.w(0),
+                          cm.h(0),
+                          cm.borderWidth({ px: 6 }, 'left'),
+                          cm.borderColor('transparent', 'left'),
+                          cm.borderWidth({ px: 6 }, 'right'),
+                          cm.borderColor('transparent', 'right'),
+                          cm.borderWidth({ px: 8 }, 'top'),
+                          cm.borderColor({ var: '--daw-track-audio' }, 'top'),
+                        )}
+                      />
                     </div>
                     {MOCKUP_TRACKS.map((track) => (
                       <div
                         key={track.name}
-                        className="flex h-16 bg-white/5 rounded-md overflow-hidden"
+                        className={cm.cn(
+                          cm.display('flex'),
+                          cm.h(16),
+                          cm.bgColor('white', 5),
+                          cm.cornerRadius('md'),
+                          cm.overflow('hidden'),
+                        )}
                       >
-                        <div className="w-24 bg-white/5 p-2 flex flex-col justify-center border-r border-white/5">
-                          <span className={cm.cn('text-xs font-bold', track.tint)}>
+                        <div
+                          className={cm.cn(
+                            cm.w(24),
+                            cm.bgColor('white', 5),
+                            cm.sp('p', 2),
+                            cm.display('flex'),
+                            cm.flexDirection('col'),
+                            cm.justifyContent('center'),
+                            cm.borderWidth(undefined, 'right'),
+                            cm.borderColor('white', undefined, 5),
+                          )}
+                        >
+                          <span
+                            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), track.tint)}
+                          >
                             {track.name}
                           </span>
                         </div>
-                        <div className="flex-1 relative p-2">
+                        <div
+                          className={cm.cn(
+                            cm.flexFactor(1),
+                            cm.position('relative'),
+                            cm.sp('p', 2),
+                          )}
+                        >
                           {track.clips.map((clip, i) => (
                             <div
                               key={i}
                               className={cm.cn(
-                                'absolute h-10 rounded border',
+                                cm.position('absolute'),
+                                cm.h(10),
+                                cm.cornerRadius('default'),
+                                cm.borderWidth(),
                                 clip.left,
                                 clip.width,
                                 clip.tint,
@@ -318,7 +605,12 @@ export function Landing() {
 
         {/* Stats band — divided, mono values per the Stitch design */}
         <section
-          className={cm.cn('relative border-y border-outline-variant/40 bg-[var(--fugue-bg)]')}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.borderWidth(undefined, 'y'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor({ var: '--fugue-bg' }),
+          )}
         >
           <div
             className={cm.cn(
@@ -326,20 +618,40 @@ export function Landing() {
               cm.mxAuto,
               cm.sp('px', 6),
               cm.sp('py', 12),
-              'grid grid-cols-1 md:grid-cols-3 gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-outline-variant/40',
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.gap(8),
+              cm.textAlign('center'),
+              cm.divider('y'),
+              cm.when({ from: 'md' }).divider('y', 0),
+              cm.when({ from: 'md' }).divider('x'),
+              cm.dividerColor('outline-variant', 40),
             )}
           >
             {STATS.map((s) => (
-              <div key={s.key} className="py-4">
+              <div key={s.key} className={cm.sp('py', 4)}>
                 <p
                   className={cm.cn(
-                    'font-mono text-4xl font-bold tracking-tight tabular-nums mb-2',
+                    cm.fontFamily('mono'),
+                    cm.textSize('4xl'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                    cm.tabularNumbers,
+                    cm.sp('mb', 2),
                     s.tint,
                   )}
                 >
                   {s.value}
                 </p>
-                <p className={cm.cn('text-sm uppercase tracking-wide text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(`landing.stat.${s.key}`, {}, { defaultValue: s.defaultLabel })}
                 </p>
               </div>
@@ -347,8 +659,17 @@ export function Landing() {
           </div>
         </section>
 
-        <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), 'py-20')}>
-          <h2 className={cm.cn('mb-12 text-center text-3xl md:text-4xl font-black tracking-tight')}>
+        <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 20))}>
+          <h2
+            className={cm.cn(
+              cm.sp('mb', 12),
+              cm.textAlign('center'),
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('black'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'landing.featuresHeading',
               {},
@@ -356,31 +677,60 @@ export function Landing() {
             )}
           </h2>
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
           >
             {FEATURES.map((f) => (
               <div
                 key={f.key}
                 className={cm.cn(
-                  'rounded-2xl p-6 border border-white/5 hover:-translate-y-0.5 transition-all group',
-                  'bg-[var(--fugue-panel)]',
+                  cm.cornerRadius('2xl'),
+                  cm.sp('p', 6),
+                  cm.borderWidth(),
+                  cm.borderColor('white', undefined, 5),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('all'),
+                  'group',
+                  cm.bgColor({ var: '--fugue-panel' }),
                 )}
               >
                 <div
                   className={cm.cn(
-                    'inline-flex p-3 rounded-xl shadow-sm group-hover:scale-110 transition-transform',
-                    'bg-[color-mix(in_oklab,var(--color-on-surface)_5%,transparent)]',
+                    cm.display('inline-flex'),
+                    cm.sp('p', 3),
+                    cm.cornerRadius('xl'),
+                    cm.shadow('sm'),
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
+                    cm.bgColor({ var: '--color-on-surface' }, 5),
                     f.tint,
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-3xl')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
                     {f.icon}
                   </span>
                 </div>
-                <h3 className={cm.cn('text-lg font-bold mt-5 mb-2')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    cm.sp('mt', 5),
+                    cm.sp('mb', 2),
+                  )}
+                >
                   {t(`landing.feature.${f.key}.title`, {}, { defaultValue: f.defaultTitle })}
                 </h3>
-                <p className={cm.cn('text-sm text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(`landing.feature.${f.key}.body`, {}, { defaultValue: f.defaultBody })}
                 </p>
               </div>
@@ -389,25 +739,53 @@ export function Landing() {
         </section>
 
         {/* Final CTA — radial violet glow, gradient headline, white pill */}
-        <section className={cm.cn('relative overflow-hidden bg-[var(--fugue-surface)]')}>
-          <div className={cm.cn('absolute inset-0 fugue-cta-glow')} aria-hidden="true" />
+        <section
+          className={cm.cn(
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.bgColor({ var: '--fugue-surface' }),
+          )}
+        >
+          <div
+            className={cm.cn(cm.position('absolute'), cm.inset(0), 'fugue-cta-glow')}
+            aria-hidden="true"
+          />
           <div
             className={cm.cn(
               cm.maxW('4xl'),
               cm.mxAuto,
               cm.sp('px', 6),
-              'relative py-24 md:py-32 text-center',
+              cm.position('relative'),
+              cm.sp('py', 24),
+              cm.when({ from: 'md' }).sp('py', 32),
+              cm.textAlign('center'),
             )}
           >
             <h3
               className={cm.cn(
-                'text-4xl md:text-5xl font-black tracking-tight mb-8',
-                'text-transparent bg-clip-text bg-gradient-to-r from-[var(--daw-secondary-hover)] to-[var(--daw-primary)]',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('black'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 8),
+                cm.textColor('transparent'),
+                cm.bgClip('text'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--daw-secondary-hover' }),
+                cm.gradientTo({ var: '--daw-primary' }),
               )}
             >
               {t('landing.ctaHeading', {}, { defaultValue: 'Hit play on your next track' })}
             </h3>
-            <p className={cm.cn('text-base text-on-surface-variant max-w-xl mx-auto mb-8')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('xl'),
+                cm.sp('mx', 'auto'),
+                cm.sp('mb', 8),
+              )}
+            >
               {t(
                 'landing.ctaBody',
                 {},
@@ -421,10 +799,20 @@ export function Landing() {
               to="/signup"
               data-mol-id="landing-final-cta"
               className={cm.cn(
-                'inline-flex items-center gap-2 px-10 py-5 font-bold text-lg whitespace-nowrap rounded-full transition-colors',
-                'bg-[var(--color-on-surface)] text-[var(--color-surface)]',
-                'shadow-[0_0_30px_color-mix(in_oklab,var(--color-on-surface)_20%,transparent)]',
-                'hover:opacity-90',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 10),
+                cm.sp('py', 5),
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.whiteSpace('nowrap'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
+                cm.bgColor({ var: '--color-on-surface' }),
+                cm.textColor({ var: '--color-surface' }),
+                cm.shadow({ x: 0, y: 0, blur: 30, color: 'on-surface', alpha: 20 }),
+                cm.when({ on: 'hover' }).opacity(90),
               )}
             >
               {t('landing.heroCta', {}, { defaultValue: 'Start producing — free for 14 days' })}
@@ -434,18 +822,28 @@ export function Landing() {
       </main>
 
       <footer
-        className={cm.cn('border-t border-white/5 bg-[var(--fugue-bg)] text-on-surface-variant')}
+        className={cm.cn(
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('white', undefined, 5),
+          cm.bgColor({ var: '--fugue-bg' }),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         <div
           className={cm.cn(
             cm.maxW('7xl'),
             cm.mxAuto,
             cm.sp('px', 8),
-            'py-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm',
+            cm.sp('py', 12),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.gap(8),
+            cm.textSize('sm'),
           )}
         >
           <div>
-            <div className={cm.cn('mb-4')}>
+            <div className={cm.cn(cm.sp('mb', 4))}>
               <BrandWordmark as="span" size="sm" footer />
             </div>
             <p>
@@ -459,21 +857,34 @@ export function Landing() {
                 href="https://molecule.dev"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:underline font-medium"
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.fontWeight('medium'),
+                )}
               >
                 Molecule.dev
               </a>
             </p>
           </div>
           <div>
-            <h3 className={cm.cn('text-on-surface font-bold mb-4 text-sm')}>
+            <h3
+              className={cm.cn(
+                cm.textColor('on-surface'),
+                cm.fontWeight('bold'),
+                cm.sp('mb', 4),
+                cm.textSize('sm'),
+              )}
+            >
               {t('landing.footer.productHeading', {}, { defaultValue: 'Product' })}
             </h3>
-            <ul className="space-y-2">
+            <ul className={cm.spaceBetween(2, 'vertical')}>
               <li>
                 <Link
                   to="/signup"
-                  className={cm.cn('hover:text-[var(--daw-secondary-hover)] transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).textColor({ var: '--daw-secondary-hover' }),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('landing.getStarted', {}, { defaultValue: 'Open the studio' })}
                 </Link>
@@ -481,7 +892,10 @@ export function Landing() {
               <li>
                 <Link
                   to="/login"
-                  className={cm.cn('hover:text-[var(--daw-secondary-hover)] transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).textColor({ var: '--daw-secondary-hover' }),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
                 </Link>
@@ -489,7 +903,10 @@ export function Landing() {
               <li>
                 <Link
                   to="/samples"
-                  className={cm.cn('hover:text-[var(--daw-secondary-hover)] transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).textColor({ var: '--daw-secondary-hover' }),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('landing.footer.samplesLink', {}, { defaultValue: 'Sample library' })}
                 </Link>
@@ -497,10 +914,17 @@ export function Landing() {
             </ul>
           </div>
           <div>
-            <h3 className={cm.cn('text-on-surface font-bold mb-4 text-sm')}>
+            <h3
+              className={cm.cn(
+                cm.textColor('on-surface'),
+                cm.fontWeight('bold'),
+                cm.sp('mb', 4),
+                cm.textSize('sm'),
+              )}
+            >
               {t('landing.footer.legalHeading', {}, { defaultValue: 'Legal' })}
             </h3>
-            <ul className="space-y-2">
+            <ul className={cm.spaceBetween(2, 'vertical')}>
               <li>
                 <Link
                   to="/about"
@@ -509,7 +933,10 @@ export function Landing() {
                     { appName: APP_NAME },
                     { defaultValue: 'About {{appName}}' },
                   )}
-                  className={cm.cn('hover:text-[var(--daw-secondary-hover)] transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).textColor({ var: '--daw-secondary-hover' }),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('footer.about', { appName: APP_NAME }, { defaultValue: 'About {{appName}}' })}
                 </Link>
@@ -517,7 +944,10 @@ export function Landing() {
               <li>
                 <Link
                   to="/privacy"
-                  className={cm.cn('hover:text-[var(--daw-secondary-hover)] transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).textColor({ var: '--daw-secondary-hover' }),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}
                 </Link>
@@ -525,7 +955,10 @@ export function Landing() {
               <li>
                 <Link
                   to="/terms"
-                  className={cm.cn('hover:text-[var(--daw-secondary-hover)] transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).textColor({ var: '--daw-secondary-hover' }),
+                    cm.transition('colors'),
+                  )}
                 >
                   {t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}
                 </Link>

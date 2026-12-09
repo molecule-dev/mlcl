@@ -59,10 +59,14 @@ export function ResetPassword() {
         { defaultValue: 'Your new password must be at least 8 characters.' },
       )}
       footer={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           <Link
             to="/login"
-            className={cm.cn(cm.fontWeight('bold'), cm.textPrimary, 'hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textPrimary,
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             ← {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
@@ -77,7 +81,11 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/10 text-error border border-error/20',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 20),
             )}
           >
             {errorMsg}
@@ -97,7 +105,11 @@ export function ResetPassword() {
                   ? t('resetPassword.hidePassword', {}, { defaultValue: 'Hide password' })
                   : t('resetPassword.showPassword', {}, { defaultValue: 'Show password' })
               }
-              className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
                 {showPassword ? 'visibility_off' : 'visibility'}
@@ -117,7 +129,12 @@ export function ResetPassword() {
             className={cm.cn(
               cm.w('full'),
               cm.fontWeight('medium'),
-              'bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface placeholder:text-on-surface-variant/60',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
             )}
           />
         </AuthField>
@@ -142,7 +159,12 @@ export function ResetPassword() {
             className={cm.cn(
               cm.w('full'),
               cm.fontWeight('medium'),
-              'bg-transparent border-none focus:outline-none focus:ring-0 text-on-surface placeholder:text-on-surface-variant/60',
+              cm.bgColor('transparent'),
+              cm.borderStyle('none'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
             )}
           />
         </AuthField>
@@ -155,7 +177,14 @@ export function ResetPassword() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('base'),
-            'rounded-xl bg-primary text-white hover:bg-primary/90 disabled:opacity-60 transition-colors shadow-sm hover:shadow-md',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('colors'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).shadow('md'),
           )}
         >
           {loading

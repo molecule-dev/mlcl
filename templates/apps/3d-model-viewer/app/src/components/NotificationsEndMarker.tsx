@@ -11,14 +11,14 @@ function NotificationsEndMarker() {
           cm.flex({ align: 'center', justify: 'center', gap: 2 }),
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'text-foreground-tertiary',
+          cm.textColor('foreground-tertiary'),
         )}
       >
-        <span className={cm.cn(cm.w(8), 'h-px bg-border')}></span>
+        <span className={cm.cn(cm.w(8), cm.h('px'), cm.bgColor('border'))}></span>
 
         {t('notificationsEndMarker.endOfList', {}, { defaultValue: "You've reached the end" })}
 
-        <span className={cm.cn(cm.w(8), 'h-px bg-border')}></span>
+        <span className={cm.cn(cm.w(8), cm.h('px'), cm.bgColor('border'))}></span>
       </p>
     </div>
   )

@@ -25,10 +25,42 @@ interface Summary {
 }
 
 const STATUS: Record<RentRollRow['status'], { label: string; classes: string }> = {
-  paid: { label: 'Paid', classes: 'bg-success-light text-success' },
-  pending: { label: 'Pending', classes: 'bg-warning-light text-warning' },
-  overdue: { label: 'Overdue', classes: 'bg-error-light text-error' },
-  partial: { label: 'Partial', classes: 'bg-tertiary-container text-on-tertiary-container' },
+  paid: {
+    label: 'Paid',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
+  pending: {
+    label: 'Pending',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+  },
+  overdue: {
+    label: 'Overdue',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-light'),
+        getClassMap().textColor('error'),
+      )
+    },
+  },
+  partial: {
+    label: 'Partial',
+    get classes() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary-container'),
+        getClassMap().textColor('on-tertiary-container'),
+      )
+    },
+  },
 }
 
 function fmtCurrency(cents: number) {
@@ -127,7 +159,7 @@ export function Finances() {
         { defaultValue: '{{rate}}% collection rate' },
       ),
       tone: 'var(--color-emerald-500)',
-      valueClass: 'text-success',
+      valueClass: cm.textColor('success'),
     },
     {
       key: 'outstanding',
@@ -135,7 +167,7 @@ export function Finances() {
       value: fmtCurrency(totalOutstanding),
       sublabel: t('finances.outstandingSublabel', {}, { defaultValue: 'across pending + overdue' }),
       tone: 'var(--color-amber-500)',
-      valueClass: 'text-warning',
+      valueClass: cm.textColor('warning'),
     },
     {
       key: 'overdue',
@@ -147,17 +179,23 @@ export function Finances() {
         { defaultValue: '{{count}} balances late' },
       ),
       tone: 'var(--color-red-500)',
-      valueClass: 'text-error',
+      valueClass: cm.textColor('error'),
     },
   ]
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(6))}>
       <header>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('finances.heading', {}, { defaultValue: 'Finances' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'finances.subheading',
             {},
@@ -167,7 +205,11 @@ export function Finances() {
       </header>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+        )}
         data-testid="finances-summary"
       >
         {summaryCards.map((c) => (
@@ -178,7 +220,9 @@ export function Finances() {
               cm.sp('p', 6),
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.accentCard({ tone: 'custom' }),
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
             )}
             style={{ ['--mol-accent' as string]: c.tone }}
           >
@@ -186,18 +230,30 @@ export function Finances() {
               {t(`finances.summary.${c.key}`, {}, { defaultValue: c.defaultLabel })}
             </span>
             <span
-              className={cm.cn('text-3xl font-extrabold tabular-nums tracking-tight', c.valueClass)}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
+                c.valueClass,
+              )}
             >
               {c.value}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {c.sublabel}
             </span>
           </div>
         ))}
       </section>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
             {t('finances.rentRollHeading', {}, { defaultValue: 'Rent roll' })}
@@ -214,10 +270,15 @@ export function Finances() {
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.roundedFull,
-              'bg-surface text-on-surface border border-outline-variant hover:bg-surface-container disabled:opacity-50',
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               download
             </span>
             {exportingCsv
@@ -230,7 +291,12 @@ export function Finances() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.sp('mb', 4),
-              'rounded-xl bg-warning-light text-warning border border-amber-200 text-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('warning-light'),
+              cm.textColor('warning'),
+              cm.borderWidth(),
+              cm.borderColor('amber-200'),
+              cm.textSize('sm'),
             )}
             data-testid="finances-export-error"
           >
@@ -243,14 +309,14 @@ export function Finances() {
               cm.sp('py', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </div>
         ) : rows.length === 0 ? (
           <div
-            className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
             data-testid="finances-empty"
           >
             <p className={cm.cn(cm.textSize('sm'))}>
@@ -265,17 +331,27 @@ export function Finances() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className={cm.cn(cm.w('full'), 'text-sm')}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
               <thead>
-                <tr className={'border-b border-outline-variant text-left'}>
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.textAlign('left'),
+                  )}
+                >
                   {['unit', 'tenant', 'due', 'paid', 'balance', 'status'].map((h) => (
                     <th
                       key={h}
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(`finances.col.${h}`, {}, { defaultValue: h })}
@@ -283,17 +359,26 @@ export function Finances() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/60" data-testid="finances-tbody">
+              <tbody
+                className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 60))}
+                data-testid="finances-tbody"
+              >
                 {rows.map((r) => {
                   const balance = r.due_cents - r.paid_cents
                   const pill = STATUS[r.status]
                   return (
-                    <tr key={r.id} className={'hover:bg-surface-container-low transition-colors'}>
+                    <tr
+                      key={r.id}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                      )}
+                    >
                       <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
-                        <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                        <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                           {r.property}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {t(
                             'finances.unitLabel',
                             { unit: r.unit },
@@ -302,14 +387,21 @@ export function Finances() {
                           · {fmtDate(r.due_date)}
                         </p>
                       </td>
-                      <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('px', 4),
+                          cm.sp('py', 3),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {r.tenant}
                       </td>
                       <td
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'tabular-nums text-on-surface',
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {fmtCurrency(r.due_cents)}
@@ -318,7 +410,8 @@ export function Finances() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'tabular-nums text-success',
+                          cm.tabularNumbers,
+                          cm.textColor('success'),
                         )}
                       >
                         {fmtCurrency(r.paid_cents)}
@@ -327,8 +420,9 @@ export function Finances() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'tabular-nums font-semibold',
-                          balance > 0 ? 'text-error' : 'text-on-surface-variant',
+                          cm.tabularNumbers,
+                          cm.fontWeight('semibold'),
+                          balance > 0 ? cm.textColor('error') : cm.textColor('on-surface-variant'),
                         )}
                       >
                         {balance > 0 ? `(${fmtCurrency(balance)})` : '—'}
@@ -339,7 +433,10 @@ export function Finances() {
                             cm.sp('px', 3),
                             cm.sp('py', 1),
                             cm.roundedFull,
-                            'text-[10px] font-black uppercase tracking-widest',
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('black'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
                             pill.classes,
                           )}
                         >

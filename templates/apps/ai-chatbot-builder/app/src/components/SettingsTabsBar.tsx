@@ -25,7 +25,14 @@ function SettingsTabsBar({ active, onChange }: SettingsTabsBarProps) {
 
   return (
     <div
-      className={cm.cn(cm.flex(), 'flex-wrap gap-2 rounded-2xl bg-surface-container-low/60 p-1.5')}
+      className={cm.cn(
+        cm.flex(),
+        cm.flexWrap('wrap'),
+        cm.gap(2),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-low', 60),
+        cm.sp('p', 1.5),
+      )}
       role="tablist"
       aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
     >
@@ -42,10 +49,15 @@ function SettingsTabsBar({ active, onChange }: SettingsTabsBarProps) {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-xl transition-all',
+              cm.cornerRadius('xl'),
+              cm.transition('all'),
               isActive
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'text-on-surface-variant hover:bg-surface-container-lowest hover:text-on-surface',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
             onClick={() => onChange(id)}
           >

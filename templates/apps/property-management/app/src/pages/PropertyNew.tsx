@@ -58,18 +58,26 @@ export function PropertyNew() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
-            'text-on-surface-variant hover:text-on-surface',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
           )}
         >
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('properties.new.back', {}, { defaultValue: 'Back to properties' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.sp('mt', 2), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.sp('mt', 2),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('properties.new.heading', {}, { defaultValue: 'Add a property' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'properties.new.subheading',
             {},
@@ -87,14 +95,22 @@ export function PropertyNew() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(5),
-          'bg-surface-container-lowest rounded-2xl border border-outline-variant/40',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         {error && (
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl bg-error-light text-error border border-red-200 text-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-light'),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('red-200'),
+              cm.textSize('sm'),
             )}
           >
             {error}
@@ -107,7 +123,11 @@ export function PropertyNew() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-on-surface-variant uppercase tracking-widest block mb-1',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.display('block'),
+              cm.sp('mb', 1),
             )}
           >
             {t('properties.new.name', {}, { defaultValue: 'Property name' })}
@@ -128,7 +148,13 @@ export function PropertyNew() {
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.ringColor('primary', 30),
             )}
           />
         </div>
@@ -139,7 +165,11 @@ export function PropertyNew() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-on-surface-variant uppercase tracking-widest block mb-1',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.display('block'),
+              cm.sp('mb', 1),
             )}
           >
             {t('properties.new.address', {}, { defaultValue: 'Street address' })}
@@ -159,7 +189,13 @@ export function PropertyNew() {
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.ringColor('primary', 30),
             )}
           />
         </div>
@@ -170,7 +206,11 @@ export function PropertyNew() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-on-surface-variant uppercase tracking-widest block mb-1',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.display('block'),
+              cm.sp('mb', 1),
             )}
           >
             {t('properties.new.unitCount', {}, { defaultValue: 'Total units' })}
@@ -186,7 +226,14 @@ export function PropertyNew() {
               cm.w(32),
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-xl bg-surface border border-outline-variant focus:outline-none focus:ring-2 ring-primary/30 tabular-nums',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.ringColor('primary', 30),
+              cm.tabularNumbers,
             )}
           />
         </div>
@@ -200,7 +247,12 @@ export function PropertyNew() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {submitting
@@ -213,7 +265,8 @@ export function PropertyNew() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant hover:text-on-surface',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}

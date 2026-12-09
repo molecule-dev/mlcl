@@ -176,8 +176,19 @@ export function Lesson() {
 
   if (loading) {
     return (
-      <div className={cm.cn('min-h-screen flex items-center justify-center bg-background')}>
-        <p data-mol-id="lesson-loading" className={cm.cn('text-on-surface-variant text-sm')}>
+      <div
+        className={cm.cn(
+          cm.minH('screen'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.bgColor('background'),
+        )}
+      >
+        <p
+          data-mol-id="lesson-loading"
+          className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}
+        >
           {t('lesson.loading', {}, { defaultValue: 'Loading lesson…' })}
         </p>
       </div>
@@ -188,13 +199,22 @@ export function Lesson() {
     return (
       <div
         className={cm.cn(
-          'min-h-screen flex flex-col items-center justify-center gap-4 bg-background',
+          cm.minH('screen'),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.gap(4),
+          cm.bgColor('background'),
         )}
       >
-        <p data-mol-id="lesson-error" className={cm.cn('text-on-surface text-base')}>
+        <p
+          data-mol-id="lesson-error"
+          className={cm.cn(cm.textColor('on-surface'), cm.textSize('base'))}
+        >
           {loadError ?? t('lesson.notFound', {}, { defaultValue: 'Lesson not available.' })}
         </p>
-        <Link to="/my-learning" className={'text-primary font-bold'}>
+        <Link to="/my-learning" className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
           {t('lesson.backToLearning', {}, { defaultValue: 'Back to My Learning' })}
         </Link>
       </div>
@@ -206,50 +226,104 @@ export function Lesson() {
   const progress = totalSeconds === 0 ? 0 : Math.round((watchedSec / totalSeconds) * 100)
 
   return (
-    <div className={cm.cn('min-h-screen bg-background flex flex-col')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+      )}
+    >
       <header
         className={cm.cn(
-          'bg-surface-container-lowest border-b border-outline-variant/20 sticky top-0 z-40',
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
         )}
       >
         <div
           className={cm.cn(
             cm.sp('px', 6),
-            'h-16 flex items-center justify-between max-w-screen-2xl mx-auto',
+            cm.h(16),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.maxW('screen-2xl'),
+            cm.sp('mx', 'auto'),
           )}
         >
-          <div className={cm.cn('flex items-center gap-4 min-w-0')}>
+          <div
+            className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(4), cm.minW(0))}
+          >
             <Link
               to={`/courses/${courseId}`}
               data-mol-id="lesson-back"
-              className={
-                'flex items-center gap-1 text-sm font-medium text-on-surface-variant hover:text-primary transition-colors'
-              }
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_back</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_back</span>
               {t('lesson.back', {}, { defaultValue: 'Course detail' })}
             </Link>
-            <span className={cm.cn('hidden md:block w-px h-5 bg-outline-variant/30')}></span>
-            <div className={cm.cn('hidden md:block min-w-0')}>
+            <span
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'md' }).display('block'),
+                cm.w('px'),
+                cm.h(5),
+                cm.bgColor('outline-variant', 30),
+              )}
+            ></span>
+            <div
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'md' }).display('block'),
+                cm.minW(0),
+              )}
+            >
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('lesson.eyebrow', {}, { defaultValue: 'Now playing' })}
               </p>
               <p
                 data-mol-id="lesson-title"
-                className={cm.cn('text-sm font-bold text-on-surface truncate')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.textTruncate,
+                )}
               >
                 {lesson.title}
               </p>
             </div>
           </div>
-          <div className={cm.cn('flex items-center gap-3')}>
+          <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
             <span
               data-mol-id="lesson-progress-text"
-              className={cm.cn('hidden md:inline text-xs text-on-surface-variant')}
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'md' }).display('inline'),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               {t(
                 'lesson.progress',
@@ -264,10 +338,24 @@ export function Lesson() {
                 disabled={completing || lesson.is_completed === true}
                 data-mol-id="mark-complete"
                 className={cm.cn(
-                  'px-4 py-2 rounded-full text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                   lesson.is_completed
-                    ? 'bg-secondary-container text-on-secondary-container'
-                    : 'bg-primary text-on-primary hover:bg-primary-container',
+                    ? cm.cn(
+                        cm.bgColor('secondary-container'),
+                        cm.textColor('on-secondary-container'),
+                      )
+                    : cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.when({ on: 'hover' }).bgColor('primary-container'),
+                      ),
                 )}
               >
                 {lesson.is_completed
@@ -283,12 +371,25 @@ export function Lesson() {
       </header>
 
       {completeError && (
-        <div className={cm.cn('max-w-screen-2xl mx-auto w-full px-6 pt-4')}>
+        <div
+          className={cm.cn(
+            cm.maxW('screen-2xl'),
+            cm.sp('mx', 'auto'),
+            cm.w('full'),
+            cm.sp('px', 6),
+            cm.sp('pt', 4),
+          )}
+        >
           <p
             role="alert"
             data-mol-id="lesson-complete-error"
             className={cm.cn(
-              'px-4 py-3 rounded-xl bg-error-container text-on-error-container text-sm',
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.textSize('sm'),
             )}
           >
             {completeError}
@@ -296,11 +397,22 @@ export function Lesson() {
         </div>
       )}
 
-      <div className={cm.cn('flex-1 grid lg:grid-cols-[1fr_340px]')}>
-        <main className={cm.cn(cm.sp('p', 6), 'space-y-6')}>
+      <div
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.display('grid'),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 340 }]),
+        )}
+      >
+        <main className={cm.cn(cm.sp('p', 6), cm.spaceBetween(6, 'vertical'))}>
           <div
             className={cm.cn(
-              'rounded-2xl overflow-hidden shadow-2xl aspect-video relative bg-[var(--color-video-well)]',
+              cm.cornerRadius('2xl'),
+              cm.overflow('hidden'),
+              cm.shadow('2xl'),
+              cm.aspectRatio('video'),
+              cm.position('relative'),
+              cm.bgColor({ var: '--color-video-well' }),
             )}
           >
             <img
@@ -308,14 +420,21 @@ export function Lesson() {
                 lesson.thumbnail_url ?? `https://picsum.photos/seed/lesson-${lesson.id}/1280/720`
               }
               alt={lesson.title}
-              className={cm.cn('w-full h-full object-cover opacity-70')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'), cm.opacity(70))}
             />
             <button
               onClick={() => setPlaying((p) => !p)}
               type="button"
               data-mol-id="lesson-play"
               className={cm.cn(
-                'absolute inset-0 flex items-center justify-center bg-foreground/30 hover:bg-foreground/40 transition-colors',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.bgColor('foreground', 30),
+                cm.when({ on: 'hover' }).bgColor('foreground', 40),
+                cm.transition('colors'),
               )}
               aria-label={
                 playing
@@ -325,11 +444,23 @@ export function Lesson() {
             >
               <span
                 className={cm.cn(
-                  'w-20 h-20 bg-surface/95 rounded-full flex items-center justify-center shadow-2xl',
+                  cm.w(20),
+                  cm.h(20),
+                  cm.bgColor('surface', 95),
+                  cm.cornerRadius('full'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.shadow('2xl'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-4xl text-primary filled-icon')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('4xl'),
+                    cm.textColor('primary'),
+                    'filled-icon',
+                  )}
                 >
                   {playing ? 'pause' : 'play_arrow'}
                 </span>
@@ -337,19 +468,43 @@ export function Lesson() {
             </button>
             <div
               className={cm.cn(
-                'absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-4',
+                cm.position('absolute'),
+                cm.offset('bottom', 0),
+                cm.inset(0, 'x'),
+                cm.gradientDirection('t'),
+                cm.gradientFrom('black', 80),
+                cm.gradientTo('transparent'),
+                cm.sp('p', 4),
               )}
             >
-              <div className={cm.cn('h-1 w-full bg-surface/20 rounded-full overflow-hidden')}>
+              <div
+                className={cm.cn(
+                  cm.h(1),
+                  cm.w('full'),
+                  cm.bgColor('surface', 20),
+                  cm.cornerRadius('full'),
+                  cm.overflow('hidden'),
+                )}
+              >
                 <div
                   data-mol-id="lesson-progressbar"
-                  className={cm.cn('h-full bg-primary-container rounded-full')}
+                  className={cm.cn(
+                    cm.h('full'),
+                    cm.bgColor('primary-container'),
+                    cm.cornerRadius('full'),
+                  )}
                   style={{ width: `${progress}%` }}
                 ></div>
               </div>
               <div
                 className={cm.cn(
-                  'flex justify-between text-xs text-white/85 font-medium mt-2 tabular-nums',
+                  cm.display('flex'),
+                  cm.justifyContent('between'),
+                  cm.textSize('xs'),
+                  cm.textColor('white', 85),
+                  cm.fontWeight('medium'),
+                  cm.sp('mt', 2),
+                  cm.tabularNumbers,
                 )}
                 style={{ fontVariantNumeric: 'tabular-nums' }}
               >
@@ -359,10 +514,21 @@ export function Lesson() {
             </div>
           </div>
 
-          <div className={cm.cn('bg-surface-container-lowest rounded-2xl shadow-sm')}>
+          <div
+            className={cm.cn(
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
+          >
             <nav
               className={cm.cn(
-                'flex gap-1 border-b border-outline-variant/15 px-6 overflow-x-auto',
+                cm.display('flex'),
+                cm.gap(1),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.sp('px', 6),
+                cm.overflow('auto', 'x'),
               )}
             >
               {TABS.map((id) => (
@@ -372,22 +538,39 @@ export function Lesson() {
                   data-mol-id={`lesson-tab-${id}`}
                   onClick={() => setTab(id)}
                   className={cm.cn(
-                    'px-5 py-3 text-sm font-bold whitespace-nowrap border-b-2 transition-colors',
+                    cm.sp('px', 5),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.whiteSpace('nowrap'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.transition('colors'),
                     tab === id
-                      ? 'border-primary text-primary'
-                      : 'border-transparent text-on-surface-variant hover:text-on-surface',
+                      ? cm.cn(cm.borderColor('primary'), cm.textColor('primary'))
+                      : cm.cn(
+                          cm.borderColor('transparent'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                 >
                   {tabLabels[id]}
                 </button>
               ))}
             </nav>
-            <div className={cm.cn('p-6')}>
+            <div className={cm.cn(cm.sp('p', 6))}>
               {tab === 'overview' && (
-                <article className={cm.cn('prose prose-sm max-w-none text-on-surface')}>
+                <article
+                  className={cm.cn(
+                    cm.appStyle('prose'),
+                    cm.appStyle('prose-sm'),
+                    cm.maxW('none'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   <p
                     data-mol-id="lesson-overview-body"
-                    className={cm.cn('text-on-surface leading-relaxed')}
+                    className={cm.cn(cm.textColor('on-surface'), cm.lineHeight('relaxed'))}
                   >
                     {lesson.description ??
                       t(
@@ -411,13 +594,38 @@ export function Lesson() {
                         'Capture your thoughts. Notes are private and saved per-lesson.',
                     },
                   )}
-                  className={
-                    'w-full min-h-[240px] resize-y bg-surface-container-low rounded-xl px-5 py-4 text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:shadow-[inset_0_0_0_2px_rgba(75,8,201,0.4)] transition-all'
-                  }
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.minH({ px: 240 }),
+                    cm.resize('y'),
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.sp('px', 5),
+                    cm.sp('py', 4),
+                    cm.textColor('on-surface'),
+                    cm.when({ part: 'placeholder' }).textColor('outline'),
+                    cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).shadow({
+                      inset: true,
+                      x: 0,
+                      y: 0,
+                      blur: 0,
+                      spread: 2,
+                      color: { rgb: [75, 8, 201], alpha: 0.4 },
+                    }),
+                    cm.transition('all'),
+                  )}
                 />
               )}
               {tab === 'transcript' && (
-                <p className={cm.cn('text-on-surface-variant text-sm leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('sm'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(
                     'lesson.transcript.placeholder',
                     {},
@@ -426,7 +634,13 @@ export function Lesson() {
                 </p>
               )}
               {tab === 'discussion' && (
-                <p className={cm.cn('text-on-surface-variant text-sm leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('sm'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(
                     'lesson.discussion.placeholder',
                     {},
@@ -439,16 +653,28 @@ export function Lesson() {
             </div>
           </div>
 
-          <div className={cm.cn('flex justify-between gap-3')}>
+          <div className={cm.cn(cm.display('flex'), cm.justifyContent('between'), cm.gap(3))}>
             {prev ? (
               <Link
                 to={`/lesson/${prev.id}`}
                 data-mol-id="prev-lesson"
-                className={
-                  'flex items-center gap-2 px-5 py-3 rounded-xl bg-surface-container-lowest text-on-surface font-bold text-sm shadow-sm hover:bg-surface-container-low transition-colors'
-                }
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.textColor('on-surface'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_back</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_back</span>
                 {t('lesson.previous', {}, { defaultValue: 'Previous lesson' })}
               </Link>
             ) : (
@@ -458,12 +684,24 @@ export function Lesson() {
               <Link
                 to={`/lesson/${next.id}`}
                 data-mol-id="next-lesson"
-                className={
-                  'flex items-center gap-2 px-5 py-3 rounded-xl bg-primary-container text-on-primary font-bold text-sm shadow-md hover:bg-primary transition-colors'
-                }
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary-container'),
+                  cm.textColor('on-primary'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).bgColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {t('lesson.next', {}, { defaultValue: 'Next lesson' })}
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
                   arrow_forward
                 </span>
               </Link>
@@ -473,24 +711,47 @@ export function Lesson() {
 
         <aside
           className={cm.cn(
-            'bg-background border-l border-outline-variant/20 w-full lg:w-[340px] lg:max-h-screen lg:overflow-y-auto',
+            cm.bgColor('background'),
+            cm.borderWidth(undefined, 'left'),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.w('full'),
+            cm.when({ from: 'lg' }).w({ px: 340 }),
+            cm.when({ from: 'lg' }).maxH('screen'),
+            cm.when({ from: 'lg' }).overflow('auto', 'y'),
           )}
         >
           <div
             className={cm.cn(
-              'px-6 py-5 border-b border-outline-variant/20 sticky top-16 bg-background z-10',
+              cm.sp('px', 6),
+              cm.sp('py', 5),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.position('sticky'),
+              cm.offset('top', 16),
+              cm.bgColor('background'),
+              cm.zIndex(10),
             )}
           >
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 1),
               )}
             >
               {t('lesson.curriculum', {}, { defaultValue: 'Course curriculum' })}
             </p>
             <p
               data-mol-id="lesson-course-title"
-              className={cm.cn('text-sm font-bold text-on-surface line-clamp-2')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+                cm.lineClamp(2),
+              )}
             >
               {course?.title ?? '—'}
             </p>

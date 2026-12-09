@@ -62,9 +62,9 @@ function RelatedPostsSection() {
   }, [http, t])
 
   return (
-    <section className={cm.cn('max-w-7xl', cm.mxAuto, cm.sp('px', 6), 'mt-20')}>
+    <section className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('mt', 20))}>
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 10))}>
-        <h2 className={cm.cn('font-headline', cm.textSize('2xl'), cm.fontWeight('bold'))}>
+        <h2 className={cm.cn(cm.fontFamily('headline'), cm.textSize('2xl'), cm.fontWeight('bold'))}>
           {t('relatedPostsSection.heading', {}, { defaultValue: 'More posts' })}
         </h2>
         <Link className={cm.fv0c863e61} to="/posts">
@@ -73,13 +73,13 @@ function RelatedPostsSection() {
       </div>
 
       {posts === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('relatedPostsSection.loading', {}, { defaultValue: 'Loading related posts…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
       ) : posts.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'relatedPostsSection.empty',
             {},
@@ -87,7 +87,13 @@ function RelatedPostsSection() {
           )}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'xl' }), 'grid-cols-1 md:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'xl' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+          )}
+        >
           {posts.map((post) => {
             const dateLabel = formatDate(post.published_at ?? post.publishedAt)
             return (
@@ -99,7 +105,12 @@ function RelatedPostsSection() {
                       className={cm.cn(
                         cm.w('full'),
                         cm.sp('mb', 6),
-                        'aspect-video object-cover rounded-lg group-hover:scale-105 transition-transform duration-500',
+                        cm.aspectRatio('video'),
+                        cm.objectFit('cover'),
+                        cm.cornerRadius('lg'),
+                        cm.when({ group: 'hover' }).scale(105),
+                        cm.transition('transform'),
+                        cm.duration(500),
                       )}
                       src={post.cover_image_url}
                     />
@@ -108,7 +119,9 @@ function RelatedPostsSection() {
                       className={cm.cn(
                         cm.w('full'),
                         cm.sp('mb', 6),
-                        'aspect-video rounded-lg bg-surface-container-low',
+                        cm.aspectRatio('video'),
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('surface-container-low'),
                       )}
                     />
                   )}
@@ -117,7 +130,7 @@ function RelatedPostsSection() {
                       {post.authorAvatarUrl ? (
                         <img
                           alt={post.authorName}
-                          className={cm.cn(cm.w(6), cm.h(6), cm.roundedFull, 'object-cover')}
+                          className={cm.cn(cm.w(6), cm.h(6), cm.roundedFull, cm.objectFit('cover'))}
                           src={post.authorAvatarUrl}
                         />
                       ) : (
@@ -126,7 +139,7 @@ function RelatedPostsSection() {
                             cm.w(6),
                             cm.h(6),
                             cm.roundedFull,
-                            'bg-surface-container-low',
+                            cm.bgColor('surface-container-low'),
                           )}
                         />
                       )}
@@ -134,7 +147,7 @@ function RelatedPostsSection() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {post.authorName}
@@ -145,7 +158,11 @@ function RelatedPostsSection() {
                     className={cm.cn(
                       cm.textSize('xl'),
                       cm.sp('mb', 3),
-                      'font-headline font-extrabold group-hover:text-primary transition-colors leading-snug',
+                      cm.fontFamily('headline'),
+                      cm.fontWeight('extrabold'),
+                      cm.when({ group: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
+                      cm.lineHeight('snug'),
                     )}
                   >
                     {post.title}
@@ -154,7 +171,7 @@ function RelatedPostsSection() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {dateLabel ? <span>{dateLabel}</span> : null}

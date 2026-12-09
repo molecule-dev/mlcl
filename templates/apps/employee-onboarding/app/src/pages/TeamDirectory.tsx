@@ -57,15 +57,27 @@ export function TeamDirectory() {
     <div data-mol-id="page-team-directory" className={cm.flex({ direction: 'col', gap: 'lg' })}>
       <header>
         <p
-          className="text-[11px] font-black uppercase tracking-[0.3em]"
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+          )}
           style={{ color: 'var(--mol-color-warning)' }}
         >
           {t('team.eyebrow', {}, { defaultValue: 'Onboarding · People' })}
         </p>
-        <h1 className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 2), 'text-3xl tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.sp('mt', 2),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('team.title', {}, { defaultValue: 'Meet the humans on your team.' })}
         </h1>
-        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'max-w-2xl')}>
+        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), cm.maxW('2xl'))}>
           {t(
             'team.subtitle',
             {},
@@ -77,7 +89,7 @@ export function TeamDirectory() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexWrap('wrap'))}>
         <div
           className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('px', 4))}
           style={{
@@ -89,7 +101,7 @@ export function TeamDirectory() {
           }}
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: '20px' }}
           >
             search
@@ -103,12 +115,12 @@ export function TeamDirectory() {
             )}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="bg-transparent outline-none"
+            className={cm.cn(cm.bgColor('transparent'), cm.outline('none'))}
             data-mol-id="team-search-input"
           />
         </div>
 
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {departments.map((d) => {
             const active = filter === d
             return (
@@ -117,7 +129,11 @@ export function TeamDirectory() {
                 type="button"
                 onClick={() => setFilter(d)}
                 className={cm.cn(
-                  'text-xs font-black uppercase tracking-[0.18em] transition-colors',
+                  cm.textSize('xs'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.18 }),
+                  cm.transition('colors'),
                 )}
                 style={{
                   padding: '8px 14px',

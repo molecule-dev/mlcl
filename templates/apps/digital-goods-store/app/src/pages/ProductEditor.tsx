@@ -157,18 +157,27 @@ export function ProductEditor() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.textSize('sm'),
-    'rounded-xl bg-surface border border-border focus:outline-none focus:border-primary text-on-surface',
+    cm.cornerRadius('xl'),
+    cm.bgColor('surface'),
+    cm.borderWidth(),
+    cm.borderColor('border'),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.textColor('on-surface'),
   )
   const labelClass = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('bold'),
     cm.sp('mb', 2),
-    'block uppercase tracking-widest text-on-surface-variant',
+    cm.display('block'),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('on-surface-variant'),
   )
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant text-sm')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -176,14 +185,21 @@ export function ProductEditor() {
 
   return (
     <div className={cm.cn(cm.sp('p', 8), cm.stack(6))}>
-      <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
           <Link
             to="/products"
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
-              'text-on-surface-variant hover:text-primary',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
@@ -196,7 +212,7 @@ export function ProductEditor() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {isNew
@@ -204,7 +220,7 @@ export function ProductEditor() {
               : t('productEditor.editTitle', {}, { defaultValue: 'Edit product' })}
           </h1>
         </div>
-        <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
           {!isNew && (
             <ConfirmButton
               label={t('common.delete', {}, { defaultValue: 'Delete' })}
@@ -230,7 +246,12 @@ export function ProductEditor() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'rounded-xl bg-bg-secondary text-on-surface hover:bg-border-light transition-colors disabled:opacity-60',
+              cm.cornerRadius('xl'),
+              cm.bgColor('bg-secondary'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('border-light'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {saving
@@ -246,7 +267,14 @@ export function ProductEditor() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('bold'),
-              'rounded-xl bg-primary text-on-primary hover:bg-primary-hover shadow-md shadow-primary/30 transition-colors disabled:opacity-60',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 30),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {t('common.publish', {}, { defaultValue: 'Publish' })}
@@ -258,7 +286,10 @@ export function ProductEditor() {
         <p
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
           role="alert"
         >
@@ -269,7 +300,10 @@ export function ProductEditor() {
         <p
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-success-container text-on-success-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
+            cm.textSize('sm'),
           )}
           role="status"
           data-testid="product-status-message"
@@ -278,17 +312,28 @@ export function ProductEditor() {
         </p>
       )}
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={cm.cn(cm.stack(6), 'lg:col-span-2')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div className={cm.cn(cm.stack(6), cm.when({ from: 'lg' }).columnSpan(2))}>
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {t('productEditor.basics.title', {}, { defaultValue: 'Basics' })}
@@ -349,14 +394,19 @@ export function ProductEditor() {
 
         <aside className={cm.cn(cm.stack(6))}>
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
@@ -369,15 +419,22 @@ export function ProductEditor() {
                   onClick={() => setPricing(p)}
                   data-testid={`pricing-${p}`}
                   className={cm.cn(
-                    'flex-1',
+                    cm.flexFactor(1),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'uppercase tracking-widest transition-colors',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     pricing === p
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-bg-secondary text-on-surface-variant hover:bg-primary-light hover:text-primary',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('bg-secondary'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('primary-light'),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                        ),
                   )}
                 >
                   {t(`productEditor.pricing.${p}`, {}, { defaultValue: p })}
@@ -409,14 +466,19 @@ export function ProductEditor() {
           </section>
 
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {t('productEditor.license.title', {}, { defaultValue: 'License' })}
@@ -429,8 +491,13 @@ export function ProductEditor() {
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('p', 3),
                     cm.cursorPointer,
-                    'rounded-xl border border-border hover:border-primary',
-                    licenseType === opt ? 'border-primary bg-primary-light' : '',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    licenseType === opt
+                      ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-light'))
+                      : '',
                   )}
                 >
                   <input
@@ -439,19 +506,20 @@ export function ProductEditor() {
                     value={opt}
                     checked={licenseType === opt}
                     onChange={() => setLicenseType(opt)}
-                    className={cm.cn('accent-primary')}
+                    className={cm.cn(cm.accentColor('primary'))}
                   />
                   <div>
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface capitalize',
+                        cm.textColor('on-surface'),
+                        cm.textTransform('capitalize'),
                       )}
                     >
                       {t(`productEditor.license.${opt}`, {}, { defaultValue: opt })}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         `productEditor.license.${opt}Body`,
                         {},

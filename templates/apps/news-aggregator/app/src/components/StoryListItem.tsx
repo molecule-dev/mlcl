@@ -64,15 +64,29 @@ export function StoryListItem({
       className={cm.cn(
         cm.flex({ gap: 'lg' }),
         cm.sp('p', 5),
-        'bg-surface rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all border border-outline-variant/40',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       {imageUrl && (
         <Link
           to={`/stories/${id}`}
-          className={
-            'hidden sm:block flex-shrink-0 rounded-lg overflow-hidden w-44 aspect-[16/10] bg-surface-container-low'
-          }
+          className={cm.cn(
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('block'),
+            cm.flexShrink(0),
+            cm.cornerRadius('lg'),
+            cm.overflow('hidden'),
+            cm.w(44),
+            cm.aspectRatio([16, 10]),
+            cm.bgColor('surface-container-low'),
+          )}
         >
           <img
             src={imageUrl}
@@ -80,13 +94,20 @@ export function StoryListItem({
             // leave the link unnamed for screen readers.
             alt={headline}
             loading="lazy"
-            className={
-              'w-full h-full object-cover hover:scale-105 transition-transform duration-300'
-            }
+            className={cm.cn(
+              cm.w('full'),
+              cm.h('full'),
+              cm.objectFit('cover'),
+              cm.when({ on: 'hover' }).scale(105),
+              cm.transition('transform'),
+              cm.duration(300),
+            )}
           />
         </Link>
       )}
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
+      <div
+        className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.flexFactor(1), cm.minW(0))}
+      >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
           {topic && (
             <Link
@@ -94,7 +115,18 @@ export function StoryListItem({
               className={cm.cn(
                 cm.sp('px', 2),
                 cm.roundedFull,
-                'inline-flex items-center min-h-[28px] text-[10px] font-bold uppercase tracking-widest bg-primary/10 text-primary-dark dark:text-primary hover:bg-primary/20 transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.minH({ px: 28 }),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary-dark'),
+                cm.when({ dark: true }).textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 20),
+                cm.transition('colors'),
               )}
               onClick={(e) => e.stopPropagation()}
             >
@@ -102,14 +134,20 @@ export function StoryListItem({
             </Link>
           )}
           {publishedAt && (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {fmtAgo(publishedAt)}
             </span>
           )}
           {saved && (
             <span
               aria-label={t('common.saved', {}, { defaultValue: 'Saved' })}
-              className={cm.cn('material-symbols-outlined text-secondary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
               style={{ fontSize: '14px', fontVariationSettings: "'FILL' 1" }}
             >
               bookmark
@@ -121,7 +159,12 @@ export function StoryListItem({
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'font-headline leading-snug text-on-surface group-hover:text-primary transition-colors line-clamp-2',
+              cm.fontFamily('headline'),
+              cm.lineHeight('snug'),
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.lineClamp(2),
             )}
           >
             {headline}
@@ -131,7 +174,9 @@ export function StoryListItem({
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant leading-relaxed line-clamp-2',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+              cm.lineClamp(2),
             )}
           >
             {excerpt}
@@ -145,10 +190,11 @@ export function StoryListItem({
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant font-semibold',
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('semibold'),
               )}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 groups
               </span>
               {t(

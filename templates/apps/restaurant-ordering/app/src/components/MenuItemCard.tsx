@@ -30,11 +30,41 @@ interface MenuItemCardProps {
 }
 
 const DIETARY_THEME: Record<DietaryTag, { letters: string; defaultLabel: string; bg: string }> = {
-  vegetarian: { letters: 'V', defaultLabel: 'Vegetarian', bg: 'bg-success' },
-  vegan: { letters: 'VG', defaultLabel: 'Vegan', bg: 'bg-success' },
-  gluten_free: { letters: 'GF', defaultLabel: 'Gluten free', bg: 'bg-tertiary' },
-  spicy: { letters: '🌶', defaultLabel: 'Spicy', bg: 'bg-error' },
-  allergen: { letters: '!', defaultLabel: 'Allergen', bg: 'bg-warning' },
+  vegetarian: {
+    letters: 'V',
+    defaultLabel: 'Vegetarian',
+    get bg() {
+      return getClassMap().bgColor('success')
+    },
+  },
+  vegan: {
+    letters: 'VG',
+    defaultLabel: 'Vegan',
+    get bg() {
+      return getClassMap().bgColor('success')
+    },
+  },
+  gluten_free: {
+    letters: 'GF',
+    defaultLabel: 'Gluten free',
+    get bg() {
+      return getClassMap().bgColor('tertiary')
+    },
+  },
+  spicy: {
+    letters: '🌶',
+    defaultLabel: 'Spicy',
+    get bg() {
+      return getClassMap().bgColor('error')
+    },
+  },
+  allergen: {
+    letters: '!',
+    defaultLabel: 'Allergen',
+    get bg() {
+      return getClassMap().bgColor('warning')
+    },
+  },
 }
 
 function fmtCents(cents: number) {
@@ -61,13 +91,27 @@ export function MenuItemCard({ item, to }: MenuItemCardProps) {
     <Link
       to={target}
       className={cm.cn(
-        'block bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group relative',
-        item.unavailable && 'opacity-90',
+        cm.display('block'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        'group',
+        cm.position('relative'),
+        item.unavailable && cm.opacity(90),
       )}
     >
       <div
         className={cm.cn(
-          'relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-primary/20 to-tertiary/20',
+          cm.position('relative'),
+          cm.aspectRatio([4, 3]),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary', 20),
+          cm.gradientTo('tertiary', 20),
         )}
       >
         {item.imageUrl ? (
@@ -75,16 +119,25 @@ export function MenuItemCard({ item, to }: MenuItemCardProps) {
             src={item.imageUrl}
             alt={item.name}
             className={cm.cn(
-              'w-full h-full object-cover group-hover:scale-105 transition-transform duration-500',
+              cm.w('full'),
+              cm.h('full'),
+              cm.objectFit('cover'),
+              cm.when({ group: 'hover' }).scale(105),
+              cm.transition('transform'),
+              cm.duration(500),
             )}
             loading="lazy"
           />
         ) : (
           <div
-            className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'absolute inset-0')}
+            className={cm.cn(
+              cm.flex({ align: 'center', justify: 'center' }),
+              cm.position('absolute'),
+              cm.inset(0),
+            )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-6xl text-primary/40')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('6xl'), cm.textColor('primary', 40))}
               aria-hidden="true"
             >
               restaurant
@@ -99,7 +152,14 @@ export function MenuItemCard({ item, to }: MenuItemCardProps) {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'absolute top-3 left-3 uppercase tracking-widest bg-surface/90 backdrop-blur-md text-primary',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('left', 3),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface', 90),
+              cm.backdropBlur('md'),
+              cm.textColor('primary'),
             )}
           >
             {item.category}
@@ -109,14 +169,19 @@ export function MenuItemCard({ item, to }: MenuItemCardProps) {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'absolute inset-0 bg-surface/70 backdrop-blur-sm',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.bgColor('surface', 70),
+              cm.backdropBlur('sm'),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('menuItemCard.unavailable', {}, { defaultValue: 'Unavailable' })}
@@ -130,7 +195,9 @@ export function MenuItemCard({ item, to }: MenuItemCardProps) {
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'leading-snug line-clamp-2 font-display',
+              cm.lineHeight('snug'),
+              cm.lineClamp(2),
+              cm.fontFamily('display'),
             )}
           >
             {item.name}
@@ -141,19 +208,28 @@ export function MenuItemCard({ item, to }: MenuItemCardProps) {
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'line-through text-on-surface-variant tabular-nums',
+                    cm.textDecoration('line-through'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {fmtCents(item.priceCents)}
                 </span>
                 <span
-                  className={cm.cn(cm.textSize('lg'), 'font-extrabold text-error tabular-nums')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('error'),
+                    cm.tabularNumbers,
+                  )}
                 >
                   {fmtCents(item.discountCents!)}
                 </span>
               </>
             ) : (
-              <span className={cm.cn(cm.textSize('lg'), 'font-extrabold tabular-nums')}>
+              <span
+                className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
                 {fmtCents(item.priceCents)}
               </span>
             )}
@@ -163,7 +239,9 @@ export function MenuItemCard({ item, to }: MenuItemCardProps) {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant line-clamp-2 leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineClamp(2),
+              cm.lineHeight('relaxed'),
             )}
           >
             {item.description}
@@ -181,7 +259,10 @@ export function MenuItemCard({ item, to }: MenuItemCardProps) {
                     cm.sp('py', 0),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'rounded text-on-primary uppercase tracking-widest',
+                    cm.cornerRadius('default'),
+                    cm.textColor('on-primary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                     theme.bg,
                   )}
                   title={t(`menuItemCard.dietary.${tag}`, {}, { defaultValue: theme.defaultLabel })}

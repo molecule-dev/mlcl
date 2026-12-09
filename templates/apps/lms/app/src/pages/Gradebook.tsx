@@ -79,7 +79,9 @@ function Gradebook() {
     )
 
   return (
-    <AppShell className={'bg-surface font-body text-on-surface'}>
+    <AppShell
+      className={cm.cn(cm.bgColor('surface'), cm.fontFamily('body'), cm.textColor('on-surface'))}
+    >
       {/* TopNavBar */}
       <GradebookTopNavBar search={search} onSearchChange={setSearch} />
       {/* Main Content Area */}
@@ -97,7 +99,10 @@ function Gradebook() {
                 cm.w(8),
                 cm.h(8),
                 cm.roundedFull,
-                'border-4 border-primary border-t-transparent animate-spin',
+                cm.borderWidth(4),
+                cm.borderColor('primary'),
+                cm.borderColor('transparent', 'top'),
+                cm.animation('spin'),
               )}
               role="status"
               aria-label={t('common.loading', {}, { defaultValue: 'Loading' })}
@@ -110,7 +115,9 @@ function Gradebook() {
               cm.sp('px', 6),
               cm.sp('py', 4),
               cm.textSize('sm'),
-              'bg-error-container text-on-error-container rounded-2xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('2xl'),
             )}
             role="alert"
           >

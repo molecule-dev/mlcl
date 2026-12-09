@@ -26,7 +26,9 @@ export function UserMenu({ className }: { className?: string }) {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'block rounded-md hover:bg-surface-container',
+    cm.display('block'),
+    cm.cornerRadius('md'),
+    cm.when({ on: 'hover' }).bgColor('surface-container'),
   )
   return (
     <UserMenuPopover
@@ -35,7 +37,13 @@ export function UserMenu({ className }: { className?: string }) {
     >
       <UserMenuPopoverTrigger ariaLabelDefault="Open account menu" />
       <UserMenuPopoverPanel
-        className={cm.cn(cm.sp('p', 5), 'left-0 w-72 bg-surface-container-low shadow-lg')}
+        className={cm.cn(
+          cm.sp('p', 5),
+          cm.offset('left', 0),
+          cm.w(72),
+          cm.bgColor('surface-container-low'),
+          cm.shadow('lg'),
+        )}
       >
         <Link to="/settings" className={navItemClass}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}

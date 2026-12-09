@@ -66,22 +66,33 @@ function DashboardWelcomeHeader() {
     <section
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between', align: 'start', gap: 'md' }),
-        'asymmetric-layout md:flex-row',
+        'asymmetric-layout',
+        cm.when({ from: 'md' }).flexDirection('row'),
       )}
     >
-      <div className={cm.cn(cm.maxW('2xl'), 'min-w-0')}>
+      <div className={cm.cn(cm.maxW('2xl'), cm.minW(0))}>
         <h1
           className={cm.cn(
-            'text-3xl md:text-5xl [overflow-wrap:anywhere]',
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            '[overflow-wrap:anywhere]',
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'font-headline tracking-tight text-on-background',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-background'),
           )}
           data-mol-id="dashboard-welcome-greeting"
         >
           {t(greeting.key, { name }, { defaultValue: greeting.default })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant font-body')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('body'),
+          )}
+        >
           {t(
             'dashboardWelcomeHeader.overviewSubtitle',
             {},

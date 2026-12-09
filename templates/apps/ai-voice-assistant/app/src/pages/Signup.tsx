@@ -75,13 +75,24 @@ function Signup() {
     cm.w('full'),
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'rounded-xl bg-surface-secondary border border-border text-foreground placeholder-foreground-tertiary focus:border-primary focus:ring-2 focus:ring-primary/40 outline-none transition-all',
+    cm.cornerRadius('xl'),
+    cm.bgColor('surface-secondary'),
+    cm.borderWidth(),
+    cm.borderColor('border'),
+    cm.textColor('foreground'),
+    cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 40),
+    cm.outline('none'),
+    cm.transition('all'),
   )
   const labelText = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
     cm.textMuted,
-    'uppercase tracking-widest',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
   )
 
   return (
@@ -101,7 +112,9 @@ function Signup() {
               to="/login"
               className={cm.cn(
                 cm.fontWeight('semibold'),
-                'text-secondary hover:text-secondary-light transition-colors',
+                cm.textColor('secondary'),
+                cm.when({ on: 'hover' }).textColor('secondary-light'),
+                cm.transition('colors'),
               )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -113,7 +126,8 @@ function Signup() {
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.textMuted,
-                'hover:text-primary transition-colors',
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               appName={APP_NAME}
               loadContent={loadContent}
@@ -207,7 +221,10 @@ function Signup() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error/15 text-error border border-error/30',
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}
@@ -221,7 +238,16 @@ function Signup() {
             cm.fontWeight('bold'),
             cm.sp('py', 3),
             cm.textSize('base'),
-            'bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-60',
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {loading

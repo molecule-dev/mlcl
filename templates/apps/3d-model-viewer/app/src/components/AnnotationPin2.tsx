@@ -20,7 +20,10 @@ function AnnotationPin2() {
       )}
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center' }),
-        'absolute top-[50%] left-[55%] group',
+        cm.position('absolute'),
+        cm.offset('top', { percent: 50 }),
+        cm.offset('left', { percent: 55 }),
+        'group',
       )}
       onClick={() => setSelected((s) => !s)}
     >
@@ -32,8 +35,17 @@ function AnnotationPin2() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'bg-tertiary border-2 text-on-tertiary font-label shadow-[0_0_15px_rgba(245,158,11,0.5)] z-10 group-hover:scale-110 transition-transform',
-          selected ? 'border-tertiary ring-2 ring-tertiary/60' : 'border-surface',
+          cm.bgColor('tertiary'),
+          cm.borderWidth(2),
+          cm.textColor('on-tertiary'),
+          cm.fontFamily('label'),
+          cm.shadow({ x: 0, y: 0, blur: 15, color: { rgb: [245, 158, 11], alpha: 0.5 } }),
+          cm.zIndex(10),
+          cm.when({ group: 'hover' }).scale(110),
+          cm.transition('transform'),
+          selected
+            ? cm.cn(cm.borderColor('tertiary'), cm.ring(2), cm.ringColor('tertiary', 60))
+            : cm.borderColor('surface'),
         )}
       >
         {t('annotationPin2.pinNumber', { number: 2 }, { defaultValue: '{{number}}' })}
@@ -41,7 +53,14 @@ function AnnotationPin2() {
       <div
         className={cm.cn(
           cm.w(16),
-          'h-[1px] border-t border-dashed border-tertiary/50 -ml-14 mt-3.5 z-0 absolute',
+          cm.h({ px: 1 }),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderStyle('dashed'),
+          cm.borderColor('tertiary', undefined, 50),
+          cm.sp('ml', -14),
+          cm.sp('mt', 3.5),
+          cm.zIndex(0),
+          cm.position('absolute'),
         )}
       ></div>
     </button>

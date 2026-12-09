@@ -68,19 +68,44 @@ export function Rotations() {
 
   return (
     <SecretsManagerLayout>
-      <div className={cm.cn('flex flex-col gap-5 p-6 pb-12 md:p-8')}>
-        <header className={cm.cn('flex flex-col gap-2')}>
-          <span className={cm.cn('font-mono text-[11px] uppercase tracking-widest text-muted')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(5),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
+        <header className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
+            )}
+          >
             {t(
               'rotations.kicker',
               { count: rotations.length },
               { defaultValue: `${rotations.length} rotations` },
             )}
           </span>
-          <h1 className={cm.cn('font-headline text-3xl font-extrabold tracking-tight text-text')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              'text-text',
+            )}
+          >
             {t('rotations.heading', {}, { defaultValue: 'Rotations' })}
           </h1>
-          <p className={cm.cn('font-body text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'rotations.subheading',
               {},
@@ -92,7 +117,14 @@ export function Rotations() {
           </p>
         </header>
 
-        <div className={cm.cn('grid gap-3 sm:grid-cols-2 md:grid-cols-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(3),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+          )}
+        >
           {[
             {
               kicker: t('status.pending', {}, { defaultValue: 'Pending' }),
@@ -122,24 +154,50 @@ export function Rotations() {
             <article
               key={kpi.kicker}
               className={cm.cn(
-                'flex flex-col gap-1 rounded-lg border border-border bg-surface p-4',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('p', 4),
                 cm.accentCard({ tone: 'custom' }),
               )}
               style={{ ['--mol-accent' as string]: kpi.tone }}
             >
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-mono')}>
+                <span
+                  className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.fontFamily('mono'))}
+                >
                   {kpi.kicker}
                 </span>
                 <span
                   aria-hidden="true"
-                  className={cm.cn('inline-flex h-7 w-7 items-center justify-center rounded-md')}
+                  className={cm.cn(
+                    cm.display('inline-flex'),
+                    cm.h(7),
+                    cm.w(7),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('md'),
+                  )}
                   style={{ backgroundColor: `${kpi.tone}1f`, color: kpi.tone }}
                 >
-                  <span className="material-symbols-outlined text-[18px]">{kpi.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                    {kpi.icon}
+                  </span>
                 </span>
               </div>
-              <span className={cm.cn('font-mono text-3xl font-extrabold tabular-nums text-text')}>
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  'text-text',
+                )}
+              >
                 {kpi.value}
               </span>
             </article>
@@ -148,7 +206,14 @@ export function Rotations() {
 
         <div
           className={cm.cn(
-            'flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-widest',
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {(['all', 'pending', 'in_progress', 'completed', 'failed'] as const).map((key) => (
@@ -159,10 +224,23 @@ export function Rotations() {
               data-mol-id={`rotations-filter-${key}`}
               aria-pressed={statusFilter === key}
               className={cm.cn(
-                'rounded border px-3 py-1 transition-colors',
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.transition('colors'),
                 statusFilter === key
-                  ? 'border-primary/30 bg-primary/10 text-primary'
-                  : 'border-border text-muted hover:border-primary/30 hover:text-text',
+                  ? cm.cn(
+                      cm.borderColor('primary', undefined, 30),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                    )
+                  : cm.cn(
+                      cm.borderColor('border'),
+                      'text-muted',
+                      cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                      'hover:text-text',
+                    ),
               )}
             >
               {key === 'all' ? t('status.all', {}, { defaultValue: 'All' }) : key.replace('_', ' ')}
@@ -174,7 +252,15 @@ export function Rotations() {
           <div
             data-mol-id="rotations-loading"
             className={cm.cn(
-              'rounded-lg border border-border bg-surface p-6 text-center font-mono text-xs text-muted',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-muted',
             )}
           >
             {t('rotations.loading', {}, { defaultValue: 'Loading rotations…' })}
@@ -183,7 +269,14 @@ export function Rotations() {
           <div
             data-mol-id="rotations-error"
             className={cm.cn(
-              'rounded-lg border border-error/40 bg-error/10 p-4 font-mono text-xs text-error',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error', 10),
+              cm.sp('p', 4),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -192,13 +285,26 @@ export function Rotations() {
           <div
             data-mol-id="rotations-empty"
             className={cm.cn(
-              'flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-surface p-10 text-center',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 10),
+              cm.textAlign('center'),
             )}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[28px] text-muted">
+            <span
+              aria-hidden="true"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }), 'text-muted')}
+            >
               autorenew
             </span>
-            <p className={cm.cn('font-body text-sm text-muted')}>
+            <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
               {t(
                 'rotations.empty',
                 {},
@@ -210,31 +316,71 @@ export function Rotations() {
             </p>
             <Link
               to="/vaults"
-              className={cm.cn('font-headline text-xs font-semibold text-primary hover:underline')}
+              className={cm.cn(
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('rotations.gotoVaults', {}, { defaultValue: 'Open vaults' })}
             </Link>
           </div>
         ) : (
-          <section className={cm.cn('overflow-hidden rounded-xl border border-border bg-surface')}>
+          <section
+            className={cm.cn(
+              cm.overflow('hidden'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+            )}
+          >
             <header
               className={cm.cn(
-                'flex h-9 items-center gap-3 border-b border-border bg-surface-secondary px-4 font-mono text-[10px] font-black uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.h(9),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('border'),
+                cm.bgColor('surface-secondary'),
+                cm.sp('px', 4),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
-              <span className={cm.cn('w-24')}>
+              <span className={cm.cn(cm.w(24))}>
                 {t('nav.status', {}, { defaultValue: 'Status' })}
               </span>
-              <span className={cm.cn('flex-1')}>
+              <span className={cm.cn(cm.flexFactor(1))}>
                 {t('rotations.col.secret', {}, { defaultValue: 'Secret' })}
               </span>
-              <span className={cm.cn('hidden w-24 md:inline')}>
+              <span
+                className={cm.cn(
+                  cm.display('hidden'),
+                  cm.w(24),
+                  cm.when({ from: 'md' }).display('inline'),
+                )}
+              >
                 {t('rotations.col.mode', {}, { defaultValue: 'Mode' })}
               </span>
-              <span className={cm.cn('w-44 text-right')}>
+              <span className={cm.cn(cm.w(44), cm.textAlign('right'))}>
                 {t('rotations.col.scheduled', {}, { defaultValue: 'Scheduled' })}
               </span>
-              <span className={cm.cn('hidden w-44 text-right md:inline')}>
+              <span
+                className={cm.cn(
+                  cm.display('hidden'),
+                  cm.w(44),
+                  cm.textAlign('right'),
+                  cm.when({ from: 'md' }).display('inline'),
+                )}
+              >
                 {t('common.completed', {}, { defaultValue: 'Completed' })}
               </span>
             </header>
@@ -243,26 +389,67 @@ export function Rotations() {
                 <li
                   key={r.id}
                   className={cm.cn(
-                    'flex items-center gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('border', undefined, 60),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2.5),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
                   )}
                 >
-                  <span className={cm.cn('w-24')}>
+                  <span className={cm.cn(cm.w(24))}>
                     <SecretStatusPill tone={STATUS_TONE[r.status]} label={r.status} compact />
                   </span>
-                  <span className={cm.cn('flex-1 truncate font-mono text-xs text-text')}>
-                    <Link to={`/secrets/${r.secret_id}`} className={cm.cn('hover:text-primary')}>
+                  <span
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.textTruncate,
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      'text-text',
+                    )}
+                  >
+                    <Link
+                      to={`/secrets/${r.secret_id}`}
+                      className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}
+                    >
                       {r.secret_id}
                     </Link>
                   </span>
-                  <span className={cm.cn('hidden w-24 font-mono text-[11px] text-muted md:inline')}>
+                  <span
+                    className={cm.cn(
+                      cm.display('hidden'),
+                      cm.w(24),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      'text-muted',
+                      cm.when({ from: 'md' }).display('inline'),
+                    )}
+                  >
                     {r.mode ?? '—'}
                   </span>
-                  <span className={cm.cn('w-44 text-right font-mono text-[11px] text-muted')}>
+                  <span
+                    className={cm.cn(
+                      cm.w(44),
+                      cm.textAlign('right'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      'text-muted',
+                    )}
+                  >
                     {new Date(r.scheduled_at).toLocaleString()}
                   </span>
                   <span
                     className={cm.cn(
-                      'hidden w-44 text-right font-mono text-[11px] text-muted md:inline',
+                      cm.display('hidden'),
+                      cm.w(44),
+                      cm.textAlign('right'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      'text-muted',
+                      cm.when({ from: 'md' }).display('inline'),
                     )}
                   >
                     {r.completed_at ? new Date(r.completed_at).toLocaleString() : '—'}

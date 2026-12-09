@@ -48,7 +48,14 @@ export function Signup() {
 
   return (
     <div
-      className={cm.cn(cm.minH('screen'), 'bg-surface text-on-surface antialiased flex flex-col')}
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.display('flex'),
+        cm.flexDirection('col'),
+      )}
     >
       <header
         className={cm.cn(
@@ -73,43 +80,89 @@ export function Signup() {
       >
         <div
           className={cm.cn(
-            'relative overflow-hidden rounded-[2rem] w-full bg-surface-container-lowest border border-outline-variant/20 shadow-2xl shadow-primary/10',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.w('full'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('2xl'),
+            cm.shadowColor('primary', 10),
             cm.maxW('md'),
             cm.sp('p', 10),
           )}
         >
           <span
             className={cm.cn(
-              'absolute -top-24 -right-24 w-56 h-56 rounded-full bg-amber-300/25 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('top', -24),
+              cm.offset('right', -24),
+              cm.w(56),
+              cm.h(56),
+              cm.cornerRadius('full'),
+              cm.bgColor('amber-300', 25),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <span
             className={cm.cn(
-              'absolute -bottom-24 -left-24 w-56 h-56 rounded-full bg-primary/15 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('bottom', -24),
+              cm.offset('left', -24),
+              cm.w(56),
+              cm.h(56),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary', 15),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
-                'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-container/40 text-primary border border-primary/20 text-[10px] font-black uppercase tracking-widest',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-container', 40),
+                cm.textColor('primary'),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 20),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 cm.sp('mb', 5),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 bolt
               </span>
               {t('signup.eyebrow', {}, { defaultValue: 'Free for hosts and players' })}
             </span>
             <h1
               className={cm.cn(
-                'text-3xl md:text-4xl font-extrabold tracking-tight leading-tight mb-2',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+                cm.sp('mb', 2),
               )}
             >
               {t('signup.headline', {}, { defaultValue: 'Join the quizmasters!' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 6))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 6),
+              )}
+            >
               {t(
                 'signup.subhead',
                 { appName: APP_NAME },
@@ -154,10 +207,33 @@ export function Signup() {
                 type="submit"
                 disabled={isSigningUp}
                 className={cm.cn(
-                  'w-full inline-flex items-center justify-center gap-2 px-7 py-3 rounded-2xl bg-gradient-to-r from-primary to-tertiary text-white font-extrabold text-sm uppercase tracking-widest shadow-xl shadow-primary/30 hover:scale-[1.01] transition-transform disabled:opacity-60',
+                  cm.w('full'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.gap(2),
+                  cm.sp('px', 7),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('2xl'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('tertiary'),
+                  cm.textColor('white'),
+                  cm.fontWeight('extrabold'),
+                  cm.textSize('sm'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.shadow('xl'),
+                  cm.shadowColor('primary', 30),
+                  cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+                  cm.transition('transform'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                  aria-hidden="true"
+                >
                   rocket_launch
                 </span>
                 {isSigningUp
@@ -169,7 +245,14 @@ export function Signup() {
                   : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
               </button>
               {error ? (
-                <p className={cm.cn('text-xs font-semibold text-error text-center')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('error'),
+                    cm.textAlign('center'),
+                  )}
+                >
                   {error.message}
                 </p>
               ) : null}
@@ -177,13 +260,24 @@ export function Signup() {
 
             <div
               className={cm.cn(
-                'flex items-center gap-3 text-[10px] uppercase tracking-widest font-black text-on-surface-variant',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('black'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('my', 6),
               )}
             >
-              <span className={cm.cn('flex-1 h-px bg-outline-variant/40')} />
+              <span
+                className={cm.cn(cm.flexFactor(1), cm.h('px'), cm.bgColor('outline-variant', 40))}
+              />
               {t('auth.signup.or', {}, { defaultValue: 'or sign up with' })}
-              <span className={cm.cn('flex-1 h-px bg-outline-variant/40')} />
+              <span
+                className={cm.cn(cm.flexFactor(1), cm.h('px'), cm.bgColor('outline-variant', 40))}
+              />
             </div>
 
             <OAuthButtons />
@@ -193,11 +287,18 @@ export function Signup() {
                 cm.textSize('sm'),
                 cm.textCenter,
                 cm.sp('mt', 6),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
-              <Link to="/login" className={cm.cn('font-extrabold text-primary hover:underline')}>
+              <Link
+                to="/login"
+                className={cm.cn(
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
+              >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
               </Link>
             </p>

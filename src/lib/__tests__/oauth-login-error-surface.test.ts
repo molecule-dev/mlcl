@@ -21,14 +21,18 @@ import { act, createElement, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as AppUi from '@molecule/app-ui'
+
 /** The config the component handed `useOAuth` — captured, never replaced. */
 const oauth = vi.hoisted(() => ({
   config: null as { onError?: (error: string) => void } | null,
 }))
 
-vi.mock('@molecule/app-ui', () => ({
-  getClassMap: () => new Proxy({}, { get: () => () => undefined }),
-}))
+vi.mock('@molecule/app-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppUi>()
+  const cm = actual.createEchoClassMap()
+  return { ...actual, getClassMap: () => cm }
+})
 
 vi.mock('@molecule/app-react', () => ({
   useTranslation: () => ({

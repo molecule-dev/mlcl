@@ -11,7 +11,10 @@ function SettingsDangerZoneSection({ onConfirm }: SettingsDangerZoneSectionProps
     <section
       className={cm.cn(
         cm.grid({ cols: 1, gap: 'none' }),
-        'md:grid-cols-12 items-start gap-x-10 gap-y-6',
+        cm.when({ from: 'md' }).gridColumns(12),
+        cm.alignItems('start'),
+        cm.columnGap(10),
+        cm.rowGap(6),
       )}
     >
       <div className={cm.fvf71e6921}>
@@ -19,13 +22,19 @@ function SettingsDangerZoneSection({ onConfirm }: SettingsDangerZoneSectionProps
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('semibold'),
-            'font-headline text-error',
+            cm.fontFamily('headline'),
+            cm.textColor('error'),
           )}
         >
           {t('settingsDangerZoneSection.title', {}, { defaultValue: 'Danger Zone' })}
         </h3>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant font-label')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('label'),
+          )}
         >
           {t(
             'settingsDangerZoneSection.description',
@@ -38,24 +47,38 @@ function SettingsDangerZoneSection({ onConfirm }: SettingsDangerZoneSectionProps
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(6),
-          'md:col-span-8 border-2 border-error-container bg-error-container/10 rounded-xl editorial-shadow',
+          cm.when({ from: 'md' }).columnSpan(8),
+          cm.borderWidth(2),
+          cm.borderColor('error-container'),
+          cm.bgColor('error-container', 10),
+          cm.cornerRadius('xl'),
+          'editorial-shadow',
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between', gap: 'lg' }),
-            'md:flex-row md:items-center',
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).alignItems('center'),
           )}
         >
           <div>
-            <p className={cm.cn(cm.fontWeight('bold'), 'font-label text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.fontFamily('label'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('settings.deleteAccountModal.title', {}, { defaultValue: 'Delete Account' })}
             </p>
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 1),
-                'text-on-surface-variant font-body italic',
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('body'),
+                cm.italic,
               )}
             >
               {t(
@@ -90,7 +113,15 @@ function SettingsDangerZoneSection({ onConfirm }: SettingsDangerZoneSectionProps
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'bg-error text-on-error rounded-lg font-label hover:bg-error-container hover:text-on-error-container transition-colors shadow-sm whitespace-nowrap',
+              cm.bgColor('error'),
+              cm.textColor('on-error'),
+              cm.cornerRadius('lg'),
+              cm.fontFamily('label'),
+              cm.when({ on: 'hover' }).bgColor('error-container'),
+              cm.when({ on: 'hover' }).textColor('on-error-container'),
+              cm.transition('colors'),
+              cm.shadow('sm'),
+              cm.whiteSpace('nowrap'),
             )}
             data-mol-id="delete-account"
             aria-label={t(

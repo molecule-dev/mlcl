@@ -100,50 +100,85 @@ function SettingsBillingSection() {
   return (
     <section className={cm.stack(6)}>
       <h3
-        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-headline tracking-tight')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('bold'),
+          cm.fontFamily('headline'),
+          cm.letterSpacing('tight'),
+        )}
       >
         {t('settingsBilling.sectionTitle', {}, { defaultValue: 'Subscription & Usage' })}
       </h3>
       <div
-        className={cm.cn(cm.sp('p', 8), 'bg-surface-container-lowest rounded-3xl ambient-shadow')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('3xl'),
+          'ambient-shadow',
+        )}
       >
         {error && (
-          <p role="alert" className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-error')}>
+          <p
+            role="alert"
+            className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('error'))}
+          >
             {error}
           </p>
         )}
         {loading ? (
           <div
             aria-hidden="true"
-            className={cm.cn(cm.h(48), 'rounded-2xl bg-surface-container-low animate-pulse')}
+            className={cm.cn(
+              cm.h(48),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-low'),
+              cm.animation('pulse'),
+            )}
           />
         ) : (
           <div className={cm.grid({ cols: 12, gap: 'xl' })}>
             <div
               className={cm.cn(
                 cm.sp('pr', 10),
-                'col-span-12 lg:col-span-5 lg:border-r border-surface-container-high',
+                cm.columnSpan(12),
+                cm.when({ from: 'lg' }).columnSpan(5),
+                cm.when({ from: 'lg' }).borderWidth(undefined, 'right'),
+                cm.borderColor('surface-container-high'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'primary-gradient rounded-2xl text-white shadow-xl relative overflow-hidden',
+                  'primary-gradient',
+                  cm.cornerRadius('2xl'),
+                  cm.textColor('white'),
+                  cm.shadow('xl'),
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
                 )}
               >
                 <p
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.sp('mb', 1),
-                    'text-[10px] uppercase tracking-widest opacity-80',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.opacity(80),
                   )}
                 >
                   {t('settingsBilling.currentPlanLabel', {}, { defaultValue: 'Current Plan' })}
                 </p>
-                <h4 className={cm.cn(cm.textSize('3xl'), 'font-headline font-extrabold')}>
+                <h4
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontFamily('headline'),
+                    cm.fontWeight('extrabold'),
+                  )}
+                >
                   {planLabel}
                 </h4>
-                <p className={cm.cn(cm.textSize('xs'), 'opacity-80 mt-2')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.opacity(80), cm.sp('mt', 2))}>
                   {status?.isFree
                     ? t(
                         'settingsBilling.freePlanHint',
@@ -165,7 +200,9 @@ function SettingsBillingSection() {
                       cm.fontWeight('bold'),
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'bg-surface text-primary shadow-lg',
+                      cm.bgColor('surface'),
+                      cm.textColor('primary'),
+                      cm.shadow('lg'),
                     )}
                     onClick={() => navigate('/pricing')}
                   >
@@ -192,14 +229,24 @@ function SettingsBillingSection() {
                         cm.fontWeight('bold'),
                         cm.sp('px', 4),
                         cm.sp('py', 2),
-                        'bg-surface/20 hover:bg-surface/30 transition-all text-white backdrop-blur-sm',
+                        cm.bgColor('surface', 20),
+                        cm.when({ on: 'hover' }).bgColor('surface', 30),
+                        cm.transition('all'),
+                        cm.textColor('white'),
+                        cm.backdropBlur('sm'),
                       )}
                     />
                   )}
                 </div>
               </div>
             </div>
-            <div className={cm.cn(cm.stack(6), 'col-span-12 lg:col-span-7')}>
+            <div
+              className={cm.cn(
+                cm.stack(6),
+                cm.columnSpan(12),
+                cm.when({ from: 'lg' }).columnSpan(7),
+              )}
+            >
               <UsageBar
                 label={t('settingsBilling.activeBotsLabel', {}, { defaultValue: 'Active AI bots' })}
                 used={totalBots}
@@ -215,9 +262,9 @@ function SettingsBillingSection() {
                 used={totalMessages}
                 total={maxMessages}
                 cm={cm}
-                color="bg-tertiary"
+                color={cm.bgColor('tertiary')}
               />
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'settingsBilling.usageNote',
                   {},
@@ -260,8 +307,16 @@ function UsageBar({
           cm.sp('mb', 2),
         )}
       >
-        <span className={cm.cn('text-on-surface uppercase tracking-tighter')}>{label}</span>
-        <span className={cm.cn('text-on-surface-variant')}>
+        <span
+          className={cm.cn(
+            cm.textColor('on-surface'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('tighter'),
+          )}
+        >
+          {label}
+        </span>
+        <span className={cm.cn(cm.textColor('on-surface-variant'))}>
           {formatNum(used)} / {totalLabel}
         </span>
       </div>
@@ -270,7 +325,8 @@ function UsageBar({
           cm.h(2),
           cm.w('full'),
           cm.roundedFull,
-          'bg-surface-container-high overflow-hidden',
+          cm.bgColor('surface-container-high'),
+          cm.overflow('hidden'),
         )}
       >
         <div

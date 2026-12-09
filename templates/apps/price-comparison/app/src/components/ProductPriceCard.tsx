@@ -61,20 +61,38 @@ export function ProductPriceCard({ product, linked = true }: ProductPriceCardPro
     <article
       data-mol-id={`product-card-${product.id}`}
       className={cm.cn(
-        'group relative block overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm',
-        'border border-outline-variant/30',
-        'transition-all hover:-translate-y-0.5 hover:shadow-md',
+        'group',
+        cm.position('relative'),
+        cm.display('block'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'relative h-40 overflow-hidden bg-gradient-to-br from-primary-container/40 to-secondary-container/30',
+          cm.position('relative'),
+          cm.h(40),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary-container', 40),
+          cm.gradientTo('secondary-container', 30),
         )}
       >
         <span
           className={cm.cn(
-            'material-symbols-outlined text-6xl text-primary/70 transition-transform group-hover:scale-110',
+            cm.iconGlyphFont,
+            cm.textSize('6xl'),
+            cm.textColor('primary', 70),
+            cm.transition('transform'),
+            cm.when({ group: 'hover' }).scale(110),
           )}
           aria-hidden="true"
           style={{ fontVariationSettings: "'FILL' 1, 'wght' 300" }}
@@ -90,10 +108,17 @@ export function ProductPriceCard({ product, linked = true }: ProductPriceCardPro
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'absolute top-3 right-3 rounded-full bg-secondary text-on-secondary uppercase tracking-wider',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('right', 3),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary'),
+              cm.textColor('on-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               trending_down
             </span>
             {t('productPriceCard.drop', { pct: dropPct }, { defaultValue: '-{{pct}}%' })}
@@ -105,7 +130,15 @@ export function ProductPriceCard({ product, linked = true }: ProductPriceCardPro
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('xs'),
-              'absolute top-3 left-3 rounded-full bg-surface text-on-surface-variant font-bold uppercase tracking-wider',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('left', 3),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('productPriceCard.outOfStock', {}, { defaultValue: 'Out of stock' })}
@@ -113,10 +146,14 @@ export function ProductPriceCard({ product, linked = true }: ProductPriceCardPro
         )}
       </div>
 
-      <div className={cm.cn(cm.sp('p', 4), 'space-y-2')}>
+      <div className={cm.cn(cm.sp('p', 4), cm.spaceBetween(2, 'vertical'))}>
         <p
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {product.brand}
@@ -125,20 +162,31 @@ export function ProductPriceCard({ product, linked = true }: ProductPriceCardPro
           className={cm.cn(
             cm.textSize('base'),
             cm.fontWeight('semibold'),
-            'leading-snug line-clamp-2 text-on-surface',
+            cm.lineHeight('snug'),
+            cm.lineClamp(2),
+            cm.textColor('on-surface'),
           )}
         >
           {product.name}
         </h3>
         <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }))}>
-          <span className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('productPriceCard.from', {}, { defaultValue: 'from' })}
           </span>
           <span
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('extrabold'),
-              'tabular-nums text-on-surface',
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
             )}
           >
             {fmtUsd(product.best_price_cents)}
@@ -147,7 +195,9 @@ export function ProductPriceCard({ product, linked = true }: ProductPriceCardPro
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'tabular-nums line-through text-on-surface-variant',
+                cm.tabularNumbers,
+                cm.textDecoration('line-through'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {fmtUsd(product.list_price_cents)}
@@ -158,11 +208,12 @@ export function ProductPriceCard({ product, linked = true }: ProductPriceCardPro
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.textSize('xs'),
-            'pt-1 text-on-surface-variant',
+            cm.sp('pt', 1),
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'font-medium')}>
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+          <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.fontWeight('medium'))}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               storefront
             </span>
             {t(
@@ -175,11 +226,11 @@ export function ProductPriceCard({ product, linked = true }: ProductPriceCardPro
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
-              'text-primary',
+              cm.textColor('primary'),
             )}
           >
             {t('productPriceCard.compare', {}, { defaultValue: 'Compare' })}
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               arrow_forward
             </span>
           </span>
@@ -189,7 +240,7 @@ export function ProductPriceCard({ product, linked = true }: ProductPriceCardPro
   )
 
   return linked ? (
-    <Link to={`/products/${product.id}`} className={cm.cn('block')}>
+    <Link to={`/products/${product.id}`} className={cm.cn(cm.display('block'))}>
       {inner}
     </Link>
   ) : (

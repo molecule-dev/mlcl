@@ -75,21 +75,23 @@ export function VetRecordDetail() {
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
           cm.sp('mb', 4),
-          'inline-flex text-on-surface-variant hover:text-primary',
+          cm.display('inline-flex'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('vetRecordDetail.back', {}, { defaultValue: 'Back to records' })}
       </Link>
 
       {loading && !record && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       )}
 
       {!loading && error && !record && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
           {error}
         </p>
       )}
@@ -98,14 +100,20 @@ export function VetRecordDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-pet-vaccinated)' }}
         >
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest mb-1',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 1),
               cm.accentCardLabel({ tone: 'custom' }),
             )}
           >
@@ -113,7 +121,7 @@ export function VetRecordDetail() {
             {record.kind || '—'}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             data-mol-id="vet-record-title"
           >
             {record.title || '—'}
@@ -122,7 +130,8 @@ export function VetRecordDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'text-on-surface-variant tabular-nums',
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
             )}
             style={{ fontFamily: 'var(--mol-font-mono)' }}
           >
@@ -130,12 +139,28 @@ export function VetRecordDetail() {
           </p>
 
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2', cm.sp('mt', 6))}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.sp('mt', 6),
+            )}
           >
-            <div className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-surface-container-low')}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+              )}
+            >
               <p
                 className={cm.cn(
-                  'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-1',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t('vetRecordDetail.petLabel', {}, { defaultValue: 'Pet' })}
@@ -146,7 +171,8 @@ export function VetRecordDetail() {
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('bold'),
-                    'text-primary hover:underline',
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                 >
                   {record.pet_name || record.pet_id}
@@ -157,10 +183,21 @@ export function VetRecordDetail() {
                 </p>
               )}
             </div>
-            <div className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-surface-container-low')}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 4),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+              )}
+            >
               <p
                 className={cm.cn(
-                  'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-1',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t('vetRecordDetail.vetLabel', {}, { defaultValue: 'Vet' })}
@@ -183,10 +220,11 @@ export function VetRecordDetail() {
                 cm.sp('p', 4),
                 cm.sp('mt', 6),
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'rounded-xl bg-warning-container/40',
+                cm.cornerRadius('xl'),
+                cm.bgColor('warning-container', 40),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-warning')}>event</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('warning'))}>event</span>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t(
                   'vetRecordDetail.followUp',
@@ -212,10 +250,11 @@ export function VetRecordDetail() {
                         cm.flex({ align: 'center', gap: 'xs' }),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-primary hover:underline',
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
-                      <span className={cm.cn('material-symbols-outlined text-base')}>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                         description
                       </span>
                       {label}
@@ -248,13 +287,21 @@ function Section({
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-primary-dark dark:text-primary mb-2',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary-dark'),
+          cm.when({ dark: true }).textColor('primary'),
+          cm.sp('mb', 2),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>{icon}</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{icon}</span>
         {title}
       </h2>
-      <div className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed')}>{children}</div>
+      <div
+        className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'), cm.lineHeight('relaxed'))}
+      >
+        {children}
+      </div>
     </div>
   )
 }

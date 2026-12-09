@@ -19,13 +19,16 @@ function ModelPagination({ page, totalPages, onPage }: PaginationProps) {
             cm.h(10),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'text-on-surface-variant hover:bg-surface-container transition-colors disabled:opacity-50',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           aria-label={t('modelPagination.previousPage', {}, { defaultValue: 'Previous page' })}
           disabled={page === 1}
           onClick={() => onPage(page - 1)}
         >
-          <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>chevron_left</span>
         </button>
         {visiblePages.map((p) => (
           <button
@@ -40,7 +43,9 @@ function ModelPagination({ page, totalPages, onPage }: PaginationProps) {
                     cm.fontWeight('medium'),
                     cm.textSize('sm'),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'bg-primary text-on-primary shadow-md',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
                   )
                 : cm.cn(
                     cm.w(10),
@@ -49,7 +54,9 @@ function ModelPagination({ page, totalPages, onPage }: PaginationProps) {
                     cm.fontWeight('medium'),
                     cm.textSize('sm'),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'hover:bg-surface-container text-on-surface-variant transition-colors',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.transition('colors'),
                   )
             }
           >
@@ -57,7 +64,7 @@ function ModelPagination({ page, totalPages, onPage }: PaginationProps) {
           </button>
         ))}
         {totalPages > 3 && (
-          <span className={cm.cn(cm.sp('px', 1), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.sp('px', 1), cm.textColor('on-surface-variant'))}>
             {t('modelPagination.ellipsis', {}, { defaultValue: '...' })}
           </span>
         )}
@@ -73,7 +80,9 @@ function ModelPagination({ page, totalPages, onPage }: PaginationProps) {
                     cm.fontWeight('medium'),
                     cm.textSize('sm'),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'bg-primary text-on-primary shadow-md',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
                   )
                 : cm.cn(
                     cm.w(10),
@@ -82,7 +91,9 @@ function ModelPagination({ page, totalPages, onPage }: PaginationProps) {
                     cm.fontWeight('medium'),
                     cm.textSize('sm'),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'hover:bg-surface-container text-on-surface-variant transition-colors',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.transition('colors'),
                   )
             }
           >
@@ -95,13 +106,16 @@ function ModelPagination({ page, totalPages, onPage }: PaginationProps) {
             cm.h(10),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'text-on-surface-variant hover:bg-surface-container transition-colors disabled:opacity-50',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           aria-label={t('modelPagination.nextPage', {}, { defaultValue: 'Next page' })}
           disabled={page === totalPages}
           onClick={() => onPage(page + 1)}
         >
-          <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>chevron_right</span>
         </button>
       </nav>
     </div>

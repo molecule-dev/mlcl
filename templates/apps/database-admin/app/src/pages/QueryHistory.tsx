@@ -48,23 +48,47 @@ export function QueryHistory() {
     <DatabaseAdminLayout>
       <div
         data-mol-id="qh-page"
-        className={cm.cn('flex-1 overflow-y-auto p-6 space-y-4')}
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.overflow('auto', 'y'),
+          cm.sp('p', 6),
+          cm.spaceBetween(4, 'vertical'),
+        )}
         aria-label={t('queryHistory.title', {}, { defaultValue: 'Query history' })}
       >
-        <header className={cm.cn('flex items-center justify-between')}>
-          <h1 className={cm.cn('text-2xl font-bold')}>
+        <header
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+          )}
+        >
+          <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
             {t('queryHistory.title', {}, { defaultValue: 'Query history' })}
           </h1>
         </header>
 
-        <div className={cm.cn('flex flex-wrap items-center gap-2')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.gap(2),
+          )}
+        >
           <button
             type="button"
             data-mol-id="qh-tab-recent"
             onClick={() => setTab('recent')}
             className={cm.cn(
-              'rounded border px-3 py-1.5 text-xs',
-              tab === 'recent' ? 'border-primary text-primary' : 'border-border',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.textSize('xs'),
+              tab === 'recent'
+                ? cm.cn(cm.borderColor('primary'), cm.textColor('primary'))
+                : cm.borderColor('border'),
             )}
           >
             {t('status.recent', {}, { defaultValue: 'Recent' })}
@@ -74,8 +98,14 @@ export function QueryHistory() {
             data-mol-id="qh-tab-saved"
             onClick={() => setTab('saved')}
             className={cm.cn(
-              'rounded border px-3 py-1.5 text-xs',
-              tab === 'saved' ? 'border-primary text-primary' : 'border-border',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.textSize('xs'),
+              tab === 'saved'
+                ? cm.cn(cm.borderColor('primary'), cm.textColor('primary'))
+                : cm.borderColor('border'),
             )}
           >
             {t('common.saved', {}, { defaultValue: 'Saved' })}
@@ -84,29 +114,50 @@ export function QueryHistory() {
 
         {tab === 'recent' &&
           (recent === null ? (
-            <div className={cm.cn('text-sm text-muted')}>
+            <div className={cm.cn(cm.textSize('sm'), 'text-muted')}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </div>
           ) : recent.length === 0 ? (
             <div
               data-mol-id="qh-recent-empty"
               className={cm.cn(
-                'rounded border border-border bg-surface p-6 text-center text-sm text-muted',
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('p', 6),
+                cm.textAlign('center'),
+                cm.textSize('sm'),
+                'text-muted',
               )}
             >
               {t('queryHistory.recentEmpty', {}, { defaultValue: 'No queries run yet.' })}
             </div>
           ) : (
-            <ul data-mol-id="qh-recent-list" className={cm.cn('space-y-2')}>
+            <ul data-mol-id="qh-recent-list" className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {recent.map((row) => (
                 <li
                   key={row.id}
                   data-mol-id={`qh-recent-${row.id}`}
-                  className={cm.cn('rounded border border-border bg-surface p-3 font-mono text-xs')}
+                  className={cm.cn(
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.bgColor('surface'),
+                    cm.sp('p', 3),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                  )}
                 >
                   <div
                     className={cm.cn(
-                      'flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-muted',
+                      cm.display('flex'),
+                      cm.flexWrap('wrap'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.columnGap(3),
+                      cm.rowGap(1),
+                      'text-muted',
                     )}
                   >
                     <span>{new Date(row.created_at).toLocaleString()}</span>
@@ -114,9 +165,13 @@ export function QueryHistory() {
                       {row.status} · {row.row_count} rows · {row.duration_ms}ms
                     </span>
                   </div>
-                  <pre className={cm.cn('whitespace-pre-wrap mt-1 text-text')}>{row.sql}</pre>
+                  <pre className={cm.cn(cm.whiteSpace('pre-wrap'), cm.sp('mt', 1), 'text-text')}>
+                    {row.sql}
+                  </pre>
                   {row.error_message && (
-                    <div className={cm.cn('mt-1 text-error')}>{row.error_message}</div>
+                    <div className={cm.cn(cm.sp('mt', 1), cm.textColor('error'))}>
+                      {row.error_message}
+                    </div>
                   )}
                 </li>
               ))}
@@ -125,30 +180,58 @@ export function QueryHistory() {
 
         {tab === 'saved' &&
           (saved === null ? (
-            <div className={cm.cn('text-sm text-muted')}>
+            <div className={cm.cn(cm.textSize('sm'), 'text-muted')}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </div>
           ) : saved.length === 0 ? (
             <div
               data-mol-id="qh-saved-empty"
               className={cm.cn(
-                'rounded border border-border bg-surface p-6 text-center text-sm text-muted',
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('p', 6),
+                cm.textAlign('center'),
+                cm.textSize('sm'),
+                'text-muted',
               )}
             >
               {t('queryHistory.savedEmpty', {}, { defaultValue: 'No saved snippets yet.' })}
             </div>
           ) : (
-            <ul className={cm.cn('space-y-2')}>
+            <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {saved.map((row) => (
-                <li key={row.id} className={cm.cn('rounded border border-border bg-surface p-3')}>
+                <li
+                  key={row.id}
+                  className={cm.cn(
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.bgColor('surface'),
+                    cm.sp('p', 3),
+                  )}
+                >
                   <Link
                     to={`/history/saved/${row.id}`}
                     data-mol-id={`qh-saved-link-${row.id}`}
-                    className={cm.cn('text-sm font-bold underline')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textDecoration('underline'),
+                    )}
                   >
                     {row.name}
                   </Link>
-                  <pre className={cm.cn('whitespace-pre-wrap mt-1 font-mono text-xs text-muted')}>
+                  <pre
+                    className={cm.cn(
+                      cm.whiteSpace('pre-wrap'),
+                      cm.sp('mt', 1),
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      'text-muted',
+                    )}
+                  >
                     {row.sql}
                   </pre>
                 </li>

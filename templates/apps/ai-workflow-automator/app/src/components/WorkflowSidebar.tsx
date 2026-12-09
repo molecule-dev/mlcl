@@ -111,9 +111,17 @@ export const GROUPS: NavGroup[] = [
 
 /** Bolt brand mark — the gradient tile shared by the sidebar and the drawer. */
 function BoltMark() {
+  const cm = getClassMap()
   return (
     <div
-      className={'flex items-center justify-center rounded-xl shadow-lg shrink-0'}
+      className={cm.cn(
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.cornerRadius('xl'),
+        cm.shadow('lg'),
+        cm.flexShrink(0),
+      )}
       style={{
         width: 36,
         height: 36,
@@ -123,7 +131,7 @@ function BoltMark() {
       }}
     >
       <span
-        className={'material-symbols-outlined text-lg'}
+        className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}
         style={{ color: 'white', fontVariationSettings: "'FILL' 1" }}
       >
         bolt
@@ -134,18 +142,19 @@ function BoltMark() {
 
 /** Brand block: bolt mark + name + tagline. */
 export function WorkflowBrandBlock() {
+  const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={'flex items-center gap-3 min-w-0'}>
+    <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3), cm.minW(0))}>
       <BoltMark />
-      <div className={'flex flex-col min-w-0'}>
+      <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
         <span
-          className={'font-bold text-lg truncate'}
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textTruncate)}
           style={{ color: 'var(--color-sidebar-text)', letterSpacing: '-0.01em' }}
         >
           {t('workflowSidebar.brand', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
         </span>
-        <span className={'text-xs'} style={{ color: 'var(--color-sidebar-text-muted)' }}>
+        <span className={cm.textSize('xs')} style={{ color: 'var(--color-sidebar-text-muted)' }}>
           {t('workflowSidebar.tagline', {}, { defaultValue: 'Intelligence in motion' })}
         </span>
       </div>
@@ -160,7 +169,7 @@ export function WorkflowStatusFooter() {
   return (
     <div className={cm.flex({ align: 'center', gap: 'sm' })}>
       <span
-        className={'rounded-full'}
+        className={cm.cornerRadius('full')}
         style={{
           width: 8,
           height: 8,
@@ -198,13 +207,14 @@ export function WorkflowNav() {
               cm.sp('mb', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ color: 'var(--color-sidebar-eyebrow)' }}
           >
             {t(group.labelKey, {}, { defaultValue: group.defaultLabel })}
           </div>
-          <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-1')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(1))}>
             {group.items.map((item) => {
               const active = isActive(item.to)
               return (
@@ -216,7 +226,12 @@ export function WorkflowNav() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
                       cm.sp('px', 3),
-                      'min-h-[40px] rounded-lg transition-colors relative text-sm font-medium',
+                      cm.minH({ px: 40 }),
+                      cm.cornerRadius('lg'),
+                      cm.transition('colors'),
+                      cm.position('relative'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
                     )}
                     style={{
                       color: active
@@ -227,12 +242,18 @@ export function WorkflowNav() {
                   >
                     {active && (
                       <span
-                        className={'absolute left-0 top-2 bottom-2 rounded-r'}
+                        className={cm.cn(
+                          cm.position('absolute'),
+                          cm.offset('left', 0),
+                          cm.offset('top', 2),
+                          cm.offset('bottom', 2),
+                          cm.cornerRadius('default', 'right'),
+                        )}
                         style={{ width: 3, background: 'var(--color-sidebar-active-stripe)' }}
                       />
                     )}
                     <span
-                      className={cm.cn('material-symbols-outlined text-xl shrink-0')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'), cm.flexShrink(0))}
                       style={{
                         color: active
                           ? 'var(--color-sidebar-text)'

@@ -175,40 +175,102 @@ export function Profile() {
       <header
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-primary/20',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
+          cm.shadow('md'),
+          cm.shadowColor('primary', 20),
         )}
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -top-20 h-64 w-64 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('top', -20),
+            cm.h(64),
+            cm.w(64),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-12 -bottom-16 h-48 w-48 rounded-full bg-success/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -12),
+            cm.offset('bottom', -16),
+            cm.h(48),
+            cm.w(48),
+            cm.cornerRadius('full'),
+            cm.bgColor('success', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative z-10', cm.flex({ align: 'center', gap: 'lg' }))}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.flex({ align: 'center', gap: 'lg' }),
+          )}
+        >
           <span
             aria-hidden="true"
             className={cm.cn(
-              'grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/20 text-3xl font-extrabold',
+              cm.display('grid'),
+              cm.h(20),
+              cm.w(20),
+              cm.flexShrink(0),
+              cm.placeItems('center'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
             )}
           >
             {initial}
           </span>
           <div>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-white/70')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+              )}
+            >
               {t('profile.eyebrow', {}, { defaultValue: 'Seeker profile' })}
             </p>
-            <h1 className={cm.cn('mt-1 text-3xl md:text-4xl font-extrabold tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {form.name ||
                 (user?.email as string) ||
                 t('profile.headingFallback', {}, { defaultValue: 'Your profile' })}
             </h1>
-            <p className={cm.cn(cm.sp('mt', 2), 'text-base font-medium text-white/85')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize('base'),
+                cm.fontWeight('medium'),
+                cm.textColor('white', 85),
+              )}
+            >
               {form.headline ||
                 t(
                   'profile.subheading',
@@ -228,7 +290,11 @@ export function Profile() {
           role="status"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-success/10 text-success font-semibold text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('success', 10),
+            cm.textColor('success'),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
           )}
         >
           {t('profile.savedNotice', {}, { defaultValue: 'Profile updated.' })}
@@ -240,7 +306,11 @@ export function Profile() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error/10 text-error font-semibold text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -248,7 +318,7 @@ export function Profile() {
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('profile.loading', {}, { defaultValue: 'Loading\u2026' })}
         </p>
       ) : (
@@ -256,7 +326,11 @@ export function Profile() {
           onSubmit={handleSubmit}
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
             cm.stack(6),
           )}
         >
@@ -296,11 +370,15 @@ export function Profile() {
             value={form.skills}
             onChange={(v) => update('skills', v)}
           />
-          <div className={cm.cn('flex flex-col gap-2')}>
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
             <label
               htmlFor="bio"
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.summary', {}, { defaultValue: 'Summary' })}
@@ -319,29 +397,57 @@ export function Profile() {
                 },
               )}
               className={cm.cn(
-                'rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm font-medium text-on-surface placeholder:text-on-surface-variant outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                cm.outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
               )}
             />
           </div>
-          <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+          <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}>
             <input
               id="willing_to_relocate"
               type="checkbox"
               checked={form.willing_to_relocate}
               onChange={(e) => update('willing_to_relocate', e.target.checked)}
               className={cm.cn(
-                'h-4 w-4 rounded border-outline-variant/40 text-primary focus:ring-primary/30',
+                cm.h(4),
+                cm.w(4),
+                cm.cornerRadius('default'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.textColor('primary'),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
               )}
             />
-            <span className={cm.cn('text-sm font-medium text-on-surface')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('profile.willingToRelocate', {}, { defaultValue: 'Open to relocation' })}
             </span>
           </label>
 
-          <div className={cm.cn('flex flex-col gap-2')}>
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
             <span
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.resume', {}, { defaultValue: 'Resume' })}
@@ -349,21 +455,40 @@ export function Profile() {
             <div
               className={cm.cn(
                 cm.sp('p', 4),
-                'flex flex-col gap-3 rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-lowest sm:flex-row sm:items-center sm:justify-between',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(3),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-lowest'),
+                cm.when({ from: 'sm' }).flexDirection('row'),
+                cm.when({ from: 'sm' }).alignItems('center'),
+                cm.when({ from: 'sm' }).justifyContent('between'),
               )}
             >
-              <div className={cm.cn('flex items-center gap-3 text-sm text-on-surface')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'material-symbols-outlined text-2xl',
-                    resumeUrl ? 'text-success' : 'text-on-surface-variant',
+                    cm.iconGlyphFont,
+                    cm.textSize('2xl'),
+                    resumeUrl ? cm.textColor('success') : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {resumeUrl ? 'description' : 'upload_file'}
                 </span>
-                <div className={cm.cn('flex flex-col')}>
-                  <span className={cm.cn('font-semibold text-on-surface')}>
+                <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'))}>
+                  <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                     {resumeUrl
                       ? t('profile.resumeAttached', {}, { defaultValue: 'Resume on file' })
                       : t('profile.resumeNone', {}, { defaultValue: 'No resume uploaded yet' })}
@@ -374,13 +499,18 @@ export function Profile() {
                       target="_blank"
                       rel="noreferrer"
                       className={cm.cn(
-                        'text-xs font-medium text-primary underline truncate max-w-[18rem]',
+                        cm.textSize('xs'),
+                        cm.fontWeight('medium'),
+                        cm.textColor('primary'),
+                        cm.textDecoration('underline'),
+                        cm.textTruncate,
+                        cm.maxW({ rem: 18 }),
                       )}
                     >
                       {resumeUrl}
                     </a>
                   ) : (
-                    <span className={cm.cn('text-xs text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'profile.resumeHint',
                         {},
@@ -390,12 +520,19 @@ export function Profile() {
                   )}
                 </div>
               </div>
-              <div className={cm.cn('flex flex-wrap items-center gap-2')}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.flexWrap('wrap'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                )}
+              >
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept=".pdf,.doc,.docx,.txt,.md,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
-                  className={cm.cn('hidden')}
+                  className={cm.cn(cm.display('hidden'))}
                   onChange={(e) => {
                     const file = e.target.files?.[0]
                     if (file) handleResumeUpload(file)
@@ -411,7 +548,12 @@ export function Profile() {
                     cm.sp('py', 2),
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'rounded-xl bg-primary text-on-primary shadow-sm hover:opacity-90 disabled:opacity-50',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {resumeUploading
@@ -430,7 +572,12 @@ export function Profile() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'rounded-xl border border-outline-variant/30 text-on-surface hover:bg-surface-container disabled:opacity-50',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {t('common.remove', {}, { defaultValue: 'Remove' })}
@@ -439,7 +586,10 @@ export function Profile() {
               </div>
             </div>
             {resumeError ? (
-              <p role="alert" className={cm.cn('text-xs font-medium text-error')}>
+              <p
+                role="alert"
+                className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), cm.textColor('error'))}
+              >
                 {resumeError}
               </p>
             ) : null}
@@ -453,7 +603,15 @@ export function Profile() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'self-start rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+              cm.alignSelf('start'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -481,11 +639,15 @@ function ProfileField({
 }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('flex flex-col gap-2')}>
+    <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
       <label
         htmlFor={id}
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -497,7 +659,20 @@ function ProfileField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={cm.cn(
-          'rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm font-medium text-on-surface placeholder:text-on-surface-variant outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.sp('px', 4),
+          cm.sp('py', 3),
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+          cm.outline('none'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
         )}
       />
     </div>

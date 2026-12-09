@@ -81,7 +81,7 @@ export function Profile() {
   if (error || !profile)
     return (
       <div
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}
         data-mol-id="profile-error"
       >
         {error ?? t('profile.notFound', {}, { defaultValue: 'Profile not found' })}
@@ -120,7 +120,13 @@ export function Profile() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 6),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm flex-wrap gap-4',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.shadow('sm'),
+            cm.flexWrap('wrap'),
+            cm.gap(4),
           )}
         >
           <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -132,7 +138,8 @@ export function Profile() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
                 cm.textSize('2xl'),
-                'text-white shadow-md',
+                cm.textColor('white'),
+                cm.shadow('md'),
               )}
               style={{
                 background:
@@ -149,7 +156,7 @@ export function Profile() {
                 {displayName}
               </p>
               {joined ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('profile.joined', { date: joined }, { defaultValue: 'Member since {{date}}' })}
                 </p>
               ) : null}
@@ -164,7 +171,12 @@ export function Profile() {
                   cm.sp('py', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
                 data-mol-id="profile-edit"
               >
@@ -175,7 +187,12 @@ export function Profile() {
         </section>
 
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
           data-mol-id="profile-kpis"
         >
           <KpiStatCard
@@ -215,14 +232,20 @@ export function Profile() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-primary hover:underline',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
               </Link>
             </div>
             <div
-              className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+              className={cm.cn(
+                cm.grid({ gap: 'lg' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(3),
+              )}
             >
               {profile.campaigns.map((c) => (
                 <CampaignCard key={c.id} campaign={toCardData(c)} />

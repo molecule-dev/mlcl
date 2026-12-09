@@ -30,12 +30,30 @@ const KIND_LABEL: Record<string, string> = {
 }
 
 const KIND_COLOR: Record<string, string> = {
-  buy: 'bg-success/15 text-success',
-  sell: 'bg-error/15 text-error',
-  dividend: 'bg-primary/15 text-primary-dark',
-  split: 'bg-info/15 text-info',
-  transfer_in: 'bg-surface-container',
-  transfer_out: 'bg-surface-container',
+  get buy() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get sell() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get dividend() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary-dark'),
+    )
+  },
+  get split() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get transfer_in() {
+    return getClassMap().bgColor('surface-container')
+  },
+  get transfer_out() {
+    return getClassMap().bgColor('surface-container')
+  },
 }
 
 function num(v: unknown, fallback = 0): number {
@@ -122,14 +140,18 @@ export function Transactions() {
   }, [exporting, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'gap-3', 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.gap(3),
+          cm.flexWrap('wrap'),
+        )}
       >
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'min-w-0')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.minW(0))}>
           {t('nav.transactions', {}, { defaultValue: 'Transactions' })}
         </h1>
-        <div className={cm.cn(cm.flex({ gap: 'sm', align: 'center' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm', align: 'center' }), cm.flexWrap('wrap'))}>
           <button
             type="button"
             onClick={() => setAddOpen(true)}
@@ -137,7 +159,9 @@ export function Transactions() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('transactions.addCta', {}, { defaultValue: 'Record transaction' })}
@@ -150,7 +174,12 @@ export function Transactions() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {exporting
@@ -167,9 +196,9 @@ export function Transactions() {
       />
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : txs.length === 0 ? (
@@ -181,12 +210,16 @@ export function Transactions() {
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-4xl text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             receipt_long
           </span>
-          <p className="text-on-surface-variant">
+          <p className={cm.textColor('on-surface-variant')}>
             {t('transactions.empty', {}, { defaultValue: 'No transactions yet.' })}
           </p>
           <button
@@ -196,57 +229,63 @@ export function Transactions() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('transactions.addCta', {}, { defaultValue: 'Record transaction' })}
           </button>
         </div>
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={cm.cn('w-full', 'min-w-[720px]')}>
+        <section className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.minW({ px: 720 }))}>
             <thead
               className={cm.cn(
-                'bg-surface-container',
+                cm.bgColor('surface-container'),
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('form.date', {}, { defaultValue: 'Date' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('form.kind', {}, { defaultValue: 'Kind' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('transactions.col.symbol', {}, { defaultValue: 'Symbol' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('transactions.col.shares', {}, { defaultValue: 'Shares' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('form.price', {}, { defaultValue: 'Price' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('nav.total', {}, { defaultValue: 'Total' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('settings.account', {}, { defaultValue: 'Account' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {txs.map((tx) => (
-                <tr key={tx.id} className={cm.cn('hover:bg-surface-container')}>
+                <tr
+                  key={tx.id}
+                  className={cm.cn(cm.when({ on: 'hover' }).bgColor('surface-container'))}
+                >
                   <td
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
-                      'whitespace-nowrap',
+                      cm.textColor('on-surface-variant'),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     {fmtDate(tx.occurred_at)}
@@ -258,7 +297,7 @@ export function Transactions() {
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
                         cm.roundedFull,
-                        KIND_COLOR[tx.kind] ?? 'bg-surface-container',
+                        KIND_COLOR[tx.kind] ?? cm.bgColor('surface-container'),
                       )}
                     >
                       {t(
@@ -269,22 +308,36 @@ export function Transactions() {
                     </span>
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
-                    <span className={cm.cn(cm.fontWeight('semibold'), 'font-mono')}>
+                    <span className={cm.cn(cm.fontWeight('semibold'), cm.fontFamily('mono'))}>
                       {tx.symbol}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'block', 'text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.display('block'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {tx.asset_name ?? ''}
                     </span>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right tabular-nums')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {num(tx.shares).toFixed(4)}
                   </td>
                   <td
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
-                      'text-on-surface-variant',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {fmtUsd(tx.price_cents ?? num(tx.price_per_share) * 100)}
@@ -293,7 +346,8 @@ export function Transactions() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-right tabular-nums',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
                       cm.fontWeight('semibold'),
                     )}
                   >
@@ -304,7 +358,7 @@ export function Transactions() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {tx.account ?? ''}

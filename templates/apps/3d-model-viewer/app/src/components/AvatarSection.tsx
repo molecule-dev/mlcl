@@ -28,14 +28,17 @@ function AvatarSection() {
         cm.flex({ align: 'center', gap: 6 }),
         cm.sp('mb', 12),
         cm.sp('p', 6),
-        'bg-surface-container-highest rounded-lg border border-outline-variant/15',
+        cm.bgColor('surface-container-highest'),
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 15),
       )}
     >
       <input
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/gif,image/png"
-        className="hidden"
+        className={cm.display('hidden')}
         onChange={handleFileChange}
       />
       <button
@@ -47,23 +50,34 @@ function AvatarSection() {
           cm.roundedFull,
           cm.shrink0,
           cm.cursorPointer,
-          'bg-surface-container overflow-hidden border-2 border-surface relative group',
+          cm.bgColor('surface-container'),
+          cm.overflow('hidden'),
+          cm.borderWidth(2),
+          cm.borderColor('surface'),
+          cm.position('relative'),
+          'group',
         )}
         onClick={handleChangePhoto}
       >
         <img
           alt={t('avatarSection.currentAvatar', {}, { defaultValue: 'Current Avatar' })}
-          className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
           data-alt="professional headshot of a young woman with soft natural lighting against a dark neutral background"
           src={avatarSrc}
         />
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'absolute inset-0 bg-background/50 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.bgColor('background', 50),
+            cm.opacity(0),
+            cm.when({ group: 'hover' }).opacity(100),
+            cm.transition('opacity'),
+            cm.backdropBlur('sm'),
           )}
         >
-          <span className="material-symbols-outlined text-on-surface">upload</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface'))}>upload</span>
         </div>
       </button>
       <div>
@@ -75,7 +89,12 @@ function AvatarSection() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.textPrimary,
-              'rounded-lg border border-outline-variant/20 hover:bg-surface-bright transition-colors bg-surface-container-low',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.when({ on: 'hover' }).bgColor('surface-bright'),
+              cm.transition('colors'),
+              cm.bgColor('surface-container-low'),
             )}
             onClick={handleChangePhoto}
             disabled={loading}
@@ -88,7 +107,9 @@ function AvatarSection() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-error hover:text-error-container transition-colors',
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).textColor('error-container'),
+              cm.transition('colors'),
             )}
             onClick={handleRemove}
             disabled={loading}
@@ -96,7 +117,7 @@ function AvatarSection() {
             {t('common.remove', {}, { defaultValue: 'Remove' })}
           </button>
         </div>
-        <p className={cm.cn(cm.textSize('xs'), 'text-outline font-body')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('outline'), cm.fontFamily('body'))}>
           {t('avatarSection.formatHint', {}, { defaultValue: 'JPG, GIF or PNG. 1MB max.' })}
         </p>
       </div>

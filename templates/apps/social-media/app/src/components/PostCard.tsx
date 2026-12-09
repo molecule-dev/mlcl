@@ -85,15 +85,22 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
 
   const aspectClass =
     post.aspect === 'tall'
-      ? 'aspect-[4/5]'
+      ? cm.aspectRatio([4, 5])
       : post.aspect === 'wide'
-        ? 'aspect-[16/10]'
-        : 'aspect-square'
+        ? cm.aspectRatio([16, 10])
+        : cm.aspectRatio('square')
 
   return (
     <article
       className={cm.cn(
-        'bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md transition-shadow overflow-hidden border border-outline-variant/40',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
+        cm.overflow('hidden'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('p', 4))}>
@@ -103,7 +110,16 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
         >
           <span
             className={cm.cn(
-              'inline-flex w-10 h-10 rounded-full items-center justify-center text-white font-extrabold text-base shadow-sm',
+              cm.display('inline-flex'),
+              cm.w(10),
+              cm.h(10),
+              cm.cornerRadius('full'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textColor('white'),
+              cm.fontWeight('extrabold'),
+              cm.textSize('base'),
+              cm.shadow('sm'),
             )}
             style={{ background: vividGradient(post.author.cover_index) }}
             aria-hidden="true"
@@ -116,13 +132,19 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-on-surface group-hover:text-primary transition-colors',
+                cm.textColor('on-surface'),
+                cm.when({ group: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {post.author.display_name}
               {post.author.is_verified && (
                 <span
-                  className={cm.cn('material-symbols-outlined text-[16px] text-blue-500')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 16 }),
+                    cm.textColor('blue-500'),
+                  )}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                   aria-hidden="true"
                 >
@@ -130,7 +152,7 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
                 </span>
               )}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               @{post.author.handle}
               {post.location ? ` · ${post.location}` : ''}
             </span>
@@ -140,10 +162,30 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
           {post.is_live && (
             <span
               className={cm.cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-error text-on-error animate-pulse',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.animation('pulse'),
               )}
             >
-              <span className={cm.cn('w-1.5 h-1.5 rounded-full bg-surface')} aria-hidden="true" />
+              <span
+                className={cm.cn(
+                  cm.w(1.5),
+                  cm.h(1.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                )}
+                aria-hidden="true"
+              />
               {t('postCard.live', {}, { defaultValue: 'LIVE' })}
             </span>
           )}
@@ -152,11 +194,16 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
             onClick={handleShare}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-10 w-10 rounded-full text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.h(10),
+              cm.w(10),
+              cm.cornerRadius('full'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
             aria-label={t('postCard.moreAria', {}, { defaultValue: 'More options' })}
           >
-            <span className={cm.cn('material-symbols-outlined text-[20px]')}>more_horiz</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>more_horiz</span>
           </button>
         </div>
       </header>
@@ -168,36 +215,71 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
           { handle: post.author.handle },
           { defaultValue: 'Open post by @{{handle}}' },
         )}
-        className={cm.cn('block')}
+        className={cm.cn(cm.display('block'))}
       >
         <div
-          className={cm.cn('relative overflow-hidden', aspectClass)}
+          className={cm.cn(cm.position('relative'), cm.overflow('hidden'), aspectClass)}
           style={{ background: cover }}
         >
           <div
             className={cm.cn(
-              'absolute inset-0 flex items-center justify-center pointer-events-none',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.pointerEvents('none'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-white/30 text-[120px]')}>
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textColor('white', 30),
+                cm.textSize({ px: 120 }),
+              )}
+            >
               photo
             </span>
           </div>
           <div
             className={cm.cn(
-              'absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/30 to-transparent pointer-events-none',
+              cm.position('absolute'),
+              cm.inset(0, 'x'),
+              cm.offset('bottom', 0),
+              cm.h('1/3'),
+              cm.gradientDirection('t'),
+              cm.gradientFrom('black', 30),
+              cm.gradientTo('transparent'),
+              cm.pointerEvents('none'),
             )}
           />
           <div
             className={cm.cn(
-              'absolute right-3 top-3 flex flex-wrap gap-1.5 max-w-[60%] justify-end pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('right', 3),
+              cm.offset('top', 3),
+              cm.display('flex'),
+              cm.flexWrap('wrap'),
+              cm.gap(1.5),
+              cm.maxW({ percent: 60 }),
+              cm.justifyContent('end'),
+              cm.pointerEvents('none'),
             )}
           >
             {post.tags.slice(0, 2).map((tag) => (
               <span
                 key={tag}
                 className={cm.cn(
-                  'px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md text-white',
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.textColor('white'),
                 )}
               >
                 #{tag}
@@ -215,7 +297,7 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
             cm.flex({ align: 'center', justify: 'between' }),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), '-mx-2')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.sp('mx', -2))}>
             <button
               type="button"
               onClick={() => onToggleLike?.(post.id)}
@@ -223,20 +305,24 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'min-h-11 min-w-11 px-2 rounded-full',
-                post.liked ? 'text-error' : 'text-on-surface',
-                'transition-colors hover:text-error',
+                cm.minH(11),
+                cm.minW(11),
+                cm.sp('px', 2),
+                cm.cornerRadius('full'),
+                post.liked ? cm.textColor('error') : cm.textColor('on-surface'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).textColor('error'),
               )}
               aria-label={t('postCard.likeAria', {}, { defaultValue: 'Like' })}
               aria-pressed={post.liked}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[24px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}
                 style={post.liked ? { fontVariationSettings: "'FILL' 1" } : undefined}
               >
                 favorite
               </span>
-              <span className={cm.cn('tabular-nums')}>{fmtCount(post.like_count)}</span>
+              <span className={cm.cn(cm.tabularNumbers)}>{fmtCount(post.like_count)}</span>
             </button>
             <Link
               to={`/posts/${post.id}#comments`}
@@ -244,13 +330,18 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'min-h-11 min-w-11 px-2 rounded-full',
-                'text-on-surface hover:text-primary transition-colors',
+                cm.minH(11),
+                cm.minW(11),
+                cm.sp('px', 2),
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               aria-label={t('postCard.commentAria', {}, { defaultValue: 'View comments' })}
             >
-              <span className={cm.cn('material-symbols-outlined text-[24px]')}>chat_bubble</span>
-              <span className={cm.cn('tabular-nums')}>{fmtCount(post.comment_count)}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}>chat_bubble</span>
+              <span className={cm.cn(cm.tabularNumbers)}>{fmtCount(post.comment_count)}</span>
             </Link>
             <button
               type="button"
@@ -259,13 +350,18 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'min-h-11 min-w-11 px-2 rounded-full',
-                'text-on-surface hover:text-primary transition-colors',
+                cm.minH(11),
+                cm.minW(11),
+                cm.sp('px', 2),
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               aria-label={t('common.share', {}, { defaultValue: 'Share' })}
             >
-              <span className={cm.cn('material-symbols-outlined text-[24px]')}>send</span>
-              <span className={cm.cn('tabular-nums')}>{fmtCount(post.share_count)}</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}>send</span>
+              <span className={cm.cn(cm.tabularNumbers)}>{fmtCount(post.share_count)}</span>
             </button>
           </div>
           <button
@@ -273,15 +369,18 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
             onClick={() => onToggleSave?.(post.id)}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'min-h-11 min-w-11 rounded-full',
-              post.saved ? 'text-primary' : 'text-on-surface-variant',
-              'hover:text-primary transition-colors',
+              cm.minH(11),
+              cm.minW(11),
+              cm.cornerRadius('full'),
+              post.saved ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
             aria-label={t('common.save', {}, { defaultValue: 'Save' })}
             aria-pressed={post.saved}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[24px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}
               style={post.saved ? { fontVariationSettings: "'FILL' 1" } : undefined}
             >
               bookmark
@@ -298,12 +397,20 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
             cm.flex({ direction: 'col', gap: 'xs' }),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             <Link
               to={`/profile/${post.author.handle}`}
               className={cm.cn(
                 cm.fontWeight('semibold'),
-                'mr-1 hover:text-primary transition-colors',
+                cm.sp('mr', 1),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               @{post.author.handle}
@@ -316,7 +423,9 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-on-surface transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               )}
             >
               {t(
@@ -331,7 +440,10 @@ export function PostCard({ post, compact = false, onToggleLike, onToggleSave }: 
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant uppercase tracking-widest tabular-nums',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.tabularNumbers,
             )}
           >
             {fmtRelativeShort(post.posted_at)}

@@ -79,29 +79,45 @@ export function StreamDetail() {
       <Link
         to="/streams"
         className={cm.cn(
-          'inline-flex items-center gap-1 text-xs font-mono uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('streamDetail.back', {}, { defaultValue: 'All streams' })}
       </Link>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('streamDetail.loading', {}, { defaultValue: 'Loading stream…' })}
         </p>
       ) : !stream ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('streamDetail.notFound', {}, { defaultValue: 'Stream not found.' })}
         </p>
       ) : (
         <>
           <header
-            className={cm.cn('relative overflow-hidden rounded-[1.5rem] mt-4 p-6 md:p-8')}
+            className={cm.cn(
+              cm.position('relative'),
+              cm.overflow('hidden'),
+              cm.cornerRadius({ rem: 1.5 }),
+              cm.sp('mt', 4),
+              cm.sp('p', 6),
+              cm.when({ from: 'md' }).sp('p', 8),
+            )}
             style={{
               backgroundImage:
                 'linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 32%, transparent), color-mix(in srgb, var(--color-accent) 18%, transparent))',
@@ -111,34 +127,78 @@ export function StreamDetail() {
           >
             <div
               className={cm.cn(
-                'absolute -right-16 -bottom-20 h-56 w-56 rounded-full blur-3xl pointer-events-none',
+                cm.position('absolute'),
+                cm.offset('right', -16),
+                cm.offset('bottom', -20),
+                cm.h(56),
+                cm.w(56),
+                cm.cornerRadius('full'),
+                cm.blur('3xl'),
+                cm.pointerEvents('none'),
               )}
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--color-primary) 45%, transparent)',
               }}
               aria-hidden="true"
             />
-            <div className={cm.cn('relative grid grid-cols-1 md:grid-cols-2 gap-8 items-center')}>
+            <div
+              className={cm.cn(
+                cm.position('relative'),
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(8),
+                cm.alignItems('center'),
+              )}
+            >
               <div>
                 <p
-                  className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: BRAND_COLOR }}
                 >
                   {t('streamDetail.eyebrow', {}, { defaultValue: 'live stream' })}
                 </p>
                 <h1
                   className={cm.cn(
-                    'mt-2 font-mono text-3xl md:text-4xl font-extrabold tracking-tighter text-on-surface',
+                    cm.sp('mt', 2),
+                    cm.fontFamily('mono'),
+                    cm.textSize('3xl'),
+                    cm.when({ from: 'md' }).textSize('4xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tighter'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {stream.name}
                 </h1>
-                <p className={cm.cn('mt-1 font-mono text-sm font-medium text-on-surface-variant')}>
-                  <span className={cm.cn('opacity-70')}>source </span>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
+                  <span className={cm.cn(cm.opacity(70))}>source </span>
                   {stream.source}
                 </p>
                 <div
-                  className={cm.cn('mt-4 inline-flex items-center gap-2 px-3 py-1 rounded-full')}
+                  className={cm.cn(
+                    cm.sp('mt', 4),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                  )}
                   style={{
                     backgroundColor: isActive
                       ? 'color-mix(in srgb, var(--color-success) 16%, transparent)'
@@ -146,7 +206,12 @@ export function StreamDetail() {
                   }}
                 >
                   <span
-                    className={cm.cn('h-2 w-2 rounded-full', isActive && 'animate-pulse')}
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.w(2),
+                      cm.cornerRadius('full'),
+                      isActive && cm.animation('pulse'),
+                    )}
                     style={{
                       backgroundColor: isActive
                         ? 'var(--color-live-tail-active)'
@@ -155,7 +220,13 @@ export function StreamDetail() {
                     aria-hidden="true"
                   />
                   <span
-                    className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{
                       color: isActive
                         ? 'var(--color-success-light)'
@@ -184,7 +255,12 @@ export function StreamDetail() {
                 />
                 <p
                   className={cm.cn(
-                    'mt-2 font-mono text-[10px] uppercase tracking-widest text-right',
+                    cm.sp('mt', 2),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textAlign('right'),
                   )}
                   style={{ color: 'var(--color-on-surface-variant)' }}
                 >
@@ -198,17 +274,30 @@ export function StreamDetail() {
             </div>
           </header>
 
-          <div className={cm.cn('mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6')}>
-            <section className={cm.cn('lg:col-span-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 8),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(6),
+            )}
+          >
+            <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2))}>
               <h2
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
                 )}
               >
                 {t('streamDetail.recentEventsHeading', {}, { defaultValue: 'Recent events' })}
               </h2>
               <div
-                className={cm.cn('rounded-xl overflow-hidden')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'))}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -220,9 +309,9 @@ export function StreamDetail() {
               </div>
             </section>
 
-            <aside className={cm.cn('space-y-6')}>
+            <aside className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
               <div
-                className={cm.cn('rounded-xl p-5')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
                 style={{
                   backgroundColor: 'var(--color-surface-container)',
                   border: '1px solid var(--color-border)',
@@ -230,45 +319,101 @@ export function StreamDetail() {
               >
                 <h3
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 3),
                   )}
                 >
                   {t('streamDetail.statsHeading', {}, { defaultValue: 'Ingestion stats' })}
                 </h3>
-                <dl className={cm.cn('space-y-3')}>
-                  <div className={cm.cn('flex items-baseline justify-between')}>
+                <dl className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('baseline'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
                     <dt
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('streamDetail.rate', {}, { defaultValue: 'Rate / sec' })}
                     </dt>
-                    <dd className={cm.cn('font-mono text-lg font-extrabold text-on-surface')}>
+                    <dd
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('lg'),
+                        cm.fontWeight('extrabold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {stream.rate_per_sec.toLocaleString()}
                     </dd>
                   </div>
-                  <div className={cm.cn('flex items-baseline justify-between')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('baseline'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
                     <dt
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('form.format', {}, { defaultValue: 'Format' })}
                     </dt>
-                    <dd className={cm.cn('font-mono text-sm font-bold text-on-surface')}>
+                    <dd
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {stream.format.toUpperCase()}
                     </dd>
                   </div>
-                  <div className={cm.cn('flex items-baseline justify-between')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('baseline'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
                     <dt
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('streamDetail.retention', {}, { defaultValue: 'Retention' })}
                     </dt>
-                    <dd className={cm.cn('font-mono text-sm font-bold text-on-surface')}>
+                    <dd
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {stream.retention_days}d
                     </dd>
                   </div>
@@ -276,7 +421,7 @@ export function StreamDetail() {
               </div>
 
               <div
-                className={cm.cn('rounded-xl p-5')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
                 style={{
                   backgroundColor: 'var(--color-surface-container)',
                   border: '1px solid var(--color-border)',
@@ -284,30 +429,54 @@ export function StreamDetail() {
               >
                 <h3
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 3),
                   )}
                 >
                   {t('streamDetail.parsingHeading', {}, { defaultValue: 'Parsing rules' })}
                 </h3>
-                <ul className={cm.cn('space-y-2')}>
+                <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                   {PARSING_RULES.map((r) => (
                     <li
                       key={r.field}
                       className={cm.cn(
-                        'grid grid-cols-12 gap-2 px-3 py-2 rounded-md font-mono text-[11px]',
+                        cm.display('grid'),
+                        cm.gridColumns(12),
+                        cm.gap(2),
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
                       )}
                       style={{ backgroundColor: 'var(--color-input-background)' }}
                     >
                       <span
-                        className={cm.cn('col-span-3 font-bold')}
+                        className={cm.cn(cm.columnSpan(3), cm.fontWeight('bold'))}
                         style={{ color: 'var(--color-accent)' }}
                       >
                         {r.field}
                       </span>
-                      <span className={cm.cn('col-span-5 text-on-surface-variant truncate')}>
+                      <span
+                        className={cm.cn(
+                          cm.columnSpan(5),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                        )}
+                      >
                         {r.example}
                       </span>
-                      <span className={cm.cn('col-span-4 text-right text-on-surface')}>
+                      <span
+                        className={cm.cn(
+                          cm.columnSpan(4),
+                          cm.textAlign('right'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {r.mapping}
                       </span>
                     </li>

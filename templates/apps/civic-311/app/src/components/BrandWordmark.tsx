@@ -38,18 +38,23 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 shrink-0')}
+      className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2), cm.flexShrink(0))}
     >
       {variant === 'mark' ? (
         <span
           aria-hidden="true"
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-9 h-9 rounded-lg bg-primary-container text-on-primary shadow-sm',
+            cm.w(9),
+            cm.h(9),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary'),
+            cm.shadow('sm'),
           )}
         >
           <svg
-            className="w-5 h-5"
+            className={cm.cn(cm.w(5), cm.h(5))}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -64,15 +69,20 @@ export function BrandWordmark({
         </span>
       ) : null}
       {variant === 'mark' ? (
-        <span className={cm.cn(cm.flex({ direction: 'col' }), 'leading-none')}>
-          <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <span className={cm.cn(cm.flex({ direction: 'col' }), cm.lineHeight('none'))}>
+          <span
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {APP_NAME}
           </span>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'font-mono uppercase tracking-widest text-secondary',
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
             style={{ fontSize: '10px' }}
           >
@@ -80,7 +90,9 @@ export function BrandWordmark({
           </span>
         </span>
       ) : (
-        <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+        <span
+          className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+        >
           {APP_NAME} {CITY_NAME} 311
         </span>
       )}
@@ -88,7 +100,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 shrink-0')}>
+    <Link to="/" className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2), cm.flexShrink(0))}>
       {mark}
     </Link>
   )

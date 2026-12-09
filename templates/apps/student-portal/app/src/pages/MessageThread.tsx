@@ -9,10 +9,27 @@ import { type ApiMessage, timeAgo } from '../lib/format.js'
 import { unwrapList } from '../lib/unwrap.js'
 
 const ROLE_TONE = {
-  me: 'bg-primary text-on-primary',
-  teacher: 'bg-primary/10 text-primary',
-  parent: 'bg-success-light text-success',
-  school: 'bg-warning-light text-warning',
+  get me() {
+    return getClassMap().cn(getClassMap().bgColor('primary'), getClassMap().textColor('on-primary'))
+  },
+  get teacher() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get parent() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get school() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
 } as const
 
 function classify(senderName: string | null | undefined): keyof typeof ROLE_TONE {
@@ -101,21 +118,31 @@ export function MessageThread() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/messages" className={cm.cn('hover:text-primary font-semibold')}>
+        <Link
+          to="/messages"
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.fontWeight('semibold'),
+          )}
+        >
           {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
         </Link>
         <span aria-hidden="true">/</span>
-        <span className={cm.cn('text-on-surface font-bold')}>{headerSender}</span>
+        <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('bold'))}>
+          {headerSender}
+        </span>
       </div>
 
       <header
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <span
@@ -124,18 +151,32 @@ export function MessageThread() {
             cm.h(12),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'bg-primary/10 text-primary font-bold',
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
           )}
         >
           {initials(headerSender)}
         </span>
         <div>
           <p
-            className={cm.cn(cm.textSize('xs'), 'font-bold uppercase tracking-widest text-primary')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
           >
             {t('messageThread.eyebrow', {}, { defaultValue: 'Conversation' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('messageThread.with', { name: headerSender }, { defaultValue: 'With {{name}}' })}
           </h1>
         </div>
@@ -144,15 +185,24 @@ export function MessageThread() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-6 max-w-3xl w-full mx-auto min-h-[160px]',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(6),
+          cm.maxW('3xl'),
+          cm.w('full'),
+          cm.sp('mx', 'auto'),
+          cm.minH({ px: 160 }),
         )}
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : messages.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('messageThread.empty', {}, { defaultValue: 'No messages in this thread yet.' })}
           </p>
         ) : (
@@ -165,7 +215,7 @@ export function MessageThread() {
                 data-mol-id={`thread-message-${m.id}`}
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 'sm' }),
-                  mine ? 'flex-row-reverse text-right' : '',
+                  mine ? cm.cn(cm.flexDirection('row-reverse'), cm.textAlign('right')) : '',
                 )}
               >
                 <span
@@ -174,24 +224,31 @@ export function MessageThread() {
                     cm.h(10),
                     cm.roundedFull,
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'shrink-0 font-bold',
+                    cm.flexShrink(0),
+                    cm.fontWeight('bold'),
                     ROLE_TONE[role],
                   )}
                   aria-hidden="true"
                 >
                   {initials(m.sender_name ?? (mine ? user?.name : 'Sender'))}
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'baseline', gap: 'sm' }),
-                      mine ? 'justify-end' : '',
+                      mine ? cm.justifyContent('end') : '',
                     )}
                   >
-                    <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {m.sender_name ?? (mine ? (user?.name ?? 'Me') : 'Sender')}
                     </p>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {timeAgo(m.created_at)}
                     </span>
                   </div>
@@ -200,10 +257,15 @@ export function MessageThread() {
                       cm.sp('mt', 1),
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-2xl text-sm leading-relaxed inline-block max-w-prose whitespace-pre-line',
+                      cm.cornerRadius('2xl'),
+                      cm.textSize('sm'),
+                      cm.lineHeight('relaxed'),
+                      cm.display('inline-block'),
+                      cm.maxW('prose'),
+                      cm.whiteSpace('pre-line'),
                       mine
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low text-on-surface',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                        : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface')),
                     )}
                   >
                     {m.content}
@@ -218,11 +280,16 @@ export function MessageThread() {
       <form
         className={cm.cn(
           cm.sp('p', 4),
-          'rounded-2xl bg-surface-container-lowest shadow-sm max-w-3xl w-full mx-auto',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.maxW('3xl'),
+          cm.w('full'),
+          cm.sp('mx', 'auto'),
         )}
         onSubmit={send}
       >
-        <label htmlFor="reply" className={cm.cn('sr-only')}>
+        <label htmlFor="reply" className={cm.cn(cm.srOnly)}>
           {t('messageThread.replyLabel', {}, { defaultValue: 'Type a reply' })}
         </label>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -240,7 +307,14 @@ export function MessageThread() {
               cm.flex1,
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'rounded-full bg-surface-container-low border-none text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/40',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-low'),
+              cm.borderStyle('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
             )}
           />
           <button
@@ -249,11 +323,20 @@ export function MessageThread() {
             className={cm.cn(
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             disabled={!draft.trim() || sending || !threadId}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               send
             </span>
             {sending

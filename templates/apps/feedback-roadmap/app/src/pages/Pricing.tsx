@@ -120,13 +120,18 @@ export function Pricing() {
         <header
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'text-center max-w-3xl mx-auto',
+            cm.textAlign('center'),
+            cm.maxW('3xl'),
+            cm.sp('mx', 'auto'),
           )}
         >
           <h1
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-3xl md:text-4xl tracking-tight text-on-surface',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(
@@ -135,7 +140,7 @@ export function Pricing() {
               { defaultValue: 'Simple, transparent pricing for customer-driven engineering.' },
             )}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
             {t(
               'pricing.heroBody',
               {},
@@ -195,12 +200,19 @@ export function Pricing() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'xs' }),
             cm.sp('py', 4),
-            'text-center border-t border-b border-outline-variant/40',
+            cm.textAlign('center'),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <h3
             id="pricing-social-proof"
-            className={cm.cn(cm.fontWeight('semibold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textSize('lg'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t(
               'pricing.socialProofTitle',
@@ -208,7 +220,7 @@ export function Pricing() {
               { defaultValue: 'Trusted by 450+ product-led engineering teams' },
             )}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'pricing.socialProofBody',
               { appName: APP_NAME },
@@ -227,11 +239,15 @@ export function Pricing() {
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <h2
               id="pricing-matrix"
-              className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'text-on-surface')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('xl'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('pricing.matrixTitle', {}, { defaultValue: 'Compare full feature availability' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'pricing.matrixBody',
                 {},
@@ -239,9 +255,19 @@ export function Pricing() {
               )}
             </p>
           </div>
-          <div className={cm.cn('overflow-x-auto rounded-xl border border-outline-variant/40')}>
-            <table data-mol-id="pricing-matrix-table" className={cm.cn('w-full text-left')}>
-              <caption className="sr-only">
+          <div
+            className={cm.cn(
+              cm.overflow('auto', 'x'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+            )}
+          >
+            <table
+              data-mol-id="pricing-matrix-table"
+              className={cm.cn(cm.w('full'), cm.textAlign('left'))}
+            >
+              <caption className={cm.srOnly}>
                 {t(
                   'pricing.matrixCaption',
                   {},
@@ -252,7 +278,8 @@ export function Pricing() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{
                   backgroundColor: 'var(--color-surface-container-low)',
@@ -274,7 +301,13 @@ export function Pricing() {
                   </th>
                 </tr>
               </thead>
-              <tbody className={cm.cn(cm.textSize('sm'), 'divide-y divide-outline-variant/40')}>
+              <tbody
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.divider('y'),
+                  cm.dividerColor('outline-variant', 40),
+                )}
+              >
                 {MATRIX.map((row) => (
                   <tr key={row.featureKey}>
                     <th
@@ -283,7 +316,7 @@ export function Pricing() {
                         cm.fontWeight('medium'),
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {t(row.featureKey, {}, { defaultValue: row.featureDefault })}
@@ -294,7 +327,9 @@ export function Pricing() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          value === 'yes' ? cm.fontWeight('semibold') : 'text-on-surface-variant',
+                          value === 'yes'
+                            ? cm.fontWeight('semibold')
+                            : cm.textColor('on-surface-variant'),
                         )}
                         style={
                           value === 'yes' ? { color: 'var(--color-status-shipped)' } : undefined
@@ -316,7 +351,7 @@ export function Pricing() {
         >
           <h2
             id="pricing-faq"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('on-surface'))}
           >
             {t('pricing.faqTitle', {}, { defaultValue: 'Frequently asked questions' })}
           </h2>
@@ -327,7 +362,10 @@ export function Pricing() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 'xs' }),
                   cm.sp('p', 5),
-                  'rounded-xl border border-outline-variant/40 bg-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
@@ -336,7 +374,8 @@ export function Pricing() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(7),
                       cm.h(7),
-                      'rounded-lg shrink-0',
+                      cm.cornerRadius('lg'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       backgroundColor: 'var(--color-primary-container)',
@@ -344,19 +383,25 @@ export function Pricing() {
                     }}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-sm')}>{faq.icon}</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>{faq.icon}</span>
                   </span>
                   <h3
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('base'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(faq.qKey, {}, { defaultValue: faq.qDefault })}
                   </h3>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(faq.aKey, {}, { defaultValue: faq.aDefault })}
                 </p>
               </div>
@@ -368,7 +413,12 @@ export function Pricing() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
             cm.sp('p', 8),
-            'rounded-2xl bg-gradient-to-br from-primary to-primary-dark text-on-primary text-center',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.textColor('on-primary'),
+            cm.textAlign('center'),
           )}
         >
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
@@ -378,7 +428,7 @@ export function Pricing() {
               { defaultValue: 'Stop guessing. Start building what moves the needle.' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-primary/90 max-w-xl')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-primary', 90), cm.maxW('xl'))}>
             {t(
               'pricing.ctaBody',
               {},
@@ -396,7 +446,11 @@ export function Pricing() {
               cm.textSize('sm'),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-full bg-surface text-primary hover:-translate-y-0.5 transition-transform',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('transform'),
             )}
           >
             {t('pricing.ctaButton', {}, { defaultValue: 'Start free trial' })}

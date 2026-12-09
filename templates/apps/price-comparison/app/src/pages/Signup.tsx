@@ -80,13 +80,17 @@ export function Signup() {
               to="/login"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-primary hover:underline underline-offset-4',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.underlineOffset(4),
               )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>
           </p>
-          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 4), cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'signup.legalPrefix',
               { appName: APP_NAME },
@@ -95,7 +99,11 @@ export function Signup() {
             <button
               type="button"
               onClick={openTerms}
-              className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}
             </button>{' '}
@@ -103,7 +111,11 @@ export function Signup() {
             <button
               type="button"
               onClick={openPrivacy}
-              className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('footer.privacyPolicy', {}, { defaultValue: 'Privacy Policy' })}
             </button>
@@ -116,7 +128,7 @@ export function Signup() {
       <form
         data-mol-id="signup-form"
         onSubmit={handleSubmit}
-        className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')}
+        className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
       >
         {(mismatch || error) && <AuthAlert tone="error">{mismatch ?? error?.message}</AuthAlert>}
 

@@ -22,11 +22,56 @@ const tierFromScore = (score: number): ReputationTier => {
 }
 
 const TIER_PRESENTATION: Record<ReputationTier, { fg: string; bg: string; ring: string }> = {
-  newcomer: { fg: 'text-foreground-secondary', bg: 'bg-border/70', ring: '' },
-  contributor: { fg: 'text-info', bg: 'bg-info-light', ring: '' },
-  regular: { fg: 'text-primary', bg: 'bg-primary/15', ring: '' },
-  trusted: { fg: 'text-warning', bg: 'bg-warning-light', ring: '' },
-  elder: { fg: 'text-warning', bg: 'bg-warning-light', ring: 'ring-1 ring-[var(--color-pinned)]' },
+  newcomer: {
+    get fg() {
+      return getClassMap().textColor('foreground-secondary')
+    },
+    get bg() {
+      return getClassMap().bgColor('border', 70)
+    },
+    ring: '',
+  },
+  contributor: {
+    get fg() {
+      return getClassMap().textColor('info')
+    },
+    get bg() {
+      return getClassMap().bgColor('info-light')
+    },
+    ring: '',
+  },
+  regular: {
+    get fg() {
+      return getClassMap().textColor('primary')
+    },
+    get bg() {
+      return getClassMap().bgColor('primary', 15)
+    },
+    ring: '',
+  },
+  trusted: {
+    get fg() {
+      return getClassMap().textColor('warning')
+    },
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    ring: '',
+  },
+  elder: {
+    get fg() {
+      return getClassMap().textColor('warning')
+    },
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get ring() {
+      return getClassMap().cn(
+        getClassMap().ring(1),
+        getClassMap().ringColor({ var: '--color-pinned' }),
+      )
+    },
+  },
 }
 
 interface ReputationBadgeProps {
@@ -54,18 +99,24 @@ export function ReputationBadge({ score, tier, showScore = false }: ReputationBa
         cm.sp('px', 2),
         cm.fontWeight('bold'),
         cm.roundedFull,
-        'inline-flex items-center gap-1 py-0.5 text-[10px] uppercase tracking-widest',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        cm.sp('py', 0.5),
+        cm.textSize({ px: 10 }),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
         presentation.fg,
         presentation.bg,
         presentation.ring,
       )}
     >
-      <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden>
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden>
         military_tech
       </span>
       {t(labelKey, {}, { defaultValue: labels[resolved] })}
       {showScore && (
-        <span className={cm.cn('font-black tabular-nums opacity-80')}>
+        <span className={cm.cn(cm.fontWeight('black'), cm.tabularNumbers, cm.opacity(80))}>
           {' '}
           {score >= 1000 ? `${(score / 1000).toFixed(1)}k` : score}
         </span>

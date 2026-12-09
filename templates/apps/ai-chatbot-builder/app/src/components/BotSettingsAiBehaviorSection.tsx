@@ -31,7 +31,8 @@ function BotSettingsAiBehaviorSection({
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('botSettingsAiBehavior.sectionTitle', {}, { defaultValue: 'AI Behavior' })}
@@ -40,26 +41,39 @@ function BotSettingsAiBehaviorSection({
           className={cm.cn(
             cm.sp('p', 8),
             cm.stack(10),
-            'bg-surface-container-lowest rounded-3xl ambient-shadow',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            'ambient-shadow',
           )}
         >
           <div className={cm.grid({ cols: 2, gap: 'xl' })}>
-            <div className={cm.cn('space-y-1.5')}>
+            <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wider text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('botSettingsAiBehavior.modelSelection', {}, { defaultValue: 'Model Selection' })}
               </label>
-              <div className={cm.cn('relative')}>
+              <div className={cm.cn(cm.position('relative'))}>
                 <select
                   className={cm.cn(
                     cm.w('full'),
                     cm.fontWeight('medium'),
-                    'appearance-none bg-surface-container-high border-none rounded-2xl px-5 py-3.5 text-on-surface focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                    cm.appearance,
+                    cm.bgColor('surface-container-high'),
+                    cm.borderStyle('none'),
+                    cm.cornerRadius('2xl'),
+                    cm.sp('px', 5),
+                    cm.sp('py', 3.5),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                    cm.transition('shadow'),
                   )}
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
@@ -77,14 +91,19 @@ function BotSettingsAiBehaviorSection({
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'material-symbols-outlined absolute right-4 top-3.5 pointer-events-none text-on-surface-variant',
+                    cm.iconGlyphFont,
+                    cm.position('absolute'),
+                    cm.offset('right', 4),
+                    cm.offset('top', 3.5),
+                    cm.pointerEvents('none'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   expand_more
                 </span>
               </div>
             </div>
-            <div className={cm.cn('space-y-1.5')}>
+            <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               <div
                 className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), cm.sp('mb', 1))}
               >
@@ -92,23 +111,42 @@ function BotSettingsAiBehaviorSection({
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-wider text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('botSettingsAiBehavior.temperature', {}, { defaultValue: 'Temperature' })}
                 </label>
-                <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-tertiary')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('tertiary'),
+                  )}
+                >
                   {temperature.toFixed(2)}
                 </span>
               </div>
               <div className={cm.cn(cm.sp('pt', 4), cm.sp('px', 1))}>
                 <div
-                  className={cm.cn(cm.h(2), cm.roundedFull, 'bg-surface-container-high relative')}
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.roundedFull,
+                    cm.bgColor('surface-container-high'),
+                    cm.position('relative'),
+                  )}
                 >
                   <div
                     className={cm.cn(
                       cm.roundedFull,
-                      'absolute left-0 top-0 h-full bg-gradient-to-r from-primary to-tertiary',
+                      cm.position('absolute'),
+                      cm.offset('left', 0),
+                      cm.offset('top', 0),
+                      cm.h('full'),
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('tertiary'),
                     )}
                     style={{ width: `${temperature * 100}%` }}
                   ></div>
@@ -117,7 +155,13 @@ function BotSettingsAiBehaviorSection({
                       cm.w(5),
                       cm.h(5),
                       cm.roundedFull,
-                      'absolute top-1/2 -translate-y-1/2 bg-surface border-2 border-tertiary shadow-md',
+                      cm.position('absolute'),
+                      cm.offset('top', '1/2'),
+                      cm.translateY('-1/2'),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(2),
+                      cm.borderColor('tertiary'),
+                      cm.shadow('md'),
                     )}
                     style={{ left: `${temperature * 100}%` }}
                   ></div>
@@ -132,7 +176,9 @@ function BotSettingsAiBehaviorSection({
                       cm.w('full'),
                       cm.h('full'),
                       cm.cursorPointer,
-                      'absolute inset-0 opacity-0',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.opacity(0),
                     )}
                   />
                 </div>
@@ -140,7 +186,10 @@ function BotSettingsAiBehaviorSection({
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] text-on-surface-variant uppercase tracking-tighter',
+                      cm.textSize({ px: 10 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('tighter'),
                     )}
                   >
                     {t(
@@ -152,7 +201,10 @@ function BotSettingsAiBehaviorSection({
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] text-on-surface-variant uppercase tracking-tighter',
+                      cm.textSize({ px: 10 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('tighter'),
                     )}
                   >
                     {t(
@@ -166,12 +218,14 @@ function BotSettingsAiBehaviorSection({
             </div>
           </div>
           <div className={cm.grid({ cols: 1, gap: 'xl' })}>
-            <div className={cm.cn('space-y-1.5')}>
+            <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wider text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('botSettingsAiBehavior.systemPrompt', {}, { defaultValue: 'System Prompt' })}
@@ -180,19 +234,31 @@ function BotSettingsAiBehaviorSection({
                 className={cm.cn(
                   cm.w('full'),
                   cm.textSize('sm'),
-                  'bg-surface-container-high border-none rounded-2xl px-5 py-4 text-on-surface font-mono leading-relaxed focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                  cm.bgColor('surface-container-high'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('2xl'),
+                  cm.sp('px', 5),
+                  cm.sp('py', 4),
+                  cm.textColor('on-surface'),
+                  cm.fontFamily('mono'),
+                  cm.lineHeight('relaxed'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                  cm.transition('shadow'),
                 )}
                 rows={6}
                 value={systemPrompt}
                 onChange={(e) => setSystemPrompt(e.target.value)}
               />
             </div>
-            <div className={cm.cn('space-y-1.5')}>
+            <div className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
               <label
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wider text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('botSettingsAiBehavior.maxTokens', {}, { defaultValue: 'Max Tokens' })}
@@ -201,7 +267,16 @@ function BotSettingsAiBehaviorSection({
                 className={cm.cn(
                   cm.w('full'),
                   cm.fontWeight('medium'),
-                  'bg-surface-container-high border-none rounded-2xl px-5 py-3.5 text-on-surface max-w-xs focus:ring-2 focus:ring-surface-tint/15 transition-shadow',
+                  cm.bgColor('surface-container-high'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('2xl'),
+                  cm.sp('px', 5),
+                  cm.sp('py', 3.5),
+                  cm.textColor('on-surface'),
+                  cm.maxW('xs'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('surface-tint', 15),
+                  cm.transition('shadow'),
                 )}
                 type="number"
                 value={maxTokens}

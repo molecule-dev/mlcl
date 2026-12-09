@@ -30,7 +30,14 @@ function PostEditorTopNavBar({ onPublish, onSaveDraft, loading }: PostEditorTopN
           cm.sp('px', 8),
           cm.h(16),
           cm.w('full'),
-          'fixed top-0 left-0 z-50 bg-background/80 backdrop-blur-md shadow-sm dark:shadow-none',
+          cm.position('fixed'),
+          cm.offset('top', 0),
+          cm.offset('left', 0),
+          cm.zIndex(50),
+          cm.bgColor('background', 80),
+          cm.backdropBlur('md'),
+          cm.shadow('sm'),
+          cm.when({ dark: true }).shadow('none'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'xl' }))}>
@@ -38,7 +45,12 @@ function PostEditorTopNavBar({ onPublish, onSaveDraft, loading }: PostEditorTopN
             to="/"
             className={cm.cn(
               cm.textSize('2xl'),
-              'font-serif italic text-on-background hover:opacity-80 transition-opacity duration-200',
+              cm.fontFamily('serif'),
+              cm.italic,
+              cm.textColor('on-background'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
+              cm.duration(200),
             )}
           >
             {t(
@@ -51,12 +63,22 @@ function PostEditorTopNavBar({ onPublish, onSaveDraft, loading }: PostEditorTopN
             className={cm.cn(
               cm.flex({ gap: 'lg' }),
               cm.textSize('xs'),
-              'hidden md:flex font-sans uppercase tracking-widest',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.fontFamily('sans'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             <Link
               className={cm.cn(
-                'text-foreground-secondary hover:text-on-background transition-colors duration-200 hover:opacity-80 transition-opacity duration-200',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('on-background'),
+                cm.transition('colors'),
+                cm.duration(200),
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('opacity'),
+                cm.duration(200),
               )}
               to="/posts"
             >
@@ -68,15 +90,28 @@ function PostEditorTopNavBar({ onPublish, onSaveDraft, loading }: PostEditorTopN
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'lg' }),
             cm.textSize('xs'),
-            'font-label uppercase tracking-widest',
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {/* Decorative status icons — dropped on phones to keep the
               publish/draft actions reachable without overflowing. */}
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'hidden md:inline-flex')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'sm' }),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('inline-flex'),
+            )}
+          >
             <button
               className={cm.cn(
-                'text-on-surface-variant hover:opacity-80 transition-opacity duration-200 scale-95 active:duration-100',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('opacity'),
+                cm.duration(200),
+                cm.scale(95),
+                cm.when({ on: 'active' }).duration(100),
               )}
               aria-label={t('postEditorTopNavBar.syncStatus', {}, { defaultValue: 'Sync status' })}
               onClick={() =>
@@ -95,7 +130,13 @@ function PostEditorTopNavBar({ onPublish, onSaveDraft, loading }: PostEditorTopN
             </button>
             <button
               className={cm.cn(
-                'text-on-surface-variant transition-opacity duration-200 scale-95 active:duration-100 disabled:opacity-40 disabled:cursor-not-allowed',
+                cm.textColor('on-surface-variant'),
+                cm.transition('opacity'),
+                cm.duration(200),
+                cm.scale(95),
+                cm.when({ on: 'active' }).duration(100),
+                cm.when({ on: 'disabled' }).opacity(40),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
               aria-label={t('postEditorTopNavBar.aiAssist', {}, { defaultValue: 'AI assist' })}
               onClick={() =>
@@ -120,7 +161,13 @@ function PostEditorTopNavBar({ onPublish, onSaveDraft, loading }: PostEditorTopN
               cm.sp('py', 2),
               cm.roundedFull,
               cm.fontWeight('semibold'),
-              'whitespace-nowrap text-on-surface hover:opacity-80 transition-opacity duration-200 scale-95 active:duration-100',
+              cm.whiteSpace('nowrap'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
+              cm.duration(200),
+              cm.scale(95),
+              cm.when({ on: 'active' }).duration(100),
             )}
             id="button-save-draft"
             onClick={onSaveDraft}
@@ -134,7 +181,13 @@ function PostEditorTopNavBar({ onPublish, onSaveDraft, loading }: PostEditorTopN
               cm.sp('py', 2),
               cm.roundedFull,
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary hover:opacity-90 transition-opacity duration-200 scale-95 active:duration-100',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.duration(200),
+              cm.scale(95),
+              cm.when({ on: 'active' }).duration(100),
             )}
             id="button-publish"
             onClick={onPublish}
@@ -152,7 +205,13 @@ function PostEditorTopNavBar({ onPublish, onSaveDraft, loading }: PostEditorTopN
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.roundedFull,
-            'fixed top-20 right-8 z-50 bg-surface-container-high text-on-surface-variant shadow-lg',
+            cm.position('fixed'),
+            cm.offset('top', 20),
+            cm.offset('right', 8),
+            cm.zIndex(50),
+            cm.bgColor('surface-container-high'),
+            cm.textColor('on-surface-variant'),
+            cm.shadow('lg'),
           )}
         >
           {hint}

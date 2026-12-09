@@ -53,7 +53,9 @@ export function StatTriad({ items }: StatTriadProps) {
             className={cm.cn(
               cm.flex({ direction: 'col' }),
               cm.accentCard({ tone: 'custom' }),
-              'transition-transform duration-200 hover:-translate-y-0.5',
+              cm.transition('transform'),
+              cm.duration(200),
+              cm.when({ on: 'hover' }).translateY(-0.5),
             )}
             style={{
               background: 'var(--color-surface, var(--mol-color-surface))',
@@ -102,13 +104,21 @@ export function StatTriad({ items }: StatTriadProps) {
               )}
             >
               {item.helper && (
-                <span className={cm.cn(cm.textMuted, 'text-xs')} style={{ flex: 1, minWidth: 0 }}>
+                <span
+                  className={cm.cn(cm.textMuted, cm.textSize('xs'))}
+                  style={{ flex: 1, minWidth: 0 }}
+                >
                   {item.helper}
                 </span>
               )}
               {item.trend && (
                 <span
-                  className="text-[10px] font-black uppercase tracking-[0.18em]"
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.18 }),
+                  )}
                   style={{
                     // Text on a 14%-tint of its own accent needs a darker stop
                     // than the raw accent (mid-tone accents only reach ~3:1);

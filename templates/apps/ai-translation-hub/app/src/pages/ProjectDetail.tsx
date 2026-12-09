@@ -205,7 +205,7 @@ export function ProjectDetail() {
         cm.maxW('7xl'),
         cm.mxAuto,
         cm.minH('screen'),
-        'w-full',
+        cm.w('full'),
       )}
     >
       <PageHeading
@@ -228,10 +228,21 @@ export function ProjectDetail() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full inline-flex items-center gap-2 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 transition-opacity shadow-sm shadow-primary/30',
+              cm.cornerRadius('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textColor('on-primary'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.shadow('sm'),
+              cm.shadowColor('primary', 30),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               edit_note
             </span>
             {t('projectDetail.openEditor', {}, { defaultValue: 'Open editor' })}
@@ -244,7 +255,10 @@ export function ProjectDetail() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -252,17 +266,31 @@ export function ProjectDetail() {
       )}
 
       {loading && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('projectDetail.loading', {}, { defaultValue: 'Loading project…' })}
         </p>
       )}
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-start')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('start'),
+        )}
+      >
         {/* Overview hero — gradient pane with donut + locale progress */}
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'lg:col-span-8 rounded-[1.75rem] bg-gradient-to-br from-primary to-primary-container text-on-primary relative overflow-hidden',
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.cornerRadius({ rem: 1.75 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <div
@@ -274,7 +302,10 @@ export function ProjectDetail() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-primary-fixed/80',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary-fixed', 80),
                 )}
               >
                 {t('projectDetail.overallLabel', {}, { defaultValue: 'Overall progress' })}
@@ -282,12 +313,15 @@ export function ProjectDetail() {
               <p
                 className={cm.cn(
                   cm.textSize('4xl'),
-                  'mt-2 font-extrabold tracking-tighter tabular-nums',
+                  cm.sp('mt', 2),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
                 )}
               >
                 {overall}%
               </p>
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'mt-3')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 3))}>
                 <ProjectStatusPill status={projectStatus} />
                 <LanguagePairBadge source={sourceLang} target={firstTarget} />
               </div>
@@ -298,7 +332,7 @@ export function ProjectDetail() {
           </div>
           <div className={cm.cn(cm.sp('mt', 8), cm.flex({ direction: 'col', gap: 'sm' }))}>
             {!loading && targetProgress.length === 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-primary/80')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-primary', 80))}>
                 {t(
                   'projectDetail.noTargets',
                   {},
@@ -312,14 +346,30 @@ export function ProjectDetail() {
                     className={cm.cn(
                       cm.w(12),
                       cm.textSize('xs'),
-                      'font-mono uppercase tracking-widest text-on-primary/80 font-bold',
+                      cm.fontFamily('mono'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-primary', 80),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {p.lang}
                   </span>
-                  <div className={cm.cn('flex-1 h-1.5 rounded-full bg-surface/20 overflow-hidden')}>
+                  <div
+                    className={cm.cn(
+                      cm.flexFactor(1),
+                      cm.h(1.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface', 20),
+                      cm.overflow('hidden'),
+                    )}
+                  >
                     <div
-                      className={cm.cn('h-full bg-surface rounded-full')}
+                      className={cm.cn(
+                        cm.h('full'),
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('full'),
+                      )}
                       style={{ width: `${p.progress}%` }}
                     />
                   </div>
@@ -327,7 +377,9 @@ export function ProjectDetail() {
                     className={cm.cn(
                       cm.w(12),
                       cm.textSize('xs'),
-                      'font-mono tabular-nums text-right',
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
+                      cm.textAlign('right'),
                     )}
                   >
                     {p.progress}%
@@ -339,7 +391,14 @@ export function ProjectDetail() {
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute -right-16 -bottom-16 w-64 h-64 rounded-full bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -16),
+              cm.offset('bottom', -16),
+              cm.w(64),
+              cm.h(64),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
           />
         </section>
@@ -348,7 +407,12 @@ export function ProjectDetail() {
         <aside
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-4 rounded-[1.75rem] bg-surface-container-lowest border border-surface-container/50 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.cornerRadius({ rem: 1.75 }),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
+            cm.shadow('sm'),
           )}
         >
           <h3
@@ -356,13 +420,15 @@ export function ProjectDetail() {
               cm.textSize('sm'),
               cm.sp('mb', 4),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('nav.team', {}, { defaultValue: 'Team' })}
           </h3>
           {!loading && team.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('projectDetail.teamEmpty', {}, { defaultValue: 'No team members yet.' })}
             </p>
           ) : (
@@ -376,7 +442,9 @@ export function ProjectDetail() {
                       cm.h(8),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'rounded-full bg-primary text-on-primary',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {m.initials}
@@ -386,7 +454,10 @@ export function ProjectDetail() {
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant uppercase tracking-widest font-bold',
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
                       )}
                     >
                       {m.role}
@@ -402,7 +473,11 @@ export function ProjectDetail() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-2xl border border-surface-container/50 shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('surface-container', undefined, 50),
+          cm.shadow('sm'),
         )}
       >
         <h3
@@ -410,61 +485,96 @@ export function ProjectDetail() {
             cm.textSize('sm'),
             cm.sp('mb', 4),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('projectDetail.filesHeading', {}, { defaultValue: 'Files' })}
         </h3>
         {!loading && files.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('projectDetail.filesEmpty', {}, { defaultValue: 'No files uploaded yet.' })}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className={cm.cn('w-full text-sm min-w-[520px]')}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.textSize('sm'), cm.minW({ px: 520 }))}>
               <thead>
-                <tr className={cm.cn('text-on-surface-variant')}>
+                <tr className={cm.cn(cm.textColor('on-surface-variant'))}>
                   <th
                     className={cm.cn(
-                      'text-left py-2 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('left'),
+                      cm.sp('py', 2),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('projectDetail.col.name', {}, { defaultValue: 'File' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'text-left py-2 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('left'),
+                      cm.sp('py', 2),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('form.format', {}, { defaultValue: 'Format' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'text-right py-2 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('right'),
+                      cm.sp('py', 2),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('projectDetail.col.segments', {}, { defaultValue: 'Segments' })}
                   </th>
                   <th
                     className={cm.cn(
-                      'text-left py-2 font-bold text-[10px] uppercase tracking-widest',
+                      cm.textAlign('left'),
+                      cm.sp('py', 2),
+                      cm.fontWeight('bold'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('nav.progress', {}, { defaultValue: 'Progress' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-surface-container')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
                 {files.map((f) => (
                   <tr
                     key={f.id}
-                    className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
                   >
-                    <td className={cm.cn('py-3 font-mono')}>{f.name}</td>
-                    <td className={cm.cn('py-3')}>
+                    <td className={cm.cn(cm.sp('py', 3), cm.fontFamily('mono'))}>{f.name}</td>
+                    <td className={cm.cn(cm.sp('py', 3))}>
                       <span
                         className={cm.cn(
-                          'inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-secondary-fixed/50 text-on-secondary-fixed font-mono',
+                          cm.display('inline-flex'),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('default'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.bgColor('secondary-fixed', 50),
+                          cm.textColor('on-secondary-fixed'),
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {f.format}
@@ -472,29 +582,46 @@ export function ProjectDetail() {
                     </td>
                     <td
                       className={cm.cn(
-                        'py-3 text-right tabular-nums font-mono text-on-surface-variant',
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {f.segments}
                     </td>
-                    <td className={cm.cn('py-3 w-72')}>
-                      <div className={cm.cn('flex items-center gap-3')}>
+                    <td className={cm.cn(cm.sp('py', 3), cm.w(72))}>
+                      <div
+                        className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}
+                      >
                         <div
                           className={cm.cn(
-                            'flex-1 h-1.5 bg-surface-container-high rounded-full overflow-hidden',
+                            cm.flexFactor(1),
+                            cm.h(1.5),
+                            cm.bgColor('surface-container-high'),
+                            cm.cornerRadius('full'),
+                            cm.overflow('hidden'),
                           )}
                         >
                           <div
                             className={cm.cn(
-                              'h-full rounded-full',
-                              f.progress === 100 ? 'bg-success' : 'bg-primary',
+                              cm.h('full'),
+                              cm.cornerRadius('full'),
+                              f.progress === 100 ? cm.bgColor('success') : cm.bgColor('primary'),
                             )}
                             style={{ width: `${f.progress}%` }}
                           />
                         </div>
                         <span
                           className={cm.cn(
-                            'font-mono text-xs font-bold text-primary tabular-nums w-10 text-right',
+                            cm.fontFamily('mono'),
+                            cm.textSize('xs'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('primary'),
+                            cm.tabularNumbers,
+                            cm.w(10),
+                            cm.textAlign('right'),
                           )}
                         >
                           {f.progress}%
@@ -512,7 +639,11 @@ export function ProjectDetail() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-2xl border border-surface-container/50 shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('surface-container', undefined, 50),
+          cm.shadow('sm'),
         )}
       >
         <h3
@@ -520,13 +651,15 @@ export function ProjectDetail() {
             cm.textSize('sm'),
             cm.sp('mb', 4),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('projectDetail.activityHeading', {}, { defaultValue: 'Project activity' })}
         </h3>
         {!loading && activity.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('projectDetail.activityEmpty', {}, { defaultValue: 'No project activity yet.' })}
           </p>
         ) : (

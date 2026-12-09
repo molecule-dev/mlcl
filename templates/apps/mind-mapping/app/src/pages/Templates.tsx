@@ -14,10 +14,26 @@ interface MapTemplate {
 }
 
 const PALETTES = [
-  'from-primary to-primary-container',
-  'from-tertiary to-tertiary-container',
-  'from-secondary to-secondary-container',
-  'from-primary-container to-tertiary',
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('primary'),
+      getClassMap().gradientTo('primary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('tertiary'),
+      getClassMap().gradientTo('tertiary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('secondary'),
+      getClassMap().gradientTo('secondary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('primary-container'),
+      getClassMap().gradientTo('tertiary'),
+    ),
 ] as const
 
 const TABS = ['all', 'system', 'mine'] as const
@@ -90,13 +106,28 @@ export function Templates() {
   return (
     <div className={cm.stack(8)}>
       <header className={cm.stack(2)}>
-        <span className={cm.cn('text-[10px] uppercase tracking-widest font-bold text-primary')}>
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('templates.eyebrow', {}, { defaultValue: 'Start faster' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.templates', {}, { defaultValue: 'Templates' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'templates.subtitle',
             {},
@@ -108,7 +139,7 @@ export function Templates() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
         {TABS.map((c) => (
           <button
             key={c}
@@ -120,10 +151,17 @@ export function Templates() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               tab === c
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {tabLabels[c]}
@@ -137,7 +175,11 @@ export function Templates() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/30 text-on-error-container border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -154,18 +196,29 @@ export function Templates() {
             cm.sp('p', 12),
             cm.stack(3),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('3xl'),
-              'material-symbols-outlined text-on-surface-variant/60',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant', 60),
             )}
           >
             collections_bookmark
           </span>
-          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('templates.empty.title', {}, { defaultValue: 'No templates here yet' })}
           </p>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -181,11 +234,15 @@ export function Templates() {
         </div>
       ) : (
         <div
-          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
           data-mol-id="templates-grid"
         >
           {filtered.map((tpl, idx) => {
-            const palette = PALETTES[idx % PALETTES.length]
+            const palette = PALETTES[idx % PALETTES.length]()
             const summary = parseSnapshot(tpl.snapshot)
             return (
               <Link
@@ -195,20 +252,37 @@ export function Templates() {
                 data-template-id={tpl.id}
                 className={cm.cn(
                   cm.flex({ direction: 'col' }),
-                  'rounded-2xl overflow-hidden bg-surface-container-lowest shadow-sm border border-outline-variant/30 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+                  cm.cornerRadius('2xl'),
+                  cm.overflow('hidden'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('all'),
+                  cm.duration(200),
                 )}
               >
                 <div
                   className={cm.cn(
                     cm.h(36),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'relative bg-gradient-to-br',
+                    cm.position('relative'),
+                    cm.gradientDirection('br'),
                     palette,
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'absolute -right-10 -top-10 w-32 h-32 rounded-full bg-surface/15 blur-2xl',
+                      cm.position('absolute'),
+                      cm.offset('right', -10),
+                      cm.offset('top', -10),
+                      cm.w(32),
+                      cm.h(32),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface', 15),
+                      cm.blur('2xl'),
                     )}
                     aria-hidden
                   />
@@ -217,11 +291,15 @@ export function Templates() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(16),
                       cm.h(16),
-                      'relative rounded-2xl bg-surface/25 backdrop-blur-md text-on-primary',
+                      cm.position('relative'),
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('surface', 25),
+                      cm.backdropBlur('md'),
+                      cm.textColor('on-primary'),
                     )}
                   >
                     <span
-                      className={cm.cn('text-3xl material-symbols-outlined')}
+                      className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont)}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       {iconFor(tpl.name)}
@@ -233,7 +311,16 @@ export function Templates() {
                         cm.sp('px', 3),
                         cm.sp('py', 1),
                         cm.fontWeight('bold'),
-                        'absolute top-3 right-3 bg-surface/25 backdrop-blur-md text-on-primary text-[10px] uppercase tracking-widest rounded-full',
+                        cm.position('absolute'),
+                        cm.offset('top', 3),
+                        cm.offset('right', 3),
+                        cm.bgColor('surface', 25),
+                        cm.backdropBlur('md'),
+                        cm.textColor('on-primary'),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.cornerRadius('full'),
                       )}
                     >
                       {t('templates.systemBadge', {}, { defaultValue: 'Built-in' })}
@@ -245,7 +332,9 @@ export function Templates() {
                     <h3
                       className={cm.cn(
                         cm.textSize('lg'),
-                        'font-extrabold tracking-tight text-on-surface',
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {tpl.name}
@@ -255,7 +344,12 @@ export function Templates() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest rounded-full bg-primary-fixed text-on-primary-fixed',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary-fixed'),
+                        cm.textColor('on-primary-fixed'),
                       )}
                     >
                       {t(
@@ -265,7 +359,7 @@ export function Templates() {
                       )}
                     </span>
                   </div>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {tpl.description}
                   </p>
                 </div>

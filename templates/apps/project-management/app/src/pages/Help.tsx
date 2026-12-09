@@ -63,7 +63,7 @@ export function Help() {
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
         {t('help.title', {}, { defaultValue: 'Help & FAQs' })}
       </h1>
-      <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant', cm.sp('mb', 8))}>
+      <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.sp('mb', 8))}>
         {t(
           'help.intro',
           {},
@@ -80,7 +80,10 @@ export function Help() {
             key={topic.questionKey}
             data-testid={`help-topic-${topic.questionKey.replace(/\./g, '-')}`}
             className={cm.cn(
-              'rounded-xl bg-surface-container-low border border-surface-container-highest',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container-highest'),
               cm.sp('p', 4),
             )}
           >
@@ -88,12 +91,13 @@ export function Help() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('lg'),
-                'cursor-pointer text-on-surface',
+                cm.cursor('pointer'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(topic.questionKey, {}, { defaultValue: topic.question })}
             </summary>
-            <p className={cm.cn(cm.sp('mt', 3), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.sp('mt', 3), cm.textColor('on-surface-variant'))}>
               {t(topic.answerKey, {}, { defaultValue: topic.answer })}
             </p>
           </details>
@@ -105,7 +109,16 @@ export function Help() {
           data-testid="help-go-dashboard"
           to="/dashboard"
           className={cm.cn(
-            'inline-flex items-center justify-center rounded-full px-4 py-2 bg-primary text-on-primary text-sm font-medium',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
           )}
         >
           {t('help.backToDashboard', {}, { defaultValue: 'Back to Dashboard' })}
@@ -114,7 +127,16 @@ export function Help() {
           data-testid="help-go-settings"
           to="/settings"
           className={cm.cn(
-            'inline-flex items-center justify-center rounded-full px-4 py-2 bg-surface-container text-on-surface text-sm font-medium',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
           )}
         >
           {t('help.goToSettings', {}, { defaultValue: 'Go to Settings' })}

@@ -201,11 +201,17 @@ export function Classroom() {
 
   return (
     <div
-      className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }), 'items-stretch')}
+      className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }), cm.alignItems('stretch'))}
       data-testid="classroom-root"
     >
-      <div className={cm.cn('col-span-12 xl:col-span-8', cm.stack(4))}>
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}>
+      <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'xl' }).columnSpan(8), cm.stack(4))}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between' }),
+            cm.flexWrap('wrap'),
+            cm.gap(3),
+          )}
+        >
           <div className={cm.stack(1)}>
             <Link
               to="/dashboard"
@@ -213,24 +219,27 @@ export function Classroom() {
                 cm.flex({ align: 'center', gap: 1 }),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>arrow_back</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>arrow_back</span>
               {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
             </Link>
             <h1
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
               data-testid="classroom-title"
             >
               {headerTitle}
             </h1>
             {room ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'classroom.joinCode',
                   { code: room.join_code },
@@ -249,10 +258,14 @@ export function Classroom() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>edit_square</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>edit_square</span>
               {t('classroom.openWhiteboard', {}, { defaultValue: 'Whiteboard' })}
             </Link>
             <button
@@ -264,11 +277,15 @@ export function Classroom() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-xl bg-error text-on-error hover:bg-error/90 transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.when({ on: 'hover' }).bgColor('error', 90),
+                cm.transition('colors'),
               )}
               data-testid="classroom-leave"
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>call_end</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>call_end</span>
               {t('classroom.leave', {}, { defaultValue: 'Leave class' })}
             </button>
           </div>
@@ -279,7 +296,9 @@ export function Classroom() {
             role="alert"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -289,10 +308,19 @@ export function Classroom() {
         <ClassroomStage participantCount={Math.max(1, room?.participant_count ?? 1)} />
       </div>
 
-      <aside className={cm.cn('col-span-12 xl:col-span-4', cm.stack(4))}>
+      <aside
+        className={cm.cn(cm.columnSpan(12), cm.when({ from: 'xl' }).columnSpan(4), cm.stack(4))}
+      >
         <section
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/10 overflow-hidden flex flex-col h-[520px]',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
+            cm.overflow('hidden'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.h({ px: 520 }),
           )}
         >
           <div
@@ -300,10 +328,17 @@ export function Classroom() {
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'border-b border-outline-variant/15',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
-            <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('classroom.chatTitle', {}, { defaultValue: 'Class chat' })}
             </h2>
             <span
@@ -311,7 +346,10 @@ export function Classroom() {
                 cm.sp('px', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'py-0.5 rounded-full bg-primary-container text-on-primary-container',
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
               )}
               data-testid="classroom-chat-count"
             >
@@ -324,15 +362,17 @@ export function Classroom() {
           </div>
           <div
             ref={scrollRef}
-            className={cm.cn(cm.sp('p', 5), cm.stack(4), cm.flex1, 'overflow-y-auto')}
+            className={cm.cn(cm.sp('p', 5), cm.stack(4), cm.flex1, cm.overflow('auto', 'y'))}
             data-testid="classroom-chat-list"
           >
             {loading ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('classroom.chatLoading', {}, { defaultValue: 'Loading conversation…' })}
               </p>
             ) : messagesReady && messages.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.italic)}
+              >
                 {t(
                   'classroom.chatEmpty',
                   {},
@@ -352,7 +392,7 @@ export function Classroom() {
                       <span
                         className={cm.cn(
                           cm.fontWeight('bold'),
-                          mine ? 'text-primary' : 'text-on-surface',
+                          mine ? cm.textColor('primary') : cm.textColor('on-surface'),
                         )}
                       >
                         {mine
@@ -362,20 +402,33 @@ export function Classroom() {
                       {m.user_id === room?.host_id ? (
                         <span
                           className={cm.cn(
-                            'text-[10px] font-bold uppercase tracking-widest text-primary bg-primary-container px-2 py-0.5 rounded',
+                            cm.textSize({ px: 10 }),
+                            cm.fontWeight('bold'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('primary'),
+                            cm.bgColor('primary-container'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('default'),
                           )}
                         >
                           {t('classroom.instructorBadge', {}, { defaultValue: 'Host' })}
                         </span>
                       ) : null}
-                      <span className={cm.cn('text-on-surface-variant tabular-nums')}>
+                      <span
+                        className={cm.cn(cm.textColor('on-surface-variant'), cm.tabularNumbers)}
+                      >
                         {formatTime(m.created_at)}
                       </span>
                     </div>
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'leading-relaxed text-on-surface whitespace-pre-wrap break-words',
+                        cm.lineHeight('relaxed'),
+                        cm.textColor('on-surface'),
+                        cm.whiteSpace('pre-wrap'),
+                        cm.wordBreak('words'),
                       )}
                     >
                       {m.content}
@@ -389,7 +442,8 @@ export function Classroom() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 2 }),
               cm.sp('p', 4),
-              'border-t border-outline-variant/15',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
             onSubmit={sendMessage}
           >
@@ -410,7 +464,15 @@ export function Classroom() {
                 cm.textSize('sm'),
                 cm.sp('px', 4),
                 cm.sp('py', 2.5),
-                'rounded-xl bg-surface-container-low border-0 text-on-surface placeholder:text-on-surface-variant focus:ring-2 focus:ring-primary/30 outline-none disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.outline('none'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             />
             <button
@@ -419,17 +481,32 @@ export function Classroom() {
               aria-label={t('common.send', {}, { defaultValue: 'Send' })}
               data-testid="classroom-chat-send"
               className={cm.cn(
-                'h-10 w-10 rounded-xl bg-primary text-on-primary hover:bg-primary-dark transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed',
+                cm.h(10),
+                cm.w(10),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[20px]')}>send</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>send</span>
             </button>
           </form>
         </section>
 
         <section
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/10 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 10),
+            cm.overflow('hidden'),
           )}
         >
           <div
@@ -437,16 +514,23 @@ export function Classroom() {
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'border-b border-outline-variant/15',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
-            <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('classroom.roomDetailsTitle', {}, { defaultValue: 'Room details' })}
             </h2>
           </div>
           <dl className={cm.cn(cm.sp('p', 5), cm.stack(3), cm.textSize('sm'))}>
             <div className={cm.cn(cm.flex({ justify: 'between' }))}>
-              <dt className={cm.cn('text-on-surface-variant')}>
+              <dt className={cm.cn(cm.textColor('on-surface-variant'))}>
                 {t('classroom.detailRole', {}, { defaultValue: 'Your role' })}
               </dt>
               <dd className={cm.cn(cm.fontWeight('semibold'))}>
@@ -456,18 +540,18 @@ export function Classroom() {
               </dd>
             </div>
             <div className={cm.cn(cm.flex({ justify: 'between' }))}>
-              <dt className={cm.cn('text-on-surface-variant')}>
+              <dt className={cm.cn(cm.textColor('on-surface-variant'))}>
                 {t('classroom.detailJoin', {}, { defaultValue: 'Join code' })}
               </dt>
-              <dd className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}>
+              <dd className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
                 {room?.join_code ?? '—'}
               </dd>
             </div>
             <div className={cm.cn(cm.flex({ justify: 'between' }))}>
-              <dt className={cm.cn('text-on-surface-variant')}>
+              <dt className={cm.cn(cm.textColor('on-surface-variant'))}>
                 {t('classroom.detailParticipants', {}, { defaultValue: 'Participants' })}
               </dt>
-              <dd className={cm.cn(cm.fontWeight('semibold'), 'tabular-nums')}>
+              <dd className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
                 {room?.participant_count ?? 0}
               </dd>
             </div>

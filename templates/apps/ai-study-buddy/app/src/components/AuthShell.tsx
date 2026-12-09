@@ -24,19 +24,42 @@ export function AuthShell({ children, dataMolId }: AuthShellProps) {
   return (
     <AuthShellContainer
       layout="column"
-      className={cm.cn('overflow-x-hidden bg-surface text-on-surface antialiased')}
+      className={cm.cn(
+        cm.overflow('hidden', 'x'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
     >
       <AuthShellDecoration>
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -top-24 -right-24 w-[600px] h-[600px] rounded-full bg-secondary-fixed opacity-30 blur-[120px] mix-blend-multiply',
+            cm.position('absolute'),
+            cm.offset('top', -24),
+            cm.offset('right', -24),
+            cm.w({ px: 600 }),
+            cm.h({ px: 600 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('secondary-fixed'),
+            cm.opacity(30),
+            cm.blur({ px: 120 }),
+            cm.mixBlend('multiply'),
           )}
         />
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -bottom-32 -left-24 w-[500px] h-[500px] rounded-full bg-primary-fixed opacity-20 blur-[100px] mix-blend-multiply',
+            cm.position('absolute'),
+            cm.offset('bottom', -32),
+            cm.offset('left', -24),
+            cm.w({ px: 500 }),
+            cm.h({ px: 500 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary-fixed'),
+            cm.opacity(20),
+            cm.blur({ px: 100 }),
+            cm.mixBlend('multiply'),
           )}
         />
       </AuthShellDecoration>
@@ -46,12 +69,17 @@ export function AuthShell({ children, dataMolId }: AuthShellProps) {
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.flex1,
           cm.sp('p', 6),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <AuthShellCard
-          outerClassName={cm.cn(cm.w('full'), 'max-w-[440px]')}
-          surfaceClassName={cm.cn('rounded-[2rem] bg-surface-container-lowest ambient-shadow')}
+          outerClassName={cm.cn(cm.w('full'), cm.maxW({ px: 440 }))}
+          surfaceClassName={cm.cn(
+            cm.cornerRadius({ rem: 2 }),
+            cm.bgColor('surface-container-lowest'),
+            'ambient-shadow',
+          )}
           dataMolId={dataMolId}
         >
           {children}

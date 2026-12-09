@@ -74,16 +74,27 @@ function MobileShell({
   const { pathname } = useLocation()
   const activeKey = resolveActiveKey(navItems, pathname)
   return (
-    <div className={cm.cn(cm.pageShell, cm.page, 'flex-col')} data-mol-id="snagr-mobile-shell">
-      <header className={cm.cn(cm.headerBar, cm.position('sticky'), 'top-0 z-40 shrink-0')}>
+    <div
+      className={cm.cn(cm.pageShell, cm.page, cm.flexDirection('col'))}
+      data-mol-id="snagr-mobile-shell"
+    >
+      <header
+        className={cm.cn(
+          cm.headerBar,
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.flexShrink(0),
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
             cm.sp('px', 4),
-            'h-14',
+            cm.h(14),
           )}
         >
-          <Link to="/dashboard" className="whitespace-nowrap">
+          <Link to="/dashboard" className={cm.whiteSpace('nowrap')}>
             <BrandWordmark as="span" size="sm" />
           </Link>
           <UserMenu />
@@ -95,7 +106,7 @@ function MobileShell({
             cm.flex({ gap: 'xs' }),
             cm.sp('px', 3),
             cm.sp('pb', 2),
-            'overflow-x-auto',
+            cm.overflow('auto', 'x'),
           )}
         >
           {navItems.map((item) => {
@@ -113,7 +124,7 @@ function MobileShell({
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
                   cm.roundedFull,
-                  'whitespace-nowrap',
+                  cm.whiteSpace('nowrap'),
                   isActive
                     ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                     : cm.cn(cm.textMuted, cm.link),

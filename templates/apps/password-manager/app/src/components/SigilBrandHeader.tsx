@@ -33,18 +33,29 @@ export function SigilBrandHeader({ heading, subhead, showHeading = true }: Sigil
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.fontWeight('bold'),
-          'text-[26px] tracking-tight text-primary',
+          cm.textSize({ px: 26 }),
+          cm.letterSpacing('tight'),
+          cm.textColor('primary'),
         )}
       >
         <BrandWordmark as="span" size="lg" />
       </div>
       {showHeading && (
         <div className={cm.cn(cm.stack(2), cm.textCenter)}>
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {heading ??
               t('auth.login.signInTitle', { appName: APP_NAME }, { defaultValue: 'Welcome back' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('sm'))}
+          >
             {subhead ??
               t(
                 'sigilBrandHeader.subhead',

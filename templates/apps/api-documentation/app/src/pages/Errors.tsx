@@ -76,22 +76,33 @@ export function Errors() {
   }, [errors, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('errors.eyebrow', {}, { defaultValue: 'ERROR_REF' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('errors.heading', {}, { defaultValue: 'Errors' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'errors.subheading',
             {},
@@ -107,15 +118,20 @@ export function Errors() {
             cm.textSize('lg'),
             cm.fontWeight('semibold'),
             cm.sp('mb', 4),
-            'flex items-center gap-2',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
           )}
         >
-          <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+            aria-hidden="true"
+          >
             integration_instructions
           </span>
           {t('errors.envelope.heading', {}, { defaultValue: 'Error Envelope' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 3), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 3), cm.textColor('on-surface-variant'))}>
           {t(
             'errors.envelope.body',
             { appName: 'Prism' },
@@ -128,7 +144,13 @@ export function Errors() {
         <pre
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-secondary text-on-secondary rounded-lg font-mono text-[13px] leading-relaxed overflow-x-auto',
+            cm.bgColor('secondary'),
+            cm.textColor('on-secondary'),
+            cm.cornerRadius('lg'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 13 }),
+            cm.lineHeight('relaxed'),
+            cm.overflow('auto', 'x'),
           )}
         >
           {`{
@@ -147,13 +169,13 @@ export function Errors() {
       </section>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : errors.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'errors.empty',
             {},
@@ -161,41 +183,55 @@ export function Errors() {
           )}
         </p>
       ) : (
-        <div className={cm.cn('space-y-6')}>
+        <div className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           {grouped.map(([cat, items]) => (
-            <section key={cat} className={cm.cn(cm.card(), 'overflow-hidden')}>
+            <section key={cat} className={cm.cn(cm.card(), cm.overflow('hidden'))}>
               <header
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 3),
-                  'bg-surface-container border-b border-outline-variant',
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <h2
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wide',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {cat}
                 </h2>
               </header>
-              <ul className="divide-y divide-outline-variant">
+              <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {items.map((e) => (
-                  <li key={e.code} className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), 'space-y-2')}>
+                  <li
+                    key={e.code}
+                    className={cm.cn(
+                      cm.sp('px', 5),
+                      cm.sp('py', 4),
+                      cm.spaceBetween(2, 'vertical'),
+                    )}
+                  >
                     <header className={cm.flex({ align: 'center', gap: 'md' })}>
                       <code
                         className={cm.cn(
                           cm.fontWeight('bold'),
-                          'font-mono',
-                          e.status >= 500 ? 'text-error' : 'text-warning',
+                          cm.fontFamily('mono'),
+                          e.status >= 500 ? cm.textColor('error') : cm.textColor('warning'),
                         )}
                       >
                         {e.status}
                       </code>
                       <code
-                        className={cm.cn(cm.fontWeight('semibold'), 'font-mono', cm.textPrimary)}
+                        className={cm.cn(
+                          cm.fontWeight('semibold'),
+                          cm.fontFamily('mono'),
+                          cm.textPrimary,
+                        )}
                       >
                         {e.code}
                       </code>
@@ -204,12 +240,17 @@ export function Errors() {
                     <pre
                       className={cm.cn(
                         cm.sp('p', 3),
-                        'bg-secondary text-on-secondary rounded-md font-mono text-xs overflow-x-auto',
+                        cm.bgColor('secondary'),
+                        cm.textColor('on-secondary'),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.overflow('auto', 'x'),
                       )}
                     >
                       {formatExample(e.example_response)}
                     </pre>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       <strong>
                         {t('errors.troubleshooting', {}, { defaultValue: 'Troubleshooting:' })}
                       </strong>{' '}

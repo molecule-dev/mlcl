@@ -26,12 +26,36 @@ interface ActivityRecord {
 }
 
 const STAGE_TONE: Record<string, string> = {
-  lead: 'bg-border text-foreground',
-  qualified: 'bg-secondary-container text-on-secondary-container',
-  proposal: 'bg-tertiary-container text-on-tertiary-container',
-  negotiation: 'bg-primary-container text-on-primary-container',
-  closed_won: 'bg-success-light text-success',
-  closed_lost: 'bg-rose-100 text-error',
+  get lead() {
+    return getClassMap().cn(getClassMap().bgColor('border'), getClassMap().textColor('foreground'))
+  },
+  get qualified() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
+  get proposal() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('on-tertiary-container'),
+    )
+  },
+  get negotiation() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get closed_won() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get closed_lost() {
+    return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+  },
 }
 
 function formatCurrency(value: number): string {
@@ -98,13 +122,20 @@ export function ReportsPage() {
   return (
     <div
       aria-label={t('nav.reports', {}, { defaultValue: 'Reports' })}
-      className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}
     >
       <header>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.reports', {}, { defaultValue: 'Reports' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'reports.subtitle',
             {},
@@ -119,7 +150,9 @@ export function ReportsPage() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -127,34 +160,43 @@ export function ReportsPage() {
       )}
 
       {loading ? (
-        <div data-mol-id="reports-loading" className="text-on-surface-variant">
+        <div data-mol-id="reports-loading" className={cm.textColor('on-surface-variant')}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       ) : (
         <>
-          <section data-mol-id="reports-stats" className={cm.cn(cm.flex(), 'gap-4 flex-wrap')}>
+          <section
+            data-mol-id="reports-stats"
+            className={cm.cn(cm.flex(), cm.gap(4), cm.flexWrap('wrap'))}
+          >
             <KpiCard
               label={t('reports.openDeals', {}, { defaultValue: 'Open deals' }) as string}
               value={String(stats?.total_open ?? 0)}
-              accent="bg-primary-container text-on-primary-container"
+              accent={cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))}
               molId="reports-open-count"
             />
             <KpiCard
               label={t('reports.openValue', {}, { defaultValue: 'Open value' }) as string}
               value={formatCurrency(Number(stats?.total_value ?? 0))}
-              accent="bg-secondary-container text-on-secondary-container"
+              accent={cm.cn(
+                cm.bgColor('secondary-container'),
+                cm.textColor('on-secondary-container'),
+              )}
               molId="reports-open-value"
             />
             <KpiCard
               label={t('reports.wonCount', {}, { defaultValue: 'Won' }) as string}
               value={String(stats?.won_count ?? 0)}
-              accent="bg-success-light text-success"
+              accent={cm.cn(cm.bgColor('success-light'), cm.textColor('success'))}
               molId="reports-won-count"
             />
             <KpiCard
               label={t('reports.wonValue', {}, { defaultValue: 'Won value' }) as string}
               value={formatCurrency(Number(stats?.won_value ?? 0))}
-              accent="bg-tertiary-container text-on-tertiary-container"
+              accent={cm.cn(
+                cm.bgColor('tertiary-container'),
+                cm.textColor('on-tertiary-container'),
+              )}
               molId="reports-won-value"
             />
             <KpiCard
@@ -166,7 +208,10 @@ export function ReportsPage() {
                 ) as string
               }
               value={`${completionRate}%`}
-              accent="bg-surface-container-high text-on-surface-variant"
+              accent={cm.cn(
+                cm.bgColor('surface-container-high'),
+                cm.textColor('on-surface-variant'),
+              )}
               molId="reports-completion"
             />
           </section>
@@ -175,14 +220,17 @@ export function ReportsPage() {
             data-mol-id="reports-pipeline"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl bg-surface-container-lowest border border-outline-variant/15',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
               {t('reports.pipelineTitle', {}, { defaultValue: 'Pipeline by stage' })}
             </h2>
             {pipeline.length === 0 ? (
-              <div className="text-on-surface-variant text-sm">
+              <div className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
                 {t(
                   'reports.pipelineEmpty',
                   {},
@@ -190,7 +238,7 @@ export function ReportsPage() {
                 )}
               </div>
             ) : (
-              <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+              <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
                 {pipeline.map((s) => (
                   <li
                     key={s.stage}
@@ -199,7 +247,8 @@ export function ReportsPage() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.sp('p', 3),
-                      'rounded-lg bg-surface-container-low',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
                     <span
@@ -208,13 +257,16 @@ export function ReportsPage() {
                         cm.sp('py', 0.5),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'rounded uppercase tracking-wider',
-                        STAGE_TONE[s.stage] ?? 'bg-border text-foreground',
+                        cm.cornerRadius('default'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        STAGE_TONE[s.stage] ??
+                          cm.cn(cm.bgColor('border'), cm.textColor('foreground')),
                       )}
                     >
                       {s.label}
                     </span>
-                    <div className={cm.cn(cm.flex(), 'gap-6 text-sm')}>
+                    <div className={cm.cn(cm.flex(), cm.gap(6), cm.textSize('sm'))}>
                       <span data-mol-id="reports-pipeline-count">
                         {s.count === 1
                           ? t(
@@ -245,18 +297,21 @@ export function ReportsPage() {
             data-mol-id="reports-activity"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl bg-surface-container-lowest border border-outline-variant/15',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
               {t('reports.activityTitle', {}, { defaultValue: 'Activity by type' })}
             </h2>
             {activityByType.length === 0 ? (
-              <div className="text-on-surface-variant text-sm">
+              <div className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
                 {t('reports.activityEmpty', {}, { defaultValue: 'No activities logged yet.' })}
               </div>
             ) : (
-              <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+              <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
                 {activityByType.map(([type, count]) => (
                   <li
                     key={type}
@@ -264,10 +319,11 @@ export function ReportsPage() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.sp('p', 3),
-                      'rounded-lg bg-surface-container-low',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
-                    <span className="capitalize">{type}</span>
+                    <span className={cm.textTransform('capitalize')}>{type}</span>
                     <span className={cm.fontWeight('semibold')}>{count}</span>
                   </li>
                 ))}
@@ -294,13 +350,32 @@ function KpiCard({ label, value, accent, molId }: KpiCardProps) {
       data-mol-id={molId}
       className={cm.cn(
         cm.sp('p', 4),
-        'flex-1 min-w-[160px] rounded-xl border border-outline-variant/15 bg-surface-container-lowest',
+        cm.flexFactor(1),
+        cm.minW({ px: 160 }),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 15),
+        cm.bgColor('surface-container-lowest'),
       )}
     >
-      <div className={cm.cn(cm.textSize('xs'), 'uppercase tracking-wider text-on-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {label}
       </div>
-      <div className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'mt-1 text-on-surface')}>
+      <div
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mt', 1),
+          cm.textColor('on-surface'),
+        )}
+      >
         {value}
       </div>
       <div
@@ -309,7 +384,9 @@ function KpiCard({ label, value, accent, molId }: KpiCardProps) {
           cm.sp('py', 0.5),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'inline-block mt-2 rounded',
+          cm.display('inline-block'),
+          cm.sp('mt', 2),
+          cm.cornerRadius('default'),
           accent,
         )}
       >

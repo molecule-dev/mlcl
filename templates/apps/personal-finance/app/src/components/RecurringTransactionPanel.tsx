@@ -20,7 +20,8 @@ function RecurringTransactionPanel({
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ align: 'center', justify: 'between' }),
-        'bg-surface-container-low rounded-2xl',
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('2xl'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -30,7 +31,8 @@ function RecurringTransactionPanel({
             cm.h(12),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'bg-surface shadow-sm',
+            cm.bgColor('surface'),
+            cm.shadow('sm'),
           )}
         >
           <span className={cm.cn(cm.textPrimary, 'material-symbols-outlined')} data-weight="fill">
@@ -38,10 +40,12 @@ function RecurringTransactionPanel({
           </span>
         </div>
         <div>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {t('recurringTransactionPanel.title', {}, { defaultValue: 'Recurring Transaction' })}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-outline')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), cm.textColor('outline'))}>
             {t(
               'recurringTransactionPanel.subtitle',
               {},
@@ -57,7 +61,14 @@ function RecurringTransactionPanel({
             cm.fontWeight('bold'),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'bg-surface border-none rounded-lg uppercase tracking-wider focus:ring-2 focus:ring-primary/20 text-on-surface',
+            cm.bgColor('surface'),
+            cm.borderStyle('none'),
+            cm.cornerRadius('lg'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.textColor('on-surface'),
           )}
           value={frequency}
           onChange={(e) => onChange({ enabled, frequency: e.target.value })}

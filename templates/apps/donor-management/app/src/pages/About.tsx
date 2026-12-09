@@ -110,7 +110,10 @@ export function About() {
       subtitle={t('about.tagline', { tagline: APP_TAGLINE }, { defaultValue: APP_TAGLINE })}
     >
       <div className={cm.cn(cm.stack(10))}>
-        <p data-mol-id="about-intro" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-intro"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.intro',
             { appName: APP_NAME },
@@ -126,7 +129,8 @@ export function About() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'font-display tracking-tight',
+              cm.fontFamily('display'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t(
@@ -137,7 +141,7 @@ export function About() {
               },
             )}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               {},
@@ -154,7 +158,8 @@ export function About() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'font-display tracking-tight',
+              cm.fontFamily('display'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t(
@@ -166,7 +171,7 @@ export function About() {
               },
             )}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.originBody',
               { appName: APP_NAME },
@@ -176,27 +181,45 @@ export function About() {
               },
             )}
           </p>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             {PILLARS.map((p) => (
               <div
                 key={p.key}
-                className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface-container-low', cm.stack(2))}
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.stack(2),
+                )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'w-10 h-10 rounded-lg bg-primary-container text-on-primary-container shrink-0',
+                      cm.w(10),
+                      cm.h(10),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
-                    <span className="material-symbols-outlined text-xl">{p.icon}</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{p.icon}</span>
                   </span>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'text-on-surface-variant uppercase tracking-widest',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {p.num}
@@ -205,7 +228,7 @@ export function About() {
                 <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                   {t(`about.pillar.${p.key}.title`, {}, { defaultValue: p.defaultTitle })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(`about.pillar.${p.key}.body`, {}, { defaultValue: p.defaultBody })}
                 </p>
               </div>
@@ -218,7 +241,8 @@ export function About() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'font-display tracking-tight',
+              cm.fontFamily('display'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t(
@@ -227,7 +251,7 @@ export function About() {
               { defaultValue: 'The principles governing our code and our stewardship.' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'about.principlesSubtitle',
               {},
@@ -237,20 +261,28 @@ export function About() {
               },
             )}
           </p>
-          <ol className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+          <ol
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {PRINCIPLES.map((p) => (
               <li
                 key={p.key}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'rounded-xl border border-outline-variant/60',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 60),
                   cm.stack(2),
                 )}
               >
                 <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                   {t(`about.principle.${p.key}.title`, {}, { defaultValue: p.title })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(`about.principle.${p.key}.body`, {}, { defaultValue: p.body })}
                 </p>
               </li>
@@ -263,7 +295,8 @@ export function About() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              'font-display tracking-tight',
+              cm.fontFamily('display'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t(
@@ -274,7 +307,7 @@ export function About() {
               },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'about.teamSubtitle',
               {},
@@ -284,14 +317,22 @@ export function About() {
               },
             )}
           </p>
-          <ul className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+          <ul
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {TEAM.map((m) => (
               <li
                 key={m.key}
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 'md' }),
                   cm.sp('p', 5),
-                  'rounded-xl border border-outline-variant/60',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 60),
                 )}
               >
                 <span
@@ -299,7 +340,12 @@ export function About() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'w-12 h-12 rounded-full bg-surface-container text-primary shrink-0',
+                    cm.w(12),
+                    cm.h(12),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('primary'),
+                    cm.flexShrink(0),
                   )}
                   aria-hidden="true"
                 >
@@ -313,12 +359,14 @@ export function About() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-wider text-primary',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t(`about.team.${m.key}.role`, {}, { defaultValue: m.defaultRole })}
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(`about.team.${m.key}.bio`, {}, { defaultValue: m.defaultBio })}
                   </p>
                 </div>
@@ -332,10 +380,13 @@ export function About() {
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 8),
-            'rounded-xl bg-primary-container text-on-primary-container text-center',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.textAlign('center'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t(
               'about.ctaTitle',
               {},
@@ -367,7 +418,9 @@ export function About() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg bg-primary text-on-primary',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
               )}
             >
               {t('about.ctaPrimary', {}, { defaultValue: 'Start Free Trial (No credit card)' })}
@@ -379,7 +432,9 @@ export function About() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg border border-outline-variant',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               {t('about.ctaSecondary', {}, { defaultValue: 'See pricing' })}
@@ -388,10 +443,10 @@ export function About() {
         </section>
 
         <section data-mol-id="about-contact" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               { appName: APP_NAME },

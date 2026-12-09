@@ -122,7 +122,7 @@ function DiscussionThread() {
 
   return (
     <DiscussionsAppShell
-      className={'bg-background text-on-surface'}
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'))}
       contentClassName={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'))}
     >
       <div
@@ -135,7 +135,10 @@ function DiscussionThread() {
             cm.flex({ align: 'center', gap: 2 }),
             cm.textSize('sm'),
             cm.fontWeight('medium'),
-            'text-foreground-secondary hover:text-primary transition-colors self-start',
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+            cm.alignSelf('start'),
           )}
           data-mol-id="thread-back"
         >
@@ -150,7 +153,10 @@ function DiscussionThread() {
                 cm.w(10),
                 cm.h(10),
                 cm.roundedFull,
-                'border-4 border-primary border-t-transparent animate-spin',
+                cm.borderWidth(4),
+                cm.borderColor('primary'),
+                cm.borderColor('transparent', 'top'),
+                cm.animation('spin'),
               )}
               role="status"
               aria-label={t('common.loading', {}, { defaultValue: 'Loading' })}
@@ -160,7 +166,9 @@ function DiscussionThread() {
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-error-container/30 text-on-error-container rounded-2xl',
+              cm.bgColor('error-container', 30),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('2xl'),
             )}
             role="alert"
             data-mol-id="thread-error"
@@ -173,16 +181,24 @@ function DiscussionThread() {
               className={cm.cn(
                 cm.sp('p', 8),
                 cm.stack(4),
-                'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 10),
               )}
               data-mol-id="thread-post"
             >
               <h1
-                className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), 'tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
               >
                 {thread.title}
               </h1>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'discussions.postedBy',
                   { name: authorLabel(thread.author_name), date: formatDate(thread.created_at) },
@@ -192,7 +208,9 @@ function DiscussionThread() {
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface leading-relaxed whitespace-pre-wrap',
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('relaxed'),
+                  cm.whiteSpace('pre-wrap'),
                 )}
               >
                 {thread.content}
@@ -212,7 +230,11 @@ function DiscussionThread() {
                   className={cm.cn(
                     cm.sp('p', 6),
                     cm.textSize('sm'),
-                    'text-on-surface-variant rounded-2xl border border-outline-variant/20 bg-surface-container-lowest',
+                    cm.textColor('on-surface-variant'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.bgColor('surface-container-lowest'),
                   )}
                   data-mol-id="thread-replies-empty"
                 >
@@ -230,7 +252,10 @@ function DiscussionThread() {
                       className={cm.cn(
                         cm.sp('p', 5),
                         cm.stack(2),
-                        'bg-surface-container-lowest rounded-2xl border border-outline-variant/10',
+                        cm.bgColor('surface-container-lowest'),
+                        cm.cornerRadius('2xl'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 10),
                       )}
                       data-mol-id="thread-reply"
                     >
@@ -238,7 +263,7 @@ function DiscussionThread() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(
@@ -250,7 +275,9 @@ function DiscussionThread() {
                       <p
                         className={cm.cn(
                           cm.textSize('sm'),
-                          'text-on-surface leading-relaxed whitespace-pre-wrap',
+                          cm.textColor('on-surface'),
+                          cm.lineHeight('relaxed'),
+                          cm.whiteSpace('pre-wrap'),
                         )}
                       >
                         {r.content}
@@ -265,7 +292,10 @@ function DiscussionThread() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.stack(3),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/10',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 10),
               )}
               data-mol-id="thread-reply-composer"
             >
@@ -273,7 +303,9 @@ function DiscussionThread() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-wider text-foreground-secondary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('foreground-secondary'),
                 )}
                 htmlFor="thread-reply-input"
               >
@@ -285,7 +317,15 @@ function DiscussionThread() {
                   cm.w('full'),
                   cm.sp('p', 3),
                   cm.textSize('sm'),
-                  'rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/20 outline-none text-on-surface min-h-24 resize-y',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.outline('none'),
+                  cm.textColor('on-surface'),
+                  cm.minH(24),
+                  cm.resize('y'),
                 )}
                 maxLength={5000}
                 placeholder={t(
@@ -297,7 +337,7 @@ function DiscussionThread() {
                 onChange={(e) => setReply(e.target.value)}
               />
               {replyError ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
                   {replyError}
                 </p>
               ) : null}
@@ -309,7 +349,12 @@ function DiscussionThread() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-xl bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   data-mol-id="thread-reply-submit"
                   disabled={posting || !reply.trim() || !discussionId}

@@ -98,13 +98,24 @@ export function NewSpace() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'mx-auto w-full max-w-2xl space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('2xl'),
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('extrabold'),
-            'uppercase tracking-widest text-secondary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('secondary'),
           )}
         >
           {t('newSpace.eyebrow', {}, { defaultValue: 'Open a knowledge space' })}
@@ -114,12 +125,12 @@ export function NewSpace() {
             cm.sp('mt', 1),
             cm.textSize('3xl'),
             cm.fontWeight('extrabold'),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('newSpace.heading', {}, { defaultValue: 'New space' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'newSpace.subtitle',
             {},
@@ -135,7 +146,11 @@ export function NewSpace() {
         onSubmit={handleSubmit}
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant space-y-5',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
+          cm.spaceBetween(5, 'vertical'),
         )}
       >
         <div>
@@ -144,7 +159,10 @@ export function NewSpace() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-on-surface-variant block',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.display('block'),
             )}
           >
             {t('form.name', {}, { defaultValue: 'Name' })}
@@ -161,7 +179,14 @@ export function NewSpace() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.w('full'),
-              'rounded-xl border border-outline bg-surface text-on-surface focus:outline-none focus:ring-2 focus:ring-primary',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
             )}
           />
         </div>
@@ -172,7 +197,10 @@ export function NewSpace() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-on-surface-variant block',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.display('block'),
             )}
           >
             {t('newSpace.keyLabel', {}, { defaultValue: 'URL key' })}
@@ -192,10 +220,21 @@ export function NewSpace() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.w('full'),
-              'rounded-xl border border-outline bg-surface font-mono text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.bgColor('surface'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
             )}
           />
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'newSpace.keyHint',
               { key: key || 'engineering' },
@@ -213,7 +252,10 @@ export function NewSpace() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-on-surface-variant block',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.display('block'),
             )}
           >
             {t('form.description', {}, { defaultValue: 'Description' })}
@@ -233,7 +275,14 @@ export function NewSpace() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.w('full'),
-              'rounded-xl border border-outline bg-surface text-on-surface focus:outline-none focus:ring-2 focus:ring-primary',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
             )}
           />
         </div>
@@ -243,7 +292,9 @@ export function NewSpace() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('newSpace.iconLabel', {}, { defaultValue: 'Icon' })}
@@ -263,10 +314,22 @@ export function NewSpace() {
                     cm.sp('py', 2),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'rounded-full border transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     active
-                      ? 'border-primary bg-primary text-white shadow-sm'
-                      : 'border-outline bg-surface text-on-surface hover:bg-surface-container',
+                      ? cm.cn(
+                          cm.borderColor('primary'),
+                          cm.bgColor('primary'),
+                          cm.textColor('white'),
+                          cm.shadow('sm'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline'),
+                          cm.bgColor('surface'),
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   <span
@@ -288,7 +351,9 @@ export function NewSpace() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('newSpace.colorLabel', {}, { defaultValue: 'Accent colour' })}
@@ -309,8 +374,13 @@ export function NewSpace() {
                   aria-pressed={active}
                   style={{ backgroundColor: c }}
                   className={cm.cn(
-                    'h-9 w-9 rounded-full ring-2 transition-transform hover:-translate-y-0.5',
-                    active ? 'ring-on-surface' : 'ring-transparent',
+                    cm.h(9),
+                    cm.w(9),
+                    cm.cornerRadius('full'),
+                    cm.ring(2),
+                    cm.transition('transform'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    active ? cm.ringColor('on-surface') : cm.ringColor('transparent'),
                   )}
                 />
               )
@@ -326,7 +396,9 @@ export function NewSpace() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg bg-error/10 text-error',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -339,7 +411,8 @@ export function NewSpace() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant hover:text-on-surface',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -352,7 +425,16 @@ export function NewSpace() {
               cm.sp('py', 3),
               cm.fontWeight('extrabold'),
               cm.textSize('sm'),
-              'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0',
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: ['disabled', 'hover'] }).translateY(0),
             )}
           >
             {saving

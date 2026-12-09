@@ -90,11 +90,21 @@ export function VideoCard({ video, eyebrow }: VideoCardProps) {
       : 0
 
   return (
-    <Link to={`/watch/${video.id}`} className={cm.cn('group block')}>
-      <div className={cm.cn('relative')}>
+    <Link to={`/watch/${video.id}`} className={cm.cn('group', cm.display('block'))}>
+      <div className={cm.cn(cm.position('relative'))}>
         <div
           className={cm.cn(
-            'relative aspect-video rounded-2xl overflow-hidden shadow-md group-hover:shadow-2xl group-hover:shadow-on-surface/15 transition-all flex items-center justify-center',
+            cm.position('relative'),
+            cm.aspectRatio('video'),
+            cm.cornerRadius('2xl'),
+            cm.overflow('hidden'),
+            cm.shadow('md'),
+            cm.when({ group: 'hover' }).shadow('2xl'),
+            cm.when({ group: 'hover' }).shadowColor('on-surface', 15),
+            cm.transition('all'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
           )}
           style={{ background: thumbGradient }}
           aria-hidden="true"
@@ -104,13 +114,24 @@ export function VideoCard({ video, eyebrow }: VideoCardProps) {
               src={video.thumbnail_url}
               alt=""
               className={cm.cn(
-                'absolute inset-0 w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.w('full'),
+                cm.h('full'),
+                cm.objectFit('cover'),
+                cm.when({ group: 'hover' }).scale({ ratio: 1.02 }),
+                cm.transition('transform'),
+                cm.duration(300),
               )}
             />
           ) : (
             <span
               className={cm.cn(
-                'material-symbols-outlined text-[64px] text-white/35 group-hover:scale-110 transition-transform',
+                cm.iconGlyphFont,
+                cm.textSize({ px: 64 }),
+                cm.textColor('white', 35),
+                cm.when({ group: 'hover' }).scale(110),
+                cm.transition('transform'),
               )}
             >
               play_circle
@@ -120,7 +141,19 @@ export function VideoCard({ video, eyebrow }: VideoCardProps) {
           {eyebrow && (
             <span
               className={cm.cn(
-                'absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-surface/85 text-on-surface shadow',
+                cm.position('absolute'),
+                cm.offset('top', 2),
+                cm.offset('left', 2),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 85),
+                cm.textColor('on-surface'),
+                cm.shadow(),
               )}
             >
               {eyebrow}
@@ -130,11 +163,32 @@ export function VideoCard({ video, eyebrow }: VideoCardProps) {
           {video.live ? (
             <span
               className={cm.cn(
-                'absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest bg-error text-on-error shadow-lg',
+                cm.position('absolute'),
+                cm.offset('top', 2),
+                cm.offset('right', 2),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('default'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.shadow('lg'),
               )}
             >
               <span
-                className={cm.cn('w-1.5 h-1.5 rounded-full bg-surface animate-pulse')}
+                className={cm.cn(
+                  cm.w(1.5),
+                  cm.h(1.5),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.animation('pulse'),
+                )}
                 aria-hidden="true"
               />
               {t('status.live', {}, { defaultValue: 'Live' })}
@@ -142,7 +196,18 @@ export function VideoCard({ video, eyebrow }: VideoCardProps) {
           ) : (
             <span
               className={cm.cn(
-                'absolute bottom-2 right-2 px-1.5 py-0.5 rounded text-[11px] font-mono tabular-nums bg-foreground/75 text-white shadow',
+                cm.position('absolute'),
+                cm.offset('bottom', 2),
+                cm.offset('right', 2),
+                cm.sp('px', 1.5),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('default'),
+                cm.textSize({ px: 11 }),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.bgColor('foreground', 75),
+                cm.textColor('white'),
+                cm.shadow(),
               )}
             >
               {fmtDuration(video.duration_seconds)}
@@ -151,16 +216,41 @@ export function VideoCard({ video, eyebrow }: VideoCardProps) {
 
           <div
             className={cm.cn(
-              'absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end pb-3 pr-3',
+              cm.position('absolute'),
+              cm.inset(0, 'x'),
+              cm.offset('bottom', 0),
+              cm.h(16),
+              cm.gradientDirection('t'),
+              cm.gradientFrom('black', 40),
+              cm.gradientTo('transparent'),
+              cm.opacity(0),
+              cm.when({ group: 'hover' }).opacity(100),
+              cm.transition('opacity'),
+              cm.display('flex'),
+              cm.alignItems('end'),
+              cm.justifyContent('end'),
+              cm.sp('pb', 3),
+              cm.sp('pr', 3),
             )}
           >
             <div
               className={cm.cn(
-                'w-12 h-12 rounded-full bg-surface shadow-lg flex items-center justify-center',
+                cm.w(12),
+                cm.h(12),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface'),
+                cm.shadow('lg'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[28px] text-on-surface')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 28 }),
+                  cm.textColor('on-surface'),
+                )}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 play_arrow
@@ -169,9 +259,17 @@ export function VideoCard({ video, eyebrow }: VideoCardProps) {
           </div>
 
           {progress > 0 && (
-            <div className={cm.cn('absolute inset-x-0 bottom-0 h-[3px] bg-foreground/40')}>
+            <div
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0, 'x'),
+                cm.offset('bottom', 0),
+                cm.h({ px: 3 }),
+                cm.bgColor('foreground', 40),
+              )}
+            >
               <div
-                className={cm.cn('h-full bg-primary')}
+                className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
                 style={{ width: `${progress * 100}%` }}
                 aria-hidden="true"
               />
@@ -182,31 +280,61 @@ export function VideoCard({ video, eyebrow }: VideoCardProps) {
 
       <div className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }), cm.sp('mt', 3))}>
         <div
-          className={cm.cn('w-9 h-9 rounded-full shrink-0 flex items-center justify-center shadow')}
+          className={cm.cn(
+            cm.w(9),
+            cm.h(9),
+            cm.cornerRadius('full'),
+            cm.flexShrink(0),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.shadow(),
+          )}
           style={{ background: avatarGradient }}
           aria-hidden="true"
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px] text-white/90')}>
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }), cm.textColor('white', 90))}
+          >
             person
           </span>
         </div>
-        <div className={cm.cn('flex-1 min-w-0')}>
+        <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
           <h3
             className={cm.cn(
-              'text-sm font-semibold tracking-tight text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors',
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.lineClamp(2),
+              cm.lineHeight('snug'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {video.title}
           </h3>
-          <p className={cm.cn('text-xs text-on-surface-variant mt-1 truncate')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+              cm.textTruncate,
+            )}
+          >
             {video.channel_name}
           </p>
           <div
             className={cm.cn(
-              'flex items-center gap-1.5 mt-0.5 text-[11px] text-on-surface-variant',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(1.5),
+              cm.sp('mt', 0.5),
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('tabular-nums')}>
+            <span className={cm.cn(cm.tabularNumbers)}>
               {t(
                 'common.countViews',
                 { count: fmtViews(video.view_count) },

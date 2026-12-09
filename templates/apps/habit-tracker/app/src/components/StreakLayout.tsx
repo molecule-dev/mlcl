@@ -114,10 +114,29 @@ function MobileShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAriaL
     }, null) ?? ''
 
   return (
-    <div className="flex min-h-screen min-w-0 flex-col bg-background">
+    <div
+      className={cm.cn(
+        cm.display('flex'),
+        cm.minH('screen'),
+        cm.minW(0),
+        cm.flexDirection('col'),
+        cm.bgColor('background'),
+      )}
+    >
       <header
         className={cm.cn(
-          'sticky top-0 z-40 flex h-14 shrink-0 items-center gap-1 border-b border-outline-variant bg-surface px-2',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.display('flex'),
+          cm.h(14),
+          cm.flexShrink(0),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
+          cm.sp('px', 2),
         )}
       >
         <button
@@ -129,7 +148,12 @@ function MobileShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAriaL
           onClick={() => setOpen(true)}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-10 w-10 shrink-0 rounded-full text-on-surface hover:bg-surface-container',
+            cm.h(10),
+            cm.w(10),
+            cm.flexShrink(0),
+            cm.cornerRadius('full'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -142,23 +166,42 @@ function MobileShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAriaL
             cm.textSize('lg'),
             cm.fontWeight('bold'),
             cm.sp('px', 2),
-            'shrink-0 self-center',
+            cm.flexShrink(0),
+            cm.alignSelf('center'),
           )}
         >
           <BrandWordmark as="span" size="sm" />
         </Link>
-        <div className={cm.cn(cm.sp('ml', 2), 'ml-auto flex min-w-0 max-w-[12rem] items-center')}>
+        <div
+          className={cm.cn(
+            cm.sp('ml', 2),
+            cm.sp('ml', 'auto'),
+            cm.display('flex'),
+            cm.minW(0),
+            cm.maxW({ rem: 12 }),
+            cm.alignItems('center'),
+          )}
+        >
           <UserMenu />
         </div>
       </header>
 
       {open ? (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div
+          className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50), cm.hiddenFrom('md'))}
+        >
           <button
             type="button"
             aria-label={t('streakLayout.closeMenu', {}, { defaultValue: 'Close navigation menu' })}
             onClick={() => setOpen(false)}
-            className="absolute inset-0 h-full w-full cursor-default bg-black/40"
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.h('full'),
+              cm.w('full'),
+              cm.cursor('default'),
+              cm.bgColor('black', 40),
+            )}
           />
           <nav
             id="mobile-nav-drawer"
@@ -168,7 +211,15 @@ function MobileShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAriaL
             className={cm.cn(
               cm.flex({ direction: 'col' }),
               cm.surface,
-              'absolute left-0 top-0 h-full w-72 max-w-[85vw] overflow-y-auto p-4 shadow-xl',
+              cm.position('absolute'),
+              cm.offset('left', 0),
+              cm.offset('top', 0),
+              cm.h('full'),
+              cm.w(72),
+              cm.maxW({ vw: 85 }),
+              cm.overflow('auto', 'y'),
+              cm.sp('p', 4),
+              cm.shadow('xl'),
             )}
           >
             <div
@@ -191,7 +242,11 @@ function MobileShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAriaL
                 onClick={() => setOpen(false)}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-10 w-10 rounded-full text-on-surface hover:bg-surface-container',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.cornerRadius('full'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -216,7 +271,7 @@ function MobileShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAriaL
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
                       cm.roundedFull,
-                      'min-h-10',
+                      cm.minH(10),
                       isActive
                         ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                         : cm.cn(cm.textMuted, cm.link),
@@ -234,7 +289,7 @@ function MobileShell({ navItems, navAriaLabel }: { navItems: NavItem[]; navAriaL
         </div>
       ) : null}
 
-      <main className={cm.cn(cm.pageShellContent, 'min-h-0 min-w-0 flex-1')}>
+      <main className={cm.cn(cm.pageShellContent, cm.minH(0), cm.minW(0), cm.flexFactor(1))}>
         <Outlet />
       </main>
     </div>

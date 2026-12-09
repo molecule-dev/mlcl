@@ -201,7 +201,8 @@ function AgentDetail() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -209,7 +210,8 @@ function AgentDetail() {
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <Link
@@ -218,10 +220,11 @@ function AgentDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
             cm.textMuted,
-            'hover:text-foreground transition-colors',
+            cm.when({ on: 'hover' }).textColor('foreground'),
+            cm.transition('colors'),
           )}
         >
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_back</span>
           {t('agentDetail.back', {}, { defaultValue: 'All agents' })}
         </Link>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -230,7 +233,13 @@ function AgentDetail() {
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
               cm.fontWeight('bold'),
-              'h-16 w-16 bg-gradient-to-br from-primary to-secondary text-white text-xl',
+              cm.h(16),
+              cm.w(16),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.textSize('xl'),
             )}
           >
             {initials}
@@ -240,7 +249,9 @@ function AgentDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.textMuted,
-                'uppercase tracking-widest font-semibold',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('semibold'),
               )}
             >
               {t('agentDetail.eyebrow', {}, { defaultValue: 'Persona' })}
@@ -249,7 +260,8 @@ function AgentDetail() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'tracking-tight capitalize',
+                cm.letterSpacing('tight'),
+                cm.textTransform('capitalize'),
               )}
             >
               {displayName}
@@ -265,25 +277,41 @@ function AgentDetail() {
           cm.sp('py', 8),
           cm.mxAuto,
           cm.w('full'),
-          'max-w-[1080px] lg:grid-cols-[2fr_1fr]',
+          cm.maxW({ px: 1080 }),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 2 }, { fr: 1 }]),
         )}
       >
         <section className={cm.cn(cm.flex({ direction: 'col' }), cm.stack(6))}>
-          <article className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+          <article
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+            )}
+          >
             <header
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
             >
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                 {t('agentDetail.voicePicker', {}, { defaultValue: 'Voice tile' })}
               </h2>
-              <span className={cm.cn(cm.textSize('xs'), cm.textMuted, 'uppercase tracking-widest')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textMuted,
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {t('agentDetail.tap', {}, { defaultValue: 'Tap to preview' })}
               </span>
             </header>
             <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }))}>
               {voicePickedAt ? (
                 <span
-                  className="sr-only"
+                  className={cm.srOnly}
                   data-mol-id="voice-picked-at"
                   data-at={String(voicePickedAt)}
                 >
@@ -306,10 +334,17 @@ function AgentDetail() {
                       cm.flex({ direction: 'col', gap: 'xs' }),
                       cm.sp('p', 4),
                       cm.textSize('sm'),
-                      'rounded-xl border transition-all text-left',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.transition('all'),
+                      cm.textAlign('left'),
                       active
-                        ? 'bg-primary/15 border-primary'
-                        : 'bg-surface-secondary border-border hover:border-primary/40',
+                        ? cm.cn(cm.bgColor('primary', 15), cm.borderColor('primary'))
+                        : cm.cn(
+                            cm.bgColor('surface-secondary'),
+                            cm.borderColor('border'),
+                            cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                          ),
                     )}
                   >
                     <span className={cm.cn(cm.fontWeight('bold'))}>
@@ -328,7 +363,15 @@ function AgentDetail() {
             </div>
           </article>
 
-          <article className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+          <article
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+            )}
+          >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
               {t('agentDetail.systemPrompt', {}, { defaultValue: 'System prompt' })}
             </h2>
@@ -345,12 +388,29 @@ function AgentDetail() {
                 cm.w('full'),
                 cm.sp('p', 4),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-secondary border border-border text-foreground focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none font-mono',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-secondary'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.textColor('foreground'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.outline('none'),
+                cm.fontFamily('mono'),
               )}
             />
           </article>
 
-          <article className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+          <article
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+            )}
+          >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
               {t('agentDetail.behavior', {}, { defaultValue: 'Behavior' })}
             </h2>
@@ -365,7 +425,7 @@ function AgentDetail() {
                   <span className={cm.cn(cm.fontWeight('semibold'))}>
                     {t('agentDetail.tempo', {}, { defaultValue: 'Tempo' })}
                   </span>
-                  <span className={cm.cn(cm.textMuted, 'tabular-nums')}>{tempo}</span>
+                  <span className={cm.cn(cm.textMuted, cm.tabularNumbers)}>{tempo}</span>
                 </span>
                 <input
                   type="range"
@@ -373,7 +433,7 @@ function AgentDetail() {
                   max={100}
                   value={tempo}
                   onChange={(e) => setTempo(Number(e.target.value))}
-                  className={cm.cn('w-full accent-primary')}
+                  className={cm.cn(cm.w('full'), cm.accentColor('primary'))}
                 />
               </label>
               <label className={cm.cn(cm.flex({ direction: 'col' }), cm.stack(2))}>
@@ -386,7 +446,7 @@ function AgentDetail() {
                   <span className={cm.cn(cm.fontWeight('semibold'))}>
                     {t('agentDetail.warmth', {}, { defaultValue: 'Warmth' })}
                   </span>
-                  <span className={cm.cn(cm.textMuted, 'tabular-nums')}>{warmth}</span>
+                  <span className={cm.cn(cm.textMuted, cm.tabularNumbers)}>{warmth}</span>
                 </span>
                 <input
                   type="range"
@@ -394,7 +454,7 @@ function AgentDetail() {
                   max={100}
                   value={warmth}
                   onChange={(e) => setWarmth(Number(e.target.value))}
-                  className={cm.cn('w-full accent-secondary')}
+                  className={cm.cn(cm.w('full'), cm.accentColor('secondary'))}
                 />
               </label>
             </div>
@@ -402,7 +462,15 @@ function AgentDetail() {
         </section>
 
         <aside className={cm.cn(cm.flex({ direction: 'col' }), cm.stack(6))}>
-          <article className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}>
+          <article
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+            )}
+          >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
               {t('agentDetail.capabilities', {}, { defaultValue: 'Capabilities' })}
             </h2>
@@ -445,7 +513,16 @@ function AgentDetail() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.sp('py', 3),
-              'bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:opacity-90 active:scale-95 transition-all disabled:opacity-60',
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {saving
@@ -461,7 +538,12 @@ function AgentDetail() {
                 cm.fontWeight('semibold'),
                 cm.sp('py', 3),
                 cm.textCenter,
-                'border border-primary/40 text-primary hover:bg-primary/10 active:scale-95 transition-all',
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 40),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 10),
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('all'),
               )}
             >
               {t('agentDetail.talkNow', {}, { defaultValue: 'Talk now with this persona' })}
@@ -494,7 +576,11 @@ function AgentDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('p', 3),
-                'rounded-xl bg-error/15 text-error border border-error/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error', 15),
+                cm.textColor('error'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
               )}
             >
               {error}

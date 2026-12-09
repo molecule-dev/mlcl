@@ -62,19 +62,30 @@ export function Library() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6 px-4 sm:px-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('library.eyebrow', {}, { defaultValue: 'Your collection' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.yourLibrary', {}, { defaultValue: 'Your library' })}
         </h1>
         {!loading && !error && (shows.length > 0 || saved.length > 0) ? (
@@ -86,7 +97,10 @@ export function Library() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -102,7 +116,10 @@ export function Library() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-success-light text-success uppercase tracking-wider',
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -121,7 +138,10 @@ export function Library() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'bg-warning-light text-warning uppercase tracking-wider',
+                    cm.bgColor('warning-light'),
+                    cm.textColor('warning'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(
@@ -152,10 +172,15 @@ export function Library() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -170,9 +195,9 @@ export function Library() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('library.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
@@ -180,10 +205,10 @@ export function Library() {
           {tab === 'shows' &&
             (shows.length === 0 ? (
               <div
-                className={cm.cn(cm.sp('py', 12), cm.textCenter, 'space-y-3')}
+                className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.spaceBetween(3, 'vertical'))}
                 data-testid="library-shows-empty"
               >
-                <p className={cm.cn('text-on-surface-variant')}>
+                <p className={cm.cn(cm.textColor('on-surface-variant'))}>
                   {t(
                     'library.noShows',
                     {},
@@ -197,14 +222,27 @@ export function Library() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'inline-block rounded-full bg-primary text-on-primary',
+                    cm.display('inline-block'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
                   )}
                 >
                   {t('library.browseShows', {}, { defaultValue: 'Browse shows' })}
                 </Link>
               </div>
             ) : (
-              <ul className={cm.grid({ gap: 'lg' }) + ' grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}>
+              <ul
+                className={
+                  cm.grid({ gap: 'lg' }) +
+                  ' ' +
+                  cm.cn(
+                    cm.gridColumns(2),
+                    cm.when({ from: 'sm' }).gridColumns(3),
+                    cm.when({ from: 'lg' }).gridColumns(4),
+                  )
+                }
+              >
                 {shows.map((s) => (
                   <li key={s.id}>
                     <Link
@@ -212,11 +250,17 @@ export function Library() {
                       className={cm.cn(
                         cm.card(),
                         cm.sp('p', 4),
-                        'block hover:bg-surface-container space-y-2',
+                        cm.display('block'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.spaceBetween(2, 'vertical'),
                       )}
                     >
                       <div
-                        className={'aspect-square rounded relative'}
+                        className={cm.cn(
+                          cm.aspectRatio('square'),
+                          cm.cornerRadius('default'),
+                          cm.position('relative'),
+                        )}
                         style={{ background: `var(--color-cover-${s.cover_index})` }}
                         aria-hidden="true"
                       >
@@ -225,7 +269,10 @@ export function Library() {
                             className={cm.cn(
                               cm.flex({ align: 'center', justify: 'center' }),
                               cm.sp('px', 2),
-                              'absolute top-2 right-2 rounded-full',
+                              cm.position('absolute'),
+                              cm.offset('top', 2),
+                              cm.offset('right', 2),
+                              cm.cornerRadius('full'),
                               cm.textSize('xs'),
                               cm.fontWeight('bold'),
                             )}
@@ -241,12 +288,20 @@ export function Library() {
                         )}
                       </div>
                       <p
-                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textTruncate,
+                        )}
                       >
                         {s.title}
                       </p>
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                        )}
                       >
                         {s.publisher ?? s.category ?? ''}
                       </p>
@@ -258,7 +313,11 @@ export function Library() {
           {tab === 'saved' &&
             (saved.length === 0 ? (
               <p
-                className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}
+                className={cm.cn(
+                  cm.sp('py', 12),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                )}
                 data-testid="library-saved-empty"
               >
                 {t(
@@ -268,7 +327,7 @@ export function Library() {
                 )}
               </p>
             ) : (
-              <ul className={'space-y-2'}>
+              <ul className={cm.spaceBetween(2, 'vertical')}>
                 {saved.map((e) => {
                   const progressPct =
                     e.duration_seconds > 0
@@ -282,20 +341,25 @@ export function Library() {
                           cm.card(),
                           cm.sp('p', 4),
                           cm.flex({ align: 'center', gap: 'md' }),
-                          'hover:bg-surface-container',
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
                         )}
                       >
                         <div
-                          className={cm.cn(cm.h(11), cm.w(11), 'rounded shrink-0')}
+                          className={cm.cn(
+                            cm.h(11),
+                            cm.w(11),
+                            cm.cornerRadius('default'),
+                            cm.flexShrink(0),
+                          )}
                           style={{ background: `var(--color-cover-${e.cover_index})` }}
                           aria-hidden="true"
                         />
-                        <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                        <div className={cm.cn(cm.flex1, cm.minW(0))}>
                           <p
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'truncate',
+                              cm.textTruncate,
                             )}
                           >
                             {e.title}
@@ -303,8 +367,8 @@ export function Library() {
                           <p
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'text-on-surface-variant',
-                              'truncate',
+                              cm.textColor('on-surface-variant'),
+                              cm.textTruncate,
                             )}
                           >
                             {e.show_title}
@@ -314,8 +378,8 @@ export function Library() {
                           <p
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'text-on-surface-variant',
-                              'font-mono',
+                              cm.textColor('on-surface-variant'),
+                              cm.fontFamily('mono'),
                             )}
                           >
                             {Math.floor(e.duration_seconds / 60)}:

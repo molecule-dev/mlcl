@@ -92,19 +92,19 @@ export function Reports() {
   const totalContracts = data.status_mix.reduce((s, r) => s + r.count, 0)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('nav.reports', {}, { defaultValue: 'Reports' })}
       </h1>
 
       {error ? (
-        <p role="alert" className={cm.cn(cm.sp('py', 4), 'text-error')}>
+        <p role="alert" className={cm.cn(cm.sp('py', 4), cm.textColor('error'))}>
           {error}
         </p>
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 4), cm.textColor('on-surface-variant'))}>
           {t('reports.loading', {}, { defaultValue: 'Loading\u2026' })}
         </p>
       ) : null}
@@ -114,14 +114,14 @@ export function Reports() {
           {t('reports.throughputHeading', {}, { defaultValue: 'Throughput (6 months)' })}
         </h2>
         {data.throughput_history.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('reports.empty', {}, { defaultValue: 'No data yet.' })}
           </p>
         ) : (
           <>
             <svg
               viewBox="0 0 600 200"
-              className={'w-full h-48'}
+              className={cm.cn(cm.w('full'), cm.h(48))}
               role="img"
               aria-label={t(
                 'reports.throughputChartLabel',
@@ -160,17 +160,34 @@ export function Reports() {
                 cm.flex({ gap: 'md' }),
                 cm.textSize('xs'),
                 cm.sp('mt', 2),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span>
                 <span
-                  className={'inline-block w-3 h-3 bg-secondary opacity-60 align-middle mr-1'}
+                  className={cm.cn(
+                    cm.display('inline-block'),
+                    cm.w(3),
+                    cm.h(3),
+                    cm.bgColor('secondary'),
+                    cm.opacity(60),
+                    cm.verticalAlign('middle'),
+                    cm.sp('mr', 1),
+                  )}
                 />{' '}
                 {t('reports.sent', {}, { defaultValue: 'Sent' })}
               </span>
               <span>
-                <span className={'inline-block w-3 h-3 bg-success align-middle mr-1'} />{' '}
+                <span
+                  className={cm.cn(
+                    cm.display('inline-block'),
+                    cm.w(3),
+                    cm.h(3),
+                    cm.bgColor('success'),
+                    cm.verticalAlign('middle'),
+                    cm.sp('mr', 1),
+                  )}
+                />{' '}
                 {t('reports.signed', {}, { defaultValue: 'Signed' })}
               </span>
             </div>
@@ -180,18 +197,23 @@ export function Reports() {
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
         <section
-          className={cm.cn('col-span-12 lg:col-span-6', cm.card(), cm.sp('p', 6))}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
           data-testid="reports-status-mix"
         >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.statusMixHeading', {}, { defaultValue: 'Status mix' })}
           </h2>
           {data.status_mix.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('reports.empty', {}, { defaultValue: 'No data yet.' })}
             </p>
           ) : (
-            <ul className={'space-y-2'}>
+            <ul className={cm.spaceBetween(2, 'vertical')}>
               {data.status_mix.map((r) => {
                 const pct = totalContracts > 0 ? (r.count / totalContracts) * 100 : 0
                 return (
@@ -203,16 +225,31 @@ export function Reports() {
                         cm.sp('mb', 1),
                       )}
                     >
-                      <span className={cm.cn(cm.fontWeight('medium'), 'capitalize')}>
+                      <span
+                        className={cm.cn(cm.fontWeight('medium'), cm.textTransform('capitalize'))}
+                      >
                         {r.status}
                       </span>
-                      <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}
+                      >
                         {r.count} ({pct.toFixed(0)}%)
                       </span>
                     </div>
-                    <div className={'h-2 rounded-full bg-surface-container overflow-hidden'}>
+                    <div
+                      className={cm.cn(
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface-container'),
+                        cm.overflow('hidden'),
+                      )}
+                    >
                       <div
-                        className={'h-full bg-primary rounded-full'}
+                        className={cm.cn(
+                          cm.h('full'),
+                          cm.bgColor('primary'),
+                          cm.cornerRadius('full'),
+                        )}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -224,18 +261,23 @@ export function Reports() {
         </section>
 
         <section
-          className={cm.cn('col-span-12 lg:col-span-6', cm.card(), cm.sp('p', 6))}
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
           data-testid="reports-value-by-type"
         >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.valueByTypeHeading', {}, { defaultValue: 'Value by contract type' })}
           </h2>
           {data.value_by_type.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('reports.empty', {}, { defaultValue: 'No data yet.' })}
             </p>
           ) : (
-            <ul className={'space-y-2'}>
+            <ul className={cm.spaceBetween(2, 'vertical')}>
               {data.value_by_type.map((v) => {
                 const pct = totalValue > 0 ? (v.total_cents / totalValue) * 100 : 0
                 return (
@@ -247,14 +289,31 @@ export function Reports() {
                         cm.sp('mb', 1),
                       )}
                     >
-                      <span className={cm.cn(cm.fontWeight('medium'), 'uppercase')}>{v.type}</span>
-                      <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.fontWeight('medium'), cm.textTransform('uppercase'))}
+                      >
+                        {v.type}
+                      </span>
+                      <span
+                        className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}
+                      >
                         {fmtUsd(v.total_cents)} ({pct.toFixed(0)}%)
                       </span>
                     </div>
-                    <div className={'h-2 rounded-full bg-surface-container overflow-hidden'}>
+                    <div
+                      className={cm.cn(
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface-container'),
+                        cm.overflow('hidden'),
+                      )}
+                    >
                       <div
-                        className={'h-full bg-primary rounded-full'}
+                        className={cm.cn(
+                          cm.h('full'),
+                          cm.bgColor('primary'),
+                          cm.cornerRadius('full'),
+                        )}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -271,7 +330,7 @@ export function Reports() {
           <h2 className={cm.sectionHeading}>
             {t('reports.pipelineHeading', {}, { defaultValue: 'Renewal pipeline (next 90 days)' })}
           </h2>
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'reports.totalPipeline',
               { value: fmtUsd(totalPipeline) },
@@ -280,42 +339,46 @@ export function Reports() {
           </span>
         </header>
         {data.renewal_pipeline.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('reports.empty', {}, { defaultValue: 'No upcoming renewals.' })}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className={'w-full min-w-[420px]'}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.minW({ px: 420 }))}>
               <thead
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
-                  'text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <tr>
-                  <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                     {t('reports.col.counterparty', {}, { defaultValue: 'Counterparty' })}
                   </th>
-                  <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                     {t('reports.col.count', {}, { defaultValue: 'Contracts' })}
                   </th>
-                  <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                  <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                     {t('reports.col.value', {}, { defaultValue: 'Value' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {data.renewal_pipeline.map((p) => (
                   <tr key={p.counterparty}>
                     <td className={cm.cn(cm.sp('py', 2), cm.fontWeight('medium'))}>
                       {p.counterparty || '\u2014'}
                     </td>
-                    <td className={cm.cn(cm.sp('py', 2), 'text-right tabular-nums')}>{p.count}</td>
+                    <td className={cm.cn(cm.sp('py', 2), cm.textAlign('right'), cm.tabularNumbers)}>
+                      {p.count}
+                    </td>
                     <td
                       className={cm.cn(
                         cm.sp('py', 2),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
                       )}
                     >

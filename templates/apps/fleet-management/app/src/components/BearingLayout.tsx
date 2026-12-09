@@ -124,15 +124,27 @@ export function BearingLayout(): ReactElement {
           data-mol-id={`nav-${item.key}`}
           aria-current={isActive ? 'page' : undefined}
           className={cm.cn(
-            'flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium min-h-[44px]',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.minH({ px: 44 }),
             isActive
               ? // The container pair, NOT bgPrimarySubtle + textPrimary — brand
                 // on a 10% tint of itself fails the 4.5:1 AA floor.
                 cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-              : cm.cn('text-on-surface-variant hover:bg-surface-variant', cm.link),
+              : cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                  cm.link,
+                ),
           )}
         >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
             {item.icon}
           </span>
           <span>{label(item)}</span>
@@ -145,7 +157,7 @@ export function BearingLayout(): ReactElement {
       to={safeTarget('/dashboard')}
       onClick={onClick}
       data-mol-id="nav-brand"
-      className={cm.cn('block text-on-surface')}
+      className={cm.cn(cm.display('block'), cm.textColor('on-surface'))}
     >
       <BrandWordmark as="span" invert />
     </Link>
@@ -168,10 +180,27 @@ export function BearingLayout(): ReactElement {
 
   if (!isDesktop) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className={cm.cn(cm.minH('screen'), cm.bgColor('background'))}>
         {/* Mobile top bar: hamburger + brand + user menu. */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface px-4 py-2">
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 flex-1')}>
+        <header
+          className={cm.cn(
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(30),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.gap(2),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface'),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+          )}
+        >
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0), cm.flexFactor(1))}
+          >
             <button
               type="button"
               data-mol-id="nav-toggle"
@@ -179,9 +208,22 @@ export function BearingLayout(): ReactElement {
               aria-expanded={drawerOpen}
               aria-controls="bearing-nav-drawer"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className={[
+                cm.display('inline-flex'),
+                cm.h(11),
+                cm.w(11),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                cm.when({ on: 'focus-visible' }).outline(),
+                cm.when({ on: 'focus-visible' }).outline(2),
+                cm.when({ on: 'focus-visible' }).outlineOffset(2),
+                cm.when({ on: 'focus-visible' }).outlineColor('primary'),
+              ].join(' ')}
             >
-              <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                 menu
               </span>
             </button>
@@ -189,13 +231,13 @@ export function BearingLayout(): ReactElement {
           </div>
           {/* Cap the user card so the email truncates instead of squeezing
               the brand off a phone-width top bar. */}
-          <div className="max-w-[46vw] shrink-0">
+          <div className={cm.cn(cm.maxW({ vw: 46 }), cm.flexShrink(0))}>
             <UserMenu />
           </div>
         </header>
 
         {drawerOpen ? (
-          <div className="fixed inset-0 z-40">
+          <div className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(40))}>
             {/* Backdrop: click to dismiss (not tab-reachable — Escape and the
                 × button are the keyboard paths). */}
             <button
@@ -203,14 +245,34 @@ export function BearingLayout(): ReactElement {
               tabIndex={-1}
               aria-label={closeNavLabel}
               onClick={closeDrawer}
-              className="absolute inset-0 w-full cursor-default bg-black/40"
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.w('full'),
+                cm.cursor('default'),
+                cm.bgColor('black', 40),
+              )}
             />
             <div
               id="bearing-nav-drawer"
               role="dialog"
               aria-modal="true"
               aria-label={navAriaLabel}
-              className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-outline-variant bg-surface p-4 shadow-xl"
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0, 'y'),
+                cm.offset('left', 0),
+                cm.display('flex'),
+                cm.w(72),
+                cm.maxW({ vw: 85 }),
+                cm.flexDirection('col'),
+                cm.overflow('auto', 'y'),
+                cm.borderWidth(undefined, 'right'),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.sp('p', 4),
+                cm.shadow('xl'),
+              )}
             >
               <div
                 className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}
@@ -220,9 +282,22 @@ export function BearingLayout(): ReactElement {
                   type="button"
                   aria-label={closeNavLabel}
                   onClick={closeDrawer}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className={[
+                    cm.display('inline-flex'),
+                    cm.h(11),
+                    cm.w(11),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('full'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                    cm.when({ on: 'focus-visible' }).outline(),
+                    cm.when({ on: 'focus-visible' }).outline(2),
+                    cm.when({ on: 'focus-visible' }).outlineOffset(2),
+                    cm.when({ on: 'focus-visible' }).outlineColor('primary'),
+                  ].join(' ')}
                 >
-                  <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                     close
                   </span>
                 </button>
@@ -247,7 +322,7 @@ export function BearingLayout(): ReactElement {
           </div>
         ) : null}
 
-        <main className="min-w-0">
+        <main className={cm.minW(0)}>
           <Outlet />
         </main>
       </div>

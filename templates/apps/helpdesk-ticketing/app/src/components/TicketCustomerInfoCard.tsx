@@ -26,7 +26,11 @@ function TicketCustomerInfoCard({
       className={cm.cn(
         cm.sp('p', 8),
         cm.stack(6),
-        'bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/10',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <h3
@@ -34,7 +38,7 @@ function TicketCustomerInfoCard({
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.flex({ align: 'center', gap: 2 }),
-          'text-on-surface',
+          cm.textColor('on-surface'),
         )}
       >
         <span
@@ -53,20 +57,26 @@ function TicketCustomerInfoCard({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'rounded-xl bg-surface-secondary text-foreground-tertiary',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-secondary'),
+            cm.textColor('foreground-tertiary'),
           )}
         >
           {initials}
         </div>
         <div>
-          <div className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <div
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {ticket.customer_company ?? t('settings.unknown', {}, { defaultValue: 'Unknown' })}
           </div>
           <div
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textPrimary,
-              'text-[10px] uppercase tracking-wider',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {ticket.customer_plan ?? ''}
@@ -75,19 +85,47 @@ function TicketCustomerInfoCard({
       </div>
       <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }))}>
         <div
-          className={cm.cn(cm.sp('p', 3), cm.textCenter, 'bg-surface-container-low rounded-2xl')}
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.textCenter,
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('2xl'),
+          )}
         >
-          <div className={cm.cn(cm.textSize('lg'), 'font-extrabold text-on-surface')}>
+          <div
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {ticket.customer_ticket_count ?? 0}
           </div>
-          <div className={cm.cn(cm.fontWeight('medium'), 'text-[10px] text-outline')}>
+          <div
+            className={cm.cn(
+              cm.fontWeight('medium'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('outline'),
+            )}
+          >
             {t('ticketCustomerInfoCard.previousTickets', {}, { defaultValue: 'Previous Tickets' })}
           </div>
         </div>
         <div
-          className={cm.cn(cm.sp('p', 3), cm.textCenter, 'bg-surface-container-low rounded-2xl')}
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.textCenter,
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('2xl'),
+          )}
         >
-          <div className={cm.cn(cm.textSize('lg'), 'font-extrabold text-on-surface')}>
+          <div
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {ticket.customer_satisfaction != null
               ? t(
                   'ticketCustomerInfoCard.satisfactionValue',
@@ -96,7 +134,13 @@ function TicketCustomerInfoCard({
                 )
               : t('common.notAvailable', {}, { defaultValue: '—' })}
           </div>
-          <div className={cm.cn(cm.fontWeight('medium'), 'text-[10px] text-outline')}>
+          <div
+            className={cm.cn(
+              cm.fontWeight('medium'),
+              cm.textSize({ px: 10 }),
+              cm.textColor('outline'),
+            )}
+          >
             {t('ticketCustomerInfoCard.satisfaction', {}, { defaultValue: 'Satisfaction' })}
           </div>
         </div>

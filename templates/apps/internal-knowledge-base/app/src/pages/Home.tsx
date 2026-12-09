@@ -227,14 +227,16 @@ export function Home() {
   ).length
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('home.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}} workspace' })}
@@ -244,7 +246,7 @@ export function Home() {
               cm.sp('mt', 1),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {firstName
@@ -255,7 +257,9 @@ export function Home() {
                 )
               : t('home.heading', {}, { defaultValue: 'Welcome back' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'home.subtitle',
               {},
@@ -275,7 +279,11 @@ export function Home() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             <span
@@ -294,7 +302,14 @@ export function Home() {
               cm.sp('py', 3),
               cm.fontWeight('extrabold'),
               cm.textSize('sm'),
-              'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5',
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
             )}
           >
             {t('home.newCta', {}, { defaultValue: 'New article' })}
@@ -332,13 +347,21 @@ export function Home() {
       </section>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8 space-y-4')}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('home.recentHeading', {}, { defaultValue: 'Recently updated' })}
@@ -348,24 +371,35 @@ export function Home() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('home.browseAll', {}, { defaultValue: 'Browse all spaces \u2192' })}
             </Link>
           </div>
           {loading && !hasFetched ? (
-            <p className={cm.cn(cm.sp('py', 16), 'text-center text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('py', 16),
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('home.loading', {}, { defaultValue: 'Opening the library\u2026' })}
             </p>
           ) : hasFetched && articles.length === 0 ? (
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant text-center',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.ring(1),
+                cm.ringColor('outline-variant'),
+                cm.textAlign('center'),
               )}
             >
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'home.recentEmpty',
                   {},
@@ -383,14 +417,20 @@ export function Home() {
                   cm.sp('py', 2),
                   cm.fontWeight('extrabold'),
                   cm.textSize('sm'),
-                  'inline-block rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md',
+                  cm.display('inline-block'),
+                  cm.cornerRadius('full'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
                 )}
               >
                 {t('home.recentEmptyCta', {}, { defaultValue: 'Write the first article' })}
               </Link>
             </div>
           ) : (
-            <div className={cm.cn('space-y-3')}>
+            <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {articles.slice(0, 5).map((a) => (
                 <CairnArticleRow
                   key={a.id}
@@ -412,9 +452,15 @@ export function Home() {
 
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-4',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-sm space-y-4',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
+            cm.shadow('sm'),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -422,7 +468,9 @@ export function Home() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('home.spacesHeading', {}, { defaultValue: 'Your spaces' })}
@@ -432,15 +480,23 @@ export function Home() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('home.allSpaces', {}, { defaultValue: 'All \u2192' })}
             </Link>
           </div>
           {hasFetched && spaces.length === 0 ? (
-            <div className={cm.cn(cm.sp('py', 4), cm.textSize('sm'), 'space-y-3 text-center')}>
-              <p className={cm.cn('text-on-surface-variant')}>
+            <div
+              className={cm.cn(
+                cm.sp('py', 4),
+                cm.textSize('sm'),
+                cm.spaceBetween(3, 'vertical'),
+                cm.textAlign('center'),
+              )}
+            >
+              <p className={cm.cn(cm.textColor('on-surface-variant'))}>
                 {t(
                   'home.spacesEmpty',
                   {},
@@ -454,14 +510,20 @@ export function Home() {
                   cm.sp('py', 2),
                   cm.fontWeight('extrabold'),
                   cm.textSize('xs'),
-                  'inline-block rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md',
+                  cm.display('inline-block'),
+                  cm.cornerRadius('full'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('white'),
+                  cm.shadow('md'),
                 )}
               >
                 {t('home.newSpaceCta', {}, { defaultValue: 'Create a space' })}
               </Link>
             </div>
           ) : (
-            <ul className={cm.cn('space-y-3')}>
+            <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {spaces.map((s) => (
                 <li key={s.key}>
                   <Link
@@ -469,13 +531,19 @@ export function Home() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
                       cm.sp('p', 3),
-                      'rounded-xl transition-colors hover:bg-surface-container',
+                      cm.cornerRadius('xl'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'h-9 w-9 rounded-lg text-white shrink-0',
+                        cm.h(9),
+                        cm.w(9),
+                        cm.cornerRadius('lg'),
+                        cm.textColor('white'),
+                        cm.flexShrink(0),
                       )}
                       style={{ backgroundColor: s.accent_color ?? 'var(--mol-color-primary)' }}
                       aria-hidden="true"
@@ -487,17 +555,18 @@ export function Home() {
                         {s.icon}
                       </span>
                     </span>
-                    <div className={cm.cn('min-w-0 flex-1')}>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                       <p
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('extrabold'),
-                          'truncate text-on-surface',
+                          cm.textTruncate,
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {s.name}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'home.spaceMeta',
                           { count: s.article_count ?? 0 },

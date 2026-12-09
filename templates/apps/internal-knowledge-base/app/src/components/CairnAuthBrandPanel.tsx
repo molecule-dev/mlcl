@@ -59,29 +59,66 @@ export function CairnAuthBrandPanel({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 12),
-        'relative hidden w-1/2 overflow-hidden bg-gradient-to-br from-[var(--mol-color-primary)] via-[var(--mol-color-primary-hover)] to-[#0d9488] text-white lg:flex',
+        cm.position('relative'),
+        cm.display('hidden'),
+        cm.w('1/2'),
+        cm.overflow('hidden'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom({ var: '--mol-color-primary' }),
+        cm.gradientVia({ var: '--mol-color-primary-hover' }),
+        cm.gradientTo('#0d9488'),
+        cm.textColor('white'),
+        cm.when({ from: 'lg' }).display('flex'),
       )}
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-surface/15 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', -32),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -left-20 -bottom-32 h-80 w-80 rounded-full bg-[var(--mol-color-secondary)]/30 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('bottom', -32),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.bgColor({ var: '--mol-color-secondary' }, 30),
+          cm.blur('3xl'),
         )}
       />
 
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <BrandWordmark as="span" size="lg" invert withTagline />
       </div>
 
-      <div className={cm.cn('relative z-10 mx-auto max-w-md')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mx', 'auto'),
+          cm.maxW('md'),
+        )}
+      >
         <blockquote
-          className={cm.cn(cm.textSize('3xl'), 'italic leading-snug text-white')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.italic,
+            cm.lineHeight('snug'),
+            cm.textColor('white'),
+          )}
           style={{ fontFamily: 'Georgia, "Iowan Old Style", serif' }}
         >
           {resolvedQuote}
@@ -91,21 +128,39 @@ export function CairnAuthBrandPanel({
             cm.sp('mt', 6),
             cm.textSize('xs'),
             cm.fontWeight('extrabold'),
-            'uppercase tracking-widest text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 70),
           )}
         >
           — {resolvedAttribution}
         </p>
       </div>
 
-      <div className={cm.cn('relative z-10', cm.flex({ align: 'center', gap: 'md' }))}>
-        <div className={cm.cn('flex -space-x-3')}>
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flex({ align: 'center', gap: 'md' }),
+        )}
+      >
+        <div className={cm.cn(cm.display('flex'), cm.spaceBetween(-3, 'horizontal'))}>
           {STONE_AVATARS.map((a, i) => (
             <span
               key={i}
               aria-hidden="true"
               className={cm.cn(
-                'inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-surface/40 text-sm font-extrabold text-white',
+                cm.display('inline-flex'),
+                cm.h(10),
+                cm.w(10),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('surface', undefined, 40),
+                cm.textSize('sm'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('white'),
               )}
               style={{ backgroundColor: a.color }}
             >
@@ -114,13 +169,25 @@ export function CairnAuthBrandPanel({
           ))}
           <span
             className={cm.cn(
-              'inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-surface/40 bg-surface/15 text-xs font-extrabold text-white backdrop-blur-md',
+              cm.display('inline-flex'),
+              cm.h(10),
+              cm.w(10),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('full'),
+              cm.borderWidth(2),
+              cm.borderColor('surface', undefined, 40),
+              cm.bgColor('surface', 15),
+              cm.textSize('xs'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('white'),
+              cm.backdropBlur('md'),
             )}
           >
             +{Math.max(0, activeEditors - STONE_AVATARS.length)}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-white/85')}>{presenceLabel}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 85))}>{presenceLabel}</p>
       </div>
     </aside>
   )

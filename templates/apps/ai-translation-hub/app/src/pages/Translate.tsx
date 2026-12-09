@@ -385,13 +385,21 @@ export function Translate() {
   })()
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}>
+    <div
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
+    >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
           cm.sp('px', 8),
           cm.sp('py', 5),
-          'bg-surface/80 backdrop-blur-md border-b border-surface-container-high/40 sticky top-0 z-20',
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('surface-container-high', undefined, 40),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(20),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -402,10 +410,15 @@ export function Translate() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(9),
               cm.h(9),
-              'rounded-xl bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[20px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden="true">
               arrow_back
             </span>
           </SafeLink>
@@ -413,7 +426,10 @@ export function Translate() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-bold uppercase tracking-widest text-primary',
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('translate.eyebrow', {}, { defaultValue: 'Translation editor' })}
@@ -421,7 +437,9 @@ export function Translate() {
             <h1
               className={cm.cn(
                 cm.textSize('xl'),
-                'font-extrabold tracking-tight text-on-background',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-background'),
               )}
             >
               {project?.name ?? t('translate.untitled', {}, { defaultValue: 'Untitled project' })}
@@ -436,7 +454,13 @@ export function Translate() {
             />
           )}
           {project && <ProjectStatusPill status={projectStatus} />}
-          <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'translate.progress',
               { done: approvedSegments, total: totalSegments },
@@ -455,10 +479,22 @@ export function Translate() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full inline-flex items-center gap-2 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 transition-opacity shadow-sm shadow-primary/30 disabled:opacity-60',
+              cm.cornerRadius('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textColor('on-primary'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.shadow('sm'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               file_download
             </span>
             {t('common.export', {}, { defaultValue: 'Export' })}
@@ -473,7 +509,10 @@ export function Translate() {
             cm.sp('mx', 8),
             cm.sp('mt', 4),
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -488,7 +527,10 @@ export function Translate() {
             cm.sp('mx', 8),
             cm.sp('mt', 4),
             cm.sp('p', 3),
-            'rounded-xl bg-primary-fixed/40 text-on-primary-fixed text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-fixed', 40),
+            cm.textColor('on-primary-fixed'),
+            cm.textSize('sm'),
           )}
         >
           {exportStatus}
@@ -501,7 +543,7 @@ export function Translate() {
             cm.sp('mx', 8),
             cm.sp('mt', 4),
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('translate.loading', {}, { defaultValue: 'Loading project…' })}
@@ -516,7 +558,7 @@ export function Translate() {
             cm.flex({ direction: 'col', gap: 'sm' }),
           )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'translate.empty',
               {},
@@ -542,12 +584,20 @@ export function Translate() {
         className={cm.cn(
           cm.grid({ gap: 'lg' }),
           cm.sp('p', 8),
-          'grid-cols-1 xl:grid-cols-12 items-start',
+          cm.gridColumns(1),
+          cm.when({ from: 'xl' }).gridColumns(12),
+          cm.alignItems('start'),
         )}
       >
         <section
           className={cm.cn(
-            'xl:col-span-8 bg-surface-container-lowest rounded-[1.25rem] border border-surface-container/50 shadow-sm overflow-hidden',
+            cm.when({ from: 'xl' }).columnSpan(8),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius({ rem: 1.25 }),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
           )}
         >
           <div
@@ -555,19 +605,28 @@ export function Translate() {
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 6),
               cm.sp('py', 4),
-              'border-b border-surface-container-high/50',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('surface-container-high', undefined, 50),
             )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('translate.segmentsHeading', {}, { defaultValue: 'Segments' })}
             </h2>
-            <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {segments.length} {t('translate.shown', {}, { defaultValue: 'shown' })}
             </span>
           </div>
@@ -598,11 +657,22 @@ export function Translate() {
           </div>
         </section>
 
-        <aside className={cm.cn('xl:col-span-4 flex flex-col gap-6')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'xl' }).columnSpan(4),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface-container-lowest rounded-[1.25rem] border border-surface-container/50 shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius({ rem: 1.25 }),
+              cm.borderWidth(),
+              cm.borderColor('surface-container', undefined, 50),
+              cm.shadow('sm'),
             )}
           >
             <h3
@@ -611,11 +681,17 @@ export function Translate() {
                 cm.sp('mb', 4),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[18px] text-primary')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 18 }),
+                  cm.textColor('primary'),
+                )}
                 aria-hidden="true"
               >
                 storage
@@ -624,21 +700,25 @@ export function Translate() {
             </h3>
             <div className={cm.flex({ direction: 'col', gap: 'sm' })}>
               {!loading && tmMatches.length === 0 ? (
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t('translate.tmEmpty', {}, { defaultValue: 'No memory matches yet.' })}
                 </p>
               ) : (
                 tmMatches.map((m) => {
                   const tone =
                     m.value >= 95
-                      ? 'bg-success-light text-success'
+                      ? cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
                       : m.value >= 75
-                        ? 'bg-warning-light text-warning'
-                        : 'bg-tertiary-container/15 text-tertiary'
+                        ? cm.cn(cm.bgColor('warning-light'), cm.textColor('warning'))
+                        : cm.cn(cm.bgColor('tertiary-container', 15), cm.textColor('tertiary'))
                   return (
                     <div
                       key={m.id}
-                      className={cm.cn(cm.sp('p', 3), 'bg-surface-container-low rounded-lg')}
+                      className={cm.cn(
+                        cm.sp('p', 3),
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('lg'),
+                      )}
                     >
                       <div
                         className={cm.cn(
@@ -649,7 +729,13 @@ export function Translate() {
                         <span
                           className={cm.cn(
                             cm.fontWeight('bold'),
-                            'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono',
+                            cm.display('inline-flex'),
+                            cm.alignItems('center'),
+                            cm.sp('px', 2),
+                            cm.sp('py', 0.5),
+                            cm.cornerRadius('full'),
+                            cm.textSize({ px: 11 }),
+                            cm.fontFamily('mono'),
                             tone,
                           )}
                         >
@@ -663,7 +749,9 @@ export function Translate() {
                           type="button"
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'font-bold text-primary hover:underline',
+                            cm.fontWeight('bold'),
+                            cm.textColor('primary'),
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
                           )}
                         >
                           {t('translate.tmInsert', {}, { defaultValue: 'Insert' })}
@@ -672,7 +760,8 @@ export function Translate() {
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'font-serif-content text-on-surface-variant',
+                          'font-serif-content',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {m.source}
@@ -680,7 +769,9 @@ export function Translate() {
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'font-serif-content text-on-surface mt-1',
+                          'font-serif-content',
+                          cm.textColor('on-surface'),
+                          cm.sp('mt', 1),
                         )}
                       >
                         {m.target}
@@ -695,7 +786,11 @@ export function Translate() {
           <div
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface-container-lowest rounded-[1.25rem] border border-surface-container/50 shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius({ rem: 1.25 }),
+              cm.borderWidth(),
+              cm.borderColor('surface-container', undefined, 50),
+              cm.shadow('sm'),
             )}
           >
             <h3
@@ -704,11 +799,17 @@ export function Translate() {
                 cm.sp('mb', 4),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[18px] text-primary')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 18 }),
+                  cm.textColor('primary'),
+                )}
                 aria-hidden="true"
               >
                 menu_book
@@ -717,7 +818,7 @@ export function Translate() {
             </h3>
             <div className={cm.flex({ direction: 'col', gap: 'sm' })}>
               {!loading && glossaryEntries.length === 0 ? (
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t('translate.glossaryEmpty', {}, { defaultValue: 'No glossary terms yet.' })}
                 </p>
               ) : (
@@ -727,16 +828,22 @@ export function Translate() {
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.sp('p', 3),
-                      'bg-surface-container-low rounded-lg',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('lg'),
                     )}
                   >
                     <div className={cm.flex({ direction: 'col' })}>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'font-mono font-bold text-primary')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('primary'),
+                        )}
                       >
                         {g.source_term}
                       </span>
-                      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                         {g.target_term}
                       </span>
                     </div>
@@ -745,11 +852,14 @@ export function Translate() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'xs' }),
                           cm.textSize('xs'),
-                          'text-success font-bold uppercase tracking-widest',
+                          cm.textColor('success'),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-base')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                           aria-hidden="true"
                         >
                           check_circle
@@ -767,7 +877,11 @@ export function Translate() {
             <div
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface-container-lowest rounded-[1.25rem] border border-surface-container/50 shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius({ rem: 1.25 }),
+                cm.borderWidth(),
+                cm.borderColor('surface-container', undefined, 50),
+                cm.shadow('sm'),
               )}
             >
               <h3
@@ -776,11 +890,17 @@ export function Translate() {
                   cm.sp('mb', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[18px] text-primary')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 18 }),
+                    cm.textColor('primary'),
+                  )}
                   aria-hidden="true"
                 >
                   bolt
@@ -795,7 +915,12 @@ export function Translate() {
                 <p
                   role="status"
                   data-mol-id="translate-action-status"
-                  className={cm.cn(cm.textSize('xs'), cm.sp('mb', 3), 'text-primary font-medium')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mb', 3),
+                    cm.textColor('primary'),
+                    cm.fontWeight('medium'),
+                  )}
                 >
                   {actionStatus}
                 </p>
@@ -813,7 +938,14 @@ export function Translate() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'w-full rounded-lg border border-outline-variant/40 text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-60',
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {mtRunning
@@ -836,7 +968,14 @@ export function Translate() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'w-full rounded-lg border border-outline-variant/40 text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-60',
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {aiSuggesting
@@ -848,14 +987,23 @@ export function Translate() {
                     data-mol-id="translate-ai-suggestion"
                     className={cm.cn(
                       cm.sp('p', 3),
-                      'rounded-lg bg-success-light text-on-surface text-sm font-serif-content border border-success-light',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('success-light'),
+                      cm.textColor('on-surface'),
+                      cm.textSize('sm'),
+                      'font-serif-content',
+                      cm.borderWidth(),
+                      cm.borderColor('success-light'),
                     )}
                   >
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mb', 1),
-                        'uppercase tracking-widest font-bold text-success',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('success'),
                       )}
                     >
                       {t('translate.aiProposal', {}, { defaultValue: 'AI proposes' })}
@@ -869,7 +1017,9 @@ export function Translate() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 2),
-                        'font-bold text-success hover:underline',
+                        cm.fontWeight('bold'),
+                        cm.textColor('success'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       {t('translate.applySuggestion', {}, { defaultValue: 'Apply' })}
@@ -885,7 +1035,12 @@ export function Translate() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'w-full rounded-lg text-on-primary bg-primary hover:opacity-90 transition-opacity',
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.textColor('on-primary'),
+                    cm.bgColor('primary'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
                   )}
                 >
                   {t('translate.approve', {}, { defaultValue: 'Approve translation' })}
@@ -899,7 +1054,13 @@ export function Translate() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'w-full rounded-lg border border-outline-variant/40 text-on-surface hover:bg-surface-container-low transition-colors',
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('translate.requestReview', {}, { defaultValue: 'Request review' })}
@@ -913,7 +1074,11 @@ export function Translate() {
                     cm.sp('py', 2),
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    'w-full rounded-lg text-tertiary hover:bg-tertiary-container/15 transition-colors',
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.textColor('tertiary'),
+                    cm.when({ on: 'hover' }).bgColor('tertiary-container', 15),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('translate.flag', {}, { defaultValue: 'Flag for revision' })}
@@ -989,7 +1154,8 @@ function AddSegmentForm({ projectId, sourceLang, targetLang, onAdded }: AddSegme
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 4),
-        'border-t border-surface-container/50',
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('surface-container', undefined, 50),
       )}
     >
       <label
@@ -997,7 +1163,9 @@ function AddSegmentForm({ projectId, sourceLang, targetLang, onAdded }: AddSegme
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('translate.addSegment', {}, { defaultValue: 'Add a source segment' })}
@@ -1017,11 +1185,17 @@ function AddSegmentForm({ projectId, sourceLang, targetLang, onAdded }: AddSegme
           cm.w('full'),
           cm.sp('px', 4),
           cm.sp('py', 2),
-          'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-serif-content',
+          cm.cornerRadius('lg'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(0),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 30),
+          cm.when({ on: 'focus' }).outline('none'),
+          'font-serif-content',
         )}
       />
       {error && (
-        <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+        <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
           {error}
         </p>
       )}
@@ -1034,7 +1208,12 @@ function AddSegmentForm({ projectId, sourceLang, targetLang, onAdded }: AddSegme
           cm.sp('py', 2),
           cm.fontWeight('semibold'),
           cm.textSize('sm'),
-          'self-start rounded-full text-on-primary bg-primary hover:opacity-90 disabled:opacity-60',
+          cm.alignSelf('start'),
+          cm.cornerRadius('full'),
+          cm.textColor('on-primary'),
+          cm.bgColor('primary'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.when({ on: 'disabled' }).opacity(60),
         )}
       >
         {busy

@@ -18,11 +18,30 @@ export interface GradeBadgeProps {
 }
 
 const GRADE_TONE: Record<GradeLetter, string> = {
-  A: 'bg-success-light text-success',
-  B: 'bg-blue-100 text-blue-700',
-  C: 'bg-warning-light text-warning',
-  D: 'bg-orange-100 text-orange-700',
-  F: 'bg-rose-100 text-error',
+  get A() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get B() {
+    return getClassMap().cn(getClassMap().bgColor('blue-100'), getClassMap().textColor('blue-700'))
+  },
+  get C() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get D() {
+    return getClassMap().cn(
+      getClassMap().bgColor('orange-100'),
+      getClassMap().textColor('orange-700'),
+    )
+  },
+  get F() {
+    return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+  },
 }
 
 export function GradeBadge({ letter, percentage, size = 'md' }: GradeBadgeProps) {
@@ -41,13 +60,15 @@ export function GradeBadge({ letter, percentage, size = 'md' }: GradeBadgeProps)
         cm.sp('py', 1),
         cm.roundedFull,
         text,
-        'font-bold inline-flex tabular-nums',
+        cm.fontWeight('bold'),
+        cm.display('inline-flex'),
+        cm.tabularNumbers,
         tone,
       )}
     >
-      <span className={cm.cn('font-extrabold')}>{letter}</span>
+      <span className={cm.cn(cm.fontWeight('extrabold'))}>{letter}</span>
       {percentage !== undefined && (
-        <span className={cm.cn('font-medium opacity-80')}>
+        <span className={cm.cn(cm.fontWeight('medium'), cm.opacity(80))}>
           {typeof percentage === 'number' ? `${percentage}%` : percentage}
         </span>
       )}

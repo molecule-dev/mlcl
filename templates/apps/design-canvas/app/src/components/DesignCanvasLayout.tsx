@@ -79,7 +79,11 @@ export function DesignCanvasLayout({
   }
 
   if (variant === 'fullscreen') {
-    return <div className={cm.cn(cm.minH('screen'), 'bg-on-surface text-white')}>{children}</div>
+    return (
+      <div className={cm.cn(cm.minH('screen'), cm.bgColor('on-surface'), cm.textColor('white'))}>
+        {children}
+      </div>
+    )
   }
 
   const isCanvas = variant === 'canvas'
@@ -89,7 +93,14 @@ export function DesignCanvasLayout({
   // full viewport.
   if (belowMobile && isCanvas) {
     return (
-      <div className={cm.cn(cm.minH('screen'), 'bg-surface text-on-surface antialiased')}>
+      <div
+        className={cm.cn(
+          cm.minH('screen'),
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
+          cm.antialiased,
+        )}
+      >
         {children}
       </div>
     )
@@ -106,31 +117,45 @@ export function DesignCanvasLayout({
         className={cm.cn(
           cm.flex({ direction: 'col' }),
           cm.minH('screen'),
-          'bg-surface text-on-surface antialiased',
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
+          cm.antialiased,
         )}
         data-mol-id="design-canvas-mobile-shell"
       >
         <header
           className={cm.cn(
-            'sticky top-0 z-40 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/30',
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(40),
+            cm.bgColor('surface', 90),
+            cm.backdropBlur('xl'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
               cm.sp('px', 4),
-              'h-14',
+              cm.h(14),
             )}
           >
-            <Link to="/dashboard" className="min-w-0">
+            <Link to="/dashboard" className={cm.minW(0)}>
               <BrandWordmark as="span" size="sm" />
             </Link>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
           </div>
         </header>
-        <main className={cm.cn(cm.flex1, 'min-w-0')}>
+        <main className={cm.cn(cm.flex1, cm.minW(0))}>
           {!isCanvas && (
             <>
               <nav
@@ -139,7 +164,8 @@ export function DesignCanvasLayout({
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 3),
-                  'pb-2 overflow-x-auto',
+                  cm.sp('pb', 2),
+                  cm.overflow('auto', 'x'),
                 )}
               >
                 <Link
@@ -152,11 +178,16 @@ export function DesignCanvasLayout({
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'whitespace-nowrap bg-gradient-to-br from-primary to-secondary text-white shadow-sm',
+                    cm.whiteSpace('nowrap'),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('secondary'),
+                    cm.textColor('white'),
+                    cm.shadow('sm'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[16px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                     aria-hidden="true"
                   >
                     add
@@ -180,14 +211,20 @@ export function DesignCanvasLayout({
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
                         cm.roundedFull,
-                        'whitespace-nowrap',
+                        cm.whiteSpace('nowrap'),
                         active
-                          ? 'bg-primary-fixed/40 text-on-primary-container'
-                          : 'text-on-surface-variant hover:bg-surface-container/60',
+                          ? cm.cn(
+                              cm.bgColor('primary-fixed', 40),
+                              cm.textColor('on-primary-container'),
+                            )
+                          : cm.cn(
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container', 60),
+                            ),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[16px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                         aria-hidden="true"
                       >
                         {item.icon}
@@ -211,11 +248,13 @@ export function DesignCanvasLayout({
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
                     cm.roundedFull,
-                    'whitespace-nowrap text-on-surface-variant hover:bg-surface-container/60',
+                    cm.whiteSpace('nowrap'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container', 60),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[16px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                     aria-hidden="true"
                   >
                     logout
@@ -234,7 +273,10 @@ export function DesignCanvasLayout({
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {eyebrow}
@@ -244,13 +286,16 @@ export function DesignCanvasLayout({
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('bold'),
-                    'tracking-tight text-on-surface',
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {title ?? APP_NAME}
                 </h1>
                 {actions && (
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+                  <div
+                    className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
+                  >
                     {actions}
                   </div>
                 )}
@@ -265,25 +310,40 @@ export function DesignCanvasLayout({
 
   return (
     <div
-      className={cm.cn(cm.flex({}), cm.minH('screen'), 'bg-surface text-on-surface antialiased')}
+      className={cm.cn(
+        cm.flex({}),
+        cm.minH('screen'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
     >
       <aside
         className={cm.cn(
           cm.flex({ direction: 'col' }),
           cm.h('screen'),
-          'w-[260px] sticky top-0 left-0 bg-surface-container-low border-r border-outline-variant/30',
+          cm.w({ px: 260 }),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.offset('left', 0),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <Link
           to="/dashboard"
           className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('px', 6), cm.sp('py', 8))}
         >
-          <span className={cm.cn(cm.flex({ direction: 'col' }), 'gap-1 min-w-0')}>
+          <span className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(1), cm.minW(0))}>
             <BrandWordmark as="span" size="lg" />
             <span
               className={cm.cn(
                 cm.fontWeight('semibold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {APP_TAGLINE}
@@ -307,8 +367,19 @@ export function DesignCanvasLayout({
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
                   active
-                    ? 'bg-primary-fixed/40 text-on-primary-container border-l-4 border-primary rounded-r-lg'
-                    : 'text-on-surface-variant hover:bg-surface-container/50 rounded-lg transition-colors',
+                    ? cm.cn(
+                        cm.bgColor('primary-fixed', 40),
+                        cm.textColor('on-primary-container'),
+                        cm.borderWidth(4, 'left'),
+                        cm.borderColor('primary'),
+                        cm.cornerRadius('lg', 'right'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+                        cm.cornerRadius('lg'),
+                        cm.transition('colors'),
+                      ),
                 )}
               >
                 <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>
@@ -320,7 +391,14 @@ export function DesignCanvasLayout({
           })}
         </nav>
 
-        <div className={cm.cn(cm.sp('p', 4), 'mt-auto border-t border-outline-variant/30')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.sp('mt', 'auto'),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 30),
+          )}
+        >
           <button
             type="button"
             onClick={() => navigate('/dashboard?new=1')}
@@ -330,7 +408,15 @@ export function DesignCanvasLayout({
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.sp('mb', 3),
-              'bg-gradient-to-br from-primary to-secondary text-white rounded-xl shadow-md shadow-primary/30 active:scale-[0.98] transition-transform',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              cm.transition('transform'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>add</span>
@@ -345,7 +431,11 @@ export function DesignCanvasLayout({
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'w-full text-on-surface-variant hover:bg-surface-container/50 rounded-lg transition-colors',
+              cm.w('full'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+              cm.cornerRadius('lg'),
+              cm.transition('colors'),
             )}
           >
             <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>logout</span>
@@ -354,14 +444,20 @@ export function DesignCanvasLayout({
         </div>
       </aside>
 
-      <main className={cm.cn(cm.flex1, cm.flex({ direction: 'col' }), 'min-w-0')}>
+      <main className={cm.cn(cm.flex1, cm.flex({ direction: 'col' }), cm.minW(0))}>
         {!isCanvas && (
           <header
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
               cm.sp('px', 8),
               cm.sp('py', 5),
-              'sticky top-0 z-30 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/30',
+              cm.position('sticky'),
+              cm.offset('top', 0),
+              cm.zIndex(30),
+              cm.bgColor('surface', 80),
+              cm.backdropBlur('xl'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <div className={cm.stack(1)}>
@@ -369,7 +465,10 @@ export function DesignCanvasLayout({
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {eyebrow}
@@ -378,7 +477,9 @@ export function DesignCanvasLayout({
               <h1
                 className={cm.cn(
                   cm.textSize('2xl'),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {title ?? APP_NAME}
@@ -387,17 +488,25 @@ export function DesignCanvasLayout({
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'flex-wrap justify-end min-w-0',
+                cm.flexWrap('wrap'),
+                cm.justifyContent('end'),
+                cm.minW(0),
               )}
             >
               {actions}
-              <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+              <div
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
+                )}
+              >
                 <UserMenu />
               </div>
             </div>
           </header>
         )}
-        <div className={cm.cn(cm.flex1, isCanvas ? '' : 'p-8')}>{children}</div>
+        <div className={cm.cn(cm.flex1, isCanvas ? '' : cm.sp('p', 8))}>{children}</div>
       </main>
     </div>
   )

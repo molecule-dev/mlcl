@@ -221,7 +221,7 @@ export function RestaurantDetail() {
       <main
         className={cm.cn(cm.maxW('7xl'), cm.sp('px', 6), cm.sp('py', 12), cm.mxAuto, cm.textCenter)}
       >
-        <p className={'text-on-surface-variant'}>
+        <p className={cm.textColor('on-surface-variant')}>
           {t('restaurantDetail.loading', {}, { defaultValue: 'Loading restaurant…' })}
         </p>
       </main>
@@ -233,7 +233,7 @@ export function RestaurantDetail() {
       <main
         className={cm.cn(cm.maxW('5xl'), cm.sp('px', 6), cm.sp('py', 12), cm.mxAuto, cm.textCenter)}
       >
-        <p className={'text-error'}>
+        <p className={cm.textColor('error')}>
           {error ?? t('restaurantDetail.notFound', {}, { defaultValue: 'Restaurant not found.' })}
         </p>
         <Link
@@ -243,7 +243,10 @@ export function RestaurantDetail() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.sp('mt', 6),
-            'inline-block rounded-full bg-primary text-on-primary',
+            cm.display('inline-block'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
           )}
         >
           {t('restaurantDetail.backToDiscover', {}, { defaultValue: 'Back to Discover' })}
@@ -264,25 +267,48 @@ export function RestaurantDetail() {
 
   return (
     <main className={cm.cn(cm.maxW('7xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
-      <section className={cm.cn(cm.sp('mb', 8), 'relative rounded-[2rem] overflow-hidden')}>
+      <section
+        className={cm.cn(
+          cm.sp('mb', 8),
+          cm.position('relative'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.overflow('hidden'),
+        )}
+      >
         {/* h-80 at 390px: the bottom-anchored overlay (badge + name + description)
             is taller than a 16/7 crop of a 342px column and the name clips off
             the top; 320px holds it, and sm+ restores the editorial 16/7. */}
         <div
           className={cm.cn(
-            'relative h-80 sm:h-auto sm:aspect-[16/7] bg-surface-variant overflow-hidden',
+            cm.position('relative'),
+            cm.h(80),
+            cm.when({ from: 'sm' }).h('auto'),
+            cm.when({ from: 'sm' }).aspectRatio([16, 7]),
+            cm.bgColor('surface-variant'),
+            cm.overflow('hidden'),
           )}
         >
-          <img src={heroUrl} alt="" className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')} />
+          <img
+            src={heroUrl}
+            alt=""
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
+          />
           <div
             className={cm.cn(
-              'absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.gradientDirection('t'),
+              cm.gradientFrom('black', 75),
+              cm.gradientVia('black', 20),
+              cm.gradientTo('transparent'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute inset-x-0 bottom-0',
+              cm.position('absolute'),
+              cm.inset(0, 'x'),
+              cm.offset('bottom', 0),
               cm.sp('p', 8),
               cm.flex({ direction: 'col', gap: 'xs' }),
             )}
@@ -292,7 +318,14 @@ export function RestaurantDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'self-start uppercase tracking-widest rounded-full bg-accent text-on-secondary text-xs font-bold',
+                  cm.alignSelf('start'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('accent'),
+                  cm.textColor('on-secondary'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t('restaurantDetail.editorPick', {}, { defaultValue: "Editor's pick" })}
@@ -300,12 +333,19 @@ export function RestaurantDetail() {
             ) : null}
             <h1
               data-testid="restaurant-name"
-              className={cm.cn('text-4xl md:text-5xl', 'text-white leading-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.textColor('white'),
+                cm.lineHeight('tight'),
+              )}
               style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
             >
               {restaurant.name}
             </h1>
-            <p className={cm.cn(cm.textSize('lg'), 'text-white/90')}>{restaurant.description}</p>
+            <p className={cm.cn(cm.textSize('lg'), cm.textColor('white', 90))}>
+              {restaurant.description}
+            </p>
           </div>
         </div>
 
@@ -313,15 +353,19 @@ export function RestaurantDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
-            'bg-surface border border-outline-variant/40 border-t-0 rounded-b-[2rem]',
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.borderWidth(0, 'top'),
+            cm.cornerRadius({ rem: 2 }, 'bottom'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }))}>
             <StarRating value={ratingNumber} reviewCount={restaurant.review_count} size="md" />
-            <span className={cm.cn('text-on-surface-variant')}>·</span>
+            <span className={cm.cn(cm.textColor('on-surface-variant'))}>·</span>
             <PriceLevel level={restaurant.price_level} size="md" />
-            <span className={cm.cn('text-on-surface-variant')}>·</span>
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textColor('on-surface-variant'))}>·</span>
+            <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {restaurant.cuisine} · {restaurant.neighborhood ?? ''}, {restaurant.city}
             </span>
           </div>
@@ -337,14 +381,20 @@ export function RestaurantDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full transition-colors disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
                 favoriteRow
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container text-on-surface hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
             >
               <span
-                className={'material-symbols-outlined text-base'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: favoriteRow ? "'FILL' 1" : "'FILL' 0" }}
               >
@@ -362,10 +412,15 @@ export function RestaurantDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-sm',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
+                cm.shadow('sm'),
               )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 edit_note
               </span>
               {t('restaurantDetail.writeReview', {}, { defaultValue: 'Write a review' })}
@@ -374,17 +429,27 @@ export function RestaurantDetail() {
         </div>
       </section>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 360 }]),
+          cm.gap(8),
+        )}
+      >
         <section className={cm.flex({ direction: 'col', gap: 'lg' })}>
           {gallery.length > 0 ? (
             <article
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface rounded-2xl border border-outline-variant/40',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <h2
-                className={cm.cn(cm.textSize('2xl'), cm.sp('mb', 5), 'leading-tight')}
+                className={cm.cn(cm.textSize('2xl'), cm.sp('mb', 5), cm.lineHeight('tight'))}
                 style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
               >
                 {t(
@@ -393,12 +458,16 @@ export function RestaurantDetail() {
                   { defaultValue: 'Photos from the table' },
                 )}
               </h2>
-              <div className={cm.cn('grid grid-cols-3 gap-2')}>
+              <div className={cm.cn(cm.display('grid'), cm.gridColumns(3), cm.gap(2))}>
                 {gallery.map((url, i) => (
                   <span
                     key={i}
                     className={cm.cn(
-                      'aspect-square overflow-hidden rounded-lg bg-surface-variant block',
+                      cm.aspectRatio('square'),
+                      cm.overflow('hidden'),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-variant'),
+                      cm.display('block'),
                     )}
                   >
                     <img
@@ -411,7 +480,10 @@ export function RestaurantDetail() {
                       className={cm.cn(
                         cm.w('full'),
                         cm.h('full'),
-                        'object-cover hover:scale-105 transition-transform duration-500',
+                        cm.objectFit('cover'),
+                        cm.when({ on: 'hover' }).scale(105),
+                        cm.transition('transform'),
+                        cm.duration(500),
                       )}
                     />
                   </span>
@@ -424,11 +496,14 @@ export function RestaurantDetail() {
             <article
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface rounded-2xl border border-outline-variant/40',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <h2
-                className={cm.cn(cm.textSize('2xl'), cm.sp('mb', 5), 'leading-tight')}
+                className={cm.cn(cm.textSize('2xl'), cm.sp('mb', 5), cm.lineHeight('tight'))}
                 style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
               >
                 {t('restaurantDetail.menu.heading', {}, { defaultValue: 'Menu highlights' })}
@@ -438,7 +513,11 @@ export function RestaurantDetail() {
                   key={cat}
                   className={cm.cn(
                     cm.sp('mb', 6),
-                    'border-b border-outline-variant/40 last:border-b-0 pb-5 last:pb-0',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
+                    cm.sp('pb', 5),
+                    cm.when({ last: true }).sp('pb', 0),
                   )}
                 >
                   <h3
@@ -460,13 +539,20 @@ export function RestaurantDetail() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.sp('mt', 1),
-                              'text-on-surface-variant leading-relaxed',
+                              cm.textColor('on-surface-variant'),
+                              cm.lineHeight('relaxed'),
                             )}
                           >
                             {item.description}
                           </p>
                         </div>
-                        <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums shrink-0')}>
+                        <span
+                          className={cm.cn(
+                            cm.fontWeight('bold'),
+                            cm.tabularNumbers,
+                            cm.flexShrink(0),
+                          )}
+                        >
                           {priceCentsToString(item.price_cents, item.currency)}
                         </span>
                       </li>
@@ -480,14 +566,17 @@ export function RestaurantDetail() {
           <article
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface rounded-2xl border border-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <header
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}
             >
               <h2
-                className={cm.cn(cm.textSize('2xl'), 'leading-tight')}
+                className={cm.cn(cm.textSize('2xl'), cm.lineHeight('tight'))}
                 style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
               >
                 {t(
@@ -501,14 +590,20 @@ export function RestaurantDetail() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'inline-flex items-center min-h-[24px] text-primary hover:underline',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.minH({ px: 24 }),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('restaurantDetail.reviews.write', {}, { defaultValue: 'Write yours' })}
               </Link>
             </header>
             {reviewExcerpts.length === 0 ? (
-              <p className={cm.cn(cm.sp('py', 6), cm.textCenter, 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(cm.sp('py', 6), cm.textCenter, cm.textColor('on-surface-variant'))}
+              >
                 {t(
                   'restaurantDetail.reviews.empty',
                   {},
@@ -532,14 +627,19 @@ export function RestaurantDetail() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface rounded-2xl border border-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('primary'),
               )}
             >
               {t('restaurantDetail.contact.eyebrow', {}, { defaultValue: 'Visit' })}
@@ -553,7 +653,12 @@ export function RestaurantDetail() {
             >
               <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                 <span
-                  className={'material-symbols-outlined text-base text-primary mt-0.5'}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('base'),
+                    cm.textColor('primary'),
+                    cm.sp('mt', 0.5),
+                  )}
                   aria-hidden="true"
                 >
                   location_on
@@ -565,7 +670,12 @@ export function RestaurantDetail() {
                 .map(([day, time]) => (
                   <li key={day} className={cm.flex({ align: 'start', gap: 'sm' })}>
                     <span
-                      className={'material-symbols-outlined text-base text-primary mt-0.5'}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('primary'),
+                        cm.sp('mt', 0.5),
+                      )}
                       aria-hidden="true"
                     >
                       schedule
@@ -588,10 +698,16 @@ export function RestaurantDetail() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-                'w-full rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-sm',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
+                cm.shadow('sm'),
               )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 map
               </span>
               {t('restaurantDetail.directions', {}, { defaultValue: 'Get directions' })}
@@ -602,14 +718,19 @@ export function RestaurantDetail() {
             <article
               className={cm.cn(
                 cm.sp('p', 5),
-                'bg-surface rounded-2xl border border-outline-variant/40',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <h3
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('restaurantDetail.breakdown.eyebrow', {}, { defaultValue: 'Rating breakdown' })}
@@ -627,20 +748,37 @@ export function RestaurantDetail() {
                         cm.fontWeight('semibold'),
                       )}
                     >
-                      <span className={'w-10 text-on-surface-variant'}>{stars}★</span>
+                      <span className={cm.cn(cm.w(10), cm.textColor('on-surface-variant'))}>
+                        {stars}★
+                      </span>
                       <span
                         className={cm.cn(
-                          'flex-1 h-2 rounded-full overflow-hidden bg-surface-container',
+                          cm.flexFactor(1),
+                          cm.h(2),
+                          cm.cornerRadius('full'),
+                          cm.overflow('hidden'),
+                          cm.bgColor('surface-container'),
                         )}
                       >
                         <span
                           className={cm.cn(
-                            'block h-full rounded-full bg-accent transition-[width]',
+                            cm.display('block'),
+                            cm.h('full'),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('accent'),
+                            cm.transition('width'),
                           )}
                           style={{ width: `${pct}%` }}
                         />
                       </span>
-                      <span className={'w-12 text-right tabular-nums text-on-surface-variant'}>
+                      <span
+                        className={cm.cn(
+                          cm.w(12),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {cnt.toLocaleString()}
                       </span>
                     </li>

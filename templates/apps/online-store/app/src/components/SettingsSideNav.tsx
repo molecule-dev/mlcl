@@ -11,16 +11,21 @@ export default function SettingsSideNav({ activeSection, setActiveSection }: Set
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.stack(1), 'lg:col-span-3')}>
+    <div className={cm.cn(cm.stack(1), cm.when({ from: 'lg' }).columnSpan(3))}>
       <a
         className={cm.cn(
           cm.flex({ align: 'center', gap: 3 }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-lg transition-all',
+          cm.cornerRadius('lg'),
+          cm.transition('all'),
           activeSection === 'profile'
-            ? cm.cn(cm.textPrimary, cm.fontWeight('bold'), 'bg-surface shadow-sm')
-            : 'text-foreground-secondary hover:bg-surface hover:shadow-sm',
+            ? cm.cn(cm.textPrimary, cm.fontWeight('bold'), cm.bgColor('surface'), cm.shadow('sm'))
+            : cm.cn(
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('surface'),
+                cm.when({ on: 'hover' }).shadow('sm'),
+              ),
         )}
         data-mol-id="side-nav-profile"
         href="#profile"
@@ -39,10 +44,15 @@ export default function SettingsSideNav({ activeSection, setActiveSection }: Set
           cm.flex({ align: 'center', gap: 3 }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-lg transition-all',
+          cm.cornerRadius('lg'),
+          cm.transition('all'),
           activeSection === 'security'
-            ? cm.cn(cm.textPrimary, cm.fontWeight('bold'), 'bg-surface shadow-sm')
-            : 'text-foreground-secondary hover:bg-surface hover:shadow-sm',
+            ? cm.cn(cm.textPrimary, cm.fontWeight('bold'), cm.bgColor('surface'), cm.shadow('sm'))
+            : cm.cn(
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('surface'),
+                cm.when({ on: 'hover' }).shadow('sm'),
+              ),
         )}
         data-mol-id="side-nav-security"
         href="#security"
@@ -56,10 +66,15 @@ export default function SettingsSideNav({ activeSection, setActiveSection }: Set
           cm.flex({ align: 'center', gap: 3 }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-lg transition-all',
+          cm.cornerRadius('lg'),
+          cm.transition('all'),
           activeSection === 'notifications'
-            ? cm.cn(cm.textPrimary, cm.fontWeight('bold'), 'bg-surface shadow-sm')
-            : 'text-foreground-secondary hover:bg-surface hover:shadow-sm',
+            ? cm.cn(cm.textPrimary, cm.fontWeight('bold'), cm.bgColor('surface'), cm.shadow('sm'))
+            : cm.cn(
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).bgColor('surface'),
+                cm.when({ on: 'hover' }).shadow('sm'),
+              ),
         )}
         data-mol-id="side-nav-notifications"
         href="#notifications"
@@ -73,8 +88,11 @@ export default function SettingsSideNav({ activeSection, setActiveSection }: Set
           cm.flex({ align: 'center', gap: 3 }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'rounded-lg transition-all',
-          'text-foreground-secondary hover:bg-surface hover:shadow-sm',
+          cm.cornerRadius('lg'),
+          cm.transition('all'),
+          cm.textColor('foreground-secondary'),
+          cm.when({ on: 'hover' }).bgColor('surface'),
+          cm.when({ on: 'hover' }).shadow('sm'),
         )}
         data-mol-id="side-nav-orders"
         to="/orders"

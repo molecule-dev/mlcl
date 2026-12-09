@@ -68,13 +68,17 @@ export function Pricing() {
       <section data-mol-id="pricing-faq" className={cm.stack(10)}>
         <h2
           className={cm.cn(
-            'text-2xl md:text-3xl font-extrabold tracking-tight text-center',
-            'text-on-surface',
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textAlign('center'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('pricing.faq.heading', {}, { defaultValue: 'Frequently Asked Questions' })}
         </h2>
-        <div className={cm.cn(cm.stack(3), 'max-w-3xl mx-auto w-full')}>
+        <div className={cm.cn(cm.stack(3), cm.maxW('3xl'), cm.sp('mx', 'auto'), cm.w('full'))}>
           {(
             [
               {
@@ -123,8 +127,13 @@ export function Pricing() {
               key={item.key}
               data-mol-id={`pricing-faq-${item.key}`}
               className={cm.cn(
-                'group rounded-2xl border border-outline-variant/40 bg-surface-container-lowest',
-                'open:bg-surface-container-low transition-colors',
+                'group',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-lowest'),
+                cm.when({ on: 'open' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <summary
@@ -132,14 +141,19 @@ export function Pricing() {
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                   cm.sp('p', 5),
                   cm.fontWeight('semibold'),
-                  'cursor-pointer select-none text-on-surface',
+                  cm.cursor('pointer'),
+                  cm.userSelect('none'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {item.q}
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180',
+                    cm.iconGlyphFont,
+                    cm.textColor('on-surface-variant'),
+                    cm.transition('transform'),
+                    cm.when({ group: 'open' }).rotate(180),
                   )}
                 >
                   expand_more
@@ -150,7 +164,7 @@ export function Pricing() {
                   cm.sp('px', 5),
                   cm.sp('pb', 5),
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {item.a}

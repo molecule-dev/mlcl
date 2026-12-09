@@ -238,7 +238,13 @@ export function ExerciseDetail() {
         title={exercise?.name ?? t('forja.exerciseDetail.title', {}, { defaultValue: 'Exercise' })}
         eyebrow={
           <>
-            <Link to="/exercises" className={cm.cn('hover:text-primary transition-colors')}>
+            <Link
+              to="/exercises"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
+            >
               ← {t('forja.exerciseDetail.back', {}, { defaultValue: 'Exercises' })}
             </Link>
             <MuscleGroupBadge
@@ -264,7 +270,13 @@ export function ExerciseDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-light transition-colors uppercase tracking-wide',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -282,7 +294,9 @@ export function ExerciseDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {t(
@@ -300,7 +314,11 @@ export function ExerciseDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 5),
-            'rounded-xl bg-surface border border-outline/40 text-on-surface-variant',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 40),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('forja.exerciseDetail.loading', {}, { defaultValue: 'Loading exercise…' })}
@@ -310,7 +328,12 @@ export function ExerciseDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 5),
-            'rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline'),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
           )}
         >
           {t('forja.exerciseDetail.notFound', {}, { defaultValue: 'Exercise not found.' })}
@@ -324,14 +347,21 @@ export function ExerciseDetail() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'md' }),
                 cm.sp('p', 6),
-                'rounded-2xl bg-surface border border-outline/40 shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 40),
+                cm.shadow('sm'),
               )}
             >
               <header>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-black uppercase tracking-[0.22em] text-on-surface-variant',
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.22 }),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -341,7 +371,13 @@ export function ExerciseDetail() {
                   )}
                 </span>
                 <h2
-                  className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface mt-1')}
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                    cm.sp('mt', 1),
+                  )}
                 >
                   {t(
                     'forja.exerciseDetail.chart.title',
@@ -355,7 +391,14 @@ export function ExerciseDetail() {
           ) : null}
 
           <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-            <h2 className={cm.cn('text-xl font-extrabold tracking-tight text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('forja.exerciseDetail.recent.title', {}, { defaultValue: 'Recent sessions' })}
             </h2>
             {sessions.length === 0 ? (
@@ -363,7 +406,12 @@ export function ExerciseDetail() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.sp('p', 5),
-                  'rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline'),
+                  cm.textColor('on-surface-variant'),
+                  cm.textAlign('center'),
                 )}
               >
                 {t(
@@ -374,16 +422,25 @@ export function ExerciseDetail() {
               </p>
             ) : (
               <div
-                className={cm.cn('overflow-hidden rounded-xl bg-surface border border-outline/40')}
+                className={cm.cn(
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline', undefined, 40),
+                )}
               >
-                <table className={cm.cn('w-full text-sm')}>
+                <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
                   <thead>
-                    <tr className={cm.cn('text-on-surface-variant text-left')}>
+                    <tr className={cm.cn(cm.textColor('on-surface-variant'), cm.textAlign('left'))}>
                       <th
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 3),
-                          'text-[10px] font-black uppercase tracking-widest',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         Date
@@ -392,7 +449,10 @@ export function ExerciseDetail() {
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 3),
-                          'text-[10px] font-black uppercase tracking-widest',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         Top set
@@ -401,7 +461,11 @@ export function ExerciseDetail() {
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 3),
-                          'text-[10px] font-black uppercase tracking-widest text-right',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textAlign('right'),
                         )}
                       >
                         Volume
@@ -410,24 +474,32 @@ export function ExerciseDetail() {
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 3),
-                          'text-[10px] font-black uppercase tracking-widest text-right',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textAlign('right'),
                         )}
                       >
                         Est. 1RM
                       </th>
                     </tr>
                   </thead>
-                  <tbody className={cm.cn('divide-y divide-outline/40')}>
+                  <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline', 40))}>
                     {sessions.map((row) => (
                       <tr
                         key={row.workout_id}
-                        className={cm.cn('hover:bg-surface-variant/40 transition-colors')}
+                        className={cm.cn(
+                          cm.when({ on: 'hover' }).bgColor('surface-variant', 40),
+                          cm.transition('colors'),
+                        )}
                       >
                         <td
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'font-bold text-on-surface',
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {row.date}
@@ -436,7 +508,8 @@ export function ExerciseDetail() {
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'text-on-surface tabular-nums',
+                            cm.textColor('on-surface'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {row.topWeight} × {row.topReps}
@@ -445,7 +518,10 @@ export function ExerciseDetail() {
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'text-right text-on-surface font-extrabold tabular-nums',
+                            cm.textAlign('right'),
+                            cm.textColor('on-surface'),
+                            cm.fontWeight('extrabold'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {Math.round(toDisplayWeight(row.volume)).toLocaleString()}{' '}
@@ -455,7 +531,10 @@ export function ExerciseDetail() {
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'text-right text-pr-text font-extrabold tabular-nums',
+                            cm.textAlign('right'),
+                            cm.textColor('pr-text'),
+                            cm.fontWeight('extrabold'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {Math.round(toDisplayWeight(Number(row.est1RM)))} {getWeightUnit()}
@@ -489,7 +568,7 @@ function ProgressionChart({ points }: { points: number[] }) {
     .join(' ')
   const fill = `${path} L 100 100 L 0 100 Z`
   return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={cm.cn('w-full h-48')}>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={cm.cn(cm.w('full'), cm.h(48))}>
       <path d={fill} fill="rgb(224 80 48 / 0.18)" />
       <path
         d={path}
