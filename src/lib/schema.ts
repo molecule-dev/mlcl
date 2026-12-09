@@ -1920,6 +1920,68 @@ export const StagingDriverRegistryEntry = z.object({
 
 export type StagingDriverRegistryEntry = z.infer<typeof StagingDriverRegistryEntry>
 
+const PythonNodeDependencies = z.record(
+  z.string().regex(/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/),
+  z.string().regex(/^\d+\.\d+\.\d+$/),
+)
+
+/** Registry metadata for resolving npm capability IDs on the Python API runtime. */
+export const PythonApiRegistry = z.object({
+  distribution: z.string(),
+  version: z.string(),
+  source: z.object({
+    git: z.url(),
+    rev: z.string().regex(/^[0-9a-f]{40}$/),
+    subdirectory: z.string(),
+  }),
+  defaultDatabase: z.string(),
+  defaultAppResources: z.array(z.string()).optional(),
+  defaultProviders: z.record(z.string(), z.string()).optional(),
+  tools: z.array(z.string()),
+  packages: z.record(
+    z.string(),
+    z.object({
+      resource: z.boolean().optional(),
+      requires: z.array(z.string()).optional(),
+      secrets: z.array(MoleculeSecret).optional(),
+      extra: z.string().optional(),
+      nodeDependencies: PythonNodeDependencies.optional(),
+      provider: z
+        .object({
+          role: z.string().regex(/^[a-z][a-z0-9-]*$/),
+          name: z
+            .string()
+            .regex(/^[a-z][a-z0-9-]*$/)
+            .optional(),
+          module: z.string().regex(/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/),
+          factory: z.string().regex(/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/),
+          env: z.string().optional(),
+          default: z.string().optional(),
+          extra: z.string().optional(),
+          nodeDependencies: PythonNodeDependencies.optional(),
+          nodePackagesEnv: z
+            .string()
+            .regex(/^[A-Z_][A-Z0-9_]*$/)
+            .optional(),
+          database: z.union([z.string(), z.literal(true)]).optional(),
+        })
+        .optional(),
+      database: z
+        .object({
+          module: z.string(),
+          factory: z.string(),
+          env: z.string().optional(),
+          default: z.string().optional(),
+          extra: z.string().optional(),
+          nodeDependencies: PythonNodeDependencies.optional(),
+        })
+        .optional(),
+    }),
+  ),
+})
+
+export type PythonApiRegistry = z.infer<typeof PythonApiRegistry>
+
 /**
  * The centralized molecule registry — single source of truth for all packages.
  * Lives at mlcl/registry.json and is auto-updated by mlcl commands.
@@ -1929,6 +1991,7 @@ export const Registry = z
     version: z.literal(1),
     goApi: GoApiRegistry.optional(),
     packages: z.record(z.string(), RegistryEntry),
+    pythonApi: PythonApiRegistry.optional(),
     typeDefaults: z
       .record(
         z.string(),

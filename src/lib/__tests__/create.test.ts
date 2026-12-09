@@ -117,6 +117,7 @@ describe('Template file inventory', () => {
       'components/AppLayout.tsx.tpl',
       'components/AuthGuard.tsx.tpl',
       'components/FloatingInput.tsx.tpl',
+      'components/Header.test.tsx.tpl',
       'components/Header.tsx.tpl',
       'components/Icon.tsx.tpl',
       'components/UserMenu.tsx.tpl',

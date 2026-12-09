@@ -46,6 +46,7 @@ import { runStaticQualityChecks } from './check-quality.js'
 import { runServeCheck } from './check-serve.js'
 import { isGoProject } from './go-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
+import { isPythonProject, preparePythonRuntime } from './python-project.js'
 
 const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as const
 type ScriptCheckStepKind = (typeof SCRIPT_CHECK_STEPS)[number]
@@ -106,6 +107,8 @@ export interface CheckPackage {
   tsconfigReferences: boolean
   /** The playwright.config.* filename in this dir, if any. */
   playwrightConfig: string | null
+  /** Whether this is an mlcl Python API project. */
+  python?: boolean
 }
 
 interface CheckStepCommand {
@@ -256,6 +259,18 @@ export function buildStepCommand(
  * @returns The package info, or null when there is no readable package.json.
  */
 function readPackage(root: string, dir: string, rel: string): CheckPackage | null {
+  if (isPythonProject(dir)) {
+    return {
+      dir,
+      rel,
+      scripts: {},
+      workspaces: false,
+      hasTsconfig: false,
+      tsconfigReferences: false,
+      playwrightConfig: null,
+      python: true,
+    }
+  }
   let pkg: { scripts?: unknown; workspaces?: unknown }
   try {
     pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
@@ -382,6 +397,18 @@ export function planCheckSteps(
   }
 
   for (const p of code) {
+    if (p.python) {
+      const commands = {
+        typecheck: 'uv run --locked mypy --ignore-missing-imports app.py molecule_generated.py',
+        lint: 'uv run --locked ruff check app.py molecule_generated.py tests',
+        build: 'uv run --locked --env-file .env python -c "from app import app"',
+        unit: 'uv run --locked --env-file .env python -m pytest -q tests',
+      } as const
+      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+        if (wanted.has(kind)) add(kind, p, commands[kind])
+      }
+      continue
+    }
     const typecheckScript = wanted.has('typecheck')
       ? TYPECHECK_SCRIPTS.find((s) => p.scripts[s])
       : undefined
@@ -463,7 +490,9 @@ export function planCheckSteps(
       kind: 'serve',
       name: 'serve',
       dir: root.dir,
-      command: `npm run -- ${shellWord(script)}`,
+      command: root.python
+        ? `uv run --locked --env-file .env uvicorn app:app --no-access-log --host 127.0.0.1 --port ${Number(ready.port || 80)}`
+        : `npm run -- ${shellWord(script)}`,
       timeoutMs: options.budgetMs,
       logPath: logDir('serve'),
       ready,
@@ -1551,7 +1580,23 @@ export async function runCheckLocal(
     return { error: error instanceof Error ? error.message : String(error) }
   }
   try {
-    return await runPlannedCheck(root, packages, { steps, e2e, serve, budgetMs }, options)
+    const started = Date.now()
+    try {
+      const signal = AbortSignal.timeout(budgetMs)
+      const runtimeSignal = options.signal ? AbortSignal.any([signal, options.signal]) : signal
+      for (const pkg of packages) {
+        if (pkg.python) await preparePythonRuntime(pkg.dir, runtimeSignal)
+      }
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) }
+    }
+    const remaining = budgetMs - (Date.now() - started)
+    return await runPlannedCheck(
+      root,
+      packages,
+      { steps, e2e, serve, budgetMs: remaining },
+      options,
+    )
   } finally {
     await release()
   }

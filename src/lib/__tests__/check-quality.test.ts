@@ -2046,4 +2046,52 @@ describe('envExampleLines & server log path', () => {
       ),
     ).toBe(true)
   })
+
+  it('scopes git repos with a scaffold baseline commit to files changed since baseline (even when clean)', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'template-api',
+        dependencies: {
+          '@molecule/api-database': '1.0.0',
+          '@molecule/api-resource': '1.0.0',
+          express: '5.3.0',
+          cors: '2.8.5',
+        },
+      }),
+      // Pre-existing template handler with deliberate violation (undeclared dep + 204.json).
+      'api/src/handlers/habits.ts':
+        "import { z } from 'zod'\nexport const list = (res: { status: (c: number) => { json: (b: unknown) => void } }) => { z.string(); res.status(204).json({}) }\n",
+    })
+    const git = (args: string[]): Buffer =>
+      execFileSync('git', args, {
+        cwd: root,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: 'Test',
+          GIT_AUTHOR_EMAIL: 'test@example.com',
+          GIT_COMMITTER_NAME: 'Test',
+          GIT_COMMITTER_EMAIL: 'test@example.com',
+        },
+      })
+    git(['init'])
+    git(['add', '.'])
+    git(['commit', '-m', 'Initial scaffold'])
+
+    // Clean untouched scaffold/template must produce 0 errors (not fall back to full-repo scan).
+    const cleanRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(cleanRes.errors).toEqual([])
+
+    // Adding a new file and committing it on top of Initial scaffold still flags ONLY the new file.
+    writeFileSync(
+      join(root, 'api/src/handlers/extra.ts'),
+      "import { z } from 'zod'\nexport const listExtra = () => z.string()\n",
+    )
+    git(['add', 'api/src/handlers/extra.ts'])
+    git(['commit', '-m', 'feat: add extra handler'])
+
+    const afterCommitRes = runStaticQualityChecks(root, join(root, 'api'))
+    expect(afterCommitRes.errors.some((e) => e.includes('handlers/extra.ts'))).toBe(true)
+    expect(afterCommitRes.errors.some((e) => e.includes('handlers/habits.ts'))).toBe(false)
+  })
 })

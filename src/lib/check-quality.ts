@@ -62,6 +62,56 @@ function gitScopedFiles(dir: string): Set<string> | null {
     } catch (_error) {
       hasHead = false
     }
+    if (hasHead) {
+      // When the repo carries a scaffold/agent baseline commit, scope strictly to
+      // files changed or added since that baseline (including committed edits) so
+      // untouched flagship templates return an empty scope instead of scanning the
+      // whole pre-existing app.
+      let scaffoldBase: string | null = null
+      try {
+        const log = execFileSync('git', ['log', '--format=%H\t%s', '-n', '50'], {
+          cwd: top,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        })
+        for (const line of log.split('\n')) {
+          const tab = line.indexOf('\t')
+          if (tab === -1) continue
+          const sha = line.slice(0, tab).trim()
+          const subj = line.slice(tab + 1).trim()
+          if (/^(?:Initial scaffold|chore:\s*(?:workspace )?agent configuration)\b/i.test(subj)) {
+            scaffoldBase = sha
+            break
+          }
+        }
+      } catch (_error) {
+        scaffoldBase = null
+      }
+      if (scaffoldBase) {
+        const changedSinceBase = new Set<string>()
+        const diffRaw = execFileSync('git', ['diff', '--name-only', '-z', scaffoldBase], {
+          cwd: top,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        })
+        for (const relPath of diffRaw.split('\0').filter(Boolean)) {
+          changedSinceBase.add(resolve(top, relPath))
+        }
+        const untrackedRaw = execFileSync(
+          'git',
+          ['ls-files', '--others', '--exclude-standard', '-z'],
+          {
+            cwd: top,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+          },
+        )
+        for (const relPath of untrackedRaw.split('\0').filter(Boolean)) {
+          changedSinceBase.add(resolve(top, relPath))
+        }
+        return changedSinceBase
+      }
+    }
     const raw = execFileSync(
       'git',
       ['status', '--porcelain', '--untracked-files=all', '-z', '--', '.'],

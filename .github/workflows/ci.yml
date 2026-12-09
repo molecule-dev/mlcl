@@ -16,6 +16,104 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  python-backend:
+    runs-on: ubuntu-latest
+    services:
+      rabbitmq:
+        image: rabbitmq:4.2-alpine
+        ports:
+          - 5672/tcp
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      sqs:
+        image: softwaremill/elasticmq-native:1.6.15
+        ports:
+          - 9324/tcp
+      meilisearch:
+        image: getmeili/meilisearch:v1.15.2
+        ports:
+          - 7700/tcp
+        options: >-
+          --health-cmd "curl --fail --silent http://127.0.0.1:7700/health"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211/tcp
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: py-mlcl-parity
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      pgvector:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: py-mlcl-vector
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      chroma:
+        image: chromadb/chroma:1.5.9
+        ports:
+          - 8000/tcp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: '0.13.9'
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install chromium
+      - name: Use the pinned Chromium for Python document providers
+        run: |
+          chromium=$(node --input-type=module -e 'import { chromium } from "@playwright/test"; process.stdout.write(chromium.executablePath())')
+          test -x "$chromium"
+          printf 'CHROMIUM_EXECUTABLE_PATH=%s\n' "$chromium" >> "$GITHUB_ENV"
+      - run: curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:${{ job.services.chroma.ports[8000] }}/api/v2/heartbeat
+      - name: Verify generated Python apps in live Chromium
+        run: node scripts/verify-python-backend.mjs --browser-only
+        env: &python-verification-env
+          CHROMIUM_LAUNCH_TIMEOUT_MS: '90000'
+          MOLECULE_BROWSER_E2E_RECEIPT: ${{ runner.temp }}/python-browser-e2e.json
+          MOLECULE_BROWSER_E2E_KEY_PROOF: ${{ runner.temp }}/python-browser-key.sha256
+          MOLECULE_TEST_REQUIRE_LIVE_SERVICES: '1'
+          MOLECULE_TEST_CHROMA_URL: http://127.0.0.1:${{ job.services.chroma.ports[8000] }}
+          MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
+          MOLECULE_TEST_MEMCACHED_SERVERS: 127.0.0.1:${{ job.services.memcached.ports[11211] }}
+          MOLECULE_TEST_PGVECTOR_URL: postgresql://postgres@127.0.0.1:${{ job.services.pgvector.ports[5432] }}/py-mlcl-vector
+          MOLECULE_TEST_POSTGRESQL_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/py-mlcl-parity
+          MOLECULE_TEST_RABBITMQ_URL: amqp://127.0.0.1:${{ job.services.rabbitmq.ports[5672] }}
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+          MOLECULE_TEST_SQS_ENDPOINT: http://127.0.0.1:${{ job.services.sqs.ports[9324] }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-browser-e2e
+          path: ${{ runner.temp }}/python-browser-e2e.json
+          if-no-files-found: error
+      - name: Verify remaining Python backend contracts
+        run: node scripts/verify-python-backend.mjs --contracts-only
+        env: *python-verification-env
+
   # Builds against the PUBLISHED @molecule/* packages, from the npm registry —
   # the same topology every consumer has (sandboxes since 2026-08-05, molecule-dev
   # CI + the API image since 2026-08-07). The file:../molecule pins this job once
@@ -41,7 +139,9 @@ jobs:
         with:
           node-version: '22.23.4'
           cache: npm
-          cache-dependency-path: mlcl/package-lock.json
+          cache-dependency-path: |
+            mlcl/package-lock.json
+            molecule/package-lock.json
       # @molecule/* install from the npm registry via the committed lockfile —
       # no molecule install, no fleet build.
       - run: npm ci
@@ -73,12 +173,11 @@ jobs:
       # CI. Needs the molecule checkout above, which is why it lives in this job.
       #
       # Registry-only edits check the changed packages and their document
-      # dependents. Generator changes still check the entire fleet.
-      - name: Expose Zod declarations to the Molecule docs extractor
-        run: |
-          node -e 'const assert = require("node:assert/strict"); assert.equal(require("./molecule/package.json").devDependencies.zod, require("./mlcl/node_modules/zod/package.json").version)'
-          mkdir -p molecule/node_modules
-          ln -s ../../mlcl/node_modules/zod molecule/node_modules/zod
+      # dependents. Generator changes still check the entire fleet, so provide all
+      # dependency declarations used by the extractor.
+      - name: Install dependency types for README generation
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: molecule
       - run: npm run docs:check:ci
         working-directory: mlcl
         env:
