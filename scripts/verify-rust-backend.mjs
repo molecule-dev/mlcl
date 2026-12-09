@@ -458,6 +458,8 @@ async function verifyScaffolds(browser) {
   const sqlite = '@molecule/api-database-sqlite'
   const postgres = '@molecule/api-database-postgresql'
   const cors = '@molecule/api-middleware-cors-express'
+  const localeResource = '@molecule/api-locales-resource'
+  const localeConfig = '@molecule/api-locales-config'
   const activityFeed = '@molecule/api-resource-activity-feed'
   const address = '@molecule/api-resource-address'
   const article = '@molecule/api-resource-article'
@@ -628,6 +630,7 @@ async function verifyScaffolds(browser) {
       DATABASE_URL: credential,
       ...(database === 'postgresql' && { DATABASE_POOL_MAX: '3' }),
       MOLECULE_LISTEN_ADDR: listen,
+      MOLECULE_API_LOCALE: 'en',
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       MOLECULE_REALTIME_PUBLIC_ROOMS: '',
       FILE_UPLOAD_PATH: uploadPath,
@@ -838,6 +841,7 @@ async function verifyScaffolds(browser) {
             '--room-type-admin',
             '--grade-admin',
             '--inventory-order-admin',
+            '--resource-locale',
           ],
           migration.afterRestart,
         ]
@@ -847,6 +851,7 @@ async function verifyScaffolds(browser) {
       project,
       {
         ...env,
+        MOLECULE_API_LOCALE: 'fr',
         MOLECULE_GRADE_ADMIN_USER_IDS: roomTypeAdminUserId,
         MOLECULE_INVENTORY_ADMIN_USER_IDS: roomTypeAdminUserId,
         MOLECULE_PRODUCT_ADMIN_USER_IDS: roomTypeAdminUserId,
@@ -887,6 +892,11 @@ async function verifyScaffolds(browser) {
       ])
       const api = shape === 'api' ? project : join(project, 'api')
       await run(['add', cors, '--inject'], project)
+      await run(['add', localeConfig], project)
+      const localeState = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
+      assert.ok(localeState.declared.includes(localeConfig))
+      assert.ok(!localeState.injected.includes(localeConfig))
+      await run(['add', localeConfig, localeResource, '--inject'], project)
       await run(['add', address], project)
       const declared = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
       assert.ok(declared.declared.includes(address))
@@ -940,6 +950,8 @@ async function verifyScaffolds(browser) {
       const manifest = join(api, 'molecule.rust.json')
       const state = JSON.parse(await readFile(manifest, 'utf8'))
       assert.equal(state.database, sqlite)
+      assert.ok(state.injected.includes(localeConfig))
+      assert.ok(state.injected.includes(localeResource))
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
       assert.ok(state.injected.includes(bookmark))
@@ -1011,6 +1023,7 @@ async function verifyScaffolds(browser) {
         'uploads-filesystem',
         'audit-providers',
         'fx-rates-providers',
+        'i18n-simple',
         'search',
       ]) {
         assert.ok(cargo.includes(`molecule-api-${crate} =`))
@@ -1029,6 +1042,8 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('JsonWebToken::configured_asymmetric(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))
       assert.ok(wiring.includes('RedisRateLimit::lazy_with_settings('))
+      assert.ok(wiring.includes('config.bond_locales(&bonds'))
+      assert.ok(wiring.includes('FeatureFlagResource::with_registry('))
       assert.ok(wiring.includes('auth.bond_device_service(&bonds)'))
       await run(
         ['add', ...reinjectedResources, ...(meilisearch ? [searchMeilisearch] : []), '--inject'],
@@ -1880,8 +1895,15 @@ async function verifyClient(endpoint, options) {
     if (
       options.has('--room-type-admin') ||
       options.has('--grade-admin') ||
-      options.has('--inventory-order-admin')
+      options.has('--inventory-order-admin') ||
+      options.has('--resource-locale')
     ) {
+      if (options.has('--resource-locale')) {
+        phase = 'injected resource locale'
+        const response = await fetch(`${baseURL}/flags`)
+        assert.equal(response.status, 401)
+        assert.deepEqual(await response.json(), { error: 'Non autorisé.' })
+      }
       if (options.has('--room-type-admin')) {
         phase = 'injected room-type inventory administration'
         await verifyRoomTypeAdmin(baseURL, client)

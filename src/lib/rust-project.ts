@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'c02980a765809874ad1dd1e6b37906cb474e0df4'
+const PREVIEW_RUNTIME = '515aa6bd4db9231846c3641c279e8cb0c3c57c39'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -110,6 +110,45 @@ const AUTH = [
   '@molecule/api-resource-api-key',
   '@molecule/api-two-factor-otplib',
 ] as const
+const LOCALE_PACKAGES = [
+  '@molecule/api-locales-ai',
+  '@molecule/api-locales-ai-anthropic',
+  '@molecule/api-locales-ai-conversation',
+  '@molecule/api-locales-analytics',
+  '@molecule/api-locales-body-parser',
+  '@molecule/api-locales-cache',
+  '@molecule/api-locales-code-sandbox',
+  '@molecule/api-locales-code-sandbox-docker',
+  '@molecule/api-locales-config',
+  '@molecule/api-locales-database',
+  '@molecule/api-locales-device',
+  '@molecule/api-locales-emails',
+  '@molecule/api-locales-monitoring',
+  '@molecule/api-locales-notifications',
+  '@molecule/api-locales-payment',
+  '@molecule/api-locales-payments-google',
+  '@molecule/api-locales-payments-stripe',
+  '@molecule/api-locales-product',
+  '@molecule/api-locales-project',
+  '@molecule/api-locales-property',
+  '@molecule/api-locales-queue',
+  '@molecule/api-locales-queue-rabbitmq',
+  '@molecule/api-locales-resource',
+  '@molecule/api-locales-resource-api-key',
+  '@molecule/api-locales-resource-course',
+  '@molecule/api-locales-resource-grade',
+  '@molecule/api-locales-resource-message',
+  '@molecule/api-locales-resource-version-history',
+  '@molecule/api-locales-scheduler',
+  '@molecule/api-locales-secrets',
+  '@molecule/api-locales-secrets-doppler',
+  '@molecule/api-locales-status-page',
+  '@molecule/api-locales-tag',
+  '@molecule/api-locales-trash',
+  '@molecule/api-locales-uploads',
+  '@molecule/api-locales-user',
+  '@molecule/api-locales-user-payments',
+] as const
 const packages = z.enum([
   SQLITE,
   POSTGRES,
@@ -192,6 +231,7 @@ const packages = z.enum([
   NOTIFICATION_DATABASE,
   NOTIFICATION_PREFERENCES,
   ...AUTH,
+  ...LOCALE_PACKAGES,
 ])
 type Package = z.infer<typeof packages>
 
@@ -311,6 +351,7 @@ molecule-api-follow = { ${runtime} }
 molecule-api-forum-thread = { ${runtime} }
 molecule-api-fx-rates-providers = { ${runtime} }
 molecule-api-grade = { ${runtime} }
+molecule-api-i18n-simple = { ${runtime} }
 molecule-api-inventory = { ${runtime} }
 molecule-api-invoice = { ${runtime} }
 molecule-api-journal-entry = { ${runtime} }
@@ -393,6 +434,7 @@ use molecule_api::config::CONFIG;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::database::migration::{MIGRATOR, MigrationPlan, MigrationWarningKind, Migrator};
 use molecule_api::fx_rates::{FX_RATES, FxError};
+use molecule_api::i18n::I18N;
 use molecule_api::jwt::{Algorithm, JWT, configured_expiry};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::middleware::upload::{AxumUploadParser, DEFAULT_MAX_FILE_BYTES, UPLOAD_PARSER_FACTORY};
@@ -429,6 +471,7 @@ use molecule_api_follow::FollowResource;
 use molecule_api_forum_thread::{Forum, ForumRoutes};
 use molecule_api_fx_rates_providers::{Ecb, EcbConfig};
 use molecule_api_grade::{GradeRoutes, Grades};
+use molecule_api_i18n_simple::Simple;
 use molecule_api_inventory::{Inventory, InventoryRoutes};
 use molecule_api_invoice::{Dialect as InvoiceDialect, InvoiceStore, Invoices};
 use molecule_api_journal_entry::{JournalEntries, JournalStore};
@@ -513,12 +556,42 @@ impl Config {
         if self.includes("${AUDIT_DATABASE}") {
             bonds.expect_bond(AUDIT);
         }
+        if self.locale_packages().next().is_some() {
+            bonds.expect_bond(I18N);
+        }
         if self.includes("${FX_RATES_ECB}") {
             bonds.expect_bond(FX_RATES);
         }
         if self.includes("${SEARCH_MEILISEARCH}") || self.includes("${SEARCH_TYPESENSE}") {
             bonds.expect_bond(SEARCH);
         }
+    }
+
+    fn locale_packages(&self) -> impl Iterator<Item = &str> {
+        self.injected
+            .iter()
+            .map(String::as_str)
+            .filter(|name| name.starts_with("@molecule/api-locales-"))
+    }
+
+    fn bond_locales(&self, bonds: &Registry, locale: Option<&str>) -> io::Result<()> {
+        let mut packages = self.locale_packages().peekable();
+        if packages.peek().is_none() || bonds.is_bonded(I18N) {
+            return Ok(());
+        }
+        let provider = Simple::default();
+        for package in packages {
+            if !provider.add_bundle(package) {
+                return Err(io::Error::new(io::ErrorKind::InvalidInput, "Unknown Rust locale package"));
+            }
+        }
+        if let Some(locale) = locale {
+            provider.set_locale(locale).map_err(|_| {
+                io::Error::new(io::ErrorKind::InvalidInput, "MOLECULE_API_LOCALE needs a language from an injected locale package")
+            })?;
+        }
+        bonds.get_or_bond(I18N, Arc::new(provider));
+        Ok(())
     }
 
     fn bond_fx_rates(&self, bonds: &Arc<Registry>, ecb: EcbConfig) -> Result<(), FxError> {
@@ -714,7 +787,8 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let config: Config = serde_json::from_str(include_str!("../molecule.rust.json"))?;
     let reporter = FailureReporter::default();
-    let environment = Arc::new(molecule_api_config_env::Env::default());
+    let bonds = Arc::new(Registry::default());
+    let environment = Arc::new(molecule_api_config_env::Env::default().with_registry(&bonds));
     let (database, migrator, readings_dialect, subscriber_dialect, tag_dialect): (Arc<dyn Database>, Arc<dyn Migrator>, _, _, _) =
         match config.database {
             DatabaseProvider::Sqlite => {
@@ -743,9 +817,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
                 )
             }
         };
-    let bonds = Arc::new(Registry::default());
     config.expect_bonds(&bonds);
     let settings = bonds.get_or_bond(CONFIG, environment);
+    let locale = settings.get("MOLECULE_API_LOCALE");
+    config.bond_locales(&bonds, locale.as_ref().map(|value| value.expose()))?;
     if !bonds.is_bonded(JWT) {
         let signer = match JsonWebToken::configured_asymmetric(settings.as_ref())? {
             Some(signer) => signer,
@@ -916,7 +991,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         api = api.merge(ActivityFeeds::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.injected.iter().any(|name| name == "${ADDRESS}") {
-        let addresses = Addresses::new(Arc::clone(&database), auth.clone()).await?;
+        let addresses = Addresses::with_registry(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
         api = api.merge(addresses.router());
     }
     if config.includes("${ARTICLE}") {
@@ -967,7 +1042,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         api = api.merge(EventTypes::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.injected.iter().any(|name| name == "${FEATURE_FLAG}") {
-        let flags = FeatureFlagResource::new(Arc::clone(&database), auth.clone()).await?;
+        let flags = FeatureFlagResource::with_registry(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
         api = api.nest("/flags", flags.router());
     }
     if config.includes("${FIRMWARE}") {
@@ -1202,6 +1277,28 @@ mod tests {
 
         bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
         assert_eq!(bonds.validate_bonds().unwrap_err().missing, [DATABASE.name(), MIGRATOR.name()]);
+    }
+
+    #[test]
+    fn injected_locale_packages_match_the_runtime_catalog() {
+        use molecule_api::i18n::{TranslateOptions, translate};
+
+        let config = Config {
+            database: DatabaseProvider::Sqlite,
+            injected: vec![
+                ${LOCALE_PACKAGES.map((name) => `${JSON.stringify(name)}.to_owned()`).join(',\n                ')},
+            ],
+        };
+        let bonds = Registry::default();
+        config.expect_bonds(&bonds);
+        assert!(bonds.validate_bonds().unwrap_err().missing.contains(&I18N.name()));
+        assert!(config.bond_locales(&bonds, Some("rust-unsupported")).is_err());
+        assert!(!bonds.is_bonded(I18N));
+        config.bond_locales(&bonds, Some("fr")).unwrap();
+        assert_eq!(
+            translate(&bonds, "resource.error.unauthorized", None, TranslateOptions::default()),
+            "Non autorisé.",
+        );
     }
 
     #[tokio::test]
