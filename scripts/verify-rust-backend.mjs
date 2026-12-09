@@ -3909,6 +3909,21 @@ async function verifyClient(endpoint, options) {
       assert.equal(reply.status, 201)
       assert.equal((await reply.json()).parentId, comment.id)
       const commentPath = `/comments/${comment.id}`
+      const invalidCommentParent = await request(`/0invalid/${username}/comments`, 'GET')
+      assert.equal(invalidCommentParent.status, 400)
+      assert.equal((await invalidCommentParent.json()).errorKey, 'comment.error.missingResource')
+      const deniedCommentEdit = await requestAsStranger(commentPath, 'PUT', {
+        body: 'Rust forbidden comment edit',
+      })
+      assert.equal(deniedCommentEdit.status, 403)
+      assert.equal((await deniedCommentEdit.json()).errorKey, 'comment.error.forbidden')
+      const missingReplyParent = await request(`/comments/${randomUUID()}/replies`, 'GET')
+      assert.equal(missingReplyParent.status, 404)
+      assert.equal((await missingReplyParent.json()).errorKey, 'resource.error.notFound')
+      const editedComment = await request(commentPath, 'PUT', { body: 'Rust edited comment' })
+      assert.equal(editedComment.status, 200)
+      assert.equal(editedComment.headers.get('ratelimit-limit'), '100')
+      assert.equal((await editedComment.json()).body, 'Rust edited comment')
       assert.equal(
         (await (await request(`${commentPath}/replies`, 'GET', undefined, false)).json()).total,
         1,
@@ -3917,7 +3932,9 @@ async function verifyClient(endpoint, options) {
         (await (await request(`${target}/comments/count`, 'GET', undefined, false)).json()).count,
         2,
       )
-      assert.equal((await request(commentPath, 'DELETE')).status, 204)
+      const deletedComment = await request(commentPath, 'DELETE')
+      assert.equal(deletedComment.status, 204)
+      assert.equal(deletedComment.headers.get('ratelimit-limit'), '100')
       assert.equal(
         (await (await request(`${target}/comments/count`, 'GET', undefined, false)).json()).count,
         0,

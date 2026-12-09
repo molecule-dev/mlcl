@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'a1d45a0742b0c5dc0a5e84370e253e36374e825a'
+const PREVIEW_RUNTIME = '99bf8a62cc98e36c9ded141745eea64fd928bcb4'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -419,7 +419,7 @@ use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
 use molecule_api_booking::{BookingStore, Bookings, Dialect as BookingDialect};
 use molecule_api_bookmark::Bookmarks;
 use molecule_api_cart::{CartStore, Carts};
-use molecule_api_comment::CommentResource;
+use molecule_api_comment::{CommentParents, CommentResource, parent_cleanup_migrations};
 use molecule_api_course::Courses;
 use molecule_api_device_auth_token::{DeviceTokens, Dialect as DeviceTokenDialect};
 use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
@@ -944,7 +944,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     if config.injected.iter().any(|name| name == "${COMMENT}") {
         let comments = CommentResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
-        api = api.merge(comments.router());
+        let parents = if config.includes("${ARTICLE}") {
+            CommentParents::UsersAndArticles
+        } else {
+            CommentParents::Users
+        };
+        let cleanup = parent_cleanup_migrations(database.sql_dialect(), parents)?;
+        bonds.require(MIGRATOR)?.migrate(&cleanup).await?;
+        api = api.merge(comments.scaffold_router());
     }
     if config.includes("${EVENT_TYPE}") {
         let dialect = match &config.database {
