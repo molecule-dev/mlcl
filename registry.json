@@ -12,6 +12,37 @@
       "@molecule/api-resource-device-auth-token"
     ],
     "packages": {
+      "@molecule/api-analytics": {
+        "minimumRuntime": "v0.0.0-20261208113151-4626700c72e5"
+      },
+      "@molecule/api-analytics-axiom": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "minimumRuntime": "v0.0.0-20261208191002-a5c50d746292",
+        "analytics": {
+          "kind": "axiom",
+          "path": "bonds/analytics/axiom",
+          "httpPath": "bonds/http/nethttp",
+          "secretProviderPath": "bonds/secrets/env",
+          "tokenEnv": "AXIOM_TOKEN",
+          "datasetEnv": "AXIOM_DATASET",
+          "organizationEnv": "AXIOM_ORG_ID",
+          "edgeUrlEnv": "AXIOM_EDGE_URL"
+        }
+      },
+      "@molecule/api-analytics-http": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "minimumRuntime": "v0.0.0-20261208121049-a4c2db7367d8",
+        "analytics": {
+          "kind": "http",
+          "path": "bonds/analytics/http",
+          "httpPath": "bonds/http/nethttp",
+          "urlEnv": "MOLECULE_ANALYTICS_URL"
+        }
+      },
       "@molecule/api-bond": {},
       "@molecule/api-cache": {
         "minimumRuntime": "v0.0.0-20261207074849-d46e0321a822"

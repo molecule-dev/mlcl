@@ -313,3 +313,5 @@ jobs:
         run: node scripts/verify-go-web-search.mjs
       - name: Verify Go geolocation providers
         run: node scripts/verify-go-geolocation.mjs
+      - name: Verify Go analytics providers
+        run: node scripts/verify-go-analytics.mjs

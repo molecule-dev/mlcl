@@ -10,6 +10,7 @@ import { execa } from 'execa'
 import semver from 'semver'
 import { z } from 'zod'
 
+import { goAnalyticsEnvironment, goAnalyticsPackage, goAnalyticsWiring } from './go-analytics.js'
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goCaptureWiring } from './go-capture.js'
 import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
@@ -51,6 +52,7 @@ const TEMPLATE_FILES = ['main.go', 'main_test.go']
 const IGNORE_ENTRIES = ['.env', '.mlcl-build/', '.mlcl-go-*/', 'go-app.sqlite*', 'node_modules/']
 const SWAP_KINDS = [
   ['database', 'database'],
+  ['analytics', 'analytics'],
   ['cache', 'cache'],
   ['geolocation', 'geolocation'],
   ['http', 'HTTP client'],
@@ -202,6 +204,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const redis = rateLimiter?.kind === 'redis'
   const cache = registry.packages[goCachePackage(registry, packages) ?? '']?.cache
   const cacheWiring = await goCacheWiring(registry.module, cache, template)
+  const analytics = registry.packages[goAnalyticsPackage(registry, packages) ?? '']?.analytics
+  const analyticsWiring = await goAnalyticsWiring(registry.module, analytics, template)
   const geolocation = registry.packages[goGeolocationPackage(registry, packages) ?? '']?.geolocation
   const geolocationWiring = await goGeolocationWiring(registry.module, geolocation, template)
   const http = registry.packages[goHTTPPackage(registry, packages) ?? '']?.http
@@ -226,7 +230,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     loggerWiring.managed ||
     queue !== undefined ||
     storageSearch.uploads !== undefined ||
-    smtp
+    smtp ||
+    analytics?.kind === 'axiom'
   const usesEnvironment =
     redis ||
     (cache !== undefined && cache.kind !== 'memory') ||
@@ -239,7 +244,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     oauth.imports !== '' ||
     delivery.webPush !== undefined ||
     webSearch !== undefined ||
-    geolocation?.kind === 'photon'
+    geolocation?.kind === 'photon' ||
+    analytics?.kind === 'http'
   const permissions =
     registry.packages[permissionsPackage(registry, packages) ?? '']?.permissionsProvider
   const configuresAccess =
@@ -254,7 +260,12 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{MAIL_IMPORT}}\n', smtp ? '\t"net/mail"\n' : '')
     .replace(
       '{{URL_IMPORT}}\n',
-      redis || cache?.kind === 'redis' || queueWiring.remote || services.remote || smtp
+      redis ||
+        cache?.kind === 'redis' ||
+        queueWiring.remote ||
+        services.remote ||
+        smtp ||
+        analytics !== undefined
         ? '\t"net/url"\n'
         : '',
     )
@@ -262,6 +273,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
       '{{REGEXP_IMPORT}}\n',
       services.remote || queueWiring.remote || uptime?.kind === 'molecule' ? '\t"regexp"\n' : '',
     )
+    .replace('{{ANALYTICS_TIME_IMPORT}}\n', analytics?.kind === 'axiom' ? '\t"time"\n' : '')
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
       '{{PROVIDER_ENV_SETUP}}\n',
@@ -284,6 +296,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{CACHE_IMPORTS}}\n', cacheWiring.imports)
     .replace('{{CACHE_SETUP}}\n', cacheWiring.setup)
     .replace('{{CACHE_BOND}}\n', cacheWiring.bond)
+    .replace('{{ANALYTICS_IMPORTS}}\n', analyticsWiring.imports)
+    .replace('{{ANALYTICS_SETUP}}\n', () => analyticsWiring.setup)
+    .replace('{{ANALYTICS_BOND}}\n', () => analyticsWiring.bond)
+    .replace('{{ANALYTICS_HELPERS}}\n', () => analyticsWiring.helpers)
     .replace('{{GEOLOCATION_IMPORTS}}\n', geolocationWiring.imports)
     .replace('{{GEOLOCATION_SETUP}}\n', () => geolocationWiring.setup)
     .replace('{{GEOLOCATION_SECRETS}}\n', geolocationWiring.secrets)
@@ -412,6 +428,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goGeolocationEnvironment(
       registry.packages[goGeolocationPackage(registry, packages) ?? '']?.geolocation,
+    ),
+  )
+  lines.push(
+    ...goAnalyticsEnvironment(
+      registry.packages[goAnalyticsPackage(registry, packages) ?? '']?.analytics,
     ),
   )
   lines.push(...goHTTPEnvironment(registry.packages[goHTTPPackage(registry, packages) ?? '']?.http))
@@ -667,7 +688,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, cache, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime or web search provider to swap in.',
+          'Select a supported Go database, analytics, cache, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime or web search provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -675,6 +696,7 @@ export async function changeGoProject(
       const active = {
         database,
         cache: goCachePackage(registry, injected),
+        analytics: goAnalyticsPackage(registry, injected),
         geolocation: goGeolocationPackage(registry, injected),
         'HTTP client': goHTTPPackage(registry, injected),
         logger: goLoggerPackage(registry, injected),
@@ -705,6 +727,8 @@ export async function changeGoProject(
     }
     goCachePackage(registry, requested)
     goCachePackage(registry, injected)
+    goAnalyticsPackage(registry, requested)
+    goAnalyticsPackage(registry, injected)
     goGeolocationPackage(registry, requested)
     goGeolocationPackage(registry, injected)
     goWebSearchPackage(registry, requested)

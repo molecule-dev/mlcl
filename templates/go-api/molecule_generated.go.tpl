@@ -13,6 +13,7 @@ import (
 {{REGEXP_IMPORT}}
 	"strconv"
 	"strings"
+{{ANALYTICS_TIME_IMPORT}}
 
 {{PROVIDER_ENV_IMPORT}}
 	"{{MODULE}}/app"
@@ -23,6 +24,7 @@ import (
 {{PERMISSIONS_IMPORT}}
 {{RATE_LIMIT_IMPORT}}
 {{CACHE_IMPORTS}}
+{{ANALYTICS_IMPORTS}}
 {{GEOLOCATION_IMPORTS}}
 {{HTTP_IMPORTS}}
 {{LOGGER_IMPORTS}}
@@ -76,6 +78,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{OAUTH_SETUP}}
 {{RATE_LIMIT_SETUP}}
 {{CACHE_SETUP}}
+{{ANALYTICS_SETUP}}
 {{GEOLOCATION_SETUP}}
 {{HTTP_SETUP}}
 {{QUEUE_SETUP}}
@@ -107,6 +110,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 		return nil, closeDatabase(err)
 	}
 {{CACHE_BOND}}
+{{ANALYTICS_BOND}}
 {{GEOLOCATION_BOND}}
 {{HTTP_BOND}}
 {{QUEUE_BOND}}
@@ -127,6 +131,7 @@ func envBool(key string) (bool, error) {
 	return enabled, nil
 }
 {{PROVIDER_ENV_HELPERS}}
+{{ANALYTICS_HELPERS}}
 {{GEOLOCATION_HELPERS}}
 {{OAUTH_HELPERS}}
 {{SEARCH_HELPERS}}

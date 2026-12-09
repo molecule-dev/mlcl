@@ -1630,6 +1630,26 @@ export const GoApiRegistry = z.object({
         ])
         .optional(),
       defaultUptimeProvider: z.string().optional(),
+      analytics: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('axiom'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            tokenEnv: GoEnvironmentName,
+            datasetEnv: GoEnvironmentName,
+            organizationEnv: GoEnvironmentName,
+            edgeUrlEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('http'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       geolocation: z
         .discriminatedUnion('kind', [
           z.object({

@@ -189,6 +189,24 @@ Select `@molecule/api-uptime-molecule` to use the hosted probe and scheduled-mon
 
 Run `node scripts/verify-go-uptime.mjs` from the built checkout to exercise the generated SQLite app, default Fetch guard, and hosted swaps against a loopback service with a synthetic credential.
 
+## Configure analytics
+
+Go analytics is opt-in. The core alone leaves the application's analytics bond unconfigured. Select Axiom or a first-party HTTP sink.
+
+```sh
+mlcl add @molecule/api-analytics-axiom --inject
+mlcl swap @molecule/api-analytics-http --replace @molecule/api-analytics-axiom --no-interactive
+mlcl check --steps typecheck,lint,build,unit
+```
+
+Set `AXIOM_TOKEN` and `AXIOM_DATASET` together in the Go API's private `.env`. Set `AXIOM_ORG_ID` only when your token requires it. Axiom uses its central HTTPS endpoint by default. `AXIOM_EDGE_URL` can select an Axiom regional HTTPS origin under `edge.axiom.co`. The app uses its secrets service to read these values. Leaving both the token and dataset empty disables sending. The application drains queued Axiom events during bounded shutdown.
+
+For the HTTP sink, set `MOLECULE_ANALYTICS_URL` to your explicit first-party HTTPS endpoint. Loopback HTTP works for local testing. Both clients refuse redirects. React full-stack projects store these settings in `api/.env`. Generated examples leave the settings empty.
+
+Use `analytics.Track(ctx, application.Registry(), event)` to emit an event from app code. Review event fields before sending them to either provider. The scaffold leaves general request instrumentation up to the application.
+
+`node scripts/verify-go-analytics.mjs` checks generated apps, provider swaps, Axiom shutdown and loopback protocols with synthetic events.
+
 ## Configure application caching
 
 ```sh
