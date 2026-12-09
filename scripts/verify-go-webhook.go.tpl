@@ -11,10 +11,16 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/molecule-dev/molecule/go/app"
 	"github.com/molecule-dev/molecule/go/bonds/webhook/capture"
+	webhookhttp "github.com/molecule-dev/molecule/go/bonds/webhook/http"
 	"github.com/molecule-dev/molecule/go/core/webhook"
+	"github.com/molecule-dev/molecule/go/infrastructure/bond"
 )
+
+type webhookApplication interface {
+	Registry() *bond.Registry
+	Close() error
+}
 
 func TestGeneratedWebhook(t *testing.T) {
 	application, logPath := openWebhookFixture(t)
@@ -30,12 +36,17 @@ func TestGeneratedWebhook(t *testing.T) {
 			t.Fatal("the application registry did not bind the native capture provider")
 		}
 		verifyWebhookCapture(t, webhook.NewService(registry), logPath)
+	case "http":
+		if _, ok := provider.(*webhookhttp.Provider); err != nil || !ok || !webhook.HasProvider(registry) {
+			t.Fatal("the application registry did not bind the native HTTP provider")
+		}
+		verifyWebhookHTTP(t, webhook.NewService(registry))
 	default:
 		t.Fatal("the fixture requires a known webhook mode")
 	}
 }
 
-func openWebhookFixture(t *testing.T) (*app.Application, string) {
+func openWebhookFixture(t *testing.T) (webhookApplication, string) {
 	t.Helper()
 	t.Setenv("LOG_LEVEL", "info")
 	t.Setenv(databaseEnv, filepath.Join(t.TempDir(), "go-webhook.sqlite"))
@@ -45,7 +56,7 @@ func openWebhookFixture(t *testing.T) (*app.Application, string) {
 		t.Fatal("could not open the private webhook fixture log")
 	}
 	t.Cleanup(func() { _ = output.Close() })
-	application, err := func() (*app.Application, error) {
+	application, err := func() (webhookApplication, error) {
 		original := os.Stderr
 		os.Stderr = output
 		defer func() { os.Stderr = original }()
@@ -60,6 +71,32 @@ func openWebhookFixture(t *testing.T) (*app.Application, string) {
 		}
 	})
 	return application, path
+}
+
+func verifyWebhookHTTP(t *testing.T, service webhook.Service) {
+	t.Helper()
+	var contacted atomic.Int32
+	loopback := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		contacted.Add(1)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(loopback.Close)
+	ctx := t.Context()
+	event := "go-webhook-http-" + rand.Text()
+	for _, endpoint := range []string{loopback.URL, "http" + strings.TrimPrefix(loopback.URL, "https")} {
+		if _, err := service.Register(ctx, endpoint+"/go-webhook-destination", []string{event}, webhook.Options{}); !errors.Is(err, webhookhttp.ErrDestination) {
+			t.Fatal("HTTP delivery accepted a loopback destination")
+		}
+	}
+	if registrations, err := service.List(ctx); err != nil || registrations == nil || len(registrations) != 0 {
+		t.Fatal("HTTP delivery kept a rejected registration")
+	}
+	if results, err := service.Dispatch(ctx, event, map[string]string{"body": "go-http-fixture"}); err != nil || results == nil || len(results) != 0 {
+		t.Fatal("HTTP delivery dispatched to a rejected registration")
+	}
+	if contacted.Load() != 0 {
+		t.Fatal("HTTP delivery contacted the local test receiver")
+	}
 }
 
 func verifyWebhookCapture(t *testing.T, service webhook.Service, logPath string) {

@@ -1728,6 +1728,7 @@ export const GoApiRegistry = z.object({
         })
         .optional(),
       webhookCapture: z.object({ path: GoProviderPath, sinkPath: GoProviderPath }).optional(),
+      webhookHTTP: z.object({ path: GoProviderPath }).optional(),
       channelCapture: z.object({ path: GoProviderPath, sinkPath: GoProviderPath }).optional(),
       uptime: z
         .discriminatedUnion('kind', [

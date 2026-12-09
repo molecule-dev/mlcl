@@ -72,6 +72,7 @@ import {
   goVectorStoreWiring,
 } from './go-vector-store.js'
 import { goWebSearchEnvironment, goWebSearchPackage, goWebSearchWiring } from './go-web-search.js'
+import { goWebhookHTTPWiring, goWebhookPackage } from './go-webhook.js'
 import { withProjectLock } from './project-lock.js'
 import { getRawRegistry } from './registry.js'
 import { getTemplatesDir } from './scaffold.js'
@@ -101,6 +102,8 @@ const SWAP_KINDS = [
   ['uptime', 'uptime'],
   ['vectorStore', 'vector store'],
   ['webSearch', 'web search'],
+  ['webhookCapture', 'webhook'],
+  ['webhookHTTP', 'webhook'],
 ] as const
 const STATE = z.object({
   version: z.literal(1),
@@ -266,6 +269,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
   const webSearch = registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch
   const webSearchWiring = await goWebSearchWiring(registry.module, webSearch, template)
+  const webhookHTTP = registry.packages[goWebhookPackage(registry, packages) ?? '']?.webhookHTTP
+  const webhookHTTPWiring = await goWebhookHTTPWiring(registry.module, webhookHTTP, template)
   const delivery = goDeliverySelection(registry, packages)
   const captureWiring = await goCaptureWiring(
     registry,
@@ -286,6 +291,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     queue !== undefined ||
     storageSearch.uploads !== undefined ||
     smtp ||
+    webhookHTTP !== undefined ||
     embeddingsWiring.worker ||
     analytics?.kind === 'axiom' ||
     vectorStore?.kind === 'pgvector'
@@ -408,6 +414,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{WEB_SEARCH_IMPORTS}}\n', webSearchWiring.imports)
     .replace('{{WEB_SEARCH_SETUP}}\n', () => webSearchWiring.setup)
     .replace('{{WEB_SEARCH_BOND}}\n', webSearchWiring.bond)
+    .replace('{{WEBHOOK_HTTP_IMPORTS}}\n', webhookHTTPWiring.imports)
+    .replace('{{WEBHOOK_HTTP_SETUP}}\n', webhookHTTPWiring.setup)
     .replace('{{CAPTURE_IMPORTS}}\n', captureWiring.imports)
     .replace('{{CAPTURE_SETUP}}\n', captureWiring.setup)
     .replace('{{STORAGE_SEARCH_IMPORTS}}\n', services.imports)
@@ -837,7 +845,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime, vector store or web search provider to swap in.',
+          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime, vector store, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -859,6 +867,7 @@ export async function changeGoProject(
         uploads: storage.uploadPackage,
         uptime: goUptimePackage(registry, injected),
         'web search': goWebSearchPackage(registry, injected),
+        webhook: goWebhookPackage(registry, injected),
       }
       const current = active[kind]
       if (!current)
@@ -889,6 +898,8 @@ export async function changeGoProject(
     goGeolocationPackage(registry, injected)
     goWebSearchPackage(registry, requested)
     goWebSearchPackage(registry, injected)
+    goWebhookPackage(registry, requested)
+    goWebhookPackage(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))
     goStorageSearchSelection(registry, injected, databasePackage(registry, injected))
     if (operation === 'add' && !options.inject) {

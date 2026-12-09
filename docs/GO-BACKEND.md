@@ -253,9 +253,20 @@ mlcl add @molecule/api-webhook-capture --inject
 
 Select the capture provider at creation with `--packages` or inject it into an existing Go app. It includes `@molecule/api-webhook`. Go code calls `webhook.NewService(application.Registry())` to use the bound provider. Selecting the webhook core alone leaves provider configuration to the application.
 
-Capture intercepts delivery locally and returns synthetic receipts. The console activity sink records the event name and receipt metadata through the app logger when one is configured. Capture excludes payloads and leaves registration and delivery-history lists empty. Select the capture package explicitly for development and configure a delivery provider in application code for production.
+Capture intercepts delivery locally and returns synthetic receipts. The console activity sink records the event name and receipt metadata through the app logger when one is configured. Capture excludes payloads and leaves registration and delivery-history lists empty.
 
-Run `node scripts/verify-go-webhook.mjs` from the built checkout to verify the SQLite scaffold, typed registration, and capture behavior with an isolated endpoint.
+## Deliver Go webhooks over HTTPS
+
+```sh
+mlcl add @molecule/api-webhook-http --inject
+mlcl check
+```
+
+Select HTTP delivery at creation with `--packages @molecule/api-webhook-http`. If the app already uses capture, replace it with `mlcl swap @molecule/api-webhook-http --replace @molecule/api-webhook-capture`.
+
+Register destinations through `webhook.NewService(application.Registry())` from authorized application code. The HTTP provider signs deliveries to public HTTPS endpoints and rejects private addresses and redirects. Registrations and recent delivery history are kept in memory for the running application. Application shutdown releases the provider's connections.
+
+Run `node scripts/verify-go-webhook.mjs` from the built checkout to verify the SQLite scaffold, swaps, capture, and HTTP delivery rejection against an isolated loopback fixture.
 
 ## Configure uptime probes
 

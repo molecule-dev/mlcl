@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Verify generated Go webhook core and local capture without outbound deliveries. */
+/** Verify generated Go webhook capture and guarded HTTP delivery with local fixtures. */
 import { randomBytes } from 'node:crypto'
 import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -12,6 +12,7 @@ import { execa } from 'execa'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-webhook'
 const capture = '@molecule/api-webhook-capture'
+const httpDelivery = '@molecule/api-webhook-http'
 const fixture = 'webhook_capture_test.go'
 const steps = ['typecheck', 'lint', 'build', 'unit']
 const ownedFiles = ['main.go', fixture, '.env', '.env.example']
@@ -82,14 +83,21 @@ async function selected(project, env, mode, { module, version }) {
   const { requested, injected } = JSON.parse(state.toString('utf8'))
   for (const packages of [requested, injected]) {
     verify(
-      packages.includes(core) && packages.includes(capture) === (mode === 'capture'),
-      'Go webhook capture must be selected explicitly and retain its core.',
+      packages.includes(core) &&
+        packages.includes(capture) === (mode === 'capture') &&
+        packages.includes(httpDelivery) === (mode === 'http'),
+      'A Go webhook provider must be selected explicitly and retain its core.',
     )
   }
+  const wiring = source.toString('utf8')
   verify(
-    source.toString('utf8').includes('config.Webhooks = webhookcapture.New') ===
-      (mode === 'capture'),
+    wiring.includes('config.Webhooks = webhookcapture.New') === (mode === 'capture'),
     'Go webhook capture wiring does not match its selection.',
+  )
+  verify(
+    wiring.includes('config.Webhooks = webhookDelivery') === (mode === 'http') &&
+      wiring.includes('webhookDelivery.Close()') === (mode === 'http'),
+    'Go HTTP webhook wiring and shutdown must match its selection.',
   )
   const result = await run('go', ['mod', 'edit', '-json'], project, env)
   const manifest = JSON.parse(passed(result, 'Read the generated Go module'))
@@ -148,6 +156,9 @@ async function verifyWebhook() {
     const selectedAtCreation = join(root, 'go-webhook-create')
     await create(root, selectedAtCreation, env, capture)
     await selected(selectedAtCreation, env, 'capture', goApi)
+    const httpAtCreation = join(root, 'go-webhook-http-create')
+    await create(root, httpAtCreation, env, httpDelivery)
+    await selected(httpAtCreation, env, 'http', goApi)
 
     await create(root, project, env, core)
     await selected(project, env, 'core', goApi)
@@ -163,6 +174,14 @@ async function verifyWebhook() {
     const original = await snapshot(project, managedFiles)
     await check(project, env, 'core')
     await verifyRejectedInjection(project, env, owned, original)
+    const unbondedSwap = await runCLI(['swap', httpDelivery, '--no-interactive'], project, env)
+    verify(
+      unbondedSwap.failed &&
+        !unbondedSwap.timedOut &&
+        /Select a Go webhook provider/.test(unbondedSwap.stderr),
+      'A webhook swap did not require an active webhook provider.',
+    )
+    await unchanged(project, managedFiles, original)
 
     passed(
       await runCLI(['add', capture, '--inject'], project, env),
@@ -176,15 +195,37 @@ async function verifyWebhook() {
       await runCLI(['add', capture, '--inject', '--no-install'], project, env),
       'Reapply webhook capture',
     )
-    const swap = await runCLI(['swap', capture, '--no-interactive'], project, env)
+    const conflicting = await runCLI(
+      ['add', httpDelivery, '--inject', '--no-install'],
+      project,
+      env,
+    )
     verify(
-      swap.failed && !swap.timedOut,
-      'Webhooks accepted a swap without a supported replacement family.',
+      conflicting.failed &&
+        !conflicting.timedOut &&
+        /Select one Go webhook provider/.test(conflicting.stderr),
+      'Go webhook wiring accepted two delivery providers.',
     )
     await unchanged(project, ownedFiles, owned)
     await unchanged(project, managedFiles, managed)
+
+    passed(
+      await runCLI(['swap', httpDelivery, '--replace', capture, '--no-interactive'], project, env),
+      'Swap capture for the Go HTTP webhook provider',
+    )
+    await selected(project, env, 'http', goApi)
+    await unchanged(project, ownedFiles, owned)
+    await check(project, env, 'http')
+    passed(
+      await runCLI(['swap', capture, '--replace', httpDelivery, '--no-interactive'], project, env),
+      'Swap the Go HTTP webhook provider back to capture',
+    )
+    await selected(project, env, 'capture', goApi)
+    await unchanged(project, ownedFiles, owned)
+    await check(project, env, 'capture')
+
     console.log(
-      'Go SQLite passed explicit typed webhook capture, no outbound delivery, and payload-free activity logs.',
+      'Go SQLite passed webhook capture, HTTP provider swaps, and loopback delivery rejection.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })
