@@ -1582,6 +1582,15 @@ async function verifyUploadAndTemplateProviders(root, run) {
   const s3 = '@molecule/api-uploads-s3'
   const handlebars = '@molecule/api-templating-handlebars'
   const mjml = '@molecule/api-templating-mjml'
+  const expectTemplateRuntime = async (packages) => {
+    const state = JSON.parse(await readFile(join(project, 'molecule.python.json'), 'utf8'))
+    assert.match(state.nodeRuntime, /^[a-f0-9]{16}$/)
+    const runtime = join(project, '.molecule-python-node', state.nodeRuntime, 'node_modules')
+    for (const [name, version] of Object.entries(packages)) {
+      const manifest = JSON.parse(await readFile(join(runtime, name, 'package.json'), 'utf8'))
+      assert.equal(manifest.version, version)
+    }
+  }
   await run(
     [
       'create',
@@ -1597,6 +1606,7 @@ async function verifyUploadAndTemplateProviders(root, run) {
     ],
     root,
   )
+  await expectTemplateRuntime({ handlebars: '4.7.10' })
   await run(['add', '@molecule/api-image-compositor', '--inject'], project)
   const fixture = `
 import asyncio
@@ -1673,8 +1683,10 @@ asyncio.run(verify())
   ]) {
     await run(['swap', target, '--replace', current, '--no-interactive'], project)
     current = target
-    if (target === s3)
+    if (target === s3) {
       await run(['swap', mjml, '--replace', handlebars, '--no-interactive'], project)
+      await expectTemplateRuntime({ handlebars: '4.7.10', mjml: '5.4.1' })
+    }
     await execa('uv', ['run', '--locked', '--env-file', '.env', 'python', '-c', fixture], {
       cwd: project,
       env: { ...env, UPLOAD_VERIFY_PROVIDER: provider },

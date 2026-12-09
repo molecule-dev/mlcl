@@ -116102,7 +116102,11 @@
           "role": "templating",
           "module": "molecule_api.bonds.handlebars_templating",
           "factory": "HandlebarsTemplates",
-          "extra": "templating-handlebars"
+          "extra": "templating-handlebars",
+          "nodeDependencies": {
+            "handlebars": "4.7.10"
+          },
+          "nodePackagesEnv": "HANDLEBARS_NODE_PACKAGES"
         }
       },
       "@molecule/api-templating-mjml": {
@@ -116113,7 +116117,12 @@
           "role": "templating",
           "module": "molecule_api.bonds.mjml_templating",
           "factory": "MjmlTemplates",
-          "extra": "templating-mjml"
+          "extra": "templating-mjml",
+          "nodeDependencies": {
+            "handlebars": "4.7.10",
+            "mjml": "5.4.1"
+          },
+          "nodePackagesEnv": "MJML_NODE_PACKAGES"
         }
       },
       "@molecule/api-image-compositor": {
