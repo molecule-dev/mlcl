@@ -1008,7 +1008,8 @@
         ],
         "minimumRuntime": "v0.0.0-20261208183648-3f12fe64da44",
         "stagingDriver": {
-          "path": "staging/dockercompose"
+          "path": "staging/dockercompose",
+          "offlineEmbeddingsMinimumRuntime": "v0.0.0-20261209082827-d144372e8c8b"
         }
       },
       "@molecule/api-uptime": {

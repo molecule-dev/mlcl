@@ -222,6 +222,17 @@ Run these commands in a generated Go API or React full-stack project. Staging us
 
 SQLite staging uses `/srv/data/go-app.sqlite` on the staging volume. PostgreSQL staging uses the branch’s Compose database and private credentials. React staging serves the app through Nginx and forwards `/api` to the Go service. Go staging supports API, app, and combined logs.
 
+### Stage a local embeddings worker
+
+The native Compose driver stages either local embeddings provider with Molecule Go runtime `v0.0.0-20261209082827-d144372e8c8b` or newer. From the Go API directory, run the following if its `go.mod` uses an earlier version.
+
+```sh
+GOWORK=off go get github.com/molecule-dev/molecule/go@v0.0.0-20261209082827-d144372e8c8b
+GOWORK=off go mod tidy
+```
+
+Keep the selected [local model bundle](#run-embeddings-on-a-local-cpu) outside the project and set the matching model-path setting in the API’s private `.env`. `mlcl stage up --check` verifies the worker manifests, pinned model files, and generated Compose configuration. The deployment image installs the locked Node worker and mounts the verified model repository read-only. You can inspect logs, check status, or bring the deployment down even if its model bundle is unavailable.
+
 ## Capture channel messages during development
 
 ```sh
