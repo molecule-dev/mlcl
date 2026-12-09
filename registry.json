@@ -119228,8 +119228,12 @@
         ],
         "provider": {
           "role": "code-sandbox",
-          "module": "molecule_api.bonds.fly_machines_sandbox",
-          "factory": "FlyMachinesSandboxProvider"
+          "module": "molecule_api.bonds.fly_machines_native",
+          "factory": "FlyMachinesNativeProvider",
+          "nodeDependencies": {
+            "@molecule/api-code-sandbox-flyio": "1.5.6"
+          },
+          "nodePackagesEnv": "FLY_NODE_PACKAGES"
         }
       },
       "@molecule/api-agent-runtime-claude-code": {
