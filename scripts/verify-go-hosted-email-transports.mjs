@@ -119,7 +119,7 @@ async function verifyHostedEmail() {
     verify(
       !manifest.Replace?.length &&
         manifest.Require?.some(
-          ({ Path, Version }) => Path === goApi.module && Version === goApi.version,
+          (entry) => entry.Path === goApi.module && entry.Version === goApi.version,
         ),
       'The fixture must use the signed runtime without a module replacement.',
     )
