@@ -14,6 +14,7 @@ The scaffold generates a session signing key in the API’s ignored `.env` file.
 To use RSA session signing, set `JWT_PRIVATE_KEY` with optional `JWT_PUBLIC_KEY`, or mount `jwt_private_key.pem` and the optional `jwt_public_key.pem` in `JWT_KEYS_DIR/{NODE_ENV}`. The public key is derived when omitted. `JWT_ALGORITHM` defaults to `RS256`. Keep the same signing keys and algorithm across replicas.
 
 Set `JWT_EXPIRES_TIME` in whole seconds to change the signed session and cookie lifetime. The default is seven days.
+Set `JWT_REFRESH_TIME` in milliseconds to change how old a valid session must be before `GET /users/me` renews it. The default is 30 minutes. For browser sessions, the API renews the HttpOnly cookie and retains the user and device identities.
 
 The account routes use the application's `JWT`, `PASSWORD`, and `TWO_FACTOR` bonds. Register a replacement provider before creating `Auth` to apply it to account routes and application code that uses the same registry.
 
@@ -243,7 +244,7 @@ Run the scaffold verifier from the root of an `mlcl` source checkout. It tests G
 node scripts/verify-rust-backend.mjs --scaffold
 ```
 
-The `--browser` matrix also starts Vite, exercises the full-stack project's root `npm run test:e2e` on SQLite and PostgreSQL, and checks Meilisearch health. Chromium drives signup, reload with an HttpOnly session cookie, profile edits, password change, logout, rejection of the old password, and login with the new password. The browser test also exercises injected comment CRUD and Redis rate limiting through the Vite origin. When articles are injected, a published article serves as the comment parent. Configure the disposable PostgreSQL database and set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEILISEARCH_URL` to local services.
+The `--browser` matrix also starts Vite, exercises the full-stack project's root `npm run test:e2e` on SQLite and PostgreSQL, and checks Meilisearch health. Chromium drives signup, reload with an HttpOnly session cookie, renewal of that cookie on a later reload, profile edits, password change, logout, rejection of the old password, and login with the new password. The browser test also exercises injected comment CRUD and Redis rate limiting through the Vite origin. When articles are injected, a published article serves as the comment parent. Configure the disposable PostgreSQL database and set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEILISEARCH_URL` to local services.
 
 ```sh
 npx --no-install playwright install chromium

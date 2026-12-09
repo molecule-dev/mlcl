@@ -40,6 +40,7 @@ async function signingFixture(root, database, fullStack) {
     JWT_KEYS_DIR: '',
     JWT_ALGORITHM: '',
     JWT_EXPIRES_TIME: database === 'postgresql' ? '1200' : '900',
+    JWT_REFRESH_TIME: '',
     MOLECULE_TEST_JWT_ALGORITHM: 'HS256',
     MOLECULE_TEST_JWT_PUBLIC_KEY: '',
   }
@@ -593,6 +594,8 @@ async function verifyScaffolds(browser) {
           MOL_E2E_PROVIDER: 'playwright',
           MOL_RUST_E2E_COMMENTS: '1',
           MOL_RUST_E2E_REALTIME: '1',
+          MOL_RUST_E2E_SESSION_RENEWAL: '1',
+          JWT_REFRESH_TIME: '1500',
           MOLECULE_REALTIME_PUBLIC_ROOMS: '1',
         }),
       MOLECULE_BILLING_TIERS_JSON: JSON.stringify([
@@ -1085,8 +1088,10 @@ async function verifyBrowserProject(output) {
   const browserVersion = Buffer.from(attachment?.body ?? '', 'base64').toString('utf8')
   const commentStep = 'Exercise injected comment CRUD and rate limiting from Chromium'
   const realtimeStep = 'Observe shared realtime presence through the Vite WebSocket'
+  const renewalStep = 'Renew an aged session through Chromium cookies'
   const commentsPassed = result?.steps?.some(({ title, error }) => title === commentStep && !error)
   const realtimePassed = result?.steps?.some(({ title, error }) => title === realtimeStep && !error)
+  const renewalPassed = result?.steps?.some(({ title, error }) => title === renewalStep && !error)
   if (
     run.failed ||
     !report ||
@@ -1096,11 +1101,13 @@ async function verifyBrowserProject(output) {
     result?.status !== 'passed' ||
     !commentsPassed ||
     !realtimePassed ||
+    !renewalPassed ||
     !/^\d+\.\d+\.\d+\.\d+$/.test(browserVersion)
   ) {
     const allowedSteps = [
       'Register through the signup page',
       'Restore the live session on a document reload',
+      renewalStep,
       'Edit and reload the profile settings',
       'Change the password and keep the active browser session',
       commentStep,
@@ -1134,6 +1141,7 @@ async function verifyBrowserProject(output) {
     unexpectedApiServerErrors: 0,
     redisCommentCrud: 'passed',
     realtimePresence: 'passed',
+    sessionRenewal: 'passed',
     authJourney: 'passed',
   })
 }

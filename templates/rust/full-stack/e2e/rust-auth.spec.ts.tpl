@@ -38,10 +38,11 @@ test('Rust auth and profile survive a browser reload', async ({
           : pathname.test(requestURL.pathname))
       )
     })
-  const hasSessionCookie = async () =>
-    (await context.cookies(origin)).some(
+  const sessionCookie = async () =>
+    (await context.cookies(origin)).find(
       (cookie) => ['token', '__Host-token'].includes(cookie.name) && cookie.httpOnly,
     )
+  const hasSessionCookie = async () => Boolean(await sessionCookie())
   let pageErrors = 0
   const serverErrors: number[] = []
   page.on('pageerror', () => pageErrors++)
@@ -84,6 +85,53 @@ test('Rust auth and profile survive a browser reload', async ({
       await expect(page).toHaveURL(`${origin}/`)
       await expect(homeHeading(fixture)).toBeVisible()
     })
+
+    if (process.env.MOL_RUST_E2E_SESSION_RENEWAL === '1') {
+      await test.step('Renew an aged session through Chromium cookies', async () => {
+        const claims = (token: string) => {
+          const [, payload] = token.split('.')
+          if (!payload) throw new Error('The session cookie did not contain JWT claims.')
+          return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+            iat: number
+            exp: number
+            id: string
+            userId: string
+            deviceId: string
+          }
+        }
+        const previous = await sessionCookie()
+        if (!previous) throw new Error('The browser had no HttpOnly session cookie to renew.')
+        const before = claims(previous.value)
+        const age = Number(process.env.JWT_REFRESH_TIME)
+        expect(Number.isInteger(age) && age > 0).toBe(true)
+        await expect.poll(() => Date.now() - before.iat * 1000).toBeGreaterThan(age)
+
+        const currentUser = responseFor('GET', '/api/users/me')
+        await page.reload()
+        const refreshed = await currentUser
+        expect(refreshed.status()).toBe(200)
+        expect(Boolean(await refreshed.request().headerValue('authorization'))).toBe(false)
+        expect(Boolean(await refreshed.headerValue('authorization'))).toBe(false)
+        expect(Object.hasOwn(await refreshed.json(), 'accessToken')).toBe(false)
+        expect(
+          (await refreshed.headerValues('set-cookie')).some(
+            (cookie) => /^(?:__Host-)?token=/.test(cookie) && /;\s*HttpOnly(?:;|$)/i.test(cookie),
+          ),
+        ).toBe(true)
+        await expect(homeHeading(fixture)).toBeVisible()
+        const renewed = await sessionCookie()
+        if (!renewed) throw new Error('Chromium had no renewed HttpOnly session cookie.')
+        const after = claims(renewed.value)
+        expect(renewed.value !== previous.value).toBe(true)
+        expect(after.iat).toBeGreaterThan(before.iat)
+        expect(after.exp - after.iat).toBe(before.exp - before.iat)
+        expect(
+          after.id === before.id &&
+            after.userId === before.userId &&
+            after.deviceId === before.deviceId,
+        ).toBe(true)
+      })
+    }
 
     await test.step('Edit and reload the profile settings', async () => {
       const accountLink = page.locator('[data-mol-id="nav-account"]')
@@ -136,7 +184,10 @@ test('Rust auth and profile survive a browser reload', async ({
               if (error) reject(error)
               else resolve(members)
             }
-            const timer = setTimeout(() => finish(new Error('Realtime presence timed out.')), 10_000)
+            const timer = setTimeout(
+              () => finish(new Error('Realtime presence timed out.')),
+              10_000,
+            )
             for (const socket of sockets) {
               socket.addEventListener('error', () => finish(new Error('Realtime socket failed.')))
               socket.addEventListener('open', () => {

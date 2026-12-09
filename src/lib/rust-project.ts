@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'ac7f795182d889b9c9f25454d89b66d732e0e351'
+const PREVIEW_RUNTIME = 'ad3e1716a08be1473c42cc8285c2bb0fca67ba6a'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -1176,6 +1176,7 @@ export async function createRustProject(
         '# For RSA signing, set JWT_PRIVATE_KEY with optional JWT_PUBLIC_KEY, or mount PEM files under JWT_KEYS_DIR/NODE_ENV.\n' +
         '# JWT_ALGORITHM=RS256\n' +
         '# JWT_EXPIRES_TIME=604800\n' +
+        '# JWT_REFRESH_TIME=1800000\n' +
         `# MOLECULE_LISTEN_ADDR=${listenAddress}\n` +
         '# Set MOLECULE_AI_CONVERSATION_PROVIDER to the name of an injected AI provider for chat generation.\n' +
         '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +
