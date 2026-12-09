@@ -571,6 +571,25 @@ Each resource independently selects the `@molecule/api-payments` contracts. Sele
 
 Select Payment Method for owner-scoped routes under `/api/me/payment-methods`. Set `app.Config.PaymentMethods` to a `payments.MethodProvider`. An entry named `stripe` in `BillingProviders` can also supply this role when it implements `payments.MethodProvider`. The setup-intent route returns `503` until a provider is configured. The resource lists each user's stored methods separately. Attach payment methods through trusted server code after the provider confirms ownership.
 
+### Connect Stripe
+
+```sh
+mlcl add @molecule/api-payments-stripe --inject
+mlcl check
+```
+
+Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in the API environment. The scaffold selects both payment resources, binds the Stripe provider for saved-card setup and billing verification, and verifies signed notifications at `/api/users/payment-notification/stripe`. Its HTTP client is scoped to `https://api.stripe.com` and refuses redirects. Configure your Stripe prices and the application's `BillingPlans` and `BillingRedirects` before enabling paid checkout.
+
+### Simulate payments locally
+
+```sh
+mlcl swap @molecule/api-payments-capture --replace @molecule/api-payments-stripe
+mlcl check
+mlcl swap @molecule/api-payments-stripe --replace @molecule/api-payments-capture
+```
+
+For capture, set `PAYMENTS_CAPTURE_ENABLED=true`, a loopback `APP_ORIGIN`, and a dedicated `PAYMENTS_CAPTURE_WEBHOOK_SECRET` of at least 32 bytes. Use the default loopback listener or set `HOST` to a loopback address. Capture starts with a fresh in-memory SQLite database and payment ledger on each launch. The local setup-intent route exercises the simulated provider. After swapping back to Stripe, the app uses its configured database and Stripe credentials.
+
 ## Enable reactions, comments, and reviews
 
 ```sh

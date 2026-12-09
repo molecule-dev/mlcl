@@ -1698,6 +1698,26 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      paymentProvider: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('capture'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            enabledEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            webhookSecretEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('stripe'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            httpPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            webhookSecretEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       analytics: z
         .discriminatedUnion('kind', [
           z.object({

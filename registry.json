@@ -527,6 +527,37 @@
       "@molecule/api-payments": {
         "minimumRuntime": "v0.0.0-20261207130304-4e1a24217346"
       },
+      "@molecule/api-payments-capture": {
+        "requires": [
+          "@molecule/api-database-sqlite",
+          "@molecule/api-resource-payment",
+          "@molecule/api-resource-payment-method"
+        ],
+        "minimumRuntime": "v0.0.0-20261209112724-804a1c839c90",
+        "paymentProvider": {
+          "kind": "capture",
+          "path": "bonds/payments/capture",
+          "secretProviderPath": "bonds/secrets/env",
+          "enabledEnv": "PAYMENTS_CAPTURE_ENABLED",
+          "originEnv": "APP_ORIGIN",
+          "webhookSecretEnv": "PAYMENTS_CAPTURE_WEBHOOK_SECRET"
+        }
+      },
+      "@molecule/api-payments-stripe": {
+        "requires": [
+          "@molecule/api-resource-payment",
+          "@molecule/api-resource-payment-method"
+        ],
+        "minimumRuntime": "v0.0.0-20261209112724-804a1c839c90",
+        "paymentProvider": {
+          "kind": "stripe",
+          "path": "bonds/payments/stripe",
+          "secretProviderPath": "bonds/secrets/env",
+          "httpPath": "bonds/http/nethttp",
+          "apiKeyEnv": "STRIPE_SECRET_KEY",
+          "webhookSecretEnv": "STRIPE_WEBHOOK_SECRET"
+        }
+      },
       "@molecule/api-permissions": {
         "minimumRuntime": "v0.0.0-20261207110224-cc42967df435",
         "accessConfig": true

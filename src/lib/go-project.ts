@@ -48,6 +48,7 @@ import {
   goLoggerWiring,
 } from './go-logger.js'
 import { goOAuthEnvironment, goOAuthSwapSource, goOAuthWiring } from './go-oauth.js'
+import { goPaymentEnvironment, goPaymentPackage, goPaymentWiring } from './go-payments.js'
 import {
   enableGoProcessLifecycle,
   goDefaultProcessLifecycle,
@@ -101,6 +102,7 @@ const SWAP_KINDS = [
   ['http', 'HTTP client'],
   ['logger', 'logger'],
   ['oauth', 'OAuth'],
+  ['paymentProvider', 'payments'],
   ['queue', 'queue'],
   ['rateLimiter', 'rate limiter'],
   ['permissionsProvider', 'permissions'],
@@ -239,6 +241,13 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const chroma = vectorStore?.kind === 'chroma'
   const geolocation = registry.packages[goGeolocationPackage(registry, packages) ?? '']?.geolocation
   const geolocationWiring = await goGeolocationWiring(registry.module, geolocation, template)
+  const payment = registry.packages[goPaymentPackage(registry, packages) ?? '']?.paymentProvider
+  const paymentWiring = await goPaymentWiring(
+    registry.module,
+    payment,
+    template,
+    geolocation?.kind === 'mapbox',
+  )
   const http = registry.packages[goHTTPPackage(registry, packages) ?? '']?.http
   const httpWiring = await goHTTPWiring(registry.module, http, template)
   const logger = registry.packages[goLoggerPackage(registry, packages) ?? '']?.logger
@@ -293,6 +302,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     webSearch !== undefined ||
     embeddings !== undefined ||
     translation !== undefined ||
+    payment !== undefined ||
     (geolocation !== undefined && 'baseUrlEnv' in geolocation) ||
     analytics?.kind === 'http' ||
     analytics?.kind === 'posthog'
@@ -313,6 +323,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         chroma ||
         lifecycle ||
         remoteEmbeddings ||
+        payment?.kind === 'capture' ||
         analytics?.kind === 'posthog'
         ? '\t"net"\n'
         : '',
@@ -338,6 +349,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         emailDelivery ||
         analytics !== undefined ||
         remoteEmbeddings ||
+        payment?.kind === 'capture' ||
         chroma
         ? '\t"net/url"\n'
         : '',
@@ -383,6 +395,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{EMBEDDINGS_HELPERS}}\n', embeddingsWiring.helpers)
     .replace('{{TRANSLATION_IMPORTS}}\n', translationWiring.imports)
     .replace('{{TRANSLATION_SETUP}}\n', translationWiring.setup)
+    .replace('{{PAYMENT_IMPORTS}}\n', paymentWiring.imports)
+    .replace('{{PAYMENT_SETUP}}\n', paymentWiring.setup)
+    .replace('{{PAYMENT_SECRETS}}\n', paymentWiring.secrets)
+    .replace('{{PAYMENT_REGISTER}}\n', paymentWiring.register)
     .replace('{{VECTOR_STORE_IMPORTS}}\n', vectorStoreWiring.imports)
     .replace('{{VECTOR_STORE_SETUP}}\n', () => vectorStoreWiring.setup)
     .replace('{{VECTOR_STORE_BOND}}\n', () => vectorStoreWiring.bond)
@@ -528,6 +544,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goTranslationEnvironment(
       registry.packages[goTranslationPackage(registry, packages) ?? '']?.translation,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
+  )
+  lines.push(
+    ...goPaymentEnvironment(
+      registry.packages[goPaymentPackage(registry, packages) ?? '']?.paymentProvider,
     ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(
@@ -840,7 +861,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, OAuth, queue, rate limiter, permissions, search, translation, uploads, uptime, vector store, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, logger, OAuth, payments, queue, rate limiter, permissions, search, translation, uploads, uptime, vector store, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -855,6 +876,7 @@ export async function changeGoProject(
         geolocation: goGeolocationPackage(registry, injected),
         'HTTP client': goHTTPPackage(registry, injected),
         logger: goLoggerPackage(registry, injected),
+        payments: goPaymentPackage(registry, injected),
         queue: goQueuePackage(registry, injected),
         'rate limiter': rateLimiterPackage(registry, injected),
         permissions: permissionsPackage(registry, injected),
@@ -893,6 +915,8 @@ export async function changeGoProject(
     goEmbeddingsPackage(registry, injected)
     goTranslationPackage(registry, requested)
     goTranslationPackage(registry, injected)
+    goPaymentPackage(registry, requested)
+    goPaymentPackage(registry, injected)
     goVectorStorePackage(registry, requested)
     goVectorStorePackage(registry, injected)
     goGeolocationPackage(registry, requested)
