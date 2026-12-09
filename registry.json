@@ -21695,10 +21695,12 @@
         },
         {
           "name": "VAPID_EMAIL",
-          "required": true,
+          "required": false,
+          "default": "mailto:push@example.com",
           "label": "Web Push contact email",
-          "instructions": "Contact address sent to push services with each request (mailto: form).",
-          "example": "mailto:you@example.com"
+          "instructions": "Contact address sent to push services with each request (mailto: form). Auto-configured by default; set your own for production.",
+          "example": "mailto:you@example.com",
+          "provisioned": true
         }
       ],
       "runtimeDependencies": [
