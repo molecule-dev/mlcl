@@ -461,6 +461,13 @@ mlcl swap @molecule/api-ai-translation-amazon --replace @molecule/api-ai-transla
 
 Use the AWS SDK credential chain with a role authorized to call Amazon Translate. Set `AWS_TRANSLATE_REGION` in the API environment or private `.env` to select a region explicitly. The scaffold uses the SDK’s official regional Translate endpoint and falls back to `us-east-1` if the AWS configuration leaves the region unset.
 
+Select `@molecule/api-ai-translation-google` or `@molecule/api-ai-translation-deepl` to use Google Cloud Translation or DeepL. Set `GOOGLE_TRANSLATE_API_KEY` or `DEEPL_API_KEY` in the API environment or private `.env` for the selected provider. The scaffold uses the provider's HTTPS endpoint and routes DeepL keys ending in `:fx` to the DeepL API Free endpoint.
+
+```sh
+mlcl swap @molecule/api-ai-translation-google --replace @molecule/api-ai-translation-amazon
+mlcl swap @molecule/api-ai-translation-deepl --replace @molecule/api-ai-translation-google
+```
+
 Application code can call `translation.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/translation` to retrieve the configured provider. Select `@molecule/api-ai-translation` by itself to use the package's types without selecting a provider.
 
 ## Configure application caching

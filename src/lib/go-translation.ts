@@ -34,6 +34,17 @@ export async function goTranslationWiring(
       '\ttranslationawssdk "github.com/aws/aws-sdk-go-v2/service/translate"\n'
     return { imports: sdk + binding, setup }
   }
+  if (provider.kind === 'cloud') {
+    const freeEndpoint = provider.freeTier
+      ? `\tif strings.HasSuffix(translationKey, ${JSON.stringify(provider.freeTier.keySuffix)}) {\n` +
+        `\t\ttranslationEndpoint = ${JSON.stringify(provider.freeTier.endpoint)}\n\t}\n`
+      : ''
+    const setup = (await template('translation_cloud.go'))
+      .replace('{{TRANSLATION_KEY_ENV}}', JSON.stringify(provider.apiKeyEnv))
+      .replace('{{TRANSLATION_ENDPOINT}}', JSON.stringify(provider.endpoint))
+      .replace('{{TRANSLATION_FREE_ENDPOINT}}\n', freeEndpoint)
+    return { imports: binding, setup }
+  }
   const setup = (await template('translation_molecule.go')).replace(
     '{{TRANSLATION_KEY_ENV}}',
     JSON.stringify(provider.apiKeyEnv),
@@ -52,7 +63,9 @@ export function goTranslationEnvironment(provider?: Translation): string[] {
   }
   return [
     '',
-    '# Hosted translation requires a server-side Molecule project key.',
+    provider.kind === 'molecule'
+      ? '# Hosted translation requires a server-side Molecule project key.'
+      : '# Configure the selected translation service with a server-side API key.',
     `${provider.apiKeyEnv}=`,
   ]
 }

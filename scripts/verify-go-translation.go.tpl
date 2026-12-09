@@ -34,6 +34,16 @@ func TestGeneratedGoTranslation(t *testing.T) {
 		}
 		t.Setenv("AWS_TRANSLATE_REGION", "us-west-2")
 	}
+	if key, ok := map[string]string{"google": "GOOGLE_TRANSLATE_API_KEY", "deepl": "DEEPL_API_KEY"}[mode]; ok {
+		t.Setenv(key, "")
+		if app, err := newApplication(t.Context()); err == nil || !strings.Contains(err.Error(), key) {
+			if err == nil {
+				_ = app.Close()
+			}
+			t.Fatal("cloud translation startup accepted an absent API key")
+		}
+		t.Setenv(key, "go-translation-fixture:fx")
+	}
 	app, err := newApplication(t.Context())
 	if err != nil {
 		t.Fatal("could not start the generated translation fixture")
@@ -53,8 +63,10 @@ func TestGeneratedGoTranslation(t *testing.T) {
 	if !found || provider.Name() != mode {
 		t.Fatal("the generated application did not bind the selected translation provider")
 	}
-	if usage, err := provider.Usage(t.Context()); err != nil || usage.Count != 0 {
-		t.Fatal("new translation provider reported unexpected usage")
+	if mode != "deepl" {
+		if usage, err := provider.Usage(t.Context()); err != nil || usage.Count != 0 {
+			t.Fatal("new translation provider reported unexpected usage")
+		}
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

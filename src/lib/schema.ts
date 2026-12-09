@@ -1718,6 +1718,18 @@ export const GoApiRegistry = z.object({
             path: GoProviderPath,
             apiKeyEnv: GoEnvironmentName,
           }),
+          z.object({
+            kind: z.literal('cloud'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            endpoint: z.string().regex(/^https:\/\/[a-z0-9]+(?:[.-][a-z0-9]+)+$/),
+            freeTier: z
+              .object({
+                keySuffix: z.string().regex(/^:[a-z0-9]{1,12}$/),
+                endpoint: z.string().regex(/^https:\/\/[a-z0-9]+(?:[.-][a-z0-9]+)+$/),
+              })
+              .optional(),
+          }),
         ])
         .optional(),
       paymentProvider: z

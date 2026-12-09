@@ -141,6 +141,34 @@
           "regionEnv": "AWS_TRANSLATE_REGION"
         }
       },
+      "@molecule/api-ai-translation-deepl": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "minimumRuntime": "v0.0.0-20261209190908-2a0843f011e0",
+        "translation": {
+          "kind": "cloud",
+          "path": "bonds/translation/deepl",
+          "apiKeyEnv": "DEEPL_API_KEY",
+          "endpoint": "https://api.deepl.com",
+          "freeTier": {
+            "keySuffix": ":fx",
+            "endpoint": "https://api-free.deepl.com"
+          }
+        }
+      },
+      "@molecule/api-ai-translation-google": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "minimumRuntime": "v0.0.0-20261209190908-2a0843f011e0",
+        "translation": {
+          "kind": "cloud",
+          "path": "bonds/translation/google",
+          "apiKeyEnv": "GOOGLE_TRANSLATE_API_KEY",
+          "endpoint": "https://translation.googleapis.com"
+        }
+      },
       "@molecule/api-ai-translation-molecule": {
         "requires": [
           "@molecule/api-ai-translation"

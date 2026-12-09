@@ -12,7 +12,19 @@ import semver from 'semver'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-ai-translation'
-const providers = ['amazon', 'molecule']
+const providers = ['amazon', 'molecule', 'google', 'deepl']
+const cloudEndpoints = {
+  google: {
+    key: 'GOOGLE_TRANSLATE_API_KEY',
+    endpointOverride: 'GOOGLE_TRANSLATE_BASE_URL',
+    origins: ['https://translation.googleapis.com'],
+  },
+  deepl: {
+    key: 'DEEPL_API_KEY',
+    endpointOverride: 'DEEPL_BASE_URL',
+    origins: ['https://api.deepl.com', 'https://api-free.deepl.com'],
+  },
+}
 const providerPackage = (name) => `${core}-${name}`
 const steps = ['typecheck', 'lint', 'build', 'unit']
 
@@ -90,6 +102,22 @@ async function verifySelection(project, mode, goApi, env) {
         !source.includes('AWS_TRANSLATE_ENDPOINT'),
       'Amazon Translate did not scope credentials to the official endpoint.',
     )
+  }
+  if (Object.hasOwn(cloudEndpoints, mode)) {
+    const { key, endpointOverride, origins } = cloudEndpoints[mode]
+    assert(
+      origins.every((origin) => source.includes(`"${origin}"`)) &&
+        source.includes(`translationKeyEnv = "${key}"`) &&
+        /BaseURL:\s+translationEndpoint/.test(source) &&
+        !source.includes(endpointOverride),
+      'The translation scaffold did not scope its credential to the selected service.',
+    )
+    if (mode === 'deepl') {
+      assert(
+        source.includes('strings.HasSuffix(translationKey, ":fx")'),
+        'DeepL did not select its API Free endpoint by key suffix.',
+      )
+    }
   }
   const result = await run('go', ['mod', 'edit', '-json'], project, env)
   const manifest = JSON.parse(passed(result, 'Read the generated translation module'))
@@ -182,6 +210,10 @@ async function verifyTranslations() {
       AWS_ACCESS_KEY_ID: 'go-translation-fixture',
       AWS_SECRET_ACCESS_KEY: randomBytes(24).toString('hex'),
       AWS_TRANSLATE_ENDPOINT: 'http://127.0.0.1:1',
+      GOOGLE_TRANSLATE_API_KEY: 'go-google-translation-fixture',
+      GOOGLE_TRANSLATE_BASE_URL: 'http://127.0.0.1:1',
+      DEEPL_API_KEY: 'go-deepl-translation-fixture:fx',
+      DEEPL_BASE_URL: 'http://127.0.0.1:1',
     }
     const project = await scaffold(root, 'go-translation-api', core, env)
     const probe = await readFile(new URL('./verify-go-translation.go.tpl', import.meta.url))
@@ -194,6 +226,7 @@ async function verifyTranslations() {
     await check(project, 'core', env)
 
     const owned = await readFile(join(project, 'main.go'))
+    const ownedExample = await readFile(join(project, '.env.example'))
     const molecule = providerPackage('molecule')
     const amazon = providerPackage('amazon')
     passed(
@@ -234,6 +267,29 @@ async function verifyTranslations() {
 
     const selectedAtCreation = await scaffold(root, 'go-hosted-translation', molecule, env)
     await verifySelection(selectedAtCreation, 'molecule', goApi, env)
+    let previous = molecule
+    for (const mode of Object.keys(cloudEndpoints)) {
+      const next = providerPackage(mode)
+      const created = await scaffold(root, `go-${mode}-translation`, next, env)
+      await verifySelection(created, mode, goApi, env)
+      const example = await readFile(join(created, '.env.example'), 'utf8')
+      assert(
+        example.split('\n').includes(`${cloudEndpoints[mode].key}=`),
+        'The new translation scaffold did not include its empty credential binding.',
+      )
+      passed(
+        await runCLI(['swap', next, '--replace', previous], project, env),
+        `Swap to ${mode} translation`,
+      )
+      await verifySelection(project, mode, goApi, env)
+      await check(project, mode, env)
+      previous = next
+    }
+    assert(
+      (await readFile(join(project, 'main.go'))).equals(owned) &&
+        (await readFile(join(project, '.env.example'))).equals(ownedExample),
+      'Cloud translation swaps changed application-owned project files.',
+    )
     console.log(
       'Go SQLite passed translation wiring, provider injection, swaps and compiler checks.',
     )
