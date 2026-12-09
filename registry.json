@@ -116720,7 +116720,12 @@
         "provider": {
           "role": "ocr",
           "module": "molecule_api.bonds.ocr_transports",
-          "factory": "TesseractOCR"
+          "factory": "TesseractOCR",
+          "nodeDependencies": {
+            "tesseract.js": "7.0.0",
+            "tesseract.js-core": "7.0.0"
+          },
+          "nodePackagesEnv": "TESSERACT_NODE_PACKAGES"
         }
       },
       "@molecule/api-ocr-textract": {

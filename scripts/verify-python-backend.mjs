@@ -6523,6 +6523,15 @@ with TestClient(app) as client:
         `@molecule/api-ai-speech-${initialSpeech}`,
         '--inject',
       ])
+      const ocrState = JSON.parse(await readFile(join(project, 'molecule.python.json'), 'utf8'))
+      assert.match(ocrState.nodeRuntime, /^[a-f0-9]{16}$/)
+      const ocrRuntime = join(project, '.molecule-python-node', ocrState.nodeRuntime)
+      for (const name of ['tesseract.js', 'tesseract.js-core']) {
+        const ocrPackage = join(ocrRuntime, 'node_modules', name, 'package.json')
+        assert.equal(JSON.parse(await readFile(ocrPackage, 'utf8')).version, '7.0.0')
+      }
+      const generated = await readFile(join(project, 'molecule_generated.py'), 'utf8')
+      assert.match(generated, /TesseractOCR\(node_packages=/)
       let previousOcr = initialOcr
       let previousSpeech = initialSpeech
       for (const [ocr, speech] of variants) {

@@ -1574,7 +1574,7 @@ export const StagingDriverRegistryEntry = z.object({
 export type StagingDriverRegistryEntry = z.infer<typeof StagingDriverRegistryEntry>
 
 const PythonNodeDependencies = z.record(
-  z.string().regex(/^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/),
+  z.string().regex(/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/),
   z.string().regex(/^\d+\.\d+\.\d+$/),
 )
 
