@@ -13,7 +13,7 @@ import { createServer as createHttpServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { constants as osConstants, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { text as readText } from 'node:stream/consumers'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, URLSearchParams } from 'node:url'
@@ -1134,7 +1134,9 @@ async function checkFrontendUnit(app, root) {
     check.ok === true &&
     check.results.some(({ kind, status }) => kind === 'unit' && status === 'passed')
   ) {
-    console.log('The generated React frontend passed its isolated mlcl check unit stage.')
+    const summary = check.results.find(({ kind }) => kind === 'unit')?.summary
+    const tally = /^Tests \d+ passed \(\d+\)$/.test(summary ?? '') ? ` ${summary}.` : ''
+    console.log(`The generated React frontend passed its isolated mlcl check unit stage.${tally}`)
     return
   }
   const failures = await failedChecks(check)
@@ -1159,7 +1161,33 @@ async function inspectFrontendUnit(app, root, env) {
     const tests = ['numPassedTests', 'numFailedTests', 'numTotalTests'].map((key) =>
       Number.isSafeInteger(counts[key]) ? counts[key] : 0,
     )
-    return `The package test reported ${tests[0]} passing and ${tests[1]} failing tests out of ${tests[2]}.`
+    const suites = (Array.isArray(counts.testResults) ? counts.testResults : []).map((suite) => {
+      const path = typeof suite.name === 'string' ? relative(app, suite.name) : ''
+      const file = /^(?:[\w-]+\/)*[\w.-]+\.(?:test|spec)\.[cm]?[jt]sx?$/.test(path)
+        ? path
+        : 'unidentified suite'
+      if (suite.status === 'passed') return `${file} passed`
+      const failures = (suite.assertionResults ?? [])
+        .filter(({ status }) => status === 'failed')
+        .map(({ failureMessages }) =>
+          Array.isArray(failureMessages) ? failureMessages.join('\n') : '',
+        )
+      const errors = [suite.message, ...failures].join('\n')
+      const categories = [
+        [
+          'configuration',
+          /configuration|config(?:ure|ured)|environment variable|secret.*required/i,
+        ],
+        ['test assertion', /AssertionError|expected .+ to (?:be|equal|match)/i],
+        ['module resolution', /cannot find|failed to resolve|ERR_MODULE_NOT_FOUND/i],
+        ['request failure', /failed to fetch|network error|connection refused|timed out/i],
+        ['browser runtime', /window|document|localStorage|ResizeObserver|matchMedia/i],
+        ['runner timeout', /Test timed out|Hook timed out|exceeded the timeout/i],
+        ['missing permission', /not permitted|permission denied|EACCES/i],
+      ].flatMap(([label, pattern]) => (pattern.test(errors) ? [label] : []))
+      return `${file} failed${categories.length ? ` (${categories.join(', ')})` : ''}`
+    })
+    return `The package test reported ${tests[0]} passing and ${tests[1]} failing tests out of ${tests[2]}.${suites.length ? ` Suites ${suites.join(', ')}.` : ''}`
   }
   const output = stripVTControlCharacters(`${result.stdout}\n${result.stderr}`)
   const codes = [
