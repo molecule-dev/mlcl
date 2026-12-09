@@ -319,6 +319,8 @@ jobs:
         run: node scripts/verify-go-email-transports.mjs
       - name: Verify Go webhook provider scaffolds
         run: node scripts/verify-go-webhook.mjs
+      - name: Verify Go translation providers
+        run: node scripts/verify-go-translation.mjs
       - name: Verify Go embeddings providers
         run: node scripts/verify-go-embeddings.mjs
       - name: Verify Go local embeddings worker ownership
