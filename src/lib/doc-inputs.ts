@@ -138,15 +138,21 @@ export function manifestChangeAffectsDocs(
  *
  * `toolchain` holds the dev-dependency versions the scaffolder writes, and
  * `toolchainEngines` holds the exact Node constraints it writes.
- * `moleculeVersions` holds the published pin per package, rewritten by every
- * release. `goApi` configures Go scaffold wiring and module selection.
+ * `moleculeVersions` holds each package's published pin. `pythonApi` and
+ * `goApi` hold runtime pins and package wiring for their scaffolders.
  * `docs-generator.ts` reads package metadata from `packages` and the
  * framework tokens from `appFrameworks` (through `loadAppFrameworks` in
  * `inferTranslatedPackage`); nothing in the docs pipeline reads these
  * sections. Comparing the rest of the document keeps every metadata edit — and
  * any section this module has not seen — in scope.
  */
-const NON_DOC_REGISTRY_SECTIONS = ['toolchain', 'toolchainEngines', 'moleculeVersions', 'goApi']
+const NON_DOC_REGISTRY_SECTIONS = [
+  'toolchain',
+  'toolchainEngines',
+  'moleculeVersions',
+  'pythonApi',
+  'goApi',
+]
 
 /**
  * Package entry fields that are NOT documentation inputs: `quickStart` is copied FROM the README
@@ -194,7 +200,7 @@ function registryProjection(raw: string): string {
 /**
  * Whether a registry.json edit can change any package's generated README.
  *
- * Edits limited to scaffold pins and Go project wiring cannot alter a package README.
+ * Edits limited to scaffold pins and wiring cannot alter a package README.
  * Package metadata and framework tokens can change the generated output.
  * Missing or unparseable documents return `true` — unknown inputs widen the
  * scope, never narrow it.
