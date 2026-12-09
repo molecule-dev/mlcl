@@ -410,6 +410,7 @@ async function verifyScaffolds(browser) {
   const realtimeWs = '@molecule/api-realtime-ws'
   const filesystemUploads = '@molecule/api-uploads-filesystem'
   const auditDatabase = '@molecule/api-audit-database'
+  const fxRatesEcb = '@molecule/api-fx-rates-ecb'
   const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
@@ -444,6 +445,7 @@ async function verifyScaffolds(browser) {
     realtimeWs,
     filesystemUploads,
     auditDatabase,
+    fxRatesEcb,
     '@molecule/api-resource-ai-conversation',
     '@molecule/api-resource-course',
     '@molecule/api-resource-device-auth-token',
@@ -538,6 +540,7 @@ async function verifyScaffolds(browser) {
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       MOLECULE_REALTIME_PUBLIC_ROOMS: '',
       FILE_UPLOAD_PATH: uploadPath,
+      ECB_FX_BASE_URL: '',
       MOLECULE_AI_CONVERSATION_PROVIDER: '',
       MOLECULE_GRADE_ADMIN_USER_IDS: '',
       MOLECULE_INVENTORY_ADMIN_USER_IDS: '',
@@ -885,6 +888,7 @@ async function verifyScaffolds(browser) {
         'firmware',
         'uploads-filesystem',
         'audit-providers',
+        'fx-rates-providers',
       ]) {
         assert.ok(cargo.includes(`molecule-api-${crate} =`))
       }
@@ -895,6 +899,8 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('Filesystem::from_env(max_bytes).await?'))
       assert.ok(wiring.includes('DatabaseAudit::open(bonds.require(DATABASE)?).await?'))
       assert.ok(wiring.includes('bonds.expect_bond(AUDIT)'))
+      assert.ok(wiring.includes('config.bond_fx_rates(&bonds, EcbConfig::from_environment())?'))
+      assert.ok(wiring.includes('bonds.expect_bond(FX_RATES)'))
       assert.ok(wiring.includes('Auth::with_jwt_registry('))
       assert.ok(wiring.includes('JsonWebToken::configured_rsa(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))

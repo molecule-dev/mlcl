@@ -52,6 +52,7 @@ const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const REALTIME_WS = '@molecule/api-realtime-ws'
 const UPLOADS_FILESYSTEM = '@molecule/api-uploads-filesystem'
 const AUDIT_DATABASE = '@molecule/api-audit-database'
+const FX_RATES_ECB = '@molecule/api-fx-rates-ecb'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FIRMWARE = '@molecule/api-resource-firmware'
 const FOLLOW = '@molecule/api-resource-follow'
@@ -143,6 +144,7 @@ const packages = z.enum([
   REALTIME_WS,
   UPLOADS_FILESYSTEM,
   AUDIT_DATABASE,
+  FX_RATES_ECB,
   FEATURE_FLAG,
   FIRMWARE,
   FOLLOW,
@@ -285,6 +287,7 @@ molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-firmware = { ${runtime} }
 molecule-api-follow = { ${runtime} }
 molecule-api-forum-thread = { ${runtime} }
+molecule-api-fx-rates-providers = { ${runtime} }
 molecule-api-grade = { ${runtime} }
 molecule-api-inventory = { ${runtime} }
 molecule-api-invoice = { ${runtime} }
@@ -366,6 +369,7 @@ use molecule_api::bond::Registry;
 use molecule_api::config::CONFIG;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::database::migration::{MIGRATOR, MigrationPlan, MigrationWarningKind, Migrator};
+use molecule_api::fx_rates::{FX_RATES, FxError};
 use molecule_api::jwt::{Algorithm, JWT, configured_expiry};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::middleware::upload::{AxumUploadParser, DEFAULT_MAX_FILE_BYTES, UPLOAD_PARSER_FACTORY};
@@ -399,6 +403,7 @@ use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_firmware::{DeviceAuthorization, DeviceIdentity, Firmware, FirmwareRoutes};
 use molecule_api_follow::FollowResource;
 use molecule_api_forum_thread::{Forum, ForumRoutes};
+use molecule_api_fx_rates_providers::{Ecb, EcbConfig};
 use molecule_api_grade::{GradeRoutes, Grades};
 use molecule_api_inventory::{Inventory, InventoryRoutes};
 use molecule_api_invoice::{Dialect as InvoiceDialect, InvoiceStore, Invoices};
@@ -483,6 +488,16 @@ impl Config {
         if self.includes("${AUDIT_DATABASE}") {
             bonds.expect_bond(AUDIT);
         }
+        if self.includes("${FX_RATES_ECB}") {
+            bonds.expect_bond(FX_RATES);
+        }
+    }
+
+    fn bond_fx_rates(&self, bonds: &Arc<Registry>, ecb: EcbConfig) -> Result<(), FxError> {
+        if self.includes("${FX_RATES_ECB}") {
+            Ecb::application_provider_with(bonds, ecb)?;
+        }
+        Ok(())
     }
 }
 
@@ -772,6 +787,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let audit = DatabaseAudit::open(bonds.require(DATABASE)?).await?;
         bonds.bond(AUDIT, Arc::new(audit));
     }
+    config.bond_fx_rates(&bonds, EcbConfig::from_environment())?;
     bonds.validate_bonds()?;
     let migrations = Path::new("migrations");
     if migrations.try_exists()? {
@@ -1133,6 +1149,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn injected_reference_rates_use_the_application_bond() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("http://{}", listener.local_addr().unwrap());
+        let feed = Router::new().route("/eurofxref-daily.xml", axum::routing::get(|| async {
+            r#"<Envelope><Cube><Cube time="2026-01-02"><Cube currency="USD" rate="1.17"/></Cube></Cube></Envelope>"#
+        }));
+        let server = tokio::spawn(async move { axum::serve(listener, feed).await.unwrap() });
+        let config = Config {
+            database: DatabaseProvider::Sqlite,
+            injected: vec!["${FX_RATES_ECB}".to_owned()],
+        };
+        let bonds = Arc::new(Registry::default());
+        config.expect_bonds(&bonds);
+        assert!(bonds.validate_bonds().unwrap_err().missing.contains(&FX_RATES.name()));
+        config.bond_fx_rates(&bonds, EcbConfig { endpoint, ..EcbConfig::default() }).unwrap();
+        let rates = bonds.require(FX_RATES).unwrap().daily_rates(Default::default()).await.unwrap();
+        server.abort();
+        assert_eq!(rates.pivot, "EUR");
+        assert_eq!(rates.rates.get("USD"), Some(&1.17));
+    }
+
+    #[tokio::test]
     async fn database_readiness_uses_the_bonded_provider() {
         let database = Arc::new(
             Sqlite::open("sqlite::memory:", FailureReporter::default())
@@ -1268,6 +1306,7 @@ async function checkRustPackageSupport(
     [REALTIME_WS, 'molecule-api-realtime', 'WebSocket realtime'],
     [UPLOADS_FILESYSTEM, 'molecule-api-uploads-filesystem', 'filesystem uploads'],
     [AUDIT_DATABASE, 'molecule-api-audit-providers', 'database audit'],
+    [FX_RATES_ECB, 'molecule-api-fx-rates-providers', 'ECB reference rates'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FIRMWARE, 'molecule-api-firmware', 'firmware'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
@@ -1346,6 +1385,7 @@ async function checkRustPackageSupport(
       REALTIME_WS,
       UPLOADS_FILESYSTEM,
       AUDIT_DATABASE,
+      FX_RATES_ECB,
       READINGS,
       REPUTATION,
       REVIEW,

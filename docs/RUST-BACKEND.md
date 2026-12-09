@@ -218,6 +218,10 @@ Mount `receive_uploads` on a route protected by authentication. Store each retur
 
 Run `mlcl add @molecule/api-audit-database --inject` to use the application's database for the audit log. Startup creates the `audit_log` table and bonds the `AUDIT` provider. Resolve it with `bonds.require(molecule_api::audit::AUDIT)?` and call `log`, `query`, or `export`. Keep credentials out of event details.
 
+## ECB exchange rates
+
+Run `mlcl add @molecule/api-fx-rates-ecb --inject` to use the European Central Bank's keyless reference rates. The Rust API bonds `FX_RATES` during startup. Resolve it with `bonds.require(molecule_api::fx_rates::FX_RATES)?` to read the latest available or historical EUR-pivoted snapshot. Set `ECB_FX_BASE_URL` to use a compatible feed endpoint.
+
 ## OAuth sign-in
 
 Inject the providers you want and set their credentials in the API environment.
