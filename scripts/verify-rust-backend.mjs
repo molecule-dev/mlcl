@@ -174,6 +174,8 @@ if (process.argv[2] === '--scaffold') {
   await verifyScaffolds(process.argv.includes('--browser'))
 } else if (process.argv[2] === '--browser-project') {
   await verifyBrowserProject(process.argv[3])
+} else if (process.argv[2] === '--cache-ready') {
+  await verifyCacheReadiness(process.argv[3])
 } else {
   await verifyClient(process.argv[2], new Set(process.argv.slice(3)))
 }
@@ -487,6 +489,9 @@ async function verifyScaffolds(browser) {
   const comment = '@molecule/api-resource-comment'
   const memoryRateLimit = '@molecule/api-rate-limit-memory'
   const redisRateLimit = '@molecule/api-rate-limit-redis'
+  const memoryCache = '@molecule/api-cache-memory'
+  const redisCache = '@molecule/api-cache-redis'
+  const memcachedCache = '@molecule/api-cache-memcached'
   const realtimeWs = '@molecule/api-realtime-ws'
   const filesystemUploads = '@molecule/api-uploads-filesystem'
   const auditDatabase = '@molecule/api-audit-database'
@@ -576,6 +581,11 @@ async function verifyScaffolds(browser) {
       await waitForOK(new URL('/health', typesense), 'Typesense')
     }
   }
+  const memcachedServers = localMemcachedServers()
+  const cacheRedis =
+    memcachedServers && process.env.MOLECULE_TEST_REDIS_URL
+      ? (redis ?? localService('MOLECULE_TEST_REDIS_URL', 'redis:'))
+      : undefined
   const root = await mkdtemp(join(tmpdir(), 'rust-'))
   const browserCases = []
   let frontendUnitFailure
@@ -614,7 +624,56 @@ async function verifyScaffolds(browser) {
     }
     return result.stdout
   }
-  async function verify(project, credential, database, fullStack, assertDatabaseAbsent) {
+  function cacheEnv(cache) {
+    return {
+      MOLECULE_CACHE_PREFIX: `rust-cache-${randomUUID()}`,
+      MOLECULE_CACHE_LAYOUT:
+        cache === redisCache || (cache === memcachedCache && !memcachedServers.includes(','))
+          ? 'typescript'
+          : 'native',
+      MOLECULE_RUST_TEST_CACHE: '1',
+      ...(cache === redisCache && { REDIS_URL: cacheRedis.href }),
+      ...(cache === memcachedCache && { MEMCACHED_SERVERS: memcachedServers }),
+    }
+  }
+  async function swapCache(project, manifest, cache, previous) {
+    await run(['swap', cache, '--replace', previous], project)
+    const { injected } = JSON.parse(await readFile(manifest, 'utf8'))
+    assert.ok(injected.includes(cache), 'The replacement cache must remain injected.')
+    assert.ok(!injected.includes(previous), 'The old cache must be removed from startup.')
+  }
+  async function checkMemcached(project, env) {
+    const listen = `127.0.0.1:${await port()}`
+    const ready = `http://${listen}/health/ready`
+    const settings = {
+      ...env,
+      MOLECULE_LISTEN_ADDR: listen,
+      MOLECULE_RUST_TEST_SEARCH: '',
+      ...cacheEnv(memcachedCache),
+    }
+    const result = JSON.parse(await run(['check', '--steps', 'unit', '--json'], project, settings))
+    await verifyCacheUnit(result.results)
+    await run(
+      [
+        'check',
+        '--steps',
+        'serve',
+        '--ready',
+        ready,
+        '--run',
+        [process.execPath, verifier, '--cache-ready', ready].map(shellWord).join(' '),
+      ],
+      project,
+      settings,
+    )
+  }
+  async function verify(
+    project,
+    credential,
+    database,
+    fullStack,
+    { assertDatabaseAbsent, cache } = {},
+  ) {
     const apiPort = await port()
     const listen = `127.0.0.1:${apiPort}`
     const vitePort = fullStack ? await port() : undefined
@@ -626,6 +685,7 @@ async function verifyScaffolds(browser) {
     const uploadPath = join(root, `rust-uploads-${randomUUID()}`)
     const env = {
       ...stripeDisabled,
+      ...(cache && cacheEnv(cache)),
       ...(await signingFixture(root, database, fullStack)),
       DATABASE_URL: credential,
       ...(database === 'postgresql' && { DATABASE_POOL_MAX: '3' }),
@@ -744,6 +804,7 @@ async function verifyScaffolds(browser) {
         'The generated Rust search provider must pass the live index check.',
       )
     }
+    if (cache) await verifyCacheUnit(results)
     const migration = await installMigrationFixture(fullStack ? join(project, 'api') : project)
     const ready = `http://${listen}/health/ready`
     const commands = [
@@ -793,6 +854,7 @@ async function verifyScaffolds(browser) {
         '--payment-methods',
       ],
     ]
+    if (cache) commands.unshift([process.execPath, verifier, '--cache-ready', ready])
     if (browser && frontend)
       commands.push([process.execPath, verifier, '--browser-project', browserResult])
     if (assertDatabaseAbsent) {
@@ -874,6 +936,7 @@ async function verifyScaffolds(browser) {
         `React and Axum passed the live Chromium journey on ${database} with Docker Redis.`,
       )
     }
+    return env
   }
   try {
     oauth = await startOAuthFixture()
@@ -908,6 +971,8 @@ async function verifyScaffolds(browser) {
       await run(['add', billing, ...receiptPaymentPackages, '--inject'], project)
       const useRedis = Boolean(browser && fullStack)
       await run(['add', redisRateLimit, ...(useRedis ? ['--inject'] : [])], project)
+      let cache = memcachedServers && !fullStack ? memoryCache : undefined
+      if (cache) await run(['add', cache, '--inject'], project)
       await run(['add', comment, '--inject'], project)
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
@@ -999,6 +1064,7 @@ async function verifyScaffolds(browser) {
       assert.equal(state.injected.includes(redisRateLimit), useRedis)
       assert.equal(state.injected.includes(memoryRateLimit), !useRedis)
       assert.equal(state.declared.includes(memoryRateLimit), !useRedis)
+      if (cache) assert.ok(state.injected.includes(cache))
       assert.ok(state.injected.includes(flag))
       assert.ok(state.injected.includes(follow))
       assert.ok(state.injected.includes(reaction))
@@ -1056,12 +1122,23 @@ async function verifyScaffolds(browser) {
           (error) => error,
         )
       }
-      await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
+      const sqliteCredential = `sqlite://rust-${shape}.sqlite3`
+      const sqliteEnv = await verify(project, sqliteCredential, 'sqlite', fullStack, { cache })
       console.log(
         `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
       )
+      if (cache) {
+        await swapCache(project, manifest, memcachedCache, cache)
+        await checkMemcached(project, sqliteEnv)
+        cache = memcachedCache
+        console.log('The standalone Rust scaffold swapped to live Docker Memcached.')
+      }
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
+        if (cache && cacheRedis) {
+          await swapCache(project, manifest, redisCache, cache)
+          cache = redisCache
+        }
         if (typesense) {
           await assert.rejects(run(['add', searchTypesense, '--inject'], project))
           await run(['swap', searchTypesense, '--replace', searchMeilisearch], project)
@@ -1081,11 +1158,13 @@ async function verifyScaffolds(browser) {
           const provision = wiring.indexOf('Postgres::open_for_migrations_with_settings(')
           assert.ok(provision >= 0 && provision < wiring.indexOf('TcpListener::bind('))
           await withUnprovisionedPostgres(connection, (target, assertDatabaseAbsent) =>
-            verify(project, target, 'postgresql', fullStack, assertDatabaseAbsent),
+            verify(project, target, 'postgresql', fullStack, { assertDatabaseAbsent, cache }),
           )
           console.log(
             'The standalone Rust scaffold provisioned an absent PostgreSQL database and applied its startup migration.',
           )
+          if (cache === redisCache)
+            console.log('The standalone Rust scaffold swapped from Memcached to live Docker Redis.')
         }
         console.log(
           `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
@@ -1301,6 +1380,56 @@ function localService(name, protocol) {
     `${name} must point to a local ${protocols.map((value) => value.slice(0, -1)).join(' or ')} service.`,
   )
   return endpoint
+}
+
+function localMemcachedServers() {
+  const configured = process.env.MOLECULE_TEST_MEMCACHED_SERVERS
+  if (!configured) return undefined
+  const servers = configured.split(',').map((server) => server.trim())
+  assert.ok(
+    servers.every((server) => {
+      const address = /^(?:127\.0\.0\.1|localhost|\[::1\]):([1-9]\d{0,4})$/.exec(server)
+      return address && Number(address[1]) <= 65_535
+    }),
+    'MOLECULE_TEST_MEMCACHED_SERVERS must contain loopback host:port addresses.',
+  )
+  return servers.join(',')
+}
+
+async function verifyCacheUnit(results) {
+  const unit = results.find(({ kind, status }) => kind === 'unit' && status === 'passed')
+  assert.ok(unit?.logPath, 'The generated cache provider must run a unit check.')
+  const output = await readFile(unit.logPath, 'utf8')
+  assert.ok(
+    /test molecule::tests::injected_cache_provider_reads_writes_and_invalidates_tags \.\.\. ok/.test(
+      output,
+    ),
+    'The generated cache provider must pass its live read, write and invalidation check.',
+  )
+}
+
+async function verifyCacheReadiness(url) {
+  const endpoint = URL.parse(url)
+  assert.ok(
+    endpoint?.protocol === 'http:' &&
+      endpoint.hostname === '127.0.0.1' &&
+      endpoint.pathname === '/health/ready' &&
+      !endpoint.username &&
+      !endpoint.password &&
+      !endpoint.search &&
+      !endpoint.hash,
+    'The cache readiness probe must target the scaffold loopback server.',
+  )
+  await waitForOK(endpoint, 'Rust cache scaffold')
+  const response = await fetch(endpoint, {
+    signal: AbortSignal.timeout(5_000),
+    redirect: 'manual',
+  })
+  assert.ok(response.ok, 'The cache provider scaffold must be ready.')
+  const report = await response.json()
+  const cache = report?.checks?.find(({ name }) => name === 'cache')
+  assert.equal(cache?.ok, true, 'The installed cache provider must pass its readiness probe.')
+  assert.equal(cache?.critical, false, 'The cache readiness probe must remain noncritical.')
 }
 
 /** Wait for the real response code, including through the Vite readiness proxy. */

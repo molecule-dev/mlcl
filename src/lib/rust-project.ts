@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '515aa6bd4db9231846c3641c279e8cb0c3c57c39'
+const PREVIEW_RUNTIME = 'b1f96d298129081e1d08a0d35faaa0bfe5ff6127'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -45,6 +45,9 @@ const ADDRESS = '@molecule/api-resource-address'
 const ARTICLE = '@molecule/api-resource-article'
 const BOOKING = '@molecule/api-resource-booking'
 const BOOKMARK = '@molecule/api-resource-bookmark'
+const CACHE_MEMORY = '@molecule/api-cache-memory'
+const CACHE_REDIS = '@molecule/api-cache-redis'
+const CACHE_MEMCACHED = '@molecule/api-cache-memcached'
 const CART = '@molecule/api-resource-cart'
 const COMMENT = '@molecule/api-resource-comment'
 const COURSE = '@molecule/api-resource-course'
@@ -103,6 +106,7 @@ const RATE_LIMITED_RESOURCES = [
   WORKSPACE,
 ] as const
 const providers = z.enum([SQLITE, POSTGRES])
+const cacheProviders = z.enum([CACHE_MEMORY, CACHE_REDIS, CACHE_MEMCACHED])
 const searchProviders = z.enum([SEARCH_MEILISEARCH, SEARCH_TYPESENSE])
 const AUTH = [
   '@molecule/api-resource-user',
@@ -182,6 +186,7 @@ const packages = z.enum([
   ARTICLE,
   BOOKING,
   BOOKMARK,
+  ...cacheProviders.options,
   CART,
   COMMENT,
   COURSE,
@@ -268,10 +273,19 @@ function stateFor(selected: readonly string[]): State {
   const normalized = withDependencies(selected.map(normalizePackage))
   const databases = normalized.filter((name) => providers.safeParse(name).success)
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
+  activeCacheProvider(normalized)
   activeSearchProvider(normalized)
   const database = providers.parse(databases[0] ?? SQLITE)
   const injected = [...new Set([database, ...AUTH, ...normalized])].sort()
   return { version: 1, database, declared: injected, injected }
+}
+
+function activeCacheProvider(
+  names: readonly Package[],
+): z.infer<typeof cacheProviders> | undefined {
+  const selected = cacheProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust cache provider.')
+  return selected[0]
 }
 
 function activeSearchProvider(
@@ -339,6 +353,7 @@ molecule-api-auth = { ${runtime} }
 molecule-api-billing-routes = { ${runtime} }
 molecule-api-booking = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
+molecule-api-cache = { ${runtime} }
 molecule-api-cart = { ${runtime} }
 molecule-api-comment = { ${runtime} }
 molecule-api-config-env = { ${runtime} }
@@ -371,6 +386,7 @@ molecule-api-payments-apple = { ${runtime} }
 molecule-api-payments-google = { ${runtime} }
 molecule-api-payments-stripe = { ${runtime} }
 molecule-api-permissions-custom = { ${runtime} }
+molecule-api-process-lifecycle-axum = { ${runtime} }
 molecule-api-product = { ${runtime} }
 molecule-api-project = { ${runtime} }
 molecule-api-property = { ${runtime} }
@@ -421,16 +437,18 @@ const wiring = (
 
 use std::future::Future;
 use std::io;
-use std::num::NonZeroU64;
+use std::num::{NonZeroU16, NonZeroU64};
 use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::{Extension, Router, http::HeaderMap};
 use molecule_api::ai::AI;
 use molecule_api::audit::AUDIT;
-use molecule_api::bond::Registry;
-use molecule_api::config::CONFIG;
+use molecule_api::bond::{AlreadyBonded, Registry};
+use molecule_api::cache::{CACHE, Cache};
+use molecule_api::config::{CONFIG, ConfigProvider};
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::database::migration::{MIGRATOR, MigrationPlan, MigrationWarningKind, Migrator};
 use molecule_api::fx_rates::{FX_RATES, FxError};
@@ -443,8 +461,10 @@ use molecule_api::oauth::OAUTH;
 use molecule_api::password::PASSWORD;
 use molecule_api::payments::{AppOrigin, PAYMENT_RECORDS, PAYMENTS, PLANS, PaymentAccountLookup};
 use molecule_api::permissions::{CreateRole, PERMISSIONS, Permission, PermissionsProvider};
+use molecule_api::process_lifecycle::{Check, Hook, LifecycleClient, PROCESS_LIFECYCLE, ProcessLifecycle};
 use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::search::SEARCH;
+use molecule_api::secrets::SecretValue;
 use molecule_api::server::{self, Readiness};
 use molecule_api::two_factor::TWO_FACTOR;
 use molecule_api::uploads::UPLOADS;
@@ -460,6 +480,7 @@ use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
 use molecule_api_booking::{BookingStore, Bookings, Dialect as BookingDialect};
 use molecule_api_bookmark::Bookmarks;
+use molecule_api_cache::{Memcached, MemcachedOptions, Memory as MemoryCache, Redis as RedisCache, RedisOptions as RedisCacheOptions};
 use molecule_api_cart::{CartStore, Carts};
 use molecule_api_comment::{CommentParents, CommentResource, parent_cleanup_migrations};
 use molecule_api_course::Courses;
@@ -492,6 +513,7 @@ use molecule_api_payments_apple::{AppleStore, Config as AppleConfig};
 use molecule_api_payments_google::{Config as GooglePlayConfig, GooglePlay};
 use molecule_api_payments_stripe::Stripe;
 use molecule_api_permissions_custom::CustomPermissions;
+use molecule_api_process_lifecycle_axum::Lifecycle;
 use molecule_api_product::{Dialect as ProductDialect, ProductStore, Products};
 use molecule_api_project::{Dialect as ProjectDialect, ProjectStore, Projects};
 use molecule_api_property::{Dialect as PropertyDialect, PropertyResource, PropertyStore};
@@ -529,6 +551,12 @@ enum DatabaseProvider {
     PostgreSql,
 }
 
+enum CacheProvider {
+    Memory,
+    Redis,
+    Memcached,
+}
+
 #[derive(Deserialize)]
 struct Config {
     database: DatabaseProvider,
@@ -548,6 +576,9 @@ impl Config {
         bonds.expect_bond(MIGRATOR);
         if RATE_LIMITED.iter().any(|name| self.includes(name)) {
             bonds.expect_bond(RATE_LIMIT);
+        }
+        if self.cache_providers().next().is_some() {
+            bonds.expect_bond(CACHE);
         }
         if self.includes("${UPLOADS_FILESYSTEM}") {
             bonds.expect_bond(UPLOADS);
@@ -601,6 +632,54 @@ impl Config {
         Ok(())
     }
 
+    fn cache_providers(&self) -> impl Iterator<Item = CacheProvider> + '_ {
+        self.injected.iter().filter_map(|name| match name.as_str() {
+            "${CACHE_MEMORY}" => Some(CacheProvider::Memory),
+            "${CACHE_REDIS}" => Some(CacheProvider::Redis),
+            "${CACHE_MEMCACHED}" => Some(CacheProvider::Memcached),
+            _ => None,
+        })
+    }
+
+    fn bond_cache(&self, bonds: &Registry, settings: &dyn ConfigProvider) -> Result<(), Box<dyn std::error::Error>> {
+        let mut selected = self.cache_providers();
+        let Some(selected_provider) = selected.next() else { return Ok(()); };
+        if selected.next().is_some() {
+            return Err(io::Error::other("Select one Rust cache provider").into());
+        }
+        let provider: Arc<dyn Cache> = match selected_provider {
+            CacheProvider::Memory => {
+                let cache = Arc::new(MemoryCache::default());
+                register_memory_cache_lifecycle(&cache, bonds);
+                cache
+            }
+            CacheProvider::Redis => {
+                let (prefix, typescript) = cache_namespace(settings)?;
+                let options = redis_cache_options(settings)?;
+                let cache = Arc::new(if typescript {
+                    RedisCache::lazy_typescript(options, &format!("{prefix}:cache:"))?
+                } else {
+                    RedisCache::lazy(options, &prefix)?
+                });
+                let _registrations = cache.register_lifecycle_deferred(bonds);
+                cache
+            }
+            CacheProvider::Memcached => {
+                let (prefix, typescript) = cache_namespace(settings)?;
+                let options = MemcachedOptions::default();
+                let cache = Arc::new(if typescript {
+                    Memcached::lazy_typescript(options, &format!("{prefix}:cache:"), bonds)?
+                } else {
+                    Memcached::lazy_in_registry(options, &prefix, bonds)?
+                });
+                let _registrations = cache.register_lifecycle_deferred(bonds);
+                cache
+            }
+        };
+        bonds.bond(CACHE, provider);
+        Ok(())
+    }
+
     fn bond_search(&self, bonds: &Registry) -> Result<(), Box<dyn std::error::Error>> {
         match (self.includes("${SEARCH_MEILISEARCH}"), self.includes("${SEARCH_TYPESENSE}")) {
             (true, true) => return Err(io::Error::other("Select one Rust search provider").into()),
@@ -626,6 +705,116 @@ struct DatabaseReady(Arc<dyn Database>);
 impl Readiness for DatabaseReady {
     fn is_ready(&self) -> Pin<Box<dyn Future<Output = bool> + Send + '_>> {
         Box::pin(async { self.0.query("SELECT 1", &[]).await.is_ok() })
+    }
+}
+
+fn cache_namespace(settings: &dyn ConfigProvider) -> io::Result<(String, bool)> {
+    let prefix = settings.get("MOLECULE_CACHE_PREFIX")
+        .map_or_else(|| env!("CARGO_PKG_NAME").to_owned(), |value| value.expose().to_owned());
+    if !(1..=64).contains(&prefix.len()) || !prefix.bytes().all(|byte| {
+        byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.')
+    }) {
+        return Err(io::Error::other("MOLECULE_CACHE_PREFIX must contain 1–64 ASCII letters, digits, dashes, underscores, or dots"));
+    }
+    let layout = settings.get("MOLECULE_CACHE_LAYOUT");
+    let typescript = match layout.as_ref().map(|value| value.expose()) {
+        None | Some("native") => false,
+        Some("typescript") => true,
+        Some(_) => return Err(io::Error::other("MOLECULE_CACHE_LAYOUT must be native or typescript")),
+    };
+    Ok((prefix, typescript))
+}
+
+fn redis_cache_options(settings: &dyn ConfigProvider) -> io::Result<RedisCacheOptions> {
+    if let Some(url) = settings.get("REDIS_URL").filter(|url| !url.expose().is_empty()) {
+        return Ok(RedisCacheOptions { url: Some(url), ..RedisCacheOptions::default() });
+    }
+    let port = settings.get("REDIS_PORT")
+        .map(|port| port.expose().parse::<NonZeroU16>())
+        .transpose()
+        .map_err(|_| io::Error::other("REDIS_PORT must be a positive 16-bit port number"))?
+        .unwrap_or_else(|| NonZeroU16::new(6379).expect("positive Redis port"));
+    let host = settings.get("REDIS_HOST")
+        .map_or_else(|| "localhost".to_owned(), |value| value.expose().to_owned());
+    // Fill every endpoint field so the native Redis options cannot read process settings outside this registry.
+    Ok(RedisCacheOptions {
+        host: Some(host),
+        port: Some(port),
+        password: Some(settings.get("REDIS_PASSWORD").unwrap_or_else(|| SecretValue::new(""))),
+        ..RedisCacheOptions::default()
+    })
+}
+
+fn register_memory_cache_lifecycle(cache: &Arc<MemoryCache>, bonds: &Registry) {
+    let lifecycle = LifecycleClient::new(bonds);
+    let check_cache = Arc::downgrade(cache);
+    let shutdown_cache = check_cache.clone();
+    let _readiness = lifecycle.register_readiness_check(Check {
+        name: "cache".into(),
+        timeout: Some(Duration::from_secs(1)),
+        critical: false,
+        run: Arc::new(move || {
+            let cache = check_cache.upgrade();
+            Box::pin(async move {
+                match cache { Some(cache) => cache.ping().await.is_ok(), None => true }.into()
+            })
+        }),
+    });
+    let _shutdown = lifecycle.register_shutdown_hook(Hook {
+        name: "cache".into(),
+        timeout: Some(Duration::from_secs(5)),
+        order: 20,
+        run: Arc::new(move |_| {
+            let cache = shutdown_cache.upgrade();
+            Box::pin(async move {
+                if let Some(cache) = cache { cache.close().await.map_err(|error| error.to_string())?; }
+                Ok(())
+            })
+        }),
+    });
+}
+
+fn cache_lifecycle(bonds: &Registry, database: Arc<dyn Database>) -> Result<Option<Arc<dyn ProcessLifecycle>>, AlreadyBonded> {
+    if !bonds.is_bonded(CACHE) { return Ok(None); }
+    let lifecycle = match bonds.get(PROCESS_LIFECYCLE) {
+        Some(lifecycle) => lifecycle,
+        None => {
+            let lifecycle = Arc::new(Lifecycle::default());
+            LifecycleClient::new(bonds).set_provider(lifecycle.clone())?;
+            lifecycle
+        }
+    };
+    let readiness = Arc::new(DatabaseReady(database));
+    let _readiness = lifecycle.register_readiness_check(Check {
+        name: "database".into(),
+        timeout: Some(Duration::from_secs(2)),
+        critical: true,
+        run: Arc::new(move || {
+            let readiness = Arc::clone(&readiness);
+            Box::pin(async move { readiness.is_ready().await.into() })
+        }),
+    });
+    Ok(Some(lifecycle))
+}
+
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        if let Ok(mut terminate) = signal(SignalKind::terminate()) {
+            tokio::select! {
+                _ = terminate.recv() => {},
+                result = tokio::signal::ctrl_c() => {
+                    if let Err(error) = result {
+                        eprintln!("could not install shutdown handler: {error}");
+                    }
+                },
+            }
+            return;
+        }
+    }
+    if let Err(error) = tokio::signal::ctrl_c().await {
+        eprintln!("could not install shutdown handler: {error}");
     }
 }
 
@@ -819,6 +1008,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         };
     config.expect_bonds(&bonds);
     let settings = bonds.get_or_bond(CONFIG, environment);
+    config.bond_cache(&bonds, settings.as_ref())?;
     let locale = settings.get("MOLECULE_API_LOCALE");
     config.bond_locales(&bonds, locale.as_ref().map(|value| value.expose()))?;
     if !bonds.is_bonded(JWT) {
@@ -1243,18 +1433,28 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         };
         api = api.layer(Extension(DeviceTokens::open(Arc::clone(&database), dialect).await?));
     }
+    let lifecycle = cache_lifecycle(&bonds, Arc::clone(&database))?;
+    if let Some(lifecycle) = &lifecycle {
+        lifecycle.run_warmup().await;
+    }
     let app = server::router(
         api,
         bonds,
         Arc::new(DatabaseReady(Arc::clone(&database))),
         cors,
     );
-    let result = server::serve(listener, app, async {
-        if let Err(error) = tokio::signal::ctrl_c().await {
-            eprintln!("could not install shutdown handler: {error}");
-        }
-    })
-    .await;
+    let result = if let Some(lifecycle) = lifecycle {
+        molecule_api_process_lifecycle_axum::serve(listener, app, lifecycle, async {
+            shutdown_signal().await;
+            None
+        }, Duration::ZERO).await.map(|_| ())
+    } else {
+        server::serve(listener, app, async {
+            if let Err(error) = tokio::signal::ctrl_c().await {
+                eprintln!("could not install shutdown handler: {error}");
+            }
+        }).await
+    };
     database.close().await;
     result?;
     Ok(())
@@ -1353,6 +1553,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn injected_cache_provider_reads_writes_and_invalidates_tags() {
+        use molecule_api::cache::Options;
+
+        if std::env::var("MOLECULE_RUST_TEST_CACHE").as_deref() != Ok("1") {
+            return;
+        }
+        let config: Config = serde_json::from_str(include_str!("../molecule.rust.json")).unwrap();
+        let bonds = Arc::new(Registry::default());
+        let settings = bonds.get_or_bond(CONFIG, Arc::new(molecule_api_config_env::Env::default().with_registry(&bonds)));
+        config.expect_bonds(&bonds);
+        assert!(bonds.validate_bonds().unwrap_err().missing.contains(&CACHE.name()));
+        config.bond_cache(&bonds, settings.as_ref()).unwrap();
+        let cache = bonds.require(CACHE).unwrap();
+        cache.ping().await.unwrap();
+        let key = format!("rust-scaffold-cache-{}", Uuid::new_v4().simple());
+        let tag = format!("{key}-tag");
+        let value = serde_json::json!({"sample": "rust-scaffold"});
+        let round_trip = async {
+            cache.set(&key, value.clone(), Options {
+                ttl: Some(Duration::from_secs(30)),
+                tags: vec![tag.clone()],
+            }).await?;
+            let found = cache.get(&key).await?;
+            cache.invalidate_tag(&tag).await?;
+            let invalidated = cache.get(&key).await?;
+            Ok::<_, molecule_api::cache::CacheError>((found, invalidated))
+        }.await;
+        let _ = cache.invalidate_tag(&tag).await;
+        cache.delete(&key).await.unwrap();
+        cache.close().await.unwrap();
+        assert_eq!(round_trip.unwrap(), (Some(value), None));
+    }
+
+    #[tokio::test]
     async fn database_readiness_uses_the_bonded_provider() {
         let database = Arc::new(
             Sqlite::open("sqlite::memory:", FailureReporter::default())
@@ -1406,9 +1640,12 @@ export async function createRustProject(
         '# APPLE_ALLOW_SANDBOX_RECEIPTS=false\n' +
         '# GOOGLE_API_SERVICE_KEY_OBJECT=\n' +
         '# GOOGLE_PLAY_PACKAGE_NAME=\n' +
-        '# Set REDIS_URL when using the Redis rate limiter.\n' +
+        '# Set REDIS_URL when using the Redis rate limiter or cache.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# REDIS_RATE_LIMIT_FAIL_MODE=closed\n' +
+        '# MEMCACHED_SERVERS=localhost:11211\n' +
+        '# Set MOLECULE_CACHE_PREFIX to give shared cache keys a unique application prefix.\n' +
+        '# MOLECULE_CACHE_LAYOUT=native\n' +
         '# MOLECULE_REALTIME_PUBLIC_ROOMS=0\n' +
         '# FILE_UPLOAD_PATH=uploads\n' +
         '# Set MOLECULE_GRADE_ADMIN_USER_IDS to a comma-separated list of grade admin user UUIDs.\n' +
@@ -1483,6 +1720,9 @@ async function checkRustPackageSupport(
     [ARTICLE, 'molecule-api-article', 'article'],
     [BOOKING, 'molecule-api-booking', 'booking'],
     [BOOKMARK, 'molecule-api-bookmark', 'bookmark'],
+    [CACHE_MEMORY, 'molecule-api-cache', 'memory cache'],
+    [CACHE_REDIS, 'molecule-api-cache', 'Redis cache'],
+    [CACHE_MEMCACHED, 'molecule-api-cache', 'Memcached cache'],
     [CART, 'molecule-api-cart', 'cart'],
     [COMMENT, 'molecule-api-comment', 'comment'],
     [COURSE, 'molecule-api-course', 'course service'],
@@ -1547,6 +1787,7 @@ async function checkRustPackageSupport(
       ACTIVITY_FEED,
       ARTICLE,
       BOOKING,
+      ...cacheProviders.options,
       CART,
       COURSE,
       DEVICE_AUTH_TOKEN,
@@ -1632,6 +1873,11 @@ export async function addRustPackages(
       throw new Error(`Use ${CLI_COMMAND} swap to change the Rust database provider.`)
     }
     if (inject) {
+      const activeCache = activeCacheProvider(state.injected)
+      const nextCache = activeCacheProvider(names)
+      if (activeCache && nextCache && nextCache !== activeCache) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust cache provider.`)
+      }
       const active = activeSearchProvider(state.injected)
       const next = activeSearchProvider(names)
       if (active && next && next !== active) {
@@ -1647,7 +1893,7 @@ export async function addRustPackages(
   })
 }
 
-/** Select a supported database or search provider in the Rust application manifest. */
+/** Select a supported database, cache, or search provider in the Rust application manifest. */
 export async function swapRustProvider(
   root: string,
   target: string,
@@ -1655,16 +1901,20 @@ export async function swapRustProvider(
 ): Promise<void> {
   const selected = normalizePackage(target)
   const database = providers.safeParse(selected)
+  const cache = cacheProviders.safeParse(selected)
   const search = searchProviders.safeParse(selected)
-  if (!database.success && !search.success) {
-    throw new Error('Select a Rust database or search provider to swap.')
+  if (!database.success && !cache.success && !search.success) {
+    throw new Error('Select a Rust database, cache, or search provider to swap.')
   }
   await updateState(root, async (state) => {
-    const active = database.success ? state.database : activeSearchProvider(state.injected)
+    let active: Package | undefined
+    if (database.success) active = state.database
+    else if (cache.success) active = activeCacheProvider(state.injected)
+    else active = activeSearchProvider(state.injected)
     if (replace && normalizePackage(replace) !== active) {
       throw new Error('The requested provider to replace is not active on this Rust backend.')
     }
-    if (search.success) await checkRustPackageSupport(root, [selected], true)
+    if (!database.success) await checkRustPackageSupport(root, [selected], true)
     const select = (current: Package[]): Package[] =>
       [...new Set([selected, ...current.filter((name) => name !== active)])].sort()
     return {

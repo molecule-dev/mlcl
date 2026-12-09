@@ -182,6 +182,13 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211/tcp
+        options: >-
+          --health-cmd "printf 'version\r\nquit\r\n' | nc -w 2 127.0.0.1 11211 | grep -q '^VERSION '"
+          --health-interval 5s --health-timeout 5s --health-retries 10
       meilisearch:
         image: getmeili/meilisearch:v1.13
         env:
@@ -229,6 +236,7 @@ jobs:
           CARGO_TARGET_DIR: ${{ runner.temp }}/rust-scaffold-target
           MOLECULE_TEST_POSTGRESQL_URL: postgres://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/rust-conformance?sslmode=disable
           MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
+          MOLECULE_TEST_MEMCACHED_SERVERS: 127.0.0.1:${{ job.services.memcached.ports[11211] }}
           MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
           MOLECULE_TEST_MEILISEARCH_API_KEY: rust-browser-conformance
           MOLECULE_TEST_TYPESENSE_URL: http://127.0.0.1:${{ job.services.typesense.ports[8108] }}

@@ -224,6 +224,16 @@ Run `mlcl add @molecule/api-audit-database --inject` to use the application's da
 
 Run `mlcl add @molecule/api-fx-rates-ecb --inject` to use the European Central Bank's keyless reference rates. The Rust API bonds `FX_RATES` during startup. Resolve it with `bonds.require(molecule_api::fx_rates::FX_RATES)?` to read the latest available or historical EUR-pivoted snapshot. Set `ECB_FX_BASE_URL` to use a compatible feed endpoint.
 
+## Cache providers
+
+Run `mlcl add @molecule/api-cache-memory --inject` to equip a new Rust project with a process-local cache. Application code resolves the selected provider through `bonds.require(molecule_api::cache::CACHE)?`.
+
+To switch from Memory to Memcached, run `mlcl swap @molecule/api-cache-memcached --replace @molecule/api-cache-memory`. To switch from Memcached to Redis, run `mlcl swap @molecule/api-cache-redis --replace @molecule/api-cache-memcached`. Restart the API to use the selected provider.
+
+Set `REDIS_URL` or configure Redis with `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD`. Redis defaults to `localhost:6379`. For Memcached, set `MEMCACHED_SERVERS` to a comma-separated list of `host:port` entries or use `MEMCACHED_HOST` and `MEMCACHED_PORT`. Memcached defaults to `localhost:11211`. The generated API adds a noncritical `cache` check to `/health/ready` for the selected provider and closes the cache during shutdown.
+
+Set `MOLECULE_CACHE_PREFIX` to isolate a shared cache. It defaults to the Rust package name and accepts 1–64 ASCII letters, digits, hyphens, underscores, and periods. Set `MOLECULE_CACHE_LAYOUT=typescript` to share entries with a TypeScript bond using `<prefix>:cache:` as its key prefix. This layout supports Redis and a single Memcached server. The default `native` layout also supports multiple Memcached servers.
+
 ## Search providers
 
 Run `mlcl add @molecule/api-search-meilisearch --inject` to register Meilisearch. Set `MEILISEARCH_URL` and the optional `MEILISEARCH_API_KEY`. To select Typesense, set `TYPESENSE_URL` and `TYPESENSE_API_KEY`, then run `mlcl swap @molecule/api-search-typesense --replace @molecule/api-search-meilisearch`. Application code resolves either provider through `bonds.require(molecule_api::search::SEARCH)?`. The command selects the provider in the Rust manifest. Reindex documents through the newly selected provider when your application needs them.
@@ -260,6 +270,8 @@ node scripts/verify-rust-backend.mjs --scaffold
 ```
 
 The `--browser` matrix also starts Vite, exercises the full-stack project's root `npm run test:e2e` on SQLite and PostgreSQL, and checks Meilisearch health. Chromium drives signup, reload with an HttpOnly session cookie, renewal of that cookie on a later reload, profile edits, password change, logout, rejection of the old password, and login with the new password. The browser test also exercises injected comment CRUD and Redis rate limiting through the Vite origin. When articles are injected, a published article serves as the comment parent. Configure the disposable PostgreSQL database and set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEILISEARCH_URL` to local services.
+
+Set `MOLECULE_TEST_MEMCACHED_SERVERS` to one or more comma-separated loopback `host:port` entries to include the standalone cache swap checks. The verifier checks a cache round trip and readiness with Memory and live Memcached on SQLite, then live Redis on PostgreSQL. CI supplies the Redis and Memcached containers.
 
 ```sh
 npx --no-install playwright install chromium
