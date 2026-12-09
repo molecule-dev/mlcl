@@ -13,6 +13,11 @@ import { z } from 'zod'
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goCaptureWiring } from './go-capture.js'
 import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
+import {
+  goGeolocationEnvironment,
+  goGeolocationPackage,
+  goGeolocationWiring,
+} from './go-geolocation.js'
 import { goDefaultHTTP, goHTTPEnvironment, goHTTPPackage, goHTTPWiring } from './go-http.js'
 import {
   goDefaultLogger,
@@ -47,6 +52,7 @@ const IGNORE_ENTRIES = ['.env', '.mlcl-build/', '.mlcl-go-*/', 'go-app.sqlite*',
 const SWAP_KINDS = [
   ['database', 'database'],
   ['cache', 'cache'],
+  ['geolocation', 'geolocation'],
   ['http', 'HTTP client'],
   ['logger', 'logger'],
   ['queue', 'queue'],
@@ -196,6 +202,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const redis = rateLimiter?.kind === 'redis'
   const cache = registry.packages[goCachePackage(registry, packages) ?? '']?.cache
   const cacheWiring = await goCacheWiring(registry.module, cache, template)
+  const geolocation = registry.packages[goGeolocationPackage(registry, packages) ?? '']?.geolocation
+  const geolocationWiring = await goGeolocationWiring(registry.module, geolocation, template)
   const http = registry.packages[goHTTPPackage(registry, packages) ?? '']?.http
   const httpWiring = await goHTTPWiring(registry.module, http, template)
   const logger = registry.packages[goLoggerPackage(registry, packages) ?? '']?.logger
@@ -230,7 +238,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     services.remote ||
     oauth.imports !== '' ||
     delivery.webPush !== undefined ||
-    webSearch !== undefined
+    webSearch !== undefined ||
+    geolocation?.kind === 'photon'
   const permissions =
     registry.packages[permissionsPackage(registry, packages) ?? '']?.permissionsProvider
   const configuresAccess =
@@ -275,6 +284,11 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{CACHE_IMPORTS}}\n', cacheWiring.imports)
     .replace('{{CACHE_SETUP}}\n', cacheWiring.setup)
     .replace('{{CACHE_BOND}}\n', cacheWiring.bond)
+    .replace('{{GEOLOCATION_IMPORTS}}\n', geolocationWiring.imports)
+    .replace('{{GEOLOCATION_SETUP}}\n', () => geolocationWiring.setup)
+    .replace('{{GEOLOCATION_SECRETS}}\n', geolocationWiring.secrets)
+    .replace('{{GEOLOCATION_BOND}}\n', geolocationWiring.bond)
+    .replace('{{GEOLOCATION_HELPERS}}\n', () => geolocationWiring.helpers)
     .replace('{{HTTP_IMPORTS}}\n', httpWiring.imports)
     .replace('{{HTTP_SETUP}}\n', httpWiring.setup)
     .replace('{{HTTP_BOND}}\n', httpWiring.bond)
@@ -394,6 +408,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     ...goWebSearchEnvironment(
       registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch,
     ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
+  )
+  lines.push(
+    ...goGeolocationEnvironment(
+      registry.packages[goGeolocationPackage(registry, packages) ?? '']?.geolocation,
+    ),
   )
   lines.push(...goHTTPEnvironment(registry.packages[goHTTPPackage(registry, packages) ?? '']?.http))
   lines.push(
@@ -648,7 +667,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, cache, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime or web search provider to swap in.',
+          'Select a supported Go database, cache, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime or web search provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -656,6 +675,7 @@ export async function changeGoProject(
       const active = {
         database,
         cache: goCachePackage(registry, injected),
+        geolocation: goGeolocationPackage(registry, injected),
         'HTTP client': goHTTPPackage(registry, injected),
         logger: goLoggerPackage(registry, injected),
         queue: goQueuePackage(registry, injected),
@@ -685,6 +705,8 @@ export async function changeGoProject(
     }
     goCachePackage(registry, requested)
     goCachePackage(registry, injected)
+    goGeolocationPackage(registry, requested)
+    goGeolocationPackage(registry, injected)
     goWebSearchPackage(registry, requested)
     goWebSearchPackage(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))

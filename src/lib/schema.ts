@@ -1630,6 +1630,22 @@ export const GoApiRegistry = z.object({
         ])
         .optional(),
       defaultUptimeProvider: z.string().optional(),
+      geolocation: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('mapbox'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('photon'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            baseUrlEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       webSearch: z
         .object({
           kind: z.enum(['brave', 'molecule']),

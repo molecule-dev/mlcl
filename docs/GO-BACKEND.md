@@ -73,6 +73,22 @@ SQLite and PostgreSQL search use the application's database. Choose `@molecule/a
 
 Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
 
+## Configure geolocation
+
+The Go geolocation core leaves the application unbonded until you select a provider. Mapbox and Photon both support forward and reverse geocoding, autocomplete, and distance calculations.
+
+```sh
+mlcl add @molecule/api-geolocation-mapbox --inject
+mlcl swap @molecule/api-geolocation-photon --replace @molecule/api-geolocation-mapbox --no-interactive
+mlcl check --steps typecheck,lint,build,unit
+```
+
+Set a scoped `MAPBOX_ACCESS_TOKEN` for Mapbox in the API's private `.env`. The server resolves it through the application secrets service and uses Mapbox's fixed HTTPS origin. For Photon, set `PHOTON_BASE_URL` to a trusted service you operate. Use HTTPS or a loopback HTTP address in local development. The scaffold requires an explicit endpoint and both providers refuse redirects. A React full-stack project stores its Go API settings in `api/`. Generated examples leave these settings empty.
+
+Application code can call `geolocation.New(application.Registry())` to use the typed service. Provider requests may send address or coordinate data to the selected service. Keep this choice explicit in production.
+
+`node scripts/verify-go-geolocation.mjs` uses synthetic inputs and loopback servers to check the generated Go apps, provider swaps, app secret handling, and protocol behavior.
+
 ## Configure public web search
 
 Select a provider explicitly. The Go web search core alone leaves the application's web search bond unconfigured.

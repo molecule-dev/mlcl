@@ -97,6 +97,33 @@
           "path": "bonds/featureflags/database"
         }
       },
+      "@molecule/api-geolocation": {
+        "minimumRuntime": "v0.0.0-20261207225239-35f9fcc4bc29"
+      },
+      "@molecule/api-geolocation-mapbox": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "minimumRuntime": "v0.0.0-20261209010102-88c66617fa53",
+        "geolocation": {
+          "kind": "mapbox",
+          "path": "bonds/geolocation/mapbox",
+          "secretProviderPath": "bonds/secrets/env",
+          "apiKeyEnv": "MAPBOX_ACCESS_TOKEN"
+        }
+      },
+      "@molecule/api-geolocation-photon": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "minimumRuntime": "v0.0.0-20261207225239-35f9fcc4bc29",
+        "geolocation": {
+          "kind": "photon",
+          "path": "bonds/geolocation/photon",
+          "httpPath": "bonds/http/nethttp",
+          "baseUrlEnv": "PHOTON_BASE_URL"
+        }
+      },
       "@molecule/api-http": {
         "minimumRuntime": "v0.0.0-20261208144511-c7dcac17f2bc",
         "defaultHTTPProvider": "@molecule/api-http-fetch"

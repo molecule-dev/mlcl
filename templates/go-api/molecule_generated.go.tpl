@@ -23,6 +23,7 @@ import (
 {{PERMISSIONS_IMPORT}}
 {{RATE_LIMIT_IMPORT}}
 {{CACHE_IMPORTS}}
+{{GEOLOCATION_IMPORTS}}
 {{HTTP_IMPORTS}}
 {{LOGGER_IMPORTS}}
 {{QUEUE_IMPORTS}}
@@ -75,6 +76,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{OAUTH_SETUP}}
 {{RATE_LIMIT_SETUP}}
 {{CACHE_SETUP}}
+{{GEOLOCATION_SETUP}}
 {{HTTP_SETUP}}
 {{QUEUE_SETUP}}
 {{UPTIME_SETUP}}
@@ -99,11 +101,13 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{PUSH_SETUP}}
 {{CAPTURE_SETUP}}
 {{ACCESS_SETUP}}
+{{GEOLOCATION_SECRETS}}
 	application, err := app.New(ctx, config)
 	if err != nil {
 		return nil, closeDatabase(err)
 	}
 {{CACHE_BOND}}
+{{GEOLOCATION_BOND}}
 {{HTTP_BOND}}
 {{QUEUE_BOND}}
 {{UPTIME_BOND}}
@@ -123,6 +127,7 @@ func envBool(key string) (bool, error) {
 	return enabled, nil
 }
 {{PROVIDER_ENV_HELPERS}}
+{{GEOLOCATION_HELPERS}}
 {{OAUTH_HELPERS}}
 {{SEARCH_HELPERS}}
 {{UPTIME_CLOSE}}

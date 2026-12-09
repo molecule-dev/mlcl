@@ -311,3 +311,5 @@ jobs:
           MOLECULE_TEST_POSTGRESQL_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
       - name: Verify Go web search providers
         run: node scripts/verify-go-web-search.mjs
+      - name: Verify Go geolocation providers
+        run: node scripts/verify-go-geolocation.mjs
