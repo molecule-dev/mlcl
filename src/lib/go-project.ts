@@ -25,6 +25,11 @@ import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js
 import { goCaptureWiring } from './go-capture.js'
 import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
 import {
+  goEmbeddingsEnvironment,
+  goEmbeddingsPackage,
+  goEmbeddingsWiring,
+} from './go-embeddings.js'
+import {
   goGeolocationEnvironment,
   goGeolocationPackage,
   goGeolocationWiring,
@@ -76,6 +81,7 @@ const SWAP_KINDS = [
   ['database', 'database'],
   ['analytics', 'analytics'],
   ['cache', 'cache'],
+  ['embeddings', 'embeddings'],
   ['geolocation', 'geolocation'],
   ['http', 'HTTP client'],
   ['logger', 'logger'],
@@ -230,6 +236,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const cacheWiring = await goCacheWiring(registry.module, cache, template)
   const analytics = registry.packages[goAnalyticsPackage(registry, packages) ?? '']?.analytics
   const analyticsWiring = await goAnalyticsWiring(registry.module, analytics, template)
+  const embeddings = registry.packages[goEmbeddingsPackage(registry, packages) ?? '']?.embeddings
+  const embeddingsWiring = await goEmbeddingsWiring(registry.module, embeddings, template)
   const vectorStore = registry.packages[goVectorStorePackage(registry, packages) ?? '']?.vectorStore
   const vectorStoreWiring = await goVectorStoreWiring(registry.module, vectorStore, template)
   const remoteVectorStore = vectorStore !== undefined && vectorStore.kind !== 'memory'
@@ -276,6 +284,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     oauth.imports !== '' ||
     delivery.webPush !== undefined ||
     webSearch !== undefined ||
+    embeddings !== undefined ||
     geolocation?.kind === 'photon' ||
     analytics?.kind === 'http'
   const permissions =
@@ -288,7 +297,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replaceAll('{{DATABASE_ENV}}', env)
     .replace('{{DATABASE_TEST_ENV}}', JSON.stringify(database.testEnv ?? ''))
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
-    .replace('{{NET_IMPORT}}\n', services.remote || smtp || chroma || lifecycle ? '\t"net"\n' : '')
+    .replace(
+      '{{NET_IMPORT}}\n',
+      services.remote || smtp || chroma || lifecycle || embeddings ? '\t"net"\n' : '',
+    )
     .replace('{{HTTP_IMPORT}}\n', chroma || lifecycle ? '\t"net/http"\n' : '')
     .replace('{{VECTOR_STORE_STD_IMPORTS}}\n', vectorStoreWiring.stdImports)
     .replace('{{MAIL_IMPORT}}\n', smtp ? '\t"net/mail"\n' : '')
@@ -300,6 +312,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         services.remote ||
         smtp ||
         analytics !== undefined ||
+        embeddings !== undefined ||
         chroma
         ? '\t"net/url"\n'
         : '',
@@ -310,7 +323,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         ? '\t"regexp"\n'
         : '',
     )
-    .replace('{{ANALYTICS_TIME_IMPORT}}\n', analytics?.kind === 'axiom' ? '\t"time"\n' : '')
+    .replace('{{TIME_IMPORT}}\n', analytics?.kind === 'axiom' || embeddings ? '\t"time"\n' : '')
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
       '{{PROVIDER_ENV_SETUP}}\n',
@@ -337,6 +350,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{ANALYTICS_SETUP}}\n', () => analyticsWiring.setup)
     .replace('{{ANALYTICS_BOND}}\n', () => analyticsWiring.bond)
     .replace('{{ANALYTICS_HELPERS}}\n', () => analyticsWiring.helpers)
+    .replace('{{EMBEDDINGS_IMPORTS}}\n', embeddingsWiring.imports)
+    .replace('{{EMBEDDINGS_SETUP}}\n', embeddingsWiring.setup)
     .replace('{{VECTOR_STORE_IMPORTS}}\n', vectorStoreWiring.imports)
     .replace('{{VECTOR_STORE_SETUP}}\n', () => vectorStoreWiring.setup)
     .replace('{{VECTOR_STORE_BOND}}\n', () => vectorStoreWiring.bond)
@@ -478,6 +493,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     ...goAnalyticsEnvironment(
       registry.packages[goAnalyticsPackage(registry, packages) ?? '']?.analytics,
     ),
+  )
+  lines.push(
+    ...goEmbeddingsEnvironment(
+      registry.packages[goEmbeddingsPackage(registry, packages) ?? '']?.embeddings,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(
     ...goVectorStoreEnvironment(
@@ -773,7 +793,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime, vector store or web search provider to swap in.',
+          'Select a supported Go database, analytics, cache, embeddings, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime, vector store or web search provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -782,6 +802,7 @@ export async function changeGoProject(
         database,
         cache: goCachePackage(registry, injected),
         analytics: goAnalyticsPackage(registry, injected),
+        embeddings: goEmbeddingsPackage(registry, injected),
         'vector store': goVectorStorePackage(registry, injected),
         geolocation: goGeolocationPackage(registry, injected),
         'HTTP client': goHTTPPackage(registry, injected),
@@ -815,6 +836,8 @@ export async function changeGoProject(
     goCachePackage(registry, injected)
     goAnalyticsPackage(registry, requested)
     goAnalyticsPackage(registry, injected)
+    goEmbeddingsPackage(registry, requested)
+    goEmbeddingsPackage(registry, injected)
     goVectorStorePackage(registry, requested)
     goVectorStorePackage(registry, injected)
     goGeolocationPackage(registry, requested)

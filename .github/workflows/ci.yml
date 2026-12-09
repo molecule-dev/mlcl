@@ -315,6 +315,8 @@ jobs:
         run: node scripts/verify-go-geolocation.mjs
       - name: Verify Go analytics providers
         run: node scripts/verify-go-analytics.mjs
+      - name: Verify Go embeddings providers
+        run: node scripts/verify-go-embeddings.mjs
       - name: Verify Go vector stores
         run: node scripts/verify-go-vector-store.mjs
         env:

@@ -12,6 +12,46 @@
       "@molecule/api-resource-device-auth-token"
     ],
     "packages": {
+      "@molecule/api-ai-embeddings": {
+        "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
+      },
+      "@molecule/api-ai-embeddings-gemini": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c",
+        "embeddings": {
+          "kind": "gemini",
+          "path": "bonds/embeddings/gemini",
+          "apiKeyEnv": "GOOGLE_AI_API_KEY",
+          "fallbackKeyEnv": "GEMINI_API_KEY",
+          "baseUrlEnv": "GEMINI_EMBEDDINGS_BASE_URL"
+        }
+      },
+      "@molecule/api-ai-embeddings-molecule": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c",
+        "embeddings": {
+          "kind": "molecule",
+          "path": "bonds/embeddings/molecule",
+          "apiKeyEnv": "MOLECULE_API_KEY",
+          "baseUrlEnv": "MOLECULE_EMBEDDINGS_BASE_URL"
+        }
+      },
+      "@molecule/api-ai-embeddings-openai": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c",
+        "embeddings": {
+          "kind": "openai",
+          "path": "bonds/embeddings/openai",
+          "apiKeyEnv": "OPENAI_API_KEY",
+          "baseUrlEnv": "OPENAI_EMBEDDINGS_BASE_URL"
+        }
+      },
       "@molecule/api-ai-vector-store": {
         "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
       },

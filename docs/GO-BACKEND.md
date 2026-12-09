@@ -277,6 +277,29 @@ Use `analytics.Track(ctx, application.Registry(), event)` to emit an event from 
 
 `node scripts/verify-go-analytics.mjs` checks generated apps, provider swaps, Axiom shutdown and loopback protocols with synthetic events.
 
+## Configure AI embeddings
+
+Select a single provider with `--packages` when creating a Go backend or `add --inject` in an existing project. The core package `@molecule/api-ai-embeddings` can be added on its own without enabling a hosted provider. The selected provider binds to the application registry. The scaffold keeps embedding calls in your app code.
+
+```sh
+mlcl create my-api --type api --backend go --packages @molecule/api-ai-embeddings-openai
+mlcl add @molecule/api-ai-embeddings-openai --inject
+mlcl swap @molecule/api-ai-embeddings-gemini --replace @molecule/api-ai-embeddings-openai
+mlcl check --steps typecheck,lint,build,unit
+```
+
+| Provider                               | Required credential                     | Optional API base URL          |
+| -------------------------------------- | --------------------------------------- | ------------------------------ |
+| `@molecule/api-ai-embeddings-openai`   | `OPENAI_API_KEY`                        | `OPENAI_EMBEDDINGS_BASE_URL`   |
+| `@molecule/api-ai-embeddings-gemini`   | `GOOGLE_AI_API_KEY` or `GEMINI_API_KEY` | `GEMINI_EMBEDDINGS_BASE_URL`   |
+| `@molecule/api-ai-embeddings-molecule` | `MOLECULE_API_KEY`                      | `MOLECULE_EMBEDDINGS_BASE_URL` |
+
+Supply the key in the Go API environment or private `.env` (`api/.env` for a full-stack project). The selected provider requires a key at startup. Generated `.env.example` files leave credentials blank. Each provider uses its official HTTPS API base by default. Set its optional API base only for a trusted gateway authorized to receive the key and embedding inputs. Include any API path prefix required by that gateway. Literal loopback IP addresses can use HTTP for local fixtures. The client refuses redirects.
+
+Use `embeddings.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/embeddings` to resolve the provider. Pass it to `embeddings.EmbedQuery` and `embeddings.EmbedDocuments`. Keep the model and vector dimensions consistent between indexing and queries. Plan to re-embed existing vectors when a swap changes the model or dimensions.
+
+`node scripts/verify-go-embeddings.mjs` checks generated API and React Go backends, provider swaps, compiler rollback, and the three provider protocols on loopback with synthetic credentials and text.
+
 ## Configure application caching
 
 ```sh
