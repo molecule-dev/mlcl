@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'a2222b49f6a16284ff81ef66318c36d0d74473f2'
+const PREVIEW_RUNTIME = 'b7c176999f17c875aba64fb7e3b37185d6b822b8'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -281,6 +281,7 @@ molecule-api-grade = { ${runtime} }
 molecule-api-inventory = { ${runtime} }
 molecule-api-invoice = { ${runtime} }
 molecule-api-journal-entry = { ${runtime} }
+molecule-api-jwt-jsonwebtoken = { ${runtime} }
 molecule-api-medication = { ${runtime} }
 molecule-api-meeting = { ${runtime} }
 molecule-api-message = { ${runtime} }
@@ -289,6 +290,7 @@ molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
 molecule-api-oauth-external = { ${runtime} }
 molecule-api-order = { ${runtime} }
+molecule-api-password-bcrypt = { ${runtime} }
 molecule-api-payment-method = { ${runtime} }
 molecule-api-payment-resource = { ${runtime} }
 molecule-api-payments-apple = { ${runtime} }
@@ -314,6 +316,7 @@ molecule-api-tag = { ${runtime} }
 molecule-api-task = { ${runtime} }
 molecule-api-thread = { ${runtime} }
 molecule-api-trash = { ${runtime} }
+molecule-api-two-factor = { ${runtime} }
 molecule-api-version-history = { ${runtime} }
 molecule-api-wiki-page = { ${runtime} }
 molecule-api-workspace = { ${runtime} }
@@ -350,13 +353,16 @@ use molecule_api::ai::AI;
 use molecule_api::bond::Registry;
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::database::migration::{MIGRATOR, MigrationPlan, MigrationWarningKind, Migrator};
+use molecule_api::jwt::{Algorithm, JWT};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
 use molecule_api::oauth::OAUTH;
+use molecule_api::password::PASSWORD;
 use molecule_api::payments::{AppOrigin, PAYMENT_RECORDS, PAYMENTS, PLANS, PaymentAccountLookup};
 use molecule_api::permissions::{CreateRole, PERMISSIONS, Permission, PermissionsProvider};
 use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::server::{self, Readiness};
+use molecule_api::two_factor::TWO_FACTOR;
 use molecule_api_activity_feed::{ActivityFeeds, ActivityStore, Dialect as ActivityDialect};
 use molecule_api_address::Addresses;
 use molecule_api_ai_anthropic::Anthropic;
@@ -381,6 +387,7 @@ use molecule_api_grade::{GradeRoutes, Grades};
 use molecule_api_inventory::{Inventory, InventoryRoutes};
 use molecule_api_invoice::{Dialect as InvoiceDialect, InvoiceStore, Invoices};
 use molecule_api_journal_entry::{JournalEntries, JournalStore};
+use molecule_api_jwt_jsonwebtoken::JsonWebToken;
 use molecule_api_medication::{MedicationStore, Medications};
 use molecule_api_meeting::{Dialect as MeetingDialect, MeetingStore, Meetings};
 use molecule_api_message::{MessageRoutes, MessageStore};
@@ -388,6 +395,7 @@ use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_oauth_external::{ExternalOAuth, Kind as OAuthKind};
 use molecule_api_order::{Dialect as OrderDialect, OrderRoutes, OrderStore};
+use molecule_api_password_bcrypt::Bcrypt;
 use molecule_api_payment_method::{
     Dialect as PaymentMethodDialect, PaymentMethodStore, PaymentMethods,
 };
@@ -738,18 +746,27 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let address = std::env::var("MOLECULE_LISTEN_ADDR")
         .unwrap_or_else(|_| "${listenAddress}".to_owned());
     let listener = TcpListener::bind(address).await?;
-    let signing_key = std::env::var("MOLECULE_SESSION_KEY")
-        .map_err(|_| io::Error::other("set MOLECULE_SESSION_KEY for the API"))?;
-    let auth = Auth::new(
+    if !bonds.is_bonded(JWT) {
+        let signing_key = std::env::var("MOLECULE_SESSION_KEY")
+            .map_err(|_| io::Error::other("set MOLECULE_SESSION_KEY for the API"))?;
+        let signer = JsonWebToken::hmac(Algorithm::HS256, signing_key.as_bytes())?;
+        bonds.get_or_bond(JWT, Arc::new(signer));
+    }
+    let passwords = bonds.get_or_bond(PASSWORD, Arc::new(Bcrypt::from_environment()));
+    let two_factor = bonds.get_or_bond(TWO_FACTOR, Arc::new(molecule_api_two_factor::Totp));
+    let auth = Auth::with_jwt_registry(
         Arc::clone(&database),
-        signing_key.as_bytes(),
+        Arc::clone(&bonds),
         AuthConfig {
             secure_cookies: !listener.local_addr()?.ip().is_loopback()
                 || std::env::var("NODE_ENV").is_ok_and(|environment| environment == "production"),
             ..AuthConfig::default()
         },
+        passwords,
+        two_factor,
     )
     .await?;
+    auth.bond_device_service(&bonds);
     let mut api = billing_routes(auth.router(), &config, &auth, &bonds).await?;
     if config.includes("${INVOICE}") {
         let dialect = match &config.database {
