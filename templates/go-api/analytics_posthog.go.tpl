@@ -1,17 +1,25 @@
+const (
+	postHogAPIKeyEnv = {{POSTHOG_API_KEY_ENV}}
+	postHogHostEnv   = {{POSTHOG_HOST_ENV}}
+	postHogGroupEnv  = {{POSTHOG_GROUP_TYPE_ENV}}
+)
+
+// The generated entry point loads .env before opening application providers.
+// Record deployment settings before that load changes the process environment.
+var (
+	postHogKeyAtStartup  = os.Getenv(postHogAPIKeyEnv) != ""
+	postHogHostAtStartup = os.Getenv(postHogHostEnv) != ""
+)
+
 func openPostHogAnalytics(setting func(string) string) (*analyticsbackend.Provider, error) {
-	const (
-		keyName   = {{POSTHOG_API_KEY_ENV}}
-		hostName  = {{POSTHOG_HOST_ENV}}
-		groupName = {{POSTHOG_GROUP_TYPE_ENV}}
-	)
-	key := setting(keyName)
+	key := setting(postHogAPIKeyEnv)
 	if key == "" {
 		return analyticsbackend.New(analyticsbackend.Config{})
 	}
 	if strings.IndexFunc(key, func(r rune) bool { return r <= 0x20 || r >= 0x7f }) >= 0 {
-		return nil, errors.New("configure " + keyName + " with a valid PostHog project API key")
+		return nil, errors.New("configure " + postHogAPIKeyEnv + " with a valid PostHog project API key")
 	}
-	address := strings.TrimSpace(setting(hostName))
+	address := strings.TrimSpace(setting(postHogHostEnv))
 	if address == "" {
 		address = {{POSTHOG_DEFAULT_HOST}}
 	}
@@ -21,17 +29,17 @@ func openPostHogAnalytics(setting func(string) string) (*analyticsbackend.Provid
 		(target.Path != "" && target.Path != "/") ||
 		(target.Scheme != "https" && (target.Scheme != "http" ||
 			!strings.EqualFold(target.Hostname(), "localhost") && !net.ParseIP(target.Hostname()).IsLoopback())) {
-		return nil, errors.New("configure " + hostName + " as an HTTPS or loopback HTTP origin")
+		return nil, errors.New("configure " + postHogHostEnv + " as an HTTPS or loopback HTTP origin")
 	}
 	origin := strings.ToLower(target.Scheme + "://" + target.Host)
 	switch origin {
 	case {{POSTHOG_CLOUD_ORIGINS}}:
 	default:
 		// A custom endpoint and its credential must come from the same config source.
-		_, keyFromEnvironment := os.LookupEnv(keyName)
-		_, hostFromEnvironment := os.LookupEnv(hostName)
+		keyFromEnvironment := postHogKeyAtStartup && os.Getenv(postHogAPIKeyEnv) != ""
+		hostFromEnvironment := postHogHostAtStartup && os.Getenv(postHogHostEnv) != ""
 		if keyFromEnvironment != hostFromEnvironment {
-			return nil, errors.New("configure " + keyName + " and " + hostName + " together for a custom PostHog origin")
+			return nil, errors.New("configure " + postHogAPIKeyEnv + " and " + postHogHostEnv + " together for a custom PostHog origin")
 		}
 	}
 	client, err := analyticshttpclient.New(analyticshttpclient.Config{
@@ -42,7 +50,7 @@ func openPostHogAnalytics(setting func(string) string) (*analyticsbackend.Provid
 		return nil, errors.New("could not configure the PostHog analytics client")
 	}
 	provider, err := analyticsbackend.New(analyticsbackend.Config{
-		APIKey: key, Host: origin, GroupType: strings.TrimSpace(setting(groupName)), Client: client,
+		APIKey: key, Host: origin, GroupType: strings.TrimSpace(setting(postHogGroupEnv)), Client: client,
 		FlushAt: 20, FlushInterval: 10 * time.Second,
 	})
 	if err != nil {

@@ -2,14 +2,18 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -36,6 +40,7 @@ const (
 	analyticsFixtureTime        = "2026-01-02T03:04:05.123Z"
 	analyticsFixtureGroupType   = "go-analytics-team-type"
 	analyticsFixturePostHogPath = "/batch/"
+	postHogEntrypointChildEnv   = "GO_MLCL_POSTHOG_ENTRYPOINT_CHILD"
 )
 
 var analyticsFixtureKeys = []string{"AXIOM_TOKEN", "AXIOM_DATASET", "AXIOM_ORG_ID", "AXIOM_EDGE_URL"}
@@ -127,6 +132,7 @@ func verifyPostHogScaffold(t *testing.T, sink *analyticsFixtureSink) {
 		}
 		expectAnalyticsStartupFailure(t, "POSTHOG_HOST", sink.origin)
 	})
+	t.Run("normal entry point config sources", verifyPostHogEntrypointSources)
 	application, err := newApplication(t.Context())
 	if err != nil {
 		t.Fatal("the generated PostHog app did not start")
@@ -201,6 +207,79 @@ func verifyPostHogScaffold(t *testing.T, sink *analyticsFixtureSink) {
 			t.Fatal("PostHog did not reach the redirect fixture")
 		}
 	})
+}
+
+func verifyPostHogEntrypointSources(t *testing.T) {
+	t.Helper()
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal("could not reserve the analytics entry point port")
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	address := listener.Addr().String()
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		t.Fatal("could not read the analytics entry point address")
+	}
+	binary, err := os.Executable()
+	if err != nil {
+		t.Fatal("could not locate the analytics test executable")
+	}
+	const key = "POSTHOG_API_KEY=go-posthog-entrypoint-fixture-key"
+	origin := "POSTHOG_HOST=http://" + address
+	for _, fixture := range []struct {
+		name, childMode, dotenv, external string
+	}{
+		{name: "external key with dotenv origin", childMode: "mixed", dotenv: origin, external: key},
+		{name: "external origin with dotenv key", childMode: "mixed", dotenv: key, external: origin},
+		{name: "dotenv key and origin together", childMode: "paired", dotenv: key + "\n" + origin},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			project := t.TempDir()
+			if err := os.WriteFile(filepath.Join(project, ".env"), []byte(fixture.dotenv+"\n"), 0o600); err != nil {
+				t.Fatal("could not write the private analytics entry point fixture")
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+			defer cancel()
+			child := exec.CommandContext(ctx, binary, "-test.run=^TestPostHogEntrypointChild$", "-test.v")
+			child.Dir = project
+			// Allow only fixture settings so the child receives no ambient provider credentials.
+			child.Env = []string{
+				postHogEntrypointChildEnv + "=" + fixture.childMode,
+				"HOST=" + host,
+				"PORT=" + port,
+				"DATABASE_PATH=" + filepath.Join(project, "go-posthog-entrypoint.sqlite"),
+				"JWT_SECRET=go-posthog-entrypoint-fixture-jwt-key",
+				"MOLECULE_TELEMETRY=0",
+			}
+			if fixture.external != "" {
+				child.Env = append(child.Env, fixture.external)
+			}
+			output, err := child.CombinedOutput()
+			if err != nil || !strings.Contains(string(output), "--- PASS: TestPostHogEntrypointChild") {
+				t.Fatal("the analytics entry point did not enforce the expected PostHog config sources")
+			}
+		})
+	}
+}
+
+func TestPostHogEntrypointChild(t *testing.T) {
+	switch os.Getenv(postHogEntrypointChildEnv) {
+	case "mixed":
+		const want = "configure POSTHOG_API_KEY and POSTHOG_HOST together for a custom PostHog origin"
+		if err := run(); err == nil || err.Error() != want {
+			t.Fatal("the entry point did not reject the mixed configuration sources")
+		}
+	case "paired":
+		var listenErr *net.OpError
+		address := net.JoinHostPort(os.Getenv("HOST"), os.Getenv("PORT"))
+		if err := run(); !errors.As(err, &listenErr) || listenErr.Op != "listen" ||
+			listenErr.Addr == nil || listenErr.Addr.String() != address {
+			t.Fatal("the entry point did not accept paired dotenv settings before the reserved bind")
+		}
+	default:
+		t.Skip("not an analytics entry point subprocess")
+	}
 }
 
 func verifyAxiomScaffold(t *testing.T, sink *analyticsFixtureSink) {
