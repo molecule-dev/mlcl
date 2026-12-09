@@ -100,6 +100,11 @@ import {
   goVideoGenerationProvider,
   goVideoGenerationWiring,
 } from './go-video-generation.js'
+import {
+  goWebContentEnvironment,
+  goWebContentPackage,
+  goWebContentWiring,
+} from './go-web-content.js'
 import { goWebSearchEnvironment, goWebSearchPackage, goWebSearchWiring } from './go-web-search.js'
 import { goWebhookPackage, goWebhookWiring } from './go-webhook.js'
 import { withProjectLock } from './project-lock.js'
@@ -137,6 +142,7 @@ const SWAP_KINDS = [
   ['uploads', 'uploads'],
   ['uptime', 'uptime'],
   ['vectorStore', 'vector store'],
+  ['webContent', 'web content'],
   ['webSearch', 'web search'],
   ['webhookCapture', 'webhook'],
   ['webhookHTTP', 'webhook'],
@@ -297,6 +303,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const lifecycleWiring = await goProcessLifecycleWiring(registry.module, lifecycle, template)
   const uptime = registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
+  const webContent = registry.packages[goWebContentPackage(registry, packages) ?? '']?.webContent
+  const webContentWiring = await goWebContentWiring(registry.module, webContent, template)
   const webSearch = registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch
   const webSearchWiring = await goWebSearchWiring(registry.module, webSearch, template)
   const speech = registry.packages[goSpeechPackage(registry, packages) ?? '']?.speech
@@ -349,6 +357,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     services.remote ||
     oauth.imports !== '' ||
     delivery.webPush !== undefined ||
+    webContent?.kind === 'molecule' ||
     webSearch !== undefined ||
     embeddings !== undefined ||
     translation !== undefined ||
@@ -493,6 +502,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{UPTIME_SETUP}}\n', () => uptimeWiring.setup)
     .replace('{{UPTIME_BOND}}\n', uptimeWiring.bond)
     .replace('{{UPTIME_CLOSE}}\n', uptimeWiring.close)
+    .replace('{{WEB_CONTENT_IMPORTS}}\n', webContentWiring.imports)
+    .replace('{{WEB_CONTENT_SETUP}}\n', () => webContentWiring.setup)
+    .replace('{{WEB_CONTENT_BOND}}\n', webContentWiring.bond)
     .replace('{{WEB_SEARCH_IMPORTS}}\n', webSearchWiring.imports)
     .replace('{{WEB_SEARCH_SETUP}}\n', () => webSearchWiring.setup)
     .replace('{{WEB_SEARCH_BOND}}\n', webSearchWiring.bond)
@@ -611,6 +623,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     ...goVideoGenerationEnvironment(goVideoGenerationProvider(registry, packages)).filter(
       (line) => !line.endsWith('=') || !lines.includes(line),
     ),
+  )
+  lines.push(
+    ...goWebContentEnvironment(
+      registry.packages[goWebContentPackage(registry, packages) ?? '']?.webContent,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(
     ...goWebSearchEnvironment(
@@ -992,6 +1009,7 @@ export async function changeGoProject(
         translation: goTranslationPackage(registry, injected),
         uploads: storage.uploadPackage,
         uptime: goUptimePackage(registry, injected),
+        'web content': goWebContentPackage(registry, injected),
         'web search': goWebSearchPackage(registry, injected),
         webhook: goWebhookPackage(registry, injected),
       }
@@ -1035,6 +1053,8 @@ export async function changeGoProject(
     goVectorStorePackage(registry, injected)
     goGeolocationPackage(registry, requested)
     goGeolocationPackage(registry, injected)
+    goWebContentPackage(registry, requested)
+    goWebContentPackage(registry, injected)
     goWebSearchPackage(registry, requested)
     goWebSearchPackage(registry, injected)
     goSpeechPackage(registry, requested)

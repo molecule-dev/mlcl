@@ -65,6 +65,11 @@ export async function verifyWorkspaceAccess(
     owned.data?.some(({ id }) => id === first.id) && owned.data.some(({ id }) => id === second.id),
     'The owner can list both workspaces.',
   )
+  const page = await read(`${root}?limit=1&offset=-2`, ownerAuth, 'Workspace pagination')
+  assert.ok(
+    page.offset === -2 && page.limit === 1 && page.total === owned.total && page.data?.length === 1,
+    'Workspace pages preserve the requested offset and read from the first row.',
+  )
   await check(path, 200)
   await error(
     await check(root, 409, ownerAuth, 'POST', { name, slug: first.slug }),

@@ -416,6 +416,8 @@ jobs:
         run: node scripts/verify-go-video-generation.mjs
       - name: Verify Go web search providers
         run: node scripts/verify-go-web-search.mjs
+      - name: Verify Go web content providers
+        run: node scripts/verify-go-web-content.mjs
       - name: Verify Go geolocation providers
         run: node scripts/verify-go-geolocation.mjs
       - name: Verify Go analytics providers

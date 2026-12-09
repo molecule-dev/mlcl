@@ -1816,6 +1816,17 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      webContent: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('readability'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('molecule'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            servicesUrlEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       webSearch: z
         .object({
           kind: z.enum(['brave', 'molecule']),

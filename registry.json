@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261209231014-aecb5a14c3cf",
+    "version": "v0.0.0-20261209235128-afd78fbc4920",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -1220,7 +1220,7 @@
         "requires": [
           "@molecule/api-resource-user"
         ],
-        "minimumRuntime": "v0.0.0-20261209231014-aecb5a14c3cf",
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
         "resource": "ResourceWorkspace"
       },
       "@molecule/api-search": {},
@@ -1428,6 +1428,31 @@
           "apiKeyEnv": "MOLECULE_API_KEY",
           "servicesUrlEnv": "MOLECULE_SERVICES_URL",
           "keyPattern": "^(mk_|mbk_)[A-Za-z0-9._~+/-]+=*$"
+        }
+      },
+      "@molecule/api-web-content": {
+        "minimumRuntime": "v0.0.0-20261209231014-aecb5a14c3cf"
+      },
+      "@molecule/api-web-content-molecule": {
+        "requires": [
+          "@molecule/api-web-content"
+        ],
+        "minimumRuntime": "v0.0.0-20261209231014-aecb5a14c3cf",
+        "webContent": {
+          "kind": "molecule",
+          "path": "bonds/webcontent/molecule",
+          "apiKeyEnv": "MOLECULE_API_KEY",
+          "servicesUrlEnv": "MOLECULE_SERVICES_URL"
+        }
+      },
+      "@molecule/api-web-content-readability": {
+        "requires": [
+          "@molecule/api-web-content"
+        ],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "webContent": {
+          "kind": "readability",
+          "path": "bonds/webcontent/readability"
         }
       },
       "@molecule/api-web-search": {

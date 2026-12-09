@@ -113,6 +113,18 @@ Application code can call `geolocation.New(application.Registry())` to use the t
 
 `node scripts/verify-go-geolocation.mjs` uses synthetic inputs and loopback servers to check the generated Go apps, provider swaps, app secret handling, and protocol behavior.
 
+## Configure web content
+
+```sh
+mlcl add @molecule/api-web-content-readability --inject
+mlcl swap @molecule/api-web-content-molecule --replace @molecule/api-web-content-readability --no-interactive
+mlcl check --steps typecheck,lint,build,unit
+```
+
+Readability extracts supplied HTML and fetches public pages without browser scripts or credentials. Hosted Molecule also supports browser-backed page extraction. Set `MOLECULE_API_KEY` in the Go API's private `.env` with the `broker` or `broker:web-content` scope. Use `MOLECULE_SERVICES_URL` for a trusted alternate service. React full-stack projects keep Go API settings in `api/`.
+
+Go application code uses `webcontent.FetchContent` and `webcontent.ExtractContent` with `application.Registry()`. The hosted provider sends the requested URL or HTML to the configured service.
+
 ## Configure public web search
 
 Select a provider explicitly. The Go web search core alone leaves the application's web search bond unconfigured.
