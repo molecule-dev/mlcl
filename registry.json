@@ -937,6 +937,18 @@
           "sessionTokenEnv": "AWS_SESSION_TOKEN"
         }
       },
+      "@molecule/api-staging": {
+        "minimumRuntime": "v0.0.0-20261207211845-016304e4b549"
+      },
+      "@molecule/api-staging-docker-compose": {
+        "requires": [
+          "@molecule/api-staging"
+        ],
+        "minimumRuntime": "v0.0.0-20261208183648-3f12fe64da44",
+        "stagingDriver": {
+          "path": "staging/dockercompose"
+        }
+      },
       "@molecule/api-uptime": {
         "minimumRuntime": "v0.0.0-20261208112032-f1cad4129905",
         "defaultUptimeProvider": "@molecule/api-uptime-fetch"

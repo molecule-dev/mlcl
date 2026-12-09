@@ -323,3 +323,7 @@ jobs:
         run: node scripts/verify-go-sqs.mjs
       - name: Verify Go process lifecycle
         run: node scripts/verify-go-process-lifecycle.mjs
+      - name: Verify Go staging commands and Compose configuration
+        run: node scripts/verify-go-staging.mjs
+        env:
+          MOLECULE_TEST_STAGING_DOCKER: '1'

@@ -1,8 +1,9 @@
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 
 import * as p from '@clack/prompts'
 import { Command, Flags } from '@oclif/core'
 
+import { stagingProjectPath } from '../../lib/go-staging.js'
 import { branchToSlug, getEnvironment, loadDriver } from '../../lib/staging.js'
 
 export default class StageLogs extends Command {
@@ -39,17 +40,19 @@ export default class StageLogs extends Command {
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(StageLogs)
-    const projectPath = flags['project-path'] === '.' ? process.cwd() : flags['project-path']
+    const projectPath = stagingProjectPath(
+      flags['project-path'] === '.' ? process.cwd() : flags['project-path'],
+    )
 
     // Resolve slug
-    const branch = flags.branch ?? this.detectBranch()
+    const branch = flags.branch ?? this.detectBranch(projectPath)
     if (!branch) {
       p.cancel('Could not detect git branch. Use --branch to specify one.')
       this.exit(1)
     }
 
-    const slug = await branchToSlug(branch)
-    let env = await getEnvironment(projectPath, slug)
+    const slug = await branchToSlug(branch, projectPath)
+    let env = await getEnvironment(projectPath, slug, branch)
 
     if (!env) {
       // Try branch value directly as slug
@@ -62,7 +65,7 @@ export default class StageLogs extends Command {
     }
 
     // Get logs from driver
-    const driver = await loadDriver(env.driver)
+    const driver = await loadDriver(env.driver, projectPath)
     const service = (flags.service ?? 'all') as 'api' | 'app' | 'all'
 
     const logs = await driver.provider.logs(
@@ -84,9 +87,9 @@ export default class StageLogs extends Command {
     }
   }
 
-  private detectBranch(): string | null {
+  private detectBranch(projectPath: string): string | null {
     try {
-      return execSync('git rev-parse --abbrev-ref HEAD', {
+      return execFileSync('git', ['-C', projectPath, 'rev-parse', '--abbrev-ref', 'HEAD'], {
         encoding: 'utf-8',
         stdio: ['pipe', 'pipe', 'pipe'],
       }).trim()

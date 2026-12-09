@@ -205,6 +205,23 @@ return serveScaffoldHTTP(ctx, server, listener, application.Registry())
 
 Run `node scripts/verify-go-process-lifecycle.mjs` from the built checkout to check scaffold creation, injection, readiness, and ordered shutdown with SQLite and a loopback HTTP listener.
 
+## Stage Go apps with Docker Compose
+
+```sh
+mlcl stage up --check
+mlcl stage up
+mlcl stage list
+mlcl stage status
+mlcl stage logs --service api
+mlcl stage down
+```
+
+Run these commands in a generated Go API or React full-stack project. Staging uses the native Go Docker Compose driver from the runtime version in the API `go.mod`. It requires Docker Compose 2.24 or newer, an API `go.sum`, and a root `package-lock.json` for React. Compose builds the Go API and optional Vite/Nginx images.
+
+`stage up --check` validates the generated native Compose configuration in a temporary directory. The check creates no project staging state and starts no containers. A deployment binds only to loopback and scopes its Compose name and allocated ports to the project and branch. The native driver keeps its artifacts under `.molecule/staging/` and tracks environments in `.molecule/staging.json`.
+
+SQLite staging uses `/srv/data/go-app.sqlite` on the staging volume. PostgreSQL staging uses the branch’s Compose database and private credentials. React staging serves the app through Nginx and forwards `/api` to the Go service. Go staging supports API, app, and combined logs.
+
 ## Capture channel messages during development
 
 ```sh
