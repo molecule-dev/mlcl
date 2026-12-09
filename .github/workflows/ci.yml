@@ -418,6 +418,8 @@ jobs:
         run: node scripts/verify-go-email-transports.mjs
       - name: Verify Go hosted email transport scaffolds
         run: node scripts/verify-go-hosted-email-transports.mjs
+      - name: Verify Go payment provider scaffolds
+        run: node scripts/verify-go-payments.mjs
       - name: Verify Go webhook provider scaffolds
         run: node scripts/verify-go-webhook.mjs
       - name: Verify Go translation providers
