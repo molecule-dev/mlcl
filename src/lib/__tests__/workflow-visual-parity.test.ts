@@ -81,7 +81,7 @@ function jobsMissingBrowser(text: string): string[] {
 }
 
 /**
- * The actions a workflow uses without a major version (`@v7`): `@main`, a branch, or nothing.
+ * The actions without a major tag or a full commit SHA, including branch references.
  *
  * @param text - The workflow YAML.
  * @returns The unpinned `uses:` values.
@@ -90,7 +90,7 @@ function unpinnedActions(text: string): string[] {
   return stepsOf(text)
     .map((step) => step.uses)
     .filter((uses): uses is string => uses !== undefined && !LOCAL_ACTION.test(uses))
-    .filter((uses) => !/@v\d+$/.test(uses))
+    .filter((uses) => !/@(?:v\d+|[0-9a-f]{40})$/.test(uses))
 }
 
 describe('the visual parity workflow', () => {
@@ -149,7 +149,7 @@ describe('the visual parity workflow', () => {
 describe('action versions', () => {
   const files = readdirSync(WORKFLOWS).filter((name) => /\.ya?ml$/.test(name))
 
-  it.each(files)('%s uses each action at a major version', (name) => {
+  it.each(files)('%s pins each action to a major version or a commit SHA', (name) => {
     expect(unpinnedActions(readFileSync(join(WORKFLOWS, name), 'utf8'))).toEqual([])
   })
 
@@ -162,6 +162,7 @@ describe('action versions', () => {
       - uses: actions/setup-node
       - uses: ./.github/workflows/framework-scaffolds.yml
       - uses: actions/setup-node@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
 `),
     ).toEqual(['actions/checkout@main', 'actions/setup-node'])
   })

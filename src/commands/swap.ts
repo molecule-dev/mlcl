@@ -29,6 +29,7 @@ import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
 import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js'
 import { withProjectLock } from '../lib/project-lock.js'
+import { changePythonProject, detectPythonProject } from '../lib/python-project.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
 import { syncProjectAssets } from '../lib/scaffold.js'
 import type { InferredPackage } from '../lib/schema.js'
@@ -89,6 +90,16 @@ export default class Swap extends Command {
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
     assertProjectRuntime(process.cwd(), flags.runtime)
+    const pythonRoot = detectPythonProject(process.cwd())
+    if (pythonRoot && !args.molecule?.startsWith('@molecule/app-')) {
+      if (!args.molecule) this.error('Name the Python provider to swap in.')
+      await changePythonProject(pythonRoot, [args.molecule], 'swap', {
+        replace: flags.replace,
+        install: flags.install,
+      })
+      this.log(`Wired ${args.molecule} in ${pythonRoot}`)
+      return
+    }
     const target = await this.resolveTarget(args, flags)
     assertRuntimePackages(projectApiRuntimeConfig(target.projectPath), [target.newName])
     // Lock the directory npm installs into for the project the swap changes.

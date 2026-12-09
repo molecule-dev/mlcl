@@ -144,44 +144,6 @@ function definingFiles(srcDir: string, name: string): string[] {
   })
 }
 
-/** Resolve a route factory even when a framework package re-exports its resource mount. */
-function apiDefiningFiles(
-  binding: Binding,
-  sources: PackageSources,
-  seen = new Set<string>(),
-): string[] {
-  const { specifier, name } = binding
-  const [scope, packageName, ...subpath] = specifier.split('/')
-  const src = packageSrc(`${scope}/${packageName}`, sources)
-  const key = `${specifier}#${name}`
-  if (!src || seen.has(key)) return []
-  seen.add(key)
-
-  const target = subpath.length
-    ? resolveRelative(join(src, 'index.ts'), `./${subpath.join('/')}`)
-    : undefined
-  if (subpath.length && !target) return []
-  const files = target ? [target] : sourceFiles(src)
-  const definitions = files.filter((file) => functionBody(sourceCode(file), name))
-  if (definitions.length > 0) return definitions
-
-  const reexports = /\bexport\s+(\*|\{([^}]*)\})\s+from\s*['"](@molecule\/[^'"]+)['"]/g
-  return files.flatMap((file) =>
-    [...sourceCode(file).matchAll(reexports)].flatMap((match) => {
-      const imported =
-        match[1] === '*'
-          ? name
-          : match[2]
-              .split(',')
-              .map((part) => part.trim().split(/\s+as\s+/))
-              .find(([original, alias]) => (alias ?? original) === name)?.[0]
-      return imported
-        ? apiDefiningFiles({ specifier: match[3], name: imported }, sources, seen)
-        : []
-    }),
-  )
-}
-
 /** Where a local name of a module comes from: an import's specifier and the name it exports. */
 interface Binding {
   specifier: string
@@ -261,6 +223,67 @@ function functionBody(text: string, name: string): { params: string; body: strin
   return { params: text.slice(open + 1, close), body: text.slice(bodyStart + 1, end) }
 }
 
+/** Resolves a registry package's public entry or a source subpath such as `/mount.js`. */
+function packageEntry(specifier: string, sources: PackageSources): string | undefined {
+  const parsed = /^(@molecule\/[^/]+)(?:\/(.+))?$/.exec(specifier)
+  if (!parsed) return undefined
+  const src = packageSrc(parsed[1], sources)
+  return src ? resolveRelative(join(src, 'index.ts'), `./${parsed[2] ?? 'index.js'}`) : undefined
+}
+
+type FunctionDefinition = { file: string } & NonNullable<ReturnType<typeof functionBody>>
+
+/** Follows runtime re-exports to the source of one imported function. */
+function exportedFunctions(
+  file: string,
+  name: string,
+  sources: PackageSources,
+  seen: Set<string>,
+): FunctionDefinition[] {
+  const key = `${file}#${name}`
+  if (seen.has(key)) return []
+  seen.add(key)
+  const text = sourceCode(file)
+  const defined = functionBody(text, name)
+  if (defined) return [{ file, ...defined }]
+  const parsed = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false)
+  return parsed.statements.flatMap((statement) => {
+    if (
+      !ts.isExportDeclaration(statement) ||
+      statement.isTypeOnly ||
+      !statement.moduleSpecifier ||
+      !ts.isStringLiteral(statement.moduleSpecifier)
+    ) {
+      return []
+    }
+    const clause = statement.exportClause
+    let exported = name
+    if (clause) {
+      if (!ts.isNamedExports(clause)) return []
+      const match = clause.elements.find((entry) => entry.name.text === name && !entry.isTypeOnly)
+      if (!match) return []
+      exported = (match.propertyName ?? match.name).text
+    }
+    const specifier = statement.moduleSpecifier.text
+    const target = specifier.startsWith('.')
+      ? resolveRelative(file, specifier)
+      : packageEntry(specifier, sources)
+    return target ? exportedFunctions(target, exported, sources, seen) : []
+  })
+}
+
+/** Source functions for an import, including package subpath re-exports. */
+function packageFunctions(binding: Binding, sources: PackageSources): FunctionDefinition[] {
+  const entry = packageEntry(binding.specifier, sources)
+  const definitions = entry ? exportedFunctions(entry, binding.name, sources, new Set()) : []
+  if (definitions.length) return definitions
+  const src = packageSrc(binding.specifier, sources)
+  return (src ? definingFiles(src, binding.name) : []).flatMap((file) => {
+    const found = functionBody(sourceCode(file), binding.name)
+    return found ? [{ file, ...found }] : []
+  })
+}
+
 const ROUTE_CALL = /\b([\w$]+)\s*\.\s*(get|post|put|patch|delete|all)\s*\(\s*(['"`])(\/[^'"`]*)\3/g
 const USE_CALL = /\b([\w$]+)\s*\.\s*use\s*\(\s*(?:(['"`])(\/[^'"`]*)\2\s*,\s*)?([^()]*)\)/g
 const PASSED_TO = /\b([\w$]+)\s*\(\s*([\w$]+)\s*[,)]/g
@@ -312,12 +335,11 @@ function routerRoutes(
     const [, fn, arg] = match
     const binding = binds.get(fn)
     if (!mine(arg) || !binding?.specifier.startsWith('@molecule/')) continue
-    for (const definer of apiDefiningFiles(binding, sources)) {
-      const found = functionBody(sourceCode(definer), binding.name)
-      const param = found?.params.split(',')[0]?.split(':')[0]?.trim()
-      if (!found || !param) continue
+    for (const found of packageFunctions(binding, sources)) {
+      const param = found.params.split(',')[0]?.split(':')[0]?.trim()
+      if (!param) continue
       for (const call of found.body.matchAll(ROUTE_CALL)) {
-        if (call[1] === param) routes.push({ method: call[2], path: call[4], file: definer })
+        if (call[1] === param) routes.push({ method: call[2], path: call[4], file: found.file })
       }
     }
   }
@@ -374,16 +396,9 @@ function mountedRoutes(
  * (it delegates to helpers) and `fallback` holds, every route literal of its package.
  */
 function factoryRoutes(built: Binding, sources: PackageSources, fallback = true): ServedRoute[] {
-  const routes = apiDefiningFiles(built, sources).flatMap((file) => {
-    const found = functionBody(sourceCode(file), built.name)
-    return found
-      ? [...found.body.matchAll(ROUTE_CALL)].map((call) => ({
-          method: call[2],
-          path: call[4],
-          file,
-        }))
-      : []
-  })
+  const routes = packageFunctions(built, sources).flatMap(({ file, body }) =>
+    [...body.matchAll(ROUTE_CALL)].map((call) => ({ method: call[2], path: call[4], file })),
+  )
   return routes.length > 0 || !fallback ? routes : packageRoutes(built.specifier, sources)
 }
 

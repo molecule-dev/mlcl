@@ -1,12 +1,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { CLI_COMMAND } from '#cli-command'
+
 /** Arguments accepted by the MCP scaffold_project tool. */
 export interface ScaffoldProjectOptions {
   name: string
   project_name?: string
   template?: string
   type?: string
+  backend?: 'node' | 'python'
   framework?: string
   locales?: string[]
   packages?: string
@@ -21,9 +24,12 @@ export function scaffoldProjectCliArgs(options: ScaffoldProjectOptions): string[
   if (options.project_name) args.push('--project-name', options.project_name)
   if (options.template) args.push('--template', options.template)
   if (options.type) args.push('--type', options.type)
+  if (options.backend) args.push('--backend', options.backend)
   const framework =
     options.framework ??
-    (!options.template && (!options.type || options.type === 'full-stack' || options.type === 'app')
+    (options.backend !== 'python' &&
+    !options.template &&
+    (!options.type || options.type === 'full-stack' || options.type === 'app')
       ? 'react'
       : undefined)
   if (framework) args.push('--framework', framework)
@@ -182,6 +188,29 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
   const raw = out.slice(start)
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>
+    if (parsed.backend === 'python') {
+      const fullStack = parsed.type === 'full-stack'
+      return JSON.stringify({
+        ok: parsed.ok,
+        path: parsed.path,
+        type: fullStack ? 'full-stack' : 'api',
+        ...(fullStack ? { framework: parsed.framework } : {}),
+        backend: 'python',
+        ports: fullStack ? { api: 4000, app: 3000 } : { api: 4000 },
+        packages: parsed.packages,
+        pendingSetup: parsed.pendingSetup,
+        verification: parsed.verification,
+        editPoints: {
+          api: fullStack ? 'api/app.py' : 'app.py',
+          ...(fullStack ? { app: 'app/src' } : {}),
+          packageSelection: fullStack ? 'api/molecule.python.json' : 'molecule.python.json',
+          serve: fullStack
+            ? 'npm run dev'
+            : 'uv run --env-file .env uvicorn app:app --no-access-log --port 4000',
+          verify: `${CLI_COMMAND} check --steps typecheck,lint,build,unit`,
+        },
+      })
+    }
     const pkgs = Array.isArray(parsed.packages) ? parsed.packages : []
     const map = Array.isArray(parsed.capabilityMap)
       ? (parsed.capabilityMap as Array<{ name?: string }>)
