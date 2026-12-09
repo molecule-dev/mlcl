@@ -19,6 +19,7 @@ const postgres = '@molecule/api-database-postgresql'
 const filesystem = '@molecule/api-uploads-filesystem'
 const searchSqlite = '@molecule/api-search-sqlite'
 const searchPostgres = '@molecule/api-search-postgres'
+const searchElasticsearch = '@molecule/api-search-elasticsearch'
 const searchMeili = '@molecule/api-search-meilisearch'
 const searchTypesense = '@molecule/api-search-typesense'
 const steps = ['typecheck', 'lint', 'build', 'unit']
@@ -96,35 +97,84 @@ async function withPostgres(base, verify) {
   }
 }
 
-async function withSearchStub(credentialHeader, formattedKey, verify) {
-  const key = randomBytes(24).toString('hex')
-  let healthy = 0
-  let unexpected = 0
-  const server = createServer((request, response) => {
-    const valid =
-      request.method === 'GET' &&
-      request.url === '/health' &&
-      request.headers[credentialHeader] === formattedKey(key)
-    if (valid) healthy++
-    else unexpected++
-    response.writeHead(valid ? 200 : 400, { 'content-type': 'application/json' })
-    response.end('{"status":"available","ok":true}')
-  })
+async function withLoopbackSearch(handler, verify) {
+  const server = createServer(handler)
   await new Promise((resolve, reject) => {
     server.once('error', reject).listen(0, '127.0.0.1', resolve)
   })
   try {
     const { port } = server.address()
-    await verify(port, key)
-    assert.ok(
-      healthy > 0 && unexpected === 0,
-      'The scaffold uses the selected search health endpoint and credentials.',
-    )
+    await verify(port)
   } finally {
     await new Promise((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),
     )
   }
+}
+
+async function withSearchStub(credentialHeader, formattedKey, verify) {
+  const key = randomBytes(24).toString('hex')
+  let healthy = 0
+  let unexpected = 0
+  await withLoopbackSearch(
+    (request, response) => {
+      const valid =
+        request.method === 'GET' &&
+        request.url === '/health' &&
+        request.headers[credentialHeader] === formattedKey(key)
+      if (valid) healthy++
+      else unexpected++
+      response.writeHead(valid ? 200 : 400, { 'content-type': 'application/json' })
+      response.end('{"status":"available","ok":true}')
+    },
+    (port) => verify(port, key),
+  )
+  assert.ok(
+    healthy > 0 && unexpected === 0,
+    'The scaffold uses the selected search health endpoint and credentials.',
+  )
+}
+
+async function withElasticsearchStub(prefix, verify) {
+  const key = randomBytes(24).toString('hex')
+  const username = `go-${randomUUID()}`
+  const password = randomBytes(24).toString('hex')
+  const expected = [
+    `ApiKey ${key}`,
+    `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`,
+  ]
+  const reads = new Set()
+  let unexpected = 0
+  const readiness = `/${prefix}-go-ready/_doc/go-probe`
+  const fixture = `/${prefix}-go-fixture/_doc/go-document`
+  await withLoopbackSearch(
+    (request, response) => {
+      const auth = expected.indexOf(request.headers.authorization)
+      response.setHeader('Content-Type', 'application/json')
+      if (request.method !== 'GET' || auth === -1 || ![readiness, fixture].includes(request.url)) {
+        unexpected++
+        response.writeHead(400).end('{}')
+        return
+      }
+      reads.add(`${auth}:${request.url}`)
+      if (request.url === readiness) {
+        response.writeHead(404).end('{"error":{"type":"index_not_found_exception"},"status":404}')
+      } else {
+        response.end('{"_source":{"title":"Go Elasticsearch fixture"}}')
+      }
+    },
+    (port) =>
+      verify({
+        ELASTICSEARCH_URL: `http://127.0.0.1:${port}`,
+        ELASTICSEARCH_API_KEY: key,
+        ELASTICSEARCH_USERNAME: username,
+        ELASTICSEARCH_PASSWORD: password,
+      }),
+  )
+  assert.ok(
+    reads.size === 4 && unexpected === 0,
+    'Elasticsearch uses its namespace and reaches the loopback fixture with both auth modes.',
+  )
 }
 
 function swap(project, env, next, previous) {
@@ -148,6 +198,47 @@ async function rejectSwap(project, env, next, previous, expected) {
   }
 }
 
+async function verifyElasticsearchCreation(root, env) {
+  const project = join(root, 'go-elasticsearch-api')
+  successful(
+    await runCLI(
+      [
+        'create',
+        project,
+        '--type',
+        'api',
+        '--language',
+        'go',
+        '--packages',
+        searchElasticsearch,
+        '--no-interactive',
+        '--skip-install',
+      ],
+      root,
+      env,
+    ),
+    'Creating an Elasticsearch Go API',
+  )
+  const state = JSON.parse(await readFile(join(project, 'molecule.go.json'), 'utf8'))
+  const example = await readFile(join(project, '.env.example'), 'utf8')
+  assert.ok(
+    state.injected.includes(searchElasticsearch) && state.injected.includes('@molecule/api-search'),
+    'The Elasticsearch scaffold includes its selected search bond and core interface.',
+  )
+  for (const name of [
+    'ELASTICSEARCH_URL',
+    'ELASTICSEARCH_API_KEY',
+    'ELASTICSEARCH_USERNAME',
+    'ELASTICSEARCH_PASSWORD',
+    'SEARCH_INDEX_PREFIX',
+  ]) {
+    assert.ok(
+      example.split(/\r?\n/).includes(`${name}=`),
+      'The example contains blank search settings.',
+    )
+  }
+}
+
 async function verifyStorageSearch() {
   const testPostgres = process.env.MOLECULE_TEST_POSTGRESQL_URL
   assert.ok(testPostgres, 'Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
@@ -164,6 +255,7 @@ async function verifyStorageSearch() {
   }
 
   try {
+    await verifyElasticsearchCreation(root, env)
     const create = await runCLI(
       [
         'create',
@@ -254,15 +346,27 @@ async function verifyStorageSearch() {
         searchTypesense,
         /search[\s\S]*requires[\s\S]*sqlite/i,
       )
+      await withElasticsearchStub(env.SEARCH_INDEX_PREFIX, async (credentials) => {
+        const remote = { ...settings, ...credentials, GO_STORAGE_SEARCH_MODE: 'elasticsearch' }
+        successful(
+          await swap(project, remote, searchElasticsearch, searchTypesense),
+          'Swapping Typesense to Elasticsearch',
+        )
+        successful(
+          await runCLI(['add', searchElasticsearch, '--inject', '--no-install'], project, remote),
+          'Reinjecting the Elasticsearch provider',
+        )
+        await checkProject(project, remote, 'Elasticsearch scaffold')
+      })
       successful(
-        await swap(project, settings, searchPostgres, searchTypesense),
-        'Swapping Typesense to PostgreSQL search',
+        await swap(project, settings, searchPostgres, searchElasticsearch),
+        'Swapping Elasticsearch to PostgreSQL search',
       )
       await checkProject(project, settings, 'PostgreSQL search and filesystem uploads')
       await rejectSwap(project, settings, sqlite, postgres, /search[\s\S]*requires[\s\S]*postgres/i)
     })
     console.log(
-      'Go PostgreSQL uploads and search, Meilisearch, and Typesense scaffold checks passed.',
+      'Go PostgreSQL uploads and search, Meilisearch, Typesense, and Elasticsearch scaffold checks passed.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })

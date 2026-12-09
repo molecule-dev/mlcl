@@ -1771,6 +1771,13 @@ export const GoApiRegistry = z.object({
             database: z.string(),
           }),
           GoRemoteSearchConfig.extend({
+            kind: z.literal('elasticsearch'),
+            urlEnv: GoEnvironmentName,
+            defaultURL: z.url(),
+            usernameEnv: GoEnvironmentName,
+            passwordEnv: GoEnvironmentName,
+          }),
+          GoRemoteSearchConfig.extend({
             kind: z.literal('meilisearch'),
             urlEnv: GoEnvironmentName,
             defaultURL: z.url(),

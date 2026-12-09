@@ -66,12 +66,15 @@ From the built MLCL checkout, run `node scripts/verify-go-s3-uploads.mjs` to che
 
 SQLite and PostgreSQL search use the application's database. Choose `@molecule/api-search-sqlite` for SQLite and `@molecule/api-search-postgres` for PostgreSQL. A database swap must leave the selected search provider compatible. To change engines while using SQL search, swap to a remote search provider, change the database, then swap to the matching SQL search provider. Rebuild your indexes after changing search providers.
 
-| Search provider                    | Environment settings                                                                                                               |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `@molecule/api-search-meilisearch` | `MEILISEARCH_URL` defaults to `http://localhost:7700`. Set `MEILISEARCH_API_KEY` for non-loopback or authenticated local services. |
-| `@molecule/api-search-typesense`   | `TYPESENSE_HOST`, `TYPESENSE_PORT`, and `TYPESENSE_PROTOCOL` default to `localhost`, `8108`, and `http`. Set `TYPESENSE_API_KEY`.  |
+| Search provider                      | Environment settings                                                                                                                                                    |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@molecule/api-search-elasticsearch` | `ELASTICSEARCH_URL` defaults to `http://localhost:9200`. Set `ELASTICSEARCH_API_KEY` or both `ELASTICSEARCH_USERNAME` and `ELASTICSEARCH_PASSWORD` for remote services. |
+| `@molecule/api-search-meilisearch`   | `MEILISEARCH_URL` defaults to `http://localhost:7700`. Set `MEILISEARCH_API_KEY` for non-loopback or authenticated local services.                                      |
+| `@molecule/api-search-typesense`     | `TYPESENSE_HOST`, `TYPESENSE_PORT`, and `TYPESENSE_PROTOCOL` default to `localhost`, `8108`, and `http`. Set `TYPESENSE_API_KEY`.                                       |
 
 Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
+
+Elasticsearch requires a lowercase prefix that starts with a letter or digit. The API key takes precedence over Basic authentication. Its startup check reads a fixture path under the configured namespace and accepts a missing document or index, so the credential only needs read access to that namespace for startup.
 
 ## Configure a vector store
 

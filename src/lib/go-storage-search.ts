@@ -87,13 +87,14 @@ export async function goStorageSearchWiring(
   if (search) {
     let config = search.kind === 'postgres' ? 'searchbackend.Config{Pool: pool}' : 'pool'
     let settings = ''
+    let readiness = ''
     if (remote) {
       config =
         'searchbackend.Config{URL: endpoint.String(), APIKey: searchKey, Prefix: searchPrefix}'
       settings = (await readTemplate(`search_${search.kind}.go`))
         .replaceAll('{{SEARCH_KEY_ENV}}', search.apiKeyEnv)
         .replaceAll('{{SEARCH_PREFIX_ENV}}', search.prefixEnv)
-      if (search.kind === 'meilisearch') {
+      if (search.kind !== 'typesense') {
         settings = settings
           .replaceAll('{{SEARCH_URL_ENV}}', search.urlEnv)
           .replace('{{SEARCH_DEFAULT_URL}}', JSON.stringify(search.defaultURL))
@@ -106,17 +107,24 @@ export async function goStorageSearchWiring(
           .replace('{{SEARCH_DEFAULT_PORT}}', JSON.stringify(String(search.defaultPort)))
           .replace('{{SEARCH_DEFAULT_PROTOCOL}}', JSON.stringify(search.defaultProtocol))
       }
+      const probe =
+        search.kind === 'elasticsearch'
+          ? '_, err := searchProvider.Get(ctx, "go-ready", "go-probe")'
+          : 'err := searchProvider.Ping(ctx)'
+      readiness = `\tif ${probe}; err != nil {\n\t\treturn nil, closeDatabase(errors.New("could not reach the configured search service"))\n\t}\n`
+      if (search.kind === 'elasticsearch') {
+        config =
+          'searchbackend.Config{Node: endpoint.String(), APIKey: searchKey, Username: searchUsername, Password: searchPassword, IndexPrefix: searchPrefix}'
+        settings = settings
+          .replaceAll('{{SEARCH_USERNAME_ENV}}', search.usernameEnv)
+          .replaceAll('{{SEARCH_PASSWORD_ENV}}', search.passwordEnv)
+      }
     }
     searchSetup =
       settings +
       (await readTemplate('search_provider.go'))
         .replace('{{SEARCH_CONFIG}}', config)
-        .replace(
-          '{{SEARCH_PING}}\n',
-          remote
-            ? '\tif err := searchProvider.Ping(ctx); err != nil {\n\t\treturn nil, closeDatabase(errors.New("could not reach the configured search service"))\n\t}\n'
-            : '',
-        )
+        .replace('{{SEARCH_PING}}\n', readiness)
   }
   return {
     imports,
@@ -153,13 +161,17 @@ export function goStorageSearchEnvironment({ uploads, search }: Selection): stri
   }
   if (isRemote(search)) {
     const endpoint =
-      search.kind === 'meilisearch'
-        ? [search.urlEnv]
-        : [search.hostEnv, search.portEnv, search.protocolEnv]
+      search.kind === 'typesense'
+        ? [search.hostEnv, search.portEnv, search.protocolEnv]
+        : [search.urlEnv]
+    const credentials =
+      search.kind === 'elasticsearch'
+        ? [search.apiKeyEnv, search.usernameEnv, search.passwordEnv]
+        : [search.apiKeyEnv]
     lines.push(
       '',
       '# Set a search index prefix unique to this application.',
-      ...[...endpoint, search.apiKeyEnv, search.prefixEnv].map((name) => `${name}=`),
+      ...[...endpoint, ...credentials, search.prefixEnv].map((name) => `${name}=`),
     )
   }
   return lines

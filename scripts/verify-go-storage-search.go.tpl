@@ -47,6 +47,8 @@ func TestScaffoldStorageSearch(t *testing.T) {
 		verifyRemoteSearch(t, index, "MEILISEARCH_URL", "ftp://127.0.0.1")
 	case "typesense":
 		verifyRemoteSearch(t, index, "TYPESENSE_API_KEY", "")
+	case "elasticsearch":
+		verifyElasticsearch(t, index)
 	default:
 		t.Fatal("set the generated search verification mode")
 	}
@@ -124,18 +126,54 @@ func verifyRemoteSearch(t *testing.T, provider search.Provider, invalidSetting, 
 	if !ok || client.Ping(t.Context()) != nil {
 		t.Fatal("the configured search provider did not reach its loopback health endpoint")
 	}
-	for _, check := range []struct{ key, value string }{
-		{"SEARCH_INDEX_PREFIX", ""}, {invalidSetting, invalidValue},
-	} {
-		t.Run(check.key, func(t *testing.T) {
-			t.Setenv(check.key, check.value)
-			application, err := newApplication(t.Context())
-			if application != nil {
-				_ = application.Close()
-			}
-			if err == nil || !strings.Contains(err.Error(), check.key) {
-				t.Fatal("the application did not reject invalid search configuration")
+	verifyInvalidSearchSetting(t, "SEARCH_INDEX_PREFIX", "")
+	verifyInvalidSearchSetting(t, invalidSetting, invalidValue)
+}
+
+func verifyInvalidSearchSetting(t *testing.T, key, value string) {
+	t.Helper()
+	t.Run(key, func(t *testing.T) {
+		t.Setenv(key, value)
+		application, err := newApplication(t.Context())
+		if application != nil {
+			_ = application.Close()
+		}
+		if err == nil || !strings.Contains(err.Error(), key) {
+			t.Fatal("the application did not reject invalid search configuration")
+		}
+	})
+}
+
+func verifyElasticsearch(t *testing.T, provider search.Provider) {
+	t.Helper()
+	verifyElasticsearchDocument(t, provider)
+	verifyInvalidSearchSetting(t, "SEARCH_INDEX_PREFIX", "Go-invalid")
+	verifyInvalidSearchSetting(t, "ELASTICSEARCH_URL", "http://192.0.2.1:9200")
+
+	t.Run("basic authentication", func(t *testing.T) {
+		t.Setenv("ELASTICSEARCH_API_KEY", "")
+		application, err := newApplication(t.Context())
+		if err != nil {
+			t.Fatal("the app did not start with Elasticsearch Basic authentication")
+		}
+		t.Cleanup(func() {
+			if err := application.Close(); err != nil {
+				t.Error("could not close the Basic-auth app")
 			}
 		})
+		basic, err := search.GetProvider(application.Registry())
+		if err != nil {
+			t.Fatal("the app did not bind the Basic-auth search provider")
+		}
+		verifyElasticsearchDocument(t, basic)
+		verifyInvalidSearchSetting(t, "ELASTICSEARCH_PASSWORD", "")
+	})
+}
+
+func verifyElasticsearchDocument(t *testing.T, provider search.Provider) {
+	t.Helper()
+	document, err := provider.Get(t.Context(), "go-fixture", "go-document")
+	if err != nil || document["title"] != "Go Elasticsearch fixture" {
+		t.Fatal("the scoped Elasticsearch provider did not return its loopback fixture")
 	}
 }

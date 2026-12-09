@@ -910,6 +910,22 @@
         "resource": "ResourceWorkspace"
       },
       "@molecule/api-search": {},
+      "@molecule/api-search-elasticsearch": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "minimumRuntime": "v0.0.0-20261208151048-68a04c4b499d",
+        "search": {
+          "kind": "elasticsearch",
+          "path": "bonds/search/elasticsearch",
+          "prefixEnv": "SEARCH_INDEX_PREFIX",
+          "urlEnv": "ELASTICSEARCH_URL",
+          "defaultURL": "http://localhost:9200",
+          "apiKeyEnv": "ELASTICSEARCH_API_KEY",
+          "usernameEnv": "ELASTICSEARCH_USERNAME",
+          "passwordEnv": "ELASTICSEARCH_PASSWORD"
+        }
+      },
       "@molecule/api-search-meilisearch": {
         "requires": [
           "@molecule/api-search"
