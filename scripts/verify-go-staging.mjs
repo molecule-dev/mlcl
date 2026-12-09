@@ -359,7 +359,7 @@ if (selection.offline) {
     if ((key !== profile.key || (action !== 'up' && action !== 'check')) && process.env[key] !== undefined) reject()
   }
   const bind = api?.volumes?.filter((mount) => mount.type === 'bind') ?? []
-  const expected = join(profile.modelPath, profile.repository).replaceAll('$', '$$')
+  const expected = join(profile.modelPath, profile.repository).replaceAll('$', () => '$$')
   if (bind.length !== 1 || bind[0].source !== expected || bind[0].target !== '/srv/models/' + profile.repository ||
       bind[0].read_only !== true || bind[0].bind?.create_host_path !== false ||
       api.environment?.[profile.key] !== '/srv/models' || api.environment?.MOLECULE_EMBEDDINGS_NODE_DIR !== '/srv/embeddings-worker' ||
