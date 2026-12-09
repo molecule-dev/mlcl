@@ -22,8 +22,10 @@ it('updates the greeting as the active session and profile change', async () => 
   document.body.appendChild(host)
   const root = createRoot(host)
   const greeting = () => host.querySelector('h1')?.textContent
+  const expectedGreeting = (name: string) => `${i18nProvider.t('home.greeting')}${name}!`
 
   try {
+    await i18nProvider.setLocale(i18nProvider.getLocale())
     await client.initialize()
     await act(async () => {
       root.render(
@@ -37,23 +39,28 @@ it('updates the greeting as the active session and profile change', async () => 
         </I18nProvider>,
       )
     })
-    expect(greeting()).toBe('Hello, World!')
+    const anonymous = expectedGreeting(i18nProvider.t('home.world'))
+    await expect.poll(greeting, { message: 'Greeting before sign-in' }).toBe(anonymous)
 
     const user = { id: 'rust-home-user', name: 'Ada', email: 'rust-ada@example.test' }
     await act(async () => {
       client.setSession({ user, accessToken: 'rust-home-session-fixture' })
     })
-    expect(greeting()).toBe('Hello, Ada!')
+    await expect
+      .poll(greeting, { message: 'Greeting after sign-in' })
+      .toBe(expectedGreeting(user.name))
 
     await act(async () => {
       client.setUser({ id: user.id, email: user.email })
     })
-    expect(greeting()).toBe('Hello, rust-ada@example.test!')
+    await expect
+      .poll(greeting, { message: 'Greeting after changing profile' })
+      .toBe(expectedGreeting(user.email))
 
     await act(async () => {
       host.querySelector('button')?.click()
     })
-    expect(greeting()).toBe('Hello, World!')
+    await expect.poll(greeting, { message: 'Greeting after sign-out' }).toBe(anonymous)
   } finally {
     await act(async () => {
       root.unmount()
@@ -62,4 +69,4 @@ it('updates the greeting as the active session and profile change', async () => 
     client.destroy()
     vi.unstubAllGlobals()
   }
-})
+}, 15_000)

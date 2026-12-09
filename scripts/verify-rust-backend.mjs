@@ -648,6 +648,10 @@ async function verifyScaffolds(browser) {
             ],
             ['worker exited', /worker (?:exited|terminated)|\bSIGKILL\b|\bout of memory\b/i],
             ['no tests executed', /no (?:unit )?test (?:files|ran)|no tests (?:found|run)/i],
+            ['greeting before sign-in', /Greeting before sign-in/],
+            ['greeting after sign-in', /Greeting after sign-in/],
+            ['greeting after changing profile', /Greeting after changing profile/],
+            ['greeting after sign-out', /Greeting after sign-out/],
           ].flatMap(([label, pattern]) =>
             errors.some((error) => pattern.test(error)) ? [label] : [],
           )
