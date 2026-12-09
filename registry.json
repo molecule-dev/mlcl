@@ -2991,11 +2991,10 @@
         },
         {
           "name": "CONFUCIUS4_SECRET_KEY",
-          "required": false,
+          "required": true,
           "label": "Confucius4-R2T2 secret key",
           "setupUrl": "https://github.com/netease-youdao/Confucius4-R2T2",
-          "instructions": "The secret_key the server whitelists (hardcoded to test0102 in ws_server.py; it is not real auth). Defaults to test0102.",
-          "example": "test0102"
+          "instructions": "Supply the key configured for your speech server."
         },
         {
           "name": "CONFUCIUS4_SYSTEM_PROMPT",
@@ -19814,6 +19813,12 @@
           "label": "Apple app-specific shared secret",
           "setupUrl": "https://appstoreconnect.apple.com/",
           "instructions": "App Store Connect → your app → App Information → App-Specific Shared Secret (for receipt validation)."
+        },
+        {
+          "name": "APPLE_IAP_BUNDLE_ID",
+          "required": false,
+          "label": "App Store bundle ID",
+          "instructions": "Required to accept signed App Store Server Notifications V2."
         }
       ],
       "runtimeDependencies": [
@@ -20554,7 +20559,9 @@
       "runtimeDependencies": [
         "@molecule/api-pdf",
         "@molecule/api-uptime",
+        "@napi-rs/canvas",
         "pdf-lib",
+        "pdfjs-dist",
         "puppeteer"
       ],
       "moleculePeers": [
@@ -20562,7 +20569,9 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
+          "@napi-rs/canvas": "1.0.13",
           "pdf-lib": "1.17.1",
+          "pdfjs-dist": "6.5.438",
           "puppeteer": "25.16.0"
         },
         "peerDependencies": {}
@@ -23540,7 +23549,7 @@
         ]
       },
       "requestHandlerMapFactory": "createArticleHandlers",
-      "expressRouter": "import { type Response, Router } from 'express'\n\nimport {\n  getUserId,\n  queryLimit,\n  queryOffset,\n  queryString,\n  rateLimitResourceRoute,\n  sendForbidden,\n  sendNotFound,\n  sendServerError,\n  sendUnauthorized,\n  sendValidationError,\n} from '@molecule/api-resource'\nimport {\n  allTags,\n  articleStatusFilterSchema,\n  createArticle,\n  createArticleSchema,\n  deleteArticle,\n  getArticleBySlug,\n  getFeed,\n  listArticles,\n  popularTags,\n  registerArticleResourceAccess,\n  setFavorite,\n  updateArticle,\n  updateArticleSchema,\n} from '@molecule/api-resource-article'\n\n// Enforce article draft visibility on polymorphic comment and reaction routes:\n// drafts are readable only by their author, and posting comments on drafts is\n// blocked for everyone (including the author) until the article is published.\nregisterArticleResourceAccess()\n\n// Edit paths, request fields and JSON here. Article services own slugs, authorship,\n// tags, and pagination. The app's auth middleware supplies the session.\nconst router = Router()\nconst rateLimitArticleWrite = rateLimitResourceRoute('article:write', getUserId)\n// Omit unconstrained client metadata at the public HTTP boundary by default;\n// extend these schemas with an explicit key allowlist before accepting client metadata.\nconst publicCreateArticleSchema = createArticleSchema.omit({ metadata: true })\nconst publicUpdateArticleSchema = updateArticleSchema.omit({ metadata: true })\n\nrouter.post('/articles', rateLimitArticleWrite, async (req, res): Promise<void> => {\n  const authorId = getUserId(res)\n  if (!authorId) return sendUnauthorized(res)\n  const input = publicCreateArticleSchema.safeParse(req.body)\n  if (!input.success) {\n    return sendValidationError(res, 'article.error.validationFailed', input.error.issues)\n  }\n  try {\n    const article = await createArticle(authorId, input.data)\n    res.status(201).json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.createFailed', 'Failed to create article', error)\n  }\n})\n\nrouter.get('/articles', async (req, res): Promise<void> => {\n  const rawStatus = queryString(req.query.status)\n  let status: 'draft' | 'published' | 'all' | undefined\n  if (rawStatus !== undefined) {\n    const parsedStatus = articleStatusFilterSchema.safeParse(rawStatus)\n    if (!parsedStatus.success) {\n      return sendValidationError(res, 'article.error.validationFailed', parsedStatus.error.issues)\n    }\n    status = parsedStatus.data\n  }\n  const viewerId = getUserId(res)\n  const requestedAuthorId = queryString(req.query.authorId) ?? queryString(req.query.author)\n  // Drafts are private to their author: reject unauthenticated or cross-author\n  // draft/all listing explicitly at the route boundary (listArticles enforces the same rule).\n  if (status === 'draft' || status === 'all') {\n    if (!viewerId) return sendUnauthorized(res)\n    if (requestedAuthorId && requestedAuthorId !== viewerId) {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can view draft articles',\n      )\n    }\n  }\n  const q = queryString(req.query.q)\n  try {\n    const page = await listArticles({\n      tag: queryString(req.query.tag),\n      authorId:\n        status === 'draft' || status === 'all' ? (viewerId ?? undefined) : requestedAuthorId,\n      // optional: reactions\n      favoritedBy: queryString(req.query.favoritedBy),\n      ...(status !== undefined ? { status } : {}),\n      ...(q !== undefined ? { q } : {}),\n      limit: queryLimit(req.query.limit),\n      offset: queryOffset(req.query.offset),\n      viewerId: viewerId ?? undefined,\n    })\n    res.json(page)\n  } catch (error) {\n    sendServerError(res, 'article.error.listFailed', 'Failed to list articles', error)\n  }\n})\n\n// Static route registered before :slug; uniqueArticleSlug() reserves 'feed' and 'tags'\n// so no article slug can collide with this path.\nrouter.get('/articles/tags', async (req, res): Promise<void> => {\n  try {\n    const limit = queryLimit(req.query.limit)\n    res.json(limit === undefined ? await allTags() : await popularTags(limit))\n  } catch (error) {\n    sendServerError(res, 'article.error.tagsFailed', 'Failed to list tags', error)\n  }\n})\n\nrouter.get('/articles/:slug', async (req, res): Promise<void> => {\n  try {\n    const article = await getArticleBySlug(req.params.slug, getUserId(res) ?? undefined)\n    if (!article) return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    res.json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.readFailed', 'Failed to load the article', error)\n  }\n})\n\nrouter.put('/articles/:slug', rateLimitArticleWrite, async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  const input = publicUpdateArticleSchema.safeParse(req.body)\n  if (!input.success) {\n    return sendValidationError(res, 'article.error.validationFailed', input.error.issues)\n  }\n  try {\n    // Keep published permalinks stable on title edits unless the caller explicitly opts out.\n    const result = await updateArticle(req.params.slug, userId, {\n      ...input.data,\n      preserveSlug: input.data.preserveSlug ?? 'published',\n    })\n    if (result.status === 'not_found') {\n      return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    }\n    if (result.status === 'forbidden') {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can change this article',\n      )\n    }\n    res.json(result.article)\n  } catch (error) {\n    sendServerError(res, 'article.error.updateFailed', 'Failed to update article', error)\n  }\n})\n\nrouter.delete('/articles/:slug', rateLimitArticleWrite, async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    // deleteArticle enforces authorship (404 on another user's draft, 403 on published)\n    // and cascades article_tags, comments, and reactions before removing the row.\n    const result = await deleteArticle(req.params.slug, userId)\n    if (result.status === 'not_found') {\n      return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    }\n    if (result.status === 'forbidden') {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can change this article',\n      )\n    }\n    res.status(204).end()\n  } catch (error) {\n    sendServerError(res, 'article.error.deleteFailed', 'Failed to delete article', error)\n  }\n})\n\n/** Followed-authors feed route, mounted when `@molecule/api-resource-follow` is installed. */\nexport const followsRouter = Router()\nfollowsRouter.get('/articles/feed', async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    const page = await getFeed(userId, {\n      limit: queryLimit(req.query.limit),\n      offset: queryOffset(req.query.offset),\n    })\n    res.json(page)\n  } catch (error) {\n    sendServerError(res, 'article.error.feedFailed', 'Failed to load the feed', error)\n  }\n})\n\n/** Favorite routes, mounted when `@molecule/api-resource-reaction` is installed. */\nexport const reactionsRouter = Router()\nconst changeFavorite = async (slug: string, res: Response, on: boolean): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    const article = await setFavorite(slug, userId, on)\n    if (!article) return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    res.json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.favoriteFailed', 'Failed to update the favorite', error)\n  }\n}\nreactionsRouter.post('/articles/:slug/favorite', async (req, res): Promise<void> => {\n  await changeFavorite(req.params.slug, res, true)\n})\nreactionsRouter.delete('/articles/:slug/favorite', async (req, res): Promise<void> => {\n  await changeFavorite(req.params.slug, res, false)\n})\n\nexport default router\n",
+      "expressRouter": "import { type Response, Router } from 'express'\n\nimport {\n  getUserId,\n  queryLimit,\n  queryOffset,\n  queryString,\n  rateLimitResourceRoute,\n  sendForbidden,\n  sendNotFound,\n  sendServerError,\n  sendUnauthorized,\n  sendValidationError,\n} from '@molecule/api-resource'\nimport {\n  allTags,\n  articleStatusFilterSchema,\n  createArticle,\n  createArticleSchema,\n  deleteArticle,\n  getArticleBySlug,\n  getFeed,\n  listArticles,\n  popularTags,\n  registerArticleResourceAccess,\n  setFavorite,\n  updateArticle,\n  updateArticleSchema,\n} from '@molecule/api-resource-article'\n\n// Enforce article draft visibility on polymorphic comment and reaction routes:\n// drafts are readable only by their author, and posting comments on drafts is\n// blocked for everyone (including the author) until the article is published.\nregisterArticleResourceAccess()\n\n// Edit paths, request fields and JSON here. Article services own slugs, authorship,\n// tags, and pagination. The app's auth middleware supplies the session.\nconst router: Router = Router()\nconst rateLimitArticleWrite = rateLimitResourceRoute('article:write', getUserId)\n// Omit unconstrained client metadata at the public HTTP boundary by default;\n// extend these schemas with an explicit key allowlist before accepting client metadata.\nconst publicCreateArticleSchema = createArticleSchema.omit({ metadata: true })\nconst publicUpdateArticleSchema = updateArticleSchema.omit({ metadata: true })\n\nrouter.post('/articles', rateLimitArticleWrite, async (req, res): Promise<void> => {\n  const authorId = getUserId(res)\n  if (!authorId) return sendUnauthorized(res)\n  const input = publicCreateArticleSchema.safeParse(req.body)\n  if (!input.success) {\n    return sendValidationError(res, 'article.error.validationFailed', input.error.issues)\n  }\n  try {\n    const article = await createArticle(authorId, input.data)\n    res.status(201).json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.createFailed', 'Failed to create article', error)\n  }\n})\n\nrouter.get('/articles', async (req, res): Promise<void> => {\n  const rawStatus = queryString(req.query.status)\n  let status: 'draft' | 'published' | 'all' | undefined\n  if (rawStatus !== undefined) {\n    const parsedStatus = articleStatusFilterSchema.safeParse(rawStatus)\n    if (!parsedStatus.success) {\n      return sendValidationError(res, 'article.error.validationFailed', parsedStatus.error.issues)\n    }\n    status = parsedStatus.data\n  }\n  const viewerId = getUserId(res)\n  const requestedAuthorId = queryString(req.query.authorId) ?? queryString(req.query.author)\n  // Drafts are private to their author: reject unauthenticated or cross-author\n  // draft/all listing explicitly at the route boundary (listArticles enforces the same rule).\n  if (status === 'draft' || status === 'all') {\n    if (!viewerId) return sendUnauthorized(res)\n    if (requestedAuthorId && requestedAuthorId !== viewerId) {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can view draft articles',\n      )\n    }\n  }\n  const q = queryString(req.query.q)\n  try {\n    const page = await listArticles({\n      tag: queryString(req.query.tag),\n      authorId:\n        status === 'draft' || status === 'all' ? (viewerId ?? undefined) : requestedAuthorId,\n      // optional: reactions\n      favoritedBy: queryString(req.query.favoritedBy),\n      ...(status !== undefined ? { status } : {}),\n      ...(q !== undefined ? { q } : {}),\n      limit: queryLimit(req.query.limit),\n      offset: queryOffset(req.query.offset),\n      viewerId: viewerId ?? undefined,\n    })\n    res.json(page)\n  } catch (error) {\n    sendServerError(res, 'article.error.listFailed', 'Failed to list articles', error)\n  }\n})\n\n// Static route registered before :slug; uniqueArticleSlug() reserves 'feed' and 'tags'\n// so no article slug can collide with this path.\nrouter.get('/articles/tags', async (req, res): Promise<void> => {\n  try {\n    const limit = queryLimit(req.query.limit)\n    res.json(limit === undefined ? await allTags() : await popularTags(limit))\n  } catch (error) {\n    sendServerError(res, 'article.error.tagsFailed', 'Failed to list tags', error)\n  }\n})\n\nrouter.get('/articles/:slug', async (req, res): Promise<void> => {\n  try {\n    const article = await getArticleBySlug(req.params.slug, getUserId(res) ?? undefined)\n    if (!article) return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    res.json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.readFailed', 'Failed to load the article', error)\n  }\n})\n\nrouter.put('/articles/:slug', rateLimitArticleWrite, async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  const input = publicUpdateArticleSchema.safeParse(req.body)\n  if (!input.success) {\n    return sendValidationError(res, 'article.error.validationFailed', input.error.issues)\n  }\n  try {\n    // Keep published permalinks stable on title edits unless the caller explicitly opts out.\n    const result = await updateArticle(req.params.slug, userId, {\n      ...input.data,\n      preserveSlug: input.data.preserveSlug ?? 'published',\n    })\n    if (result.status === 'not_found') {\n      return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    }\n    if (result.status === 'forbidden') {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can change this article',\n      )\n    }\n    res.json(result.article)\n  } catch (error) {\n    sendServerError(res, 'article.error.updateFailed', 'Failed to update article', error)\n  }\n})\n\nrouter.delete('/articles/:slug', rateLimitArticleWrite, async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    // deleteArticle enforces authorship (404 on another user's draft, 403 on published)\n    // and cascades article_tags, comments, and reactions before removing the row.\n    const result = await deleteArticle(req.params.slug, userId)\n    if (result.status === 'not_found') {\n      return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    }\n    if (result.status === 'forbidden') {\n      return sendForbidden(\n        res,\n        'article.error.notAuthor',\n        'Only the author can change this article',\n      )\n    }\n    res.status(204).end()\n  } catch (error) {\n    sendServerError(res, 'article.error.deleteFailed', 'Failed to delete article', error)\n  }\n})\n\n/** Followed-authors feed route, mounted when `@molecule/api-resource-follow` is installed. */\nexport const followsRouter: Router = Router()\nfollowsRouter.get('/articles/feed', async (req, res): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    const page = await getFeed(userId, {\n      limit: queryLimit(req.query.limit),\n      offset: queryOffset(req.query.offset),\n    })\n    res.json(page)\n  } catch (error) {\n    sendServerError(res, 'article.error.feedFailed', 'Failed to load the feed', error)\n  }\n})\n\n/** Favorite routes, mounted when `@molecule/api-resource-reaction` is installed. */\nexport const reactionsRouter: Router = Router()\nconst changeFavorite = async (slug: string, res: Response, on: boolean): Promise<void> => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  try {\n    const article = await setFavorite(slug, userId, on)\n    if (!article) return sendNotFound(res, 'article.error.notFound', 'Article not found')\n    res.json(article)\n  } catch (error) {\n    sendServerError(res, 'article.error.favoriteFailed', 'Failed to update the favorite', error)\n  }\n}\nreactionsRouter.post('/articles/:slug/favorite', async (req, res): Promise<void> => {\n  await changeFavorite(req.params.slug, res, true)\n})\nreactionsRouter.delete('/articles/:slug/favorite', async (req, res): Promise<void> => {\n  await changeFavorite(req.params.slug, res, false)\n})\n\nexport default router\n",
       "tableWriteServices": {
         "articles": [
           "createArticle",
@@ -23974,7 +23983,8 @@
         "@molecule/api-database",
         "@molecule/api-i18n",
         "@molecule/api-logger",
-        "@molecule/api-resource"
+        "@molecule/api-resource",
+        "decimal.js"
       ],
       "moleculePeers": [
         "@molecule/api-database",
@@ -23982,6 +23992,12 @@
         "@molecule/api-logger",
         "@molecule/api-resource"
       ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "decimal.js": "10.6.0"
+        },
+        "peerDependencies": {}
+      },
       "routes": [
         {
           "method": "get",
@@ -24051,6 +24067,10 @@
       ],
       "tables": [
         {
+          "name": "coupons",
+          "sqlFile": "src/__setup__/cart_coupons.sql"
+        },
+        {
           "name": "carts",
           "sqlFile": "src/__setup__/carts.sql"
         },
@@ -24060,6 +24080,7 @@
         }
       ],
       "setupSql": {
+        "src/__setup__/cart_coupons.sql": "CREATE TABLE IF NOT EXISTS \"coupons\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"code\" TEXT NOT NULL UNIQUE CHECK (length(\"code\") > 0),\n  \"type\" TEXT NOT NULL CHECK (\"type\" IN ('percentage', 'fixed')),\n  \"value\" NUMERIC(12, 2) NOT NULL CHECK (\"value\" >= 0),\n  \"active\" BOOLEAN NOT NULL DEFAULT true\n);\n",
         "src/__setup__/carts.sql": "CREATE TABLE IF NOT EXISTS \"carts\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  -- The session subject can come from an external identity provider.\n  \"userId\" TEXT NOT NULL CHECK (length(\"userId\") > 0),\n  \"coupon\" JSONB,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  \"updatedAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"carts_userId_idx\" ON \"carts\" (\"userId\");\n\nCREATE TABLE IF NOT EXISTS \"cart_items\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"cartId\" UUID NOT NULL REFERENCES \"carts\"(\"id\") ON DELETE CASCADE,\n  \"productId\" TEXT NOT NULL,\n  \"variantId\" TEXT,\n  \"name\" TEXT NOT NULL,\n  \"price\" NUMERIC(10, 2) NOT NULL CHECK (\"price\" >= 0),\n  \"quantity\" INTEGER NOT NULL DEFAULT 1 CHECK (\"quantity\" >= 1),\n  \"image\" TEXT,\n  \"metadata\" JSONB,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"cart_items_cartId_idx\" ON \"cart_items\" (\"cartId\", \"createdAt\");\n"
       },
       "setupSqlVersion": "1.0.6",
@@ -25539,6 +25560,12 @@
       "routes": [
         {
           "method": "get",
+          "path": "/inventory/alerts",
+          "handler": "getAlerts",
+          "middlewares": []
+        },
+        {
+          "method": "get",
           "path": "/inventory/:productId",
           "handler": "getStock",
           "middlewares": []
@@ -25571,12 +25598,6 @@
         },
         {
           "method": "get",
-          "path": "/inventory/alerts",
-          "handler": "getAlerts",
-          "middlewares": []
-        },
-        {
-          "method": "get",
           "path": "/inventory/:productId/movements",
           "handler": "getMovements",
           "middlewares": []
@@ -25605,7 +25626,7 @@
         }
       ],
       "setupSql": {
-        "src/__setup__/inventory.sql": "CREATE TABLE IF NOT EXISTS \"inventory_stock\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"productId\" TEXT NOT NULL,\n  \"variantId\" TEXT,\n  \"total\" INTEGER NOT NULL DEFAULT 0 CHECK (\"total\" >= 0),\n  \"reserved\" INTEGER NOT NULL DEFAULT 0 CHECK (\"reserved\" >= 0 AND \"reserved\" <= \"total\"),\n  \"lowStockThreshold\" INTEGER NOT NULL DEFAULT 10 CHECK (\"lowStockThreshold\" >= 0),\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  \"updatedAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  UNIQUE (\"productId\", \"variantId\")\n);\n\n-- The pair constraint covers variants; this also limits each product to one default row.\nCREATE UNIQUE INDEX IF NOT EXISTS \"idx_inventory_stock_product_without_variant\"\n  ON \"inventory_stock\" ((CAST(CASE WHEN \"variantId\" IS NULL THEN \"productId\" END AS TEXT)));\n\nCREATE TABLE IF NOT EXISTS \"inventory_reservations\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"productId\" TEXT NOT NULL,\n  \"variantId\" TEXT,\n  \"quantity\" INTEGER NOT NULL CHECK (\"quantity\" >= 1),\n  \"orderId\" TEXT NOT NULL,\n  -- The authenticated user who created this reservation. Bound at reserve time\n  -- so release/confirm can verify ownership (owner or admin) — a reservation is\n  -- tied to a caller's cart/order, not the shared catalog.\n  \"userId\" TEXT CHECK (length(\"userId\") > 0),\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE TABLE IF NOT EXISTS \"inventory_movements\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"productId\" TEXT NOT NULL,\n  \"variantId\" TEXT,\n  \"type\" TEXT NOT NULL CHECK (\"type\" IN ('adjustment', 'reservation', 'release', 'confirmation')),\n  \"quantity\" INTEGER NOT NULL,\n  \"reason\" TEXT,\n  \"referenceId\" TEXT,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"idx_inventory_movements_product_created\"\n  ON \"inventory_movements\" (\"productId\", \"createdAt\" DESC);\n"
+        "src/__setup__/inventory.sql": "CREATE TABLE IF NOT EXISTS \"inventory_stock\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"productId\" TEXT NOT NULL,\n  \"variantId\" TEXT,\n  \"total\" INTEGER NOT NULL DEFAULT 0 CHECK (\"total\" >= 0),\n  \"reserved\" INTEGER NOT NULL DEFAULT 0 CHECK (\"reserved\" >= 0 AND \"reserved\" <= \"total\"),\n  \"lowStockThreshold\" INTEGER NOT NULL DEFAULT 10 CHECK (\"lowStockThreshold\" >= 0),\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  \"updatedAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  UNIQUE (\"productId\", \"variantId\")\n);\n\n-- The pair constraint covers variants; this also limits each product to one default row.\nCREATE UNIQUE INDEX IF NOT EXISTS \"idx_inventory_stock_product_without_variant\"\n  ON \"inventory_stock\" ((CAST(CASE WHEN \"variantId\" IS NULL THEN \"productId\" END AS TEXT)));\n\nCREATE TABLE IF NOT EXISTS \"inventory_reservations\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"productId\" TEXT NOT NULL,\n  \"variantId\" TEXT,\n  \"quantity\" INTEGER NOT NULL CHECK (\"quantity\" >= 1),\n  \"orderId\" TEXT NOT NULL,\n  -- The authenticated user who created this reservation. Bound at reserve time\n  -- so release/confirm can verify ownership (owner or admin) — a reservation is\n  -- tied to a caller's cart/order, not the shared catalog.\n  \"userId\" TEXT CHECK (length(\"userId\") > 0),\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE TABLE IF NOT EXISTS \"inventory_movements\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"productId\" TEXT NOT NULL,\n  \"variantId\" TEXT,\n  \"type\" TEXT NOT NULL CHECK (\"type\" IN ('adjustment', 'reservation', 'release', 'confirmation')),\n  \"quantity\" INTEGER NOT NULL,\n  \"reason\" TEXT,\n  \"referenceId\" TEXT,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"idx_inventory_movements_product_created\"\n  ON \"inventory_movements\" (\"productId\", \"createdAt\" DESC);\n\n-- Reservations created before ownership was introduced remain admin-only.\nALTER TABLE \"inventory_reservations\" ADD COLUMN IF NOT EXISTS \"userId\" TEXT CHECK (length(\"userId\") > 0);\n"
       },
       "setupSqlVersion": "1.0.8",
       "path": "packages/api/resources/inventory",
@@ -26174,7 +26195,6 @@
         "src/__setup__/messages.sql": "CREATE TABLE IF NOT EXISTS \"message_threads\" (\n  \"id\" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n  \"participantAId\" UUID NOT NULL,\n  \"participantBId\" UUID NOT NULL,\n  \"lastMessageAt\" TIMESTAMPTZ,\n  \"unreadCountA\" INTEGER NOT NULL DEFAULT 0 CHECK (\"unreadCountA\" >= 0),\n  \"unreadCountB\" INTEGER NOT NULL DEFAULT 0 CHECK (\"unreadCountB\" >= 0),\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  \"updatedAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  CONSTRAINT \"message_threads_distinct_participants\" CHECK (\"participantAId\" <> \"participantBId\"),\n  CONSTRAINT \"message_threads_canonical_order\" CHECK (\"participantAId\" < \"participantBId\"),\n  CONSTRAINT \"message_threads_pair_unique\" UNIQUE (\"participantAId\", \"participantBId\")\n);\n\nCREATE INDEX IF NOT EXISTS \"idx_message_threads_b\" ON \"message_threads\" (\"participantBId\");\nCREATE INDEX IF NOT EXISTS \"idx_message_threads_last_message\"\n  ON \"message_threads\" (\"lastMessageAt\" DESC);\n\nCREATE TABLE IF NOT EXISTS \"messages\" (\n  \"id\" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n  \"threadId\" UUID NOT NULL REFERENCES \"message_threads\"(\"id\") ON DELETE CASCADE,\n  \"senderId\" UUID NOT NULL,\n  \"body\" TEXT NOT NULL,\n  \"attachments\" JSONB NOT NULL DEFAULT '[]'::jsonb,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  \"editedAt\" TIMESTAMPTZ,\n  \"deletedAt\" TIMESTAMPTZ\n);\n\nCREATE INDEX IF NOT EXISTS \"idx_messages_thread_created\"\n  ON \"messages\" (\"threadId\", \"createdAt\" DESC);\nCREATE INDEX IF NOT EXISTS \"idx_messages_sender\" ON \"messages\" (\"senderId\");\n"
       },
       "setupSqlVersion": "1.0.12",
-      "expressRouter": "import { Router } from 'express'\n\nimport { t } from '@molecule/api-i18n'\nimport { logger } from '@molecule/api-logger'\nimport type { MoleculeRequest, MoleculeResponse } from '@molecule/api-resource'\nimport {\n  deleteMessage,\n  editMessage,\n  editMessageSchema,\n  getOrCreateThread,\n  getOrCreateThreadSchema,\n  getThreadById,\n  getTotalUnreadCount,\n  listMessages,\n  listThreadsForParticipant,\n  markRead,\n  sendMessage,\n  sendMessageSchema,\n} from '@molecule/api-resource-message'\n\n// Edit paths, request fields and JSON here. The services in @molecule/api-resource-message own storage.\n\n/**\n * Resolves (or lazily creates) the canonical thread between the\n * authenticated user and a counter-participant.\n *\n * @param req - The request with `participantId` in body.\n * @param res - The response object.\n */\nexport async function createThread(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const parsed = getOrCreateThreadSchema.safeParse(req.body)\n  if (!parsed.success) {\n    const errors = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')\n    res.status(400).json({ error: errors, errorKey: 'message.error.validationFailed' })\n    return\n  }\n\n  if (parsed.data.participantId === userId) {\n    res.status(400).json({\n      error: t('message.error.selfThread', undefined, {\n        defaultValue: 'Cannot start a thread with yourself',\n      }),\n      errorKey: 'message.error.selfThread',\n    })\n    return\n  }\n\n  try {\n    const thread = await getOrCreateThread(userId, parsed.data.participantId)\n    res.status(201).json(thread)\n  } catch (error) {\n    logger.error('Failed to create message thread', { userId, error })\n    res.status(500).json({\n      error: t('message.error.threadCreateFailed', undefined, {\n        defaultValue: 'Failed to create thread',\n      }),\n      errorKey: 'message.error.threadCreateFailed',\n    })\n  }\n}\n\n/** Upper bound for the list page size — an uncapped `limit` is a table-dump primitive (e.g. `?limit=999999999`). */\nconst MAX_LIST_LIMIT = 500\n\n/**\n * Returns paginated threads for the authenticated user, newest first.\n *\n * @param req - The request with optional `limit` / `offset` query params.\n * @param res - The response object.\n */\nexport async function listThreads(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const limit = Math.min(MAX_LIST_LIMIT, Math.max(1, parseInt(req.query.limit as string, 10) || 50))\n  const offset = parseInt(req.query.offset as string, 10) || 0\n\n  try {\n    const threads = await listThreadsForParticipant(userId, { limit, offset })\n    res.json({ data: threads, limit, offset })\n  } catch (error) {\n    logger.error('Failed to list threads', { userId, error })\n    res.status(500).json({\n      error: t('message.error.listThreadsFailed', undefined, {\n        defaultValue: 'Failed to list threads',\n      }),\n      errorKey: 'message.error.listThreadsFailed',\n    })\n  }\n}\n\n/**\n * Returns the thread identified by `:threadId`. The authenticated user\n * must be a participant.\n *\n * @param req - The request with `threadId` URL param.\n * @param res - The response object.\n */\nexport async function readThread(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { threadId } = req.params\n  if (!threadId) {\n    res.status(400).json({\n      error: t('message.error.missingThreadId', undefined, {\n        defaultValue: 'Thread ID is required',\n      }),\n      errorKey: 'message.error.missingThreadId',\n    })\n    return\n  }\n\n  try {\n    const thread = await getThreadById(threadId)\n    if (!thread) {\n      res.status(404).json({\n        error: t('message.error.threadNotFound', undefined, {\n          defaultValue: 'Thread not found',\n        }),\n        errorKey: 'message.error.threadNotFound',\n      })\n      return\n    }\n    if (thread.participantAId !== userId && thread.participantBId !== userId) {\n      res.status(403).json({\n        error: t('message.error.notParticipant', undefined, {\n          defaultValue: 'You are not a participant in this thread',\n        }),\n        errorKey: 'message.error.notParticipant',\n      })\n      return\n    }\n    res.json(thread)\n  } catch (error) {\n    logger.error('Failed to read thread', { threadId, error })\n    res.status(500).json({\n      error: t('message.error.readThreadFailed', undefined, {\n        defaultValue: 'Failed to read thread',\n      }),\n      errorKey: 'message.error.readThreadFailed',\n    })\n  }\n}\n\n/**\n * Lists messages in a thread, newest first.\n *\n * @param req - The request with `threadId` URL param and optional\n *   `before` / `limit` query params.\n * @param res - The response object.\n */\nexport async function listMessagesHandler(\n  req: MoleculeRequest,\n  res: MoleculeResponse,\n): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { threadId } = req.params\n  if (!threadId) {\n    res.status(400).json({\n      error: t('message.error.missingThreadId', undefined, {\n        defaultValue: 'Thread ID is required',\n      }),\n      errorKey: 'message.error.missingThreadId',\n    })\n    return\n  }\n\n  const thread = await getThreadById(threadId)\n  if (!thread) {\n    res.status(404).json({\n      error: t('message.error.threadNotFound', undefined, {\n        defaultValue: 'Thread not found',\n      }),\n      errorKey: 'message.error.threadNotFound',\n    })\n    return\n  }\n  if (thread.participantAId !== userId && thread.participantBId !== userId) {\n    res.status(403).json({\n      error: t('message.error.notParticipant', undefined, {\n        defaultValue: 'You are not a participant in this thread',\n      }),\n      errorKey: 'message.error.notParticipant',\n    })\n    return\n  }\n\n  const before = typeof req.query.before === 'string' ? req.query.before : undefined\n  const limit = Math.min(MAX_LIST_LIMIT, Math.max(1, parseInt(req.query.limit as string, 10) || 50))\n\n  try {\n    const messages = await listMessages(threadId, { before, limit })\n    res.json({ data: messages, limit })\n  } catch (error) {\n    logger.error('Failed to list messages', { threadId, error })\n    res.status(500).json({\n      error: t('message.error.listMessagesFailed', undefined, {\n        defaultValue: 'Failed to list messages',\n      }),\n      errorKey: 'message.error.listMessagesFailed',\n    })\n  }\n}\n\n/**\n * Sends a new message in a thread. Authenticated user must be a\n * participant. Broadcasts a `message:sent` event when realtime is bonded.\n *\n * @param req - The request with `threadId` URL param and message body.\n * @param res - The response object.\n */\nexport async function sendMessageHandler(\n  req: MoleculeRequest,\n  res: MoleculeResponse,\n): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { threadId } = req.params\n  if (!threadId) {\n    res.status(400).json({\n      error: t('message.error.missingThreadId', undefined, {\n        defaultValue: 'Thread ID is required',\n      }),\n      errorKey: 'message.error.missingThreadId',\n    })\n    return\n  }\n\n  const parsed = sendMessageSchema.safeParse(req.body)\n  if (!parsed.success) {\n    const errors = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')\n    res.status(400).json({ error: errors, errorKey: 'message.error.validationFailed' })\n    return\n  }\n\n  try {\n    const message = await sendMessage(threadId, userId, parsed.data.body, parsed.data.attachments)\n    res.status(201).json(message)\n  } catch (error) {\n    const errorMessage = error instanceof Error ? error.message : 'Unknown error'\n    if (errorMessage.includes('not found')) {\n      res.status(404).json({\n        error: t('message.error.threadNotFound', undefined, {\n          defaultValue: 'Thread not found',\n        }),\n        errorKey: 'message.error.threadNotFound',\n      })\n      return\n    }\n    if (errorMessage.includes('not a participant')) {\n      res.status(403).json({\n        error: t('message.error.notParticipant', undefined, {\n          defaultValue: 'You are not a participant in this thread',\n        }),\n        errorKey: 'message.error.notParticipant',\n      })\n      return\n    }\n    logger.error('Failed to send message', { threadId, userId, error })\n    res.status(500).json({\n      error: t('message.error.sendFailed', undefined, {\n        defaultValue: 'Failed to send message',\n      }),\n      errorKey: 'message.error.sendFailed',\n    })\n  }\n}\n\n/**\n * Marks a thread as read and zeroes the authenticated user's unread\n * counter for that thread. Broadcasts a `message:read` event over the\n * bonded realtime provider.\n *\n * @param req - The request with `threadId` URL param.\n * @param res - The response object.\n */\nexport async function markReadHandler(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { threadId } = req.params\n  if (!threadId) {\n    res.status(400).json({\n      error: t('message.error.missingThreadId', undefined, {\n        defaultValue: 'Thread ID is required',\n      }),\n      errorKey: 'message.error.missingThreadId',\n    })\n    return\n  }\n\n  try {\n    await markRead(threadId, userId)\n    res.status(204).end()\n  } catch (error) {\n    const errorMessage = error instanceof Error ? error.message : 'Unknown error'\n    if (errorMessage.includes('not found')) {\n      res.status(404).json({\n        error: t('message.error.threadNotFound', undefined, {\n          defaultValue: 'Thread not found',\n        }),\n        errorKey: 'message.error.threadNotFound',\n      })\n      return\n    }\n    if (errorMessage.includes('not a participant')) {\n      res.status(403).json({\n        error: t('message.error.notParticipant', undefined, {\n          defaultValue: 'You are not a participant in this thread',\n        }),\n        errorKey: 'message.error.notParticipant',\n      })\n      return\n    }\n    logger.error('Failed to mark thread as read', { threadId, userId, error })\n    res.status(500).json({\n      error: t('message.error.markReadFailed', undefined, {\n        defaultValue: 'Failed to mark thread as read',\n      }),\n      errorKey: 'message.error.markReadFailed',\n    })\n  }\n}\n\n/**\n * Edits a message body. Only the original sender may edit.\n *\n * @param req - The request with `messageId` URL param and `body` in body.\n * @param res - The response object.\n */\nexport async function editMessageHandler(\n  req: MoleculeRequest,\n  res: MoleculeResponse,\n): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { messageId } = req.params\n  if (!messageId) {\n    res.status(400).json({\n      error: t('message.error.missingMessageId', undefined, {\n        defaultValue: 'Message ID is required',\n      }),\n      errorKey: 'message.error.missingMessageId',\n    })\n    return\n  }\n\n  const parsed = editMessageSchema.safeParse(req.body)\n  if (!parsed.success) {\n    const errors = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')\n    res.status(400).json({ error: errors, errorKey: 'message.error.validationFailed' })\n    return\n  }\n\n  try {\n    const updated = await editMessage(messageId, userId, parsed.data.body)\n    if (!updated) {\n      res.status(404).json({\n        error: t('message.error.messageNotFound', undefined, {\n          defaultValue: 'Message not found or not editable',\n        }),\n        errorKey: 'message.error.messageNotFound',\n      })\n      return\n    }\n    res.json(updated)\n  } catch (error) {\n    logger.error('Failed to edit message', { messageId, userId, error })\n    res.status(500).json({\n      error: t('message.error.editFailed', undefined, {\n        defaultValue: 'Failed to edit message',\n      }),\n      errorKey: 'message.error.editFailed',\n    })\n  }\n}\n\n/**\n * Soft-deletes a message. Only the original sender may delete.\n *\n * @param req - The request with `messageId` URL param.\n * @param res - The response object.\n */\nexport async function deleteMessageHandler(\n  req: MoleculeRequest,\n  res: MoleculeResponse,\n): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { messageId } = req.params\n  if (!messageId) {\n    res.status(400).json({\n      error: t('message.error.missingMessageId', undefined, {\n        defaultValue: 'Message ID is required',\n      }),\n      errorKey: 'message.error.missingMessageId',\n    })\n    return\n  }\n\n  try {\n    const deleted = await deleteMessage(messageId, userId)\n    if (!deleted) {\n      res.status(404).json({\n        error: t('message.error.messageNotFound', undefined, {\n          defaultValue: 'Message not found or not editable',\n        }),\n        errorKey: 'message.error.messageNotFound',\n      })\n      return\n    }\n    res.status(204).end()\n  } catch (error) {\n    logger.error('Failed to delete message', { messageId, userId, error })\n    res.status(500).json({\n      error: t('message.error.deleteFailed', undefined, {\n        defaultValue: 'Failed to delete message',\n      }),\n      errorKey: 'message.error.deleteFailed',\n    })\n  }\n}\n\n/**\n * Returns the authenticated user's total unread message count.\n *\n * @param _req - The unused request.\n * @param res - The response object.\n */\nexport async function unreadCount(_req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  try {\n    const total = await getTotalUnreadCount(userId)\n    res.json({ unreadCount: total })\n  } catch (error) {\n    logger.error('Failed to get unread count', { userId, error })\n    res.status(500).json({\n      error: t('message.error.unreadCountFailed', undefined, {\n        defaultValue: 'Failed to get unread count',\n      }),\n      errorKey: 'message.error.unreadCountFailed',\n    })\n  }\n}\n\nconst router = Router()\n\nrouter.post('/message-threads', createThread)\nrouter.get('/message-threads', listThreads)\nrouter.get('/message-threads/unread-count', unreadCount)\nrouter.get('/message-threads/:threadId', readThread)\nrouter.get('/message-threads/:threadId/messages', listMessagesHandler)\nrouter.post('/message-threads/:threadId/messages', sendMessageHandler)\nrouter.post('/message-threads/:threadId/read', markReadHandler)\nrouter.patch('/message-threads/messages/:messageId', editMessageHandler)\nrouter.delete('/message-threads/messages/:messageId', deleteMessageHandler)\n\nexport default router\n",
       "path": "packages/api/resources/message",
       "declare": [
         "canonicaliseParticipants",
@@ -26720,11 +26740,16 @@
       ],
       "tables": [
         {
+          "name": "payment_method_customers",
+          "sqlFile": "src/__setup__/payment_method_customers.sql"
+        },
+        {
           "name": "payment_methods",
           "sqlFile": "src/__setup__/payment_methods.sql"
         }
       ],
       "setupSql": {
+        "src/__setup__/payment_method_customers.sql": "CREATE TABLE IF NOT EXISTS \"payment_method_customers\" (\n  \"userId\" uuid NOT NULL,\n  \"provider\" text NOT NULL,\n  \"customerId\" text NOT NULL,\n  PRIMARY KEY (\"userId\", \"provider\"),\n  UNIQUE (\"provider\", \"customerId\")\n);\n",
         "src/__setup__/payment_methods.sql": "CREATE TABLE IF NOT EXISTS \"payment_methods\" (\n  \"id\" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n  \"userId\" UUID NOT NULL,\n  \"provider\" TEXT NOT NULL,\n  \"providerCustomerId\" TEXT NOT NULL,\n  \"providerPaymentMethodId\" TEXT NOT NULL,\n  \"last4\" TEXT NOT NULL,\n  \"brand\" TEXT NOT NULL,\n  \"expMonth\" INTEGER NOT NULL CHECK (\"expMonth\" BETWEEN 1 AND 12),\n  \"expYear\" INTEGER NOT NULL CHECK (\"expYear\" > 0),\n  \"isDefault\" BOOLEAN NOT NULL DEFAULT false,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"payment_methods_userId_idx\" ON \"payment_methods\" (\"userId\");\nCREATE INDEX IF NOT EXISTS \"payment_methods_provider_idx\" ON \"payment_methods\" (\"provider\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"payment_methods_providerPaymentMethodId_idx\"\n  ON \"payment_methods\" (\"providerPaymentMethodId\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"payment_methods_userId_default_idx\"\n  ON \"payment_methods\" (\"userId\") WHERE \"isDefault\" = true;\n"
       },
       "setupSqlVersion": "1.0.7",
@@ -28050,18 +28075,18 @@
         },
         {
           "method": "get",
-          "path": "/resource-share-links/:resourceType/:resourceId",
-          "handler": "listLinks",
-          "middlewares": [
-            "authenticate"
-          ]
-        },
-        {
-          "method": "get",
           "path": "/resource-share-links/resolve/:slug",
           "handler": "resolveLink",
           "middlewares": [
             "rateLimitResolveLink"
+          ]
+        },
+        {
+          "method": "get",
+          "path": "/resource-share-links/:resourceType/:resourceId",
+          "handler": "listLinks",
+          "middlewares": [
+            "authenticate"
           ]
         }
       ],
@@ -29786,6 +29811,7 @@
         "deletePage",
         "countPagesInSpace",
         "InvalidWikiParentError",
+        "WikiSlugConflictError",
         "WikiPageRow",
         "WikiSpaceRow",
         "WikiPageBreadcrumb",
@@ -30161,8 +30187,8 @@
         "listMembers": "function listMembers(workspaceId: string): Promise<WorkspaceMember[]>;",
         "listPendingInvites": "function listPendingInvites(workspaceId: string): Promise<WorkspaceInvite[]>;",
         "listWorkspacesForUser": "function listWorkspacesForUser(userId: string, options?: WorkspaceQuery): Promise<PaginatedResult<Workspace>>;",
-        "removeMember": "function removeMember(workspaceId: string, userId: string): Promise<void>;",
-        "revokeInvite": "function revokeInvite(workspaceId: string, inviteId: string): Promise<void>;",
+        "removeMember": "function removeMember(workspaceId: string, userId: string, callerRole?: WorkspaceRole): Promise<void>;",
+        "revokeInvite": "function revokeInvite(workspaceId: string, inviteId: string, callerRole?: WorkspaceRole): Promise<void>;",
         "roleAtLeast": "function roleAtLeast(actual: WorkspaceRole, required: WorkspaceRole): boolean;",
         "slugify": "function slugify(input: string): string;",
         "updateMemberRole": "function updateMemberRole(workspaceId: string, userId: string, role: WorkspaceRole, callerRole: WorkspaceRole): Promise<WorkspaceMember>;",
@@ -115757,6 +115783,3582 @@
       },
       "path": "packages/tooling/eslint-config",
       "quickStart": "// eslint.config.js\nimport { moleculeEslintConfig } from '@molecule/eslint-config'\n\nexport default await moleculeEslintConfig(import.meta.url)"
+    }
+  },
+  "pythonApi": {
+    "distribution": "molecule-api",
+    "version": "0.1.0",
+    "source": {
+      "git": "https://github.com/molecule-dev/molecule.git",
+      "rev": "d10b5261c49b5faec332f6499b30e952243a4fda",
+      "subdirectory": "python"
+    },
+    "defaultDatabase": "@molecule/api-database-sqlite",
+    "defaultAppResources": [
+      "@molecule/api-resource-user"
+    ],
+    "defaultProviders": {
+      "jwt": "@molecule/api-jwt-jsonwebtoken",
+      "password": "@molecule/api-password-bcrypt"
+    },
+    "tools": [
+      "httpx==0.29.0",
+      "mypy==2.4.1",
+      "pytest==9.2.0",
+      "ruff==0.17.6"
+    ],
+    "packages": {
+      "@molecule/api-payroll-tax-us": {},
+      "@molecule/api-ci-github-actions": {},
+      "@molecule/api-testing": {},
+      "@molecule/api-mock-server": {},
+      "@molecule/api-formula-engine": {},
+      "@molecule/api-reporting": {},
+      "@molecule/api-reporting-database": {
+        "requires": [
+          "@molecule/api-reporting"
+        ],
+        "provider": {
+          "role": "reporting",
+          "module": "molecule_api.bonds.database_reporting",
+          "factory": "DatabaseReporting",
+          "database": true
+        }
+      },
+      "@molecule/api-deploy-target": {},
+      "@molecule/api-project-archive": {},
+      "@molecule/api-deploy-target-s3": {
+        "requires": [
+          "@molecule/api-deploy-target"
+        ],
+        "provider": {
+          "role": "deploy-target",
+          "name": "s3",
+          "module": "molecule_api.bonds.s3_deploy_target",
+          "factory": "S3DeployTarget",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-project-archive-object-storage": {
+        "requires": [
+          "@molecule/api-project-archive",
+          "@molecule/api-uploads"
+        ],
+        "provider": {
+          "role": "project-archive",
+          "module": "molecule_api.bonds.object_storage_archive",
+          "factory": "ObjectStorageProjectArchive"
+        }
+      },
+      "@molecule/api-project-archive-external-state-sqlite": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "sqlite",
+          "module": "molecule_api.bonds.archive_local_databases",
+          "factory": "SQLiteExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-duckdb": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "duckdb",
+          "module": "molecule_api.bonds.archive_local_databases",
+          "factory": "DuckDBExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-mysql": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "mysql",
+          "module": "molecule_api.bonds.archive_remote_databases",
+          "factory": "MySQLExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-postgresql": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "postgresql",
+          "module": "molecule_api.bonds.archive_remote_databases",
+          "factory": "PostgreSQLExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-d1": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "d1",
+          "module": "molecule_api.bonds.archive_d1_database",
+          "factory": "D1ExternalState.from_environment"
+        }
+      },
+      "@molecule/api-project-archive-external-state-motherduck": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "motherduck",
+          "module": "molecule_api.bonds.archive_motherduck",
+          "factory": "MotherDuckExternalState.from_environment",
+          "extra": "duckdb"
+        }
+      },
+      "@molecule/api-project-archive-external-state-pglite": {
+        "requires": [
+          "@molecule/api-project-archive"
+        ],
+        "provider": {
+          "role": "project-archive-external-state",
+          "name": "pglite",
+          "module": "molecule_api.bonds.archive_pglite",
+          "factory": "PGliteExternalState.from_environment",
+          "extra": "pglite"
+        }
+      },
+      "@molecule/api-pdf": {},
+      "@molecule/api-pdf-pdfkit": {
+        "requires": [
+          "@molecule/api-pdf"
+        ],
+        "provider": {
+          "role": "pdf",
+          "module": "molecule_api.bonds.pdfkit_pdf",
+          "factory": "PDFKitPDF",
+          "extra": "pdf-local"
+        }
+      },
+      "@molecule/api-pdf-puppeteer": {
+        "requires": [
+          "@molecule/api-pdf"
+        ],
+        "provider": {
+          "role": "pdf",
+          "module": "molecule_api.bonds.chromium_pdf",
+          "factory": "ChromiumPDF",
+          "extra": "pdf-browser"
+        }
+      },
+      "@molecule/api-pdf-molecule": {
+        "requires": [
+          "@molecule/api-pdf"
+        ],
+        "provider": {
+          "role": "pdf",
+          "module": "molecule_api.bonds.molecule_pdf",
+          "factory": "MoleculePDF",
+          "extra": "document-pdf"
+        }
+      },
+      "@molecule/api-screenshots": {},
+      "@molecule/api-screenshots-puppeteer": {
+        "requires": [
+          "@molecule/api-screenshots"
+        ],
+        "provider": {
+          "role": "screenshots",
+          "module": "molecule_api.bonds.puppeteer_screenshots",
+          "factory": "PuppeteerScreenshots",
+          "extra": "screenshots-browser"
+        }
+      },
+      "@molecule/api-screenshots-molecule": {
+        "requires": [
+          "@molecule/api-screenshots"
+        ],
+        "provider": {
+          "role": "screenshots",
+          "module": "molecule_api.bonds.molecule_screenshots",
+          "factory": "MoleculeScreenshots"
+        }
+      },
+      "@molecule/api-media-streaming": {},
+      "@molecule/api-media-streaming-hls": {
+        "requires": [
+          "@molecule/api-media-streaming"
+        ],
+        "provider": {
+          "role": "media-streaming",
+          "module": "molecule_api.bonds.hls_streaming",
+          "factory": "HLSStreaming"
+        }
+      },
+      "@molecule/api-compliance": {},
+      "@molecule/api-compliance-gdpr": {
+        "requires": [
+          "@molecule/api-compliance"
+        ],
+        "provider": {
+          "role": "compliance",
+          "module": "molecule_api.bonds.gdpr_compliance",
+          "factory": "GDPRCompliance"
+        }
+      },
+      "@molecule/api-git-provider": {},
+      "@molecule/api-git-provider-github": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "name": "github",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "GitHubProvider"
+        }
+      },
+      "@molecule/api-git-provider-gitlab": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "name": "gitlab",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "GitLabProvider"
+        }
+      },
+      "@molecule/api-git-provider-gitea": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "name": "gitea",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "GiteaProvider"
+        }
+      },
+      "@molecule/api-git-provider-smolforge": {
+        "requires": [
+          "@molecule/api-git-provider"
+        ],
+        "provider": {
+          "role": "git-provider",
+          "name": "smolforge",
+          "module": "molecule_api.bonds.git_hosts",
+          "factory": "SmolForgeProvider"
+        }
+      },
+      "@molecule/api-stack-fingerprint": {},
+      "@molecule/api-sitemap": {},
+      "@molecule/api-sitemap-xml": {
+        "requires": [
+          "@molecule/api-sitemap"
+        ],
+        "provider": {
+          "role": "sitemap",
+          "module": "molecule_api.bonds.xml_sitemap",
+          "factory": "XmlSitemap"
+        }
+      },
+      "@molecule/api-breach-check": {},
+      "@molecule/api-uploads-encrypted": {
+        "requires": [
+          "@molecule/api-uploads",
+          "@molecule/api-encryption-aes"
+        ],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.encrypted_uploads",
+          "factory": "EncryptedUploads.from_environment"
+        }
+      },
+      "@molecule/api-uploads-mirror": {
+        "requires": [
+          "@molecule/api-uploads"
+        ],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.mirror_uploads",
+          "factory": "MirrorUploads.from_environment"
+        }
+      },
+      "@molecule/api-uploads-s3": {
+        "requires": [
+          "@molecule/api-uploads"
+        ],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.s3_uploads",
+          "factory": "S3Uploads.from_environment",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-templating": {},
+      "@molecule/api-templating-handlebars": {
+        "requires": [
+          "@molecule/api-templating"
+        ],
+        "provider": {
+          "role": "templating",
+          "module": "molecule_api.bonds.handlebars_templating",
+          "factory": "HandlebarsTemplates",
+          "extra": "templating-handlebars",
+          "nodeDependencies": {
+            "handlebars": "4.7.10"
+          },
+          "nodePackagesEnv": "HANDLEBARS_NODE_PACKAGES"
+        }
+      },
+      "@molecule/api-templating-mjml": {
+        "requires": [
+          "@molecule/api-templating"
+        ],
+        "provider": {
+          "role": "templating",
+          "module": "molecule_api.bonds.mjml_templating",
+          "factory": "MjmlTemplates",
+          "extra": "templating-mjml",
+          "nodeDependencies": {
+            "handlebars": "4.7.10",
+            "mjml": "5.4.1"
+          },
+          "nodePackagesEnv": "MJML_NODE_PACKAGES"
+        }
+      },
+      "@molecule/api-image-compositor": {
+        "requires": [
+          "@molecule/api-image"
+        ],
+        "extra": "image-compositor"
+      },
+      "@molecule/api-wearable": {},
+      "@molecule/api-wearable-fitbit": {
+        "requires": [
+          "@molecule/api-wearable",
+          "@molecule/api-encryption-aes"
+        ],
+        "provider": {
+          "role": "wearable",
+          "name": "fitbit",
+          "module": "molecule_api.bonds.managed_wearables",
+          "factory": "ManagedFitbitWearable",
+          "database": true
+        }
+      },
+      "@molecule/api-wearable-oura": {
+        "requires": [
+          "@molecule/api-wearable",
+          "@molecule/api-encryption-aes"
+        ],
+        "provider": {
+          "role": "wearable",
+          "name": "oura",
+          "module": "molecule_api.bonds.managed_wearables",
+          "factory": "ManagedOuraWearable",
+          "database": true
+        }
+      },
+      "@molecule/api-resource-firmware": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user",
+          "@molecule/api-resource-device-auth-token"
+        ]
+      },
+      "@molecule/api-image": {},
+      "@molecule/api-image-sharp": {
+        "requires": [
+          "@molecule/api-image"
+        ],
+        "provider": {
+          "role": "image",
+          "module": "molecule_api.bonds.sharp_image",
+          "factory": "SharpImageProvider",
+          "extra": "image-sharp"
+        }
+      },
+      "@molecule/api-image-jimp": {
+        "requires": [
+          "@molecule/api-image"
+        ],
+        "provider": {
+          "role": "image",
+          "module": "molecule_api.bonds.jimp_image",
+          "factory": "JimpImageProvider",
+          "extra": "image-jimp"
+        }
+      },
+      "@molecule/api-image-molecule": {
+        "requires": [
+          "@molecule/api-image"
+        ],
+        "provider": {
+          "role": "image",
+          "module": "molecule_api.bonds.molecule_image",
+          "factory": "MoleculeImageProvider"
+        }
+      },
+      "@molecule/api-external-auth": {},
+      "@molecule/api-external-auth-supabase": {
+        "requires": [
+          "@molecule/api-external-auth"
+        ],
+        "provider": {
+          "role": "external-auth",
+          "module": "molecule_api.bonds.supabase_external_auth",
+          "factory": "SupabaseExternalAuth"
+        }
+      },
+      "@molecule/api-staging": {},
+      "@molecule/api-staging-state": {},
+      "@molecule/api-database-remote": {
+        "extra": "database-remote"
+      },
+      "@molecule/api-database-pglite": {
+        "database": {
+          "module": "molecule_api.bonds.pglite",
+          "factory": "PGlitePool",
+          "env": "PGLITE_DATA_DIR",
+          "extra": "pglite",
+          "nodeDependencies": {
+            "@electric-sql/pglite": "0.5.11",
+            "@electric-sql/pglite-socket": "0.2.14"
+          }
+        }
+      },
+      "@molecule/api-openapi": {},
+      "@molecule/api-wallet-pass": {},
+      "@molecule/api-database-duckdb": {
+        "database": {
+          "module": "molecule_api.bonds.duckdb",
+          "factory": "DuckDbPool",
+          "env": "DUCKDB_PATH",
+          "default": "./data/app.duckdb",
+          "extra": "duckdb"
+        }
+      },
+      "@molecule/api-database-motherduck": {
+        "database": {
+          "module": "molecule_api.bonds.motherduck",
+          "factory": "MotherDuckPool",
+          "env": "MOTHERDUCK_DATABASE",
+          "default": "md:",
+          "extra": "duckdb"
+        }
+      },
+      "@molecule/api-database-d1": {
+        "database": {
+          "module": "molecule_api.bonds.d1",
+          "factory": "D1Pool"
+        }
+      },
+      "@molecule/api-database-mysql": {
+        "database": {
+          "module": "molecule_api.bonds.mysql",
+          "factory": "MySqlPool",
+          "env": "MYSQL_URL",
+          "extra": "mysql"
+        }
+      },
+      "@molecule/api-workflow": {},
+      "@molecule/api-workflow-database": {
+        "requires": [
+          "@molecule/api-workflow"
+        ],
+        "provider": {
+          "role": "workflow",
+          "module": "molecule_api.bonds.workflow_database",
+          "factory": "DatabaseWorkflow",
+          "database": true
+        }
+      },
+      "@molecule/api-video-rooms": {},
+      "@molecule/api-video-rooms-daily-co": {
+        "requires": [
+          "@molecule/api-video-rooms"
+        ],
+        "provider": {
+          "role": "video-rooms",
+          "module": "molecule_api.bonds.video_rooms_daily",
+          "factory": "DailyVideoRooms.from_environment"
+        }
+      },
+      "@molecule/api-video-rooms-livekit": {
+        "requires": [
+          "@molecule/api-video-rooms"
+        ],
+        "provider": {
+          "role": "video-rooms",
+          "module": "molecule_api.bonds.video_rooms_livekit",
+          "factory": "LiveKitVideoRooms.from_environment"
+        }
+      },
+      "@molecule/api-leaderboard": {
+        "resource": true
+      },
+      "@molecule/api-qr-code": {
+        "extra": "qr-code"
+      },
+      "@molecule/api-resource-meeting": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-video-meetings": {},
+      "@molecule/api-video-meetings-zoom": {
+        "requires": [
+          "@molecule/api-video-meetings"
+        ],
+        "provider": {
+          "role": "video-meetings",
+          "module": "molecule_api.bonds.video_meetings_zoom",
+          "factory": "ZoomVideoMeetings.from_environment"
+        }
+      },
+      "@molecule/api-imap": {
+        "extra": "imap"
+      },
+      "@molecule/api-resource-readings": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-medication": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-agent-transcript": {},
+      "@molecule/api-agent-transcript-markdown-chat": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.markdown_chat_transcript",
+          "factory": "MarkdownChatTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-claude-code": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.claude_code_transcript",
+          "factory": "ClaudeCodeTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-codex": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.codex_transcript",
+          "factory": "CodexTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-cursor": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.cursor_transcript",
+          "factory": "CursorTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-molecule-ide": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.molecule_ide_transcript",
+          "factory": "MoleculeIdeTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-aider": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.aider_transcript",
+          "factory": "AiderTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-autodetect": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.autodetect_transcript",
+          "factory": "AutodetectTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-cline": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.cline_transcript",
+          "factory": "ClineTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-copilot-chat": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.copilot_chat_transcript",
+          "factory": "CopilotChatTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-gemini-cli": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.gemini_cli_transcript",
+          "factory": "GeminiCliTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-opencode": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.opencode_transcript",
+          "factory": "OpenCodeTranscript"
+        }
+      },
+      "@molecule/api-agent-transcript-pi": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ],
+        "provider": {
+          "role": "agent-transcript",
+          "module": "molecule_api.bonds.pi_transcript",
+          "factory": "PiTranscript"
+        }
+      },
+      "@molecule/api-text-provenance": {
+        "requires": [
+          "@molecule/api-agent-transcript"
+        ]
+      },
+      "@molecule/api-text-provenance-overlap": {
+        "requires": [
+          "@molecule/api-text-provenance"
+        ],
+        "provider": {
+          "role": "text-provenance",
+          "module": "molecule_api.bonds.overlap_provenance",
+          "factory": "OverlapProvenance"
+        }
+      },
+      "@molecule/api-payments": {},
+      "@molecule/api-payments-apple": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "apple",
+          "module": "molecule_api.bonds.apple_iap_payments",
+          "factory": "AppleIapPayments"
+        }
+      },
+      "@molecule/api-payments-google": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "google",
+          "module": "molecule_api.bonds.google_play_payments",
+          "factory": "GooglePlayPayments"
+        }
+      },
+      "@molecule/api-resource-payment": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-payments"
+        ]
+      },
+      "@molecule/api-resource-payment-method": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-payments",
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-billing-routes": {
+        "requires": [
+          "@molecule/api-resource-user",
+          "@molecule/api-resource-payment"
+        ],
+        "provider": {
+          "role": "billing-routes",
+          "module": "molecule_api.billing_routes",
+          "factory": "BillingRoutesOptions"
+        }
+      },
+      "@molecule/api-payments-capture": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "stripe",
+          "module": "molecule_api.bonds.capture_payments",
+          "factory": "PaymentsCapture"
+        }
+      },
+      "@molecule/api-payments-paypal": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "paypal",
+          "module": "molecule_api.bonds.paypal_payments",
+          "factory": "PayPalPayments"
+        }
+      },
+      "@molecule/api-payments-revenuecat": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "revenuecat",
+          "module": "molecule_api.bonds.revenuecat_payments",
+          "factory": "RevenueCatPayments"
+        }
+      },
+      "@molecule/api-payments-stripe": {
+        "requires": [
+          "@molecule/api-payments"
+        ],
+        "provider": {
+          "role": "payments",
+          "name": "stripe",
+          "module": "molecule_api.bonds.stripe_payments",
+          "factory": "StripePayments"
+        }
+      },
+      "@molecule/api-entitlements": {},
+      "@molecule/api-oauth": {},
+      "@molecule/api-oauth-apple": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "apple",
+          "module": "molecule_api.bonds.apple_oauth",
+          "factory": "AppleOAuth"
+        }
+      },
+      "@molecule/api-oauth-github": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "github",
+          "module": "molecule_api.bonds.github_oauth",
+          "factory": "GitHubOAuth"
+        }
+      },
+      "@molecule/api-oauth-gitlab": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "gitlab",
+          "module": "molecule_api.bonds.gitlab_oauth",
+          "factory": "GitLabOAuth"
+        }
+      },
+      "@molecule/api-oauth-google": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "google",
+          "module": "molecule_api.bonds.google_oauth",
+          "factory": "GoogleOAuth"
+        }
+      },
+      "@molecule/api-oauth-microsoft": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "microsoft",
+          "module": "molecule_api.bonds.microsoft_oauth",
+          "factory": "MicrosoftOAuth"
+        }
+      },
+      "@molecule/api-oauth-twitter": {
+        "requires": [
+          "@molecule/api-oauth"
+        ],
+        "provider": {
+          "role": "oauth",
+          "name": "twitter",
+          "module": "molecule_api.bonds.twitter_oauth",
+          "factory": "TwitterOAuth"
+        }
+      },
+      "@molecule/api-instance-leadership": {},
+      "@molecule/api-instance-leadership-postgresql": {
+        "requires": [
+          "@molecule/api-instance-leadership"
+        ],
+        "provider": {
+          "role": "instance-leadership",
+          "module": "molecule_api.bonds.postgres_leadership",
+          "factory": "PostgresLeadership",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-multi-tenancy": {},
+      "@molecule/api-multi-tenancy-schema": {
+        "requires": [
+          "@molecule/api-multi-tenancy"
+        ],
+        "provider": {
+          "role": "multi-tenancy",
+          "module": "molecule_api.bonds.schema_tenancy",
+          "factory": "SchemaTenancy"
+        }
+      },
+      "@molecule/api-monitoring": {},
+      "@molecule/api-uptime": {},
+      "@molecule/api-ai": {},
+      "@molecule/api-content-moderation": {},
+      "@molecule/api-content-moderation-openai": {
+        "requires": [
+          "@molecule/api-content-moderation"
+        ],
+        "provider": {
+          "role": "content-classifier",
+          "module": "molecule_api.bonds.content_classifiers",
+          "factory": "OpenAIContentClassifier"
+        }
+      },
+      "@molecule/api-content-moderation-molecule": {
+        "requires": [
+          "@molecule/api-content-moderation"
+        ],
+        "provider": {
+          "role": "content-classifier",
+          "module": "molecule_api.bonds.content_classifiers",
+          "factory": "MoleculeContentClassifier"
+        }
+      },
+      "@molecule/api-document-text": {},
+      "@molecule/api-document-text-pdfjs": {
+        "requires": [
+          "@molecule/api-document-text"
+        ],
+        "provider": {
+          "role": "document-text",
+          "module": "molecule_api.bonds.pdf_document_text",
+          "factory": "LocalPDFDocumentText",
+          "extra": "document-pdf"
+        }
+      },
+      "@molecule/api-document-text-molecule": {
+        "requires": [
+          "@molecule/api-document-text"
+        ],
+        "provider": {
+          "role": "document-text",
+          "module": "molecule_api.bonds.pdf_document_text",
+          "factory": "MoleculeDocumentText"
+        }
+      },
+      "@molecule/api-ocr": {},
+      "@molecule/api-ocr-llm": {
+        "requires": [
+          "@molecule/api-ocr",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.vision_ocr",
+          "factory": "LlmOCR"
+        }
+      },
+      "@molecule/api-ocr-molecule": {
+        "requires": [
+          "@molecule/api-ocr"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.ocr_transports",
+          "factory": "MoleculeOCR"
+        }
+      },
+      "@molecule/api-ocr-teleocr": {
+        "requires": [
+          "@molecule/api-ocr",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.vision_ocr",
+          "factory": "TeleOCR"
+        }
+      },
+      "@molecule/api-ocr-tesseract": {
+        "requires": [
+          "@molecule/api-ocr"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.ocr_transports",
+          "factory": "TesseractOCR",
+          "nodeDependencies": {
+            "tesseract.js": "7.0.0",
+            "tesseract.js-core": "7.0.0"
+          },
+          "nodePackagesEnv": "TESSERACT_NODE_PACKAGES"
+        }
+      },
+      "@molecule/api-ocr-textract": {
+        "requires": [
+          "@molecule/api-ocr"
+        ],
+        "provider": {
+          "role": "ocr",
+          "module": "molecule_api.bonds.ocr_transports",
+          "factory": "TextractOCR",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-ai-speech": {},
+      "@molecule/api-ai-speech-openai": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.speech_transports",
+          "factory": "OpenAISpeech"
+        }
+      },
+      "@molecule/api-ai-speech-molecule": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.speech_transports",
+          "factory": "MoleculeSpeech"
+        }
+      },
+      "@molecule/api-ai-speech-elevenlabs": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.elevenlabs_speech",
+          "factory": "ElevenLabsSpeech"
+        }
+      },
+      "@molecule/api-ai-speech-llm": {
+        "requires": [
+          "@molecule/api-ai-speech",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.llm_speech",
+          "factory": "LlmSpeech"
+        }
+      },
+      "@molecule/api-ai-speech-audio8": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.streaming_speech",
+          "factory": "Audio8Speech",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-ai-speech-confucius4": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.streaming_speech",
+          "factory": "Confucius4Speech",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-ai-speech-nemo-speech": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.nemo_speech",
+          "factory": "NemoSpeech",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-ai-speech-whistle": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "provider": {
+          "role": "ai-speech",
+          "module": "molecule_api.bonds.whistle_speech",
+          "factory": "WhistleSpeech",
+          "extra": "speech-whistle"
+        }
+      },
+      "@molecule/api-feed-rss-parser": {},
+      "@molecule/api-feed-rss": {},
+      "@molecule/api-feed-podcast": {},
+      "@molecule/api-link-preview": {},
+      "@molecule/api-oembed": {},
+      "@molecule/api-ai-classification": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-classification-llm": {
+        "requires": [
+          "@molecule/api-ai-classification"
+        ],
+        "provider": {
+          "role": "ai-classification",
+          "module": "molecule_api.bonds.llm_text_tasks",
+          "factory": "LlmClassification"
+        }
+      },
+      "@molecule/api-ai-summarization": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-summarization-llm": {
+        "requires": [
+          "@molecule/api-ai-summarization"
+        ],
+        "provider": {
+          "role": "ai-summarization",
+          "module": "molecule_api.bonds.llm_text_tasks",
+          "factory": "LlmSummarization"
+        }
+      },
+      "@molecule/api-ai-summarization-molecule": {
+        "requires": [
+          "@molecule/api-ai-summarization"
+        ],
+        "provider": {
+          "role": "ai-summarization",
+          "module": "molecule_api.bonds.molecule_summarization",
+          "factory": "MoleculeSummarization"
+        }
+      },
+      "@molecule/api-ai-xai": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "xai",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "XaiAI"
+        }
+      },
+      "@molecule/api-ai-alibaba": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "alibaba",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "AlibabaAI"
+        }
+      },
+      "@molecule/api-ai-minimax": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "minimax",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "MiniMaxAI"
+        }
+      },
+      "@molecule/api-ai-zhipu": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "zhipu",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "ZhipuAI"
+        }
+      },
+      "@molecule/api-ai-moonshot": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "moonshot",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "MoonshotAI"
+        }
+      },
+      "@molecule/api-ai-deepseek": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "deepseek",
+          "module": "molecule_api.bonds.vendor_ai",
+          "factory": "DeepSeekAI"
+        }
+      },
+      "@molecule/api-ai-google": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "google",
+          "module": "molecule_api.bonds.gemini_ai",
+          "factory": "GoogleAI"
+        }
+      },
+      "@molecule/api-ai-anthropic": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "anthropic",
+          "module": "molecule_api.bonds.anthropic_ai",
+          "factory": "AnthropicAI"
+        }
+      },
+      "@molecule/api-ai-local": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "local",
+          "module": "molecule_api.bonds.local_ai",
+          "factory": "LocalAI"
+        }
+      },
+      "@molecule/api-ai-openai": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai",
+          "name": "openai",
+          "module": "molecule_api.bonds.openai_ai",
+          "factory": "OpenAIChat"
+        }
+      },
+      "@molecule/api-ai-vector-store": {},
+      "@molecule/api-ai-embeddings": {},
+      "@molecule/api-ai-embeddings-openai": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.openai_embeddings",
+          "factory": "OpenAIEmbeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-gemini": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.gemini_embeddings",
+          "factory": "GeminiEmbeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-molecule": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.molecule_embeddings",
+          "factory": "MoleculeEmbeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-local": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.local_embeddings",
+          "factory": "LocalEmbeddings",
+          "extra": "local-embeddings"
+        }
+      },
+      "@molecule/api-ai-embeddings-embeddinggemma": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "provider": {
+          "role": "ai-embeddings",
+          "module": "molecule_api.bonds.embeddinggemma",
+          "factory": "EmbeddingGemma",
+          "extra": "local-embeddings"
+        }
+      },
+      "@molecule/api-semantic-search": {
+        "requires": [
+          "@molecule/api-ai-embeddings",
+          "@molecule/api-ai-vector-store"
+        ]
+      },
+      "@molecule/api-ai-rag": {},
+      "@molecule/api-ai-rag-llm": {
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-ai-rag",
+          "@molecule/api-semantic-search"
+        ],
+        "provider": {
+          "role": "ai-rag",
+          "module": "molecule_api.bonds.llm_rag",
+          "factory": "LlmRag"
+        }
+      },
+      "@molecule/api-ai-rag-qa": {
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-ai-embeddings",
+          "@molecule/api-ai-vector-store"
+        ]
+      },
+      "@molecule/api-ai-workflow-engine": {
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-http"
+        ]
+      },
+      "@molecule/api-ai-document-extraction": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-email-composer": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-quiz-generation": {
+        "requires": [
+          "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-ai-moderation-pipeline": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-moderation-pipeline",
+          "module": "molecule_api.moderation_pipeline",
+          "factory": "ModerationPipeline"
+        }
+      },
+      "@molecule/api-ai-image-generation": {},
+      "@molecule/api-ai-image-generation-pipeline": {
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-ai-image-generation"
+        ]
+      },
+      "@molecule/api-ai-image-generation-openai": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.openai_images",
+          "factory": "OpenAIImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-molecule": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.molecule_images",
+          "factory": "MoleculeImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-stability": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.stability_images",
+          "factory": "StabilityImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-minimax": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.minimax_images",
+          "factory": "MiniMaxImageGeneration"
+        }
+      },
+      "@molecule/api-ai-image-generation-vllm-omni": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "provider": {
+          "role": "ai-image-generation",
+          "module": "molecule_api.bonds.vllm_omni_images",
+          "factory": "VllmOmniImageGeneration"
+        }
+      },
+      "@molecule/api-ai-vector-store-memory": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.memory_vector_store",
+          "factory": "MemoryVectorStore"
+        }
+      },
+      "@molecule/api-ai-vector-store-pgvector": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.pgvector_store",
+          "factory": "PgvectorStore",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-ai-vector-store-chroma": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.chroma_vector_store",
+          "factory": "ChromaVectorStore"
+        }
+      },
+      "@molecule/api-ai-vector-store-pinecone": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "provider": {
+          "role": "ai-vector-store",
+          "module": "molecule_api.bonds.pinecone_vector_store",
+          "factory": "PineconeVectorStore"
+        }
+      },
+      "@molecule/api-ai-translation": {},
+      "@molecule/api-ai-translation-llm": {
+        "requires": [
+          "@molecule/api-ai-translation",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.llm_translation",
+          "factory": "LlmTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-deepl": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.deepl_translation",
+          "factory": "DeepLTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-google": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.google_translation",
+          "factory": "GoogleTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-amazon": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.amazon_translation",
+          "factory": "AmazonTranslation",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-ai-translation-molecule": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.molecule_translation",
+          "factory": "MoleculeTranslation"
+        }
+      },
+      "@molecule/api-ai-translation-madlad": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.madlad_translation",
+          "factory": "MadladTranslation",
+          "extra": "i18n"
+        }
+      },
+      "@molecule/api-calendar": {},
+      "@molecule/api-calendar-google": {
+        "requires": [
+          "@molecule/api-calendar"
+        ],
+        "provider": {
+          "role": "calendar",
+          "module": "molecule_api.bonds.google_calendar",
+          "factory": "GoogleCalendar"
+        }
+      },
+      "@molecule/api-calendar-microsoft": {
+        "requires": [
+          "@molecule/api-calendar"
+        ],
+        "provider": {
+          "role": "calendar",
+          "module": "molecule_api.bonds.microsoft_calendar",
+          "factory": "MicrosoftCalendar"
+        }
+      },
+      "@molecule/api-web-search": {},
+      "@molecule/api-web-search-brave": {
+        "requires": [
+          "@molecule/api-web-search"
+        ],
+        "provider": {
+          "role": "web-search",
+          "module": "molecule_api.bonds.brave_web_search",
+          "factory": "BraveWebSearch"
+        }
+      },
+      "@molecule/api-web-search-molecule": {
+        "requires": [
+          "@molecule/api-web-search"
+        ],
+        "provider": {
+          "role": "web-search",
+          "module": "molecule_api.bonds.molecule_web_search",
+          "factory": "MoleculeWebSearch"
+        }
+      },
+      "@molecule/api-web-content": {},
+      "@molecule/api-web-content-readability": {
+        "requires": [
+          "@molecule/api-web-content"
+        ],
+        "provider": {
+          "role": "web-content",
+          "module": "molecule_api.bonds.readability_web_content",
+          "factory": "ReadabilityWebContent",
+          "extra": "web-content"
+        }
+      },
+      "@molecule/api-web-content-molecule": {
+        "requires": [
+          "@molecule/api-web-content"
+        ],
+        "provider": {
+          "role": "web-content",
+          "module": "molecule_api.bonds.molecule_web_content",
+          "factory": "MoleculeWebContent"
+        }
+      },
+      "@molecule/api-uptime-fetch": {
+        "requires": [
+          "@molecule/api-uptime"
+        ],
+        "provider": {
+          "role": "uptime",
+          "module": "molecule_api.bonds.fetch_uptime",
+          "factory": "FetchUptime"
+        }
+      },
+      "@molecule/api-uptime-molecule": {
+        "requires": [
+          "@molecule/api-uptime"
+        ],
+        "provider": {
+          "role": "uptime",
+          "module": "molecule_api.bonds.molecule_uptime",
+          "factory": "MoleculeUptime"
+        }
+      },
+      "@molecule/api-monitoring-default": {
+        "requires": [
+          "@molecule/api-monitoring"
+        ],
+        "provider": {
+          "role": "monitoring",
+          "module": "molecule_api.bonds.default_monitoring",
+          "factory": "DefaultMonitoring"
+        }
+      },
+      "@molecule/api-error-tracking": {},
+      "@molecule/api-upstream-balancer": {},
+      "@molecule/api-upstream-balancer-default": {
+        "requires": [
+          "@molecule/api-upstream-balancer"
+        ],
+        "provider": {
+          "role": "upstream-balancer",
+          "module": "molecule_api.bonds.default_upstream_balancer",
+          "factory": "DefaultUpstreamBalancer"
+        }
+      },
+      "@molecule/api-import-export": {},
+      "@molecule/api-import-export-csv": {
+        "requires": [
+          "@molecule/api-import-export"
+        ],
+        "provider": {
+          "role": "import-export",
+          "module": "molecule_api.bonds.csv_import_export",
+          "factory": "CsvImportExport"
+        }
+      },
+      "@molecule/api-scheduler": {},
+      "@molecule/api-scheduler-default": {
+        "requires": [
+          "@molecule/api-scheduler"
+        ],
+        "provider": {
+          "role": "scheduler",
+          "module": "molecule_api.bonds.default_scheduler",
+          "factory": "DefaultScheduler"
+        }
+      },
+      "@molecule/api-scheduler-postgresql": {
+        "requires": [
+          "@molecule/api-scheduler"
+        ],
+        "provider": {
+          "role": "scheduler",
+          "module": "molecule_api.bonds.postgres_scheduler",
+          "factory": "PostgresScheduler",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-scheduler-cloudflare": {
+        "requires": [
+          "@molecule/api-scheduler"
+        ],
+        "provider": {
+          "role": "scheduler",
+          "module": "molecule_api.bonds.cloudflare_scheduler",
+          "factory": "CloudflareScheduler"
+        }
+      },
+      "@molecule/api-error-tracking-console": {
+        "requires": [
+          "@molecule/api-error-tracking"
+        ],
+        "provider": {
+          "role": "error-tracking",
+          "module": "molecule_api.bonds.console_error_tracking",
+          "factory": "ConsoleErrorTracking"
+        }
+      },
+      "@molecule/api-error-tracking-sentry": {
+        "requires": [
+          "@molecule/api-error-tracking"
+        ],
+        "provider": {
+          "role": "error-tracking",
+          "module": "molecule_api.bonds.sentry_error_tracking",
+          "factory": "SentryErrorTracking"
+        }
+      },
+      "@molecule/api-encryption": {},
+      "@molecule/api-encryption-aes": {
+        "requires": [
+          "@molecule/api-encryption"
+        ],
+        "provider": {
+          "role": "encryption",
+          "module": "molecule_api.bonds.aes_encryption",
+          "factory": "AesEncryption"
+        }
+      },
+      "@molecule/api-analytics": {},
+      "@molecule/api-middleware-analytics": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics-middleware",
+          "module": "molecule_api.analytics_middleware",
+          "factory": "AnalyticsMiddlewareOptions"
+        }
+      },
+      "@molecule/api-analytics-axiom": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.axiom_analytics",
+          "factory": "AxiomAnalytics"
+        }
+      },
+      "@molecule/api-analytics-http": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.http_analytics",
+          "factory": "HttpAnalytics"
+        }
+      },
+      "@molecule/api-analytics-mixpanel": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.mixpanel_analytics",
+          "factory": "MixpanelAnalytics",
+          "extra": "analytics-mixpanel"
+        }
+      },
+      "@molecule/api-analytics-posthog": {
+        "requires": [
+          "@molecule/api-analytics"
+        ],
+        "provider": {
+          "role": "analytics",
+          "module": "molecule_api.bonds.posthog_analytics",
+          "factory": "PostHogAnalytics",
+          "extra": "analytics-posthog"
+        }
+      },
+      "@molecule/api-logger": {},
+      "@molecule/api-logger-axiom": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.axiom_logger",
+          "factory": "AxiomLogger"
+        }
+      },
+      "@molecule/api-logger-console": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.console_logger",
+          "factory": "ConsoleLogger"
+        }
+      },
+      "@molecule/api-logger-loglevel": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.loglevel_logger",
+          "factory": "LoglevelLogger"
+        }
+      },
+      "@molecule/api-logger-pino": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.pino_logger",
+          "factory": "PinoLogger.for_application"
+        }
+      },
+      "@molecule/api-logger-winston": {
+        "requires": [
+          "@molecule/api-logger"
+        ],
+        "provider": {
+          "role": "logger",
+          "module": "molecule_api.bonds.winston_logger",
+          "factory": "WinstonLogger.for_application"
+        }
+      },
+      "@molecule/api-channel": {},
+      "@molecule/api-channel-capture": {
+        "requires": [
+          "@molecule/api-channel",
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "capture",
+          "module": "molecule_api.bonds.capture_channel",
+          "factory": "ChannelCapture"
+        }
+      },
+      "@molecule/api-channel-discord": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "discord",
+          "module": "molecule_api.bonds.discord_channel",
+          "factory": "DiscordChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-messenger": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "messenger",
+          "module": "molecule_api.bonds.messenger_channel",
+          "factory": "MessengerChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-slack": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "slack",
+          "module": "molecule_api.bonds.slack_channel",
+          "factory": "SlackChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-telegram": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "telegram",
+          "module": "molecule_api.bonds.telegram_channel",
+          "factory": "TelegramChannel.from_environment"
+        }
+      },
+      "@molecule/api-channel-whatsapp": {
+        "requires": [
+          "@molecule/api-channel"
+        ],
+        "provider": {
+          "role": "channel",
+          "name": "whatsapp",
+          "module": "molecule_api.bonds.whatsapp_channel",
+          "factory": "WhatsAppChannel.from_environment"
+        }
+      },
+      "@molecule/api-queue": {},
+      "@molecule/api-notification-center": {},
+      "@molecule/api-notification-center-database": {
+        "requires": [
+          "@molecule/api-notification-center"
+        ],
+        "provider": {
+          "role": "notification-center",
+          "module": "molecule_api.bonds.database_notifications",
+          "factory": "DatabaseNotificationCenter.for_application",
+          "database": true
+        }
+      },
+      "@molecule/api-resource-notification": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-notification-center-database"
+        ]
+      },
+      "@molecule/api-notifications-preferences": {
+        "resource": true
+      },
+      "@molecule/api-notifications": {},
+      "@molecule/api-notifications-slack": {
+        "requires": [
+          "@molecule/api-notifications"
+        ],
+        "provider": {
+          "role": "notifications",
+          "name": "slack",
+          "module": "molecule_api.bonds.slack_notifications",
+          "factory": "SlackNotifications.from_environment"
+        }
+      },
+      "@molecule/api-notifications-webhook": {
+        "requires": [
+          "@molecule/api-notifications"
+        ],
+        "provider": {
+          "role": "notifications",
+          "name": "webhook",
+          "module": "molecule_api.bonds.webhook_notifications",
+          "factory": "WebhookNotifications.from_environment"
+        }
+      },
+      "@molecule/api-sms": {},
+      "@molecule/api-sms-capture": {
+        "requires": [
+          "@molecule/api-sms",
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "sms",
+          "module": "molecule_api.bonds.capture_sms",
+          "factory": "SMSCapture"
+        }
+      },
+      "@molecule/api-sms-twilio": {
+        "requires": [
+          "@molecule/api-sms"
+        ],
+        "provider": {
+          "role": "sms",
+          "module": "molecule_api.bonds.twilio_sms",
+          "factory": "TwilioSMS.from_environment"
+        }
+      },
+      "@molecule/api-sms-vonage": {
+        "requires": [
+          "@molecule/api-sms"
+        ],
+        "provider": {
+          "role": "sms",
+          "module": "molecule_api.bonds.vonage_sms",
+          "factory": "VonageSMS.from_environment"
+        }
+      },
+      "@molecule/api-cron": {},
+      "@molecule/api-cron-node-cron": {
+        "requires": [
+          "@molecule/api-cron"
+        ],
+        "provider": {
+          "role": "cron",
+          "module": "molecule_api.bonds.local_cron",
+          "factory": "LocalCron",
+          "extra": "cron"
+        }
+      },
+      "@molecule/api-cron-bullmq": {
+        "requires": [
+          "@molecule/api-cron"
+        ],
+        "provider": {
+          "role": "cron",
+          "module": "molecule_api.bonds.bullmq_cron",
+          "factory": "BullMQCron.from_environment",
+          "extra": "redis-queue"
+        }
+      },
+      "@molecule/api-queue-memory": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.memory_queue",
+          "factory": "MemoryQueues"
+        }
+      },
+      "@molecule/api-queue-redis": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.redis_queue",
+          "factory": "RedisQueues.from_environment",
+          "extra": "redis-queue"
+        }
+      },
+      "@molecule/api-queue-rabbitmq": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.rabbitmq_queue",
+          "factory": "RabbitMQQueues.from_environment",
+          "extra": "rabbitmq"
+        }
+      },
+      "@molecule/api-queue-sqs": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "provider": {
+          "role": "queue",
+          "module": "molecule_api.bonds.sqs_queue",
+          "factory": "SQSQueues.from_environment",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-process-lifecycle": {},
+      "@molecule/api-process-lifecycle-express": {
+        "requires": [
+          "@molecule/api-process-lifecycle"
+        ],
+        "provider": {
+          "role": "process-lifecycle",
+          "module": "molecule_api.bonds.asgi_lifecycle",
+          "factory": "ASGILifecycle"
+        }
+      },
+      "@molecule/api-webhook": {},
+      "@molecule/api-webhook-capture": {
+        "requires": [
+          "@molecule/api-webhook",
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "webhook",
+          "module": "molecule_api.bonds.capture_webhook",
+          "factory": "WebhookCapture"
+        }
+      },
+      "@molecule/api-webhook-http": {
+        "requires": [
+          "@molecule/api-webhook"
+        ],
+        "provider": {
+          "role": "webhook",
+          "module": "molecule_api.bonds.http_webhook",
+          "factory": "HttpWebhooks",
+          "extra": "webhooks"
+        }
+      },
+      "@molecule/api-webhook-queue": {
+        "requires": [
+          "@molecule/api-webhook"
+        ],
+        "provider": {
+          "role": "webhook",
+          "module": "molecule_api.bonds.queue_webhook",
+          "factory": "QueuedWebhooks",
+          "extra": "webhooks"
+        }
+      },
+      "@molecule/api-activity": {},
+      "@molecule/api-activity-console": {
+        "requires": [
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "activity-sink",
+          "module": "molecule_api.bonds.console_activity",
+          "factory": "ConsoleActivity"
+        }
+      },
+      "@molecule/api-activity-http": {
+        "requires": [
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "activity-sink",
+          "module": "molecule_api.bonds.http_activity",
+          "factory": "HttpActivity"
+        }
+      },
+      "@molecule/api-activity-capture": {
+        "requires": [
+          "@molecule/api-activity-http"
+        ],
+        "provider": {
+          "role": "activity-capture",
+          "module": "molecule_api.activity_capture",
+          "factory": "ActivityCapture"
+        }
+      },
+      "@molecule/api-oauth-client": {},
+      "@molecule/api-oauth-client-generic": {
+        "requires": [
+          "@molecule/api-oauth-client"
+        ],
+        "provider": {
+          "role": "oauth-client",
+          "module": "molecule_api.bonds.generic_oauth_client",
+          "factory": "GenericOAuthClient"
+        }
+      },
+      "@molecule/api-push-notifications": {},
+      "@molecule/api-push-notifications-molecule": {
+        "requires": [
+          "@molecule/api-push-notifications"
+        ],
+        "provider": {
+          "role": "push-notifications",
+          "module": "molecule_api.bonds.molecule_push",
+          "factory": "MoleculePush"
+        }
+      },
+      "@molecule/api-push-notifications-web-push": {
+        "requires": [
+          "@molecule/api-push-notifications"
+        ],
+        "provider": {
+          "role": "push-notifications",
+          "module": "molecule_api.bonds.web_push",
+          "factory": "WebPush",
+          "extra": "web-push"
+        }
+      },
+      "@molecule/api-push-capture": {
+        "requires": [
+          "@molecule/api-push-notifications",
+          "@molecule/api-activity"
+        ],
+        "provider": {
+          "role": "push-notifications",
+          "module": "molecule_api.bonds.push_capture",
+          "factory": "PushCapture"
+        }
+      },
+      "@molecule/api-ai-video-generation": {},
+      "@molecule/api-ai-video-generation-kandinsky": {
+        "requires": [
+          "@molecule/api-ai-video-generation"
+        ],
+        "provider": {
+          "role": "ai-video-generation",
+          "module": "molecule_api.bonds.kandinsky",
+          "factory": "KandinskyVideo",
+          "extra": "kandinsky"
+        }
+      },
+      "@molecule/api-audit": {},
+      "@molecule/api-audit-database": {
+        "requires": [
+          "@molecule/api-audit"
+        ],
+        "provider": {
+          "role": "audit",
+          "module": "molecule_api.bonds.database_audit",
+          "factory": "DatabaseAudit.for_application",
+          "database": true
+        }
+      },
+      "@molecule/api-audit-file": {
+        "requires": [
+          "@molecule/api-audit"
+        ],
+        "provider": {
+          "role": "audit",
+          "module": "molecule_api.bonds.file_audit",
+          "factory": "FileAudit.from_environment"
+        }
+      },
+      "@molecule/api-bond": {},
+      "@molecule/api-cache": {},
+      "@molecule/api-cache-memcached": {
+        "provider": {
+          "role": "cache",
+          "module": "molecule_api.bonds.memcached_cache",
+          "factory": "MemcachedCache.from_environment",
+          "extra": "memcached"
+        }
+      },
+      "@molecule/api-cache-memory": {
+        "provider": {
+          "role": "cache",
+          "module": "molecule_api.bonds.memory_cache",
+          "factory": "MemoryCache"
+        }
+      },
+      "@molecule/api-cache-redis": {
+        "provider": {
+          "role": "cache",
+          "module": "molecule_api.bonds.redis_cache",
+          "factory": "RedisCache.from_url",
+          "env": "REDIS_URL",
+          "default": "redis://127.0.0.1:6379/0",
+          "extra": "redis"
+        }
+      },
+      "@molecule/api-config": {},
+      "@molecule/api-config-env": {
+        "provider": {
+          "role": "config",
+          "module": "molecule_api.bonds.env_config",
+          "factory": "EnvConfig"
+        }
+      },
+      "@molecule/api-content": {},
+      "@molecule/api-content-markdown": {
+        "requires": [
+          "@molecule/api-content"
+        ],
+        "provider": {
+          "role": "content",
+          "module": "molecule_api.bonds.markdown_content",
+          "factory": "MarkdownContent",
+          "extra": "markdown"
+        }
+      },
+      "@molecule/api-crypto-prices": {},
+      "@molecule/api-crypto-prices-coingecko": {
+        "requires": [
+          "@molecule/api-crypto-prices"
+        ],
+        "provider": {
+          "role": "crypto-prices",
+          "module": "molecule_api.bonds.coingecko",
+          "factory": "CoinGeckoCryptoPrices.from_environment"
+        }
+      },
+      "@molecule/api-crypto-prices-coinmarketcap": {
+        "requires": [
+          "@molecule/api-crypto-prices"
+        ],
+        "provider": {
+          "role": "crypto-prices",
+          "module": "molecule_api.bonds.coinmarketcap",
+          "factory": "CoinMarketCapCryptoPrices.from_environment"
+        }
+      },
+      "@molecule/api-database": {},
+      "@molecule/api-database-postgresql": {
+        "database": {
+          "module": "molecule_api.bonds.postgresql",
+          "factory": "PostgreSQLPool",
+          "env": "DATABASE_URL",
+          "extra": "postgresql"
+        }
+      },
+      "@molecule/api-database-sqlite": {
+        "database": {
+          "module": "molecule_api.bonds.sqlite",
+          "factory": "SQLitePool",
+          "env": "SQLITE_PATH",
+          "default": "./data/app.db"
+        }
+      },
+      "@molecule/api-email-templates": {
+        "requires": [
+          "@molecule/api-emails",
+          "@molecule/api-i18n"
+        ]
+      },
+      "@molecule/api-emails": {},
+      "@molecule/api-emails-capture": {
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.email_capture",
+          "factory": "EmailCapture"
+        }
+      },
+      "@molecule/api-emails-resend": {
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.resend",
+          "factory": "ResendEmail"
+        }
+      },
+      "@molecule/api-emails-mailgun": {
+        "requires": [
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.mailgun_email",
+          "factory": "MailgunEmail"
+        }
+      },
+      "@molecule/api-emails-sendgrid": {
+        "requires": [
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.sendgrid_email",
+          "factory": "SendGridEmail"
+        }
+      },
+      "@molecule/api-emails-sendmail": {
+        "requires": [
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.sendmail_email",
+          "factory": "SendmailEmail"
+        }
+      },
+      "@molecule/api-emails-ses": {
+        "requires": [
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "email",
+          "module": "molecule_api.bonds.ses_email",
+          "factory": "SESEmail",
+          "extra": "aws"
+        }
+      },
+      "@molecule/api-smtp": {},
+      "@molecule/api-equity-prices": {},
+      "@molecule/api-equity-prices-alpha-vantage": {
+        "requires": [
+          "@molecule/api-equity-prices"
+        ],
+        "provider": {
+          "role": "equity-prices",
+          "module": "molecule_api.bonds.alpha_vantage",
+          "factory": "AlphaVantageEquityPrices.from_environment"
+        }
+      },
+      "@molecule/api-equity-prices-iex": {
+        "provider": {
+          "role": "equity-prices",
+          "module": "molecule_api.bonds.iex",
+          "factory": "IexEquityPrices"
+        }
+      },
+      "@molecule/api-equity-prices-polygon": {
+        "requires": [
+          "@molecule/api-equity-prices"
+        ],
+        "provider": {
+          "role": "equity-prices",
+          "module": "molecule_api.bonds.polygon",
+          "factory": "PolygonEquityPrices.from_environment"
+        }
+      },
+      "@molecule/api-feature-flags": {},
+      "@molecule/api-feature-flags-database": {
+        "requires": [
+          "@molecule/api-feature-flags"
+        ],
+        "provider": {
+          "role": "feature-flags",
+          "module": "molecule_api.bonds.database_feature_flags",
+          "factory": "DatabaseFeatureFlags.for_application",
+          "database": true
+        }
+      },
+      "@molecule/api-fx-rates": {},
+      "@molecule/api-fx-rates-ecb": {
+        "requires": [
+          "@molecule/api-fx-rates"
+        ],
+        "provider": {
+          "role": "fx-rates",
+          "module": "molecule_api.bonds.ecb_fx",
+          "factory": "EcbFxRates.from_environment"
+        }
+      },
+      "@molecule/api-fx-rates-openexchange": {
+        "requires": [
+          "@molecule/api-fx-rates"
+        ],
+        "provider": {
+          "role": "fx-rates",
+          "module": "molecule_api.bonds.openexchange_fx",
+          "factory": "OpenExchangeFxRates.from_environment"
+        }
+      },
+      "@molecule/api-geolocation": {},
+      "@molecule/api-geolocation-google": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.google_geolocation",
+          "factory": "GoogleGeolocation.from_environment"
+        }
+      },
+      "@molecule/api-geolocation-mapbox": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.mapbox_geolocation",
+          "factory": "MapboxGeolocation.from_environment"
+        }
+      },
+      "@molecule/api-geolocation-molecule": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.molecule_geolocation",
+          "factory": "MoleculeGeolocation"
+        }
+      },
+      "@molecule/api-geolocation-nominatim": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.nominatim",
+          "factory": "Nominatim.from_environment"
+        }
+      },
+      "@molecule/api-geolocation-photon": {
+        "requires": [
+          "@molecule/api-geolocation"
+        ],
+        "provider": {
+          "role": "geolocation",
+          "module": "molecule_api.bonds.photon",
+          "factory": "Photon.from_environment"
+        }
+      },
+      "@molecule/api-http": {},
+      "@molecule/api-http-axios": {
+        "requires": [
+          "@molecule/api-http"
+        ],
+        "provider": {
+          "role": "http-client",
+          "module": "molecule_api.bonds.axios_http",
+          "factory": "AxiosHttp"
+        }
+      },
+      "@molecule/api-http-fetch": {
+        "requires": [
+          "@molecule/api-http"
+        ],
+        "provider": {
+          "role": "http-client",
+          "module": "molecule_api.bonds.native_http",
+          "factory": "FetchHttp"
+        }
+      },
+      "@molecule/api-http-relay": {
+        "requires": [
+          "@molecule/api-http"
+        ],
+        "provider": {
+          "role": "http-client",
+          "module": "molecule_api.bonds.relay_http",
+          "factory": "RelayHttp"
+        }
+      },
+      "@molecule/api-i18n": {},
+      "@molecule/api-i18n-simple": {
+        "provider": {
+          "role": "i18n",
+          "module": "molecule_api.bonds.simple_i18n",
+          "factory": "SimpleI18n",
+          "extra": "i18n"
+        }
+      },
+      "@molecule/api-jwt": {},
+      "@molecule/api-jwt-jsonwebtoken": {
+        "requires": [
+          "@molecule/api-jwt"
+        ],
+        "provider": {
+          "role": "jwt",
+          "module": "molecule_api.project",
+          "factory": "session_tokens_from_environment"
+        }
+      },
+      "@molecule/api-locales-ai": {},
+      "@molecule/api-locales-ai-anthropic": {},
+      "@molecule/api-locales-ai-conversation": {},
+      "@molecule/api-locales-analytics": {},
+      "@molecule/api-locales-body-parser": {},
+      "@molecule/api-locales-cache": {},
+      "@molecule/api-locales-code-sandbox": {},
+      "@molecule/api-locales-code-sandbox-docker": {},
+      "@molecule/api-locales-config": {},
+      "@molecule/api-locales-database": {},
+      "@molecule/api-locales-device": {},
+      "@molecule/api-locales-emails": {},
+      "@molecule/api-locales-monitoring": {},
+      "@molecule/api-locales-notifications": {},
+      "@molecule/api-locales-payment": {},
+      "@molecule/api-locales-payments-google": {},
+      "@molecule/api-locales-payments-stripe": {},
+      "@molecule/api-locales-product": {},
+      "@molecule/api-locales-project": {},
+      "@molecule/api-locales-property": {},
+      "@molecule/api-locales-queue": {},
+      "@molecule/api-locales-queue-rabbitmq": {},
+      "@molecule/api-locales-resource": {},
+      "@molecule/api-locales-resource-api-key": {},
+      "@molecule/api-locales-resource-course": {},
+      "@molecule/api-locales-resource-grade": {},
+      "@molecule/api-locales-resource-message": {},
+      "@molecule/api-locales-resource-version-history": {},
+      "@molecule/api-locales-scheduler": {},
+      "@molecule/api-locales-secrets": {},
+      "@molecule/api-locales-secrets-doppler": {},
+      "@molecule/api-locales-status-page": {},
+      "@molecule/api-locales-tag": {},
+      "@molecule/api-locales-trash": {},
+      "@molecule/api-locales-uploads": {},
+      "@molecule/api-locales-user": {},
+      "@molecule/api-locales-user-payments": {},
+      "@molecule/api-middleware-body-parser": {},
+      "@molecule/api-middleware-body-parser-express": {
+        "requires": [
+          "@molecule/api-middleware-body-parser"
+        ],
+        "provider": {
+          "role": "body-parser",
+          "module": "molecule_api.bonds.asgi_body_parser",
+          "factory": "AsgiBodyParser",
+          "extra": "uploads"
+        }
+      },
+      "@molecule/api-middleware-cookie-parser": {},
+      "@molecule/api-middleware-cookie-parser-express": {
+        "requires": [
+          "@molecule/api-middleware-cookie-parser"
+        ],
+        "provider": {
+          "role": "cookie-parser",
+          "module": "molecule_api.cookie_parser",
+          "factory": "CookieParser"
+        }
+      },
+      "@molecule/api-middleware-cors": {},
+      "@molecule/api-middleware-cors-express": {
+        "requires": [
+          "@molecule/api-middleware-cors"
+        ],
+        "provider": {
+          "role": "cors",
+          "module": "molecule_api.cors",
+          "factory": "from_environment"
+        }
+      },
+      "@molecule/api-middleware-request-logging": {
+        "provider": {
+          "role": "request-logging",
+          "module": "molecule_api.request_logging",
+          "factory": "RequestLogOptions"
+        }
+      },
+      "@molecule/api-middleware-validation": {},
+      "@molecule/api-password": {},
+      "@molecule/api-password-bcrypt": {
+        "requires": [
+          "@molecule/api-password"
+        ],
+        "provider": {
+          "role": "password",
+          "module": "molecule_api.bonds.credentials",
+          "factory": "BcryptPassword"
+        }
+      },
+      "@molecule/api-rank-score": {},
+      "@molecule/api-rate-limit": {},
+      "@molecule/api-realtime": {},
+      "@molecule/api-realtime-rooms": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-realtime"
+        ]
+      },
+      "@molecule/api-realtime-sse": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.sse_realtime",
+          "factory": "SSERealtime.from_environment"
+        }
+      },
+      "@molecule/api-realtime-ws": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.websocket_realtime",
+          "factory": "WebSocketRealtime.from_environment",
+          "extra": "realtime-ws"
+        }
+      },
+      "@molecule/api-realtime-socketio": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.socketio_realtime",
+          "factory": "SocketIORealtime.from_environment",
+          "extra": "realtime-socketio"
+        }
+      },
+      "@molecule/api-realtime-yjs": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "provider": {
+          "role": "realtime",
+          "module": "molecule_api.bonds.yjs_realtime",
+          "factory": "YjsRealtime.from_environment",
+          "extra": "realtime-yjs"
+        }
+      },
+      "@molecule/api-rate-limit-memory": {
+        "provider": {
+          "role": "rate-limit",
+          "module": "molecule_api.bonds.memory_rate_limit",
+          "factory": "MemoryRateLimit"
+        }
+      },
+      "@molecule/api-rate-limit-redis": {
+        "provider": {
+          "role": "rate-limit",
+          "module": "molecule_api.bonds.redis_rate_limit",
+          "factory": "RedisRateLimit.from_environment",
+          "extra": "redis"
+        }
+      },
+      "@molecule/api-permissions": {},
+      "@molecule/api-permissions-casbin": {
+        "requires": [
+          "@molecule/api-permissions"
+        ],
+        "provider": {
+          "role": "permissions",
+          "module": "molecule_api.bonds.casbin_permissions",
+          "factory": "CasbinPermissions",
+          "extra": "casbin"
+        }
+      },
+      "@molecule/api-permissions-custom": {
+        "requires": [
+          "@molecule/api-permissions"
+        ],
+        "provider": {
+          "role": "permissions",
+          "module": "molecule_api.bonds.custom_permissions",
+          "factory": "CustomPermissions"
+        }
+      },
+      "@molecule/api-recurring-schedule": {},
+      "@molecule/api-resource-address": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-reputation": {
+        "resource": true
+      },
+      "@molecule/api-resource-activity-feed": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-api-key": {
+        "resource": true
+      },
+      "@molecule/api-resource-article": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-bookmark": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-comment": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-device": {
+        "resource": true
+      },
+      "@molecule/api-resource-device-auth-token": {
+        "resource": true
+      },
+      "@molecule/api-resource-event-type": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-feature-flag": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-follow": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-project": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-product": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-inventory": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-cart": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-order": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-review": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-invoice": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-booking": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-property": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-room-type": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-quiz-grading": {},
+      "@molecule/api-drug-database": {},
+      "@molecule/api-drug-database-rxnorm": {
+        "requires": [
+          "@molecule/api-drug-database"
+        ],
+        "provider": {
+          "role": "drug-database",
+          "module": "molecule_api.bonds.drug_database_rxnorm",
+          "factory": "RxNorm.from_environment"
+        }
+      },
+      "@molecule/api-nutrition-database": {},
+      "@molecule/api-nutrition-database-open-food-facts": {
+        "requires": [
+          "@molecule/api-nutrition-database"
+        ],
+        "provider": {
+          "role": "nutrition-database",
+          "module": "molecule_api.bonds.nutrition_open_food_facts",
+          "factory": "OpenFoodFacts.from_environment"
+        }
+      },
+      "@molecule/api-emails-inbound": {},
+      "@molecule/api-emails-inbound-agentmail": {
+        "requires": [
+          "@molecule/api-emails-inbound"
+        ],
+        "provider": {
+          "role": "emails-inbound",
+          "module": "molecule_api.bonds.emails_inbound_agentmail",
+          "factory": "AgentMailInbound.from_environment"
+        }
+      },
+      "@molecule/api-emails-inbound-mailgun": {
+        "requires": [
+          "@molecule/api-emails-inbound",
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "emails-inbound",
+          "module": "molecule_api.bonds.emails_inbound_mailgun",
+          "factory": "MailgunInbound.from_environment"
+        }
+      },
+      "@molecule/api-emails-inbound-ses": {
+        "requires": [
+          "@molecule/api-emails-inbound",
+          "@molecule/api-emails"
+        ],
+        "provider": {
+          "role": "emails-inbound",
+          "module": "molecule_api.bonds.emails_inbound_ses",
+          "factory": "SesInbound.from_environment"
+        }
+      },
+      "@molecule/api-resource-course": {
+        "resource": true
+      },
+      "@molecule/api-resource-grade": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-shipping": {},
+      "@molecule/api-shipping-easypost": {
+        "requires": [
+          "@molecule/api-shipping"
+        ],
+        "provider": {
+          "role": "shipping",
+          "module": "molecule_api.bonds.shipping_easypost",
+          "factory": "EasyPost.from_environment"
+        }
+      },
+      "@molecule/api-shipping-shippo": {
+        "requires": [
+          "@molecule/api-shipping"
+        ],
+        "provider": {
+          "role": "shipping",
+          "module": "molecule_api.bonds.shipping_shippo",
+          "factory": "Shippo.from_environment"
+        }
+      },
+      "@molecule/api-flights": {},
+      "@molecule/api-flights-amadeus": {
+        "requires": [
+          "@molecule/api-flights"
+        ],
+        "provider": {
+          "role": "flights",
+          "module": "molecule_api.bonds.flights_amadeus",
+          "factory": "AmadeusFlights.from_environment"
+        }
+      },
+      "@molecule/api-hotels": {},
+      "@molecule/api-hotels-amadeus": {
+        "requires": [
+          "@molecule/api-hotels"
+        ],
+        "provider": {
+          "role": "hotels",
+          "module": "molecule_api.bonds.hotels_amadeus",
+          "factory": "AmadeusHotels.from_environment"
+        }
+      },
+      "@molecule/api-travel": {},
+      "@molecule/api-travel-amadeus": {
+        "requires": [
+          "@molecule/api-travel"
+        ],
+        "provider": {
+          "role": "travel",
+          "module": "molecule_api.bonds.travel_amadeus",
+          "factory": "AmadeusTravel.from_environment"
+        }
+      },
+      "@molecule/api-esign": {},
+      "@molecule/api-esign-hellosign": {
+        "requires": [
+          "@molecule/api-esign"
+        ],
+        "provider": {
+          "role": "esign",
+          "module": "molecule_api.bonds.esign_hellosign",
+          "factory": "HelloSign.from_environment"
+        }
+      },
+      "@molecule/api-kyc": {},
+      "@molecule/api-kyc-stripe-identity": {
+        "requires": [
+          "@molecule/api-kyc"
+        ],
+        "provider": {
+          "role": "kyc",
+          "module": "molecule_api.bonds.kyc_stripe_identity",
+          "factory": "StripeIdentity.from_environment"
+        }
+      },
+      "@molecule/api-resource-reaction": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-share": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-status-page": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-subscriber": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-tag": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-task": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-template": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-thread": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-ai-conversation": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-resource-project"
+        ]
+      },
+      "@molecule/api-resource-ai-models": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-ai",
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-forum-thread": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-journal-entry": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-message": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-wiki-page": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-user": {
+        "resource": true
+      },
+      "@molecule/api-resource-version-history": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-resource-workspace": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-streak": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-trash": {
+        "resource": true,
+        "requires": [
+          "@molecule/api-resource-user"
+        ]
+      },
+      "@molecule/api-search": {},
+      "@molecule/api-search-elasticsearch": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.elasticsearch",
+          "factory": "Elasticsearch.from_environment"
+        }
+      },
+      "@molecule/api-search-meilisearch": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.meilisearch",
+          "factory": "Meilisearch.from_environment"
+        }
+      },
+      "@molecule/api-search-postgres": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.postgresql_search",
+          "factory": "PostgreSQLSearch",
+          "database": "@molecule/api-database-postgresql"
+        }
+      },
+      "@molecule/api-search-sqlite": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.sqlite_search",
+          "factory": "SQLiteSearch",
+          "database": "@molecule/api-database-sqlite"
+        }
+      },
+      "@molecule/api-search-typesense": {
+        "requires": [
+          "@molecule/api-search"
+        ],
+        "provider": {
+          "role": "search",
+          "module": "molecule_api.bonds.typesense",
+          "factory": "Typesense.from_environment"
+        }
+      },
+      "@molecule/api-secrets": {},
+      "@molecule/api-secrets-doppler": {
+        "requires": [
+          "@molecule/api-secrets"
+        ],
+        "provider": {
+          "role": "secrets",
+          "module": "molecule_api.bonds.remote_secrets",
+          "factory": "DopplerSecrets"
+        }
+      },
+      "@molecule/api-secrets-env": {
+        "requires": [
+          "@molecule/api-secrets"
+        ],
+        "provider": {
+          "role": "secrets",
+          "module": "molecule_api.bonds.env_secrets",
+          "factory": "EnvSecrets"
+        }
+      },
+      "@molecule/api-secrets-molecule": {
+        "requires": [
+          "@molecule/api-secrets"
+        ],
+        "provider": {
+          "role": "secrets",
+          "module": "molecule_api.bonds.remote_secrets",
+          "factory": "MoleculeVaultSecrets"
+        }
+      },
+      "@molecule/api-server-default-express": {},
+      "@molecule/api-slug": {},
+      "@molecule/api-spaced-repetition": {},
+      "@molecule/api-two-factor": {},
+      "@molecule/api-two-factor-otplib": {
+        "provider": {
+          "role": "two-factor",
+          "module": "molecule_api.bonds.totp",
+          "factory": "Totp",
+          "extra": "two-factor"
+        }
+      },
+      "@molecule/api-uploads": {
+        "requires": [
+          "@molecule/api-middleware-body-parser"
+        ]
+      },
+      "@molecule/api-uploads-filesystem": {
+        "requires": [
+          "@molecule/api-uploads"
+        ],
+        "provider": {
+          "role": "uploads",
+          "module": "molecule_api.bonds.filesystem_uploads",
+          "factory": "FilesystemUploads.from_environment"
+        }
+      },
+      "@molecule/api-utilities-validation": {},
+      "@molecule/api-weather": {},
+      "@molecule/api-weather-open-meteo": {
+        "requires": [
+          "@molecule/api-weather"
+        ],
+        "provider": {
+          "role": "weather",
+          "module": "molecule_api.bonds.open_meteo",
+          "factory": "OpenMeteoWeather.from_environment"
+        }
+      },
+      "@molecule/api-weather-openweather": {
+        "requires": [
+          "@molecule/api-weather"
+        ],
+        "provider": {
+          "role": "weather",
+          "module": "molecule_api.bonds.open_weather",
+          "factory": "OpenWeather.from_environment"
+        }
+      },
+      "@molecule/api-proxy-agent": {},
+      "@molecule/api-model-hosting": {},
+      "@molecule/api-model-hosting-docker": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "docker",
+          "module": "molecule_api.bonds.docker_model_hosting",
+          "factory": "DockerModelHosting"
+        }
+      },
+      "@molecule/api-model-hosting-cloud-run": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "cloud-run",
+          "module": "molecule_api.bonds.cloud_run_model_hosting",
+          "factory": "CloudRunModelHosting"
+        }
+      },
+      "@molecule/api-model-hosting-runpod": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "runpod",
+          "module": "molecule_api.bonds.runpod_model_hosting",
+          "factory": "RunPodModelHosting"
+        }
+      },
+      "@molecule/api-model-hosting-koyeb": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "koyeb",
+          "module": "molecule_api.bonds.koyeb_model_hosting",
+          "factory": "KoyebModelHosting"
+        }
+      },
+      "@molecule/api-model-hosting-modal": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "provider": {
+          "role": "model-hosting",
+          "name": "modal",
+          "module": "molecule_api.bonds.modal_model_hosting",
+          "factory": "ModalModelHosting",
+          "extra": "model-hosting-modal"
+        }
+      },
+      "@molecule/api-ai-video-generation-ltx": {
+        "requires": [
+          "@molecule/api-ai-video-generation"
+        ],
+        "provider": {
+          "role": "ai-video-generation",
+          "module": "molecule_api.bonds.ltx_video",
+          "factory": "LtxVideo"
+        }
+      },
+      "@molecule/api-ai-video-generation-minimax": {
+        "requires": [
+          "@molecule/api-ai-video-generation"
+        ],
+        "provider": {
+          "role": "ai-video-generation",
+          "module": "molecule_api.bonds.minimax_video",
+          "factory": "MinimaxVideo"
+        }
+      },
+      "@molecule/api-resource": {},
+      "@molecule/api-bonds-default-express": {
+        "requires": [
+          "@molecule/api-resource"
+        ]
+      },
+      "@molecule/api-paracrine": {},
+      "@molecule/api-paracrine-file": {
+        "requires": [
+          "@molecule/api-paracrine"
+        ],
+        "provider": {
+          "role": "paracrine",
+          "module": "molecule_api.bonds.paracrine_file",
+          "factory": "FileParacrine"
+        }
+      },
+      "@molecule/api-deploy-rollout": {},
+      "@molecule/api-deploy-rollout-default": {
+        "requires": [
+          "@molecule/api-deploy-rollout"
+        ],
+        "provider": {
+          "role": "deploy-rollout",
+          "module": "molecule_api.bonds.default_rollout",
+          "factory": "DefaultRollout"
+        }
+      },
+      "@molecule/api-deploy-rollout-fly": {
+        "requires": [
+          "@molecule/api-deploy-rollout"
+        ]
+      },
+      "@molecule/api-code-sandbox": {},
+      "@molecule/api-code-sandbox-docker": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "code-sandbox",
+          "module": "molecule_api.bonds.docker_sandbox",
+          "factory": "DockerSandboxProvider"
+        }
+      },
+      "@molecule/api-deploy-rollout-sandbox": {
+        "requires": [
+          "@molecule/api-deploy-rollout",
+          "@molecule/api-code-sandbox"
+        ]
+      },
+      "@molecule/api-ai-decisions": {},
+      "@molecule/api-ai-decisions-intern-decision": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "intern-decision",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "InternDecision"
+        }
+      },
+      "@molecule/api-ai-decisions-jeff": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "jeff",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "JeffDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-jev": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "jev",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "JevDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-kev": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "kev",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "KevDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-laya": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "laya",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "LayaDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-liquid-d1": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "liquid-d1",
+          "module": "molecule_api.bonds.systemone_decisions",
+          "factory": "LiquidD1Decisions"
+        }
+      },
+      "@molecule/api-ai-decisions-llm": {
+        "requires": [
+          "@molecule/api-ai-decisions",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "llm",
+          "module": "molecule_api.bonds.llm_decisions",
+          "factory": "LlmDecisions"
+        }
+      },
+      "@molecule/api-ai-decisions-molecule": {
+        "requires": [
+          "@molecule/api-ai-decisions"
+        ],
+        "provider": {
+          "role": "ai-decisions",
+          "name": "molecule",
+          "module": "molecule_api.bonds.molecule_decisions",
+          "factory": "MoleculeDecisions"
+        }
+      },
+      "@molecule/api-canvas-render": {
+        "extra": "canvas-render",
+        "nodeDependencies": {
+          "@molecule/api-canvas-render": "1.0.5"
+        }
+      },
+      "@molecule/api-staging-docker-compose": {
+        "requires": [
+          "@molecule/api-staging"
+        ],
+        "provider": {
+          "role": "staging",
+          "module": "molecule_api.bonds.docker_compose_staging",
+          "factory": "DockerComposeStaging"
+        }
+      },
+      "@molecule/api-audio-render": {
+        "requires": [
+          "@molecule/api-queue"
+        ]
+      },
+      "@molecule/api-animation-renderer": {
+        "requires": [
+          "@molecule/api-canvas-render"
+        ]
+      },
+      "@molecule/api-export-pptx": {
+        "extra": "export-pptx"
+      },
+      "@molecule/api-video-render": {
+        "requires": [
+          "@molecule/api-queue"
+        ]
+      },
+      "@molecule/api-git-workspace": {},
+      "@molecule/api-agent-run": {},
+      "@molecule/api-ai-agents": {},
+      "@molecule/api-ai-agents-llm": {
+        "requires": [
+          "@molecule/api-ai-agents",
+          "@molecule/api-ai"
+        ],
+        "provider": {
+          "role": "ai-agents",
+          "module": "molecule_api.bonds.llm_agents",
+          "factory": "LlmAgents"
+        }
+      },
+      "@molecule/api-code-sandbox-e2b": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "code-sandbox",
+          "module": "molecule_api.bonds.e2b_sandbox",
+          "factory": "E2BSandboxProvider",
+          "extra": "code-sandbox-e2b"
+        }
+      },
+      "@molecule/api-ai-translation-bergamot": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "provider": {
+          "role": "ai-translation",
+          "module": "molecule_api.bonds.bergamot_translation",
+          "factory": "BergamotTranslation",
+          "nodeDependencies": {
+            "@molecule/api-ai-translation-bergamot": "1.1.3"
+          },
+          "nodePackagesEnv": "BERGAMOT_NODE_PACKAGES"
+        }
+      },
+      "@molecule/api-code-sandbox-flyio-sprites": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "code-sandbox",
+          "module": "molecule_api.bonds.sprites_sandbox",
+          "factory": "SpritesSandboxProvider",
+          "extra": "code-sandbox-flyio-sprites"
+        }
+      },
+      "@molecule/api-code-sandbox-flyio": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "code-sandbox",
+          "module": "molecule_api.bonds.fly_machines_native",
+          "factory": "FlyMachinesNativeProvider",
+          "nodeDependencies": {
+            "@molecule/api-code-sandbox-flyio": "1.5.6"
+          },
+          "nodePackagesEnv": "FLY_NODE_PACKAGES"
+        }
+      },
+      "@molecule/api-agent-runtime-claude-code": {
+        "requires": [
+          "@molecule/api-agent-run",
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "agent-runtime",
+          "module": "molecule_api.bonds.agent_cli",
+          "factory": "ClaudeCodeRuntime"
+        }
+      },
+      "@molecule/api-agent-runtime-pi": {
+        "requires": [
+          "@molecule/api-agent-run",
+          "@molecule/api-code-sandbox"
+        ],
+        "provider": {
+          "role": "agent-runtime",
+          "module": "molecule_api.bonds.agent_cli",
+          "factory": "PiRuntime"
+        }
+      },
+      "@molecule/api-ai-tools": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "nodeDependencies": {
+          "@molecule/api-ai-tools": "2.2.4"
+        }
+      },
+      "@molecule/api-password-scrypt": {
+        "requires": [
+          "@molecule/api-password"
+        ],
+        "provider": {
+          "role": "password",
+          "module": "molecule_api.bonds.credentials",
+          "factory": "ScryptPassword"
+        }
+      },
+      "@molecule/api-jwt-webcrypto": {
+        "requires": [
+          "@molecule/api-jwt"
+        ],
+        "secrets": [
+          {
+            "name": "JWT_HMAC_SECRET",
+            "required": true,
+            "label": "Portable JWT signing secret",
+            "generate": "random-hex-32"
+          }
+        ],
+        "provider": {
+          "role": "jwt",
+          "module": "molecule_api.bonds.webcrypto_jwt",
+          "factory": "WebCryptoJwt"
+        }
+      },
+      "@molecule/api-encryption-webcrypto": {
+        "requires": [
+          "@molecule/api-encryption"
+        ],
+        "secrets": [
+          {
+            "name": "ENCRYPTION_KEY",
+            "required": true,
+            "label": "AES-256-GCM encryption key",
+            "generate": "random-hex-32"
+          }
+        ],
+        "provider": {
+          "role": "encryption",
+          "module": "molecule_api.bonds.webcrypto_encryption",
+          "factory": "WebCryptoAes"
+        }
+      },
+      "@molecule/api-middleware-cors-hono": {
+        "requires": [
+          "@molecule/api-middleware-cors"
+        ],
+        "provider": {
+          "role": "cors",
+          "module": "molecule_api.bonds.express_cors",
+          "factory": "HonoCorsBinding.from_environment"
+        }
+      },
+      "@molecule/api-middleware-body-parser-hono": {
+        "requires": [
+          "@molecule/api-middleware-body-parser"
+        ],
+        "provider": {
+          "role": "body-parser",
+          "module": "molecule_api.bonds.asgi_body_parser",
+          "factory": "HonoBodyParser"
+        }
+      },
+      "@molecule/api-middleware-cookie-parser-hono": {
+        "requires": [
+          "@molecule/api-middleware-cookie-parser"
+        ],
+        "provider": {
+          "role": "cookie-parser",
+          "module": "molecule_api.bonds.hono_cookies",
+          "factory": "HonoCookieParser.from_environment"
+        }
+      },
+      "@molecule/api-bonds-default-hono": {
+        "requires": [
+          "@molecule/api-resource",
+          "@molecule/api-password-scrypt",
+          "@molecule/api-jwt-webcrypto",
+          "@molecule/api-middleware-body-parser-hono",
+          "@molecule/api-middleware-cookie-parser-hono",
+          "@molecule/api-middleware-cors-hono",
+          "@molecule/api-emails-capture",
+          "@molecule/api-rate-limit-memory",
+          "@molecule/api-config-env"
+        ]
+      },
+      "@molecule/api-server-default-hono": {
+        "requires": [
+          "@molecule/api-bonds-default-hono"
+        ]
+      }
     }
   },
   "typeDefaults": {
