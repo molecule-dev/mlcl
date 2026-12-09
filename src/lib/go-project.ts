@@ -72,7 +72,7 @@ import {
   goVectorStoreWiring,
 } from './go-vector-store.js'
 import { goWebSearchEnvironment, goWebSearchPackage, goWebSearchWiring } from './go-web-search.js'
-import { goWebhookHTTPWiring, goWebhookPackage } from './go-webhook.js'
+import { goWebhookPackage, goWebhookWiring } from './go-webhook.js'
 import { withProjectLock } from './project-lock.js'
 import { getRawRegistry } from './registry.js'
 import { getTemplatesDir } from './scaffold.js'
@@ -104,6 +104,7 @@ const SWAP_KINDS = [
   ['webSearch', 'web search'],
   ['webhookCapture', 'webhook'],
   ['webhookHTTP', 'webhook'],
+  ['webhookQueue', 'webhook'],
 ] as const
 const STATE = z.object({
   version: z.literal(1),
@@ -269,8 +270,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
   const webSearch = registry.packages[goWebSearchPackage(registry, packages) ?? '']?.webSearch
   const webSearchWiring = await goWebSearchWiring(registry.module, webSearch, template)
-  const webhookHTTP = registry.packages[goWebhookPackage(registry, packages) ?? '']?.webhookHTTP
-  const webhookHTTPWiring = await goWebhookHTTPWiring(registry.module, webhookHTTP, template)
+  const selectedWebhook = registry.packages[goWebhookPackage(registry, packages) ?? '']
+  const webhookWiring = await goWebhookWiring(registry.module, selectedWebhook, template)
   const delivery = goDeliverySelection(registry, packages)
   const captureWiring = await goCaptureWiring(
     registry,
@@ -292,7 +293,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     queue !== undefined ||
     storageSearch.uploads !== undefined ||
     smtp ||
-    webhookHTTP !== undefined ||
+    webhookWiring.managed ||
     embeddingsWiring.worker ||
     managedAnalytics ||
     vectorStore?.kind === 'pgvector'
@@ -364,7 +365,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         ? '\t"regexp"\n'
         : '',
     )
-    .replace('{{TIME_IMPORT}}\n', managedAnalytics || embeddings ? '\t"time"\n' : '')
+    .replace(
+      '{{TIME_IMPORT}}\n',
+      managedAnalytics || embeddings || webhookWiring.usesTime ? '\t"time"\n' : '',
+    )
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
       '{{PROVIDER_ENV_SETUP}}\n',
@@ -421,8 +425,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{WEB_SEARCH_IMPORTS}}\n', webSearchWiring.imports)
     .replace('{{WEB_SEARCH_SETUP}}\n', () => webSearchWiring.setup)
     .replace('{{WEB_SEARCH_BOND}}\n', webSearchWiring.bond)
-    .replace('{{WEBHOOK_HTTP_IMPORTS}}\n', webhookHTTPWiring.imports)
-    .replace('{{WEBHOOK_HTTP_SETUP}}\n', webhookHTTPWiring.setup)
+    .replace('{{WEBHOOK_IMPORTS}}\n', webhookWiring.imports)
+    .replace('{{WEBHOOK_SETUP}}\n', webhookWiring.setup)
     .replace('{{CAPTURE_IMPORTS}}\n', captureWiring.imports)
     .replace('{{CAPTURE_SETUP}}\n', captureWiring.setup)
     .replace('{{STORAGE_SEARCH_IMPORTS}}\n', services.imports)

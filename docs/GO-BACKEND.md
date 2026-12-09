@@ -269,7 +269,18 @@ Select HTTP delivery at creation with `--packages @molecule/api-webhook-http`. I
 
 Register destinations through `webhook.NewService(application.Registry())` from authorized application code. The HTTP provider signs deliveries to public HTTPS endpoints and rejects private addresses and redirects. Registrations and recent delivery history are kept in memory for the running application. Application shutdown releases the provider's connections.
 
-Run `node scripts/verify-go-webhook.mjs` from the built checkout to verify the SQLite scaffold, swaps, capture, and HTTP delivery rejection against an isolated loopback fixture.
+## Queue Go webhooks
+
+```sh
+mlcl add @molecule/api-webhook-queue --inject
+mlcl check
+```
+
+Select the queue at creation with `--packages @molecule/api-webhook-queue`. Use `mlcl swap @molecule/api-webhook-queue --replace @molecule/api-webhook-http` to change the active HTTP provider, or use the capture package name with `--replace` to change from capture.
+
+The queue accepts deliveries in the background and applies the same public HTTPS destination policy as direct HTTP delivery. Dispatch returns acceptance receipts. Use `GetDeliveryLog` to see final outcomes. The in-memory queue rejects a batch exceeding its available capacity with `ErrQueueFull`. Application shutdown gives accepted jobs up to two seconds to finish before canceling outstanding attempts.
+
+Run `node scripts/verify-go-webhook.mjs` from the built checkout to verify the SQLite scaffold, provider swaps, loopback rejection, and queue shutdown in isolated fixtures.
 
 ## Configure uptime probes
 

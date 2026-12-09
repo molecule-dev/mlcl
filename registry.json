@@ -1149,6 +1149,15 @@
         "webhookHTTP": {
           "path": "bonds/webhook/http"
         }
+      },
+      "@molecule/api-webhook-queue": {
+        "requires": [
+          "@molecule/api-webhook"
+        ],
+        "minimumRuntime": "v0.0.0-20261209011809-db86f2f40b06",
+        "webhookQueue": {
+          "path": "bonds/webhook/queue"
+        }
       }
     }
   },
