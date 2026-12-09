@@ -73,6 +73,24 @@ SQLite and PostgreSQL search use the application's database. Choose `@molecule/a
 
 Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
 
+## Configure a vector store
+
+Select memory, PostgreSQL pgvector, or Chroma explicitly. The Go vector-store core alone leaves the app's vector bond unconfigured. Memory keeps vectors in the running process and is suitable for development.
+
+```sh
+mlcl add @molecule/api-ai-vector-store-memory --inject
+mlcl swap @molecule/api-ai-vector-store-pgvector --replace @molecule/api-ai-vector-store-memory --no-interactive
+mlcl check --steps typecheck,lint,build,unit
+```
+
+Set `VECTOR_STORE_NAMESPACE` to an identifier unique to the app when using either persistent store. Keep it consistent across restarts. For pgvector, set `PGVECTOR_URL` to the PostgreSQL vector database. Provision the `vector` extension there. The app database and vector database are configured separately, so the API can use SQLite with pgvector.
+
+For Chroma, set `CHROMA_URL` to the trusted HTTPS service origin or a local loopback origin. Set `CHROMA_TENANT` and `CHROMA_DATABASE` when using a nondefault namespace on the server, and set `CHROMA_API_KEY` for an authenticated endpoint. These settings belong in the API's private `.env`, in `api/` for React full-stack projects. The Chroma client refuses redirects.
+
+Use `vectorstore.RequireProvider(application.Registry())` from server code. Each provider keeps its own vectors. Move records explicitly when changing storage.
+
+Run `node scripts/verify-go-vector-store.mjs` with `MOLECULE_TEST_PGVECTOR_URL` pointing at a loopback PostgreSQL 16 service with pgvector and a role that can create isolated databases. Set `MOLECULE_TEST_CHROMA_URL` to a loopback Chroma service for live checks. The verifier uses a loopback protocol fixture when Chroma is unavailable.
+
 ## Configure geolocation
 
 The Go geolocation core leaves the application unbonded until you select a provider. Mapbox and Photon both support forward and reverse geocoding, autocomplete, and distance calculations.

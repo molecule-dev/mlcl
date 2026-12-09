@@ -12,6 +12,49 @@
       "@molecule/api-resource-device-auth-token"
     ],
     "packages": {
+      "@molecule/api-ai-vector-store": {
+        "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
+      },
+      "@molecule/api-ai-vector-store-chroma": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "minimumRuntime": "v0.0.0-20261208133933-2dfafd747a04",
+        "vectorStore": {
+          "kind": "chroma",
+          "path": "bonds/vectorstore/chroma",
+          "httpPath": "bonds/http/nethttp",
+          "secretProviderPath": "bonds/secrets/env",
+          "urlEnv": "CHROMA_URL",
+          "namespaceEnv": "VECTOR_STORE_NAMESPACE",
+          "apiKeyEnv": "CHROMA_API_KEY",
+          "tenantEnv": "CHROMA_TENANT",
+          "databaseEnv": "CHROMA_DATABASE"
+        }
+      },
+      "@molecule/api-ai-vector-store-memory": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c",
+        "vectorStore": {
+          "kind": "memory",
+          "path": "bonds/vectorstore/memory"
+        }
+      },
+      "@molecule/api-ai-vector-store-pgvector": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "minimumRuntime": "v0.0.0-20261208133933-2dfafd747a04",
+        "vectorStore": {
+          "kind": "pgvector",
+          "path": "bonds/vectorstore/pgvector",
+          "secretProviderPath": "bonds/secrets/env",
+          "urlEnv": "PGVECTOR_URL",
+          "namespaceEnv": "VECTOR_STORE_NAMESPACE"
+        }
+      },
       "@molecule/api-analytics": {
         "minimumRuntime": "v0.0.0-20261208113151-4626700c72e5"
       },

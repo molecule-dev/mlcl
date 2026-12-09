@@ -266,7 +266,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
@@ -315,3 +315,7 @@ jobs:
         run: node scripts/verify-go-geolocation.mjs
       - name: Verify Go analytics providers
         run: node scripts/verify-go-analytics.mjs
+      - name: Verify Go vector stores
+        run: node scripts/verify-go-vector-store.mjs
+        env:
+          MOLECULE_TEST_PGVECTOR_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable

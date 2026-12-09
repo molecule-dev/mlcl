@@ -6,7 +6,9 @@ package main
 import (
 	"context"
 	"errors"
+{{VECTOR_STORE_STD_IMPORTS}}
 {{NET_IMPORT}}
+{{VECTOR_STORE_HTTP_IMPORT}}
 {{MAIL_IMPORT}}
 {{URL_IMPORT}}
 	"os"
@@ -24,6 +26,7 @@ import (
 {{PERMISSIONS_IMPORT}}
 {{RATE_LIMIT_IMPORT}}
 {{CACHE_IMPORTS}}
+{{VECTOR_STORE_IMPORTS}}
 {{ANALYTICS_IMPORTS}}
 {{GEOLOCATION_IMPORTS}}
 {{HTTP_IMPORTS}}
@@ -104,12 +107,14 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{PUSH_SETUP}}
 {{CAPTURE_SETUP}}
 {{ACCESS_SETUP}}
+{{VECTOR_STORE_SETUP}}
 {{GEOLOCATION_SECRETS}}
 	application, err := app.New(ctx, config)
 	if err != nil {
 		return nil, closeDatabase(err)
 	}
 {{CACHE_BOND}}
+{{VECTOR_STORE_BOND}}
 {{ANALYTICS_BOND}}
 {{GEOLOCATION_BOND}}
 {{HTTP_BOND}}
@@ -131,6 +136,7 @@ func envBool(key string) (bool, error) {
 	return enabled, nil
 }
 {{PROVIDER_ENV_HELPERS}}
+{{VECTOR_STORE_HELPERS}}
 {{ANALYTICS_HELPERS}}
 {{GEOLOCATION_HELPERS}}
 {{OAUTH_HELPERS}}

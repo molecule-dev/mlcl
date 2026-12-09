@@ -1630,6 +1630,29 @@ export const GoApiRegistry = z.object({
         ])
         .optional(),
       defaultUptimeProvider: z.string().optional(),
+      vectorStore: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('memory'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('pgvector'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+            namespaceEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('chroma'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+            namespaceEnv: GoEnvironmentName,
+            apiKeyEnv: GoEnvironmentName,
+            tenantEnv: GoEnvironmentName,
+            databaseEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       analytics: z
         .discriminatedUnion('kind', [
           z.object({

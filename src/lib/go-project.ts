@@ -38,6 +38,11 @@ import {
   goUptimePackage,
   goUptimeWiring,
 } from './go-uptime.js'
+import {
+  goVectorStoreEnvironment,
+  goVectorStorePackage,
+  goVectorStoreWiring,
+} from './go-vector-store.js'
 import { goWebSearchEnvironment, goWebSearchPackage, goWebSearchWiring } from './go-web-search.js'
 import { withProjectLock } from './project-lock.js'
 import { getRawRegistry } from './registry.js'
@@ -63,6 +68,7 @@ const SWAP_KINDS = [
   ['search', 'search'],
   ['uploads', 'uploads'],
   ['uptime', 'uptime'],
+  ['vectorStore', 'vector store'],
   ['webSearch', 'web search'],
 ] as const
 const STATE = z.object({
@@ -206,6 +212,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const cacheWiring = await goCacheWiring(registry.module, cache, template)
   const analytics = registry.packages[goAnalyticsPackage(registry, packages) ?? '']?.analytics
   const analyticsWiring = await goAnalyticsWiring(registry.module, analytics, template)
+  const vectorStore = registry.packages[goVectorStorePackage(registry, packages) ?? '']?.vectorStore
+  const vectorStoreWiring = await goVectorStoreWiring(registry.module, vectorStore, template)
+  const remoteVectorStore = vectorStore !== undefined && vectorStore.kind !== 'memory'
+  const chroma = vectorStore?.kind === 'chroma'
   const geolocation = registry.packages[goGeolocationPackage(registry, packages) ?? '']?.geolocation
   const geolocationWiring = await goGeolocationWiring(registry.module, geolocation, template)
   const http = registry.packages[goHTTPPackage(registry, packages) ?? '']?.http
@@ -231,7 +241,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     queue !== undefined ||
     storageSearch.uploads !== undefined ||
     smtp ||
-    analytics?.kind === 'axiom'
+    analytics?.kind === 'axiom' ||
+    vectorStore?.kind === 'pgvector'
   const usesEnvironment =
     redis ||
     (cache !== undefined && cache.kind !== 'memory') ||
@@ -256,7 +267,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replaceAll('{{DATABASE_ENV}}', env)
     .replace('{{DATABASE_TEST_ENV}}', JSON.stringify(database.testEnv ?? ''))
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
-    .replace('{{NET_IMPORT}}\n', services.remote || smtp ? '\t"net"\n' : '')
+    .replace('{{NET_IMPORT}}\n', services.remote || smtp || chroma ? '\t"net"\n' : '')
+    .replace('{{VECTOR_STORE_HTTP_IMPORT}}\n', chroma ? '\t"net/http"\n' : '')
+    .replace('{{VECTOR_STORE_STD_IMPORTS}}\n', vectorStoreWiring.stdImports)
     .replace('{{MAIL_IMPORT}}\n', smtp ? '\t"net/mail"\n' : '')
     .replace(
       '{{URL_IMPORT}}\n',
@@ -265,13 +278,16 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         queueWiring.remote ||
         services.remote ||
         smtp ||
-        analytics !== undefined
+        analytics !== undefined ||
+        chroma
         ? '\t"net/url"\n'
         : '',
     )
     .replace(
       '{{REGEXP_IMPORT}}\n',
-      services.remote || queueWiring.remote || uptime?.kind === 'molecule' ? '\t"regexp"\n' : '',
+      services.remote || queueWiring.remote || uptime?.kind === 'molecule' || remoteVectorStore
+        ? '\t"regexp"\n'
+        : '',
     )
     .replace('{{ANALYTICS_TIME_IMPORT}}\n', analytics?.kind === 'axiom' ? '\t"time"\n' : '')
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
@@ -300,6 +316,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{ANALYTICS_SETUP}}\n', () => analyticsWiring.setup)
     .replace('{{ANALYTICS_BOND}}\n', () => analyticsWiring.bond)
     .replace('{{ANALYTICS_HELPERS}}\n', () => analyticsWiring.helpers)
+    .replace('{{VECTOR_STORE_IMPORTS}}\n', vectorStoreWiring.imports)
+    .replace('{{VECTOR_STORE_SETUP}}\n', () => vectorStoreWiring.setup)
+    .replace('{{VECTOR_STORE_BOND}}\n', () => vectorStoreWiring.bond)
+    .replace('{{VECTOR_STORE_HELPERS}}\n', () => vectorStoreWiring.helpers)
     .replace('{{GEOLOCATION_IMPORTS}}\n', geolocationWiring.imports)
     .replace('{{GEOLOCATION_SETUP}}\n', () => geolocationWiring.setup)
     .replace('{{GEOLOCATION_SECRETS}}\n', geolocationWiring.secrets)
@@ -433,6 +453,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goAnalyticsEnvironment(
       registry.packages[goAnalyticsPackage(registry, packages) ?? '']?.analytics,
+    ),
+  )
+  lines.push(
+    ...goVectorStoreEnvironment(
+      registry.packages[goVectorStorePackage(registry, packages) ?? '']?.vectorStore,
     ),
   )
   lines.push(...goHTTPEnvironment(registry.packages[goHTTPPackage(registry, packages) ?? '']?.http))
@@ -688,7 +713,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime or web search provider to swap in.',
+          'Select a supported Go database, analytics, cache, geolocation, HTTP client, logger, queue, rate limiter, permissions, search, uploads, uptime, vector store or web search provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -697,6 +722,7 @@ export async function changeGoProject(
         database,
         cache: goCachePackage(registry, injected),
         analytics: goAnalyticsPackage(registry, injected),
+        'vector store': goVectorStorePackage(registry, injected),
         geolocation: goGeolocationPackage(registry, injected),
         'HTTP client': goHTTPPackage(registry, injected),
         logger: goLoggerPackage(registry, injected),
@@ -729,6 +755,8 @@ export async function changeGoProject(
     goCachePackage(registry, injected)
     goAnalyticsPackage(registry, requested)
     goAnalyticsPackage(registry, injected)
+    goVectorStorePackage(registry, requested)
+    goVectorStorePackage(registry, injected)
     goGeolocationPackage(registry, requested)
     goGeolocationPackage(registry, injected)
     goWebSearchPackage(registry, requested)
