@@ -2127,6 +2127,7 @@ async function verifyResourceInfrastructure(root, run) {
       'from molecule_api.bonds.fly_rollout import parse_fly_duration_ms',
       'from molecule_api.bonds.sandbox_rollout import SandboxInstances',
       'from molecule_api.canvas_render import render_canvas_document',
+      'from molecule_api.canvas_native import canvas_packages',
       'from molecule_api.code_sandbox import CodeSandbox',
       'from molecule_api.default_bonds import DefaultBonds',
       'from molecule_api.deploy_rollout import DeployRollout',
@@ -2161,6 +2162,7 @@ async function verifyResourceInfrastructure(root, run) {
       '        decisions = await choices.get_provider_by_name("llm").decide({"state": "Example", "questions": {"fixture": {"type": "yesNo", "instructions": "Is this an example?"}}})',
       '        assert decisions["answers"]["fixture"]["probability"] == 0.75',
       '        result = await render_canvas_document({"width": 16, "height": 16, "layers": [], "background": "#123"}, {"format": "png"})',
+      '        assert canvas_packages() is not None',
       '        assert result["buffer"].startswith(bytes.fromhex("89504e470d0a1a0a"))',
       '        audio = build_ffmpeg_args({"duration": 0.25, "channels": []}, {"format": "wav"}, "fixture.wav")',
       '        assert audio["outputStreamLabel"] == "silent" and audio["args"][-1] == "fixture.wav"',
@@ -2185,6 +2187,7 @@ async function verifyResourceInfrastructure(root, run) {
   const nodeRuntime = join(project, '.molecule-python-node', state.nodeRuntime)
   const nodeManifest = JSON.parse(await readFile(join(nodeRuntime, 'package.json'), 'utf8'))
   assert.equal(nodeManifest.dependencies['@molecule/api-ai-translation-bergamot'], '1.1.3')
+  assert.equal(nodeManifest.dependencies['@molecule/api-canvas-render'], '1.0.5')
   await rm(join(nodeRuntime, 'node_modules'), { recursive: true, force: true })
   const report = await run(
     ['check', '--steps', 'typecheck,lint,build,unit', '--json'],

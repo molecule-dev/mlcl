@@ -119139,7 +119139,10 @@
         }
       },
       "@molecule/api-canvas-render": {
-        "extra": "canvas-render"
+        "extra": "canvas-render",
+        "nodeDependencies": {
+          "@molecule/api-canvas-render": "1.0.5"
+        }
       },
       "@molecule/api-staging-docker-compose": {
         "requires": [

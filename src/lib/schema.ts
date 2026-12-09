@@ -1598,6 +1598,7 @@ export const PythonApiRegistry = z.object({
       requires: z.array(z.string()).optional(),
       secrets: z.array(MoleculeSecret).optional(),
       extra: z.string().optional(),
+      nodeDependencies: PythonNodeDependencies.optional(),
       provider: z
         .object({
           role: z.string().regex(/^[a-z][a-z0-9-]*$/),
