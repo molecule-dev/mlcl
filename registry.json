@@ -19813,6 +19813,12 @@
           "label": "Apple app-specific shared secret",
           "setupUrl": "https://appstoreconnect.apple.com/",
           "instructions": "App Store Connect → your app → App Information → App-Specific Shared Secret (for receipt validation)."
+        },
+        {
+          "name": "APPLE_IAP_BUNDLE_ID",
+          "required": false,
+          "label": "App Store bundle ID",
+          "instructions": "Required to accept signed App Store Server Notifications V2."
         }
       ],
       "runtimeDependencies": [
