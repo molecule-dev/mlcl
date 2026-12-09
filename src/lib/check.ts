@@ -72,6 +72,9 @@ export const CHECK_STEP_TIMEOUT_MS: Readonly<Record<ScriptCheckStepKind, number>
   e2e: 270_000,
 }
 
+/** The first Go command may compile the entire dependency graph from an empty cache. */
+const GO_CHECK_STEP_TIMEOUT_MS = 300_000
+
 /** Most errors a step's report lists. */
 export const MAX_REPORTED_ERRORS = 5
 
@@ -361,7 +364,10 @@ export function planCheckSteps(
       name,
       dir: p.dir,
       command,
-      timeoutMs: Math.min(CHECK_STEP_TIMEOUT_MS[kind], options.budgetMs),
+      timeoutMs: Math.min(
+        p.go ? GO_CHECK_STEP_TIMEOUT_MS : CHECK_STEP_TIMEOUT_MS[kind],
+        options.budgetMs,
+      ),
       logPath: logDir(name),
       ...extra,
     })
@@ -1592,16 +1598,27 @@ async function executePlannedCheck(
     results.set(step, result)
     options.onProgress?.({ type: 'finish', step, result })
   }
+  const goDirs = new Set(packages.filter((pkg) => pkg.go).map((pkg) => pkg.dir))
+  const goCommands = new Map<string, Promise<void>>()
+  const runScript = (step: PlannedCheckStep): Promise<void> => {
+    if (!goDirs.has(step.dir)) return run(step)
+    // Let the first Go command populate the cache before other commands use the
+    // same dependency graph. TypeScript steps and separate projects still run concurrently.
+    const previous = goCommands.get(step.dir) ?? Promise.resolve()
+    const next = (): Promise<void> => run(step)
+    const result = previous.then(next, next)
+    goCommands.set(step.dir, result)
+    return result
+  }
   // e2e and serve wait for the build: specs that read dist/ (or a server that serves
   // it) otherwise run while the build is rewriting it, and report failures
   // that are gone a second later.
-  const builds = plan.steps.filter((s) => s.kind === 'build').map(run)
+  const builds = plan.steps.filter((s) => s.kind === 'build').map(runScript)
   const buildsDone = Promise.allSettled(builds)
-  const goDirs = new Set(packages.filter((pkg) => pkg.go).map((pkg) => pkg.dir))
   const goUnits = plan.steps.filter((step) => step.kind === 'unit' && goDirs.has(step.dir))
   // Go smoke tests apply the database schema. Let those tests finish before a
   // server starts and applies the same schema against a shared test database.
-  const serveReady = Promise.allSettled([...builds, ...goUnits.map(run)])
+  const serveReady = Promise.allSettled([...builds, ...goUnits.map(runScript)])
   const running = [
     serveReady,
     ...plan.steps
@@ -1609,7 +1626,7 @@ async function executePlannedCheck(
       .map((step) => {
         if (step.kind === 'serve') return serveReady.then(() => run(step))
         if (step.kind === 'e2e') return buildsDone.then(() => run(step))
-        return run(step)
+        return runScript(step)
       }),
   ]
   // Cancellation stops each process group. Await close and log writes before the
