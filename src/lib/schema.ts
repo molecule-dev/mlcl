@@ -1664,13 +1664,20 @@ export const GoApiRegistry = z.object({
         ])
         .optional(),
       embeddings: z
-        .object({
-          kind: z.enum(['gemini', 'molecule', 'openai']),
-          path: GoProviderPath,
-          apiKeyEnv: GoEnvironmentName,
-          fallbackKeyEnv: GoEnvironmentName.optional(),
-          baseUrlEnv: GoEnvironmentName,
-        })
+        .union([
+          z.object({
+            kind: z.enum(['gemini', 'molecule', 'openai']),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            fallbackKeyEnv: GoEnvironmentName.optional(),
+            baseUrlEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.enum(['local', 'embeddinggemma']),
+            path: GoProviderPath,
+            modelPathEnv: GoEnvironmentName,
+          }),
+        ])
         .optional(),
       analytics: z
         .discriminatedUnion('kind', [

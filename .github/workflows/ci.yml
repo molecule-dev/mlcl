@@ -317,6 +317,8 @@ jobs:
         run: node scripts/verify-go-analytics.mjs
       - name: Verify Go embeddings providers
         run: node scripts/verify-go-embeddings.mjs
+      - name: Verify Go local embeddings worker ownership
+        run: node scripts/verify-go-local-embeddings.mjs
       - name: Verify Go vector stores
         run: node scripts/verify-go-vector-store.mjs
         env:

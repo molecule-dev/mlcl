@@ -6,7 +6,7 @@ package main
 import (
 	"context"
 	"errors"
-{{VECTOR_STORE_STD_IMPORTS}}
+{{HASHING_IMPORTS}}
 {{NET_IMPORT}}
 {{HTTP_IMPORT}}
 {{MAIL_IMPORT}}
@@ -142,6 +142,7 @@ func envBool(key string) (bool, error) {
 {{PROVIDER_ENV_HELPERS}}
 {{VECTOR_STORE_HELPERS}}
 {{ANALYTICS_HELPERS}}
+{{EMBEDDINGS_HELPERS}}
 {{GEOLOCATION_HELPERS}}
 {{OAUTH_HELPERS}}
 {{SEARCH_HELPERS}}

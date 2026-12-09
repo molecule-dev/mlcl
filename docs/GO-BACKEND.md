@@ -300,6 +300,25 @@ Use `embeddings.RequireProvider(application.Registry())` from `github.com/molecu
 
 `node scripts/verify-go-embeddings.mjs` checks generated API and React Go backends, provider swaps, compiler rollback, and the three provider protocols on loopback with synthetic credentials and text.
 
+### Run embeddings on a local CPU
+
+Select `@molecule/api-ai-embeddings-local` for BGE small or `@molecule/api-ai-embeddings-embeddinggemma` for EmbeddingGemma text inference. Use `--packages` at creation, `add --inject` in an existing Go API, or `swap --replace` when changing the selected embeddings provider. The CLI creates `embeddings-worker/` in the API directory with the npm and model locks.
+
+From the Go API directory, install the locked CPU worker with Node 22 or newer.
+
+```sh
+npm ci --prefix embeddings-worker --ignore-scripts
+```
+
+Use `embeddings-worker/models.lock.json` to obtain the listed files from the exact model revision. Place only those files under `<model-root>/<repository>/`, preserving the paths from the lock. Copy from a download or cache directory into a clean deployment directory so the model bundle contains only the listed files. Keep that bundle read-only in the running API.
+
+| Provider                                     | Model bundle                               | Required Go API setting                    |
+| -------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| `@molecule/api-ai-embeddings-local`          | `Xenova/bge-small-en-v1.5`, FP32           | `MOL_EMBEDDINGS_LOCAL_MODEL_PATH`          |
+| `@molecule/api-ai-embeddings-embeddinggemma` | `onnx-community/embeddinggemma-2-ONNX`, q8 | `MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODEL_PATH` |
+
+Set the provider’s model path to `<model-root>` in the API environment or its private `.env`. The app verifies the bundled file sizes and SHA-256 digests before opening the database and runs the Node worker without remote model downloads. `MOLECULE_EMBEDDINGS_NODE_DIR` can point to a relocated copy of the generated worker directory and its installed dependencies. Use a deployment image with Node and the pinned worker for local inference. The app starts the worker on the first embedding call and closes it during shutdown.
+
 ## Configure application caching
 
 ```sh

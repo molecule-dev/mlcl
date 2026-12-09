@@ -15,6 +15,17 @@
       "@molecule/api-ai-embeddings": {
         "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
       },
+      "@molecule/api-ai-embeddings-embeddinggemma": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c",
+        "embeddings": {
+          "kind": "embeddinggemma",
+          "path": "bonds/embeddings/embeddinggemma",
+          "modelPathEnv": "MOL_EMBEDDINGS_EMBEDDINGGEMMA_MODEL_PATH"
+        }
+      },
       "@molecule/api-ai-embeddings-gemini": {
         "requires": [
           "@molecule/api-ai-embeddings"
@@ -26,6 +37,17 @@
           "apiKeyEnv": "GOOGLE_AI_API_KEY",
           "fallbackKeyEnv": "GEMINI_API_KEY",
           "baseUrlEnv": "GEMINI_EMBEDDINGS_BASE_URL"
+        }
+      },
+      "@molecule/api-ai-embeddings-local": {
+        "requires": [
+          "@molecule/api-ai-embeddings"
+        ],
+        "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c",
+        "embeddings": {
+          "kind": "local",
+          "path": "bonds/embeddings/local",
+          "modelPathEnv": "MOL_EMBEDDINGS_LOCAL_MODEL_PATH"
         }
       },
       "@molecule/api-ai-embeddings-molecule": {

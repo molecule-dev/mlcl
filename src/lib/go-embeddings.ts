@@ -1,5 +1,6 @@
 import { CLI_COMMAND } from '#cli-command'
 
+import { goEmbeddingWorkerWiring } from './go-embedding-worker.js'
 import type { GoApiRegistry } from './schema.js'
 
 type Embeddings = NonNullable<GoApiRegistry['packages'][string]['embeddings']>
@@ -27,14 +28,17 @@ export async function goEmbeddingsWiring(
   module: string,
   provider: Embeddings | undefined,
   readTemplate: (name: string) => Promise<string>,
-): Promise<{ imports: string; setup: string }> {
-  if (!provider) return { imports: '', setup: '' }
+): Promise<{ imports: string; setup: string; helpers: string; worker: boolean }> {
+  if (!provider) return { imports: '', setup: '', helpers: '', worker: false }
+  if ('modelPathEnv' in provider) return goEmbeddingWorkerWiring(module, provider, readTemplate)
   const { url, timeout, limit } = defaults[provider.kind]
   const keyNames = [provider.apiKeyEnv, provider.fallbackKeyEnv].filter(Boolean).join(' or ')
   const fallback = provider.fallbackKeyEnv
     ? `\tif embeddingKey == "" {\n\t\tembeddingKey = strings.TrimSpace(setting(${JSON.stringify(provider.fallbackKeyEnv)}))\n\t}\n`
     : ''
   return {
+    worker: false,
+    helpers: '',
     imports:
       `\tembeddingbackend "${module}/${provider.path}"\n` +
       `\tembeddinghttp "${module}/bonds/http/nethttp"\n`,
@@ -55,6 +59,15 @@ export async function goEmbeddingsWiring(
 
 export function goEmbeddingsEnvironment(provider?: Embeddings): string[] {
   if (!provider) return []
+  if ('modelPathEnv' in provider) {
+    return [
+      '',
+      '# Local CPU embeddings require the pinned offline models and Node worker dependencies.',
+      `${provider.modelPathEnv}=`,
+      '# Defaults to embeddings-worker in this API project.',
+      'MOLECULE_EMBEDDINGS_NODE_DIR=',
+    ]
+  }
   return [
     '',
     '# Server-side embeddings credentials and optional trusted API base URL.',

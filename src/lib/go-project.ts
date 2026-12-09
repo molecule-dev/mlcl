@@ -24,6 +24,7 @@ import { goAnalyticsEnvironment, goAnalyticsPackage, goAnalyticsWiring } from '.
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goCaptureWiring } from './go-capture.js'
 import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
+import { prepareGoEmbeddingWorker } from './go-embedding-worker.js'
 import {
   goEmbeddingsEnvironment,
   goEmbeddingsPackage,
@@ -238,6 +239,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const analyticsWiring = await goAnalyticsWiring(registry.module, analytics, template)
   const embeddings = registry.packages[goEmbeddingsPackage(registry, packages) ?? '']?.embeddings
   const embeddingsWiring = await goEmbeddingsWiring(registry.module, embeddings, template)
+  const remoteEmbeddings = embeddings !== undefined && !embeddingsWiring.worker
   const vectorStore = registry.packages[goVectorStorePackage(registry, packages) ?? '']?.vectorStore
   const vectorStoreWiring = await goVectorStoreWiring(registry.module, vectorStore, template)
   const remoteVectorStore = vectorStore !== undefined && vectorStore.kind !== 'memory'
@@ -270,6 +272,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     queue !== undefined ||
     storageSearch.uploads !== undefined ||
     smtp ||
+    embeddingsWiring.worker ||
     analytics?.kind === 'axiom' ||
     vectorStore?.kind === 'pgvector'
   const usesEnvironment =
@@ -299,10 +302,15 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
     .replace(
       '{{NET_IMPORT}}\n',
-      services.remote || smtp || chroma || lifecycle || embeddings ? '\t"net"\n' : '',
+      services.remote || smtp || chroma || lifecycle || remoteEmbeddings ? '\t"net"\n' : '',
     )
     .replace('{{HTTP_IMPORT}}\n', chroma || lifecycle ? '\t"net/http"\n' : '')
-    .replace('{{VECTOR_STORE_STD_IMPORTS}}\n', vectorStoreWiring.stdImports)
+    .replace(
+      '{{HASHING_IMPORTS}}\n',
+      embeddingsWiring.worker
+        ? '\t"crypto/sha256"\n\t"encoding/hex"\n'
+        : vectorStoreWiring.stdImports,
+    )
     .replace('{{MAIL_IMPORT}}\n', smtp ? '\t"net/mail"\n' : '')
     .replace(
       '{{URL_IMPORT}}\n',
@@ -312,7 +320,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         services.remote ||
         smtp ||
         analytics !== undefined ||
-        embeddings !== undefined ||
+        remoteEmbeddings ||
         chroma
         ? '\t"net/url"\n'
         : '',
@@ -352,6 +360,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{ANALYTICS_HELPERS}}\n', () => analyticsWiring.helpers)
     .replace('{{EMBEDDINGS_IMPORTS}}\n', embeddingsWiring.imports)
     .replace('{{EMBEDDINGS_SETUP}}\n', embeddingsWiring.setup)
+    .replace('{{EMBEDDINGS_HELPERS}}\n', embeddingsWiring.helpers)
     .replace('{{VECTOR_STORE_IMPORTS}}\n', vectorStoreWiring.imports)
     .replace('{{VECTOR_STORE_SETUP}}\n', () => vectorStoreWiring.setup)
     .replace('{{VECTOR_STORE_BOND}}\n', () => vectorStoreWiring.bond)
@@ -676,6 +685,9 @@ export async function createGoProject(
       }
       if (install) {
         await saveWiring(root, registry, state, true)
+      } else {
+        const name = goEmbeddingsPackage(registry, packages)
+        await prepareGoEmbeddingWorker(root, registry.packages[name ?? '']?.embeddings, template)
       }
       return packages
     } catch (error) {
@@ -744,6 +756,12 @@ async function saveWiring(
   updates.set(STATE_FILE, stateText(state))
   if (main) updates.set(MAIN_FILE, main.source)
   const backups = new Map<string, { content: Buffer | undefined; mode?: number }>()
+  const embeddings = goEmbeddingsPackage(registry, state.injected)
+  const restoreWorker = await prepareGoEmbeddingWorker(
+    root,
+    registry.packages[embeddings ?? '']?.embeddings,
+    template,
+  )
   try {
     for (const [file, content] of updates) {
       const path = join(root, file)
@@ -767,9 +785,13 @@ async function saveWiring(
       await replaceFile(path, content, mode)
     }
   } catch (error) {
-    for (const [path, { content, mode }] of backups) {
-      if (content) await replaceFile(path, content, mode)
-      else await rm(path, { force: true })
+    try {
+      for (const [path, { content, mode }] of backups) {
+        if (content) await replaceFile(path, content, mode)
+        else await rm(path, { force: true })
+      }
+    } finally {
+      await restoreWorker()
     }
     throw error
   }
