@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '8ffe53c58d73abc1c092f6c2b611b4a470f94467'
+const PREVIEW_RUNTIME = 'a1d45a0742b0c5dc0a5e84370e253e36374e825a'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -462,7 +462,7 @@ use molecule_api_resource_template::{Dialect as TemplateDialect, TemplateRoutes,
 use molecule_api_review::{ReviewRoutes, Reviews};
 use molecule_api_room_type::{Dialect as RoomTypeDialect, RoomTypeResource, RoomTypeStore};
 use molecule_api_search::{Meilisearch, Typesense};
-use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
+use molecule_api_sqlx::{FailureReporter, Postgres, PostgresSettings, Sqlite};
 use molecule_api_status_page::{StatusPage, StatusStore};
 use molecule_api_streak::{StreakResource, Streaks};
 use molecule_api_subscriber::{Dialect as SubscriberDialect, SubscriberStore, Subscribers};
@@ -714,6 +714,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let config: Config = serde_json::from_str(include_str!("../molecule.rust.json"))?;
     let reporter = FailureReporter::default();
+    let environment = Arc::new(molecule_api_config_env::Env::default());
     let (database, migrator, readings_dialect, subscriber_dialect, tag_dialect): (Arc<dyn Database>, Arc<dyn Migrator>, _, _, _) =
         match config.database {
             DatabaseProvider::Sqlite => {
@@ -731,7 +732,8 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             DatabaseProvider::PostgreSql => {
                 let url = std::env::var("DATABASE_URL")
                     .map_err(|_| io::Error::other("set DATABASE_URL for PostgreSQL"))?;
-                let pool = Arc::new(Postgres::open_for_migrations(&url, reporter).await?);
+                let settings = PostgresSettings::from_config(environment.as_ref())?;
+                let pool = Arc::new(Postgres::open_for_migrations_with_settings(&url, settings, reporter).await?);
                 (
                     pool.clone(),
                     pool,
@@ -743,7 +745,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         };
     let bonds = Arc::new(Registry::default());
     config.expect_bonds(&bonds);
-    let settings = bonds.get_or_bond(CONFIG, Arc::new(molecule_api_config_env::Env::default()));
+    let settings = bonds.get_or_bond(CONFIG, environment);
     if !bonds.is_bonded(JWT) {
         let signer = match JsonWebToken::configured_rsa(settings.as_ref())? {
             Some(signer) => signer,

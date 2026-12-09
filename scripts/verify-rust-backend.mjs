@@ -622,6 +622,7 @@ async function verifyScaffolds(browser) {
       ...stripeDisabled,
       ...(await signingFixture(root, database, fullStack)),
       DATABASE_URL: credential,
+      ...(database === 'postgresql' && { DATABASE_POOL_MAX: '3' }),
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       MOLECULE_REALTIME_PUBLIC_ROOMS: '',
@@ -1057,7 +1058,7 @@ async function verifyScaffolds(browser) {
         if (fullStack) {
           await verify(project, connection.href, 'postgresql', fullStack)
         } else {
-          const provision = wiring.indexOf('Postgres::open_for_migrations(')
+          const provision = wiring.indexOf('Postgres::open_for_migrations_with_settings(')
           assert.ok(provision >= 0 && provision < wiring.indexOf('TcpListener::bind('))
           await withUnprovisionedPostgres(connection, (target, assertDatabaseAbsent) =>
             verify(project, target, 'postgresql', fullStack, assertDatabaseAbsent),
