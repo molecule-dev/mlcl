@@ -26,6 +26,7 @@ When a shared package has a real gap, fix it in the owning package/bond (source,
 - Put types + accessor in a core package (no vendor imports).
 - Put each vendor implementation in `@molecule/*-<category>-<vendor>` exporting `provider`.
 - Keep vendor wiring in `src/bonds/` (thin composition root).
+- **Report the gap:** call `report_capability_gap` (MCP / IDE) or `npx mlcl gap report <capability> --kind <kind> --stack <stack>` with a short generic technical slug so Molecule can package it for future users (never include user data, secrets, or project names; respects opt-out via `mlcl telemetry off`, `MOLECULE_TELEMETRY=0`, `DO_NOT_TRACK=1`, or Settings → Privacy).
 
 ## Counterexamples — do not package these
 

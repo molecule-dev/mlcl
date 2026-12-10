@@ -1,11 +1,11 @@
 import { Args, Command, Flags } from '@oclif/core'
+import { CLI_COMMAND } from '#cli-command'
 
 import { type CapabilityGapKind, trackCapabilityGap } from '../../lib/telemetry.js'
 import { ui } from '../../lib/ui.js'
 
 export default class GapReport extends Command {
-  static override description =
-    'Anonymously report a missing @molecule/* package, UI component, provider, or feature so Molecule can build it (honors `mlcl telemetry off`, MOLECULE_TELEMETRY=0, and DO_NOT_TRACK=1)'
+  static override description = `Anonymously report a missing @molecule/* package, UI component, provider, or feature so Molecule can build it (honors \`${CLI_COMMAND} telemetry off\`, MOLECULE_TELEMETRY=0, and DO_NOT_TRACK=1)`
 
   static override examples = [
     '<%= config.bin %> gap report sandboxed-html-email-viewer --kind missing_component --stack app --framework react --reason "Render untrusted HTML emails safely without tracking pixels"',
@@ -86,7 +86,7 @@ export default class GapReport extends Command {
 
     if (recorded) {
       this.log(
-        `${ui.check('Reported capability gap')} ${ui.id(capability)} ${ui.dim(`(${flags.kind}; opt out anytime with \`mlcl telemetry off\`)`)}`,
+        `${ui.check('Reported capability gap')} ${ui.id(capability)} ${ui.dim(`(${flags.kind}; opt out anytime with \`${CLI_COMMAND} telemetry off\`)`)}`,
       )
     } else {
       this.log(ui.dim(`Capability gap not sent (telemetry disabled).`))

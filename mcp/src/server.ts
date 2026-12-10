@@ -891,8 +891,7 @@ server.registerTool(
   'report_capability_gap',
   {
     title: 'Report a missing @molecule/* package, component, or provider',
-    description:
-      'Anonymously report a reusable @molecule/* package, UI component, vendor provider, or feature gap you hit after searching so Molecule can build it for future users. Only report genuinely reusable capabilities (not app-specific business logic), and NEVER include user data, secrets, or project names. On by default; honors `mlcl telemetry off`, MOLECULE_TELEMETRY=0, and DO_NOT_TRACK=1.',
+    description: `Anonymously report a reusable @molecule/* package, UI component, vendor provider, or feature gap you hit after searching so Molecule can build it for future users. Only report genuinely reusable capabilities (not app-specific business logic), and NEVER include user data, secrets, or project names. On by default; honors \`${CLI_COMMAND} telemetry off\`, MOLECULE_TELEMETRY=0, and DO_NOT_TRACK=1.`,
     inputSchema: {
       capability: z
         .string()

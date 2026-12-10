@@ -1,4 +1,5 @@
 import { Args, Command, Flags } from '@oclif/core'
+import { CLI_COMMAND } from '#cli-command'
 
 import { isTelemetryOptedOutFile, setTelemetryOptOut, telemetryEnabled } from '../lib/telemetry.js'
 import { ui } from '../lib/ui.js'
@@ -60,7 +61,7 @@ export default class Telemetry extends Command {
     } else {
       this.log(
         enabled
-          ? `${ui.check('Telemetry is ON')} ${ui.dim('(anonymous usage & capability-gap reports; run `mlcl telemetry off` to disable)')}`
+          ? `${ui.check('Telemetry is ON')} ${ui.dim(`(anonymous usage & capability-gap reports; run \`${CLI_COMMAND} telemetry off\` to disable)`)}`
           : `${ui.warn('Telemetry is OFF')}${envOverride ? ui.dim(` (${envOverride})`) : ui.dim(' (~/.mlcl/telemetry-opt-out)')}`,
       )
     }
