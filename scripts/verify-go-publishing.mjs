@@ -1,5 +1,6 @@
 /** Browser contract for Go articles and the authenticated activity feed. */
 import assert from 'node:assert/strict'
+
 import semver from 'semver'
 
 const activityReadPositionVersion = 'v0.0.0-20261210145009-64d0f387a7f1'
