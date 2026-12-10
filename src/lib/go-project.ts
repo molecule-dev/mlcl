@@ -398,6 +398,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   return (await template(WIRING_FILE))
     .replaceAll('{{MODULE}}', registry.module)
     .replace('{{DRIVER_PATH}}', database.path)
+    .replace('{{DATABASE_OPEN}}', database.env === 'MYSQL_URL' ? 'OpenApplication' : 'Open')
     .replaceAll('{{DATABASE_ENV}}', env)
     .replace('{{DATABASE_TEST_ENV}}', JSON.stringify(database.testEnv ?? ''))
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
@@ -616,6 +617,16 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
 
 function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string {
   const lines = ['PORT=4000', '# JWT_SECRET must be at least 32 bytes.', 'JWT_SECRET=']
+  const database = registry.packages[databasePackage(registry, packages)]?.database
+  if (database?.env === 'MYSQL_URL') {
+    lines.push(
+      '',
+      '# Use the private connection URL for the application database.',
+      'MYSQL_URL=',
+      '# Use a separate go-prefixed database when running application tests.',
+      'MOLECULE_TEST_MYSQL_URL=',
+    )
+  }
   lines.push(...goOAuthEnvironment(registry, packages))
   if (
     registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter?.kind === 'redis'

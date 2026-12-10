@@ -40,6 +40,8 @@ Address, Bookmark, and Follow are opt-in. Select them at creation with `--packag
 
 After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move existing data separately if needed. PostgreSQL unit checks require a separate `MOLECULE_TEST_POSTGRESQL_URL` with a `go-`-prefixed database name.
 
+To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or run `mlcl swap @molecule/api-database-mysql --replace @molecule/api-database-sqlite`. Set `MYSQL_URL` in the private API environment. Set `MOLECULE_TEST_MYSQL_URL` to a separate `go-`-prefixed database for `mlcl check`. The provider swap changes the generated wiring. Move application data separately.
+
 ## Configure uploads and search
 
 ```sh

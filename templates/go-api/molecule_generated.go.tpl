@@ -117,7 +117,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{VIDEO_GENERATION_SETUP}}
 {{EMAIL_SETUP}}
 {{SMS_SETUP}}
-	pool, err := database.Open(ctx, connection)
+	pool, err := database.{{DATABASE_OPEN}}(ctx, connection)
 	if err != nil {
 		return nil, errors.New("could not open the database; check " + databaseEnv)
 	}
