@@ -30,7 +30,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'a8616667b4cf08d51126cde6ece063fe06635fd1'
+const PREVIEW_RUNTIME = 'd1ba63a29ae3b0806934d4b925f694d522535966'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -2100,7 +2100,7 @@ mod tests {
             return;
         }
         let config: Config = serde_json::from_str(include_str!("../molecule.rust.json")).unwrap();
-        let bonds = Registry::default();
+        let bonds = Arc::new(Registry::default());
         config.expect_bonds(&bonds);
         assert!(bonds.validate_bonds().unwrap_err().missing.contains(&SEARCH.name()));
         config.bond_search(&bonds).unwrap();
@@ -2108,7 +2108,7 @@ mod tests {
         let name = format!("rust-scaffold-{}", Uuid::new_v4().simple());
         let schema = IndexSchema {
             fields: [("title".to_owned(), FieldType::Text)].into(),
-            searchable_fields: vec!["title".to_owned()],
+            searchable_fields: Some(vec!["title".to_owned()]),
             ..IndexSchema::default()
         };
         provider.create_index(&name, Some(&schema)).await.unwrap();

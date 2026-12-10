@@ -286,7 +286,7 @@ Run `mlcl swap @molecule/api-webhook-queue --replace @molecule/api-webhook-http`
 
 ## Search providers
 
-Run `mlcl add @molecule/api-search-sqlite --inject` on a SQLite backend for FTS5 search. Run `mlcl add @molecule/api-search-postgres --inject` on a PostgreSQL backend for native full-text search. Both providers use the application's existing database pool. When you swap databases, MLCL switches an active native search provider to the corresponding engine. Each database stores its own search indexes.
+Run `mlcl add @molecule/api-search-sqlite --inject` on a SQLite backend for FTS5 search. Run `mlcl add @molecule/api-search-postgres --inject` on a PostgreSQL backend for native full-text search. Both providers use the application's existing database pool. If you bond analytics, SQLite search failures report the operation and a redacted error classification. When you swap databases, MLCL switches an active native search provider to the corresponding engine. Each database stores its own search indexes.
 
 Run `mlcl add @molecule/api-search-meilisearch --inject` to register Meilisearch. Set `MEILISEARCH_URL` and the optional `MEILISEARCH_API_KEY`. To select Typesense, set `TYPESENSE_URL` and `TYPESENSE_API_KEY`, then run `mlcl swap @molecule/api-search-typesense --replace @molecule/api-search-meilisearch`. Application code resolves either provider through `bonds.require(molecule_api::search::SEARCH)?`. The command selects the provider in the Rust manifest. Reindex documents through the newly selected provider when your application needs them.
 
