@@ -92,6 +92,8 @@ mlcl add @molecule/api-external-auth-supabase --inject
 
 Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the API environment. Use `externalauth.VerifyUserToken` with `application.Registry()` in application handlers that accept a Supabase user token. Authorize the returned identity for the operation before acting on its behalf.
 
+The Supabase provider's `AnonClient()` can call PostgREST with Row Level Security. Call `WithUserToken()` for the verified user's database scope. Server code can request `ServiceClient()` after supplying a separate `SUPABASE_SERVICE_ROLE_KEY`. Use that client only after authorizing the administrative operation.
+
 ## Configure realtime room transports
 
 ```sh
@@ -983,6 +985,8 @@ mlcl check --steps typecheck,unit
 Set the selected providers' API keys in the Go API's private environment or `.env`. The example uses `OPENAI_API_KEY` and `MOONSHOT_API_KEY`, then `GOOGLE_AI_API_KEY` after the swap. Go projects also support Alibaba, Anthropic, DeepSeek, MiniMax, xAI, Zhipu, and local OpenAI-compatible servers. A new project created with `--packages` includes the selected providers' variables in `.env.example`.
 
 Select a provider by name with `ai.GetProviderByName(application.Registry(), name)`. A single configured provider resolves as the default. With several providers, set `AI_CHAT_DEFAULT_PROVIDER` to a selected name for callers that omit it. The app refuses to start if the setting names an unselected provider.
+
+The document extraction, email composition, image generation, moderation, quiz generation, retrieval-augmented QA, and workflow engine packages can also be selected with `mlcl add --inject`. The scaffold compiles each selected library's constructor. Construct the library in application code with its registry and the dependencies required by the operation.
 
 ## Enable the AI model catalog
 
