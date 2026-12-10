@@ -984,10 +984,16 @@ async function verifyScaffolds(browser) {
       await run(['add', ...oauthPackages, '--inject'], project)
       await run(['add', billing, ...receiptPaymentPackages, '--inject'], project)
       const useRedis = Boolean(browser && fullStack)
-      await run(['add', redisRateLimit, ...(useRedis ? ['--inject'] : [])], project)
+      await run(['add', redisRateLimit], project)
       let cache = memcachedServers && !fullStack ? memoryCache : undefined
       if (cache) await run(['add', cache, '--inject'], project)
       await run(['add', comment, '--inject'], project)
+      await assert.rejects(run(['add', redisRateLimit, '--inject'], project))
+      await assert.rejects(run(['swap', redisRateLimit, '--replace', redisRateLimit], project))
+      if (useRedis) {
+        await run(['swap', redisRateLimit, '--replace', memoryRateLimit], project)
+        await assert.rejects(run(['add', memoryRateLimit, '--inject'], project))
+      }
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
       await run(['add', reputation, readings, '--inject'], project)
       await run(

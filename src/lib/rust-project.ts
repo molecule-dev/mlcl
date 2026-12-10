@@ -109,6 +109,7 @@ const RATE_LIMITED_RESOURCES = [
 ] as const
 const providers = z.enum([SQLITE, POSTGRES])
 const cacheProviders = z.enum([CACHE_MEMORY, CACHE_REDIS, CACHE_MEMCACHED])
+const rateLimitProviders = z.enum([RATE_LIMIT_REDIS, RATE_LIMIT_MEMORY])
 const searchProviders = z.enum([SEARCH_MEILISEARCH, SEARCH_TYPESENSE])
 const smsProviders = z.enum([SMS_TWILIO, SMS_VONAGE])
 const AUTH = [
@@ -195,8 +196,7 @@ const packages = z.enum([
   COURSE,
   DEVICE_AUTH_TOKEN,
   EVENT_TYPE,
-  RATE_LIMIT_MEMORY,
-  RATE_LIMIT_REDIS,
+  ...rateLimitProviders.options,
   REALTIME_WS,
   UPLOADS_FILESYSTEM,
   AUDIT_DATABASE,
@@ -278,6 +278,7 @@ function stateFor(selected: readonly string[]): State {
   const databases = normalized.filter((name) => providers.safeParse(name).success)
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
   activeCacheProvider(normalized)
+  checkRateLimitSelection(normalized)
   activeSearchProvider(normalized)
   activeSmsProvider(normalized)
   const database = providers.parse(databases[0] ?? SQLITE)
@@ -291,6 +292,19 @@ function activeCacheProvider(
   const selected = cacheProviders.options.filter((name) => names.includes(name))
   if (selected.length > 1) throw new Error('Select one Rust cache provider.')
   return selected[0]
+}
+
+function activeRateLimitProvider(
+  names: readonly Package[],
+): z.infer<typeof rateLimitProviders> | undefined {
+  // Older scaffolds gave Redis priority when both providers were injected.
+  return rateLimitProviders.options.find((name) => names.includes(name))
+}
+
+function checkRateLimitSelection(names: readonly Package[]): void {
+  if (rateLimitProviders.options.every((name) => names.includes(name))) {
+    throw new Error('Select one Rust rate limit provider.')
+  }
 }
 
 function activeSearchProvider(
@@ -320,8 +334,8 @@ function withDependencies(
   if (resolved.has(ORDER)) resolved.add(PRODUCT)
   if (
     RATE_LIMITED_RESOURCES.some((name) => resolved.has(name)) &&
-    !resolved.has(RATE_LIMIT_REDIS) &&
-    !existing.includes(RATE_LIMIT_REDIS)
+    !rateLimitProviders.options.some((name) => resolved.has(name)) &&
+    !activeRateLimitProvider(existing)
   ) {
     resolved.add(RATE_LIMIT_MEMORY)
   }
@@ -595,7 +609,9 @@ impl Config {
         ];
         bonds.expect_bond(DATABASE);
         bonds.expect_bond(MIGRATOR);
-        if RATE_LIMITED.iter().any(|name| self.includes(name)) {
+        if RATE_LIMITED.iter().any(|name| self.includes(name))
+            || self.includes("${RATE_LIMIT_REDIS}") || self.includes("${RATE_LIMIT_MEMORY}")
+        {
             bonds.expect_bond(RATE_LIMIT);
         }
         if self.cache_providers().next().is_some() {
@@ -1118,7 +1134,12 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.includes("${AI_ZHIPU}") {
         bonds.bond_named(AI, "zhipu", Arc::new(Zhipu::from_env()?));
     }
-    if config.injected.iter().any(|name| name == "${RATE_LIMIT_REDIS}") {
+    let redis_rate_limit = config.includes("${RATE_LIMIT_REDIS}");
+    let memory_rate_limit = config.includes("${RATE_LIMIT_MEMORY}");
+    if redis_rate_limit && memory_rate_limit {
+        return Err(io::Error::other("Select one Rust rate limit provider").into());
+    }
+    if redis_rate_limit {
         let url = settings.get("REDIS_URL")
             .filter(|value| !value.expose().trim().is_empty())
             .ok_or_else(|| io::Error::other("set REDIS_URL for the Redis rate limiter"))?;
@@ -1134,7 +1155,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             |key| settings.get(key),
         )?;
         bonds.bond(RATE_LIMIT, Arc::new(limiter));
-    } else if config.injected.iter().any(|name| name == "${RATE_LIMIT_MEMORY}") {
+    } else if memory_rate_limit {
         bonds.bond(RATE_LIMIT, Arc::new(MemoryRateLimit::default()));
     }
     if config.includes("${UPLOADS_FILESYSTEM}") {
@@ -1883,7 +1904,7 @@ async function checkRustPackageSupport(
       PRODUCT,
       PROJECT,
       PROPERTY,
-      RATE_LIMIT_REDIS,
+      ...rateLimitProviders.options,
       REALTIME_WS,
       UPLOADS_FILESYSTEM,
       AUDIT_DATABASE,
@@ -1948,6 +1969,12 @@ export async function addRustPackages(
       if (activeCache && nextCache && nextCache !== activeCache) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust cache provider.`)
       }
+      checkRateLimitSelection(names)
+      const activeRateLimit = activeRateLimitProvider(state.injected)
+      const nextRateLimit = activeRateLimitProvider(names)
+      if (activeRateLimit && nextRateLimit && nextRateLimit !== activeRateLimit) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust rate limit provider.`)
+      }
       const active = activeSearchProvider(state.injected)
       const next = activeSearchProvider(names)
       if (active && next && next !== active) {
@@ -1968,7 +1995,7 @@ export async function addRustPackages(
   })
 }
 
-/** Select a supported database, cache, search, or SMS provider in the Rust application manifest. */
+/** Select a supported database, cache, rate limit, search, or SMS provider in the Rust manifest. */
 export async function swapRustProvider(
   root: string,
   target: string,
@@ -1977,23 +2004,33 @@ export async function swapRustProvider(
   const selected = normalizePackage(target)
   const database = providers.safeParse(selected)
   const cache = cacheProviders.safeParse(selected)
+  const rateLimit = rateLimitProviders.safeParse(selected)
   const search = searchProviders.safeParse(selected)
   const sms = smsProviders.safeParse(selected)
-  if (!database.success && !cache.success && !search.success && !sms.success) {
-    throw new Error('Select a Rust database, cache, search, or SMS provider to swap.')
+  if (
+    !database.success &&
+    !cache.success &&
+    !rateLimit.success &&
+    !search.success &&
+    !sms.success
+  ) {
+    throw new Error('Select a Rust database, cache, rate limit, search, or SMS provider to swap.')
   }
   await updateState(root, async (state) => {
     let active: Package | undefined
     if (database.success) active = state.database
     else if (cache.success) active = activeCacheProvider(state.injected)
+    else if (rateLimit.success) active = activeRateLimitProvider(state.injected)
     else if (search.success) active = activeSearchProvider(state.injected)
     else active = activeSmsProvider(state.injected)
     if (replace && normalizePackage(replace) !== active) {
       throw new Error('The requested provider to replace is not active on this Rust backend.')
     }
     if (!database.success) await checkRustPackageSupport(root, [selected], true)
+    const keep = (name: Package): boolean =>
+      name !== active && !(rateLimit.success && rateLimitProviders.safeParse(name).success)
     const select = (current: Package[]): Package[] =>
-      [...new Set([selected, ...current.filter((name) => name !== active)])].sort()
+      [...new Set([selected, ...current.filter(keep)])].sort()
     return {
       ...state,
       database: database.success ? database.data : state.database,
