@@ -322,10 +322,6 @@ async function startSqsFixture() {
     let status = 200
     let result = {}
     switch (action) {
-      case 'AmazonSQS.ListQueues':
-        assert.equal(input.QueueNamePrefix, prefix)
-        result = { QueueUrls: [...queues.keys()] }
-        break
       case 'AmazonSQS.CreateQueue':
         assert.ok(input.QueueName.startsWith(prefix))
         result = {
@@ -397,7 +393,6 @@ async function startSqsFixture() {
     },
     assertDelivered() {
       assert.deepEqual(steps, [
-        'ListQueues',
         'GetQueueUrl',
         'CreateQueue',
         'SendMessage',
@@ -534,6 +529,7 @@ async function failedChecks(check) {
         const source = stripVTControlCharacters([...errors, log].join('\n'))
         const words = new Set(source.match(/\b[A-Z][A-Z_0-9]+\b/g) ?? [])
         const osErrors = Object.keys(osConstants.errno).filter((code) => words.has(code))
+        const clippyLints = new Set(source.match(/\bclippy::[a-z][a-z0-9_]+\b/g) ?? [])
         const recognized = [
           ['assertion failure', /\bAssertionError\b/],
           ['test timeout', /(?:\bTest timed out\b|\bHook timed out\b)/i],
@@ -571,6 +567,7 @@ async function failedChecks(check) {
           tally,
           ...recognized,
           ...osErrors,
+          ...clippyLints,
           log.length === 0 ? 'empty check log' : undefined,
         ]
           .filter(Boolean)

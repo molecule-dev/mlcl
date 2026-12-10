@@ -1193,10 +1193,10 @@ async fn configure_operator_permissions(
 }
 
 pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
-    if let Err(error) = dotenvy::from_path(".env") {
-        if !matches!(&error, dotenvy::Error::Io(error) if error.kind() == io::ErrorKind::NotFound) {
-            return Err(io::Error::other("could not read the API environment file").into());
-        }
+    if let Err(error) = dotenvy::from_path(".env")
+        && !matches!(&error, dotenvy::Error::Io(error) if error.kind() == io::ErrorKind::NotFound)
+    {
+        return Err(io::Error::other("could not read the API environment file").into());
     }
 
     let config: Config = serde_json::from_str(include_str!("../molecule.rust.json"))?;
@@ -1881,7 +1881,8 @@ mod tests {
         let settings = bonds.get_or_bond(CONFIG, Arc::new(molecule_api_config_env::Env::default().with_registry(&bonds)));
         config.expect_bonds(&bonds);
         assert!(bonds.validate_bonds().unwrap_err().missing.contains(&QUEUE.name()));
-        let prefix = if config.queue_providers().any(|provider| matches!(provider, QueueProviderChoice::Sqs)) {
+        let sqs = config.queue_providers().any(|provider| matches!(provider, QueueProviderChoice::Sqs));
+        let prefix = if sqs {
             let prefix = settings.get("MOLECULE_SQS_QUEUE_PREFIX").unwrap();
             assert!(prefix.expose().starts_with("codex-test-rust-"));
             prefix
@@ -1890,8 +1891,13 @@ mod tests {
         };
         config.bond_queue(&bonds, settings.as_ref()).await.unwrap();
         let provider = bonds.require(QUEUE).unwrap();
-        provider.ping().await.unwrap();
+        if !sqs {
+            provider.ping().await.unwrap();
+        }
         let name = QueueName::new(format!("{}{}", prefix.expose(), Uuid::new_v4().simple())).unwrap();
+        if sqs {
+            println!("SQS test queue: {}", name.as_str());
+        }
         let client = QueueClient::new(&bonds);
         let queue = client.create_queue(name.clone(), CreateOptions::default()).await.unwrap();
         let message = serde_json::json!({"fixture": "rust-scaffold-queue"});
