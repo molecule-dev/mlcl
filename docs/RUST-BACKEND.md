@@ -206,7 +206,7 @@ Signed-in users submit `receipt` and `planKey` in the JSON body of `POST /api/us
 
 In live checks, Google issued an OAuth token for the Android Publisher scope. The Publisher subscription lookup returned HTTP `401`. The Apple sandbox returned `21002` for a malformed synthetic receipt. Acceptance of a real purchase remains unverified for Apple and Google Play.
 
-`mlcl check` runs Cargo type checking, Clippy, and the build in sequence so they can share Cargo’s build cache. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
+`mlcl check` runs Cargo type checking, Clippy, and the build in sequence so they can share Cargo’s build cache. Cargo steps have up to ten minutes each within the 15-minute check budget. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 
 ## Realtime rooms
 

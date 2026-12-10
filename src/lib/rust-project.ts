@@ -872,12 +872,19 @@ impl Config {
         Ok(())
     }
 
-    fn bond_cron(&self, bonds: &Registry, settings: &dyn ConfigProvider) -> Result<(), Box<dyn std::error::Error>> {
+    fn bond_cron(
+        &self,
+        bonds: &Registry,
+        settings: &dyn ConfigProvider,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         if !self.includes("${CRON_NODE}") {
             return Ok(());
         }
         let cron: Arc<dyn CronProvider> = Arc::new(match settings.get("MOLECULE_CRON_TIMEZONE") {
-            Some(zone) => TokioCron::new(zone.expose(), bonds.get(LOGGER).unwrap_or_else(|| Arc::new(Console)))?,
+            Some(zone) => {
+                let logger = bonds.get(LOGGER).unwrap_or_else(|| Arc::new(Console));
+                TokioCron::new(zone.expose(), logger)?
+            }
             None => TokioCron::default(),
         });
         let shutdown_cron = Arc::downgrade(&cron);
@@ -1959,7 +1966,7 @@ mod tests {
     #[tokio::test]
     async fn injected_cron_runs_jobs_and_closes_with_the_application() {
         use std::sync::atomic::{AtomicUsize, Ordering};
-        use molecule_api::cron::{CronClient, Options, Status};
+        use molecule_api::cron::{CronClient, Handler, Options, Status};
 
         let config: Config = serde_json::from_str(include_str!("../molecule.rust.json")).unwrap();
         let bonds = Registry::default();
@@ -1975,24 +1982,31 @@ mod tests {
         let calls = Arc::new(AtomicUsize::new(0));
         let observed = Arc::clone(&calls);
         let scheduler = CronClient::new(&bonds);
-        let id = scheduler.schedule("rust-scaffold-cron", "0 0 1 1 *", Arc::new(move || {
+        let handler: Handler = Arc::new(move || {
             let observed = Arc::clone(&observed);
             Box::pin(async move {
                 observed.fetch_add(1, Ordering::Relaxed);
                 Ok(())
             })
-        }), Options {
-            run_on_init: true,
-            max_runs: NonZeroU64::new(2),
-            ..Options::default()
-        }).await.unwrap();
+        });
+        let id = scheduler.schedule("rust-scaffold-cron", "0 0 1 1 *", handler, Options {
+                run_on_init: true,
+                max_runs: NonZeroU64::new(2),
+                ..Options::default()
+            })
+            .await
+            .unwrap();
         scheduler.run_now(id).await.unwrap();
         let jobs = scheduler.list().await.unwrap();
         assert_eq!(jobs[0].status, Status::Completed);
         assert_eq!(jobs[0].run_count, 2);
         assert_eq!(calls.load(Ordering::Relaxed), 2);
 
-        let database = Arc::new(Sqlite::open("sqlite::memory:", FailureReporter::default()).await.unwrap());
+        let database = Arc::new(
+            Sqlite::open("sqlite::memory:", FailureReporter::default())
+                .await
+                .unwrap(),
+        );
         let lifecycle = application_lifecycle(&bonds, database).unwrap().unwrap();
         lifecycle.run_shutdown_hooks(None).await;
         assert!(scheduler.list().await.unwrap().is_empty());

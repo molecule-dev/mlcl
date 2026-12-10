@@ -201,9 +201,9 @@ describe('planCheckSteps', () => {
   })
 
   it.each([
-    [BUDGET, 240_000],
+    [BUDGET, 600_000],
     [5_000, 5_000],
-  ])('gives Cargo steps up to four minutes within a %i ms check budget', (budgetMs, timeoutMs) => {
+  ])('gives Cargo steps up to ten minutes within a %i ms check budget', (budgetMs, timeoutMs) => {
     const { steps } = planCheckSteps([pkg({ runtime: 'rust' })], {
       budgetMs,
       steps: ['typecheck', 'lint', 'build', 'unit'],

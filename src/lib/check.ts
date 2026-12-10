@@ -72,6 +72,8 @@ export const CHECK_STEP_TIMEOUT_MS: Readonly<Record<ScriptCheckStepKind, number>
   e2e: 270_000,
 }
 
+const RUST_CHECK_STEP_TIMEOUT_MS = 600_000
+
 /** Most errors a step's report lists. */
 export const MAX_REPORTED_ERRORS = 5
 
@@ -366,7 +368,7 @@ export function planCheckSteps(
       dir: p.dir,
       command,
       timeoutMs: Math.min(
-        CHECK_STEP_TIMEOUT_MS[p.runtime === 'rust' ? 'build' : kind],
+        p.runtime === 'rust' ? RUST_CHECK_STEP_TIMEOUT_MS : CHECK_STEP_TIMEOUT_MS[kind],
         options.budgetMs,
       ),
       logPath: logDir(name),
