@@ -30,7 +30,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'c0677aae46303335e657100ee3b001e7ce32ea88'
+const PREVIEW_RUNTIME = '114cb4b05c0a964d7630959c896433099cf0ade1'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -1247,7 +1247,12 @@ fn receipt_setting(name: &str) -> io::Result<Option<String>> {
 fn configure_receipt_payments(config: &Config, bonds: &Registry) -> io::Result<()> {
     if config.includes("${PAYMENTS_APPLE}") {
         let secret = receipt_setting("APPLE_SHARED_SECRET")?;
-        let bundle_id = receipt_setting("APPLE_BUNDLE_ID")?;
+        let bundle_id = receipt_setting("APPLE_IAP_BUNDLE_ID")?;
+        let legacy_bundle = receipt_setting("APPLE_BUNDLE_ID")?;
+        if bundle_id.as_ref().zip(legacy_bundle.as_ref()).is_some_and(|(new, old)| new != old) {
+            return Err(io::Error::other("APPLE_IAP_BUNDLE_ID and APPLE_BUNDLE_ID must agree"));
+        }
+        let bundle_id = bundle_id.or(legacy_bundle);
         let allow_sandbox = match receipt_setting("APPLE_ALLOW_SANDBOX_RECEIPTS")?.as_deref() {
             None | Some("false") => false,
             Some("true") => true,
@@ -1260,7 +1265,7 @@ fn configure_receipt_payments(config: &Config, bonds: &Registry) -> io::Result<(
             options.bundle_id = bundle_id;
             options.allow_sandbox = allow_sandbox;
             let apple = AppleStore::new(options).map_err(|_| {
-                io::Error::other("invalid APPLE_SHARED_SECRET or APPLE_BUNDLE_ID configuration")
+                io::Error::other("invalid APPLE_SHARED_SECRET or APPLE_IAP_BUNDLE_ID configuration")
             })?;
             bonds.bond_named(PAYMENTS, "apple", Arc::new(apple));
         } else if bundle_id.is_some() || allow_sandbox {
@@ -2304,10 +2309,12 @@ export async function createRustProject(
         '# Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER when using Twilio SMS.\n' +
         '# Set VONAGE_API_KEY, VONAGE_API_SECRET, and VONAGE_FROM_NUMBER when using Vonage SMS.\n' +
         '# APPLE_SHARED_SECRET=\n' +
-        '# APPLE_BUNDLE_ID=\n' +
+        '# APPLE_IAP_BUNDLE_ID=\n' +
         '# APPLE_ALLOW_SANDBOX_RECEIPTS=false\n' +
         '# GOOGLE_API_SERVICE_KEY_OBJECT=\n' +
         '# GOOGLE_PLAY_PACKAGE_NAME=\n' +
+        '# STRIPE_WEBHOOK_SECRET=\n' +
+        '# PAYMENT_NOTIFICATION_SECRET=\n' +
         '# Set REDIS_URL when using the Redis rate limiter, cache, or queue.\n' +
         '# Set MOLECULE_QUEUE_PREFIX to isolate the Redis queue namespace.\n' +
         '# Set RABBITMQ_URL when using a managed RabbitMQ queue.\n' +

@@ -954,8 +954,12 @@ async function verifyScaffolds(browser) {
       APPLE_SHARED_SECRET: '',
       APPLE_ALLOW_SANDBOX_RECEIPTS: '',
       APPLE_BUNDLE_ID: '',
+      APPLE_IAP_BUNDLE_ID: '',
       GOOGLE_API_SERVICE_KEY_OBJECT: '',
       GOOGLE_PLAY_PACKAGE_NAME: '',
+      STRIPE_WEBHOOK_SECRET: '',
+      PAYMENT_NOTIFICATION_REQUIRE_SECRET: 'true',
+      PAYMENT_NOTIFICATION_SECRET: `rust-${randomBytes(24).toString('hex')}`,
       DASHSCOPE_API_KEY: 'rust-loopback-fixture',
       DASHSCOPE_BASE_URL: 'http://127.0.0.1:1',
       DASHSCOPE_COMPLETIONS_PATH: '/v1/chat/completions',
@@ -4643,6 +4647,20 @@ async function verifyClient(endpoint, options) {
       })
       assert.equal(verification.status, 503)
       assert.equal((await verification.json()).errorKey, 'user.payment.verificationNotConfigured')
+      const webhook = `${baseURL}/users/payment-notification/apple`
+      const missingWebhookSecret = await fetch(webhook, { method: 'POST' })
+      assert.equal(missingWebhookSecret.status, 401)
+      assert.equal((await missingWebhookSecret.json()).errorKey, 'user.error.webhookUnauthorized')
+      if (process.env.PAYMENT_NOTIFICATION_SECRET) {
+        const authorizedWebhook = await fetch(webhook, {
+          method: 'POST',
+          headers: {
+            'x-payment-notification-secret': process.env.PAYMENT_NOTIFICATION_SECRET,
+          },
+        })
+        assert.equal(authorizedWebhook.status, 200)
+        assert.equal(await authorizedWebhook.text(), 'OK')
+      }
 
       phase = 'injected feature flag administration'
       const flag = await request('/flags', 'POST', { key: username, name: 'Rust fixture' })
