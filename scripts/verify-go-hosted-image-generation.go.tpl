@@ -41,19 +41,31 @@ func hostedImageSettings(t *testing.T) {
 func TestGeneratedGoHostedImageBinding(t *testing.T) {
 	hostedImageSettings(t)
 	mode := os.Getenv("GO_MLCL_IMAGE_GENERATION_MODE")
-	if mode != "core" && mode != "molecule" {
+	key := map[string]string{
+		"molecule":  "MOLECULE_API_KEY",
+		"minimax":   "MINIMAX_API_KEY",
+		"openai":    "OPENAI_API_KEY",
+		"stability": "STABILITY_API_KEY",
+	}[mode]
+	if mode != "core" && key == "" {
 		t.Fatal("select an image-generation fixture")
 	}
-	if mode == "molecule" {
-		for _, value := range []string{"", "mk_", "go-wrong-key-format", "mk_go-invalid key"} {
-			t.Run("reject invalid project key", func(t *testing.T) {
-				t.Setenv("MOLECULE_API_KEY", value)
+	if key != "" {
+		validKey, invalidKeys := "go-image-fixture", []string{"", "go-invalid key"}
+		if mode == "molecule" {
+			validKey = hostedImageKey
+			invalidKeys = append(invalidKeys, "mk_", "go-wrong-key-format")
+		}
+		t.Setenv(key, validKey)
+		for _, value := range invalidKeys {
+			t.Run("reject invalid image service key", func(t *testing.T) {
+				t.Setenv(key, value)
 				application, err := newApplication(t.Context())
 				if err == nil {
 					_ = application.Close()
-					t.Fatal("image-generation startup accepted an invalid project key")
+					t.Fatal("image-generation startup accepted an invalid key")
 				}
-				if !strings.Contains(err.Error(), "MOLECULE_API_KEY") || value != "" && strings.Contains(err.Error(), value) {
+				if !strings.Contains(err.Error(), key) || value != "" && strings.Contains(err.Error(), value) {
 					t.Fatal("image-generation startup did not report the setting safely")
 				}
 			})
@@ -75,12 +87,16 @@ func TestGeneratedGoHostedImageBinding(t *testing.T) {
 		}
 		return
 	}
-	if err != nil || provider.Name() != "molecule" {
-		t.Fatal("the generated app did not register hosted image generation")
+	if err != nil || provider.Name() != mode {
+		t.Fatal("the generated app did not register the selected image provider")
 	}
-	switch provider.(type) {
-	case aiimage.DetailedProvider, aiimage.Editor, aiimage.Transformer, aiimage.Upscaler:
-		t.Fatal("hosted image generation advertised an unsupported capability")
+	_, edits := provider.(aiimage.Editor)
+	_, detailed := provider.(aiimage.DetailedProvider)
+	_, transforms := provider.(aiimage.Transformer)
+	_, upscales := provider.(aiimage.Upscaler)
+	if edits != (mode == "minimax" || mode == "openai") ||
+		detailed != (mode == "stability") || transforms != (mode == "stability") || upscales != (mode == "stability") {
+		t.Fatal("the selected image provider advertised unexpected capabilities")
 	}
 }
 

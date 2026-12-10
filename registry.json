@@ -1217,6 +1217,18 @@
       "@molecule/api-ai-image-generation": {
         "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195"
       },
+      "@molecule/api-ai-image-generation-minimax": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "minimumRuntime": "v0.0.0-20261210145146-2bc666311c57",
+        "imageGeneration": {
+          "kind": "minimax",
+          "path": "bonds/aiimage/minimax",
+          "apiKeyEnv": "MINIMAX_API_KEY",
+          "baseURL": "https://api.minimax.io"
+        }
+      },
       "@molecule/api-ai-image-generation-molecule": {
         "requires": [
           "@molecule/api-ai-image-generation"
@@ -1227,6 +1239,30 @@
           "path": "bonds/aiimage/molecule",
           "apiKeyEnv": "MOLECULE_API_KEY",
           "servicesURL": "https://api.molecule.dev/api/v1/services"
+        }
+      },
+      "@molecule/api-ai-image-generation-openai": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "minimumRuntime": "v0.0.0-20261210145146-2bc666311c57",
+        "imageGeneration": {
+          "kind": "openai",
+          "path": "bonds/aiimage/openai",
+          "apiKeyEnv": "OPENAI_API_KEY",
+          "baseURL": "https://api.openai.com"
+        }
+      },
+      "@molecule/api-ai-image-generation-stability": {
+        "requires": [
+          "@molecule/api-ai-image-generation"
+        ],
+        "minimumRuntime": "v0.0.0-20261210145146-2bc666311c57",
+        "imageGeneration": {
+          "kind": "stability",
+          "path": "bonds/aiimage/stability",
+          "apiKeyEnv": "STABILITY_API_KEY",
+          "baseURL": "https://api.stability.ai"
         }
       },
       "@molecule/api-ai-speech": {

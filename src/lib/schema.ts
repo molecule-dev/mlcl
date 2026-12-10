@@ -1788,12 +1788,32 @@ export const GoApiRegistry = z.object({
         ])
         .optional(),
       imageGeneration: z
-        .object({
-          kind: z.literal('molecule'),
-          path: z.literal('bonds/aiimage/molecule'),
-          apiKeyEnv: z.literal('MOLECULE_API_KEY'),
-          servicesURL: z.literal('https://api.molecule.dev/api/v1/services'),
-        })
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('molecule'),
+            path: z.literal('bonds/aiimage/molecule'),
+            apiKeyEnv: z.literal('MOLECULE_API_KEY'),
+            servicesURL: z.literal('https://api.molecule.dev/api/v1/services'),
+          }),
+          z.object({
+            kind: z.literal('minimax'),
+            path: z.literal('bonds/aiimage/minimax'),
+            apiKeyEnv: z.literal('MINIMAX_API_KEY'),
+            baseURL: z.literal('https://api.minimax.io'),
+          }),
+          z.object({
+            kind: z.literal('openai'),
+            path: z.literal('bonds/aiimage/openai'),
+            apiKeyEnv: z.literal('OPENAI_API_KEY'),
+            baseURL: z.literal('https://api.openai.com'),
+          }),
+          z.object({
+            kind: z.literal('stability'),
+            path: z.literal('bonds/aiimage/stability'),
+            apiKeyEnv: z.literal('STABILITY_API_KEY'),
+            baseURL: z.literal('https://api.stability.ai'),
+          }),
+        ])
         .optional(),
       translation: z
         .discriminatedUnion('kind', [

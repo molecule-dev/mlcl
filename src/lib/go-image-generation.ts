@@ -23,9 +23,15 @@ export async function goImageGenerationWiring(
   readTemplate: (name: string) => Promise<string>,
 ): Promise<{ imports: string; setup: string }> {
   if (!provider) return { imports: '', setup: '' }
-  const setup = (await readTemplate('image_generation_molecule.go'))
-    .replace('{{IMAGE_GENERATION_KEY_ENV}}', JSON.stringify(provider.apiKeyEnv))
-    .replace('{{IMAGE_GENERATION_SERVICES_URL}}', JSON.stringify(provider.servicesURL))
+  const setup =
+    provider.kind === 'molecule'
+      ? (await readTemplate('image_generation_molecule.go'))
+          .replace('{{IMAGE_GENERATION_KEY_ENV}}', JSON.stringify(provider.apiKeyEnv))
+          .replace('{{IMAGE_GENERATION_SERVICES_URL}}', JSON.stringify(provider.servicesURL))
+      : (await readTemplate('image_generation_native.go'))
+          .replace('{{IMAGE_GENERATION_KEY_ENV}}', JSON.stringify(provider.apiKeyEnv))
+          .replace('{{IMAGE_GENERATION_BASE_URL}}', JSON.stringify(provider.baseURL))
+
   return { imports: `\timagegenerationbackend "${module}/${provider.path}"\n`, setup }
 }
 
@@ -33,7 +39,9 @@ export function goImageGenerationEnvironment(provider?: ImageGeneration): string
   if (!provider) return []
   return [
     '',
-    '# Hosted image generation requires a server-side Molecule project key.',
+    provider.kind === 'molecule'
+      ? '# Hosted image generation requires a server-side Molecule project key.'
+      : '# The selected image-generation provider requires a server-side API key.',
     `${provider.apiKeyEnv}=`,
   ]
 }

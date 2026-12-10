@@ -12,7 +12,13 @@ import semver from 'semver'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-ai-image-generation'
-const hosted = `${core}-molecule`
+const providerPackage = (name) => `${core}-${name}`
+const hosted = providerPackage('molecule')
+const nativeProviders = {
+  minimax: { key: 'MINIMAX_API_KEY', endpoint: 'https://api.minimax.io' },
+  openai: { key: 'OPENAI_API_KEY', endpoint: 'https://api.openai.com' },
+  stability: { key: 'STABILITY_API_KEY', endpoint: 'https://api.stability.ai' },
+}
 const translator = '@molecule/api-ai-translation-molecule'
 const stages = ['typecheck', 'lint', 'build', 'unit']
 const owned = ['main.go', '.env']
@@ -68,6 +74,9 @@ function environment(root) {
     DATABASE_PATH: join(root, 'go-image-generation.sqlite'),
     MOLECULE_API_KEY: 'mk_go-image-startup-fixture',
     MOLECULE_SERVICES_URL: 'http://127.0.0.1:1',
+    ...Object.fromEntries(
+      Object.values(nativeProviders).map(({ key }) => [key, 'go-image-startup-fixture']),
+    ),
   }
 }
 
@@ -119,13 +128,15 @@ async function verifyHostedImage() {
     const source = await readFile(join(project, 'molecule_generated.go'), 'utf8')
     for (const selection of [state.requested, state.injected]) {
       verify(
-        selection.includes(core) && selection.includes(hosted) === (mode === 'molecule'),
+        selection.includes(core) &&
+          [hosted, ...Object.keys(nativeProviders).map(providerPackage)].every(
+            (name) => selection.includes(name) === (name === providerPackage(mode)),
+          ),
         'Unexpected Go image-generation selection.',
       )
     }
     verify(
-      source.includes('config.AIImageGeneration = imageGenerationProvider') ===
-        (mode === 'molecule'),
+      source.includes('config.AIImageGeneration = imageGenerationProvider') === (mode !== 'core'),
       'Generated image-generation binding differs from the selected provider.',
     )
     if (mode === 'molecule') {
@@ -133,6 +144,12 @@ async function verifyHostedImage() {
         source.includes('ServicesURL: "https://api.molecule.dev/api/v1/services"') &&
           !source.includes('MOLECULE_SERVICES_URL'),
         'The generated image-generation credential must use the canonical services URL.',
+      )
+    }
+    if (nativeProviders[mode]) {
+      verify(
+        source.includes(`BaseURL: "${nativeProviders[mode].endpoint}"`),
+        'The generated native image provider must use its canonical endpoint.',
       )
     }
     const pin = [
@@ -165,18 +182,18 @@ async function verifyHostedImage() {
       ...Object.fromEntries(transport.map((name) => [name, 'http://127.0.0.1:1'])),
       ...Object.fromEntries(bypass.map((name) => [name, 'localhost,127.0.0.1,::1'])),
     }
-    if (mode === 'molecule') {
+    if (mode !== 'core') {
       const report = JSON.parse(
         passed(
           await runCLI(['check', '--steps', stages.join(','), '--json'], project, testEnv),
-          'Check hosted Go image generation',
+          `Check Go image generation with ${mode}`,
         ),
       )
       for (const stage of stages) {
         const checks = report.results?.filter(({ kind }) => kind === stage)
         verify(
           checks?.length && checks.every(({ status }) => status === 'passed'),
-          `Hosted image generation ${stage} did not pass.`,
+          `Go image generation with ${mode} did not pass ${stage}.`,
         )
       }
     }
@@ -227,6 +244,28 @@ async function verifyHostedImage() {
     verify(
       (await snapshot(owned)).every((content, index) => content.equals(owners[index])),
       'Hosted image generation changed application-owned files.',
+    )
+
+    let previous = hosted
+    for (const [mode, { key }] of Object.entries(nativeProviders)) {
+      const next = providerPackage(mode)
+      const created = await scaffold(`go-image-${mode}-on-create`, [next])
+      await verifySelection(created, mode)
+      const example = await readFile(join(created, '.env.example'), 'utf8')
+      verify(
+        example.split('\n').filter((line) => line === `${key}=`).length === 1,
+        'A fresh native image scaffold must declare one blank example key.',
+      )
+      passed(
+        await runCLI(['swap', next, '--replace', previous, '--no-interactive'], project),
+        `Swap Go image generation to ${mode}`,
+      )
+      await check(project, mode)
+      previous = next
+    }
+    verify(
+      (await snapshot(owned)).every((content, index) => content.equals(owners[index])),
+      'Swapping native Go image generation changed application-owned files.',
     )
 
     const selected = await scaffold('go-image-generation-on-create', [hosted, translator])

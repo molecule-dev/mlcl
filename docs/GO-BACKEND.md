@@ -558,7 +558,7 @@ Jimp processes JPEG, PNG, GIF, and TIFF locally in Go. Select `@molecule/api-ima
 
 For `@molecule/api-image-molecule`, set `MOLECULE_API_KEY` to a server-side key with `broker` or `broker:image` scope. Use `MOLECULE_SERVICES_URL` only for a trusted gateway. Pass `application.Registry()` to functions such as `image.Resize` from `github.com/molecule-dev/molecule/go/core/image` to use the configured provider.
 
-## Configure hosted image generation
+## Configure image generation
 
 ```sh
 mlcl create my-api --type api --backend go --packages @molecule/api-ai-image-generation-molecule
@@ -566,6 +566,19 @@ mlcl add @molecule/api-ai-image-generation-molecule --inject
 ```
 
 Set `MOLECULE_API_KEY` to an image-generation-enabled Molecule project key in the API process environment or its private `.env`. The scaffold scopes the key to `https://api.molecule.dev/api/v1/services` and leaves the example setting blank.
+
+For native providers, select one of the packages below and set its key in the API process environment or its private `.env`. The generated app sends each key only to that provider's service endpoint.
+
+| Package                                       | Environment key     | Operations                   |
+| --------------------------------------------- | ------------------- | ---------------------------- |
+| `@molecule/api-ai-image-generation-minimax`   | `MINIMAX_API_KEY`   | Generate, edit               |
+| `@molecule/api-ai-image-generation-openai`    | `OPENAI_API_KEY`    | Generate, edit               |
+| `@molecule/api-ai-image-generation-stability` | `STABILITY_API_KEY` | Generate, transform, upscale |
+
+```sh
+mlcl swap @molecule/api-ai-image-generation-stability --replace @molecule/api-ai-image-generation-molecule
+mlcl check
+```
 
 Use `aiimage.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/aiimage` to retrieve the provider and call `Generate` for text-to-image requests. Select `@molecule/api-ai-image-generation` alone for the interface types. `node scripts/verify-go-hosted-image-generation.mjs` checks the generated binding and image request contract with synthetic loopback fixtures.
 
