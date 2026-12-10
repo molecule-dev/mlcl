@@ -294,6 +294,16 @@ jobs:
         options: >-
           --health-cmd "printf 'version\r\nquit\r\n' | nc -w 2 127.0.0.1 11211 | grep -q '^VERSION '"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      rabbitmq:
+        image: rabbitmq:3-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: rust-scaffold
+          RABBITMQ_DEFAULT_PASS: rust-browser-conformance
+        ports:
+          - 5672/tcp
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s --health-timeout 5s --health-retries 15
       meilisearch:
         image: getmeili/meilisearch:v1.13
         env:
@@ -342,6 +352,7 @@ jobs:
           MOLECULE_TEST_POSTGRESQL_URL: postgres://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/rust-conformance?sslmode=disable
           MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
           MOLECULE_TEST_MEMCACHED_SERVERS: 127.0.0.1:${{ job.services.memcached.ports[11211] }},127.0.0.1:${{ job.services.memcached-secondary.ports[11211] }}
+          MOLECULE_TEST_RABBITMQ_URL: amqp://rust-scaffold:rust-browser-conformance@127.0.0.1:${{ job.services.rabbitmq.ports[5672] }}/%2F
           MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
           MOLECULE_TEST_MEILISEARCH_API_KEY: rust-browser-conformance
           MOLECULE_TEST_TYPESENSE_URL: http://127.0.0.1:${{ job.services.typesense.ports[8108] }}

@@ -502,6 +502,9 @@ async function verifyScaffolds(browser) {
   const memoryCache = '@molecule/api-cache-memory'
   const redisCache = '@molecule/api-cache-redis'
   const memcachedCache = '@molecule/api-cache-memcached'
+  const memoryQueue = '@molecule/api-queue-memory'
+  const redisQueue = '@molecule/api-queue-redis'
+  const rabbitQueue = '@molecule/api-queue-rabbitmq'
   const realtimeWs = '@molecule/api-realtime-ws'
   const filesystemUploads = '@molecule/api-uploads-filesystem'
   const auditDatabase = '@molecule/api-audit-database'
@@ -599,6 +602,12 @@ async function verifyScaffolds(browser) {
     memcachedServers && process.env.MOLECULE_TEST_REDIS_URL
       ? (redis ?? localService('MOLECULE_TEST_REDIS_URL', 'redis:'))
       : undefined
+  const queueRedis = process.env.MOLECULE_TEST_REDIS_URL
+    ? (redis ?? localService('MOLECULE_TEST_REDIS_URL', 'redis:'))
+    : undefined
+  const queueRabbit = process.env.MOLECULE_TEST_RABBITMQ_URL
+    ? localService('MOLECULE_TEST_RABBITMQ_URL', 'amqp:')
+    : undefined
   const root = await mkdtemp(join(tmpdir(), 'rust-'))
   const browserCases = []
   let frontendUnitFailure
@@ -681,12 +690,38 @@ async function verifyScaffolds(browser) {
       settings,
     )
   }
+  function queueEnv(provider) {
+    return {
+      MOLECULE_RUST_TEST_QUEUE: '1',
+      MOLECULE_QUEUE_PREFIX: `rust-queue-${randomUUID()}`,
+      ...(provider === redisQueue && { REDIS_URL: queueRedis.href }),
+      ...(provider === rabbitQueue && { RABBITMQ_URL: queueRabbit.href }),
+    }
+  }
+  async function swapQueue(project, manifest, provider, previous) {
+    await run(['swap', provider, '--replace', previous], project)
+    const { injected } = JSON.parse(await readFile(manifest, 'utf8'))
+    assert.deepEqual(
+      injected.filter((name) => [memoryQueue, redisQueue, rabbitQueue].includes(name)),
+      [provider],
+    )
+  }
+  async function checkRabbitQueue(project, env) {
+    const settings = {
+      ...env,
+      MOLECULE_RUST_TEST_CACHE: '',
+      MOLECULE_RUST_TEST_SEARCH: '',
+      ...queueEnv(rabbitQueue),
+    }
+    const result = JSON.parse(await run(['check', '--steps', 'unit', '--json'], project, settings))
+    await verifyQueueUnit(result.results)
+  }
   async function verify(
     project,
     credential,
     database,
     fullStack,
-    { assertDatabaseAbsent, cache } = {},
+    { assertDatabaseAbsent, cache, queue } = {},
   ) {
     const apiPort = await port()
     const listen = `127.0.0.1:${apiPort}`
@@ -701,6 +736,7 @@ async function verifyScaffolds(browser) {
     const env = {
       ...stripeDisabled,
       ...(cache && cacheEnv(cache)),
+      ...(queue && queueEnv(queue)),
       ...(await signingFixture(root, database, fullStack)),
       DATABASE_URL: credential,
       TWILIO_ACCOUNT_SID: '',
@@ -843,6 +879,7 @@ async function verifyScaffolds(browser) {
       )
     }
     if (cache) await verifyCacheUnit(results)
+    if (queue) await verifyQueueUnit(results)
     const migration = await installMigrationFixture(
       fullStack ? join(project, 'api') : project,
       fullStack,
@@ -1016,6 +1053,13 @@ async function verifyScaffolds(browser) {
       await run(['add', redisRateLimit], project)
       let cache = memcachedServers && !fullStack ? memoryCache : undefined
       if (cache) await run(['add', cache, '--inject'], project)
+      let queue = memoryQueue
+      await run(['add', queue, '--inject'], project)
+      await run(['add', redisQueue], project)
+      const queueState = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
+      assert.ok(queueState.declared.includes(redisQueue))
+      assert.ok(!queueState.injected.includes(redisQueue))
+      await assert.rejects(run(['add', redisQueue, '--inject'], project))
       await run(['add', comment, '--inject'], project)
       await assert.rejects(run(['add', redisRateLimit, '--inject'], project))
       await assert.rejects(run(['swap', redisRateLimit, '--replace', redisRateLimit], project))
@@ -1191,7 +1235,10 @@ async function verifyScaffolds(browser) {
         )
       }
       const sqliteCredential = `sqlite://rust-${shape}.sqlite3`
-      const sqliteEnv = await verify(project, sqliteCredential, 'sqlite', fullStack, { cache })
+      const sqliteEnv = await verify(project, sqliteCredential, 'sqlite', fullStack, {
+        cache,
+        queue,
+      })
       await run(['swap', smsVonage, '--replace', smsTwilio], project)
       const smsSwapped = JSON.parse(await readFile(manifest, 'utf8'))
       assert.ok(smsSwapped.injected.includes(smsVonage))
@@ -1206,8 +1253,18 @@ async function verifyScaffolds(browser) {
         cache = memcachedCache
         console.log('The standalone Rust scaffold swapped to live Docker Memcached.')
       }
+      if (!fullStack && queueRabbit) {
+        await swapQueue(project, manifest, rabbitQueue, queue)
+        queue = rabbitQueue
+        await checkRabbitQueue(project, sqliteEnv)
+        console.log('The standalone Rust scaffold swapped to live Docker RabbitMQ.')
+      }
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
+        if (queueRedis) {
+          await swapQueue(project, manifest, redisQueue, queue)
+          queue = redisQueue
+        }
         if (cache && cacheRedis) {
           await swapCache(project, manifest, redisCache, cache)
           cache = redisCache
@@ -1230,12 +1287,16 @@ async function verifyScaffolds(browser) {
           )
         }
         if (fullStack) {
-          await verify(project, connection.href, 'postgresql', fullStack)
+          await verify(project, connection.href, 'postgresql', fullStack, { queue })
         } else {
           const provision = wiring.indexOf('Postgres::open_for_migrations_with_settings(')
           assert.ok(provision >= 0 && provision < wiring.indexOf('TcpListener::bind('))
           await withUnprovisionedPostgres(connection, (target, assertDatabaseAbsent) =>
-            verify(project, target, 'postgresql', fullStack, { assertDatabaseAbsent, cache }),
+            verify(project, target, 'postgresql', fullStack, {
+              assertDatabaseAbsent,
+              cache,
+              queue,
+            }),
           )
           console.log(
             'The standalone Rust scaffold provisioned an absent PostgreSQL database and applied its startup migration.',
@@ -1482,6 +1543,18 @@ async function verifyCacheUnit(results) {
       output,
     ),
     'The generated cache provider must pass its live read, write and invalidation check.',
+  )
+}
+
+async function verifyQueueUnit(results) {
+  const unit = results.find(({ kind, status }) => kind === 'unit' && status === 'passed')
+  assert.ok(unit?.logPath, 'The generated queue provider must run a unit check.')
+  const output = await readFile(unit.logPath, 'utf8')
+  assert.ok(
+    /test molecule::tests::injected_queue_provider_delivers_and_acknowledges_a_message \.\.\. ok/.test(
+      output,
+    ),
+    'The generated queue provider must pass a message delivery and acknowledgment check.',
   )
 }
 

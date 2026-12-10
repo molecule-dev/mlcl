@@ -238,6 +238,14 @@ Set `REDIS_URL` or configure Redis with `REDIS_HOST`, `REDIS_PORT`, and `REDIS_P
 
 Set `MOLECULE_CACHE_PREFIX` to isolate a shared cache. It defaults to the Rust package name and accepts 1–64 ASCII letters, digits, hyphens, underscores, and periods. Set `MOLECULE_CACHE_LAYOUT=typescript` to share entries with a TypeScript bond using `<prefix>:cache:` as its key prefix. For a Memcached cluster, configure the same `host:port` entries in both runtimes and use the TypeScript provider’s default Ketama settings. The default `native` layout also supports multiple Memcached servers.
 
+### Queues
+
+Use `mlcl add @molecule/api-queue-memory --inject` to bond an in-process queue through `molecule_api::queue::QueueClient`. Use `mlcl swap @molecule/api-queue-redis --replace @molecule/api-queue-memory` to choose Redis, or use `@molecule/api-queue-rabbitmq` for RabbitMQ. Restart the API after switching the provider.
+
+Configure Redis with `REDIS_URL` or `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD`. `MOLECULE_QUEUE_PREFIX` defaults to the Rust package name. Use a common prefix for Rust workers that exchange messages and a distinct prefix for each application that shares Redis. RabbitMQ uses `RABBITMQ_URL` or the separate `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, and `RABBITMQ_VHOST` settings. The API reports a queue readiness check and closes the provider during shutdown.
+
+The Rust scaffold verifier checks queue creation, delivery, acknowledgment, and removal with a `rust-` fixture name. Set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_RABBITMQ_URL` to loopback services to include the broker swaps in the verifier.
+
 ## Search providers
 
 Run `mlcl add @molecule/api-search-meilisearch --inject` to register Meilisearch. Set `MEILISEARCH_URL` and the optional `MEILISEARCH_API_KEY`. To select Typesense, set `TYPESENSE_URL` and `TYPESENSE_API_KEY`, then run `mlcl swap @molecule/api-search-typesense --replace @molecule/api-search-meilisearch`. Application code resolves either provider through `bonds.require(molecule_api::search::SEARCH)?`. The command selects the provider in the Rust manifest. Reindex documents through the newly selected provider when your application needs them.

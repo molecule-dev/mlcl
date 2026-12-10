@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'a42abbf368d01621632112148c6f61155de10123'
+const PREVIEW_RUNTIME = '625bd90edffda8b18d17b1393738d7c44bb51812'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -48,6 +48,9 @@ const BOOKMARK = '@molecule/api-resource-bookmark'
 const CACHE_MEMORY = '@molecule/api-cache-memory'
 const CACHE_REDIS = '@molecule/api-cache-redis'
 const CACHE_MEMCACHED = '@molecule/api-cache-memcached'
+const QUEUE_MEMORY = '@molecule/api-queue-memory'
+const QUEUE_REDIS = '@molecule/api-queue-redis'
+const QUEUE_RABBITMQ = '@molecule/api-queue-rabbitmq'
 const CART = '@molecule/api-resource-cart'
 const COMMENT = '@molecule/api-resource-comment'
 const COURSE = '@molecule/api-resource-course'
@@ -111,6 +114,7 @@ const RATE_LIMITED_RESOURCES = [
 const providers = z.enum([SQLITE, POSTGRES])
 const auditProviders = z.enum([AUDIT_DATABASE, AUDIT_FILE])
 const cacheProviders = z.enum([CACHE_MEMORY, CACHE_REDIS, CACHE_MEMCACHED])
+const queueProviders = z.enum([QUEUE_MEMORY, QUEUE_REDIS, QUEUE_RABBITMQ])
 const rateLimitProviders = z.enum([RATE_LIMIT_REDIS, RATE_LIMIT_MEMORY])
 const searchProviders = z.enum([SEARCH_MEILISEARCH, SEARCH_TYPESENSE])
 const smsProviders = z.enum([SMS_TWILIO, SMS_VONAGE])
@@ -193,6 +197,7 @@ const packages = z.enum([
   BOOKING,
   BOOKMARK,
   ...cacheProviders.options,
+  ...queueProviders.options,
   CART,
   COMMENT,
   COURSE,
@@ -281,6 +286,7 @@ function stateFor(selected: readonly string[]): State {
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
   activeAuditProvider(normalized)
   activeCacheProvider(normalized)
+  activeQueueProvider(normalized)
   checkRateLimitSelection(normalized)
   activeSearchProvider(normalized)
   activeSmsProvider(normalized)
@@ -302,6 +308,14 @@ function activeCacheProvider(
 ): z.infer<typeof cacheProviders> | undefined {
   const selected = cacheProviders.options.filter((name) => names.includes(name))
   if (selected.length > 1) throw new Error('Select one Rust cache provider.')
+  return selected[0]
+}
+
+function activeQueueProvider(
+  names: readonly Package[],
+): z.infer<typeof queueProviders> | undefined {
+  const selected = queueProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust queue provider.')
   return selected[0]
 }
 
@@ -426,6 +440,7 @@ molecule-api-process-lifecycle-axum = { ${runtime} }
 molecule-api-product = { ${runtime} }
 molecule-api-project = { ${runtime} }
 molecule-api-property = { ${runtime} }
+molecule-api-queue = { ${runtime} }
 molecule-api-rate-limit = { ${runtime} }
 molecule-api-realtime = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
@@ -454,6 +469,7 @@ molecule-api-workspace = { ${runtime} }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.149"
 tokio = { version = "=1.49.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
+url = "=2.5.8"
 uuid = "=1.26.1"
 
 [lints.rust]
@@ -500,6 +516,7 @@ use molecule_api::password::PASSWORD;
 use molecule_api::payments::{AppOrigin, PAYMENT_RECORDS, PAYMENTS, PLANS, PaymentAccountLookup};
 use molecule_api::permissions::{CreateRole, PERMISSIONS, Permission, PermissionsProvider};
 use molecule_api::process_lifecycle::{Check, Hook, LifecycleClient, PROCESS_LIFECYCLE, ProcessLifecycle};
+use molecule_api::queue::{QUEUE, QueueProvider};
 use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::search::SEARCH;
 use molecule_api::secrets::SecretValue;
@@ -557,6 +574,7 @@ use molecule_api_product::{Dialect as ProductDialect, ProductStore, Products};
 use molecule_api_project::{Dialect as ProjectDialect, ProjectStore, Projects};
 use molecule_api_property::{Dialect as PropertyDialect, PropertyResource, PropertyStore};
 use molecule_api_rate_limit::{Memory as MemoryRateLimit, Redis as RedisRateLimit, RedisOptions};
+use molecule_api_queue::{Memory as MemoryQueue, MemoryOptions as MemoryQueueOptions, RabbitMq, RabbitMqOptions, RedisQueue};
 use molecule_api_realtime::{Realtime, ws::{Options as WsOptions, Ws}};
 use molecule_api_reaction::ReactionResource;
 use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
@@ -598,6 +616,12 @@ enum CacheProvider {
     Memcached,
 }
 
+enum QueueProviderChoice {
+    Memory,
+    Redis,
+    RabbitMq,
+}
+
 enum SmsProviderChoice {
     Twilio,
     Vonage,
@@ -627,6 +651,9 @@ impl Config {
         }
         if self.cache_providers().next().is_some() {
             bonds.expect_bond(CACHE);
+        }
+        if self.queue_providers().next().is_some() {
+            bonds.expect_bond(QUEUE);
         }
         if self.includes("${UPLOADS_FILESYSTEM}") {
             bonds.expect_bond(UPLOADS);
@@ -784,6 +811,45 @@ impl Config {
         }
         Ok(())
     }
+
+    fn queue_providers(&self) -> impl Iterator<Item = QueueProviderChoice> + '_ {
+        self.injected.iter().filter_map(|name| match name.as_str() {
+            "${QUEUE_MEMORY}" => Some(QueueProviderChoice::Memory),
+            "${QUEUE_REDIS}" => Some(QueueProviderChoice::Redis),
+            "${QUEUE_RABBITMQ}" => Some(QueueProviderChoice::RabbitMq),
+            _ => None,
+        })
+    }
+
+    async fn bond_queue(
+        &self,
+        bonds: &Registry,
+        settings: &dyn ConfigProvider,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let mut providers = self.queue_providers();
+        let Some(selected) = providers.next() else {
+            return Ok(());
+        };
+        if providers.next().is_some() {
+            return Err(io::Error::other("Select one Rust queue provider").into());
+        }
+        let queue: Arc<dyn QueueProvider> = match selected {
+            QueueProviderChoice::Memory => Arc::new(MemoryQueue::new(MemoryQueueOptions::default())),
+            QueueProviderChoice::Redis => {
+                let url = redis_queue_url(settings)?;
+                let prefix = settings
+                    .get("MOLECULE_QUEUE_PREFIX")
+                    .unwrap_or_else(|| SecretValue::new(env!("CARGO_PKG_NAME")));
+                Arc::new(RedisQueue::open(url.expose(), prefix.expose()).await?)
+            }
+            QueueProviderChoice::RabbitMq => {
+                Arc::new(RabbitMq::lazy(RabbitMqOptions::default(), bonds)?)
+            }
+        };
+        register_queue_lifecycle(&queue, bonds);
+        bonds.bond(QUEUE, queue);
+        Ok(())
+    }
 }
 
 struct DenyUnverifiedDevices;
@@ -838,6 +904,58 @@ fn redis_cache_options(settings: &dyn ConfigProvider) -> io::Result<RedisCacheOp
         password: Some(settings.get("REDIS_PASSWORD").unwrap_or_else(|| SecretValue::new(""))),
         ..RedisCacheOptions::default()
     })
+}
+
+fn redis_queue_url(settings: &dyn ConfigProvider) -> io::Result<SecretValue> {
+    let config = redis_cache_options(settings)?;
+    if let Some(url) = config.url {
+        return Ok(url);
+    }
+    let mut url = url::Url::parse("redis://localhost").expect("fixed Redis URL");
+    url.set_host(config.host.as_deref())
+        .map_err(|_| io::Error::other("Invalid REDIS_HOST"))?;
+    url.set_port(config.port.map(NonZeroU16::get))
+        .map_err(|_| io::Error::other("Invalid REDIS_PORT"))?;
+    let password = config.password.as_ref().map(SecretValue::expose)
+        .filter(|value| !value.is_empty());
+    url.set_password(password)
+        .map_err(|_| io::Error::other("Invalid Redis queue authentication"))?;
+    Ok(SecretValue::new(url.to_string()))
+}
+
+fn register_queue_lifecycle(queue: &Arc<dyn QueueProvider>, bonds: &Registry) {
+    let lifecycle = LifecycleClient::new(bonds);
+    let check_queue = Arc::downgrade(queue);
+    let shutdown_queue = check_queue.clone();
+    let _readiness = lifecycle.register_readiness_check(Check {
+        name: "queue".into(),
+        timeout: Some(Duration::from_secs(5)),
+        critical: false,
+        run: Arc::new(move || {
+            let queue = check_queue.upgrade();
+            Box::pin(async move {
+                match queue {
+                    Some(queue) => queue.ping().await.is_ok(),
+                    None => true,
+                }
+                .into()
+            })
+        }),
+    });
+    let _shutdown = lifecycle.register_shutdown_hook(Hook {
+        name: "queue".into(),
+        timeout: Some(Duration::from_secs(5)),
+        order: 20,
+        run: Arc::new(move |_| {
+            let queue = shutdown_queue.upgrade();
+            Box::pin(async move {
+                if let Some(queue) = queue {
+                    queue.close().await.map_err(|error| error.to_string())?;
+                }
+                Ok(())
+            })
+        }),
+    });
 }
 
 fn register_memory_cache_lifecycle(cache: &Arc<MemoryCache>, bonds: &Registry) {
@@ -1104,6 +1222,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     config.expect_bonds(&bonds);
     let settings = bonds.get_or_bond(CONFIG, environment);
     config.bond_cache(&bonds, settings.as_ref())?;
+    config.bond_queue(&bonds, settings.as_ref()).await?;
     config.bond_sms(&bonds)?;
     let locale = settings.get("MOLECULE_API_LOCALE");
     config.bond_locales(&bonds, locale.as_ref().map(|value| value.expose()))?;
@@ -1739,6 +1858,41 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn injected_queue_provider_delivers_and_acknowledges_a_message() {
+        use molecule_api::queue::{CreateOptions, Message, QueueClient, QueueError, QueueName, ReceiveOptions};
+
+        if std::env::var("MOLECULE_RUST_TEST_QUEUE").as_deref() != Ok("1") {
+            return;
+        }
+        let config: Config = serde_json::from_str(include_str!("../molecule.rust.json")).unwrap();
+        let bonds = Arc::new(Registry::default());
+        let settings = bonds.get_or_bond(CONFIG, Arc::new(molecule_api_config_env::Env::default().with_registry(&bonds)));
+        config.expect_bonds(&bonds);
+        assert!(bonds.validate_bonds().unwrap_err().missing.contains(&QUEUE.name()));
+        config.bond_queue(&bonds, settings.as_ref()).await.unwrap();
+        let provider = bonds.require(QUEUE).unwrap();
+        provider.ping().await.unwrap();
+        let name = QueueName::new(format!("rust-scaffold-queue-{}", Uuid::new_v4().simple())).unwrap();
+        let client = QueueClient::new(&bonds);
+        let queue = client.create_queue(name.clone(), CreateOptions::default()).await.unwrap();
+        let message = serde_json::json!({"fixture": "rust-scaffold-queue"});
+        let round_trip = async {
+            let id = queue.send(Message::new(message.clone())).await?;
+            let delivery = queue.receive(ReceiveOptions {
+                max_messages: 1,
+                wait: Duration::from_secs(3),
+                ..ReceiveOptions::default()
+            }).await?.into_iter().next().ok_or(QueueError::Unavailable)?;
+            let matched = delivery.id == id && delivery.body == message;
+            delivery.ack().await?;
+            Ok::<_, QueueError>(matched)
+        }.await;
+        provider.delete_queue(name).await.unwrap();
+        provider.close().await.unwrap();
+        assert!(round_trip.unwrap());
+    }
+
+    #[tokio::test]
     async fn database_readiness_uses_the_bonded_provider() {
         let database = Arc::new(
             Sqlite::open("sqlite::memory:", FailureReporter::default())
@@ -1794,7 +1948,9 @@ export async function createRustProject(
         '# APPLE_ALLOW_SANDBOX_RECEIPTS=false\n' +
         '# GOOGLE_API_SERVICE_KEY_OBJECT=\n' +
         '# GOOGLE_PLAY_PACKAGE_NAME=\n' +
-        '# Set REDIS_URL when using the Redis rate limiter or cache.\n' +
+        '# Set REDIS_URL when using the Redis rate limiter, cache, or queue.\n' +
+        '# Set MOLECULE_QUEUE_PREFIX to isolate the Redis queue namespace.\n' +
+        '# Set RABBITMQ_URL when using a managed RabbitMQ queue.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# REDIS_RATE_LIMIT_FAIL_MODE=closed\n' +
         '# MOLECULE_AUDIT_FILE_DIR=./audit-logs\n' +
@@ -1878,6 +2034,9 @@ async function checkRustPackageSupport(
     [CACHE_MEMORY, 'molecule-api-cache', 'memory cache'],
     [CACHE_REDIS, 'molecule-api-cache', 'Redis cache'],
     [CACHE_MEMCACHED, 'molecule-api-cache', 'Memcached cache'],
+    [QUEUE_MEMORY, 'molecule-api-queue', 'memory queue'],
+    [QUEUE_REDIS, 'molecule-api-queue', 'Redis queue'],
+    [QUEUE_RABBITMQ, 'molecule-api-queue', 'RabbitMQ queue'],
     [CART, 'molecule-api-cart', 'cart'],
     [COMMENT, 'molecule-api-comment', 'comment'],
     [COURSE, 'molecule-api-course', 'course service'],
@@ -1946,6 +2105,7 @@ async function checkRustPackageSupport(
       ARTICLE,
       BOOKING,
       ...cacheProviders.options,
+      ...queueProviders.options,
       CART,
       COURSE,
       DEVICE_AUTH_TOKEN,
@@ -2042,6 +2202,11 @@ export async function addRustPackages(
       if (activeCache && nextCache && nextCache !== activeCache) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust cache provider.`)
       }
+      const activeQueue = activeQueueProvider(state.injected)
+      const nextQueue = activeQueueProvider(names)
+      if (activeQueue && nextQueue && nextQueue !== activeQueue) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust queue provider.`)
+      }
       checkRateLimitSelection(names)
       const activeRateLimit = activeRateLimitProvider(state.injected)
       const nextRateLimit = activeRateLimitProvider(names)
@@ -2068,7 +2233,7 @@ export async function addRustPackages(
   })
 }
 
-/** Select a supported database, audit, cache, rate limit, search, or SMS provider in the Rust manifest. */
+/** Select a supported database, audit, cache, queue, rate limit, search, or SMS provider in the Rust manifest. */
 export async function swapRustProvider(
   root: string,
   target: string,
@@ -2078,6 +2243,7 @@ export async function swapRustProvider(
   const database = providers.safeParse(selected)
   const audit = auditProviders.safeParse(selected)
   const cache = cacheProviders.safeParse(selected)
+  const queue = queueProviders.safeParse(selected)
   const rateLimit = rateLimitProviders.safeParse(selected)
   const search = searchProviders.safeParse(selected)
   const sms = smsProviders.safeParse(selected)
@@ -2085,12 +2251,13 @@ export async function swapRustProvider(
     !database.success &&
     !audit.success &&
     !cache.success &&
+    !queue.success &&
     !rateLimit.success &&
     !search.success &&
     !sms.success
   ) {
     throw new Error(
-      'Select a Rust database, audit, cache, rate limit, search, or SMS provider to swap.',
+      'Select a Rust database, audit, cache, queue, rate limit, search, or SMS provider to swap.',
     )
   }
   await updateState(root, async (state) => {
@@ -2098,6 +2265,7 @@ export async function swapRustProvider(
     if (database.success) active = state.database
     else if (audit.success) active = activeAuditProvider(state.injected)
     else if (cache.success) active = activeCacheProvider(state.injected)
+    else if (queue.success) active = activeQueueProvider(state.injected)
     else if (rateLimit.success) active = activeRateLimitProvider(state.injected)
     else if (search.success) active = activeSearchProvider(state.injected)
     else active = activeSmsProvider(state.injected)
