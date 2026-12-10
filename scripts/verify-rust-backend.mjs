@@ -635,6 +635,9 @@ async function verifyScaffolds(browser) {
   const fxRatesOpenExchange = '@molecule/api-fx-rates-openexchange'
   const emailMailgun = '@molecule/api-emails-mailgun'
   const emailSendGrid = '@molecule/api-emails-sendgrid'
+  const analyticsAxiom = '@molecule/api-analytics-axiom'
+  const analyticsMixpanel = '@molecule/api-analytics-mixpanel'
+  const analyticsPostHog = '@molecule/api-analytics-posthog'
   const searchMeilisearch = '@molecule/api-search-meilisearch'
   const searchTypesense = '@molecule/api-search-typesense'
   const smsTwilio = '@molecule/api-sms-twilio'
@@ -1447,9 +1450,25 @@ async function verifyScaffolds(browser) {
         } finally {
           await writeFile(manifest, beforeEmail)
         }
+        const beforeAnalytics = await readFile(manifest, 'utf8')
+        try {
+          await run(['add', analyticsMixpanel, '--inject'], project)
+          await assert.rejects(run(['add', analyticsAxiom, '--inject'], project))
+          await run(['swap', analyticsPostHog, '--replace', analyticsMixpanel], project)
+          const { injected } = JSON.parse(await readFile(manifest, 'utf8'))
+          assert.deepEqual(
+            injected.filter((item) =>
+              [analyticsAxiom, analyticsMixpanel, analyticsPostHog].includes(item),
+            ),
+            [analyticsPostHog],
+          )
+        } finally {
+          await writeFile(manifest, beforeAnalytics)
+        }
         await run(['swap', fxRatesEcb, '--replace', fxRatesOpenExchange], project)
         console.log('The standalone Rust scaffold swapped between ECB and Open Exchange Rates.')
         console.log('The standalone Rust scaffold swapped between Mailgun and SendGrid.')
+        console.log('The standalone Rust scaffold swapped between Mixpanel and PostHog.')
       }
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)

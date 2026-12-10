@@ -10,9 +10,16 @@ import { execa } from 'execa'
 import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
+import {
+  ANALYTICS_AXIOM,
+  ANALYTICS_MIXPANEL,
+  ANALYTICS_POSTHOG,
+  analyticsProviders,
+  analyticsWiring,
+} from './rust-analytics.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '936110f3a77886b2177502197eaf90f3dae0ada7'
+const PREVIEW_RUNTIME = 'af0d998854fe8f861873462c5778ba7df2176736'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -194,6 +201,7 @@ const packages = z.enum([
   AI_ZHIPU,
   AI_CONVERSATION,
   AI_MODELS,
+  ...analyticsProviders.options,
   BILLING,
   PAYMENT,
   PAYMENT_METHOD,
@@ -295,6 +303,7 @@ function stateFor(selected: readonly string[]): State {
   const normalized = withDependencies(selected.map(normalizePackage))
   const databases = normalized.filter((name) => providers.safeParse(name).success)
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
+  activeAnalyticsProvider(normalized)
   activeAuditProvider(normalized)
   activeCacheProvider(normalized)
   activeEmailProvider(normalized)
@@ -313,6 +322,14 @@ function activeAuditProvider(
 ): z.infer<typeof auditProviders> | undefined {
   const selected = auditProviders.options.filter((name) => names.includes(name))
   if (selected.length > 1) throw new Error('Select one Rust audit provider.')
+  return selected[0]
+}
+
+function activeAnalyticsProvider(
+  names: readonly Package[],
+): z.infer<typeof analyticsProviders> | undefined {
+  const selected = analyticsProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust analytics provider.')
   return selected[0]
 }
 
@@ -426,6 +443,9 @@ molecule-api-ai-conversation = { ${runtime} }
 molecule-api-ai-google = { ${runtime} }
 molecule-api-ai-models-resource = { ${runtime} }
 molecule-api-ai-openai = { ${runtime} }
+molecule-api-analytics-axiom = { ${runtime} }
+molecule-api-analytics-mixpanel = { ${runtime} }
+molecule-api-analytics-posthog = { ${runtime} }
 molecule-api-article = { ${runtime} }
 molecule-api-audit-providers = { ${runtime} }
 molecule-api-auth = { ${runtime} }
@@ -531,6 +551,7 @@ use std::time::Duration;
 
 use axum::{Extension, Router, http::HeaderMap};
 use molecule_api::ai::AI;
+use molecule_api::analytics::{ANALYTICS, Analytics, AnalyticsError};
 use molecule_api::audit::{AUDIT, AuditProvider};
 use molecule_api::bond::{AlreadyBonded, Registry};
 use molecule_api::cache::{CACHE, Cache};
@@ -565,6 +586,9 @@ use molecule_api_ai_anthropic::Anthropic;
 use molecule_api_ai_conversation::{ConversationRoutes, Conversations};
 use molecule_api_ai_google::Google;
 use molecule_api_ai_openai::{Alibaba, DeepSeek, Local, MiniMax, Moonshot, OpenAi, Xai, Zhipu};
+use molecule_api_analytics_axiom::{Axiom, Options as AxiomOptions};
+use molecule_api_analytics_mixpanel::{Mixpanel, Options as MixpanelOptions};
+use molecule_api_analytics_posthog::{BufferOptions as PostHogBuffer, Options as PostHogOptions, PostHog};
 use molecule_api_article::{ArticleRoutes, Articles, ArticlesStore, Dialect as ArticleDialect};
 use molecule_api_audit_providers::{DatabaseAudit, FileAudit, FileOptions};
 use molecule_api_auth::{Auth, AuthConfig};
@@ -683,6 +707,9 @@ impl Config {
         ];
         bonds.expect_bond(DATABASE);
         bonds.expect_bond(MIGRATOR);
+        if self.analytics_providers().next().is_some() {
+            bonds.expect_bond(ANALYTICS);
+        }
         if RATE_LIMITED.iter().any(|name| self.includes(name))
             || self.includes("${RATE_LIMIT_REDIS}") || self.includes("${RATE_LIMIT_MEMORY}")
         {
@@ -968,6 +995,8 @@ impl Config {
 }
 
 struct DenyUnverifiedDevices;
+
+${analyticsWiring}
 
 #[async_trait::async_trait]
 impl DeviceAuthorization for DenyUnverifiedDevices {
@@ -1341,6 +1370,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     config.bond_cache(&bonds, settings.as_ref())?;
     config.bond_queue(&bonds, settings.as_ref()).await?;
     config.bond_cron(&bonds, settings.as_ref())?;
+    config.bond_analytics(&bonds, settings.as_ref())?;
     config.bond_sms(&bonds)?;
     config.bond_email(&bonds).await?;
     let locale = settings.get("MOLECULE_API_LOCALE");
@@ -2294,6 +2324,9 @@ async function checkRustPackageSupport(
     [AI_ZHIPU, 'molecule-api-ai-openai', 'Zhipu'],
     [AI_CONVERSATION, 'molecule-api-ai-conversation', 'AI conversation'],
     [AI_MODELS, 'molecule-api-ai-models-resource', 'AI model catalog'],
+    [ANALYTICS_AXIOM, 'molecule-api-analytics-axiom', 'Axiom analytics'],
+    [ANALYTICS_MIXPANEL, 'molecule-api-analytics-mixpanel', 'Mixpanel analytics'],
+    [ANALYTICS_POSTHOG, 'molecule-api-analytics-posthog', 'PostHog analytics'],
     [BILLING, 'molecule-api-billing-routes', 'billing routes'],
     [PAYMENT, 'molecule-api-payment-resource', 'payment resource'],
     [PAYMENT_METHOD, 'molecule-api-payment-method', 'payment method'],
@@ -2380,6 +2413,7 @@ async function checkRustPackageSupport(
       AI_XAI,
       AI_ZHIPU,
       AI_CONVERSATION,
+      ...analyticsProviders.options,
       ACTIVITY_FEED,
       ARTICLE,
       BOOKING,
@@ -2474,6 +2508,11 @@ export async function addRustPackages(
       throw new Error(`Use ${CLI_COMMAND} swap to change the Rust database provider.`)
     }
     if (inject) {
+      const activeAnalytics = activeAnalyticsProvider(state.injected)
+      const nextAnalytics = activeAnalyticsProvider(names)
+      if (activeAnalytics && nextAnalytics && nextAnalytics !== activeAnalytics) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust analytics provider.`)
+      }
       const activeAudit = activeAuditProvider(state.injected)
       const nextAudit = activeAuditProvider(names)
       if (activeAudit && nextAudit && nextAudit !== activeAudit) {
@@ -2533,6 +2572,7 @@ export async function swapRustProvider(
 ): Promise<void> {
   const selected = normalizePackage(target)
   const database = providers.safeParse(selected)
+  const analytics = analyticsProviders.safeParse(selected)
   const audit = auditProviders.safeParse(selected)
   const cache = cacheProviders.safeParse(selected)
   const queue = queueProviders.safeParse(selected)
@@ -2543,6 +2583,7 @@ export async function swapRustProvider(
   const email = emailProviders.safeParse(selected)
   if (
     !database.success &&
+    !analytics.success &&
     !audit.success &&
     !cache.success &&
     !queue.success &&
@@ -2553,12 +2594,13 @@ export async function swapRustProvider(
     !email.success
   ) {
     throw new Error(
-      'Select a Rust database, audit, cache, queue, exchange-rate, rate limit, search, SMS, or email provider to swap.',
+      'Select a Rust database, analytics, audit, cache, queue, exchange-rate, rate limit, search, SMS, or email provider to swap.',
     )
   }
   await updateState(root, async (state) => {
     let active: Package | undefined
     if (database.success) active = state.database
+    else if (analytics.success) active = activeAnalyticsProvider(state.injected)
     else if (audit.success) active = activeAuditProvider(state.injected)
     else if (cache.success) active = activeCacheProvider(state.injected)
     else if (queue.success) active = activeQueueProvider(state.injected)

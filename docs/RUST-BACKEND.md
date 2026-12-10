@@ -260,6 +260,10 @@ Use `mlcl add @molecule/api-cron-node-cron --inject` to bond the native Tokio sc
 
 Run `mlcl add @molecule/api-emails-mailgun --inject` and set `MAILGUN_API_KEY` and `MAILGUN_DOMAIN`. To switch to SendGrid, set `SENDGRID_API_KEY` and run `mlcl swap @molecule/api-emails-sendgrid --replace @molecule/api-emails-mailgun`. Restart the API after configuring either provider. Startup requires the selected provider's credentials, and application code uses the `molecule_api::email::EMAILS` bond to send messages.
 
+### Analytics
+
+Run `mlcl add @molecule/api-analytics-mixpanel --inject` and set `MIXPANEL_TOKEN`. Switch to PostHog with `mlcl swap @molecule/api-analytics-posthog --replace @molecule/api-analytics-mixpanel` and set `POSTHOG_API_KEY`. Axiom uses `@molecule/api-analytics-axiom` with `AXIOM_TOKEN` and `AXIOM_DATASET`. Restart the API after a provider change. Application code uses the `molecule_api::analytics::ANALYTICS` bond, and the scaffold drains PostHog and Axiom during graceful shutdown.
+
 ## Search providers
 
 Run `mlcl add @molecule/api-search-meilisearch --inject` to register Meilisearch. Set `MEILISEARCH_URL` and the optional `MEILISEARCH_API_KEY`. To select Typesense, set `TYPESENSE_URL` and `TYPESENSE_API_KEY`, then run `mlcl swap @molecule/api-search-typesense --replace @molecule/api-search-meilisearch`. Application code resolves either provider through `bonds.require(molecule_api::search::SEARCH)?`. The command selects the provider in the Rust manifest. Reindex documents through the newly selected provider when your application needs them.
