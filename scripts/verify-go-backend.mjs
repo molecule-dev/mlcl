@@ -832,7 +832,14 @@ async function exerciseClient(baseURL, fullStack) {
     await verifyCommerceAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyInventoryAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyOrderAccess(request, responseJSON, auth, secondAuth, credentials.username)
-    await verifyBillingAccess(request, responseJSON, auth, secondAuth, credentials.username)
+    await verifyBillingAccess(
+      request,
+      responseJSON,
+      auth,
+      secondAuth,
+      credentials.username,
+      runtimeVersion,
+    )
     await verifyInteractionAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyReviewAccess(request, responseJSON, auth, secondAuth, credentials.username)
     await verifyMeetingAccess(

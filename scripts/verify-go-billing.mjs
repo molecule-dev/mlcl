@@ -2,12 +2,21 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 
-export async function verifyBillingAccess(request, responseJSON, auth, otherAuth, label) {
+import semver from 'semver'
+
+const savedCardContractVersion = 'v0.0.0-20261210184501-7a816d0b4115'
+
+export async function verifyBillingAccess(request, responseJSON, auth, otherAuth, label, runtime) {
   const methods = '/me/payment-methods'
   const setup = `${methods}/setup-intent`
   const missing = `${methods}/${randomUUID()}`
-  const methodUnauthorized = 'paymentMethod.error.unauthorized'
   const userUnauthorized = 'resource.error.unauthorized'
+  assert.ok(semver.valid(runtime), 'Saved payment-method checks require the Go runtime version.')
+  const currentContract = semver.gte(runtime, savedCardContractVersion)
+  const methodUnauthorized = currentContract ? userUnauthorized : 'paymentMethod.error.unauthorized'
+  const unavailableSetup = currentContract
+    ? 'paymentMethod.error.setupIntentFailed'
+    : 'config.notConfigured'
   const check = async (path, method, status, headers, body) => {
     const response = await request(path, { method, headers, body })
     assert.equal(response.status, status, `Unexpected status for a ${method} billing probe.`)
@@ -32,9 +41,12 @@ export async function verifyBillingAccess(request, responseJSON, auth, otherAuth
     [`${missing}/default`, 'PUT'],
     [missing, 'DELETE'],
   ]) {
-    await refused(path, method, 401, methodUnauthorized, {})
+    const denied = await refused(path, method, 401, methodUnauthorized, {})
+    if (currentContract) {
+      assert.equal(denied.headers.get('cache-control'), 'no-store')
+    }
   }
-  const unavailable = await refused(setup, 'POST', 503, 'config.notConfigured', auth)
+  const unavailable = await refused(setup, 'POST', 503, unavailableSetup, auth)
   assert.ok(
     unavailable.headers.get('cache-control') === 'no-store' &&
       unavailable.headers.get('referrer-policy') === 'no-referrer',
