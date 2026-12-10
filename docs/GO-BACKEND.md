@@ -496,6 +496,14 @@ mlcl swap @molecule/api-ai-translation-deepl --replace @molecule/api-ai-translat
 
 Application code can call `translation.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/translation` to retrieve the configured provider. Select `@molecule/api-ai-translation` by itself to use the package's types without selecting a provider.
 
+### Translate locally with Bergamot
+
+```sh
+mlcl swap @molecule/api-ai-translation-bergamot --replace @molecule/api-ai-translation-molecule
+```
+
+Use `mlcl add @molecule/api-ai-translation-bergamot --inject` when adding translation to a project for the first time. Bergamot uses Node to run Firefox's CPU translation models. It downloads checksum-verified model files on first use and stores them in `BERGAMOT_CACHE_DIR`, which defaults to the user's Molecule cache. Supply `BERGAMOT_WASM_PATH` and `BERGAMOT_GLUE_PATH` together as absolute paths to use an installed runtime. For offline operation, populate the model cache before disconnecting the server.
+
 ## Configure application caching
 
 ```sh

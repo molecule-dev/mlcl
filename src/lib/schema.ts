@@ -1714,6 +1714,13 @@ export const GoApiRegistry = z.object({
             regionEnv: GoEnvironmentName,
           }),
           z.object({
+            kind: z.literal('bergamot'),
+            path: GoProviderPath,
+            cacheDirEnv: GoEnvironmentName,
+            wasmPathEnv: GoEnvironmentName,
+            gluePathEnv: GoEnvironmentName,
+          }),
+          z.object({
             kind: z.literal('molecule'),
             path: GoProviderPath,
             apiKeyEnv: GoEnvironmentName,

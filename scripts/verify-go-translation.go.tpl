@@ -44,6 +44,19 @@ func TestGeneratedGoTranslation(t *testing.T) {
 		}
 		t.Setenv(key, "go-translation-fixture:fx")
 	}
+	if mode == "bergamot" {
+		t.Run("paired runtime files", func(t *testing.T) {
+			t.Setenv("BERGAMOT_WASM_PATH", filepath.Join(t.TempDir(), "go-bergamot.wasm"))
+			t.Setenv("BERGAMOT_GLUE_PATH", "")
+			app, err := newApplication(t.Context())
+			if app != nil {
+				_ = app.Close()
+			}
+			if err == nil || !strings.Contains(err.Error(), "BERGAMOT_GLUE_PATH") {
+				t.Fatal("Bergamot accepted an incomplete local runtime configuration")
+			}
+		})
+	}
 	app, err := newApplication(t.Context())
 	if err != nil {
 		t.Fatal("could not start the generated translation fixture")
@@ -72,5 +85,22 @@ func TestGeneratedGoTranslation(t *testing.T) {
 	cancel()
 	if _, err := provider.Translate(ctx, translation.Request{}); !errors.Is(err, context.Canceled) {
 		t.Fatal("translation did not honor a canceled request")
+	}
+	if mode == "bergamot" {
+		result, err := provider.Translate(t.Context(), translation.Request{
+			SourceLang: "de", TargetLang: "de-DE", Texts: []string{"Guten Morgen 🌍"},
+		})
+		if err != nil || len(result.Translations) != 1 || result.Translations[0].Text != "Guten Morgen 🌍" {
+			t.Fatal("the offline provider did not preserve same-language input")
+		}
+		if os.Getenv("GO_MLCL_BERGAMOT_LIVE") == "1" {
+			result, err = provider.Translate(t.Context(), translation.Request{
+				SourceLang: "en", TargetLang: "de", Texts: []string{"Good morning.", "Hello, {{name}}!"}, Protect: []string{"{{name}}"},
+			})
+			if err != nil || len(result.Translations) != 2 || !strings.Contains(strings.ToLower(result.Translations[0].Text), "morgen") ||
+				!strings.Contains(result.Translations[1].Text, "{{name}}") {
+				t.Fatal("the generated app did not translate with the live Firefox CPU model")
+			}
+		}
 	}
 }

@@ -155,6 +155,19 @@
           "regionEnv": "AWS_TRANSLATE_REGION"
         }
       },
+      "@molecule/api-ai-translation-bergamot": {
+        "requires": [
+          "@molecule/api-ai-translation"
+        ],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "translation": {
+          "kind": "bergamot",
+          "path": "bonds/translation/bergamot",
+          "cacheDirEnv": "BERGAMOT_CACHE_DIR",
+          "wasmPathEnv": "BERGAMOT_WASM_PATH",
+          "gluePathEnv": "BERGAMOT_GLUE_PATH"
+        }
+      },
       "@molecule/api-ai-translation-deepl": {
         "requires": [
           "@molecule/api-ai-translation"

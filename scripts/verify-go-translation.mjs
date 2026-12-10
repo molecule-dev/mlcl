@@ -12,7 +12,7 @@ import semver from 'semver'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-ai-translation'
-const providers = ['amazon', 'molecule', 'google', 'deepl']
+const providers = ['amazon', 'molecule', 'google', 'deepl', 'bergamot']
 const cloudEndpoints = {
   google: {
     key: 'GOOGLE_TRANSLATE_API_KEY',
@@ -101,6 +101,14 @@ async function verifySelection(project, mode, goApi, env) {
         /Credentials:\s+translationSettings\.Credentials/.test(source) &&
         !source.includes('AWS_TRANSLATE_ENDPOINT'),
       'Amazon Translate did not scope credentials to the official endpoint.',
+    )
+  }
+  if (mode === 'bergamot') {
+    assert(
+      source.includes('/bonds/translation/bergamot') &&
+        source.includes('translationProvider.Close') &&
+        !source.includes('translationKeyEnv'),
+      'Bergamot should own its workers and use no hosted credentials.',
     )
   }
   if (Object.hasOwn(cloudEndpoints, mode)) {
@@ -198,6 +206,7 @@ async function verifyTranslations() {
   )
   const root = await mkdtemp(join(tmpdir(), 'go-translation-'))
   try {
+    const bergamotCache = process.env.MOLECULE_TEST_BERGAMOT_CACHE
     const awsProfile = join(root, 'go-translation-aws-profile')
     await writeFile(awsProfile, '', { flag: 'wx', mode: 0o600 })
     const env = {
@@ -214,6 +223,8 @@ async function verifyTranslations() {
       GOOGLE_TRANSLATE_BASE_URL: 'http://127.0.0.1:1',
       DEEPL_API_KEY: 'go-deepl-translation-fixture:fx',
       DEEPL_BASE_URL: 'http://127.0.0.1:1',
+      BERGAMOT_CACHE_DIR: bergamotCache || join(root, 'go-bergamot-cache'),
+      GO_MLCL_BERGAMOT_LIVE: bergamotCache ? '1' : '',
     }
     const project = await scaffold(root, 'go-translation-api', core, env)
     const probe = await readFile(new URL('./verify-go-translation.go.tpl', import.meta.url))
@@ -285,13 +296,31 @@ async function verifyTranslations() {
       await check(project, mode, env)
       previous = next
     }
+    const bergamot = providerPackage('bergamot')
+    const offline = await scaffold(root, 'go-bergamot-translation', bergamot, env)
+    await verifySelection(offline, 'bergamot', goApi, env)
+    const offlineExample = (await readFile(join(offline, '.env.example'), 'utf8')).split('\n')
+    assert(
+      ['BERGAMOT_CACHE_DIR=', 'BERGAMOT_WASM_PATH=', 'BERGAMOT_GLUE_PATH='].every((entry) =>
+        offlineExample.includes(entry),
+      ) && !offlineExample.includes('MOLECULE_API_KEY='),
+      'Bergamot should expose only local model settings.',
+    )
+    passed(
+      await runCLI(['swap', bergamot, '--replace', previous], project, env),
+      'Swap to Bergamot',
+    )
+    await verifySelection(project, 'bergamot', goApi, env)
+    await check(project, 'bergamot', env)
     assert(
       (await readFile(join(project, 'main.go'))).equals(owned) &&
         (await readFile(join(project, '.env.example'))).equals(ownedExample),
       'Cloud translation swaps changed application-owned project files.',
     )
     console.log(
-      'Go SQLite passed translation wiring, provider injection, swaps and compiler checks.',
+      bergamotCache
+        ? 'Go SQLite passed translation providers and live Bergamot CPU inference.'
+        : 'Go SQLite passed translation providers, including offline Bergamot wiring and swaps.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })
