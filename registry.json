@@ -19259,6 +19259,78 @@
         "login.microsoftonline.com"
       ]
     },
+    "@molecule/api-oauth-slack": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "auth",
+      "label": "Slack OAuth",
+      "description": "Slack OAuth (Sign in with Slack OpenID Connect) provider for molecule.dev.",
+      "stack": "api",
+      "implements": "@molecule/api-oauth",
+      "exports": [
+        "getAuthorizeUrl",
+        "oauthSlackSecretDefinitions",
+        "OAuthAuthorizeUrlBuilder",
+        "OAuthAuthorizeUrlParams",
+        "OAuthUserProps",
+        "OAuthVerifier",
+        "serverName",
+        "verify"
+      ],
+      "secrets": [
+        {
+          "name": "OAUTH_SLACK_CLIENT_ID",
+          "required": true,
+          "label": "Slack OAuth client ID",
+          "setupUrl": "https://api.slack.com/apps",
+          "instructions": "Slack API Apps → Basic Information → App Credentials; add your app origin under OAuth & Permissions → Redirect URLs and enable Public Distribution.",
+          "example": "123456789012.3456789012345"
+        },
+        {
+          "name": "OAUTH_SLACK_CLIENT_SECRET",
+          "required": true,
+          "label": "Slack OAuth client secret",
+          "setupUrl": "https://api.slack.com/apps",
+          "instructions": "Shown under Basic Information → App Credentials in Slack API Apps."
+        }
+      ],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "bondWiring": {
+        "type": "named",
+        "bondCategory": "oauth",
+        "nameExport": "serverName",
+        "providerExports": [
+          "serverName",
+          "verify",
+          "getAuthorizeUrl"
+        ]
+      },
+      "optionalFeature": "oauth",
+      "path": "packages/api/bonds/oauth/slack",
+      "intentHints": [
+        "slack oauth",
+        "slack sign in",
+        "sign in with slack",
+        "social login slack"
+      ],
+      "quickStart": "// npm install @molecule/api-oauth-slack --workspace=api\n// Env: OAUTH_SLACK_CLIENT_ID, OAUTH_SLACK_CLIENT_SECRET (server-only).\nimport { bond } from '@molecule/api-bond'\nimport { getAuthorizeUrl, serverName, verify } from '@molecule/api-oauth-slack'\n\n// api/src/bonds/oauth-slack.ts, called from setupBonds() — the `oauth`\n// category is NAMED: providers coexist, and the bond name IS the\n// serverName ('slack').\nbond('oauth', serverName, { serverName, verify, getAuthorizeUrl })",
+      "egressHosts": [
+        "slack.com"
+      ]
+    },
     "@molecule/api-oauth-twitter": {
       "language": "typescript",
       "runtime": "node",
@@ -93032,12 +93104,13 @@
         "GoogleLogo",
         "LinkedInLogo",
         "MicrosoftLogo",
-        "OAuthLogoProps",
-        "OAuthProviderId",
-        "OAuthProviderLogo",
         "OAuthProviderLogoProps",
+        "OAuthProviderLogo",
+        "SlackLogo",
         "TwitterLogo",
-        "XLogo"
+        "XLogo",
+        "OAuthProviderId",
+        "OAuthLogoProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -93083,8 +93156,9 @@
         "GoogleLogo",
         "LinkedInLogo",
         "MicrosoftLogo",
-        "OAuthProviderLogoProps",
         "OAuthProviderLogo",
+        "OAuthProviderLogoProps",
+        "SlackLogo",
         "TwitterLogo",
         "XLogo",
         "OAuthProviderId",
@@ -93135,6 +93209,7 @@
         "MicrosoftLogo",
         "OAuthProviderLogoProps",
         "OAuthProviderLogo",
+        "SlackLogo",
         "TwitterLogo",
         "XLogo",
         "OAuthProviderId",
@@ -93178,6 +93253,7 @@
         "LinkedInLogo",
         "MicrosoftLogo",
         "OAuthProviderLogo",
+        "SlackLogo",
         "TwitterLogo",
         "XLogo",
         "OAuthProviderId",
@@ -93223,6 +93299,7 @@
         "MicrosoftLogo",
         "OAuthProviderLogoProps",
         "OAuthProviderLogo",
+        "SlackLogo",
         "TwitterLogo",
         "XLogo",
         "OAuthProviderId",
@@ -120621,6 +120698,7 @@
       "@molecule/api-oauth-google@1.2.4": null,
       "@molecule/api-oauth-linkedin@1.0.0": null,
       "@molecule/api-oauth-microsoft@1.0.6": null,
+      "@molecule/api-oauth-slack@1.0.0": null,
       "@molecule/api-oauth-twitter@1.2.4": null,
       "@molecule/api-oauth@1.1.2": null,
       "@molecule/api-ocr-llm@1.1.2": null,
@@ -122762,6 +122840,7 @@
       "@molecule/api-oauth-google": "1.2.4",
       "@molecule/api-oauth-linkedin": "1.0.0",
       "@molecule/api-oauth-microsoft": "1.0.6",
+      "@molecule/api-oauth-slack": "1.0.0",
       "@molecule/api-oauth-twitter": "1.2.4",
       "@molecule/api-ocr": "1.1.1",
       "@molecule/api-ocr-llm": "1.1.2",
