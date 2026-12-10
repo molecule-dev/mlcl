@@ -62,7 +62,7 @@
     "@molecule/app-locales-legal-default": "1.1.0",
     "@molecule/app-locales-lifecycle": "1.2.0",
     "@molecule/app-locales-live-preview": "1.1.0",
-    "@molecule/app-locales-oauth-buttons": "1.1.0",
+    "@molecule/app-locales-oauth-buttons": "1.2.0",
     "@molecule/app-locales-push": "1.1.0",
     "@molecule/app-locales-react": "1.3.0",
     "@molecule/app-locales-root-error-boundary": "1.1.0",
