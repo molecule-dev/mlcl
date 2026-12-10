@@ -34,13 +34,11 @@ mlcl swap @molecule/api-database-postgresql --replace @molecule/api-database-sql
 
 Run these commands inside the standalone project or from the full-stack root. Dependencies come from the registry. Applying the same `add --inject` twice leaves one wiring entry per resource. Keep application code in `main.go`. With installation enabled, the CLI checks changes against that code before replacing the generated wiring and records the selection in `molecule.go.json`.
 
-Injection and swaps append new setting examples to the API's `.env.example`, in `api/` for a full-stack project. Put real credentials in the ignored `.env` file or the process environment.
-
 Use `add --inject --no-install` to defer downloading dependencies. The CLI updates the runtime requirement, generated wiring and package selection together, while honoring a Go module replacement that applies to the current requirement. Run `go mod tidy` when you are ready to fetch dependencies and update `go.sum`.
 
 Address, Bookmark, and Follow are opt-in. Select them at creation with `--packages` or later with `add --inject`. Each includes the user resource. Address operations under `/api/addresses` require authentication and access to the caller's own addresses. Follow mutations and viewer state require authentication. The target's follower list at `/api/{targetType}/{targetID}/followers` is public.
 
-After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move existing data separately if needed. PostgreSQL unit checks require a separate `MOLECULE_TEST_POSTGRESQL_URL` with a `go-`-prefixed database name.
+After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move existing data separately if needed. PostgreSQL unit checks require a separate `MOLECULE_TEST_POSTGRESQL_URL` with a `go-`-prefixed database name. Apps created with `--packages @molecule/api-database-postgresql` list both settings in `.env.example`. Adding or swapping providers preserves existing environment files.
 
 To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or run `mlcl swap @molecule/api-database-mysql --replace @molecule/api-database-sqlite`. Set `MYSQL_URL` in the private API environment. Set `MOLECULE_TEST_MYSQL_URL` to a separate `go-`-prefixed database for `mlcl check`. The provider swap changes the generated wiring. Move application data separately.
 
