@@ -3239,7 +3239,11 @@ async function verifyClient(endpoint, options) {
       assert.equal(job.status, 'queued')
       assert.equal(job.queueName, 'video-render')
       const jobPath = `/render/jobs/${job.jobId}`
-      assert.equal((await requestAsStranger(jobPath, 'DELETE')).status, 404)
+      for (const method of ['GET', 'DELETE']) {
+        const denied = await requestAsStranger(jobPath, method)
+        assert.equal(denied.status, 404)
+        assert.deepEqual(await denied.json(), { status: 'failed', error: 'Unknown jobId' })
+      }
       let status
       for (let attempt = 0; attempt < 100; attempt++) {
         const response = await request(jobPath, 'GET')
@@ -3253,6 +3257,9 @@ async function verifyClient(endpoint, options) {
         assert.equal(status.progress, 1)
         const bytes = await readFile(status.outputUrl)
         assert.equal(bytes.subarray(4, 8).toString(), 'ftyp')
+        const denied = await requestAsStranger(jobPath, 'GET')
+        assert.equal(denied.status, 404)
+        assert.deepEqual(await denied.json(), { status: 'failed', error: 'Unknown jobId' })
       } else {
         assert.equal(status.status, 'failed')
         assert.equal(status.error, 'FFmpeg executable is unavailable')

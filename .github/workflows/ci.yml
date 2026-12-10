@@ -339,6 +339,20 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component clippy
       - name: Install Chromium for the Rust browser tests
         run: npx --no-install playwright install chromium
+      - name: Prepare FFmpeg for the Rust video worker
+        timeout-minutes: 5
+        run: |
+          if ! ffmpeg_path="$(command -v ffmpeg)"; then
+            archive="$RUNNER_TEMP/molecule-ffmpeg.tar.xz"
+            curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+              --output "$archive" \
+              https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-2/jellyfin-ffmpeg_8.1.3-2_portable_linux64-gpl.tar.xz
+            printf '%s  %s\n' 1df84d04c4322902dba81c290508cdf3d89524d210b9fe03154bea6c4e3bfbb6 "$archive" | sha256sum --check --status
+            tar -xJf "$archive" -C "$RUNNER_TEMP" ffmpeg
+            ffmpeg_path="$RUNNER_TEMP/ffmpeg"
+          fi
+          "$ffmpeg_path" -version | sed -n '1p'
+          printf 'MOLECULE_TEST_FFMPEG=%s\n' "$ffmpeg_path" >> "$GITHUB_ENV"
       - name: Check the isolated search services
         env:
           MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
