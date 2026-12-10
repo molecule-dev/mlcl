@@ -86,15 +86,15 @@ Status legend: ✅ parity · 🔶 partial · ⬜ gap · ➖ N/A
 
 ## Environment & secrets
 
-| Capability              | Route(s)                 | Decision         | CLI                                                                                                                                       | MCP                                                         | Status |
-| ----------------------- | ------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------ |
-| Local .env CRUD         | —                        | local-equivalent | `env list/get/set/unset`                                                                                                                  | `list_env_vars`/`get_env_var`/`set_env_var`/`unset_env_var` | ✅     |
-| Platform env read/write | GET/PUT /env             | parity           | `env pull/push`                                                                                                                           | `pull_env_vars`/`push_env_vars`                             | ✅     |
-| Env detected keys       | GET /env/detected        | parity           | `env detected` (cloud) · `env check` (local equivalent — code reads + registry declarations vs the workspace .env files, `--fix` appends) | `check_env_vars`                                            | ✅     |
-| Vault secrets           | /vault CRUD              | parity           | `vault list/set/rm`                                                                                                                       | —                                                           | ✅     |
-| Vault runtime tokens    | /vault/token mint/revoke | parity           | `vault token [--revoke]`                                                                                                                  | —                                                           | ✅     |
-| Credential broker       | /vault/broker            | parity           | `vault broker [--disable]`                                                                                                                | —                                                           | ✅     |
-| Project API keys (mk_)  | /api-keys CRUD           | parity           | `apikey list/create/rm`                                                                                                                   | `create_api_key`                                            | ✅     |
+| Capability              | Route(s)                 | Decision         | CLI                                                                                                                                       | MCP                                                                           | Status |
+| ----------------------- | ------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------ |
+| Local .env CRUD         | —                        | local-equivalent | `env list/get/set/unset/import`                                                                                                           | `list_env_vars`/`get_env_var`/`set_env_var`/`unset_env_var`/`import_env_vars` | ✅     |
+| Platform env read/write | GET/PUT /env             | parity           | `env pull/push`                                                                                                                           | `pull_env_vars`/`push_env_vars`                                               | ✅     |
+| Env detected keys       | GET /env/detected        | parity           | `env detected` (cloud) · `env check` (local equivalent — code reads + registry declarations vs the workspace .env files, `--fix` appends) | `check_env_vars`                                                              | ✅     |
+| Vault secrets           | /vault CRUD              | parity           | `vault list/set/rm`                                                                                                                       | —                                                                             | ✅     |
+| Vault runtime tokens    | /vault/token mint/revoke | parity           | `vault token [--revoke]`                                                                                                                  | —                                                                             | ✅     |
+| Credential broker       | /vault/broker            | parity           | `vault broker [--disable]`                                                                                                                | —                                                                             | ✅     |
+| Project API keys (mk_)  | /api-keys CRUD           | parity           | `apikey list/create/rm`                                                                                                                   | `create_api_key`                                                              | ✅     |
 
 ## Database
 
@@ -193,12 +193,12 @@ the project whose `MOLECULE_API_KEY` the tool call uses.
 
 ## Ops
 
-| Capability             | Route(s)                  | Decision            | CLI               | MCP      | Status |
-| ---------------------- | ------------------------- | ------------------- | ----------------- | -------- | ------ |
-| Telemetry              | POST /v1/telemetry/cli    | parity (opt-out)    | built-in          | built-in | ✅     |
-| Status page            | GET /status/history, /rss | parity              | `status`          | —        | ✅     |
-| Activities list/export | GET /activities           | parity              | `activities list` | —        | ✅     |
-| Analytics dashboards   | /analytics/*              | ide-only (admin UI) | —                 | —        | ➖     |
+| Capability                  | Route(s)                  | Decision            | CLI                                 | MCP                               | Status |
+| --------------------------- | ------------------------- | ------------------- | ----------------------------------- | --------------------------------- | ------ |
+| Telemetry & capability gaps | POST /v1/telemetry/cli    | parity (opt-out)    | built-in, `telemetry`, `gap report` | built-in, `report_capability_gap` | ✅     |
+| Status page                 | GET /status/history, /rss | parity              | `status`                            | —                                 | ✅     |
+| Activities list/export      | GET /activities           | parity              | `activities list`                   | —                                 | ✅     |
+| Analytics dashboards        | /analytics/*              | ide-only (admin UI) | —                                   | —                                 | ➖     |
 
 ---
 

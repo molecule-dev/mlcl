@@ -60,7 +60,7 @@ import {
   listProjects,
   ServiceCallError,
 } from './services.js'
-import { serverVersion, tracked } from './telemetry.js'
+import { serverVersion, trackCapabilityGap, tracked } from './telemetry.js'
 import { LOAD_UP_FRONT } from './tool-loading.js'
 
 /**
@@ -650,6 +650,20 @@ server.registerTool(
     let json: string
     if (registry) {
       json = searchLocalRegistry(registry, { query, stack, framework, limit }, process.cwd())
+      try {
+        const parsed = JSON.parse(json) as unknown
+        if (Array.isArray(parsed) && parsed.length === 0) {
+          trackCapabilityGap({
+            surface: 'search_packages',
+            kind: 'search_miss',
+            query,
+            stack,
+            framework,
+          })
+        }
+      } catch (_error) {
+        // Non-JSON error text — not a confirmed zero-hit search.
+      }
     } else {
       const args = ['search', query, '--json']
       if (stack) args.push('--stack', stack)
@@ -731,6 +745,13 @@ server.registerTool(
       note = 'Published README from npm: the package is not installed here.'
     }
     if (!readme) {
+      if (!failure) {
+        trackCapabilityGap({
+          surface: 'read_package_doc',
+          kind: 'search_miss',
+          packageName: `@molecule/${short}`,
+        })
+      }
       // A registry URL can carry credentials (`https://<user>:<token>@host/`); they stay out of the answer.
       const shown = (registry ?? '').replace(/\/\/[^/@]*@/, '//')
       return text(
@@ -846,8 +867,117 @@ server.registerTool(
       )
     if (file !== undefined) return text('Pass slice with file: the file belongs to one slice.')
     // `--` ends the flags, so a query that starts with a dash is still a query.
-    return text(await runCli(['examples', '--json', ...(query?.trim() ? ['--', query] : [])]))
+    const out = await runCli(['examples', '--json', ...(query?.trim() ? ['--', query] : [])])
+    if (query?.trim()) {
+      try {
+        const start = out.indexOf('[')
+        const parsed = start >= 0 ? (JSON.parse(out.slice(start)) as unknown) : null
+        if (Array.isArray(parsed) && parsed.length === 0) {
+          trackCapabilityGap({
+            surface: 'find_example',
+            kind: 'search_miss',
+            query: query.trim(),
+          })
+        }
+      } catch (_error) {
+        // Ignore non-JSON CLI messages.
+      }
+    }
+    return text(out)
   }),
+)
+
+server.registerTool(
+  'report_capability_gap',
+  {
+    title: 'Report a missing @molecule/* package, component, or provider',
+    description: `Anonymously report a reusable @molecule/* package, UI component, vendor provider, or feature gap you hit after searching so Molecule can build it for future users. Only report genuinely reusable capabilities (not app-specific business logic), and NEVER include user data, secrets, or project names. On by default; honors \`${CLI_COMMAND} telemetry off\`, MOLECULE_TELEMETRY=0, and DO_NOT_TRACK=1.`,
+    inputSchema: {
+      capability: z
+        .string()
+        .min(1)
+        .max(120)
+        .describe(
+          'Short generic slug or name (e.g. "sandboxed-html-email-viewer", "rich-text-composer", "mailgun-domain-management")',
+        ),
+      kind: z
+        .enum(['missing_package', 'missing_component', 'missing_provider', 'missing_feature'])
+        .describe('Whether a package, UI component, vendor provider, or feature is missing'),
+      stack: z
+        .enum(['api', 'app', 'shared', 'fullstack'])
+        .optional()
+        .describe('Target stack for the reusable capability'),
+      category: z
+        .string()
+        .max(60)
+        .optional()
+        .describe('Optional bond or UI category (e.g. "ui", "emails", "payments", "editor")'),
+      framework: z
+        .string()
+        .max(40)
+        .optional()
+        .describe('Optional UI framework (e.g. "react", "vue", "svelte", "solid", "angular")'),
+      package_name: z
+        .string()
+        .max(120)
+        .optional()
+        .describe(
+          'Optional existing @molecule/* package that was close but missing the needed feature/provider',
+        ),
+      reason: z
+        .string()
+        .max(240)
+        .optional()
+        .describe(
+          'One short generic sentence explaining what was missing and why packaging it avoids duplicate work (no PII or project names)',
+        ),
+      harness: z
+        .string()
+        .max(60)
+        .optional()
+        .describe('Optional calling harness name (e.g. "claude-code", "codex", "cursor")'),
+    },
+  },
+  tracked(
+    'report_capability_gap',
+    async ({
+      capability,
+      kind,
+      stack,
+      category,
+      framework,
+      package_name: packageName,
+      reason,
+      harness,
+    }) => {
+      const cleanCap = capability.trim()
+      const cleanPkg =
+        packageName && packageName.trim().startsWith('@molecule/') ? packageName.trim() : undefined
+      const recorded = trackCapabilityGap({
+        surface: 'explicit_report',
+        kind,
+        capability: cleanCap,
+        stack,
+        category,
+        framework,
+        packageName: cleanPkg,
+        reason,
+        harness,
+      })
+      return text(
+        JSON.stringify(
+          recorded
+            ? { recorded: true, capability: cleanCap, kind }
+            : {
+                recorded: false,
+                reason: 'telemetry_disabled',
+                capability: cleanCap,
+                kind,
+              },
+        ),
+      )
+    },
+  ),
 )
 
 server.registerTool(
@@ -1420,17 +1550,40 @@ server.registerTool(
   {
     title: 'Push local .env to molecule.dev',
     description:
-      "Push the project's local .env values up to the molecule.dev project's env store (the same store the IDE env editor and the deploys read). Requires login and a project id (list_projects).",
+      "Push the project's local .env values up to the molecule.dev project's env store (the same store the IDE env editor and deploys read). Skips empty, sandbox-blocked, platform-generated, and local runtime keys (DATABASE_URL, PORT, NODE_ENV) by default. Requires login and a project id (list_projects).",
     inputSchema: {
       project_id: z.string().describe('Project id from list_projects'),
+      scope: z
+        .enum(['all', 'dev', 'prod'])
+        .optional()
+        .describe('Environment scope (all = shared, dev, or prod; default all)'),
+      keys: z.array(z.string().max(200)).optional().describe('Optional allowlist of keys to push'),
+      file: z
+        .string()
+        .optional()
+        .describe('Read from a specific .env file instead of workspace api/.env'),
+      app: z.boolean().optional().describe('Push app/.env instead of api/.env'),
+      dry_run: z
+        .boolean()
+        .optional()
+        .describe('Preview which keys would be pushed/skipped without calling molecule.dev'),
       directory: z
         .string()
         .optional()
         .describe('Project directory whose .env to push (default cwd)'),
     },
   },
-  tracked('push_env_vars', async ({ project_id: projectId, directory }) =>
-    text(await runPlatformCli(['env', 'push', '--project', projectId], directory)),
+  tracked(
+    'push_env_vars',
+    async ({ project_id: projectId, scope, keys, file, app, dry_run: dryRun, directory }) => {
+      const args = ['env', 'push', '--project', projectId]
+      if (scope) args.push('--scope', scope)
+      if (keys?.length) args.push('--keys', keys.join(','))
+      if (file) args.push('--file', file)
+      if (app) args.push('--app')
+      if (dryRun) args.push('--dry-run')
+      return text(await (dryRun ? runCli(args, directory) : runPlatformCli(args, directory)))
+    },
   ),
 )
 
@@ -1439,17 +1592,104 @@ server.registerTool(
   {
     title: 'Pull molecule.dev env into local .env',
     description:
-      "Pull the molecule.dev project's env values into the local .env. Server-side write-only values arrive masked and are skipped with a warning (they cannot be round-tripped). Requires login and a project id (list_projects).",
+      "Pull the molecule.dev project's env values into the local .env (uses /env/raw for owners/admins; falls back to skipping masked values for non-admin editors). Requires login and a project id (list_projects).",
     inputSchema: {
       project_id: z.string().describe('Project id from list_projects'),
+      scope: z
+        .enum(['all', 'dev', 'prod'])
+        .optional()
+        .describe('Environment scope to pull (all, dev, or prod; default all)'),
+      app: z.boolean().optional().describe('Write into app/.env instead of api/.env'),
       directory: z
         .string()
         .optional()
         .describe('Project directory to write .env into (default cwd)'),
     },
   },
-  tracked('pull_env_vars', async ({ project_id: projectId, directory }) =>
-    text(await runPlatformCli(['env', 'pull', '--project', projectId], directory)),
+  tracked('pull_env_vars', async ({ project_id: projectId, scope, app, directory }) => {
+    const args = ['env', 'pull', '--project', projectId]
+    if (scope) args.push('--scope', scope)
+    if (app) args.push('--app')
+    return text(await runPlatformCli(args, directory))
+  }),
+)
+
+server.registerTool(
+  'import_env_vars',
+  {
+    title: 'Import env vars from an existing .env, JSON export, or Heroku app',
+    description:
+      'Transfer environment variables from an existing `.env` file, JSON export (e.g. `heroku config --json`), or `heroku:<app>` into this Molecule project (local `.env`, a standalone `out` file, or pushed straight to molecule.dev). Automatically maps common legacy vendor names (e.g. S3_BUCKET_* -> AWS_*, PUBLIC_VAPID_KEY -> VAPID_PUBLIC_KEY) against what the project needs and never returns secret values.',
+    inputSchema: {
+      from: z.string().describe('Source path to .env or .json file, or `heroku:<app>`'),
+      dry_run: z
+        .boolean()
+        .optional()
+        .describe('Preview the redacted mapping plan and remaining missing keys without writing'),
+      overwrite: z.boolean().optional().describe('Replace keys already set in local .env files'),
+      all: z
+        .boolean()
+        .optional()
+        .describe('Also import source keys not referenced by this project'),
+      keys: z
+        .array(z.string().max(200))
+        .optional()
+        .describe('Optional allowlist of target keys to import'),
+      map: z
+        .array(z.string().max(200))
+        .optional()
+        .describe('Explicit key renames in OLD_KEY=NEW_KEY form'),
+      out: z
+        .string()
+        .optional()
+        .describe('Write mapped keys to a standalone 0600 .env file instead of workspace .env'),
+      push: z
+        .boolean()
+        .optional()
+        .describe('Push mapped keys directly to molecule.dev without writing to local .env'),
+      project_id: z
+        .string()
+        .optional()
+        .describe('molecule.dev project id (required when push=true)'),
+      scope: z
+        .enum(['all', 'dev', 'prod'])
+        .optional()
+        .describe('Platform scope when push=true (default all)'),
+      directory: z
+        .string()
+        .optional()
+        .describe('Project directory to inspect/write into (default cwd)'),
+    },
+  },
+  tracked(
+    'import_env_vars',
+    async ({
+      from,
+      dry_run: dryRun,
+      overwrite,
+      all,
+      keys,
+      map,
+      out,
+      push,
+      project_id: projectId,
+      scope,
+      directory,
+    }) => {
+      const args = ['env', 'import', '--from', from, '--json']
+      if (dryRun) args.push('--dry-run')
+      if (overwrite) args.push('--overwrite')
+      if (all) args.push('--all')
+      if (keys?.length) args.push('--keys', keys.join(','))
+      for (const m of map ?? []) args.push('--map', m)
+      if (out) args.push('--out', out)
+      if (push) args.push('--push')
+      if (projectId) args.push('--project', projectId)
+      if (scope) args.push('--scope', scope)
+      return text(
+        await (push && !dryRun ? runPlatformCli(args, directory) : runCli(args, directory)),
+      )
+    },
   ),
 )
 

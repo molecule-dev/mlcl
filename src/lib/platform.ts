@@ -151,33 +151,78 @@ export function listProjects(token?: string): Promise<PlatformProject[]> {
   return request('/projects', { token })
 }
 
+export type PlatformEnvScope = 'all' | 'dev' | 'prod'
+
 export interface PlatformEnvVar {
   key: string
   value?: string
-  scope?: 'all' | 'dev' | 'prod'
+  scope?: PlatformEnvScope
   masked?: boolean
 }
 
-/** GET /projects/:id/env — the IDE's env editor data (values masked server-side). */
-export async function getProjectEnv(projectId: string, token?: string): Promise<PlatformEnvVar[]> {
-  const raw = (await request<unknown>(`/projects/${projectId}/env`, { token })) as {
-    envVars?: Record<string, { value?: string; masked?: boolean; scope?: string }>
+function parseProjectEnvPayload(
+  raw: unknown,
+  defaultScope: PlatformEnvScope,
+  defaultMasked: boolean,
+): PlatformEnvVar[] {
+  const payload = raw as {
+    envVars?: Record<string, string | { value?: string; masked?: boolean; scope?: string }>
+    environment?: PlatformEnvScope
   }
-  return Object.entries(raw.envVars ?? {}).map(([key, v]) => ({
-    key,
-    value: v?.value,
-    masked: v?.masked,
-    scope: v?.scope as PlatformEnvVar['scope'],
-  }))
+  const scope = payload?.environment ?? defaultScope
+  return Object.entries(payload?.envVars ?? {}).map(([key, v]) => {
+    if (typeof v === 'string') {
+      return { key, value: v, masked: defaultMasked, scope }
+    }
+    return {
+      key,
+      value: v?.value,
+      masked: v?.masked ?? defaultMasked,
+      scope: (v?.scope as PlatformEnvScope | undefined) ?? scope,
+    }
+  })
 }
 
-/** PUT /projects/:id/env — upsert values (same route the IDE editor saves through). */
+/**
+ * GET /projects/:id/env (or /env/raw when `raw: true`, falling back cleanly to
+ * the masked route on 403 for non-admin editors).
+ */
+export async function getProjectEnv(
+  projectId: string,
+  token?: string,
+  options: { environment?: PlatformEnvScope; raw?: boolean } = {},
+): Promise<PlatformEnvVar[]> {
+  const scope = options.environment ?? 'all'
+  const query = options.environment ? `?environment=${encodeURIComponent(options.environment)}` : ''
+  if (options.raw) {
+    try {
+      const data = await request<unknown>(`/projects/${projectId}/env/raw${query}`, { token })
+      return parseProjectEnvPayload(data, scope, false)
+    } catch (error) {
+      // Non-admin editors receive 403 on /env/raw — degrade to masked /env so
+      // `env pull` can still report which keys exist and were skipped.
+      if (!(error instanceof PlatformApiError) || error.status !== 403) throw error
+    }
+  }
+  const data = await request<unknown>(`/projects/${projectId}/env${query}`, { token })
+  return parseProjectEnvPayload(data, scope, true)
+}
+
+/**
+ * PUT /projects/:id/env — upsert values (same `{ envVars, environment }` route
+ * the IDE editor saves through).
+ */
 export function putProjectEnv(
   projectId: string,
   values: Record<string, string>,
   token?: string,
+  options: { environment?: PlatformEnvScope } = {},
 ): Promise<unknown> {
-  return request(`/projects/${projectId}/env`, { method: 'PUT', body: { values }, token })
+  const body: { envVars: Record<string, string>; environment?: PlatformEnvScope } = {
+    envVars: values,
+  }
+  if (options.environment) body.environment = options.environment
+  return request(`/projects/${projectId}/env`, { method: 'PUT', body, token })
 }
 
 export interface PlatformDeployment {

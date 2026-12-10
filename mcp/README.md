@@ -93,6 +93,7 @@ molecule-dev/molecule-claude-code` then `/plugin install molecule@molecule`
 | `add_package`                                                     | Install + wire a package by `name`, or by `query`: a capability in words (`mlcl add --inject`) |
 | `swap_provider`                                                   | Swap a wired provider (`mlcl swap`)                                                    |
 | `find_example`                                                    | A working, tested example of a feature, with where each file goes                      |
+| `report_capability_gap`                                           | Anonymously report a missing reusable `@molecule/*` package, UI component, or provider |
 | `check_project`                                                   | Run the project's typecheck, lint, build and tests; one short report                   |
 | `agent_init`                                                      | Write the molecule conventions into this project's agent files                         |
 | `list_templates`                                                  | The flagship app gallery (blog, crm, team-chat, …), for a new app                      |
@@ -103,7 +104,7 @@ molecule-dev/molecule-claude-code` then `/plugin install molecule@molecule`
 | `create_api_key`                                                  | Mint a project API key into the project `.env` (never shown in chat)                   |
 | `check_env_vars`                                                  | Which env vars the app needs (code reads + package declarations) and which are missing |
 | `list_env_vars` / `get_env_var` / `set_env_var` / `unset_env_var` | Local `.env` CRUD (values masked unless revealed)                                      |
-| `push_env_vars` / `pull_env_vars`                                 | Sync local `.env` with the molecule.dev project env                                    |
+| `push_env_vars` / `pull_env_vars` / `import_env_vars`             | Sync local `.env` or import existing env files / Heroku configs into molecule.dev      |
 | `export_project`                                                  | Download the no-lock-in eject bundle (.tar.gz: code + db dump + .env)                  |
 | `embed_text`                                                      | Embeddings on molecule.dev, billed to the project — no OpenAI account                  |
 | `text_to_speech`                                                  | Speech audio from text on molecule.dev, written to a local file                        |
@@ -213,8 +214,9 @@ For CI and scripts, set `MOLECULE_TOKEN` to a token from
   (default: the mlcl repo's raw GitHub URLs once public; `*_FILE` overrides
   for local dev) and `PORT`.
 - All write tools are explicit CLI invocations with explicit arguments — no
-  background behavior. Anonymous opt-out tool-call telemetry (name/outcome/
-  duration only; `MOLECULE_TELEMETRY=0` disables — see the mlcl README's
+  background behavior. Anonymous opt-out tool-call and capability-gap telemetry
+  (on by default; no user data or secrets — disable anytime with `mlcl telemetry off`,
+  `MOLECULE_TELEMETRY=0`, or `DO_NOT_TRACK=1` — see the mlcl README's
   "Telemetry & privacy" section).
 
 ## Requirements

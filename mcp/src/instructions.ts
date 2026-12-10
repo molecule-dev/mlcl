@@ -44,16 +44,20 @@ const WHEN = [
 const ADD =
   'In a non-Molecule project, it writes only bond files and prints the one call to add at startup.'
 
+const GAPS = `- Gaps: when \`search_packages\` has no fit for a reusable package/component/provider, call \`report_capability_gap\` (no PII; \`${CLI_COMMAND} telemetry off\` opts out).`
+
 const LOCAL = [
   ...WHEN,
   `- Packages: \`search_packages\` (only when you don't already know the package name; top hits carry Quick Starts); \`add_package\` (\`query\`/\`name\`) installs & wires; \`swap_provider\` swaps vendors; \`read_package_doc\` (\`section\`/\`search\`) ONLY when a signature is missing from \`scaffold_project\` or Quick Start. ${ADD}`,
   '- New app: call `scaffold_project` right away for local SQLite custom stacks (`@molecule/api-database-sqlite`, `@molecule/api-resource-user`, `@molecule/api-search-sqlite` for any searchable catalog, and matching `@molecule/api-resource-*` like `article`/`comment` in one call; `framework` defaults to `react`, `name: "."` in an empty repo). Call `list_templates` (`query`) when a flagship template (such as `static-site` for static markdown sites/blogs or a Postgres-backed app) could fit and covers the core of the request, and `search_packages` for reusable `@molecule/*` build-time or runtime capabilities (markdown, transcripts, provenance, AI summarization, feeds, sitemap, etc.). Start writing code on turn 2 directly from `scaffold_project` output (`mountedRoutes`, `contractExports`, `resourceModels`, `editPoints`) in 2 batched writes (1: ALL API+migrations+tests; 2: ALL app+locales+tests+README) — NEVER inspect installed packages or scaffold files (`ls`/`cat`/`sed`/`grep`/`read_package_doc`) unless a check fails; add new `t()` keys to `app/src/locales/en/ui.ts`; verify ONCE with `check_project` instead of intermediate `tsc`/`eslint`/`vitest` runs.',
+  GAPS,
 ]
 
 const HOSTED = [
   ...WHEN,
   `- Packages: \`search_packages\` compares (top hits include Quick Starts + env vars); \`read_package_doc\` (\`section\`/\`search\`) only when needed. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\` (swap via \`${CLI_COMMAND} swap\`). ${ADD}`,
   `- New app: \`list_templates\` with \`query\` (at most 1–2 \`slug\`s); use a template only when it covers the core of the request, otherwise \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (or \`--template <slug>\`). Full rules: \`molecule://conventions\`.`,
+  GAPS,
 ]
 
 /**
