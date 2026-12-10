@@ -2157,6 +2157,14 @@ export const GoApiRegistry = z.object({
             apiOrigin: z.literal('https://api.resend.com'),
           }),
           z.object({
+            kind: z.literal('ses'),
+            path: z.literal('bonds/emails/ses'),
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            regionEnv: z.literal('AWS_SES_REGION'),
+            endpointEnv: z.literal('AWS_SES_ENDPOINT'),
+          }),
+          z.object({
             kind: z.literal('sendgrid'),
             path: z.literal('bonds/emails/sendgrid'),
             fromEnv: GoEnvironmentName,

@@ -12,7 +12,7 @@ import semver from 'semver'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-emails'
-const providers = ['resend', 'sendgrid', 'mailgun']
+const providers = ['resend', 'sendgrid', 'mailgun', 'ses']
 const bond = (provider) => `${core}-${provider}`
 const steps = ['typecheck', 'lint', 'build', 'unit']
 const managed = ['molecule.go.json', 'molecule_generated.go', 'go.mod', 'go.sum']
@@ -51,6 +51,10 @@ function fixtureEnv(root) {
     MAILGUN_API_KEY: 'go-mailgun-startup-fixture',
     MAILGUN_DOMAIN: 'go-mail.example.invalid',
     MAILGUN_TEST_MODE: 'true',
+    AWS_SES_REGION: 'us-east-1',
+    AWS_ACCESS_KEY_ID: 'go-ses-startup-fixture',
+    AWS_SECRET_ACCESS_KEY: 'go-ses-startup-secret-fixture',
+    AWS_EC2_METADATA_DISABLED: 'true',
   }
 }
 
@@ -60,11 +64,6 @@ async function verifyHostedEmail() {
     'Clear MLCL_GO_RUNTIME_DIR to use the signed Go runtime.',
   )
   const { goApi } = JSON.parse(await readFile(new URL('../registry.json', import.meta.url), 'utf8'))
-  verify(
-    providers.every((kind) => semver.gte(goApi.version, goApi.packages[bond(kind)].minimumRuntime)),
-    'The configured Go runtime must meet the hosted email transport floors.',
-  )
-
   const root = await mkdtemp(join(tmpdir(), 'go-hosted-email-'))
   const project = join(root, 'go-hosted-email-api')
   const env = fixtureEnv(root)
@@ -96,7 +95,8 @@ async function verifyHostedEmail() {
   }
 
   async function check(kind) {
-    const record = goApi.packages[bond(kind)].emailTransport
+    const entry = goApi.packages[bond(kind)]
+    const record = entry.emailTransport
     const state = JSON.parse(await readFile(join(project, 'molecule.go.json'), 'utf8'))
     for (const selection of [state.requested, state.injected]) {
       verify(
@@ -108,28 +108,37 @@ async function verifyHostedEmail() {
       )
     }
     const source = await readFile(join(project, 'molecule_generated.go'), 'utf8')
-    const scopedOrigin =
-      kind === 'mailgun'
-        ? [record.apiOrigin, record.euApiOrigin].every((origin) =>
-            source.includes(`mailOrigin = "${origin}"`),
-          ) && source.includes('BaseURL: mailOrigin')
-        : source.includes(`BaseURL: "${record.apiOrigin}"`)
-    verify(
-      scopedOrigin &&
-        source.includes(`scaffoldHostedEmailKey(setting, "${record.apiKeyEnv}")`) &&
-        !source.includes('RESEND_BASE_URL') &&
-        !source.includes('SENDGRID_BASE_URL'),
-      'The generated app did not scope its email credentials to the canonical vendor origin.',
-    )
+    if (kind === 'ses') {
+      verify(
+        source.includes(`if setting("${record.endpointEnv}") != ""`) &&
+          source.includes(`Config{Region: setting("${record.regionEnv}")}`),
+        'The generated SES app accepted a configured endpoint override.',
+      )
+    } else {
+      const scopedOrigin =
+        kind === 'mailgun'
+          ? [record.apiOrigin, record.euApiOrigin].every((origin) =>
+              source.includes(`mailOrigin = "${origin}"`),
+            ) && source.includes('BaseURL: mailOrigin')
+          : source.includes(`BaseURL: "${record.apiOrigin}"`)
+      verify(
+        scopedOrigin &&
+          source.includes(`scaffoldHostedEmailKey(setting, "${record.apiKeyEnv}")`) &&
+          !source.includes('RESEND_BASE_URL') &&
+          !source.includes('SENDGRID_BASE_URL'),
+        'The generated app did not scope its email credentials to the canonical vendor origin.',
+      )
+    }
 
     const manifest = JSON.parse(
       passed(await run('go', ['mod', 'edit', '-json'], project), 'Inspect the generated Go module'),
     )
+    const runtime = semver.gt(entry.minimumRuntime, goApi.version)
+      ? entry.minimumRuntime
+      : goApi.version
     verify(
       !manifest.Replace?.length &&
-        manifest.Require?.some(
-          (entry) => entry.Path === goApi.module && entry.Version === goApi.version,
-        ),
+        manifest.Require?.some((entry) => entry.Path === goApi.module && entry.Version === runtime),
       'The fixture must use the signed runtime without a module replacement.',
     )
     const testEnv = {
@@ -220,6 +229,11 @@ async function verifyHostedEmail() {
       'Swap SendGrid for Mailgun',
     )
     await check('mailgun')
+    passed(
+      await runCLI(['swap', bond('ses'), '--replace', bond('mailgun'), '--no-interactive']),
+      'Swap Mailgun for Amazon SES',
+    )
+    await check('ses')
     await unchanged(
       owned,
       originalOwners,

@@ -1747,6 +1747,21 @@
           "originEnv": "APP_ORIGIN"
         }
       },
+      "@molecule/api-emails-ses": {
+        "requires": [
+          "@molecule/api-emails",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261210172518-347f918511ad",
+        "emailTransport": {
+          "kind": "ses",
+          "path": "bonds/emails/ses",
+          "fromEnv": "EMAIL_FROM",
+          "originEnv": "APP_ORIGIN",
+          "regionEnv": "AWS_SES_REGION",
+          "endpointEnv": "AWS_SES_ENDPOINT"
+        }
+      },
       "@molecule/api-error-tracking": {
         "minimumRuntime": "v0.0.0-20261209132913-9ca7d8adea06"
       },

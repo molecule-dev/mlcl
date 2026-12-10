@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"mime/quotedprintable"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -15,9 +19,11 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/molecule-dev/molecule/go/bonds/emails/mailgun"
 	"github.com/molecule-dev/molecule/go/bonds/emails/resend"
 	"github.com/molecule-dev/molecule/go/bonds/emails/sendgrid"
+	"github.com/molecule-dev/molecule/go/bonds/emails/ses"
 	"github.com/molecule-dev/molecule/go/core/emails"
 )
 
@@ -44,6 +50,8 @@ func selectedHostedMail(t *testing.T) hostedMailFixture {
 		return hostedMailFixture{"sendgrid", "SENDGRID_API_KEY", "/v3/mail/send", "go-sendgrid-message", http.StatusAccepted}
 	case "mailgun":
 		return hostedMailFixture{"mailgun", "MAILGUN_API_KEY", "/v3/" + mailgunDomain + "/messages", "go-mailgun-message", http.StatusOK}
+	case "ses":
+		return hostedMailFixture{"ses", "AWS_SES_REGION", "/v2/email/outbound-emails", "<go-ses-message@us-east-1.amazonses.com>", http.StatusOK}
 	default:
 		t.Fatal("select a hosted email transport fixture")
 		return hostedMailFixture{}
@@ -55,13 +63,23 @@ func TestGeneratedHostedEmailConfig(t *testing.T) {
 	t.Setenv(databaseEnv, filepath.Join(t.TempDir(), "go-hosted-email.sqlite"))
 	t.Setenv("EMAIL_FROM", hostedSender)
 	t.Setenv("APP_ORIGIN", "http://127.0.0.1:1")
-	t.Setenv(fixture.setting, hostedFixtureKey)
 	type configCase struct{ label, name, value, fragment string }
 	cases := []configCase{
-		{"missing key", fixture.setting, "", "server-side email API key"},
-		{"invalid key", fixture.setting, "go-malformed email key", "single API credential"},
 		{"invalid sender", "EMAIL_FROM", "go-not-an-email", "valid email sender"},
 		{"unsafe reset origin", "APP_ORIGIN", "http://go-reset.example.invalid", "HTTPS or loopback HTTP origin"},
+	}
+	if fixture.kind == "ses" {
+		t.Setenv("AWS_SES_REGION", "us-east-1")
+		cases = append(cases,
+			configCase{"invalid region", "AWS_SES_REGION", "go/invalid-region", "AWS credential chain"},
+			configCase{"custom endpoint", "AWS_SES_ENDPOINT", "https://go-host.example.invalid", "regional Amazon SES endpoint"},
+		)
+	} else {
+		t.Setenv(fixture.setting, hostedFixtureKey)
+		cases = append(cases,
+			configCase{"missing key", fixture.setting, "", "server-side email API key"},
+			configCase{"invalid key", fixture.setting, "go-malformed email key", "single API credential"},
+		)
 	}
 	if fixture.kind == "mailgun" {
 		t.Setenv("MAILGUN_DOMAIN", mailgunDomain)
@@ -110,14 +128,17 @@ func TestGeneratedHostedEmailConfig(t *testing.T) {
 		if fixture.kind == "mailgun" {
 			return
 		}
+	case *ses.Provider:
+		if fixture.kind == "ses" {
+			return
+		}
 	}
 	t.Fatal("the generated server registered the wrong email transport")
 }
 
-func (fixture hostedMailFixture) loopbackTransport(base, explicitKey string) (emails.Transport, error) {
-	key, err := scaffoldHostedEmailKey(func(string) string { return explicitKey }, fixture.setting)
-	if err != nil {
-		return nil, err
+func (fixture hostedMailFixture) loopbackTransport(ctx context.Context, base, key string) (emails.Transport, error) {
+	if key == "" {
+		return nil, errors.New("the email fixture requires a synthetic key")
 	}
 	target, err := url.Parse(base)
 	if err != nil || target.Scheme != "http" || target.User != nil || target.Path != "" ||
@@ -129,6 +150,10 @@ func (fixture hostedMailFixture) loopbackTransport(base, explicitKey string) (em
 	}
 	if fixture.kind == "mailgun" {
 		return mailgun.New(mailgun.Config{APIKey: key, BaseURL: base, Domain: mailgunDomain, Sandbox: true})
+	}
+	if fixture.kind == "ses" {
+		return ses.Open(ctx, ses.Config{Endpoint: base, Region: "us-east-1",
+			Credentials: credentials.NewStaticCredentialsProvider(key, "go-ses-wire-fixture", "")})
 	}
 	return sendgrid.New(sendgrid.Config{APIKey: key, BaseURL: base, Sandbox: true})
 }
@@ -163,6 +188,9 @@ func (fixture hostedMailFixture) matchesRequest(r *http.Request) bool {
 	if r.Method != http.MethodPost || r.URL.Path != fixture.path {
 		return false
 	}
+	if fixture.kind == "ses" {
+		return matchesSESRequest(r)
+	}
 	if fixture.kind == "mailgun" {
 		user, password, ok := r.BasicAuth()
 		if !ok || user != "api" || password != hostedFixtureKey || r.ParseMultipartForm(1<<20) != nil {
@@ -177,6 +205,35 @@ func (fixture hostedMailFixture) matchesRequest(r *http.Request) bool {
 	var fields map[string]json.RawMessage
 	return r.Header.Get("Authorization") == "Bearer "+hostedFixtureKey &&
 		json.NewDecoder(r.Body).Decode(&fields) == nil && fixture.matchesWireMessage(fields)
+}
+
+func matchesSESRequest(r *http.Request) bool {
+	if auth := r.Header.Get("Authorization"); !strings.HasPrefix(auth, "AWS4-HMAC-SHA256 Credential="+hostedFixtureKey+"/") ||
+		!strings.Contains(auth, "/us-east-1/ses/aws4_request") {
+		return false
+	}
+	var input struct {
+		Destination struct{ ToAddresses []string }
+		Content     struct{ Raw struct{ Data []byte } }
+	}
+	if json.NewDecoder(r.Body).Decode(&input) != nil || len(input.Destination.ToAddresses) != 1 ||
+		input.Destination.ToAddresses[0] != hostedRecipient {
+		return false
+	}
+	message, err := mail.ReadMessage(bytes.NewReader(input.Content.Raw.Data))
+	if err != nil || message.Header.Get("Subject") != hostedSubject {
+		return false
+	}
+	from, err := mail.ParseAddress(message.Header.Get("From"))
+	if err != nil || from.Address != hostedSender {
+		return false
+	}
+	var body io.Reader = message.Body
+	if message.Header.Get("Content-Transfer-Encoding") == "quoted-printable" {
+		body = quotedprintable.NewReader(body)
+	}
+	data, err := io.ReadAll(body)
+	return err == nil && strings.TrimSpace(string(data)) == hostedBody
 }
 
 func TestGeneratedHostedEmailLoopback(t *testing.T) {
@@ -201,18 +258,23 @@ func TestGeneratedHostedEmailLoopback(t *testing.T) {
 		if fixture.kind == "mailgun" {
 			_, _ = w.Write([]byte(`{"id":"go-mailgun-message","message":"Queued"}`))
 		}
+		if fixture.kind == "ses" {
+			_, _ = w.Write([]byte(`{"MessageId":"go-ses-message"}`))
+		}
 	}))
 	t.Cleanup(server.Close)
-	t.Setenv(fixture.setting, "go-unused-ambient-fixture")
+	if fixture.kind != "ses" {
+		t.Setenv(fixture.setting, "go-unused-ambient-fixture")
+	}
 	t.Setenv("RESEND_BASE_URL", redirectTarget.URL)
 	t.Setenv("SENDGRID_BASE_URL", redirectTarget.URL)
-	if _, err := fixture.loopbackTransport(server.URL, ""); err == nil || requests.Load() != 0 {
+	if _, err := fixture.loopbackTransport(t.Context(), server.URL, ""); err == nil || requests.Load() != 0 {
 		t.Fatal("a loopback transport accepted a missing caller key")
 	}
-	if _, err := fixture.loopbackTransport("https://go-mail.example.invalid", hostedFixtureKey); err == nil {
+	if _, err := fixture.loopbackTransport(t.Context(), "https://go-mail.example.invalid", hostedFixtureKey); err == nil {
 		t.Fatal("the fixture accepted a non-loopback endpoint")
 	}
-	transport, err := fixture.loopbackTransport(server.URL, hostedFixtureKey)
+	transport, err := fixture.loopbackTransport(t.Context(), server.URL, hostedFixtureKey)
 	if err != nil {
 		t.Fatal("could not register the isolated loopback transport")
 	}
@@ -225,6 +287,8 @@ func TestGeneratedHostedEmailLoopback(t *testing.T) {
 	response := strconv.Itoa(fixture.status)
 	if fixture.kind == "mailgun" {
 		response = "Queued"
+	} else if fixture.kind == "ses" {
+		response = "go-ses-message"
 	}
 	if err != nil || result.MessageID != fixture.id || result.Response != response ||
 		len(result.Accepted) != 1 || result.Accepted[0] != hostedRecipient {

@@ -87,6 +87,11 @@ export async function goDeliveryWiring(
         MAILGUN_EU_ORIGIN: emailTransport.euApiOrigin,
       })
       emailHelpers += '\n' + (await readTemplate('email_hosted_settings.go'))
+    } else if (emailTransport.kind === 'ses') {
+      emailSetup += renderSettings(await readTemplate('email_ses.go'), {
+        SES_REGION_ENV: emailTransport.regionEnv,
+        SES_ENDPOINT_ENV: emailTransport.endpointEnv,
+      })
     } else {
       emailSetup += renderSettings(await readTemplate('email_hosted.go'), {
         EMAIL_KEY_ENV: emailTransport.apiKeyEnv,
@@ -149,14 +154,17 @@ export function goDeliveryEnvironment({
       '',
       kind === 'capture'
         ? '# Email capture records local metadata. Sender and reset origin are optional.'
-        : hosted
-          ? '# Hosted email requires a verified sender, HTTPS reset origin, and server-side API key.'
-          : '# Sendmail requires a configured sender, reset origin, and local executable.',
+        : kind === 'ses'
+          ? '# Amazon SES requires a verified sender and uses the API process AWS credential chain.'
+          : hosted
+            ? '# Hosted email requires a verified sender, HTTPS reset origin, and server-side API key.'
+            : '# Sendmail requires a configured sender, reset origin, and local executable.',
       `${emailTransport.fromEnv}=`,
       `${emailTransport.originEnv}=`,
     )
     if (kind === 'sendmail') lines.push(`${emailTransport.executableEnv}=`)
     if ('apiKeyEnv' in emailTransport) lines.push(`${emailTransport.apiKeyEnv}=`)
+    if (emailTransport.kind === 'ses') lines.push(`${emailTransport.regionEnv}=us-east-1`)
     if (emailTransport.kind === 'mailgun') {
       lines.push(
         `${emailTransport.domainEnv}=`,
