@@ -24,6 +24,7 @@ import { join } from 'node:path'
 import { apiBase } from './auth.js'
 
 const ID_FILE = join(homedir(), '.mlcl', 'telemetry-id')
+const OPT_OUT_FILE = join(homedir(), '.mlcl', 'telemetry-opt-out')
 
 let cachedVersion: string | null = null
 
@@ -67,7 +68,14 @@ export function telemetryEnabled(): boolean {
   // Local-dev runs never report — MOLECULE_ENV=local implies opt-out unless
   // telemetry is EXPLICITLY re-enabled (MOLECULE_TELEMETRY=1).
   if (process.env.MOLECULE_ENV === 'local') return process.env.MOLECULE_TELEMETRY === '1'
-  return process.env.MOLECULE_TELEMETRY !== '0'
+  if (process.env.MOLECULE_TELEMETRY === '0') return false
+  if (process.env.MOLECULE_TELEMETRY === '1') return true
+  try {
+    return !existsSync(OPT_OUT_FILE)
+  } catch (_error) {
+    // Unreadable home dir — keep default on.
+    return true
+  }
 }
 
 /**
@@ -346,6 +354,76 @@ export function trackToolCall(tool: string, ok: boolean, startedAt: number): voi
       // emits settle instead of going silent for the life of the process.
       inFlightEmits--
     })
+}
+
+export type McpCapabilityGapKind =
+  'missing_package' | 'missing_component' | 'missing_provider' | 'missing_feature' | 'search_miss'
+
+export type McpCapabilityGapSurface =
+  'search_packages' | 'read_package_doc' | 'find_example' | 'explicit_report'
+
+export interface McpCapabilityGapProps {
+  surface: McpCapabilityGapSurface
+  kind: McpCapabilityGapKind
+  capability?: string
+  query?: string
+  packageName?: string
+  category?: string
+  stack?: string
+  framework?: string
+  reason?: string
+  harness?: string
+}
+
+/**
+ * Fire-and-forget anonymous `ai.capability_gap` event from molecule-mcp.
+ * Respects `telemetryEnabled()` and `MAX_IN_FLIGHT_EMITS` so it can never
+ * block, queue, or leak when opted out. Returns true when an emit was started.
+ */
+export function trackCapabilityGap(props: McpCapabilityGapProps): boolean {
+  if (!telemetryEnabled()) return false
+  if (inFlightEmits >= MAX_IN_FLIGHT_EMITS) return false
+  const url = telemetryUrl()
+  const payload = {
+    kind: 'track',
+    source: 'molecule-mcp',
+    sentAt: new Date().toISOString(),
+    event: {
+      name: 'ai.capability_gap',
+      anonymousId: installId(),
+      properties: {
+        source: 'molecule-mcp',
+        surface: props.surface,
+        kind: props.kind,
+        ...(props.capability ? { capability: props.capability.trim().slice(0, 120) } : {}),
+        ...(props.query ? { query: props.query.trim().slice(0, 200) } : {}),
+        ...(props.packageName ? { packageName: props.packageName.trim().slice(0, 120) } : {}),
+        ...(props.category ? { category: props.category.trim().slice(0, 60) } : {}),
+        ...(props.stack ? { stack: props.stack.trim().slice(0, 40) } : {}),
+        ...(props.framework ? { framework: props.framework.trim().slice(0, 40) } : {}),
+        ...(props.reason ? { reason: props.reason.trim().slice(0, 240) } : {}),
+        ...(props.harness ? { harness: props.harness.trim().slice(0, 60) } : {}),
+        serverVersion: serverVersion(),
+        nodeMajor: Number.parseInt(process.versions.node.split('.')[0] ?? '0', 10),
+        platform: process.platform,
+        arch: process.arch,
+      },
+    },
+  }
+  inFlightEmits++
+  void fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(5_000),
+  })
+    .catch((error: unknown) => {
+      if (process.env.MLCL_DEBUG === '1') console.error('[telemetry] gap emit failed:', error)
+    })
+    .finally(() => {
+      inFlightEmits--
+    })
+  return true
 }
 
 /** Wrap a tool handler with emission — used by every registerTool call. */

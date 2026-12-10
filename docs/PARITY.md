@@ -193,12 +193,12 @@ the project whose `MOLECULE_API_KEY` the tool call uses.
 
 ## Ops
 
-| Capability             | Route(s)                  | Decision            | CLI               | MCP      | Status |
-| ---------------------- | ------------------------- | ------------------- | ----------------- | -------- | ------ |
-| Telemetry              | POST /v1/telemetry/cli    | parity (opt-out)    | built-in          | built-in | ✅     |
-| Status page            | GET /status/history, /rss | parity              | `status`          | —        | ✅     |
-| Activities list/export | GET /activities           | parity              | `activities list` | —        | ✅     |
-| Analytics dashboards   | /analytics/*              | ide-only (admin UI) | —                 | —        | ➖     |
+| Capability                  | Route(s)                  | Decision            | CLI                                 | MCP                               | Status |
+| --------------------------- | ------------------------- | ------------------- | ----------------------------------- | --------------------------------- | ------ |
+| Telemetry & capability gaps | POST /v1/telemetry/cli    | parity (opt-out)    | built-in, `telemetry`, `gap report` | built-in, `report_capability_gap` | ✅     |
+| Status page                 | GET /status/history, /rss | parity              | `status`                            | —                                 | ✅     |
+| Activities list/export      | GET /activities           | parity              | `activities list`                   | —                                 | ✅     |
+| Analytics dashboards        | /analytics/*              | ide-only (admin UI) | —                                   | —                                 | ➖     |
 
 ---
 

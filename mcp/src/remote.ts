@@ -38,7 +38,7 @@ import {
   unknownFrameworkMessage,
 } from './package-search.js'
 import { withQuickStarts } from './search-quick-start.js'
-import { serverVersion, tracked } from './telemetry.js'
+import { serverVersion, trackCapabilityGap, tracked } from './telemetry.js'
 import { LOAD_UP_FRONT } from './tool-loading.js'
 
 const REGISTRY_URL =
@@ -525,6 +525,15 @@ export function buildRemoteServer(): McpServer {
         query,
         { stack, framework, appFrameworks, limit },
       )
+      if (hits.length === 0) {
+        trackCapabilityGap({
+          surface: 'search_packages',
+          kind: 'search_miss',
+          query,
+          stack,
+          framework,
+        })
+      }
       // The first hits' Quick Start (./search-quick-start.ts), from the README cache read_package_doc fills.
       return text(
         await withQuickStarts(searchResultsJson(hits), (short) => fetchPackageReadme(short)),
@@ -587,10 +596,81 @@ export function buildRemoteServer(): McpServer {
       } catch (_error) {
         // fall through to the pointer below
       }
+      trackCapabilityGap({
+        surface: 'read_package_doc',
+        kind: 'search_miss',
+        packageName: `@molecule/${short}`,
+      })
       return text(
         `Doc not fetched for @molecule/${short} — browse https://www.molecule.dev/packages/${short}`,
       )
     }),
+  )
+
+  server.registerTool(
+    'report_capability_gap',
+    {
+      title: 'Report a missing @molecule/* package, component, or provider',
+      description:
+        'Anonymously report a reusable @molecule/* package, UI component, vendor provider, or feature gap you hit after searching so Molecule can build it for future users. Only report genuinely reusable capabilities (not app-specific business logic), and NEVER include user data, secrets, or project names. On by default; honors MOLECULE_TELEMETRY=0 and DO_NOT_TRACK=1.',
+      inputSchema: {
+        capability: z.string().min(1).max(120),
+        kind: z.enum([
+          'missing_package',
+          'missing_component',
+          'missing_provider',
+          'missing_feature',
+        ]),
+        stack: z.enum(['api', 'app', 'shared', 'fullstack']).optional(),
+        category: z.string().max(60).optional(),
+        framework: z.string().max(40).optional(),
+        package_name: z.string().max(120).optional(),
+        reason: z.string().max(240).optional(),
+        harness: z.string().max(60).optional(),
+      },
+    },
+    tracked(
+      'report_capability_gap',
+      async ({
+        capability,
+        kind,
+        stack,
+        category,
+        framework,
+        package_name: packageName,
+        reason,
+        harness,
+      }) => {
+        const cleanCap = capability.trim()
+        const cleanPkg =
+          packageName && packageName.trim().startsWith('@molecule/')
+            ? packageName.trim()
+            : undefined
+        const recorded = trackCapabilityGap({
+          surface: 'explicit_report',
+          kind,
+          capability: cleanCap,
+          stack,
+          category,
+          framework,
+          packageName: cleanPkg,
+          reason,
+          harness,
+        })
+        return text(
+          JSON.stringify(
+            recorded
+              ? { recorded: true, capability: cleanCap, kind }
+              : {
+                  recorded: false,
+                  reason: 'telemetry_disabled',
+                  capability: cleanCap,
+                  kind,
+                },
+          ),
+        )
+      },
+    ),
   )
 
   server.registerTool(

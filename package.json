@@ -144,6 +144,9 @@
       },
       "tasks": {
         "description": "Scheduled AI tasks (list, cancel)"
+      },
+      "gap": {
+        "description": "Report missing @molecule/* packages, UI components, or providers"
       }
     },
     "hooks": {

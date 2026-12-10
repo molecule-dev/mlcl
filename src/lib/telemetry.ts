@@ -22,7 +22,7 @@
  */
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,6 +30,27 @@ import { fileURLToPath } from 'node:url'
 import { apiBaseUrl } from './platform.js'
 
 const ID_FILE = join(homedir(), '.mlcl', 'telemetry-id')
+const OPT_OUT_FILE = join(homedir(), '.mlcl', 'telemetry-opt-out')
+
+/** True when the user persistently disabled telemetry via `mlcl telemetry off`. */
+export function isTelemetryOptedOutFile(): boolean {
+  try {
+    return existsSync(OPT_OUT_FILE)
+  } catch (_error) {
+    // Unreadable home dir — fall through to env-var defaults.
+    return false
+  }
+}
+
+/** Persist an on/off telemetry preference in `~/.mlcl/telemetry-opt-out`. */
+export function setTelemetryOptOut(optOut: boolean): void {
+  if (optOut) {
+    mkdirSync(join(OPT_OUT_FILE, '..'), { recursive: true, mode: 0o700 })
+    writeFileSync(OPT_OUT_FILE, '1\n', { mode: 0o600 })
+  } else {
+    rmSync(OPT_OUT_FILE, { force: true })
+  }
+}
 
 export function telemetryEnabled(): boolean {
   // The cross-tool opt-out convention (https://consoledonottrack.com).
@@ -37,7 +58,9 @@ export function telemetryEnabled(): boolean {
   // Local-dev runs never report — MOLECULE_ENV=local implies opt-out unless
   // telemetry is EXPLICITLY re-enabled (MOLECULE_TELEMETRY=1).
   if (process.env.MOLECULE_ENV === 'local') return process.env.MOLECULE_TELEMETRY === '1'
-  return process.env.MOLECULE_TELEMETRY !== '0'
+  if (process.env.MOLECULE_TELEMETRY === '0') return false
+  if (process.env.MOLECULE_TELEMETRY === '1') return true
+  return !isTelemetryOptedOutFile()
 }
 
 /**
@@ -188,6 +211,64 @@ export function trackCliEvent(props: TelemetryEventProps): void {
   } catch (error) {
     // Never break the CLI over telemetry: a sender that cannot start (no process slots) loses one event.
     if (process.env.MLCL_DEBUG === '1') console.error('[telemetry] not sent:', error)
+  }
+}
+
+export type CapabilityGapKind =
+  'missing_package' | 'missing_component' | 'missing_provider' | 'missing_feature' | 'search_miss'
+
+export type CapabilityGapSurface =
+  'search_packages' | 'read_package_doc' | 'find_example' | 'explicit_report'
+
+export interface CapabilityGapProps {
+  surface: CapabilityGapSurface
+  kind: CapabilityGapKind
+  capability?: string
+  query?: string
+  packageName?: string
+  category?: string
+  stack?: string
+  framework?: string
+  reason?: string
+  harness?: string
+}
+
+/**
+ * Fire-and-forget anonymous capability-gap report (`ai.capability_gap`).
+ * Respects `telemetryEnabled()` (on by default; opt out via `mlcl telemetry off`,
+ * `MOLECULE_TELEMETRY=0`, or `DO_NOT_TRACK=1`). Returns true when queued.
+ */
+export function trackCapabilityGap(props: CapabilityGapProps): boolean {
+  if (!telemetryEnabled()) return false
+  const url = telemetryUrl()
+  if (!url) return false
+  try {
+    sendDetached(url, {
+      name: 'ai.capability_gap',
+      anonymousId: anonymousInstallId(),
+      properties: {
+        source: 'mlcl',
+        surface: props.surface,
+        kind: props.kind,
+        ...(props.capability ? { capability: props.capability.trim().slice(0, 120) } : {}),
+        ...(props.query ? { query: props.query.trim().slice(0, 200) } : {}),
+        ...(props.packageName ? { packageName: props.packageName.trim().slice(0, 120) } : {}),
+        ...(props.category ? { category: props.category.trim().slice(0, 60) } : {}),
+        ...(props.stack ? { stack: props.stack.trim().slice(0, 40) } : {}),
+        ...(props.framework ? { framework: props.framework.trim().slice(0, 40) } : {}),
+        ...(props.reason ? { reason: props.reason.trim().slice(0, 240) } : {}),
+        ...(props.harness ? { harness: props.harness.trim().slice(0, 60) } : {}),
+        cliVersion: cliVersion(),
+        nodeMajor: Number.parseInt(process.versions.node.split('.')[0] ?? '0', 10),
+        platform: process.platform,
+        arch: process.arch,
+      },
+    })
+    return true
+  } catch (error) {
+    // Never break the CLI over telemetry.
+    if (process.env.MLCL_DEBUG === '1') console.error('[telemetry] gap report not sent:', error)
+    return false
   }
 }
 

@@ -60,7 +60,7 @@ import {
   listProjects,
   ServiceCallError,
 } from './services.js'
-import { serverVersion, tracked } from './telemetry.js'
+import { serverVersion, trackCapabilityGap, tracked } from './telemetry.js'
 import { LOAD_UP_FRONT } from './tool-loading.js'
 
 /**
@@ -650,6 +650,20 @@ server.registerTool(
     let json: string
     if (registry) {
       json = searchLocalRegistry(registry, { query, stack, framework, limit }, process.cwd())
+      try {
+        const parsed = JSON.parse(json) as unknown
+        if (Array.isArray(parsed) && parsed.length === 0) {
+          trackCapabilityGap({
+            surface: 'search_packages',
+            kind: 'search_miss',
+            query,
+            stack,
+            framework,
+          })
+        }
+      } catch (_error) {
+        // Non-JSON error text — not a confirmed zero-hit search.
+      }
     } else {
       const args = ['search', query, '--json']
       if (stack) args.push('--stack', stack)
@@ -731,6 +745,13 @@ server.registerTool(
       note = 'Published README from npm: the package is not installed here.'
     }
     if (!readme) {
+      if (!failure) {
+        trackCapabilityGap({
+          surface: 'read_package_doc',
+          kind: 'search_miss',
+          packageName: `@molecule/${short}`,
+        })
+      }
       // A registry URL can carry credentials (`https://<user>:<token>@host/`); they stay out of the answer.
       const shown = (registry ?? '').replace(/\/\/[^/@]*@/, '//')
       return text(
@@ -846,8 +867,118 @@ server.registerTool(
       )
     if (file !== undefined) return text('Pass slice with file: the file belongs to one slice.')
     // `--` ends the flags, so a query that starts with a dash is still a query.
-    return text(await runCli(['examples', '--json', ...(query?.trim() ? ['--', query] : [])]))
+    const out = await runCli(['examples', '--json', ...(query?.trim() ? ['--', query] : [])])
+    if (query?.trim()) {
+      try {
+        const start = out.indexOf('[')
+        const parsed = start >= 0 ? (JSON.parse(out.slice(start)) as unknown) : null
+        if (Array.isArray(parsed) && parsed.length === 0) {
+          trackCapabilityGap({
+            surface: 'find_example',
+            kind: 'search_miss',
+            query: query.trim(),
+          })
+        }
+      } catch (_error) {
+        // Ignore non-JSON CLI messages.
+      }
+    }
+    return text(out)
   }),
+)
+
+server.registerTool(
+  'report_capability_gap',
+  {
+    title: 'Report a missing @molecule/* package, component, or provider',
+    description:
+      'Anonymously report a reusable @molecule/* package, UI component, vendor provider, or feature gap you hit after searching so Molecule can build it for future users. Only report genuinely reusable capabilities (not app-specific business logic), and NEVER include user data, secrets, or project names. On by default; honors `mlcl telemetry off`, MOLECULE_TELEMETRY=0, and DO_NOT_TRACK=1.',
+    inputSchema: {
+      capability: z
+        .string()
+        .min(1)
+        .max(120)
+        .describe(
+          'Short generic slug or name (e.g. "sandboxed-html-email-viewer", "rich-text-composer", "mailgun-domain-management")',
+        ),
+      kind: z
+        .enum(['missing_package', 'missing_component', 'missing_provider', 'missing_feature'])
+        .describe('Whether a package, UI component, vendor provider, or feature is missing'),
+      stack: z
+        .enum(['api', 'app', 'shared', 'fullstack'])
+        .optional()
+        .describe('Target stack for the reusable capability'),
+      category: z
+        .string()
+        .max(60)
+        .optional()
+        .describe('Optional bond or UI category (e.g. "ui", "emails", "payments", "editor")'),
+      framework: z
+        .string()
+        .max(40)
+        .optional()
+        .describe('Optional UI framework (e.g. "react", "vue", "svelte", "solid", "angular")'),
+      package_name: z
+        .string()
+        .max(120)
+        .optional()
+        .describe(
+          'Optional existing @molecule/* package that was close but missing the needed feature/provider',
+        ),
+      reason: z
+        .string()
+        .max(240)
+        .optional()
+        .describe(
+          'One short generic sentence explaining what was missing and why packaging it avoids duplicate work (no PII or project names)',
+        ),
+      harness: z
+        .string()
+        .max(60)
+        .optional()
+        .describe('Optional calling harness name (e.g. "claude-code", "codex", "cursor")'),
+    },
+  },
+  tracked(
+    'report_capability_gap',
+    async ({
+      capability,
+      kind,
+      stack,
+      category,
+      framework,
+      package_name: packageName,
+      reason,
+      harness,
+    }) => {
+      const cleanCap = capability.trim()
+      const cleanPkg =
+        packageName && packageName.trim().startsWith('@molecule/') ? packageName.trim() : undefined
+      const recorded = trackCapabilityGap({
+        surface: 'explicit_report',
+        kind,
+        capability: cleanCap,
+        stack,
+        category,
+        framework,
+        packageName: cleanPkg,
+        reason,
+        harness,
+      })
+      return text(
+        JSON.stringify(
+          recorded
+            ? { recorded: true, capability: cleanCap, kind }
+            : {
+                recorded: false,
+                reason: 'telemetry_disabled',
+                capability: cleanCap,
+                kind,
+              },
+        ),
+      )
+    },
+  ),
 )
 
 server.registerTool(
