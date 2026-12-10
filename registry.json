@@ -93032,12 +93032,13 @@
         "GoogleLogo",
         "LinkedInLogo",
         "MicrosoftLogo",
-        "OAuthLogoProps",
-        "OAuthProviderId",
-        "OAuthProviderLogo",
         "OAuthProviderLogoProps",
+        "OAuthProviderLogo",
+        "SlackLogo",
         "TwitterLogo",
-        "XLogo"
+        "XLogo",
+        "OAuthProviderId",
+        "OAuthLogoProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -93083,8 +93084,9 @@
         "GoogleLogo",
         "LinkedInLogo",
         "MicrosoftLogo",
-        "OAuthProviderLogoProps",
         "OAuthProviderLogo",
+        "OAuthProviderLogoProps",
+        "SlackLogo",
         "TwitterLogo",
         "XLogo",
         "OAuthProviderId",
@@ -93135,6 +93137,7 @@
         "MicrosoftLogo",
         "OAuthProviderLogoProps",
         "OAuthProviderLogo",
+        "SlackLogo",
         "TwitterLogo",
         "XLogo",
         "OAuthProviderId",
@@ -93178,6 +93181,7 @@
         "LinkedInLogo",
         "MicrosoftLogo",
         "OAuthProviderLogo",
+        "SlackLogo",
         "TwitterLogo",
         "XLogo",
         "OAuthProviderId",
@@ -93223,6 +93227,7 @@
         "MicrosoftLogo",
         "OAuthProviderLogoProps",
         "OAuthProviderLogo",
+        "SlackLogo",
         "TwitterLogo",
         "XLogo",
         "OAuthProviderId",
@@ -124451,6 +124456,79 @@
       "@molecule/api-encryption-webcrypto": "1.0.0",
       "@molecule/api-bonds-default-hono": "1.0.0",
       "@molecule/api-search-sqlite": "1.0.2"
+    }
+  },
+  "pendingPackages": {
+    "@molecule/api-oauth-slack": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "auth",
+      "label": "Slack OAuth",
+      "description": "Slack OAuth (Sign in with Slack OpenID Connect) provider for molecule.dev.",
+      "stack": "api",
+      "implements": "@molecule/api-oauth",
+      "exports": [
+        "getAuthorizeUrl",
+        "oauthSlackSecretDefinitions",
+        "OAuthAuthorizeUrlBuilder",
+        "OAuthAuthorizeUrlParams",
+        "OAuthUserProps",
+        "OAuthVerifier",
+        "serverName",
+        "verify"
+      ],
+      "secrets": [
+        {
+          "name": "OAUTH_SLACK_CLIENT_ID",
+          "required": true,
+          "label": "Slack OAuth client ID",
+          "setupUrl": "https://api.slack.com/apps",
+          "instructions": "Slack API Apps → Basic Information → App Credentials; add your app origin under OAuth & Permissions → Redirect URLs and enable Public Distribution.",
+          "example": "123456789012.3456789012345"
+        },
+        {
+          "name": "OAUTH_SLACK_CLIENT_SECRET",
+          "required": true,
+          "label": "Slack OAuth client secret",
+          "setupUrl": "https://api.slack.com/apps",
+          "instructions": "Shown under Basic Information → App Credentials in Slack API Apps."
+        }
+      ],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-http",
+        "@molecule/api-oauth",
+        "@molecule/api-secrets"
+      ],
+      "bondWiring": {
+        "type": "named",
+        "bondCategory": "oauth",
+        "nameExport": "serverName",
+        "providerExports": [
+          "serverName",
+          "verify",
+          "getAuthorizeUrl"
+        ]
+      },
+      "optionalFeature": "oauth",
+      "path": "packages/api/bonds/oauth/slack",
+      "intentHints": [
+        "slack oauth",
+        "sign in with slack",
+        "social login slack"
+      ],
+      "quickStart": "// npm install @molecule/api-oauth-slack --workspace=api\n// Env: OAUTH_SLACK_CLIENT_ID, OAUTH_SLACK_CLIENT_SECRET (server-only).\nimport { bond } from '@molecule/api-bond'\nimport { getAuthorizeUrl, serverName, verify } from '@molecule/api-oauth-slack'\n\n// api/src/bonds/oauth-slack.ts, called from setupBonds() — the `oauth`\n// category is NAMED: providers coexist, and the bond name IS the\n// serverName ('slack').\nbond('oauth', serverName, { serverName, verify, getAuthorizeUrl })",
+      "egressHosts": [
+        "slack.com"
+      ]
     }
   }
 }
