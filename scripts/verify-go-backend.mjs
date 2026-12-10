@@ -951,6 +951,7 @@ async function exerciseClient(baseURL, fullStack) {
       secondAuth,
       registered.user.id,
       credentials.username,
+      runtimeVersion,
     )
     await verifyOAuth(request, responseJSON, process.env)
     await verifyTwoFactor(request, credentials, registered.user.id, auth)

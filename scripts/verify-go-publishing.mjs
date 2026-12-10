@@ -1,5 +1,8 @@
 /** Browser contract for Go articles and the authenticated activity feed. */
 import assert from 'node:assert/strict'
+import semver from 'semver'
+
+const activityReadPositionVersion = 'v0.0.0-20261210145009-64d0f387a7f1'
 
 export async function verifyPublishingAccess(
   request,
@@ -8,6 +11,7 @@ export async function verifyPublishingAccess(
   otherAuth,
   ownerID,
   label,
+  runtimeVersion,
 ) {
   const name = `go-publishing-${label}`
   const check = async (path, status, headers = ownerAuth, method = 'GET', body) => {
@@ -144,9 +148,14 @@ export async function verifyPublishingAccess(
 
   const seen = `${activities}/seen`
   await check(seen, 204, otherAuth, 'POST', { upToId: second.id, userId: ownerID })
-  await check(seen, 204, otherAuth, 'POST', { upToId: first.id })
   assert.ok(
     (await unseen(otherAuth)) === 0 && (await unseen(ownerAuth)) === ownerBefore + 2,
-    'Only the caller’s cursor advances and older events cannot move it backward.',
+    'Marking the latest activity seen updates only the caller’s cursor.',
+  )
+  await check(seen, 204, otherAuth, 'POST', { upToId: first.id })
+  const expectedUnseen = semver.gte(runtimeVersion, activityReadPositionVersion) ? 1 : 0
+  assert.ok(
+    (await unseen(otherAuth)) === expectedUnseen && (await unseen(ownerAuth)) === ownerBefore + 2,
+    'Marking an earlier activity follows the runtime’s read-position contract for the caller.',
   )
 }
