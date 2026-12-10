@@ -220,6 +220,14 @@ Run `mlcl add @molecule/api-uploads-filesystem --inject` to bond filesystem stor
 
 Mount `receive_uploads` on a route protected by authentication. Store each returned file ID with its owner. Check ownership before opening the stored stream and serving it with `send_upload`.
 
+## Secrets providers
+
+Run `mlcl add @molecule/api-secrets-env --inject` to read secrets from the application configuration and the API's `.env` file. Resolve secret values through the `SECRETS` bond with `molecule_api::secrets::get` or `get_required`.
+
+Use `mlcl swap @molecule/api-secrets-doppler --replace @molecule/api-secrets-env` to select Doppler. Set `DOPPLER_TOKEN` in the API environment. Use `DOPPLER_PROJECT` and `DOPPLER_CONFIG` when the token needs an explicit project and config. The generated Doppler provider returns vault errors to its caller.
+
+Use `mlcl swap @molecule/api-secrets-molecule --replace @molecule/api-secrets-doppler` to select the Molecule vault. Set `MOLECULE_VAULT_TOKEN` and `MOLECULE_APP_ID` in the API environment. `MOLECULE_VAULT_URL` can override the standard endpoint. The generated API resolves both vaults from scoped application settings at startup and reads their values when the application requests a secret.
+
 ## Database audit log
 
 Run `mlcl add @molecule/api-audit-database --inject` to use the application's database for the audit log. Startup creates the `audit_log` table and bonds the `AUDIT` provider. Resolve it with `bonds.require(molecule_api::audit::AUDIT)?` and call `log`, `query`, or `export`. Keep credentials out of event details.

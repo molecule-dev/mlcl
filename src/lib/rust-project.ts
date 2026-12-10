@@ -17,9 +17,10 @@ import {
   analyticsProviders,
   analyticsWiring,
 } from './rust-analytics.js'
+import { secretsCrates, secretsProviders, secretsWiring } from './rust-secrets.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'af0d998854fe8f861873462c5778ba7df2176736'
+const PREVIEW_RUNTIME = 'd2157a3e8cf21ace3963d47053c7cbe83a603b20'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -224,6 +225,7 @@ const packages = z.enum([
   EVENT_TYPE,
   ...rateLimitProviders.options,
   REALTIME_WS,
+  ...secretsProviders.options,
   UPLOADS_FILESYSTEM,
   ...auditProviders.options,
   ...fxRateProviders.options,
@@ -311,6 +313,7 @@ function stateFor(selected: readonly string[]): State {
   activeQueueProvider(normalized)
   checkRateLimitSelection(normalized)
   activeSearchProvider(normalized)
+  activeSecretsProvider(normalized)
   activeSmsProvider(normalized)
   const database = providers.parse(databases[0] ?? SQLITE)
   const injected = [...new Set([database, ...AUTH, ...normalized])].sort()
@@ -322,6 +325,14 @@ function activeAuditProvider(
 ): z.infer<typeof auditProviders> | undefined {
   const selected = auditProviders.options.filter((name) => names.includes(name))
   if (selected.length > 1) throw new Error('Select one Rust audit provider.')
+  return selected[0]
+}
+
+function activeSecretsProvider(
+  names: readonly Package[],
+): z.infer<typeof secretsProviders> | undefined {
+  const selected = secretsProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust secrets provider.')
   return selected[0]
 }
 
@@ -502,6 +513,7 @@ molecule-api-resource-template = { ${runtime} }
 molecule-api-review = { ${runtime} }
 molecule-api-room-type = { ${runtime} }
 molecule-api-search = { ${runtime} }
+${secretsCrates.map(([, crate]) => `${crate} = { ${runtime} }`).join('\n')}
 molecule-api-sms-twilio = { ${runtime} }
 molecule-api-sms-vonage = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
@@ -575,7 +587,7 @@ use molecule_api::process_lifecycle::{Check, Hook, LifecycleClient, PROCESS_LIFE
 use molecule_api::queue::{QUEUE, QueueProvider};
 use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::search::SEARCH;
-use molecule_api::secrets::SecretValue;
+use molecule_api::secrets::{SECRETS, SecretError, SecretValue, SecretsProvider};
 use molecule_api::server::{self, Readiness};
 use molecule_api::sms::{SMS, SmsProvider};
 use molecule_api::two_factor::TWO_FACTOR;
@@ -589,6 +601,9 @@ use molecule_api_ai_openai::{Alibaba, DeepSeek, Local, MiniMax, Moonshot, OpenAi
 use molecule_api_analytics_axiom::{Axiom, Options as AxiomOptions};
 use molecule_api_analytics_mixpanel::{Mixpanel, Options as MixpanelOptions};
 use molecule_api_analytics_posthog::{BufferOptions as PostHogBuffer, Options as PostHogOptions, PostHog};
+use molecule_api_secrets_doppler::{Config as DopplerSecretsConfig, Doppler as DopplerSecrets};
+use molecule_api_secrets_env::Env as EnvSecrets;
+use molecule_api_secrets_molecule::{Options as MoleculeVaultOptions, Vault as MoleculeVault};
 use molecule_api_article::{ArticleRoutes, Articles, ArticlesStore, Dialect as ArticleDialect};
 use molecule_api_audit_providers::{DatabaseAudit, FileAudit, FileOptions};
 use molecule_api_auth::{Auth, AuthConfig};
@@ -709,6 +724,9 @@ impl Config {
         bonds.expect_bond(MIGRATOR);
         if self.analytics_providers().next().is_some() {
             bonds.expect_bond(ANALYTICS);
+        }
+        if self.secret_providers().next().is_some() {
+            bonds.expect_bond(SECRETS);
         }
         if RATE_LIMITED.iter().any(|name| self.includes(name))
             || self.includes("${RATE_LIMIT_REDIS}") || self.includes("${RATE_LIMIT_MEMORY}")
@@ -997,6 +1015,8 @@ impl Config {
 struct DenyUnverifiedDevices;
 
 ${analyticsWiring}
+
+${secretsWiring}
 
 #[async_trait::async_trait]
 impl DeviceAuthorization for DenyUnverifiedDevices {
@@ -1367,6 +1387,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         };
     config.expect_bonds(&bonds);
     let settings = bonds.get_or_bond(CONFIG, environment);
+    config.bond_secrets(&bonds, settings.clone())?;
     config.bond_cache(&bonds, settings.as_ref())?;
     config.bond_queue(&bonds, settings.as_ref()).await?;
     config.bond_cron(&bonds, settings.as_ref())?;
@@ -2305,6 +2326,7 @@ async function checkRustPackageSupport(
 ): Promise<void> {
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
   const resources = [
+    ...secretsCrates,
     [OAUTH_DISCORD, 'molecule-api-oauth-external', 'Discord OAuth'],
     [OAUTH_FACEBOOK, 'molecule-api-oauth-external', 'Facebook OAuth'],
     [OAUTH_GITHUB, 'molecule-api-oauth-external', 'GitHub OAuth'],
@@ -2414,6 +2436,7 @@ async function checkRustPackageSupport(
       AI_ZHIPU,
       AI_CONVERSATION,
       ...analyticsProviders.options,
+      ...secretsProviders.options,
       ACTIVITY_FEED,
       ARTICLE,
       BOOKING,
@@ -2513,6 +2536,11 @@ export async function addRustPackages(
       if (activeAnalytics && nextAnalytics && nextAnalytics !== activeAnalytics) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust analytics provider.`)
       }
+      const activeSecrets = activeSecretsProvider(state.injected)
+      const nextSecrets = activeSecretsProvider(names)
+      if (activeSecrets && nextSecrets && nextSecrets !== activeSecrets) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust secrets provider.`)
+      }
       const activeAudit = activeAuditProvider(state.injected)
       const nextAudit = activeAuditProvider(names)
       if (activeAudit && nextAudit && nextAudit !== activeAudit) {
@@ -2579,6 +2607,7 @@ export async function swapRustProvider(
   const fxRates = fxRateProviders.safeParse(selected)
   const rateLimit = rateLimitProviders.safeParse(selected)
   const search = searchProviders.safeParse(selected)
+  const secrets = secretsProviders.safeParse(selected)
   const sms = smsProviders.safeParse(selected)
   const email = emailProviders.safeParse(selected)
   if (
@@ -2590,11 +2619,12 @@ export async function swapRustProvider(
     !fxRates.success &&
     !rateLimit.success &&
     !search.success &&
+    !secrets.success &&
     !sms.success &&
     !email.success
   ) {
     throw new Error(
-      'Select a Rust database, analytics, audit, cache, queue, exchange-rate, rate limit, search, SMS, or email provider to swap.',
+      'Select a Rust database, analytics, audit, cache, queue, exchange-rate, rate limit, search, secrets, SMS, or email provider to swap.',
     )
   }
   await updateState(root, async (state) => {
@@ -2607,6 +2637,7 @@ export async function swapRustProvider(
     else if (fxRates.success) active = activeFxRateProvider(state.injected)
     else if (rateLimit.success) active = activeRateLimitProvider(state.injected)
     else if (search.success) active = activeSearchProvider(state.injected)
+    else if (secrets.success) active = activeSecretsProvider(state.injected)
     else if (email.success) active = activeEmailProvider(state.injected)
     else active = activeSmsProvider(state.injected)
     if (replace && normalizePackage(replace) !== active) {

@@ -638,6 +638,9 @@ async function verifyScaffolds(browser) {
   const analyticsAxiom = '@molecule/api-analytics-axiom'
   const analyticsMixpanel = '@molecule/api-analytics-mixpanel'
   const analyticsPostHog = '@molecule/api-analytics-posthog'
+  const secretsDoppler = '@molecule/api-secrets-doppler'
+  const secretsEnv = '@molecule/api-secrets-env'
+  const secretsMolecule = '@molecule/api-secrets-molecule'
   const searchMeilisearch = '@molecule/api-search-meilisearch'
   const searchTypesense = '@molecule/api-search-typesense'
   const smsTwilio = '@molecule/api-sms-twilio'
@@ -675,6 +678,7 @@ async function verifyScaffolds(browser) {
   const reinjectedResources = [
     realtimeWs,
     filesystemUploads,
+    secretsEnv,
     auditDatabase,
     fxRatesEcb,
     '@molecule/api-resource-ai-conversation',
@@ -986,6 +990,14 @@ async function verifyScaffolds(browser) {
         log.includes('test molecule::tests::sms_bonds_one_selected_provider ... ok'),
       ),
       'The generated Rust SMS providers must pass the singleton bond check.',
+    )
+    assert.ok(
+      unitLogs.some((log) =>
+        log.includes(
+          'test molecule::secrets_tests::one_secrets_provider_uses_only_application_settings_at_startup ... ok',
+        ),
+      ),
+      'The generated Rust secrets providers must pass the scoped credential check.',
     )
     assert.ok(
       unitLogs.some((log) =>
@@ -1305,6 +1317,7 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(reaction))
       assert.ok(state.injected.includes(realtimeWs))
       assert.ok(state.injected.includes(filesystemUploads))
+      assert.ok(state.injected.includes(secretsEnv))
       assert.ok(state.injected.includes(auditDatabase))
       assert.ok(state.declared.includes(auditFile))
       assert.ok(!state.injected.includes(auditFile))
@@ -1398,6 +1411,22 @@ async function verifyScaffolds(browser) {
         console.log('The standalone Rust scaffold swapped to live Docker RabbitMQ.')
       }
       if (!fullStack) {
+        await assert.rejects(run(['add', secretsDoppler, '--inject'], project))
+        let active = secretsEnv
+        for (const candidate of [secretsDoppler, secretsMolecule, secretsEnv]) {
+          await run(['swap', candidate, '--replace', active], project)
+          const state = JSON.parse(await readFile(manifest, 'utf8'))
+          assert.deepEqual(
+            state.injected.filter((name) =>
+              [secretsDoppler, secretsMolecule, secretsEnv].includes(name),
+            ),
+            [candidate],
+          )
+          active = candidate
+        }
+        console.log(
+          'The standalone Rust scaffold swapped between environment, Doppler, and Molecule secrets.',
+        )
         const sqs = await startSqsFixture()
         try {
           await swapQueue(project, manifest, sqsQueue, queue)
