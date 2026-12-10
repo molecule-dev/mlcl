@@ -44,6 +44,17 @@ To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or 
 
 To use PGlite on a host with Unix sockets, select `@molecule/api-database-pglite`. The API starts its own local engine and persists data in `.mlcl-go-pglite` by default. Set `PGLITE_DATA_DIR` to a private persistent directory for deployment. Use `PGLITE_NODE_DIR` when the locked runtime packages live outside the scaffold's `pglite-runtime` directory. After `--skip-install`, run `npm ci --prefix pglite-runtime --ignore-scripts` from the API directory before starting the service.
 
+## Add media rendering and export libraries
+
+```sh
+mlcl add @molecule/api-export-pptx @molecule/api-canvas-render --inject
+mlcl add @molecule/api-audio-render @molecule/api-video-render @molecule/api-animation-renderer --inject
+```
+
+The selected libraries are checked when the Go API builds. In application code, import `utilities/exportpptx`, `utilities/canvasrender`, `utilities/audiorender`, `utilities/videorender`, or `utilities/animationrenderer` from `github.com/molecule-dev/molecule/go`. Animation includes the canvas library. Audio and video include the application's queue interface and use the in-process provider unless you select a different one.
+
+Call `exportpptx.Export` to produce an editable PowerPoint document. Use `canvasrender.New` for SVG, PNG, or PDF output. For audio, video, or encoded animation, install FFmpeg on the API host and configure the renderer with application-owned input and output directories. Mount rendering handlers from your application when clients need access and apply your access policy to these routes.
+
 ## Configure model hosting
 
 ```sh

@@ -76,6 +76,13 @@ const casbinPermissions = '@molecule/api-permissions-casbin'
 const cart = '@molecule/api-resource-cart'
 const product = '@molecule/api-resource-product'
 const tag = '@molecule/api-resource-tag'
+const mediaLibraries = {
+  '@molecule/api-animation-renderer': 'animationrenderer',
+  '@molecule/api-audio-render': 'audiorender',
+  '@molecule/api-export-pptx': 'exportpptx',
+  '@molecule/api-video-render': 'videorender',
+}
+const canvas = '@molecule/api-canvas-render'
 const optionalResources = {
   '@molecule/api-notifications-preferences': 'ResourceNotificationPreferences',
   '@molecule/api-reputation': 'ResourceReputation',
@@ -1394,6 +1401,7 @@ async function verifyProject(root, type, pg, redis) {
     : [customPermissions, casbinPermissions]
   const optional = [
     ...Object.entries(optionalResources).map(([pkg, resource]) => [pkg, `app.${resource},`]),
+    ...Object.entries(mediaLibraries).map(([pkg, path]) => [pkg, `/utilities/${path}"`]),
     [featureFlagsDatabase, 'config.FeatureFlags = flags'],
     [notificationDatabase, 'config.NotificationCenter = notifications'],
     [memoryLimiter, '/bonds/ratelimit/memory"'],
@@ -1474,6 +1482,11 @@ async function verifyProject(root, type, pg, redis) {
     createdWiring.includes('app.ResourceProduct,'),
     fullStack,
     'Create wires the product dependency when the cart is selected.',
+  )
+  assert.equal(
+    created.packages?.includes(canvas),
+    fullStack,
+    'Animation resolves canvas rendering.',
   )
   for (const [pkg, entry] of optional) {
     assert.ok(
@@ -1558,6 +1571,9 @@ async function verifyProject(root, type, pg, redis) {
   )
   assert.ok((await readFile(mainFile, 'utf8')) === main, 'Injection preserves main.go.')
   const state = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
+  assert.ok(state.injected.includes(canvas), 'Animation injection includes canvas rendering.')
+  assert.equal(firstWiring.split('/utilities/canvasrender"').length - 1, 1)
+  assert.ok(state.injected.includes('@molecule/api-queue'), 'Queued rendering includes the queue.')
   assert.ok(state.injected.includes(payments), 'Billing injection includes its core interfaces.')
   assert.ok(
     state.injected.includes(product),
@@ -1618,6 +1634,8 @@ async function verifyProject(root, type, pg, redis) {
   )
   const providersProbe = await readFile(new URL('./verify-go-providers.go.tpl', import.meta.url))
   await writeFile(join(api, 'providers_contract_test.go'), providersProbe, { flag: 'wx' })
+  const mediaProbe = await readFile(new URL('./verify-go-media.go.tpl', import.meta.url))
+  await writeFile(join(api, 'media_contract_test.go'), mediaProbe, { flag: 'wx' })
   const accessProbe = await readFile(new URL('./verify-go-access.go.tpl', import.meta.url))
   await writeFile(join(api, 'access_contract_test.go'), accessProbe, { flag: 'wx' })
   const commerceProbe = await readFile(new URL('./verify-go-commerce.go.tpl', import.meta.url))

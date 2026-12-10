@@ -53,6 +53,7 @@ import {
   goImageGenerationPackage,
   goImageGenerationWiring,
 } from './go-image-generation.js'
+import { goLibraryWiring } from './go-libraries.js'
 import {
   goDefaultLogger,
   goLoggerEnvironment,
@@ -268,6 +269,7 @@ async function template(file: string): Promise<string> {
 }
 
 async function wiring(registry: GoApiRegistry, packages: string[]): Promise<string> {
+  const libraries = goLibraryWiring(registry, packages)
   const databaseName = databasePackage(registry, packages)
   const database = registry.packages[databaseName]?.database
   if (!database) throw new Error('The Go registry has no default database provider.')
@@ -432,6 +434,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     permissions !== undefined || packages.some((name) => registry.packages[name]?.accessConfig)
   return (await template(WIRING_FILE))
     .replaceAll('{{MODULE}}', registry.module)
+    .replace('{{LIBRARY_IMPORTS}}\n', libraries.imports)
+    .replace('{{LIBRARY_CHECKS}}\n', libraries.checks)
     .replace('{{DRIVER_PATH}}', database.path)
     .replace('{{DATABASE_OPEN}}\n', () => openDatabase)
     .replaceAll('{{DATABASE_ENV}}', env)

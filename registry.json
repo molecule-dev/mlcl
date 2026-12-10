@@ -348,6 +348,26 @@
           ]
         }
       },
+      "@molecule/api-animation-renderer": {
+        "requires": [
+          "@molecule/api-canvas-render"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "library": {
+          "path": "utilities/animationrenderer",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-audio-render": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "library": {
+          "path": "utilities/audiorender",
+          "entryPoint": "Open"
+        }
+      },
       "@molecule/api-bond": {},
       "@molecule/api-cache": {
         "minimumRuntime": "v0.0.0-20261207074849-d46e0321a822"
@@ -384,6 +404,13 @@
           "path": "bonds/cache/redis",
           "namespaceEnv": "CACHE_NAMESPACE",
           "urlEnv": "REDIS_URL"
+        }
+      },
+      "@molecule/api-canvas-render": {
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "library": {
+          "path": "utilities/canvasrender",
+          "entryPoint": "New"
         }
       },
       "@molecule/api-channel": {
@@ -526,6 +553,13 @@
           "dsnEnv": "SENTRY_DSN",
           "environmentEnv": "SENTRY_ENVIRONMENT",
           "tracesSampleRateEnv": "SENTRY_TRACES_SAMPLE_RATE"
+        }
+      },
+      "@molecule/api-export-pptx": {
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "library": {
+          "path": "utilities/exportpptx",
+          "entryPoint": "Export"
         }
       },
       "@molecule/api-feature-flags": {
@@ -1648,6 +1682,16 @@
           "kind": "mjml",
           "path": "bonds/templating/mjml",
           "nodeDirEnv": "MOLECULE_MJML_NODE_DIR"
+        }
+      },
+      "@molecule/api-video-render": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "library": {
+          "path": "utilities/videorender",
+          "entryPoint": "Open"
         }
       },
       "@molecule/api-video-rooms": {

@@ -56,8 +56,10 @@ import (
 {{STORAGE_SEARCH_IMPORTS}}
 {{DELIVERY_IMPORTS}}
 {{OAUTH_CORE_IMPORT}}
+{{LIBRARY_IMPORTS}}
 )
 
+{{LIBRARY_CHECKS}}
 const databaseEnv = {{DATABASE_ENV}}
 const databaseTestEnv = {{DATABASE_TEST_ENV}}
 
