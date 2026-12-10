@@ -8,7 +8,7 @@ import {
   randomUUID,
   verify as verifySignature,
 } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
@@ -495,6 +495,7 @@ async function verifyScaffolds(browser) {
   const realtimeWs = '@molecule/api-realtime-ws'
   const filesystemUploads = '@molecule/api-uploads-filesystem'
   const auditDatabase = '@molecule/api-audit-database'
+  const auditFile = '@molecule/api-audit-file'
   const fxRatesEcb = '@molecule/api-fx-rates-ecb'
   const searchMeilisearch = '@molecule/api-search-meilisearch'
   const searchTypesense = '@molecule/api-search-typesense'
@@ -685,6 +686,7 @@ async function verifyScaffolds(browser) {
     const roomTypeAdmin = `rust-${randomUUID()}`
     const roomTypeAdminId = join(root, `${roomTypeAdmin}.id`)
     const uploadPath = join(root, `rust-uploads-${randomUUID()}`)
+    const auditPath = join(root, `rust-audit-${randomUUID()}`)
     const env = {
       ...stripeDisabled,
       ...(cache && cacheEnv(cache)),
@@ -702,6 +704,7 @@ async function verifyScaffolds(browser) {
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
       MOLECULE_REALTIME_PUBLIC_ROOMS: '',
       FILE_UPLOAD_PATH: uploadPath,
+      MOLECULE_AUDIT_FILE_DIR: auditPath,
       ECB_FX_BASE_URL: '',
       MOLECULE_RUST_TEST_SEARCH: meilisearch ? '1' : '',
       ...(meilisearch && {
@@ -808,6 +811,16 @@ async function verifyScaffolds(browser) {
       ),
       'The generated Rust SMS providers must pass the singleton bond check.',
     )
+    if (fullStack) {
+      assert.ok(
+        unitLogs.some((log) =>
+          log.includes(
+            'test molecule::tests::injected_file_audit_persists_and_exports_records ... ok',
+          ),
+        ),
+        'The selected Rust file audit provider must persist and export records.',
+      )
+    }
     if (meilisearch) {
       assert.ok(
         unitLogs.some((log) =>
@@ -898,6 +911,8 @@ async function verifyScaffolds(browser) {
       throw error
     }
     assert.equal(await readFile(join(uploadPath, '.gitignore'), 'utf8'), '*\n')
+    if (fullStack) assert.ok((await stat(auditPath)).isDirectory())
+    else await assert.rejects(stat(auditPath), { code: 'ENOENT' })
     const roomTypeAdminUserId = await readFile(roomTypeAdminId, 'utf8')
     assert.match(roomTypeAdminUserId, /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i)
     // Reload the generated server with a trusted grant for the user created through its API.
@@ -1031,6 +1046,8 @@ async function verifyScaffolds(browser) {
       )
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
+      await run(['add', auditFile], project)
+      await assert.rejects(run(['add', auditFile, '--inject'], project))
       if (meilisearch) await run(['add', searchMeilisearch, '--inject'], project)
       await run(['add', smsVonage], project)
       await run(['add', smsTwilio, '--inject'], project)
@@ -1094,6 +1111,8 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(realtimeWs))
       assert.ok(state.injected.includes(filesystemUploads))
       assert.ok(state.injected.includes(auditDatabase))
+      assert.ok(state.declared.includes(auditFile))
+      assert.ok(!state.injected.includes(auditFile))
       assert.equal(state.injected.includes(searchMeilisearch), Boolean(meilisearch))
       assert.ok(state.declared.includes(smsVonage))
       assert.ok(state.injected.includes(smsTwilio))
@@ -1129,6 +1148,7 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('Filesystem::from_env(max_bytes).await?'))
       assert.ok(wiring.includes('DatabaseAudit::open(bonds.require(DATABASE)?).await?'))
       assert.ok(wiring.includes('bonds.expect_bond(AUDIT)'))
+      assert.ok(wiring.includes('config.bond_audit(&bonds, settings.as_ref()).await?'))
       assert.ok(wiring.includes('config.bond_fx_rates(&bonds, EcbConfig::from_environment())?'))
       assert.ok(wiring.includes('bonds.expect_bond(FX_RATES)'))
       assert.ok(wiring.includes('bonds.expect_bond(SEARCH)'))
@@ -1147,6 +1167,11 @@ async function verifyScaffolds(browser) {
       assert.deepEqual(JSON.parse(await readFile(manifest, 'utf8')), state)
       assert.equal(await readFile(cargoPath, 'utf8'), cargo)
       if (fullStack) {
+        await run(['swap', auditFile, '--replace', auditDatabase], project)
+        const auditSwapped = JSON.parse(await readFile(manifest, 'utf8'))
+        assert.ok(auditSwapped.injected.includes(auditFile))
+        assert.ok(!auditSwapped.injected.includes(auditDatabase))
+        assert.equal(auditSwapped.database, sqlite)
         frontendUnitFailure = await checkFrontendUnit(join(project, 'app'), root).catch(
           (error) => error,
         )
@@ -1184,7 +1209,11 @@ async function verifyScaffolds(browser) {
           assert.ok(!swapped.injected.includes(searchMeilisearch))
         }
         for (const component of reinjectedResources) {
-          assert.ok(swapped.injected.includes(component))
+          assert.ok(
+            swapped.injected.includes(
+              fullStack && component === auditDatabase ? auditFile : component,
+            ),
+          )
         }
         if (fullStack) {
           await verify(project, connection.href, 'postgresql', fullStack)

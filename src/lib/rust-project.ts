@@ -58,6 +58,7 @@ const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const REALTIME_WS = '@molecule/api-realtime-ws'
 const UPLOADS_FILESYSTEM = '@molecule/api-uploads-filesystem'
 const AUDIT_DATABASE = '@molecule/api-audit-database'
+const AUDIT_FILE = '@molecule/api-audit-file'
 const FX_RATES_ECB = '@molecule/api-fx-rates-ecb'
 const SEARCH_MEILISEARCH = '@molecule/api-search-meilisearch'
 const SEARCH_TYPESENSE = '@molecule/api-search-typesense'
@@ -108,6 +109,7 @@ const RATE_LIMITED_RESOURCES = [
   WORKSPACE,
 ] as const
 const providers = z.enum([SQLITE, POSTGRES])
+const auditProviders = z.enum([AUDIT_DATABASE, AUDIT_FILE])
 const cacheProviders = z.enum([CACHE_MEMORY, CACHE_REDIS, CACHE_MEMCACHED])
 const rateLimitProviders = z.enum([RATE_LIMIT_REDIS, RATE_LIMIT_MEMORY])
 const searchProviders = z.enum([SEARCH_MEILISEARCH, SEARCH_TYPESENSE])
@@ -199,7 +201,7 @@ const packages = z.enum([
   ...rateLimitProviders.options,
   REALTIME_WS,
   UPLOADS_FILESYSTEM,
-  AUDIT_DATABASE,
+  ...auditProviders.options,
   FX_RATES_ECB,
   SEARCH_MEILISEARCH,
   SEARCH_TYPESENSE,
@@ -277,6 +279,7 @@ function stateFor(selected: readonly string[]): State {
   const normalized = withDependencies(selected.map(normalizePackage))
   const databases = normalized.filter((name) => providers.safeParse(name).success)
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
+  activeAuditProvider(normalized)
   activeCacheProvider(normalized)
   checkRateLimitSelection(normalized)
   activeSearchProvider(normalized)
@@ -284,6 +287,14 @@ function stateFor(selected: readonly string[]): State {
   const database = providers.parse(databases[0] ?? SQLITE)
   const injected = [...new Set([database, ...AUTH, ...normalized])].sort()
   return { version: 1, database, declared: injected, injected }
+}
+
+function activeAuditProvider(
+  names: readonly Package[],
+): z.infer<typeof auditProviders> | undefined {
+  const selected = auditProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust audit provider.')
+  return selected[0]
 }
 
 function activeCacheProvider(
@@ -472,7 +483,7 @@ use std::time::Duration;
 
 use axum::{Extension, Router, http::HeaderMap};
 use molecule_api::ai::AI;
-use molecule_api::audit::AUDIT;
+use molecule_api::audit::{AUDIT, AuditProvider};
 use molecule_api::bond::{AlreadyBonded, Registry};
 use molecule_api::cache::{CACHE, Cache};
 use molecule_api::config::{CONFIG, ConfigProvider};
@@ -503,7 +514,7 @@ use molecule_api_ai_conversation::{ConversationRoutes, Conversations};
 use molecule_api_ai_google::Google;
 use molecule_api_ai_openai::{Alibaba, DeepSeek, Local, MiniMax, Moonshot, OpenAi, Xai, Zhipu};
 use molecule_api_article::{ArticleRoutes, Articles, ArticlesStore, Dialect as ArticleDialect};
-use molecule_api_audit_providers::DatabaseAudit;
+use molecule_api_audit_providers::{DatabaseAudit, FileAudit, FileOptions};
 use molecule_api_auth::{Auth, AuthConfig};
 use molecule_api_billing_routes::{Options as BillingOptions, Tiers};
 use molecule_api_booking::{BookingStore, Bookings, Dialect as BookingDialect};
@@ -621,7 +632,7 @@ impl Config {
             bonds.expect_bond(UPLOADS);
             bonds.expect_bond(UPLOAD_PARSER_FACTORY);
         }
-        if self.includes("${AUDIT_DATABASE}") {
+        if self.includes("${AUDIT_DATABASE}") || self.includes("${AUDIT_FILE}") {
             bonds.expect_bond(AUDIT);
         }
         if self.locale_packages().next().is_some() {
@@ -691,6 +702,28 @@ impl Config {
         if self.includes("${FX_RATES_ECB}") {
             Ecb::application_provider_with(bonds, ecb)?;
         }
+        Ok(())
+    }
+
+    async fn bond_audit(&self, bonds: &Registry, settings: &dyn ConfigProvider) -> Result<(), Box<dyn std::error::Error>> {
+        let provider: Arc<dyn AuditProvider> = match (self.includes("${AUDIT_DATABASE}"), self.includes("${AUDIT_FILE}")) {
+            (false, false) => return Ok(()),
+            (true, true) => return Err(io::Error::other("Select one Rust audit provider").into()),
+            (true, false) => Arc::new(DatabaseAudit::open(bonds.require(DATABASE)?).await?),
+            (false, true) => {
+                let mut options = FileOptions::default();
+                if let Some(directory) = settings.get("MOLECULE_AUDIT_FILE_DIR") {
+                    if directory.expose().trim().is_empty() {
+                        return Err(io::Error::other("MOLECULE_AUDIT_FILE_DIR must be nonempty").into());
+                    }
+                    options.directory = Path::new(directory.expose()).to_path_buf();
+                }
+                std::fs::create_dir_all(&options.directory)
+                    .map_err(|_| io::Error::other("Could not prepare the audit file directory"))?;
+                Arc::new(FileAudit::new(options)?)
+            }
+        };
+        bonds.bond(AUDIT, provider);
         Ok(())
     }
 
@@ -1164,10 +1197,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         bonds.bond(UPLOADS, Arc::new(storage));
         bonds.bond(UPLOAD_PARSER_FACTORY, Arc::new(AxumUploadParser));
     }
-    if config.includes("${AUDIT_DATABASE}") {
-        let audit = DatabaseAudit::open(bonds.require(DATABASE)?).await?;
-        bonds.bond(AUDIT, Arc::new(audit));
-    }
+    config.bond_audit(&bonds, settings.as_ref()).await?;
     config.bond_fx_rates(&bonds, EcbConfig::from_environment())?;
     config.bond_search(&bonds)?;
     bonds.validate_bonds()?;
@@ -1532,6 +1562,42 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn injected_file_audit_persists_and_exports_records() {
+        use molecule_api::audit::{AuditEntry, AuditQuery, ExportFormat};
+
+        let config: Config = serde_json::from_str(include_str!("../molecule.rust.json")).unwrap();
+        if !config.includes("${AUDIT_FILE}") {
+            return;
+        }
+        let directory = std::env::temp_dir().join(format!("rust-audit-{}", Uuid::new_v4().simple()));
+        let settings = molecule_api_config_env::Env::default();
+        settings.set("MOLECULE_AUDIT_FILE_DIR", &serde_json::json!(directory)).unwrap();
+        let bonds = Registry::default();
+        config.expect_bonds(&bonds);
+        assert!(bonds.validate_bonds().unwrap_err().missing.contains(&AUDIT.name()));
+        config.bond_audit(&bonds, &settings).await.unwrap();
+        let audit = bonds.require(AUDIT).unwrap();
+        let entry = AuditEntry {
+            actor: "rust-audit-actor".to_owned(),
+            action: "create".to_owned(),
+            resource: "rust-fixture".to_owned(),
+            ..AuditEntry::default()
+        };
+        let result = async {
+            audit.log(entry.clone()).await?;
+            let query = AuditQuery { actor: Some(entry.actor.clone()), ..AuditQuery::default() };
+            let found = audit.query(query.clone()).await?;
+            let exported = audit.export(query, ExportFormat::Json).await?;
+            Ok::<_, molecule_api::audit::AuditError>((found, exported))
+        }.await;
+        std::fs::remove_dir_all(directory).unwrap();
+        let (found, exported) = result.unwrap();
+        assert_eq!(found.total, 1);
+        assert_eq!(found.data[0].entry, entry);
+        assert!(exported.windows(entry.actor.len()).any(|field| field == entry.actor.as_bytes()));
+    }
+
     #[test]
     fn sms_bonds_one_selected_provider() {
         for provider in ["${SMS_TWILIO}", "${SMS_VONAGE}"] {
@@ -1709,7 +1775,7 @@ export async function createRustProject(
       'Cargo.toml': cargoManifest(crateName),
       [MANIFEST]: manifest(state),
       '.env': `MOLECULE_SESSION_KEY=${randomBytes(32).toString('hex')}\n`,
-      '.gitignore': '/target/\n/.env*\n!/.env.example\n/rust-molecule.sqlite3*\n',
+      '.gitignore': '/target/\n/.env*\n!/.env.example\n/rust-molecule.sqlite3*\n/audit-logs/\n',
       '.env.example':
         '# Set DATABASE_URL when running PostgreSQL.\n' +
         '# MOLECULE_SESSION_KEY is generated in .env.\n' +
@@ -1731,6 +1797,7 @@ export async function createRustProject(
         '# Set REDIS_URL when using the Redis rate limiter or cache.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# REDIS_RATE_LIMIT_FAIL_MODE=closed\n' +
+        '# MOLECULE_AUDIT_FILE_DIR=./audit-logs\n' +
         '# MEMCACHED_SERVERS=localhost:11211\n' +
         '# Set MOLECULE_CACHE_PREFIX to give shared cache keys a unique application prefix.\n' +
         '# MOLECULE_CACHE_LAYOUT=native\n' +
@@ -1821,6 +1888,7 @@ async function checkRustPackageSupport(
     [REALTIME_WS, 'molecule-api-realtime', 'WebSocket realtime'],
     [UPLOADS_FILESYSTEM, 'molecule-api-uploads-filesystem', 'filesystem uploads'],
     [AUDIT_DATABASE, 'molecule-api-audit-providers', 'database audit'],
+    [AUDIT_FILE, 'molecule-api-audit-providers', 'file audit'],
     [FX_RATES_ECB, 'molecule-api-fx-rates-providers', 'ECB reference rates'],
     [SEARCH_MEILISEARCH, 'molecule-api-search', 'Meilisearch'],
     [SEARCH_TYPESENSE, 'molecule-api-search', 'Typesense'],
@@ -1907,7 +1975,7 @@ async function checkRustPackageSupport(
       ...rateLimitProviders.options,
       REALTIME_WS,
       UPLOADS_FILESYSTEM,
-      AUDIT_DATABASE,
+      ...auditProviders.options,
       FX_RATES_ECB,
       SEARCH_MEILISEARCH,
       SEARCH_TYPESENSE,
@@ -1964,6 +2032,11 @@ export async function addRustPackages(
       throw new Error(`Use ${CLI_COMMAND} swap to change the Rust database provider.`)
     }
     if (inject) {
+      const activeAudit = activeAuditProvider(state.injected)
+      const nextAudit = activeAuditProvider(names)
+      if (activeAudit && nextAudit && nextAudit !== activeAudit) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust audit provider.`)
+      }
       const activeCache = activeCacheProvider(state.injected)
       const nextCache = activeCacheProvider(names)
       if (activeCache && nextCache && nextCache !== activeCache) {
@@ -1995,7 +2068,7 @@ export async function addRustPackages(
   })
 }
 
-/** Select a supported database, cache, rate limit, search, or SMS provider in the Rust manifest. */
+/** Select a supported database, audit, cache, rate limit, search, or SMS provider in the Rust manifest. */
 export async function swapRustProvider(
   root: string,
   target: string,
@@ -2003,22 +2076,27 @@ export async function swapRustProvider(
 ): Promise<void> {
   const selected = normalizePackage(target)
   const database = providers.safeParse(selected)
+  const audit = auditProviders.safeParse(selected)
   const cache = cacheProviders.safeParse(selected)
   const rateLimit = rateLimitProviders.safeParse(selected)
   const search = searchProviders.safeParse(selected)
   const sms = smsProviders.safeParse(selected)
   if (
     !database.success &&
+    !audit.success &&
     !cache.success &&
     !rateLimit.success &&
     !search.success &&
     !sms.success
   ) {
-    throw new Error('Select a Rust database, cache, rate limit, search, or SMS provider to swap.')
+    throw new Error(
+      'Select a Rust database, audit, cache, rate limit, search, or SMS provider to swap.',
+    )
   }
   await updateState(root, async (state) => {
     let active: Package | undefined
     if (database.success) active = state.database
+    else if (audit.success) active = activeAuditProvider(state.injected)
     else if (cache.success) active = activeCacheProvider(state.injected)
     else if (rateLimit.success) active = activeRateLimitProvider(state.injected)
     else if (search.success) active = activeSearchProvider(state.injected)
