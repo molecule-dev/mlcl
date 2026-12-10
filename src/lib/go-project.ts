@@ -100,6 +100,7 @@ import {
   prepareGoQueueWorker,
 } from './go-queue.js'
 import { goRealtimePackage, goRealtimeWiring } from './go-realtime.js'
+import { goShippingEnvironment, goShippingPackage, goShippingWiring } from './go-shipping.js'
 import { goSMSEnvironment, goSMSPackage, goSMSWiring } from './go-sms.js'
 import { goSpeechEnvironment, goSpeechPackage, goSpeechWiring } from './go-speech.js'
 import {
@@ -186,6 +187,7 @@ const SWAP_KINDS = [
   ['realtime', 'realtime'],
   ['permissionsProvider', 'permissions'],
   ['search', 'search'],
+  ['shipping', 'shipping'],
   ['sms', 'SMS'],
   ['speech', 'speech'],
   ['templating', 'templating'],
@@ -313,6 +315,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const externalAuthWiring = await goExternalAuthWiring(registry.module, externalAuth, template)
   const esign = goESignProvider(registry, packages)
   const esignWiring = await goESignWiring(registry.module, esign, template)
+  const shipping = registry.packages[goShippingPackage(registry, packages) ?? '']?.shipping
+  const shippingWiring = await goShippingWiring(registry.module, shipping, template)
   const classifier =
     registry.packages[goClassifierPackage(registry, packages) ?? '']?.moderationClassifier
   const classifierWiring = await goClassifierWiring(registry.module, classifier, template)
@@ -450,6 +454,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     oauth.imports !== '' ||
     externalAuth !== undefined ||
     esign !== undefined ||
+    shipping !== undefined ||
     classifier !== undefined ||
     chatWiring.setup !== '' ||
     delivery.webPush !== undefined ||
@@ -484,6 +489,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{EXTERNAL_AUTH_SETUP}}\n', externalAuthWiring.setup)
     .replace('{{ESIGN_IMPORTS}}\n', esignWiring.imports)
     .replace('{{ESIGN_SETUP}}\n', esignWiring.setup)
+    .replace('{{SHIPPING_IMPORTS}}\n', shippingWiring.imports)
+    .replace('{{SHIPPING_SETUP}}\n', shippingWiring.setup)
     .replace('{{CLASSIFIER_IMPORTS}}\n', classifierWiring.imports)
     .replace('{{CLASSIFIER_SETUP}}\n', classifierWiring.setup)
     .replace('{{CHAT_IMPORTS}}\n', chatWiring.imports)
@@ -736,6 +743,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(...goOAuthEnvironment(registry, packages))
   lines.push(...goExternalAuthEnvironment(goExternalAuthProvider(registry, packages)))
   lines.push(...goESignEnvironment(goESignProvider(registry, packages)))
+  lines.push(
+    ...goShippingEnvironment(
+      registry.packages[goShippingPackage(registry, packages) ?? '']?.shipping,
+    ),
+  )
   lines.push(...goChatEnvironment(registry, packages))
   lines.push(
     ...goClassifierEnvironment(
@@ -1197,7 +1209,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, chat, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, moderation classifier, OAuth, payments, queue, rate limiter, permissions, realtime transport, search, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, chat, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, moderation classifier, OAuth, payments, queue, rate limiter, permissions, realtime transport, search, shipping, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -1224,6 +1236,7 @@ export async function changeGoProject(
         realtime: goRealtimePackage(registry, injected),
         permissions: permissionsPackage(registry, injected),
         search: storage.searchPackage,
+        shipping: goShippingPackage(registry, injected),
         SMS: goSMSPackage(registry, injected),
         speech: goSpeechPackage(registry, injected),
         templating: goTemplatingPackage(registry, injected),

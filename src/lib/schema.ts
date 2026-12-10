@@ -1572,6 +1572,22 @@ export const GoApiRegistry = z.object({
         .optional(),
       externalAuth: z.object({ kind: z.literal('supabase'), path: GoProviderPath }).optional(),
       esign: z.object({ kind: z.literal('hellosign'), path: GoProviderPath }).optional(),
+      shipping: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('easypost'),
+            path: z.literal('bonds/shipping/easypost'),
+            apiKeyEnv: z.literal('EASYPOST_API_KEY'),
+            endpoint: z.literal('https://api.easypost.com/v2'),
+          }),
+          z.object({
+            kind: z.literal('shippo'),
+            path: z.literal('bonds/shipping/shippo'),
+            apiKeyEnv: z.literal('SHIPPO_API_KEY'),
+            endpoint: z.literal('https://api.goshippo.com'),
+          }),
+        ])
+        .optional(),
       moderationClassifier: z
         .object({ kind: z.enum(['molecule', 'openai']), path: GoProviderPath })
         .optional(),

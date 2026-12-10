@@ -406,6 +406,30 @@
           "entryPoint": "SetProvider"
         }
       },
+      "@molecule/api-shipping-easypost": {
+        "requires": [
+          "@molecule/api-shipping"
+        ],
+        "minimumRuntime": "v0.0.0-20261210154434-56733a042ca0",
+        "shipping": {
+          "kind": "easypost",
+          "path": "bonds/shipping/easypost",
+          "apiKeyEnv": "EASYPOST_API_KEY",
+          "endpoint": "https://api.easypost.com/v2"
+        }
+      },
+      "@molecule/api-shipping-shippo": {
+        "requires": [
+          "@molecule/api-shipping"
+        ],
+        "minimumRuntime": "v0.0.0-20261210154434-56733a042ca0",
+        "shipping": {
+          "kind": "shippo",
+          "path": "bonds/shipping/shippo",
+          "apiKeyEnv": "SHIPPO_API_KEY",
+          "endpoint": "https://api.goshippo.com"
+        }
+      },
       "@molecule/api-sitemap": {
         "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {

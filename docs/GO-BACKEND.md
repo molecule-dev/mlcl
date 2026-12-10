@@ -582,6 +582,19 @@ mlcl check
 
 Use `aiimage.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/aiimage` to retrieve the provider and call `Generate` for text-to-image requests. Select `@molecule/api-ai-image-generation` alone for the interface types. `node scripts/verify-go-hosted-image-generation.mjs` checks the generated binding and image request contract with synthetic loopback fixtures.
 
+## Configure shipping
+
+```sh
+mlcl create my-api --type api --backend go --packages @molecule/api-shipping-easypost
+mlcl add @molecule/api-shipping-easypost --inject
+mlcl swap @molecule/api-shipping-shippo --replace @molecule/api-shipping-easypost
+mlcl check
+```
+
+Set `EASYPOST_API_KEY` or `SHIPPO_API_KEY` in the API process environment or its private `.env`. Retrieve the configured carrier through the application registry with `shipping.GetProvider` from `github.com/molecule-dev/molecule/go/core/shipping`.
+
+Quotes and tracking work with the default configuration. Set `SHIPPING_ALLOW_LABEL_WRITES=true` when the application is ready to purchase or refund labels. Keep the quoted shipment identifier and selected rate together.
+
 ## Transcribe speech offline with Whistle
 
 ```sh
