@@ -68,7 +68,7 @@
     "@molecule/app-locales-version": "1.2.0",
     "@molecule/app-logger": "1.1.0",
     "@molecule/app-node-editor-panel-react": "4.2.2",
-    "@molecule/app-oauth-logos-react": "1.2.0",
+    "@molecule/app-oauth-logos-react": "1.3.0",
     "@molecule/app-platform": "1.1.1",
     "@molecule/app-push": "1.2.3",
     "@molecule/app-pwa-default": "1.1.3",
