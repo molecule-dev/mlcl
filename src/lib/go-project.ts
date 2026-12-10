@@ -82,6 +82,12 @@ import {
   goSummarizationWiring,
 } from './go-summarization.js'
 import {
+  goDefaultTemplating,
+  goTemplatingEnvironment,
+  goTemplatingPackage,
+  goTemplatingWiring,
+} from './go-templating.js'
+import {
   goTranslationEnvironment,
   goTranslationPackage,
   goTranslationWiring,
@@ -142,6 +148,7 @@ const SWAP_KINDS = [
   ['search', 'search'],
   ['sms', 'SMS'],
   ['speech', 'speech'],
+  ['templating', 'templating'],
   ['translation', 'translation'],
   ['uploads', 'uploads'],
   ['uptime', 'uptime'],
@@ -197,6 +204,7 @@ function resolvePackages(registry: GoApiRegistry, names: string[]): string[] {
     goDefaultHTTP(registry, packages),
     goDefaultLogger(registry, packages),
     goDefaultQueue(registry, packages),
+    goDefaultTemplating(registry, packages),
     goDefaultUptime(registry, packages),
     goDefaultProcessLifecycle(registry, packages),
   ].filter((name) => name !== undefined)
@@ -271,6 +279,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const embeddingsWiring = await goEmbeddingsWiring(registry.module, embeddings, template)
   const translation = registry.packages[goTranslationPackage(registry, packages) ?? '']?.translation
   const translationWiring = await goTranslationWiring(registry.module, translation, template)
+  const templating = registry.packages[goTemplatingPackage(registry, packages) ?? '']?.templating
+  const templatingWiring = await goTemplatingWiring(registry.module, templating, template)
   const image = registry.packages[goImagePackage(registry, packages) ?? '']?.image
   const imageWiring = await goImageWiring(registry.module, image, template)
   const imageGeneration =
@@ -374,6 +384,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     webSearch !== undefined ||
     embeddings !== undefined ||
     translation !== undefined ||
+    templating?.kind === 'mjml' ||
     image?.kind === 'molecule' ||
     image?.kind === 'sharp' ||
     imageGeneration !== undefined ||
@@ -482,6 +493,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{EMBEDDINGS_HELPERS}}\n', embeddingsWiring.helpers)
     .replace('{{TRANSLATION_IMPORTS}}\n', translationWiring.imports)
     .replace('{{TRANSLATION_SETUP}}\n', translationWiring.setup)
+    .replace('{{TEMPLATING_IMPORTS}}\n', templatingWiring.imports)
+    .replace('{{TEMPLATING_SETUP}}\n', templatingWiring.setup)
+    .replace('{{TEMPLATING_BOND}}\n', templatingWiring.bond)
     .replace('{{IMAGE_IMPORTS}}\n', imageWiring.imports)
     .replace('{{IMAGE_SETUP}}\n', () => imageWiring.setup)
     .replace('{{IMAGE_BOND}}\n', imageWiring.bond)
@@ -685,6 +699,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     ...goImageEnvironment(
       registry.packages[goImagePackage(registry, packages) ?? '']?.image,
     ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
+  )
+  lines.push(
+    ...goTemplatingEnvironment(
+      registry.packages[goTemplatingPackage(registry, packages) ?? '']?.templating,
+    ),
   )
   lines.push(
     ...goImageGenerationEnvironment(
@@ -1040,6 +1059,7 @@ export async function changeGoProject(
         search: storage.searchPackage,
         SMS: goSMSPackage(registry, injected),
         speech: goSpeechPackage(registry, injected),
+        templating: goTemplatingPackage(registry, injected),
         translation: goTranslationPackage(registry, injected),
         uploads: storage.uploadPackage,
         uptime: goUptimePackage(registry, injected),
@@ -1081,6 +1101,8 @@ export async function changeGoProject(
     goSMSPackage(registry, injected)
     goTranslationPackage(registry, requested)
     goTranslationPackage(registry, injected)
+    goTemplatingPackage(registry, requested)
+    goTemplatingPackage(registry, injected)
     goImagePackage(registry, requested)
     goImagePackage(registry, injected)
     goImageGenerationPackage(registry, requested)

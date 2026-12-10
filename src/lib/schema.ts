@@ -1641,6 +1641,17 @@ export const GoApiRegistry = z.object({
       processLifecycle: z.object({ kind: z.literal('nethttp'), path: GoProviderPath }).optional(),
       defaultQueueProvider: z.string().optional(),
       defaultCronProvider: z.string().optional(),
+      defaultTemplatingProvider: z.string().optional(),
+      templating: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('handlebars'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('mjml'),
+            path: GoProviderPath,
+            nodeDirEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       cron: z
         .discriminatedUnion('kind', [
           z.object({

@@ -420,6 +420,8 @@ jobs:
         run: node scripts/verify-go-web-content.mjs
       - name: Verify Go image providers
         run: node scripts/verify-go-image.mjs
+      - name: Verify Go template providers
+        run: node scripts/verify-go-templating.mjs
       - name: Verify Go cron providers
         run: node scripts/verify-go-cron.mjs
         env:

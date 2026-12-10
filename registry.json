@@ -1535,6 +1535,31 @@
           "keyPattern": "^(mk_|mbk_)[A-Za-z0-9._~+/-]+=*$"
         }
       },
+      "@molecule/api-templating": {
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "defaultTemplatingProvider": "@molecule/api-templating-handlebars"
+      },
+      "@molecule/api-templating-handlebars": {
+        "requires": [
+          "@molecule/api-templating"
+        ],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "templating": {
+          "kind": "handlebars",
+          "path": "bonds/templating/handlebars"
+        }
+      },
+      "@molecule/api-templating-mjml": {
+        "requires": [
+          "@molecule/api-templating"
+        ],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "templating": {
+          "kind": "mjml",
+          "path": "bonds/templating/mjml",
+          "nodeDirEnv": "MOLECULE_MJML_NODE_DIR"
+        }
+      },
       "@molecule/api-web-content": {
         "minimumRuntime": "v0.0.0-20261209231014-aecb5a14c3cf"
       },

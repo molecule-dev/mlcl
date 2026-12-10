@@ -591,6 +591,17 @@ The client starts authorization at `GET /api/users/oauth/{provider}` with the ca
 
 Set `OAUTH_MICROSOFT_TENANT_ID` to constrain the Microsoft authorization endpoint to your tenant. It defaults to `common`. Discord and LinkedIn can verify a mailbox when their profile reports verified email. GitLab can verify a mailbox when its profile reports a confirmed email. Facebook, Microsoft, and X profile emails remain unverified and cannot claim an existing account.
 
+## Render email templates
+
+```sh
+mlcl add @molecule/api-templating --inject
+mlcl swap @molecule/api-templating-mjml --replace @molecule/api-templating-handlebars
+```
+
+Go selects the in-process Handlebars provider by default and escapes template data. To render responsive email with MJML, install `mjml@5.4.1` in a dedicated Node project and set `MOLECULE_MJML_NODE_DIR` to that directory. The generated application verifies the compiler installation at startup and uses strict validation for direct renders.
+
+Use `templating.Render` or `templating.Compile` with `application.Registry()` from `github.com/molecule-dev/molecule/go/core/templating`.
+
 ## Configure SMTP password recovery and Web Push
 
 ```sh
