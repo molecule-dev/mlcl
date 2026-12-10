@@ -92829,6 +92829,7 @@
         "OAuthDivider",
         "OAuthProviderId",
         "OAuthButtonsLayout",
+        "OAuthLayoutOptions",
         "OAuthButtonsProps",
         "OAuthDividerProps"
       ],
@@ -92889,6 +92890,7 @@
         "OAuthDivider",
         "OAuthProviderId",
         "OAuthButtonsLayout",
+        "OAuthLayoutOptions",
         "OAuthButtonsProps",
         "OAuthDividerProps"
       ],
@@ -92946,6 +92948,7 @@
         "OAuthDivider",
         "OAuthProviderId",
         "OAuthButtonsLayout",
+        "OAuthLayoutOptions",
         "OAuthButtonsProps",
         "OAuthDividerProps"
       ],
@@ -93000,6 +93003,7 @@
         "getButtonLayoutStyle",
         "OAuthProviderId",
         "OAuthButtonsLayout",
+        "OAuthLayoutOptions",
         "OAuthButtonsProps",
         "OAuthDividerProps"
       ],
@@ -93054,6 +93058,7 @@
         "OAuthDivider",
         "OAuthProviderId",
         "OAuthButtonsLayout",
+        "OAuthLayoutOptions",
         "OAuthButtonsProps",
         "OAuthDividerProps"
       ],
