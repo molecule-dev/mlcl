@@ -1375,6 +1375,18 @@ async function verifyScaffolds(browser) {
       )
       assert.deepEqual(JSON.parse(await readFile(manifest, 'utf8')), state)
       assert.equal(await readFile(cargoPath, 'utf8'), cargo)
+      const localUptime = '@molecule/api-uptime-fetch'
+      const hostedUptime = '@molecule/api-uptime-molecule'
+      await run(['add', localUptime, '--inject'], project)
+      await assert.rejects(run(['add', hostedUptime, '--inject'], project))
+      await run(['swap', hostedUptime, '--replace', localUptime], project)
+      const hosted = JSON.parse(await readFile(manifest, 'utf8'))
+      assert.ok(hosted.injected.includes(hostedUptime))
+      assert.ok(!hosted.injected.includes(localUptime))
+      await run(['swap', localUptime, '--replace', hostedUptime], project)
+      const local = JSON.parse(await readFile(manifest, 'utf8'))
+      assert.ok(local.injected.includes(localUptime))
+      assert.ok(!local.injected.includes(hostedUptime))
       if (fullStack) {
         await run(['swap', auditFile, '--replace', auditDatabase], project)
         const auditSwapped = JSON.parse(await readFile(manifest, 'utf8'))
@@ -1529,8 +1541,10 @@ async function verifyScaffolds(browser) {
         if (fullStack) {
           await verify(project, connection.href, 'postgresql', fullStack, { queue })
         } else {
-          const provision = wiring.indexOf('Postgres::open_for_migrations_with_settings(')
-          assert.ok(provision >= 0 && provision < wiring.indexOf('TcpListener::bind('))
+          const startup = wiring.indexOf('pub async fn run()')
+          const provision = wiring.indexOf('Postgres::open_for_migrations_with_settings(', startup)
+          const listener = wiring.indexOf('TcpListener::bind(address)', startup)
+          assert.ok(startup >= 0 && provision > startup && listener > provision)
           await withUnprovisionedPostgres(connection, (target, assertDatabaseAbsent) =>
             verify(project, target, 'postgresql', fullStack, {
               assertDatabaseAbsent,
