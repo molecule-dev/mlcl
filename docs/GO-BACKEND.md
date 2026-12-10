@@ -42,6 +42,8 @@ After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move 
 
 To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or run `mlcl swap @molecule/api-database-mysql --replace @molecule/api-database-sqlite`. Set `MYSQL_URL` in the private API environment. Set `MOLECULE_TEST_MYSQL_URL` to a separate `go-`-prefixed database for `mlcl check`. The provider swap changes the generated wiring. Move application data separately.
 
+To use PGlite on a host with Unix sockets, select `@molecule/api-database-pglite`. The API starts its own local engine and persists data in `.mlcl-go-pglite` by default. Set `PGLITE_DATA_DIR` to a private persistent directory for deployment. Use `PGLITE_NODE_DIR` when the locked runtime packages live outside the scaffold's `pglite-runtime` directory. After `--skip-install`, run `npm ci --prefix pglite-runtime --ignore-scripts` from the API directory before starting the service.
+
 ## Configure video rooms
 
 ```sh

@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
-import { lstat, mkdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 
+import { prepareGoWorkerFiles } from './go-worker-files.js'
 import type { GoApiRegistry } from './schema.js'
 
 type Embeddings = NonNullable<GoApiRegistry['packages'][string]['embeddings']>
@@ -19,7 +18,6 @@ type ModelLock = {
 
 const WORKER_DIR = 'embeddings-worker'
 const WORKER_FILES = ['package.json', 'package-lock.json', 'models.lock.json'] as const
-type WorkerFile = (typeof WORKER_FILES)[number]
 
 export async function goEmbeddingWorkerWiring(
   module: string,
@@ -63,10 +61,6 @@ export async function goEmbeddingWorkerWiring(
   }
 }
 
-function missing(error: unknown): boolean {
-  return (error as NodeJS.ErrnoException).code === 'ENOENT'
-}
-
 /** Install selected worker pins without overwriting existing deployment files. */
 export async function prepareGoEmbeddingWorker(
   root: string,
@@ -80,49 +74,5 @@ export async function prepareGoEmbeddingWorker(
       async (file) => [file, await readTemplate(`embedding_worker_${file}`)] as const,
     ),
   )
-  const directory = join(root, WORKER_DIR)
-  let madeDirectory = false
-  const madeFiles: string[] = []
-  const rollback = async (): Promise<void> => {
-    await Promise.all(madeFiles.map((path) => rm(path, { force: true })))
-    if (!madeDirectory) return
-    try {
-      await rmdir(directory)
-    } catch (error) {
-      if (!missing(error) && (error as NodeJS.ErrnoException).code !== 'ENOTEMPTY') throw error
-    }
-  }
-
-  async function writeMissing(file: WorkerFile, contents: string): Promise<void> {
-    const path = join(directory, file)
-    try {
-      const existing = await lstat(path)
-      if (!existing.isFile() || !(await readFile(path)).equals(Buffer.from(contents))) {
-        throw new Error(`The Go scaffold would overwrite ${WORKER_DIR}/${file}.`)
-      }
-    } catch (error) {
-      if (!missing(error)) throw error
-      await writeFile(path, contents, { flag: 'wx' })
-      madeFiles.push(path)
-    }
-  }
-
-  try {
-    try {
-      await mkdir(directory)
-      madeDirectory = true
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-      if (!(await lstat(directory)).isDirectory()) {
-        throw new Error(`The Go embeddings worker requires a regular ${WORKER_DIR} directory.`, {
-          cause: error,
-        })
-      }
-    }
-    for (const [file, contents] of source) await writeMissing(file, contents)
-  } catch (error) {
-    await rollback()
-    throw error
-  }
-  return rollback
+  return prepareGoWorkerFiles(root, WORKER_DIR, 'embeddings worker', source)
 }

@@ -62,6 +62,12 @@ import {
 import { goOAuthEnvironment, goOAuthSwapSource, goOAuthWiring } from './go-oauth.js'
 import { goPaymentEnvironment, goPaymentPackage, goPaymentWiring } from './go-payments.js'
 import {
+  GO_PGLITE_PACKAGE,
+  goPGliteEnvironment,
+  goPGliteWiring,
+  prepareGoPGliteWorker,
+} from './go-pglite.js'
+import {
   enableGoProcessLifecycle,
   goDefaultProcessLifecycle,
   goMainSource,
@@ -258,6 +264,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     database.fallback === undefined
       ? `return nil, errors.New(${JSON.stringify(`Configure ${database.env} before starting the API`)})`
       : `connection = ${JSON.stringify(database.fallback)}`
+  const openDatabase =
+    databaseName === GO_PGLITE_PACKAGE
+      ? await goPGliteWiring(template)
+      : `\tpool, err := database.${database.env === 'MYSQL_URL' ? 'OpenApplication' : 'Open'}(ctx, connection)\n`
   const resources = packages
     .map((name) => registry.packages[name]?.resource)
     .filter((name) => name !== undefined)
@@ -407,7 +417,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   return (await template(WIRING_FILE))
     .replaceAll('{{MODULE}}', registry.module)
     .replace('{{DRIVER_PATH}}', database.path)
-    .replace('{{DATABASE_OPEN}}', database.env === 'MYSQL_URL' ? 'OpenApplication' : 'Open')
+    .replace('{{DATABASE_OPEN}}\n', () => openDatabase)
     .replaceAll('{{DATABASE_ENV}}', env)
     .replace('{{DATABASE_TEST_ENV}}', JSON.stringify(database.testEnv ?? ''))
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
@@ -640,6 +650,7 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
       'MOLECULE_TEST_MYSQL_URL=',
     )
   }
+  if (packages.includes(GO_PGLITE_PACKAGE)) lines.push(...goPGliteEnvironment())
   lines.push(...goOAuthEnvironment(registry, packages))
   if (
     registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter?.kind === 'redis'
@@ -933,8 +944,7 @@ export async function createGoProject(
       if (install) {
         await saveWiring(root, registry, state, true)
       } else {
-        const name = goEmbeddingsPackage(registry, packages)
-        await prepareGoEmbeddingWorker(root, registry.packages[name ?? '']?.embeddings, template)
+        await prepareGoWorkers(root, registry, packages, false)
       }
       return packages
     } catch (error) {
@@ -943,6 +953,34 @@ export async function createGoProject(
       throw error
     }
   })
+}
+
+async function prepareGoWorkers(
+  root: string,
+  registry: GoApiRegistry,
+  packages: string[],
+  install: boolean,
+): Promise<() => Promise<void>> {
+  const embeddings = goEmbeddingsPackage(registry, packages)
+  const restoreEmbeddings = await prepareGoEmbeddingWorker(
+    root,
+    registry.packages[embeddings ?? '']?.embeddings,
+    template,
+  )
+  try {
+    const restorePGlite = await prepareGoPGliteWorker(
+      root,
+      databasePackage(registry, packages),
+      install,
+      template,
+    )
+    return async () => {
+      await Promise.all([restoreEmbeddings(), restorePGlite()])
+    }
+  } catch (error) {
+    await restoreEmbeddings()
+    throw error
+  }
 }
 
 type LifecycleMainChange = { original: Buffer; source: string; mode: number }
@@ -1003,12 +1041,7 @@ async function saveWiring(
   updates.set(STATE_FILE, stateText(state))
   if (main) updates.set(MAIN_FILE, main.source)
   const backups = new Map<string, { content: Buffer | undefined; mode?: number }>()
-  const embeddings = goEmbeddingsPackage(registry, state.injected)
-  const restoreWorker = await prepareGoEmbeddingWorker(
-    root,
-    registry.packages[embeddings ?? '']?.embeddings,
-    template,
-  )
+  const restoreWorker = await prepareGoWorkers(root, registry, state.injected, install)
   try {
     for (const [file, content] of updates) {
       const path = join(root, file)

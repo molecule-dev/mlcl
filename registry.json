@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261210062731-0302e76d41a6",
+    "version": "v0.0.0-20261210065458-3d7530707f30",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -409,6 +409,17 @@
           "path": "bonds/database/mysql",
           "env": "MYSQL_URL",
           "testEnv": "MOLECULE_TEST_MYSQL_URL"
+        }
+      },
+      "@molecule/api-database-pglite": {
+        "requires": [
+          "@molecule/api-database"
+        ],
+        "minimumRuntime": "v0.0.0-20261210064917-8cbf30b4344c",
+        "database": {
+          "path": "bonds/database/pglite",
+          "env": "PGLITE_DATA_DIR",
+          "fallback": ".mlcl-go-pglite"
         }
       },
       "@molecule/api-database-postgresql": {

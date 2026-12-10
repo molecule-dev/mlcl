@@ -9,6 +9,7 @@ import { CLI_COMMAND } from '#cli-command'
 import { execa } from 'execa'
 import { z } from 'zod'
 
+import { goPGliteSetup } from './go-pglite.js'
 import { createGoProject } from './go-project.js'
 import { npmInstall } from './npm-install.js'
 import { CONCURRENTLY_VERSION, ensureRootNpmrc, FULL_STACK_DEV_SCRIPT } from './scaffold.js'
@@ -116,7 +117,12 @@ export async function createGoFullStack(options: GoFullStackOptions): Promise<{
       packages: [...new Set([...backend, ...frontend.packages])].sort(),
       pendingSetup: install
         ? []
-        : ['npm install', `${CLI_COMMAND} inject --force -p app`, '(cd api && go mod tidy)'],
+        : [
+            'npm install',
+            `${CLI_COMMAND} inject --force -p app`,
+            '(cd api && go mod tidy)',
+            ...goPGliteSetup(backend, true),
+          ],
     }
   } catch (error) {
     await Promise.all(created.map((path) => rm(path, { force: true, recursive: true })))

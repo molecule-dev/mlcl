@@ -40,6 +40,7 @@ import {
   resolveTransitivePeers,
 } from '../lib/features.js'
 import { createGoFullStack } from '../lib/go-full-stack.js'
+import { goPGliteSetup } from '../lib/go-pglite.js'
 import { createGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
 import { writeInstallScriptEntries } from '../lib/install-scripts.js'
@@ -2440,10 +2441,10 @@ export default class Create extends Command {
               theme: flags.theme,
               idePreview: flags['ide-preview'],
             })
-          : {
-              packages: await createGoProject(root, name, requested, install),
-              pendingSetup: install ? [] : ['go mod tidy'],
-            },
+          : await createGoProject(root, name, requested, install).then((packages) => ({
+              packages,
+              pendingSetup: install ? [] : ['go mod tidy', ...goPGliteSetup(packages)],
+            })),
       { json: flags.json },
     )
     const verification = await this.verifyCreated(root, flags.verify && install, {
