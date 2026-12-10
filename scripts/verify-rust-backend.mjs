@@ -1387,6 +1387,14 @@ async function verifyScaffolds(browser) {
       const local = JSON.parse(await readFile(manifest, 'utf8'))
       assert.ok(local.injected.includes(localUptime))
       assert.ok(!local.injected.includes(hostedUptime))
+      const httpWebhook = '@molecule/api-webhook-http'
+      const queuedWebhook = '@molecule/api-webhook-queue'
+      await run(['add', httpWebhook, '--inject'], project)
+      await assert.rejects(run(['add', queuedWebhook, '--inject'], project))
+      await run(['swap', queuedWebhook, '--replace', httpWebhook], project)
+      const webhook = JSON.parse(await readFile(manifest, 'utf8'))
+      assert.ok(webhook.injected.includes(queuedWebhook))
+      assert.ok(!webhook.injected.includes(httpWebhook))
       if (fullStack) {
         await run(['swap', auditFile, '--replace', auditDatabase], project)
         const auditSwapped = JSON.parse(await readFile(manifest, 'utf8'))

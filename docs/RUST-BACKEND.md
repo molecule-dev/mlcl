@@ -278,6 +278,12 @@ Run `mlcl add @molecule/api-uptime-fetch --inject` for in-process HTTP probes to
 
 To use hosted probes, set `MOLECULE_API_KEY` with the `broker:uptime` or `broker` scope and run `mlcl swap @molecule/api-uptime-molecule --replace @molecule/api-uptime-fetch`. Set `MOLECULE_SERVICES_URL` when using a private Molecule gateway. Restart the API after changing the provider.
 
+### Outbound webhooks
+
+Run `mlcl add @molecule/api-webhook-http --inject` for signed HTTP delivery. Application code resolves `molecule_api::webhook::WEBHOOK` through the registry and manages registrations within the application's own authorization policy. By default, deliveries connect to verified public addresses and decline redirects.
+
+Run `mlcl swap @molecule/api-webhook-queue --replace @molecule/api-webhook-http` and restart the API to use in-process delivery workers and capped retry backoff. Dispatch returns a `202` acceptance receipt. Poll the delivery log with the returned ID to see the final result. The queue and its delivery history are held in memory for the lifetime of the process.
+
 ## Search providers
 
 Run `mlcl add @molecule/api-search-meilisearch --inject` to register Meilisearch. Set `MEILISEARCH_URL` and the optional `MEILISEARCH_API_KEY`. To select Typesense, set `TYPESENSE_URL` and `TYPESENSE_API_KEY`, then run `mlcl swap @molecule/api-search-typesense --replace @molecule/api-search-meilisearch`. Application code resolves either provider through `bonds.require(molecule_api::search::SEARCH)?`. The command selects the provider in the Rust manifest. Reindex documents through the newly selected provider when your application needs them.

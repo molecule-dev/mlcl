@@ -19,6 +19,7 @@ import {
 } from './rust-analytics.js'
 import { secretsCrates, secretsProviders, secretsWiring } from './rust-secrets.js'
 import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
+import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
 const PREVIEW_RUNTIME = '6dc8f80952f6430f1b1c0c4556f1c048851aca5e'
@@ -228,6 +229,7 @@ const packages = z.enum([
   REALTIME_WS,
   ...secretsProviders.options,
   ...uptimeProviders.options,
+  ...webhookProviders.options,
   UPLOADS_FILESYSTEM,
   ...auditProviders.options,
   ...fxRateProviders.options,
@@ -318,6 +320,7 @@ function stateFor(selected: readonly string[]): State {
   activeSecretsProvider(normalized)
   activeSmsProvider(normalized)
   activeUptimeProvider(normalized)
+  activeWebhookProvider(normalized)
   const database = providers.parse(databases[0] ?? SQLITE)
   const injected = [...new Set([database, ...AUTH, ...normalized])].sort()
   return { version: 1, database, declared: injected, injected }
@@ -352,6 +355,14 @@ function activeUptimeProvider(
 ): z.infer<typeof uptimeProviders> | undefined {
   const selected = uptimeProviders.options.filter((name) => names.includes(name))
   if (selected.length > 1) throw new Error('Select one Rust uptime provider.')
+  return selected[0]
+}
+
+function activeWebhookProvider(
+  names: readonly Package[],
+): z.infer<typeof webhookProviders> | undefined {
+  const selected = webhookProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust webhook provider.')
   return selected[0]
 }
 
@@ -540,6 +551,7 @@ molecule-api-two-factor = { ${runtime} }
 molecule-api-uploads-filesystem = { ${runtime} }
 molecule-api-uptime-providers = { ${runtime} }
 molecule-api-version-history = { ${runtime} }
+molecule-api-webhook-dispatch = { ${runtime} }
 molecule-api-wiki-page = { ${runtime} }
 molecule-api-workspace = { ${runtime} }
 serde = { version = "=1.0.230", features = ["derive"] }
@@ -742,6 +754,9 @@ impl Config {
         }
         if self.uptime_providers().next().is_some() {
             bonds.expect_bond(UPTIME);
+        }
+        if self.webhook_providers().next().is_some() {
+            bonds.expect_bond(WEBHOOK);
         }
         if RATE_LIMITED.iter().any(|name| self.includes(name))
             || self.includes("${RATE_LIMIT_REDIS}") || self.includes("${RATE_LIMIT_MEMORY}")
@@ -1031,6 +1046,7 @@ struct DenyUnverifiedDevices;
 
 ${analyticsWiring}
 ${uptimeWiring}
+${webhookWiring}
 
 ${secretsWiring}
 
@@ -1409,6 +1425,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     config.bond_cron(&bonds, settings.as_ref())?;
     config.bond_analytics(&bonds, settings.as_ref())?;
     config.bond_uptime(&bonds, settings.as_ref())?;
+    config.bond_webhook(&bonds)?;
     config.bond_sms(&bonds)?;
     config.bond_email(&bonds).await?;
     let locale = settings.get("MOLECULE_API_LOCALE");
@@ -2345,6 +2362,7 @@ async function checkRustPackageSupport(
   const resources = [
     ...secretsCrates,
     ...uptimeCrates,
+    ...webhookCrates,
     [OAUTH_DISCORD, 'molecule-api-oauth-external', 'Discord OAuth'],
     [OAUTH_FACEBOOK, 'molecule-api-oauth-external', 'Facebook OAuth'],
     [OAUTH_GITHUB, 'molecule-api-oauth-external', 'GitHub OAuth'],
@@ -2456,6 +2474,7 @@ async function checkRustPackageSupport(
       ...analyticsProviders.options,
       ...secretsProviders.options,
       ...uptimeProviders.options,
+      ...webhookProviders.options,
       ACTIVITY_FEED,
       ARTICLE,
       BOOKING,
@@ -2565,6 +2584,11 @@ export async function addRustPackages(
       if (activeUptime && nextUptime && nextUptime !== activeUptime) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust uptime provider.`)
       }
+      const activeWebhook = activeWebhookProvider(state.injected)
+      const nextWebhook = activeWebhookProvider(names)
+      if (activeWebhook && nextWebhook && nextWebhook !== activeWebhook) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust webhook provider.`)
+      }
       const activeAudit = activeAuditProvider(state.injected)
       const nextAudit = activeAuditProvider(names)
       if (activeAudit && nextAudit && nextAudit !== activeAudit) {
@@ -2633,6 +2657,7 @@ export async function swapRustProvider(
   const search = searchProviders.safeParse(selected)
   const secrets = secretsProviders.safeParse(selected)
   const uptime = uptimeProviders.safeParse(selected)
+  const webhook = webhookProviders.safeParse(selected)
   const sms = smsProviders.safeParse(selected)
   const email = emailProviders.safeParse(selected)
   if (
@@ -2646,11 +2671,12 @@ export async function swapRustProvider(
     !search.success &&
     !secrets.success &&
     !uptime.success &&
+    !webhook.success &&
     !sms.success &&
     !email.success
   ) {
     throw new Error(
-      'Select a Rust database, analytics, audit, cache, queue, exchange-rate, rate limit, search, secrets, SMS, email, or uptime provider to swap.',
+      'Select a Rust database, analytics, audit, cache, queue, exchange-rate, rate limit, search, secrets, SMS, email, uptime, or webhook provider to swap.',
     )
   }
   await updateState(root, async (state) => {
@@ -2665,6 +2691,7 @@ export async function swapRustProvider(
     else if (search.success) active = activeSearchProvider(state.injected)
     else if (secrets.success) active = activeSecretsProvider(state.injected)
     else if (uptime.success) active = activeUptimeProvider(state.injected)
+    else if (webhook.success) active = activeWebhookProvider(state.injected)
     else if (email.success) active = activeEmailProvider(state.injected)
     else active = activeSmsProvider(state.injected)
     if (replace && normalizePackage(replace) !== active) {
