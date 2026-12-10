@@ -42,6 +42,17 @@ After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move 
 
 To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or run `mlcl swap @molecule/api-database-mysql --replace @molecule/api-database-sqlite`. Set `MYSQL_URL` in the private API environment. Set `MOLECULE_TEST_MYSQL_URL` to a separate `go-`-prefixed database for `mlcl check`. The provider swap changes the generated wiring. Move application data separately.
 
+## Configure video rooms
+
+```sh
+mlcl add @molecule/api-video-rooms-daily-co --inject
+mlcl swap @molecule/api-video-rooms-livekit --replace @molecule/api-video-rooms-daily-co
+```
+
+Select either provider with `--packages` at creation. Daily uses `DAILY_CO_API_KEY` for its hosted API. LiveKit uses `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` from the selected LiveKit deployment. Use HTTPS or WSS for remote LiveKit servers. Put credentials in the API's private environment.
+
+Trusted Go handlers can call `videorooms.NewService(application.Registry())`. The service creates private rooms by default. Authorize participants before issuing join tokens.
+
 ## Configure uploads and search
 
 ```sh

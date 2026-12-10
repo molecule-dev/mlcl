@@ -109,6 +109,11 @@ import {
   goVideoGenerationWiring,
 } from './go-video-generation.js'
 import {
+  goVideoRoomsEnvironment,
+  goVideoRoomsPackage,
+  goVideoRoomsWiring,
+} from './go-video-rooms.js'
+import {
   goWebContentEnvironment,
   goWebContentPackage,
   goWebContentWiring,
@@ -153,6 +158,7 @@ const SWAP_KINDS = [
   ['uploads', 'uploads'],
   ['uptime', 'uptime'],
   ['vectorStore', 'vector store'],
+  ['videoRooms', 'video rooms'],
   ['webContent', 'web content'],
   ['webSearch', 'web search'],
   ['webhookCapture', 'webhook'],
@@ -332,6 +338,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const summarizationWiring = await goSummarizationWiring(registry.module, summarization, template)
   const videoGeneration = goVideoGenerationProvider(registry, packages)
   const videoWiring = await goVideoGenerationWiring(registry.module, videoGeneration, template)
+  const videoRooms = registry.packages[goVideoRoomsPackage(registry, packages) ?? '']?.videoRooms
+  const roomWiring = await goVideoRoomsWiring(registry.module, videoRooms, template)
   const selectedWebhook = registry.packages[goWebhookPackage(registry, packages) ?? '']
   const webhookWiring = await goWebhookWiring(registry.module, selectedWebhook, template)
   const delivery = goDeliverySelection(registry, packages)
@@ -369,6 +377,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     summarization !== undefined ||
     speech !== undefined ||
     videoGeneration !== undefined ||
+    videoRooms !== undefined ||
     (cache !== undefined && cache.kind !== 'memory') ||
     http !== undefined ||
     logger !== undefined ||
@@ -409,6 +418,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         chroma ||
         lifecycle ||
         remoteEmbeddings ||
+        videoRooms?.kind === 'livekit' ||
         payment?.kind === 'capture' ||
         analytics?.kind === 'posthog'
         ? '\t"net"\n'
@@ -438,6 +448,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         errorTracking?.kind === 'sentry' ||
         remoteEmbeddings ||
         payment?.kind === 'capture' ||
+        videoRooms?.kind === 'livekit' ||
         chroma
         ? '\t"net/url"\n'
         : '',
@@ -551,6 +562,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{SUMMARIZATION_SETUP}}\n', () => summarizationWiring.setup)
     .replace('{{VIDEO_GENERATION_IMPORTS}}\n', videoWiring.imports)
     .replace('{{VIDEO_GENERATION_SETUP}}\n', () => videoWiring.setup)
+    .replace('{{VIDEO_ROOMS_IMPORTS}}\n', roomWiring.imports)
+    .replace('{{VIDEO_ROOMS_SETUP}}\n', () => roomWiring.setup)
     .replace('{{WEBHOOK_IMPORTS}}\n', webhookWiring.imports)
     .replace('{{WEBHOOK_SETUP}}\n', webhookWiring.setup)
     .replace('{{CAPTURE_IMPORTS}}\n', captureWiring.imports)
@@ -669,6 +682,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goVideoGenerationEnvironment(goVideoGenerationProvider(registry, packages)).filter(
       (line) => !line.endsWith('=') || !lines.includes(line),
+    ),
+  )
+  lines.push(
+    ...goVideoRoomsEnvironment(
+      registry.packages[goVideoRoomsPackage(registry, packages) ?? '']?.videoRooms,
     ),
   )
   lines.push(
@@ -1044,7 +1062,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, image, logger, OAuth, payments, queue, rate limiter, permissions, search, speech, translation, uploads, uptime, vector store, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, image, logger, OAuth, payments, queue, rate limiter, permissions, search, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -1074,6 +1092,7 @@ export async function changeGoProject(
         translation: goTranslationPackage(registry, injected),
         uploads: storage.uploadPackage,
         uptime: goUptimePackage(registry, injected),
+        'video rooms': goVideoRoomsPackage(registry, injected),
         'web content': goWebContentPackage(registry, injected),
         'web search': goWebSearchPackage(registry, injected),
         webhook: goWebhookPackage(registry, injected),
@@ -1134,6 +1153,8 @@ export async function changeGoProject(
     goSummarizationProvider(registry, injected)
     goVideoGenerationProvider(registry, requested)
     goVideoGenerationProvider(registry, injected)
+    goVideoRoomsPackage(registry, requested)
+    goVideoRoomsPackage(registry, injected)
     goWebhookPackage(registry, requested)
     goWebhookPackage(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))

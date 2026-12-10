@@ -1942,6 +1942,22 @@ export const GoApiRegistry = z.object({
           apiKeyEnv: GoEnvironmentName,
         })
         .optional(),
+      videoRooms: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('daily'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('livekit'),
+            path: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+            apiKeyEnv: GoEnvironmentName,
+            apiSecretEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       uploads: z
         .union([
           z.object({
