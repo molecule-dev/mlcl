@@ -1995,6 +1995,35 @@ async function verifyESign(root) {
   console.log('Go Dropbox Sign passed startup and safe test invitation checks.')
 }
 
+async function verifyKYC(root) {
+  const project = join(root, 'go-identity-verification')
+  const env = {
+    DATABASE_URL: '',
+    MOLECULE_TEST_POSTGRESQL_URL: '',
+    STRIPE_SECRET_KEY: '',
+    STRIPE_IDENTITY_WEBHOOK_SECRET: 'go-scaffold-identity-webhook-fixture',
+    STRIPE_IDENTITY_METADATA_NAMESPACE: 'go-',
+  }
+  assertCLI(
+    await runCLI(
+      ['create', project, '--type', 'api', '--language', 'go', '--no-interactive', '--no-verify'],
+      root,
+      env,
+    ),
+    'Create Go identity verification fixture',
+  )
+  const main = await readFile(join(project, 'main.go'), 'utf8')
+  assertCLI(
+    await runCLI(['add', '@molecule/api-kyc-stripe-identity', '--inject'], project, env),
+    'Inject Go Stripe Identity',
+  )
+  const probe = await readFile(new URL('./verify-go-kyc.go.tpl', import.meta.url))
+  await writeFile(join(project, 'kyc_contract_test.go'), probe, { flag: 'wx' })
+  await checkBuild(project, 'Go Stripe Identity', env)
+  assert.equal(await readFile(join(project, 'main.go'), 'utf8'), main)
+  console.log('Go Stripe Identity passed scoped registration and webhook verification.')
+}
+
 async function verifyModeration(root) {
   const project = join(root, 'go-moderation')
   const openai = '@molecule/api-content-moderation-openai'
@@ -2054,6 +2083,7 @@ async function verify() {
     await verifyExternalAuth(root)
     await verifyChatProviders(root)
     await verifyESign(root)
+    await verifyKYC(root)
     await verifyModeration(root)
     await writeGoBrowserReceipts(process.env.MOLECULE_GO_E2E_RECEIPT_DIR, receipts)
   } finally {

@@ -143,6 +143,14 @@ Select one OCR provider when creating an API or add it to an existing project. S
 
 Tesseract uses installed language data by default. Set `TESSERACT_DATA_DIR` for a specific installed model directory. To load models from a directory or a trusted HTTPS mirror, set `TESSERACT_MODEL_SOURCE` and an absolute, application-owned `TESSERACT_MODEL_CACHE` path. The source serves `.traineddata.gz` files by default. Set `TESSERACT_MODEL_COMPRESSED=false` for uncompressed `.traineddata` files.
 
+## Configure identity verification
+
+```sh
+mlcl add @molecule/api-kyc-stripe-identity --inject
+```
+
+Set `STRIPE_SECRET_KEY` for creating, reading, and canceling Stripe Identity sessions. Set `STRIPE_IDENTITY_WEBHOOK_SECRET` for signature verification. The application can use `kyc.GetProvider(application.Registry())` from trusted Go handlers. Authorize the account before opening its verification session. Set `STRIPE_IDENTITY_METADATA_NAMESPACE=go-` when sharing a Stripe test account with other runtimes.
+
 ## Configure uploads and search
 
 ```sh

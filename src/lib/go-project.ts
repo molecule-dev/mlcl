@@ -65,6 +65,7 @@ import {
   goImageGenerationPackage,
   goImageGenerationWiring,
 } from './go-image-generation.js'
+import { goKYCEnvironment, goKYCProvider, goKYCWiring } from './go-kyc.js'
 import { goLibraryWiring } from './go-libraries.js'
 import {
   goDefaultLogger,
@@ -289,7 +290,13 @@ async function template(file: string): Promise<string> {
 }
 
 async function wiring(registry: GoApiRegistry, packages: string[]): Promise<string> {
-  const libraries = goLibraryWiring(registry, packages)
+  const kyc = goKYCProvider(registry, packages)
+  const libraries = goLibraryWiring(
+    registry,
+    kyc
+      ? packages.filter((name) => registry.packages[name]?.library?.path !== 'core/kyc')
+      : packages,
+  )
   const localeCatalogs = packages
     .map((name) => registry.packages[name]?.localeCatalog)
     .filter((catalog) => catalog !== undefined)
@@ -317,6 +324,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const externalAuthWiring = await goExternalAuthWiring(registry.module, externalAuth, template)
   const esign = goESignProvider(registry, packages)
   const esignWiring = await goESignWiring(registry.module, esign, template)
+  const kycWiring = await goKYCWiring(registry.module, kyc, template)
   const shipping = registry.packages[goShippingPackage(registry, packages) ?? '']?.shipping
   const shippingWiring = await goShippingWiring(registry.module, shipping, template)
   const classifier =
@@ -460,6 +468,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     oauth.imports !== '' ||
     externalAuth !== undefined ||
     esign !== undefined ||
+    kyc !== undefined ||
     shipping !== undefined ||
     classifier !== undefined ||
     chatWiring.setup !== '' ||
@@ -495,6 +504,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{EXTERNAL_AUTH_SETUP}}\n', externalAuthWiring.setup)
     .replace('{{ESIGN_IMPORTS}}\n', esignWiring.imports)
     .replace('{{ESIGN_SETUP}}\n', esignWiring.setup)
+    .replace('{{KYC_IMPORTS}}\n', kycWiring.imports)
+    .replace('{{KYC_SETUP}}\n', kycWiring.setup)
+    .replace('{{KYC_BOND}}\n', kycWiring.bond)
     .replace('{{SHIPPING_IMPORTS}}\n', shippingWiring.imports)
     .replace('{{SHIPPING_SETUP}}\n', shippingWiring.setup)
     .replace('{{CLASSIFIER_IMPORTS}}\n', classifierWiring.imports)
@@ -753,6 +765,7 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(...goOAuthEnvironment(registry, packages))
   lines.push(...goExternalAuthEnvironment(goExternalAuthProvider(registry, packages)))
   lines.push(...goESignEnvironment(goESignProvider(registry, packages)))
+  lines.push(...goKYCEnvironment(goKYCProvider(registry, packages)))
   lines.push(
     ...goShippingEnvironment(
       registry.packages[goShippingPackage(registry, packages) ?? '']?.shipping,

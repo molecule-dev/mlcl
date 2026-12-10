@@ -1572,6 +1572,7 @@ export const GoApiRegistry = z.object({
         .optional(),
       externalAuth: z.object({ kind: z.literal('supabase'), path: GoProviderPath }).optional(),
       esign: z.object({ kind: z.literal('hellosign'), path: GoProviderPath }).optional(),
+      kyc: z.object({ kind: z.literal('stripe-identity'), path: GoProviderPath }).optional(),
       shipping: z
         .discriminatedUnion('kind', [
           z.object({

@@ -294,6 +294,16 @@
           "entryPoint": "SetProvider"
         }
       },
+      "@molecule/api-kyc-stripe-identity": {
+        "requires": [
+          "@molecule/api-kyc"
+        ],
+        "minimumRuntime": "v0.0.0-20261210192156-7dc23f2909c2",
+        "kyc": {
+          "kind": "stripe-identity",
+          "path": "bonds/kyc/stripeidentity"
+        }
+      },
       "@molecule/api-monitoring": {
         "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {
