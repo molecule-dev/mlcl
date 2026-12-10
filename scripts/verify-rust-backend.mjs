@@ -624,6 +624,7 @@ async function verifyScaffolds(browser) {
   const auditDatabase = '@molecule/api-audit-database'
   const auditFile = '@molecule/api-audit-file'
   const fxRatesEcb = '@molecule/api-fx-rates-ecb'
+  const fxRatesOpenExchange = '@molecule/api-fx-rates-openexchange'
   const searchMeilisearch = '@molecule/api-search-meilisearch'
   const searchTypesense = '@molecule/api-search-typesense'
   const smsTwilio = '@molecule/api-sms-twilio'
@@ -1331,7 +1332,7 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('DatabaseAudit::open(bonds.require(DATABASE)?).await?'))
       assert.ok(wiring.includes('bonds.expect_bond(AUDIT)'))
       assert.ok(wiring.includes('config.bond_audit(&bonds, settings.as_ref()).await?'))
-      assert.ok(wiring.includes('config.bond_fx_rates(&bonds, EcbConfig::from_environment())?'))
+      assert.ok(wiring.includes('config.bond_fx_rates(&bonds, settings.as_ref())?'))
       assert.ok(wiring.includes('bonds.expect_bond(FX_RATES)'))
       assert.ok(wiring.includes('bonds.expect_bond(SEARCH)'))
       assert.ok(wiring.includes('config.bond_sms(&bonds)?'))
@@ -1396,6 +1397,30 @@ async function verifyScaffolds(browser) {
         } finally {
           await sqs.close()
         }
+        await assert.rejects(run(['add', fxRatesOpenExchange, '--inject'], project))
+        await run(['swap', fxRatesOpenExchange, '--replace', fxRatesEcb], project)
+        const ratesState = JSON.parse(await readFile(manifest, 'utf8'))
+        assert.ok(ratesState.injected.includes(fxRatesOpenExchange))
+        assert.ok(!ratesState.injected.includes(fxRatesEcb))
+        const ratesReport = JSON.parse(
+          await run(['check', '--steps', 'unit', '--json'], project, {
+            ...sqliteEnv,
+            MOLECULE_RUST_TEST_CACHE: '',
+            MOLECULE_RUST_TEST_QUEUE: '',
+            MOLECULE_RUST_TEST_SEARCH: '',
+          }),
+        )
+        assert.equal(ratesReport.ok, true)
+        const ratesUnit = ratesReport.results.find(
+          ({ kind, status }) => kind === 'unit' && status === 'passed',
+        )
+        assert.ok(ratesUnit?.logPath)
+        assert.match(
+          await readFile(ratesUnit.logPath, 'utf8'),
+          /test molecule::tests::injected_open_exchange_rates_use_scoped_configuration \.\.\. ok/,
+        )
+        await run(['swap', fxRatesEcb, '--replace', fxRatesOpenExchange], project)
+        console.log('The standalone Rust scaffold swapped between ECB and Open Exchange Rates.')
       }
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)

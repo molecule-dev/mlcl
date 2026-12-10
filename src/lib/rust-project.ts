@@ -65,6 +65,7 @@ const UPLOADS_FILESYSTEM = '@molecule/api-uploads-filesystem'
 const AUDIT_DATABASE = '@molecule/api-audit-database'
 const AUDIT_FILE = '@molecule/api-audit-file'
 const FX_RATES_ECB = '@molecule/api-fx-rates-ecb'
+const FX_RATES_OPENEXCHANGE = '@molecule/api-fx-rates-openexchange'
 const SEARCH_MEILISEARCH = '@molecule/api-search-meilisearch'
 const SEARCH_TYPESENSE = '@molecule/api-search-typesense'
 const SMS_TWILIO = '@molecule/api-sms-twilio'
@@ -116,6 +117,7 @@ const RATE_LIMITED_RESOURCES = [
 const providers = z.enum([SQLITE, POSTGRES])
 const auditProviders = z.enum([AUDIT_DATABASE, AUDIT_FILE])
 const cacheProviders = z.enum([CACHE_MEMORY, CACHE_REDIS, CACHE_MEMCACHED])
+const fxRateProviders = z.enum([FX_RATES_ECB, FX_RATES_OPENEXCHANGE])
 const queueProviders = z.enum([QUEUE_MEMORY, QUEUE_REDIS, QUEUE_RABBITMQ, QUEUE_SQS])
 const rateLimitProviders = z.enum([RATE_LIMIT_REDIS, RATE_LIMIT_MEMORY])
 const searchProviders = z.enum([SEARCH_MEILISEARCH, SEARCH_TYPESENSE])
@@ -210,7 +212,7 @@ const packages = z.enum([
   REALTIME_WS,
   UPLOADS_FILESYSTEM,
   ...auditProviders.options,
-  FX_RATES_ECB,
+  ...fxRateProviders.options,
   SEARCH_MEILISEARCH,
   SEARCH_TYPESENSE,
   ...smsProviders.options,
@@ -289,6 +291,7 @@ function stateFor(selected: readonly string[]): State {
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
   activeAuditProvider(normalized)
   activeCacheProvider(normalized)
+  activeFxRateProvider(normalized)
   activeQueueProvider(normalized)
   checkRateLimitSelection(normalized)
   activeSearchProvider(normalized)
@@ -319,6 +322,14 @@ function activeQueueProvider(
 ): z.infer<typeof queueProviders> | undefined {
   const selected = queueProviders.options.filter((name) => names.includes(name))
   if (selected.length > 1) throw new Error('Select one Rust queue provider.')
+  return selected[0]
+}
+
+function activeFxRateProvider(
+  names: readonly Package[],
+): z.infer<typeof fxRateProviders> | undefined {
+  const selected = fxRateProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust exchange-rate provider.')
   return selected[0]
 }
 
@@ -554,7 +565,7 @@ use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_firmware::{DeviceAuthorization, DeviceIdentity, Firmware, FirmwareRoutes};
 use molecule_api_follow::FollowResource;
 use molecule_api_forum_thread::{Forum, ForumRoutes};
-use molecule_api_fx_rates_providers::{Ecb, EcbConfig};
+use molecule_api_fx_rates_providers::{Ecb, EcbConfig, OpenExchange, OpenExchangeConfig};
 use molecule_api_grade::{GradeRoutes, Grades};
 use molecule_api_i18n_simple::Simple;
 use molecule_api_inventory::{Inventory, InventoryRoutes};
@@ -678,7 +689,7 @@ impl Config {
         if self.locale_packages().next().is_some() {
             bonds.expect_bond(I18N);
         }
-        if self.includes("${FX_RATES_ECB}") {
+        if self.includes("${FX_RATES_ECB}") || self.includes("${FX_RATES_OPENEXCHANGE}") {
             bonds.expect_bond(FX_RATES);
         }
         if self.includes("${SEARCH_MEILISEARCH}") || self.includes("${SEARCH_TYPESENSE}") {
@@ -738,9 +749,28 @@ impl Config {
         Ok(())
     }
 
-    fn bond_fx_rates(&self, bonds: &Arc<Registry>, ecb: EcbConfig) -> Result<(), FxError> {
-        if self.includes("${FX_RATES_ECB}") {
-            Ecb::application_provider_with(bonds, ecb)?;
+    fn bond_fx_rates(&self, bonds: &Arc<Registry>, settings: &dyn ConfigProvider) -> Result<(), FxError> {
+        match (self.includes("${FX_RATES_ECB}"), self.includes("${FX_RATES_OPENEXCHANGE}")) {
+            (false, false) => {}
+            (true, true) => return Err(FxError::Configuration),
+            (true, false) => {
+                let mut config = EcbConfig::default();
+                if let Some(endpoint) = settings.get("ECB_FX_BASE_URL").filter(|value| !value.expose().is_empty()) {
+                    config.endpoint = endpoint.expose().to_owned();
+                }
+                Ecb::application_provider_with(bonds, config)?;
+            }
+            (false, true) => {
+                let app_id = settings.get("OPENEXCHANGE_APP_ID").ok_or(FxError::MissingApiKey)?;
+                let mut config = OpenExchangeConfig {
+                    app_id: Some(app_id.expose().to_owned()),
+                    ..OpenExchangeConfig::default()
+                };
+                if let Some(endpoint) = settings.get("OPENEXCHANGE_FX_BASE_URL").filter(|value| !value.expose().is_empty()) {
+                    config.endpoint = endpoint.expose().to_owned();
+                }
+                OpenExchange::application_provider(bonds, config)?;
+            }
         }
         Ok(())
     }
@@ -1375,7 +1405,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         bonds.bond(UPLOAD_PARSER_FACTORY, Arc::new(AxumUploadParser));
     }
     config.bond_audit(&bonds, settings.as_ref()).await?;
-    config.bond_fx_rates(&bonds, EcbConfig::from_environment())?;
+    config.bond_fx_rates(&bonds, settings.as_ref())?;
     config.bond_search(&bonds)?;
     bonds.validate_bonds()?;
     let migrations = Path::new("migrations");
@@ -1845,11 +1875,48 @@ mod tests {
         let bonds = Arc::new(Registry::default());
         config.expect_bonds(&bonds);
         assert!(bonds.validate_bonds().unwrap_err().missing.contains(&FX_RATES.name()));
-        config.bond_fx_rates(&bonds, EcbConfig { endpoint, ..EcbConfig::default() }).unwrap();
+        let settings = molecule_api_config_env::Env::from_values([
+            ("ECB_FX_BASE_URL".to_owned(), SecretValue::new(endpoint)),
+        ].into()).unwrap();
+        config.bond_fx_rates(&bonds, &settings).unwrap();
         let rates = bonds.require(FX_RATES).unwrap().daily_rates(Default::default()).await.unwrap();
         server.abort();
         assert_eq!(rates.pivot, "EUR");
         assert_eq!(rates.rates.get("USD"), Some(&1.17));
+    }
+
+    #[tokio::test]
+    async fn injected_open_exchange_rates_use_scoped_configuration() {
+        use axum::{Json, extract::Query};
+        use std::collections::BTreeMap;
+
+        let config = Config {
+            database: DatabaseProvider::Sqlite,
+            injected: vec!["${FX_RATES_OPENEXCHANGE}".to_owned()],
+        };
+        let bonds = Arc::new(Registry::default());
+        config.expect_bonds(&bonds);
+        let empty = molecule_api_config_env::Env::from_values(Default::default()).unwrap();
+        assert!(matches!(config.bond_fx_rates(&bonds, &empty), Err(FxError::MissingApiKey)));
+        assert!(!bonds.is_bonded(FX_RATES));
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("http://{}", listener.local_addr().unwrap());
+        let feed = Router::new().route("/latest.json", axum::routing::get(|Query(params): Query<BTreeMap<String, String>>| async move {
+            assert_eq!(params["app_id"], "rust-fixture-openexchange-key");
+            assert_eq!(params["base"], "USD");
+            Json(serde_json::json!({"timestamp": 1767312000, "base": "USD", "rates": {"EUR": 0.85}}))
+        }));
+        let server = tokio::spawn(async move { axum::serve(listener, feed).await.unwrap() });
+        let settings = molecule_api_config_env::Env::from_values([
+            ("OPENEXCHANGE_APP_ID".to_owned(), SecretValue::new("rust-fixture-openexchange-key")),
+            ("OPENEXCHANGE_FX_BASE_URL".to_owned(), SecretValue::new(endpoint)),
+        ].into()).unwrap();
+        config.bond_fx_rates(&bonds, &settings).unwrap();
+        let rates = bonds.require(FX_RATES).unwrap().daily_rates(Default::default()).await.unwrap();
+        server.abort();
+        assert_eq!(rates.pivot, "USD");
+        assert_eq!(rates.rates.get("EUR"), Some(&0.85));
     }
 
     #[tokio::test]
@@ -2073,6 +2140,7 @@ export async function createRustProject(
         '# Set RABBITMQ_URL when using a managed RabbitMQ queue.\n' +
         '# SQS uses standard AWS credentials and AWS_REGION. Set MOLECULE_SQS_QUEUE_PREFIX to scope queue access.\n' +
         '# Set MOLECULE_CRON_TIMEZONE for an explicit default scheduler time zone.\n' +
+        '# OPENEXCHANGE_APP_ID is required for the Open Exchange Rates provider.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# REDIS_RATE_LIMIT_FAIL_MODE=closed\n' +
         '# MOLECULE_AUDIT_FILE_DIR=./audit-logs\n' +
@@ -2173,6 +2241,7 @@ async function checkRustPackageSupport(
     [AUDIT_DATABASE, 'molecule-api-audit-providers', 'database audit'],
     [AUDIT_FILE, 'molecule-api-audit-providers', 'file audit'],
     [FX_RATES_ECB, 'molecule-api-fx-rates-providers', 'ECB reference rates'],
+    [FX_RATES_OPENEXCHANGE, 'molecule-api-fx-rates-providers', 'Open Exchange Rates'],
     [SEARCH_MEILISEARCH, 'molecule-api-search', 'Meilisearch'],
     [SEARCH_TYPESENSE, 'molecule-api-search', 'Typesense'],
     [SMS_TWILIO, 'molecule-api-sms-twilio', 'Twilio SMS'],
@@ -2261,7 +2330,7 @@ async function checkRustPackageSupport(
       REALTIME_WS,
       UPLOADS_FILESYSTEM,
       ...auditProviders.options,
-      FX_RATES_ECB,
+      ...fxRateProviders.options,
       SEARCH_MEILISEARCH,
       SEARCH_TYPESENSE,
       ...smsProviders.options,
@@ -2332,6 +2401,11 @@ export async function addRustPackages(
       if (activeQueue && nextQueue && nextQueue !== activeQueue) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust queue provider.`)
       }
+      const activeRates = activeFxRateProvider(state.injected)
+      const nextRates = activeFxRateProvider(names)
+      if (activeRates && nextRates && nextRates !== activeRates) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust exchange-rate provider.`)
+      }
       checkRateLimitSelection(names)
       const activeRateLimit = activeRateLimitProvider(state.injected)
       const nextRateLimit = activeRateLimitProvider(names)
@@ -2358,7 +2432,7 @@ export async function addRustPackages(
   })
 }
 
-/** Select a supported database, audit, cache, queue, rate limit, search, or SMS provider in the Rust manifest. */
+/** Select a supported provider in the Rust manifest. */
 export async function swapRustProvider(
   root: string,
   target: string,
@@ -2369,6 +2443,7 @@ export async function swapRustProvider(
   const audit = auditProviders.safeParse(selected)
   const cache = cacheProviders.safeParse(selected)
   const queue = queueProviders.safeParse(selected)
+  const fxRates = fxRateProviders.safeParse(selected)
   const rateLimit = rateLimitProviders.safeParse(selected)
   const search = searchProviders.safeParse(selected)
   const sms = smsProviders.safeParse(selected)
@@ -2377,12 +2452,13 @@ export async function swapRustProvider(
     !audit.success &&
     !cache.success &&
     !queue.success &&
+    !fxRates.success &&
     !rateLimit.success &&
     !search.success &&
     !sms.success
   ) {
     throw new Error(
-      'Select a Rust database, audit, cache, queue, rate limit, search, or SMS provider to swap.',
+      'Select a Rust database, audit, cache, queue, exchange-rate, rate limit, search, or SMS provider to swap.',
     )
   }
   await updateState(root, async (state) => {
@@ -2391,6 +2467,7 @@ export async function swapRustProvider(
     else if (audit.success) active = activeAuditProvider(state.injected)
     else if (cache.success) active = activeCacheProvider(state.injected)
     else if (queue.success) active = activeQueueProvider(state.injected)
+    else if (fxRates.success) active = activeFxRateProvider(state.injected)
     else if (rateLimit.success) active = activeRateLimitProvider(state.injected)
     else if (search.success) active = activeSearchProvider(state.injected)
     else active = activeSmsProvider(state.injected)
