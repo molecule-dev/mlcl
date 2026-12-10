@@ -244,7 +244,7 @@ Use `mlcl add @molecule/api-queue-memory --inject` to bond an in-process queue t
 
 Configure Redis with `REDIS_URL` or `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD`. `MOLECULE_QUEUE_PREFIX` defaults to the Rust package name. Use a common prefix for Rust workers that exchange messages and a distinct prefix for each application that shares Redis. RabbitMQ uses `RABBITMQ_URL` or the separate `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, and `RABBITMQ_VHOST` settings. The API reports a queue readiness check and closes the provider during shutdown.
 
-SQS uses the AWS SDK credential chain and `AWS_REGION`, which defaults to `us-east-1`. Set `MOLECULE_SQS_QUEUE_PREFIX` to restrict the application to its queue namespace. Queue lookup uses existing queues, and `QueueClient::create_queue` provisions a queue explicitly. Set `SQS_ENDPOINT` for a local SQS-compatible service. The generated project requires Rust 1.94.1 or later.
+SQS uses the AWS SDK credential chain and `AWS_REGION`, which defaults to `us-east-1`. Set `MOLECULE_SQS_QUEUE_PREFIX` to restrict the application to its queue namespace. Queue lookup uses existing queues, and `QueueClient::create_queue` provisions a queue explicitly. Set `SQS_ENDPOINT` for a local SQS-compatible service. The generated project requires Rust 1.95 or later.
 
 The Rust scaffold verifier checks queue creation, delivery, acknowledgment, and removal with scoped fixture names. Set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_RABBITMQ_URL` to loopback services to include the broker swaps. The SQS check uses a loopback protocol fixture and a dedicated `codex-test-rust-*` queue name.
 

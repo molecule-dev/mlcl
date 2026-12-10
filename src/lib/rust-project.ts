@@ -383,7 +383,7 @@ function cargoManifest(name: string): string {
 name = "${name}"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.94.1"
+rust-version = "1.95"
 publish = false
 
 [dependencies]
