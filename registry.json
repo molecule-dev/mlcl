@@ -250,6 +250,21 @@
           "namespaceEnv": "VECTOR_STORE_NAMESPACE"
         }
       },
+      "@molecule/api-ai-vector-store-pinecone": {
+        "requires": [
+          "@molecule/api-ai-vector-store"
+        ],
+        "minimumRuntime": "v0.0.0-20261208021932-bdc87bf78fb8",
+        "vectorStore": {
+          "kind": "pinecone",
+          "path": "bonds/vectorstore/pinecone",
+          "secretProviderPath": "bonds/secrets/env",
+          "apiKeyEnv": "PINECONE_API_KEY",
+          "prefixEnv": "PINECONE_INDEX_PREFIX",
+          "cloudEnv": "PINECONE_CLOUD",
+          "regionEnv": "PINECONE_REGION"
+        }
+      },
       "@molecule/api-ai-video-generation": {
         "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195"
       },

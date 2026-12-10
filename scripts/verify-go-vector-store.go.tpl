@@ -55,6 +55,8 @@ func TestVectorStoreProvider(t *testing.T) {
 		verifyLocalVectorStore(t, mode)
 	case "chroma":
 		verifyChromaStore(t)
+	case "pinecone":
+		verifyPineconeStore(t)
 	default:
 		t.Fatal("unknown vector store verifier mode")
 	}
@@ -73,11 +75,9 @@ func openVectorProbe(t *testing.T, mode string) (vectorProbeApp, vectorstore.Pro
 		_ = application.Close()
 		t.Fatal("app did not bond the selected vector provider")
 	}
-	if mode == "chroma" || mode == "pgvector" {
-		credential, required := "CHROMA_API_KEY", false
-		if mode == "pgvector" {
-			credential, required = "PGVECTOR_URL", true
-		}
+	credentials := map[string]string{"chroma": "CHROMA_API_KEY", "pgvector": "PGVECTOR_URL", "pinecone": "PINECONE_API_KEY"}
+	if credential, ok := credentials[mode]; ok {
+		required := mode != "chroma"
 		definitions := application.Secrets().Definitions([]string{credential})
 		if len(definitions) != 1 || definitions[0].Key != credential || definitions[0].Required == nil ||
 			*definitions[0].Required != required || definitions[0].Default != nil {
@@ -264,6 +264,132 @@ func verifyChromaStore(t *testing.T) {
 		t.Cleanup(func() { removeVectorProbe(t, provider, name) })
 		verifyVectorData(t, provider, name)
 	})
+}
+
+func verifyPineconeStore(t *testing.T) {
+	t.Helper()
+	const (
+		prefix = "go-vector-pinecone-"
+		name   = "fixture"
+		index  = prefix + name
+		host   = "go-vector-pinecone.pinecone.io"
+	)
+	for key, setting := range map[string]string{
+		"PINECONE_API_KEY": vectorProbeToken, "PINECONE_INDEX_PREFIX": prefix,
+		"PINECONE_CLOUD": "gcp", "PINECONE_REGION": "us-central1",
+	} {
+		t.Setenv(key, setting)
+	}
+	t.Setenv("PINECONE_API_KEY", "")
+	expectVectorStartupFailure(t, "PINECONE_API_KEY", "")
+	t.Setenv("PINECONE_API_KEY", vectorProbeToken)
+	t.Setenv("PINECONE_INDEX_PREFIX", "")
+	expectVectorStartupFailure(t, "PINECONE_INDEX_PREFIX", "")
+	t.Setenv("PINECONE_INDEX_PREFIX", "GO-INVALID")
+	expectVectorStartupFailure(t, "PINECONE_INDEX_PREFIX", "GO-INVALID")
+	t.Setenv("PINECONE_INDEX_PREFIX", prefix)
+	var mu sync.Mutex
+	var existed bool
+	var stored json.RawMessage
+	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if request.Header.Get("Api-Key") != vectorProbeToken || request.Header.Get("X-Pinecone-Api-Version") != "2026-04" {
+			t.Error("Pinecone did not send the expected credential and API version headers")
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		write := func(value any) { _ = json.NewEncoder(w).Encode(value) }
+		descriptor := map[string]any{
+			"name": index, "dimension": 2, "metric": "cosine", "host": host, "status": map[string]bool{"ready": true},
+		}
+		switch request.Method + " " + request.URL.Path {
+		case "GET /indexes":
+			if existed {
+				write(map[string]any{"indexes": []any{descriptor, map[string]string{"name": "outside-fixture"}}})
+				return
+			}
+			write(map[string]any{"indexes": []any{}})
+		case "GET /indexes/" + index:
+			if existed {
+				write(descriptor)
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+		case "POST /indexes":
+			var input struct {
+				Name, Metric string
+				Dimension    int
+				Spec         struct {
+					Serverless struct{ Cloud, Region string }
+				}
+			}
+			if json.NewDecoder(request.Body).Decode(&input) != nil || input.Name != index || input.Metric != "cosine" ||
+				input.Dimension != 2 || input.Spec.Serverless.Cloud != "gcp" || input.Spec.Serverless.Region != "us-central1" {
+				t.Error("Pinecone create did not preserve the app prefix and serverless configuration")
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			existed = true
+			write(descriptor)
+		case "POST /vectors/upsert":
+			var body struct{ Vectors []json.RawMessage }
+			if !existed || json.NewDecoder(request.Body).Decode(&body) != nil || len(body.Vectors) != 1 {
+				t.Error("Pinecone did not upsert one record in its owned index")
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			stored = body.Vectors[0]
+			write(map[string]int{"upsertedCount": 1})
+		case "GET /vectors/fetch":
+			if request.URL.Query().Get("ids") != vectorProbeFirst || !existed || stored == nil {
+				t.Error("Pinecone did not fetch its owned record")
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			write(map[string]any{"vectors": map[string]json.RawMessage{vectorProbeFirst: stored}})
+		case "DELETE /indexes/" + index:
+			existed, stored = false, nil
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			t.Error("Pinecone sent an unexpected fixture operation or index")
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer stub.Close()
+	original := http.DefaultTransport
+	defer func() { http.DefaultTransport = original }()
+	local, err := url.Parse(stub.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	http.DefaultTransport = chromaVectorProbeTransport(func(request *http.Request) (*http.Response, error) {
+		if request.URL.Scheme != "https" || (request.URL.Host != "api.pinecone.io" && request.URL.Host != host) {
+			t.Error("Pinecone attempted to send credentials outside the scoped fixture")
+			return nil, errors.New("unexpected Pinecone fixture destination")
+		}
+		clone := request.Clone(request.Context())
+		clone.URL.Scheme, clone.URL.Host, clone.Host = local.Scheme, local.Host, local.Host
+		return original.RoundTrip(clone)
+	})
+	application, provider := openVectorProbe(t, "pinecone")
+	defer application.Close()
+	createVectorProbe(t, provider, name)
+	defer removeVectorProbe(t, provider, name)
+	if names, err := provider.Collections(t.Context()); err != nil || !slices.Equal(names, []string{name}) {
+		t.Fatal("Pinecone did not scope the collection list to its own prefix")
+	}
+	content := vectorProbeContent
+	if err := provider.Upsert(t.Context(), name, []vectorstore.Record{
+		{ID: vectorProbeFirst, Embedding: []float64{1, 0}, Content: &content},
+	}); err != nil {
+		t.Fatal("Pinecone upsert failed")
+	}
+	if records, err := provider.Fetch(t.Context(), name, []string{vectorProbeFirst}); err != nil || len(records) != 1 ||
+		records[0].ID != vectorProbeFirst || records[0].Content == nil || *records[0].Content != content {
+		t.Fatal("Pinecone did not preserve the owned record")
+	}
 }
 
 func expectVectorStartupFailure(t *testing.T, key, invalid string) {

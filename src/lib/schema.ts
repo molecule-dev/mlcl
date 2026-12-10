@@ -1709,6 +1709,15 @@ export const GoApiRegistry = z.object({
             tenantEnv: GoEnvironmentName,
             databaseEnv: GoEnvironmentName,
           }),
+          z.object({
+            kind: z.literal('pinecone'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            prefixEnv: GoEnvironmentName,
+            cloudEnv: GoEnvironmentName,
+            regionEnv: GoEnvironmentName,
+          }),
         ])
         .optional(),
       embeddings: z

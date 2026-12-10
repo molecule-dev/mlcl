@@ -38,11 +38,21 @@ export async function goVectorStoreWiring(
   const description =
     provider.kind === 'pgvector'
       ? 'PostgreSQL connection URL for the vector database.'
-      : 'Optional API key for the configured Chroma server.'
+      : provider.kind === 'chroma'
+        ? 'Optional API key for the configured Chroma server.'
+        : 'API key for the Pinecone project that owns the vector indexes.'
   const bond = (await readTemplate('vector_store_secret.go'))
     .replace('{{VECTOR_STORE_SECRET_KEY}}', JSON.stringify(secretKey))
-    .replace('{{VECTOR_STORE_SECRET_REQUIRED}}', String(provider.kind === 'pgvector'))
+    .replace('{{VECTOR_STORE_SECRET_REQUIRED}}', String(provider.kind !== 'chroma'))
     .replace('{{VECTOR_STORE_SECRET_DESCRIPTION}}', JSON.stringify(description))
+  if (provider.kind === 'pinecone') {
+    const setup = (await readTemplate('vector_store_pinecone.go'))
+      .replace('{{VECTOR_STORE_PINECONE_KEY_ENV}}', JSON.stringify(provider.apiKeyEnv))
+      .replace('{{VECTOR_STORE_PINECONE_PREFIX_ENV}}', JSON.stringify(provider.prefixEnv))
+      .replace('{{VECTOR_STORE_PINECONE_CLOUD_ENV}}', JSON.stringify(provider.cloudEnv))
+      .replace('{{VECTOR_STORE_PINECONE_REGION_ENV}}', JSON.stringify(provider.regionEnv))
+    return { ...empty, imports, setup, bond }
+  }
   const helpers = (await readTemplate('vector_store_settings.go')).replace(
     '{{VECTOR_STORE_NAMESPACE_ENV}}',
     JSON.stringify(provider.namespaceEnv),
@@ -62,6 +72,17 @@ export async function goVectorStoreWiring(
 
 export function goVectorStoreEnvironment(provider?: VectorStore): string[] {
   if (!provider || provider.kind === 'memory') return []
+  if (provider.kind === 'pinecone') {
+    return [
+      '',
+      '# Pinecone uses a private key and an app-specific index prefix ending in a dash.',
+      `${provider.apiKeyEnv}=`,
+      `${provider.prefixEnv}=`,
+      '# Optional Pinecone cloud and region. The runtime defaults to aws and us-east-1.',
+      `${provider.cloudEnv}=`,
+      `${provider.regionEnv}=`,
+    ]
+  }
   const settings = [
     '',
     '# Keep this vector namespace unique to this app and consistent across restarts.',

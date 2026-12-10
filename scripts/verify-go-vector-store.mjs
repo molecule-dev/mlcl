@@ -17,6 +17,7 @@ const providers = {
   memory: '@molecule/api-ai-vector-store-memory',
   pgvector: '@molecule/api-ai-vector-store-pgvector',
   chroma: '@molecule/api-ai-vector-store-chroma',
+  pinecone: '@molecule/api-ai-vector-store-pinecone',
 }
 const fixture = 'vector_store_test.go'
 const steps = ['typecheck', 'lint', 'build', 'unit']
@@ -193,6 +194,10 @@ async function verifyFixture(root, goApi, probe, urls, chroma) {
     CHROMA_API_KEY: '',
     CHROMA_TENANT: '',
     CHROMA_DATABASE: '',
+    PINECONE_API_KEY: 'go-vector-synthetic-bearer',
+    PINECONE_INDEX_PREFIX: 'go-vector-pinecone-',
+    PINECONE_CLOUD: '',
+    PINECONE_REGION: '',
     MOLECULE_TEST_CHROMA_URL: chroma,
   }
   async function prepare(project, settings) {
@@ -257,6 +262,8 @@ async function verifyFixture(root, goApi, probe, urls, chroma) {
     ['memory', 'pgvector'],
     ['chroma', 'memory'],
     ['memory', 'chroma'],
+    ['pinecone', 'memory'],
+    ['memory', 'pinecone'],
   ]) {
     passed(
       await runCLI(
@@ -316,8 +323,8 @@ async function verifyVectorStore() {
     )
     console.log(
       chroma
-        ? 'Go vector store passed SQLite and PostgreSQL apps, memory and pgvector swaps, and live Chroma.'
-        : 'Go vector store passed SQLite and PostgreSQL apps, memory and pgvector swaps, and scoped loopback Chroma.',
+        ? 'Go vector store passed SQLite and PostgreSQL apps, memory and pgvector swaps, live Chroma, and loopback Pinecone.'
+        : 'Go vector store passed SQLite and PostgreSQL apps, memory and pgvector swaps, and loopback Chroma and Pinecone.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })

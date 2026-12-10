@@ -80,7 +80,7 @@ Elasticsearch requires a lowercase prefix that starts with a letter or digit. Th
 
 ## Configure a vector store
 
-Select memory, PostgreSQL pgvector, or Chroma explicitly. The Go vector-store core alone leaves the app's vector bond unconfigured. Memory keeps vectors in the running process and is suitable for development.
+Select memory, PostgreSQL pgvector, Chroma, or Pinecone explicitly. The Go vector-store core alone leaves the app's vector bond unconfigured. Memory keeps vectors in the running process and is suitable for development.
 
 ```sh
 mlcl add @molecule/api-ai-vector-store-memory --inject
@@ -88,9 +88,11 @@ mlcl swap @molecule/api-ai-vector-store-pgvector --replace @molecule/api-ai-vect
 mlcl check --steps typecheck,lint,build,unit
 ```
 
-Set `VECTOR_STORE_NAMESPACE` to an identifier unique to the app when using either persistent store. Keep it consistent across restarts. For pgvector, set `PGVECTOR_URL` to the PostgreSQL vector database. Provision the `vector` extension there. The app database and vector database are configured separately, so the API can use SQLite with pgvector.
+Set `VECTOR_STORE_NAMESPACE` to an identifier unique to the app when using pgvector or Chroma. Keep it consistent across restarts. For pgvector, set `PGVECTOR_URL` to the PostgreSQL vector database. Provision the `vector` extension there. The app database and vector database are configured separately, so the API can use SQLite with pgvector.
 
 For Chroma, set `CHROMA_URL` to the trusted HTTPS service origin or a local loopback origin. Set `CHROMA_TENANT` and `CHROMA_DATABASE` when using a nondefault namespace on the server, and set `CHROMA_API_KEY` for an authenticated endpoint. These settings belong in the API's private `.env`, in `api/` for React full-stack projects. The Chroma client refuses redirects.
+
+For Pinecone, set `PINECONE_API_KEY` in the private API environment and choose an app-specific lowercase `PINECONE_INDEX_PREFIX` ending in a dash. Use the same prefix after restarts so the app can access its existing indexes. Set `PINECONE_CLOUD` and `PINECONE_REGION` for serverless indexes outside the default AWS `us-east-1` region.
 
 Use `vectorstore.RequireProvider(application.Registry())` from server code. Each provider keeps its own vectors. Move records explicitly when changing storage.
 
