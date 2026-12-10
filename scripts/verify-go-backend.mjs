@@ -76,12 +76,6 @@ const casbinPermissions = '@molecule/api-permissions-casbin'
 const cart = '@molecule/api-resource-cart'
 const product = '@molecule/api-resource-product'
 const tag = '@molecule/api-resource-tag'
-const mediaLibraries = {
-  '@molecule/api-animation-renderer': 'animationrenderer',
-  '@molecule/api-audio-render': 'audiorender',
-  '@molecule/api-export-pptx': 'exportpptx',
-  '@molecule/api-video-render': 'videorender',
-}
 const canvas = '@molecule/api-canvas-render'
 const optionalResources = {
   '@molecule/api-notifications-preferences': 'ResourceNotificationPreferences',
@@ -1396,12 +1390,15 @@ async function verifyProject(root, type, pg, redis) {
   const project = join(root, `go-${type}`)
   const fullStack = type === 'full-stack'
   const api = fullStack ? join(project, 'api') : project
+  const { goApi } = JSON.parse(await readFile(new URL('../registry.json', import.meta.url), 'utf8'))
   const [authority, alternative] = fullStack
     ? [casbinPermissions, customPermissions]
     : [customPermissions, casbinPermissions]
   const optional = [
     ...Object.entries(optionalResources).map(([pkg, resource]) => [pkg, `app.${resource},`]),
-    ...Object.entries(mediaLibraries).map(([pkg, path]) => [pkg, `/utilities/${path}"`]),
+    ...Object.entries(goApi.packages).flatMap(([pkg, { library }]) =>
+      library && pkg !== canvas ? [[pkg, `/${library.path}"`]] : [],
+    ),
     [featureFlagsDatabase, 'config.FeatureFlags = flags'],
     [notificationDatabase, 'config.NotificationCenter = notifications'],
     [memoryLimiter, '/bonds/ratelimit/memory"'],
@@ -1465,7 +1462,6 @@ async function verifyProject(root, type, pg, redis) {
   const mainFile = join(api, 'main.go')
   const managedFile = join(api, 'molecule_generated.go')
   const moduleFile = join(api, 'go.mod')
-  const { goApi } = JSON.parse(await readFile(new URL('../registry.json', import.meta.url), 'utf8'))
   const scaffoldState = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
   const runtimeFloors = scaffoldState.injected
     .map((name) => goApi.packages[name]?.minimumRuntime)
@@ -1802,6 +1798,53 @@ async function verifyRedis(root, address) {
   console.log('Local Redis: provider swap, fail-closed behavior and connection cleanup passed.')
 }
 
+async function verifyRealtime(root) {
+  const project = join(root, 'go-realtime')
+  const sse = '@molecule/api-realtime-sse'
+  const ws = '@molecule/api-realtime-ws'
+  const socketio = '@molecule/api-realtime-socketio'
+  const env = { DATABASE_URL: '', MOLECULE_TEST_POSTGRESQL_URL: '' }
+  assertCLI(
+    await runCLI(
+      ['create', project, '--type', 'api', '--language', 'go', '--no-interactive', '--no-verify'],
+      root,
+      env,
+    ),
+    'Create isolated Go realtime scaffold',
+  )
+  const main = await readFile(join(project, 'main.go'), 'utf8')
+  assertCLI(await runCLI(['add', sse, '--inject'], project, env), 'Inject Go SSE')
+  const conflicting = await runCLI(['add', ws, '--inject'], project, env)
+  assert.ok(conflicting.failed, 'Adding a second realtime transport must fail.')
+  const probe = await readFile(new URL('./verify-go-realtime.go.tpl', import.meta.url))
+  await writeFile(join(project, 'realtime_contract_test.go'), probe, { flag: 'wx' })
+  assertCLI(
+    await execa('go', ['mod', 'tidy'], { cwd: project, reject: false }),
+    'Resolve realtime probe dependencies',
+  )
+  for (const [provider, previous, route] of [
+    [sse, undefined, '/sse'],
+    [ws, sse, '/ws'],
+    [socketio, ws, '/socket.io'],
+  ]) {
+    if (previous) {
+      assertCLI(
+        await runCLI(['swap', provider, '--replace', previous, '--no-interactive'], project, env),
+        `Swap Go realtime to ${provider}`,
+      )
+    }
+    await checkBuild(project, `Go realtime ${route}`, { ...env, GO_SCAFFOLD_REALTIME_ROUTE: route })
+  }
+  assert.equal(
+    await readFile(join(project, 'main.go'), 'utf8'),
+    main,
+    'Realtime swaps preserve application code.',
+  )
+  console.log(
+    'Go realtime: authenticated SSE, WebSocket and Socket.IO passed across provider swaps.',
+  )
+}
+
 async function verify() {
   const pg = process.env.MOLECULE_TEST_POSTGRESQL_URL
   assert.ok(pg, 'Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
@@ -1815,6 +1858,7 @@ async function verify() {
     await verifyProject(root, 'api', pg, redis)
     const receipts = await verifyProject(root, 'full-stack', pg, redis)
     await verifyRedis(root, redis)
+    await verifyRealtime(root)
     await writeGoBrowserReceipts(process.env.MOLECULE_GO_E2E_RECEIPT_DIR, receipts)
   } finally {
     await rm(root, { force: true, recursive: true })

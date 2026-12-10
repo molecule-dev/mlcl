@@ -44,14 +44,16 @@ To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or 
 
 To use PGlite on a host with Unix sockets, select `@molecule/api-database-pglite`. The API starts its own local engine and persists data in `.mlcl-go-pglite` by default. Set `PGLITE_DATA_DIR` to a private persistent directory for deployment. Use `PGLITE_NODE_DIR` when the locked runtime packages live outside the scaffold's `pglite-runtime` directory. After `--skip-install`, run `npm ci --prefix pglite-runtime --ignore-scripts` from the API directory before starting the service.
 
-## Add media rendering and export libraries
+## Add libraries to the Go API
+
+Select Go utilities by package name in `create --packages` or `add --inject`. The generated build checks their public entry points. Keep feature-specific application code in `main.go` or separate Go files.
 
 ```sh
 mlcl add @molecule/api-export-pptx @molecule/api-canvas-render --inject
 mlcl add @molecule/api-audio-render @molecule/api-video-render @molecule/api-animation-renderer --inject
 ```
 
-The selected libraries are checked when the Go API builds. In application code, import `utilities/exportpptx`, `utilities/canvasrender`, `utilities/audiorender`, `utilities/videorender`, or `utilities/animationrenderer` from `github.com/molecule-dev/molecule/go`. Animation includes the canvas library. Audio and video include the application's queue interface and use the in-process provider unless you select a different one.
+In application code, import `utilities/exportpptx`, `utilities/canvasrender`, `utilities/audiorender`, `utilities/videorender`, or `utilities/animationrenderer` from `github.com/molecule-dev/molecule/go`. Animation includes the canvas library. Audio and video include the application's queue interface and use the in-process provider unless you select a different one.
 
 Call `exportpptx.Export` to produce an editable PowerPoint document. Use `canvasrender.New` for SVG, PNG, or PDF output. For audio, video, or encoded animation, install FFmpeg on the API host and configure the renderer with application-owned input and output directories. Mount rendering handlers from your application when clients need access and apply your access policy to these routes.
 
@@ -73,6 +75,17 @@ Select one provider at creation with `--packages`, or add it later. Set credenti
 | RunPod    | Set `RUNPOD_API_KEY`.                                                                                                                                                                               |
 
 Trusted handlers can resolve the default with `modelhosting.RequireProvider(application.Registry(), "")`. Apply the application's authorization policy before exposing deployment or endpoint management to clients. A swap changes where future operations run. Remove or migrate existing endpoints through their previous provider when appropriate.
+
+## Configure realtime room transports
+
+```sh
+mlcl add @molecule/api-realtime-sse --inject
+mlcl swap @molecule/api-realtime-ws --replace @molecule/api-realtime-sse
+```
+
+Choose SSE at `/sse`, WebSocket at `/ws`, or `@molecule/api-realtime-socketio` at `/socket.io`. Each transport uses the Go API's existing account cookie or authorization header. Pass the API origin to the realtime client and include the frontend origin in `CORS_ORIGINS` when using separate origins. For a same-origin deployment, route the selected transport path to the Go API alongside `/api`.
+
+Set `app.Config.RealtimeSetup` through the scaffold's `newApplication` configuration callback to register a room join guard. Have the guard check application membership before admitting a client. Client room joins require a guard by default. Use `application.Realtime()` in trusted server code to create rooms and publish events.
 
 ## Configure video rooms
 

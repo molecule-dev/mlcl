@@ -3,11 +3,14 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"image/png"
 	"io"
 	"testing"
 
 	"github.com/molecule-dev/molecule/go/utilities/canvasrender"
 	"github.com/molecule-dev/molecule/go/utilities/exportpptx"
+	"github.com/molecule-dev/molecule/go/utilities/qrcode"
+	"github.com/molecule-dev/molecule/go/utilities/slug"
 )
 
 func TestSelectedMediaLibraries(t *testing.T) {
@@ -39,5 +42,20 @@ func TestSelectedMediaLibraries(t *testing.T) {
 	contents, err := io.ReadAll(slide)
 	if err != nil || !bytes.Contains(contents, []byte("Go scaffold")) {
 		t.Fatalf("read the generated editable slide: %v", err)
+	}
+}
+
+func TestSelectedUtilityLibraries(t *testing.T) {
+	name := slug.Slugify("Go café", slug.Options{})
+	if name != "go-cafe" {
+		t.Fatal("selected slug library did not normalize the fixture title")
+	}
+	image, err := qrcode.Generate("https://go.example.test/"+name, qrcode.Options{Format: qrcode.PNG, Size: 96})
+	if err != nil || image.ContentType != qrcode.PNGContentType {
+		t.Fatalf("selected QR library failed: %v", err)
+	}
+	dimensions, err := png.DecodeConfig(bytes.NewReader(image.Data))
+	if err != nil || dimensions.Width != 96 || dimensions.Height != 96 {
+		t.Fatal("selected QR library did not produce the expected PNG")
 	}
 }

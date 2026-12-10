@@ -12,6 +12,205 @@
       "@molecule/api-resource-device-auth-token"
     ],
     "packages": {
+      "@molecule/api-activity-capture": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/activitycapture",
+          "entryPoint": "Setup"
+        }
+      },
+      "@molecule/api-breach-check": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/breachcheck",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-database-remote": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/databaseremote",
+          "entryPoint": "Connect"
+        }
+      },
+      "@molecule/api-feed-podcast": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/feed",
+          "entryPoint": "SerializePodcast"
+        }
+      },
+      "@molecule/api-feed-rss": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/feed",
+          "entryPoint": "SerializeRSS2"
+        }
+      },
+      "@molecule/api-feed-rss-parser": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/feed",
+          "entryPoint": "Parse"
+        }
+      },
+      "@molecule/api-formula-engine": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/formulaengine",
+          "entryPoint": "NewSheet"
+        }
+      },
+      "@molecule/api-git-workspace": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/gitworkspace",
+          "entryPoint": "DiscoverRepos"
+        }
+      },
+      "@molecule/api-image-compositor": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/imagecompositor",
+          "entryPoint": "CompositeImage"
+        }
+      },
+      "@molecule/api-imap": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/imap",
+          "entryPoint": "Connect"
+        }
+      },
+      "@molecule/api-leaderboard": {
+        "requires": [
+          "@molecule/api-database"
+        ],
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/leaderboard",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-link-preview": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/linkpreview",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-oembed": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/oembed",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-openapi": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/openapi",
+          "entryPoint": "Define"
+        }
+      },
+      "@molecule/api-payroll-tax-us": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/payrolltaxus",
+          "entryPoint": "CalculatePayrollTax"
+        }
+      },
+      "@molecule/api-proxy-agent": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/proxyagent",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-qr-code": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/qrcode",
+          "entryPoint": "Generate"
+        }
+      },
+      "@molecule/api-quiz-grading": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/quizgrading",
+          "entryPoint": "GradeJSON"
+        }
+      },
+      "@molecule/api-rank-score": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/rankscore",
+          "entryPoint": "Calculate"
+        }
+      },
+      "@molecule/api-recurring-schedule": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/recurringschedule",
+          "entryPoint": "Expand"
+        }
+      },
+      "@molecule/api-semantic-search": {
+        "requires": [
+          "@molecule/api-ai-embeddings",
+          "@molecule/api-ai-vector-store"
+        ],
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/semanticsearch",
+          "entryPoint": "Service.Search"
+        }
+      },
+      "@molecule/api-slug": {
+        "requires": [
+          "@molecule/api-database"
+        ],
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/slug",
+          "entryPoint": "Slugify"
+        }
+      },
+      "@molecule/api-spaced-repetition": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/spacedrepetition",
+          "entryPoint": "Initial"
+        }
+      },
+      "@molecule/api-stack-fingerprint": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/stackfingerprint",
+          "entryPoint": "Fingerprint"
+        }
+      },
+      "@molecule/api-staging-state": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/stagingstate",
+          "entryPoint": "Open"
+        }
+      },
+      "@molecule/api-utilities-validation": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/validation",
+          "entryPoint": "IsEmail"
+        }
+      },
+      "@molecule/api-wallet-pass": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/walletpass",
+          "entryPoint": "CreateApplePass"
+        }
+      },
       "@molecule/api-ai-embeddings": {
         "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
       },
@@ -762,6 +961,23 @@
           "levelEnv": "LOG_LEVEL"
         }
       },
+      "@molecule/api-media-streaming": {
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "core/mediastreaming",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-media-streaming-hls": {
+        "requires": [
+          "@molecule/api-media-streaming"
+        ],
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "bonds/mediastreaming/hls",
+          "entryPoint": "Open"
+        }
+      },
       "@molecule/api-model-hosting": {
         "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899"
       },
@@ -1092,6 +1308,60 @@
         ],
         "minimumRuntime": "v0.0.0-20261207151526-2aea7fe0c421",
         "resource": "ResourceReputation"
+      },
+      "@molecule/api-realtime": {},
+      "@molecule/api-realtime-rooms": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "utilities/realtimerooms",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-realtime-socketio": {
+        "requires": [
+          "@molecule/api-realtime-rooms",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "realtime": {
+          "path": "bonds/realtime/socketio",
+          "route": "/socket.io"
+        }
+      },
+      "@molecule/api-realtime-sse": {
+        "requires": [
+          "@molecule/api-realtime-rooms",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "realtime": {
+          "path": "bonds/realtime/sse",
+          "route": "/sse"
+        }
+      },
+      "@molecule/api-realtime-ws": {
+        "requires": [
+          "@molecule/api-realtime-rooms",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "realtime": {
+          "path": "bonds/realtime/ws",
+          "route": "/ws"
+        }
+      },
+      "@molecule/api-realtime-yjs": {
+        "requires": [
+          "@molecule/api-realtime"
+        ],
+        "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
+        "library": {
+          "path": "bonds/realtime/yjs",
+          "entryPoint": "New"
+        }
       },
       "@molecule/api-resource-activity-feed": {
         "requires": [

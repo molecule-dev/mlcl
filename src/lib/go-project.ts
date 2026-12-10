@@ -87,6 +87,7 @@ import {
   goQueueWiring,
   prepareGoQueueWorker,
 } from './go-queue.js'
+import { goRealtimePackage, goRealtimeWiring } from './go-realtime.js'
 import { goSMSEnvironment, goSMSPackage, goSMSWiring } from './go-sms.js'
 import { goSpeechEnvironment, goSpeechPackage, goSpeechWiring } from './go-speech.js'
 import {
@@ -168,6 +169,7 @@ const SWAP_KINDS = [
   ['paymentProvider', 'payments'],
   ['queue', 'queue'],
   ['rateLimiter', 'rate limiter'],
+  ['realtime', 'realtime'],
   ['permissionsProvider', 'permissions'],
   ['search', 'search'],
   ['sms', 'SMS'],
@@ -368,6 +370,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     registry.packages[goModelHostingPackage(registry, packages) ?? '']?.modelHosting
   const modelHostingWiring = await goModelHostingWiring(registry.module, modelHosting, template)
   const selectedWebhook = registry.packages[goWebhookPackage(registry, packages) ?? '']
+  const realtime = registry.packages[goRealtimePackage(registry, packages) ?? '']?.realtime
+  const realtimeWiring = await goRealtimeWiring(registry.module, realtime, template)
   const webhookWiring = await goWebhookWiring(registry.module, selectedWebhook, template)
   const delivery = goDeliverySelection(registry, packages)
   const captureWiring = await goCaptureWiring(
@@ -397,6 +401,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     webhookWiring.managed ||
     embeddingsWiring.worker ||
     managedAnalytics ||
+    realtime !== undefined ||
     vectorStore?.kind === 'pgvector'
   const usesEnvironment =
     redis ||
@@ -431,11 +436,15 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const permissions =
     registry.packages[permissionsPackage(registry, packages) ?? '']?.permissionsProvider
   const configuresAccess =
-    permissions !== undefined || packages.some((name) => registry.packages[name]?.accessConfig)
+    permissions !== undefined ||
+    realtime !== undefined ||
+    packages.some((name) => registry.packages[name]?.accessConfig)
   return (await template(WIRING_FILE))
     .replaceAll('{{MODULE}}', registry.module)
     .replace('{{LIBRARY_IMPORTS}}\n', libraries.imports)
     .replace('{{LIBRARY_CHECKS}}\n', libraries.checks)
+    .replace('{{REALTIME_IMPORTS}}\n', realtimeWiring.imports)
+    .replace('{{REALTIME_MOUNT}}\n', realtimeWiring.mount)
     .replace('{{DRIVER_PATH}}', database.path)
     .replace('{{DATABASE_OPEN}}\n', () => openDatabase)
     .replaceAll('{{DATABASE_ENV}}', env)
@@ -454,7 +463,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
         ? '\t"net"\n'
         : '',
     )
-    .replace('{{HTTP_IMPORT}}\n', chroma || lifecycle ? '\t"net/http"\n' : '')
+    .replace('{{HTTP_IMPORT}}\n', chroma || lifecycle || realtime ? '\t"net/http"\n' : '')
     .replace(
       '{{HASHING_IMPORTS}}\n',
       embeddingsWiring.worker
@@ -647,7 +656,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace(
       '{{APPLICATION_RETURN}}',
       managedProviders
-        ? '&scaffoldApplication{Application: application, closeProviders: closeProviders}'
+        ? `&scaffoldApplication{Application: application, closeProviders: closeProviders${realtimeWiring.handler}}`
         : 'application',
     )
     .replace(
@@ -656,7 +665,14 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     )
     .replace(
       '{{MANAGED_APPLICATION}}\n',
-      managedProviders ? '\n' + (await template('managed_application.go')) : '',
+      managedProviders
+        ? '\n' +
+            (await template('managed_application.go')).replace(
+              '{{REALTIME_HANDLER_FIELD}}\n',
+              realtime ? '\trealtimeHandler http.Handler\n' : '',
+            ) +
+            realtimeWiring.helpers
+        : '',
     )
     .replace('{{RESOURCES}}\n', resources)
 }
@@ -1130,7 +1146,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, OAuth, payments, queue, rate limiter, permissions, search, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, OAuth, payments, queue, rate limiter, permissions, realtime transport, search, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -1153,6 +1169,7 @@ export async function changeGoProject(
         payments: goPaymentPackage(registry, injected),
         queue: goQueuePackage(registry, injected),
         'rate limiter': rateLimiterPackage(registry, injected),
+        realtime: goRealtimePackage(registry, injected),
         permissions: permissionsPackage(registry, injected),
         search: storage.searchPackage,
         SMS: goSMSPackage(registry, injected),
@@ -1228,6 +1245,8 @@ export async function changeGoProject(
     goModelHostingPackage(registry, injected)
     goWebhookPackage(registry, requested)
     goWebhookPackage(registry, injected)
+    goRealtimePackage(registry, requested)
+    goRealtimePackage(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))
     goStorageSearchSelection(registry, injected, databasePackage(registry, injected))
     if (operation === 'add' && !options.inject) {

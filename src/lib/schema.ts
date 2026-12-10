@@ -1557,7 +1557,13 @@ export const GoApiRegistry = z.object({
       library: z
         .object({
           path: GoProviderPath,
-          entryPoint: z.string().regex(/^[A-Z][A-Za-z0-9]*$/),
+          entryPoint: z.string().regex(/^[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)?$/),
+        })
+        .optional(),
+      realtime: z
+        .object({
+          path: GoProviderPath,
+          route: z.enum(['/sse', '/ws', '/socket.io']),
         })
         .optional(),
       stagingDriver: z
