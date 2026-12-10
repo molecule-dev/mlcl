@@ -748,18 +748,21 @@ Sendmail queues messages through a compatible local mail transfer agent. Set `EM
 
 Run `node scripts/verify-go-email-transports.mjs` from the built checkout to verify capture, swaps, and the sendmail envelope and message with a fake local executable.
 
-### Use Resend or SendGrid for Go email
+### Use Mailgun, Resend, or SendGrid for Go email
 
-These packages require Molecule Go `v0.0.0-20261209112724-804a1c839c90` or newer. Select one when creating the API, inject it into an existing project, or use `mlcl swap` to replace its selected email transport.
+Resend and SendGrid require Molecule Go `v0.0.0-20261209112724-804a1c839c90` or newer. Mailgun requires `v0.0.0-20261210145146-2bc666311c57` or newer. Select one when creating the API, inject it into an existing project, or use `mlcl swap` to replace its selected email transport.
 
 ```sh
 mlcl add @molecule/api-emails-resend --inject
 mlcl swap @molecule/api-emails-sendgrid --replace @molecule/api-emails-resend
+mlcl swap @molecule/api-emails-mailgun --replace @molecule/api-emails-sendgrid
 ```
 
 Set `EMAIL_FROM` to a verified sender at the selected provider and `APP_ORIGIN` to the application's password reset origin. Place `RESEND_API_KEY` or `SENDGRID_API_KEY` in the API process environment or its private `.env`. The scaffold requires the selected key at startup and sends it only to `https://api.resend.com` or `https://api.sendgrid.com`, respectively.
 
-Run `node scripts/verify-go-hosted-email-transports.mjs` from the built checkout with the corresponding Go runtime pin to check provider selection and both protocols against loopback fixtures using synthetic keys.
+For Mailgun, set `MAILGUN_API_KEY` and `MAILGUN_DOMAIN` in the API process environment or its private `.env`. The scaffold uses the US endpoint by default. Set `MAILGUN_API_HOST=api.eu.mailgun.net` for a domain in the EU region. `MAILGUN_TEST_MODE=true` requests validation without delivery.
+
+Run `node scripts/verify-go-hosted-email-transports.mjs` from the built checkout with the corresponding Go runtime pin to check provider selection and all three protocols against loopback fixtures using synthetic keys.
 
 ## Enable notifications and configure rate limiting
 

@@ -12,7 +12,7 @@ import semver from 'semver'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-emails'
-const providers = ['resend', 'sendgrid']
+const providers = ['resend', 'sendgrid', 'mailgun']
 const bond = (provider) => `${core}-${provider}`
 const steps = ['typecheck', 'lint', 'build', 'unit']
 const managed = ['molecule.go.json', 'molecule_generated.go', 'go.mod', 'go.sum']
@@ -48,6 +48,9 @@ function fixtureEnv(root) {
     APP_ORIGIN: 'http://127.0.0.1:1',
     RESEND_API_KEY: 'go-resend-startup-fixture',
     SENDGRID_API_KEY: 'go-sendgrid-startup-fixture',
+    MAILGUN_API_KEY: 'go-mailgun-startup-fixture',
+    MAILGUN_DOMAIN: 'go-mail.example.invalid',
+    MAILGUN_TEST_MODE: 'true',
   }
 }
 
@@ -105,8 +108,14 @@ async function verifyHostedEmail() {
       )
     }
     const source = await readFile(join(project, 'molecule_generated.go'), 'utf8')
+    const scopedOrigin =
+      kind === 'mailgun'
+        ? [record.apiOrigin, record.euApiOrigin].every((origin) =>
+            source.includes(`mailOrigin = "${origin}"`),
+          ) && source.includes('BaseURL: mailOrigin')
+        : source.includes(`BaseURL: "${record.apiOrigin}"`)
     verify(
-      source.includes(`BaseURL: "${record.apiOrigin}"`) &&
+      scopedOrigin &&
         source.includes(`scaffoldHostedEmailKey(setting, "${record.apiKeyEnv}")`) &&
         !source.includes('RESEND_BASE_URL') &&
         !source.includes('SENDGRID_BASE_URL'),
@@ -206,6 +215,11 @@ async function verifyHostedEmail() {
       'Swap Resend for SendGrid',
     )
     await check('sendgrid')
+    passed(
+      await runCLI(['swap', bond('mailgun'), '--replace', bond('sendgrid'), '--no-interactive']),
+      'Swap SendGrid for Mailgun',
+    )
+    await check('mailgun')
     await unchanged(
       owned,
       originalOwners,

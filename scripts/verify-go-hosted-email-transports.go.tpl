@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/molecule-dev/molecule/go/bonds/emails/mailgun"
 	"github.com/molecule-dev/molecule/go/bonds/emails/resend"
 	"github.com/molecule-dev/molecule/go/bonds/emails/sendgrid"
 	"github.com/molecule-dev/molecule/go/core/emails"
@@ -26,6 +27,7 @@ const (
 	hostedRecipient  = "go-recipient@example.invalid"
 	hostedSubject    = "go-mail-subject"
 	hostedBody       = "go-mail-body"
+	mailgunDomain    = "go-mail.example.invalid"
 )
 
 type hostedMailFixture struct {
@@ -40,6 +42,8 @@ func selectedHostedMail(t *testing.T) hostedMailFixture {
 		return hostedMailFixture{"resend", "RESEND_API_KEY", "/emails", "go-resend-message", http.StatusOK}
 	case "sendgrid":
 		return hostedMailFixture{"sendgrid", "SENDGRID_API_KEY", "/v3/mail/send", "go-sendgrid-message", http.StatusAccepted}
+	case "mailgun":
+		return hostedMailFixture{"mailgun", "MAILGUN_API_KEY", "/v3/" + mailgunDomain + "/messages", "go-mailgun-message", http.StatusOK}
 	default:
 		t.Fatal("select a hosted email transport fixture")
 		return hostedMailFixture{}
@@ -52,12 +56,24 @@ func TestGeneratedHostedEmailConfig(t *testing.T) {
 	t.Setenv("EMAIL_FROM", hostedSender)
 	t.Setenv("APP_ORIGIN", "http://127.0.0.1:1")
 	t.Setenv(fixture.setting, hostedFixtureKey)
-	for _, tc := range []struct{ label, name, value, fragment string }{
+	type configCase struct{ label, name, value, fragment string }
+	cases := []configCase{
 		{"missing key", fixture.setting, "", "server-side email API key"},
 		{"invalid key", fixture.setting, "go-malformed email key", "single API credential"},
 		{"invalid sender", "EMAIL_FROM", "go-not-an-email", "valid email sender"},
 		{"unsafe reset origin", "APP_ORIGIN", "http://go-reset.example.invalid", "HTTPS or loopback HTTP origin"},
-	} {
+	}
+	if fixture.kind == "mailgun" {
+		t.Setenv("MAILGUN_DOMAIN", mailgunDomain)
+		t.Setenv("MAILGUN_API_HOST", "https://api.eu.mailgun.net")
+		cases = append(cases,
+			configCase{"missing domain", "MAILGUN_DOMAIN", "", "verified sending domain"},
+			configCase{"invalid domain", "MAILGUN_DOMAIN", "go-invalid/domain", "valid sending domain"},
+			configCase{"redirect host", "MAILGUN_API_HOST", "https://go-host.example.invalid", "official Mailgun hostname"},
+			configCase{"invalid sandbox selection", "MAILGUN_TEST_MODE", "go-invalid-mode", "must be a boolean"},
+		)
+	}
+	for _, tc := range cases {
 		t.Run(tc.label, func(t *testing.T) {
 			t.Setenv(tc.name, tc.value)
 			app, err := newApplication(t.Context())
@@ -90,6 +106,10 @@ func TestGeneratedHostedEmailConfig(t *testing.T) {
 		if fixture.kind == "sendgrid" {
 			return
 		}
+	case *mailgun.Provider:
+		if fixture.kind == "mailgun" {
+			return
+		}
 	}
 	t.Fatal("the generated server registered the wrong email transport")
 }
@@ -106,6 +126,9 @@ func (fixture hostedMailFixture) loopbackTransport(base, explicitKey string) (em
 	}
 	if fixture.kind == "resend" {
 		return resend.New(resend.Config{APIKey: key, BaseURL: base})
+	}
+	if fixture.kind == "mailgun" {
+		return mailgun.New(mailgun.Config{APIKey: key, BaseURL: base, Domain: mailgunDomain, Sandbox: true})
 	}
 	return sendgrid.New(sendgrid.Config{APIKey: key, BaseURL: base, Sandbox: true})
 }
@@ -136,6 +159,26 @@ func (fixture hostedMailFixture) matchesWireMessage(fields map[string]json.RawMe
 		json.Unmarshal(fields["mail_settings"], &delivery) == nil && delivery.Sandbox.Enable
 }
 
+func (fixture hostedMailFixture) matchesRequest(r *http.Request) bool {
+	if r.Method != http.MethodPost || r.URL.Path != fixture.path {
+		return false
+	}
+	if fixture.kind == "mailgun" {
+		user, password, ok := r.BasicAuth()
+		if !ok || user != "api" || password != hostedFixtureKey || r.ParseMultipartForm(1<<20) != nil {
+			return false
+		}
+		defer r.MultipartForm.RemoveAll()
+		from, fromErr := mail.ParseAddress(r.FormValue("from"))
+		to, toErr := mail.ParseAddress(r.FormValue("to"))
+		return fromErr == nil && from.Address == hostedSender && toErr == nil && to.Address == hostedRecipient &&
+			r.FormValue("subject") == hostedSubject && r.FormValue("text") == hostedBody && r.FormValue("o:testmode") == "yes"
+	}
+	var fields map[string]json.RawMessage
+	return r.Header.Get("Authorization") == "Bearer "+hostedFixtureKey &&
+		json.NewDecoder(r.Body).Decode(&fields) == nil && fixture.matchesWireMessage(fields)
+}
+
 func TestGeneratedHostedEmailLoopback(t *testing.T) {
 	fixture := selectedHostedMail(t)
 	var requests, redirected atomic.Int32
@@ -143,12 +186,8 @@ func TestGeneratedHostedEmailLoopback(t *testing.T) {
 	t.Cleanup(redirectTarget.Close)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		request := requests.Add(1)
-		if r.Method != http.MethodPost || r.URL.Path != fixture.path || r.Header.Get("Authorization") != "Bearer "+hostedFixtureKey {
-			t.Error("loopback request did not match the explicit credential, method or path")
-		}
-		var fields map[string]json.RawMessage
-		if json.NewDecoder(r.Body).Decode(&fields) != nil || !fixture.matchesWireMessage(fields) {
-			t.Error("loopback request did not contain the synthetic message")
+		if !fixture.matchesRequest(r) {
+			t.Error("loopback request did not match the explicit credential, endpoint, or synthetic message")
 		}
 		if request == 2 {
 			http.Redirect(w, r, redirectTarget.URL, http.StatusTemporaryRedirect)
@@ -158,6 +197,9 @@ func TestGeneratedHostedEmailLoopback(t *testing.T) {
 		w.WriteHeader(fixture.status)
 		if fixture.kind == "resend" {
 			_, _ = w.Write([]byte(`{"id":"go-resend-message"}`))
+		}
+		if fixture.kind == "mailgun" {
+			_, _ = w.Write([]byte(`{"id":"go-mailgun-message","message":"Queued"}`))
 		}
 	}))
 	t.Cleanup(server.Close)
@@ -180,7 +222,11 @@ func TestGeneratedHostedEmailLoopback(t *testing.T) {
 		Subject: hostedSubject, Text: hostedBody,
 	}
 	result, err := transport.SendMail(t.Context(), message)
-	if err != nil || result.MessageID != fixture.id || result.Response != strconv.Itoa(fixture.status) ||
+	response := strconv.Itoa(fixture.status)
+	if fixture.kind == "mailgun" {
+		response = "Queued"
+	}
+	if err != nil || result.MessageID != fixture.id || result.Response != response ||
 		len(result.Accepted) != 1 || result.Accepted[0] != hostedRecipient {
 		t.Fatal("the loopback transport did not report message acceptance")
 	}

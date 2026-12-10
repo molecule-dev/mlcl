@@ -77,6 +77,16 @@ export async function goDeliveryWiring(
       emailSetup += renderSettings(await readTemplate('email_sendmail.go'), {
         SENDMAIL_PATH_ENV: emailTransport.executableEnv,
       })
+    } else if (emailTransport.kind === 'mailgun') {
+      emailSetup += renderSettings(await readTemplate('email_mailgun.go'), {
+        EMAIL_KEY_ENV: emailTransport.apiKeyEnv,
+        MAILGUN_DOMAIN_ENV: emailTransport.domainEnv,
+        MAILGUN_HOST_ENV: emailTransport.apiHostEnv,
+        MAILGUN_SANDBOX_ENV: emailTransport.sandboxEnv,
+        MAILGUN_US_ORIGIN: emailTransport.apiOrigin,
+        MAILGUN_EU_ORIGIN: emailTransport.euApiOrigin,
+      })
+      emailHelpers += '\n' + (await readTemplate('email_hosted_settings.go'))
     } else {
       emailSetup += renderSettings(await readTemplate('email_hosted.go'), {
         EMAIL_KEY_ENV: emailTransport.apiKeyEnv,
@@ -134,7 +144,7 @@ export function goDeliveryEnvironment({
   }
   if (emailTransport) {
     const { kind } = emailTransport
-    const hosted = kind === 'resend' || kind === 'sendgrid'
+    const hosted = 'apiKeyEnv' in emailTransport
     lines.push(
       '',
       kind === 'capture'
@@ -147,6 +157,13 @@ export function goDeliveryEnvironment({
     )
     if (kind === 'sendmail') lines.push(`${emailTransport.executableEnv}=`)
     if ('apiKeyEnv' in emailTransport) lines.push(`${emailTransport.apiKeyEnv}=`)
+    if (emailTransport.kind === 'mailgun') {
+      lines.push(
+        `${emailTransport.domainEnv}=`,
+        `${emailTransport.apiHostEnv}=${new URL(emailTransport.apiOrigin).hostname}`,
+        `${emailTransport.sandboxEnv}=false`,
+      )
+    }
   }
   if (webPush) {
     lines.push(

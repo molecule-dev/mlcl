@@ -1684,6 +1684,25 @@
           "originEnv": "APP_ORIGIN"
         }
       },
+      "@molecule/api-emails-mailgun": {
+        "requires": [
+          "@molecule/api-emails",
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261210145146-2bc666311c57",
+        "emailTransport": {
+          "kind": "mailgun",
+          "path": "bonds/emails/mailgun",
+          "fromEnv": "EMAIL_FROM",
+          "originEnv": "APP_ORIGIN",
+          "apiKeyEnv": "MAILGUN_API_KEY",
+          "domainEnv": "MAILGUN_DOMAIN",
+          "apiHostEnv": "MAILGUN_API_HOST",
+          "sandboxEnv": "MAILGUN_TEST_MODE",
+          "apiOrigin": "https://api.mailgun.net",
+          "euApiOrigin": "https://api.eu.mailgun.net"
+        }
+      },
       "@molecule/api-emails-resend": {
         "requires": [
           "@molecule/api-emails",

@@ -2137,6 +2137,18 @@ export const GoApiRegistry = z.object({
             originEnv: GoEnvironmentName,
           }),
           z.object({
+            kind: z.literal('mailgun'),
+            path: z.literal('bonds/emails/mailgun'),
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            apiKeyEnv: z.literal('MAILGUN_API_KEY'),
+            domainEnv: z.literal('MAILGUN_DOMAIN'),
+            apiHostEnv: z.literal('MAILGUN_API_HOST'),
+            sandboxEnv: z.literal('MAILGUN_TEST_MODE'),
+            apiOrigin: z.literal('https://api.mailgun.net'),
+            euApiOrigin: z.literal('https://api.eu.mailgun.net'),
+          }),
+          z.object({
             kind: z.literal('resend'),
             path: z.literal('bonds/emails/resend'),
             fromEnv: GoEnvironmentName,
