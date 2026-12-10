@@ -236,7 +236,7 @@ To switch from Memory to Memcached, run `mlcl swap @molecule/api-cache-memcached
 
 Set `REDIS_URL` or configure Redis with `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD`. Redis defaults to `localhost:6379`. For Memcached, set `MEMCACHED_SERVERS` to a comma-separated list of `host:port` entries or use `MEMCACHED_HOST` and `MEMCACHED_PORT`. Memcached defaults to `localhost:11211`. The generated API adds a noncritical `cache` check to `/health/ready` for the selected provider and closes the cache during shutdown.
 
-Set `MOLECULE_CACHE_PREFIX` to isolate a shared cache. It defaults to the Rust package name and accepts 1–64 ASCII letters, digits, hyphens, underscores, and periods. Set `MOLECULE_CACHE_LAYOUT=typescript` to share entries with a TypeScript bond using `<prefix>:cache:` as its key prefix. This layout supports Redis and a single Memcached server. The default `native` layout also supports multiple Memcached servers.
+Set `MOLECULE_CACHE_PREFIX` to isolate a shared cache. It defaults to the Rust package name and accepts 1–64 ASCII letters, digits, hyphens, underscores, and periods. Set `MOLECULE_CACHE_LAYOUT=typescript` to share entries with a TypeScript bond using `<prefix>:cache:` as its key prefix. For a Memcached cluster, configure the same `host:port` entries in both runtimes and use the TypeScript provider’s default Ketama settings. The default `native` layout also supports multiple Memcached servers.
 
 ## Search providers
 
@@ -275,7 +275,7 @@ node scripts/verify-rust-backend.mjs --scaffold
 
 The `--browser` matrix also starts Vite, exercises the full-stack project's root `npm run test:e2e` on SQLite and PostgreSQL, and checks Meilisearch health. Chromium drives signup, reload with an HttpOnly session cookie, renewal of that cookie on a later reload, profile edits, password change, logout, rejection of the old password, and login with the new password. The browser test also exercises injected comment CRUD and Redis rate limiting through the Vite origin. When articles are injected, a published article serves as the comment parent. Configure the disposable PostgreSQL database and set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEILISEARCH_URL` to local services.
 
-Set `MOLECULE_TEST_MEMCACHED_SERVERS` to one or more comma-separated loopback `host:port` entries to include the standalone cache swap checks. The verifier checks a cache round trip and readiness with Memory and live Memcached on SQLite, then live Redis on PostgreSQL. CI supplies the Redis and Memcached containers.
+Set `MOLECULE_TEST_MEMCACHED_SERVERS` to one or more comma-separated loopback `host:port` entries to include the standalone cache swap checks. The verifier checks a cache round trip and readiness with Memory and live Memcached on SQLite, then live Redis on PostgreSQL. CI supplies Redis and two Memcached containers and runs the cache check with the TypeScript layout.
 
 ```sh
 npx --no-install playwright install chromium

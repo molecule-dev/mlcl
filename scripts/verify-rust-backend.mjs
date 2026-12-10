@@ -638,12 +638,13 @@ async function verifyScaffolds(browser) {
     return result.stdout
   }
   function cacheEnv(cache) {
+    const sharedMemcached =
+      cache === memcachedCache &&
+      (!memcachedServers.includes(',') ||
+        memcachedServers.split(',').every((server) => !server.startsWith('[')))
     return {
       MOLECULE_CACHE_PREFIX: `rust-cache-${randomUUID()}`,
-      MOLECULE_CACHE_LAYOUT:
-        cache === redisCache || (cache === memcachedCache && !memcachedServers.includes(','))
-          ? 'typescript'
-          : 'native',
+      MOLECULE_CACHE_LAYOUT: cache === redisCache || sharedMemcached ? 'typescript' : 'native',
       MOLECULE_RUST_TEST_CACHE: '1',
       ...(cache === redisCache && { REDIS_URL: cacheRedis.href }),
       ...(cache === memcachedCache && { MEMCACHED_SERVERS: memcachedServers }),
