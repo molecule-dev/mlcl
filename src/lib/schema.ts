@@ -1834,6 +1834,23 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      image: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('jimp'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('sharp'),
+            path: GoProviderPath,
+            imageMagickEnv: GoEnvironmentName,
+            ffmpegEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('molecule'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            servicesUrlEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       webSearch: z
         .object({
           kind: z.enum(['brave', 'molecule']),

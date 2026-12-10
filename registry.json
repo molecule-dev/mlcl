@@ -570,6 +570,34 @@
           "baseUrlEnv": "HTTP_CLIENT_BASE_URL"
         }
       },
+      "@molecule/api-image": {
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920"
+      },
+      "@molecule/api-image-jimp": {
+        "requires": ["@molecule/api-image"],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "image": { "kind": "jimp", "path": "bonds/image/jimp" }
+      },
+      "@molecule/api-image-molecule": {
+        "requires": ["@molecule/api-image"],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "image": {
+          "kind": "molecule",
+          "path": "bonds/image/molecule",
+          "apiKeyEnv": "MOLECULE_API_KEY",
+          "servicesUrlEnv": "MOLECULE_SERVICES_URL"
+        }
+      },
+      "@molecule/api-image-sharp": {
+        "requires": ["@molecule/api-image"],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "image": {
+          "kind": "sharp",
+          "path": "bonds/image/sharp",
+          "imageMagickEnv": "MOLECULE_IMAGE_MAGICK_PATH",
+          "ffmpegEnv": "MOLECULE_IMAGE_FFMPEG_PATH"
+        }
+      },
       "@molecule/api-logger": {
         "minimumRuntime": "v0.0.0-20261208141135-cf49c0f11f47",
         "defaultLoggerProvider": "@molecule/api-logger-console"

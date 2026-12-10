@@ -447,6 +447,18 @@ Use `embeddings-worker/models.lock.json` to obtain the listed files from the exa
 
 Set the provider’s model path to `<model-root>` in the API environment or its private `.env`. The app verifies the bundled file sizes and SHA-256 digests before opening the database and runs the Node worker without remote model downloads. `MOLECULE_EMBEDDINGS_NODE_DIR` can point to a relocated copy of the generated worker directory and its installed dependencies. Use a deployment image with Node and the pinned worker for local inference. The app starts the worker on the first embedding call and closes it during shutdown.
 
+## Transform images
+
+```sh
+mlcl create my-api --type api --backend go --packages @molecule/api-image-jimp
+mlcl add @molecule/api-image-jimp --inject
+mlcl swap @molecule/api-image-molecule --replace @molecule/api-image-jimp
+```
+
+Jimp processes JPEG, PNG, GIF, and TIFF locally in Go. Select `@molecule/api-image-sharp` for a deployment with ImageMagick 7 and optional FFmpeg. Configure absolute executable paths through `MOLECULE_IMAGE_MAGICK_PATH` and `MOLECULE_IMAGE_FFMPEG_PATH` when they are absent from `PATH`.
+
+For `@molecule/api-image-molecule`, set `MOLECULE_API_KEY` to a server-side key with `broker` or `broker:image` scope. Use `MOLECULE_SERVICES_URL` only for a trusted gateway. Pass `application.Registry()` to functions such as `image.Resize` from `github.com/molecule-dev/molecule/go/core/image` to use the configured provider.
+
 ## Configure hosted image generation
 
 ```sh
