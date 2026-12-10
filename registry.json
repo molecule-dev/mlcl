@@ -194,6 +194,16 @@
           "entryPoint": "SetProvider"
         }
       },
+      "@molecule/api-esign-hellosign": {
+        "minimumRuntime": "v0.0.0-20261210121447-e815dc3033a2",
+        "requires": [
+          "@molecule/api-esign"
+        ],
+        "esign": {
+          "kind": "hellosign",
+          "path": "bonds/esign/hellosign"
+        }
+      },
       "@molecule/api-esign": {
         "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {

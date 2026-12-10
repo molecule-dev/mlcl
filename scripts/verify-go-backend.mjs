@@ -1956,6 +1956,35 @@ async function verifyChatProviders(root) {
   )
 }
 
+async function verifyESign(root) {
+  const project = join(root, 'go-esign')
+  const env = {
+    DATABASE_URL: '',
+    MOLECULE_TEST_POSTGRESQL_URL: '',
+    HELLOSIGN_API_KEY: 'go-scaffold-esign',
+    HELLOSIGN_BASE_URL: 'http://127.0.0.1:1/v3',
+    HELLOSIGN_LIVE_REQUESTS: 'false',
+  }
+  assertCLI(
+    await runCLI(
+      ['create', project, '--type', 'api', '--language', 'go', '--no-interactive', '--no-verify'],
+      root,
+      env,
+    ),
+    'Create Go e-signature fixture',
+  )
+  const main = await readFile(join(project, 'main.go'), 'utf8')
+  assertCLI(
+    await runCLI(['add', '@molecule/api-esign-hellosign', '--inject'], project, env),
+    'Inject Go Dropbox Sign',
+  )
+  assert.equal(await readFile(join(project, 'main.go'), 'utf8'), main)
+  const probe = await readFile(new URL('./verify-go-esign.go.tpl', import.meta.url))
+  await writeFile(join(project, 'esign_contract_test.go'), probe, { flag: 'wx' })
+  await checkBuild(project, 'Go Dropbox Sign', env)
+  console.log('Go Dropbox Sign passed startup and safe test invitation checks.')
+}
+
 async function verify() {
   const pg = process.env.MOLECULE_TEST_POSTGRESQL_URL
   assert.ok(pg, 'Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
@@ -1972,6 +2001,7 @@ async function verify() {
     await verifyRealtime(root)
     await verifyExternalAuth(root)
     await verifyChatProviders(root)
+    await verifyESign(root)
     await writeGoBrowserReceipts(process.env.MOLECULE_GO_E2E_RECEIPT_DIR, receipts)
   } finally {
     await rm(root, { force: true, recursive: true })

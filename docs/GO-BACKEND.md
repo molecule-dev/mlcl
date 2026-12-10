@@ -94,6 +94,14 @@ Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the API environment. Use `external
 
 The Supabase provider's `AnonClient()` can call PostgREST with Row Level Security. Call `WithUserToken()` for the verified user's database scope. Server code can request `ServiceClient()` after supplying a separate `SUPABASE_SERVICE_ROLE_KEY`. Use that client only after authorizing the administrative operation.
 
+## Enable Dropbox Sign
+
+```sh
+mlcl add @molecule/api-esign-hellosign --inject
+```
+
+Set `HELLOSIGN_API_KEY` in the API's private environment or `.env`. Use `esign.GetProvider(application.Registry())` in server handlers to create signature requests, retrieve their state and signed documents, or verify callbacks. The scaffold sends test invitations by default. Set `HELLOSIGN_LIVE_REQUESTS=true` when the application is ready to send invitations to real recipients.
+
 ## Configure realtime room transports
 
 ```sh

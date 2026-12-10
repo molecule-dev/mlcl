@@ -42,6 +42,7 @@ import {
   goErrorTrackingPackage,
   goErrorTrackingWiring,
 } from './go-error-tracking.js'
+import { goESignEnvironment, goESignProvider, goESignWiring } from './go-esign.js'
 import {
   goExternalAuthEnvironment,
   goExternalAuthProvider,
@@ -304,6 +305,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const oauth = await goOAuthWiring(registry, packages, template)
   const externalAuth = goExternalAuthProvider(registry, packages)
   const externalAuthWiring = await goExternalAuthWiring(registry.module, externalAuth, template)
+  const esign = goESignProvider(registry, packages)
+  const esignWiring = await goESignWiring(registry.module, esign, template)
   const chatWiring = await goChatWiring(registry, packages, template)
   const flagProviders = packages
     .map((name) => registry.packages[name]?.featureFlags)
@@ -437,6 +440,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     services.remote ||
     oauth.imports !== '' ||
     externalAuth !== undefined ||
+    esign !== undefined ||
     chatWiring.setup !== '' ||
     delivery.webPush !== undefined ||
     webContent?.kind === 'molecule' ||
@@ -468,6 +472,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{REALTIME_MOUNT}}\n', realtimeWiring.mount)
     .replace('{{EXTERNAL_AUTH_IMPORTS}}\n', externalAuthWiring.imports)
     .replace('{{EXTERNAL_AUTH_SETUP}}\n', externalAuthWiring.setup)
+    .replace('{{ESIGN_IMPORTS}}\n', esignWiring.imports)
+    .replace('{{ESIGN_SETUP}}\n', esignWiring.setup)
     .replace('{{CHAT_IMPORTS}}\n', chatWiring.imports)
     .replace('{{CHAT_SETUP}}\n', chatWiring.setup)
     .replace('{{DRIVER_PATH}}', database.path)
@@ -717,6 +723,7 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   if (packages.includes(GO_PGLITE_PACKAGE)) lines.push(...goPGliteEnvironment())
   lines.push(...goOAuthEnvironment(registry, packages))
   lines.push(...goExternalAuthEnvironment(goExternalAuthProvider(registry, packages)))
+  lines.push(...goESignEnvironment(goESignProvider(registry, packages)))
   lines.push(...goChatEnvironment(registry, packages))
   if (
     registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter?.kind === 'redis'
