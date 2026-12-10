@@ -1049,74 +1049,74 @@
         }
       },
       "@molecule/api-ai-document-extraction": {
-        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "requires": [
           "@molecule/api-ai"
         ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {
           "path": "ai/documentextraction",
           "entryPoint": "New"
         }
       },
       "@molecule/api-ai-email-composer": {
-        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "requires": [
           "@molecule/api-ai"
         ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {
           "path": "ai/emailcomposer",
           "entryPoint": "New"
         }
       },
       "@molecule/api-ai-image-generation-pipeline": {
-        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "requires": [
           "@molecule/api-ai",
           "@molecule/api-ai-image-generation"
         ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {
           "path": "ai/imagepipeline",
           "entryPoint": "New"
         }
       },
       "@molecule/api-ai-moderation-pipeline": {
-        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "requires": [
           "@molecule/api-ai",
           "@molecule/api-database"
         ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {
           "path": "ai/moderationpipeline",
           "entryPoint": "New"
         }
       },
       "@molecule/api-ai-quiz-generation": {
-        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "requires": [
           "@molecule/api-ai"
         ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {
           "path": "ai/quizgeneration",
           "entryPoint": "New"
         }
       },
       "@molecule/api-ai-rag-qa": {
-        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "requires": [
           "@molecule/api-ai",
           "@molecule/api-semantic-search"
         ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {
           "path": "ai/ragqa",
           "entryPoint": "New"
         }
       },
       "@molecule/api-ai-workflow-engine": {
-        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "requires": [
           "@molecule/api-ai",
           "@molecule/api-http"
         ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {
           "path": "ai/workflowengine",
           "entryPoint": "New"
