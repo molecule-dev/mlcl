@@ -96,11 +96,23 @@ function verifySigningContract(token) {
   }
 }
 
-async function installMigrationFixture(api) {
+async function installMigrationFixture(api, fileAudit) {
   const table = `rust-migration-${randomUUID()}`
   const filename = `${table}.sql`
   const migration = join(api, 'migrations', filename)
   const test = join(api, 'tests', 'scaffold_migrations.rs')
+  const verifyAudit = fileAudit
+    ? `    {
+        use molecule_api::audit::{AuditProvider, AuditQuery};
+        use molecule_api_audit_providers::{FileAudit, FileOptions};
+        let directory = std::env::var_os("MOLECULE_AUDIT_FILE_DIR").expect("scoped audit directory");
+        let audit = FileAudit::new(FileOptions { directory: directory.into(), ..Default::default() }).unwrap();
+        let records = audit.query(AuditQuery { actor: Some("${filename}".to_owned()), ..Default::default() }).await.unwrap();
+        assert_eq!(records.total, 0);
+    }`
+    : `    let audit = db.query("SELECT COUNT(*) AS total FROM audit_log WHERE actor = $1",
+        &[Parameter::Text("${filename}")]).await.unwrap();
+    assert_eq!(audit.rows[0]["total"], Cell::Integer(0));`
   await Promise.all([
     mkdir(join(api, 'migrations'), { recursive: true }),
     mkdir(join(api, 'tests'), { recursive: true }),
@@ -134,9 +146,7 @@ async fn verify_migration(cleanup: bool) {
     };
     let table = db.query(r#"SELECT COUNT(*) AS total FROM "${table}""#, &[]).await.unwrap();
     assert_eq!(table.rows[0]["total"], Cell::Integer(1));
-    let audit = db.query("SELECT COUNT(*) AS total FROM audit_log WHERE actor = $1",
-        &[Parameter::Text("${filename}")]).await.unwrap();
-    assert_eq!(audit.rows[0]["total"], Cell::Integer(0));
+${verifyAudit}
     let ledger = db.query(r#"SELECT COUNT(*) AS total FROM "_molecule_migrations" WHERE "file" = $1"#,
         &[Parameter::Text("${filename}")]).await.unwrap();
     assert_eq!(ledger.rows[0]["total"], Cell::Integer(1));
@@ -832,7 +842,10 @@ async function verifyScaffolds(browser) {
       )
     }
     if (cache) await verifyCacheUnit(results)
-    const migration = await installMigrationFixture(fullStack ? join(project, 'api') : project)
+    const migration = await installMigrationFixture(
+      fullStack ? join(project, 'api') : project,
+      fullStack,
+    )
     const ready = `http://${listen}/health/ready`
     const commands = [
       [
