@@ -728,6 +728,59 @@
           "levelEnv": "LOG_LEVEL"
         }
       },
+      "@molecule/api-model-hosting": {
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899"
+      },
+      "@molecule/api-model-hosting-cloud-run": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "modelHosting": {
+          "kind": "cloud-run",
+          "path": "bonds/modelhosting/cloudrun"
+        }
+      },
+      "@molecule/api-model-hosting-docker": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "modelHosting": {
+          "kind": "docker",
+          "path": "bonds/modelhosting/docker"
+        }
+      },
+      "@molecule/api-model-hosting-koyeb": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "modelHosting": {
+          "kind": "koyeb",
+          "path": "bonds/modelhosting/koyeb"
+        }
+      },
+      "@molecule/api-model-hosting-modal": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "modelHosting": {
+          "kind": "modal",
+          "path": "bonds/modelhosting/modal"
+        }
+      },
+      "@molecule/api-model-hosting-runpod": {
+        "requires": [
+          "@molecule/api-model-hosting"
+        ],
+        "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
+        "modelHosting": {
+          "kind": "runpod",
+          "path": "bonds/modelhosting/runpod"
+        }
+      },
       "@molecule/api-notification-center": {
         "minimumRuntime": "v0.0.0-20261207102323-1edf5848acd2"
       },

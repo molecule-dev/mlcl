@@ -59,6 +59,11 @@ import {
   goLoggerPackage,
   goLoggerWiring,
 } from './go-logger.js'
+import {
+  goModelHostingEnvironment,
+  goModelHostingPackage,
+  goModelHostingWiring,
+} from './go-model-hosting.js'
 import { goOAuthEnvironment, goOAuthSwapSource, goOAuthWiring } from './go-oauth.js'
 import { goPaymentEnvironment, goPaymentPackage, goPaymentWiring } from './go-payments.js'
 import {
@@ -157,6 +162,7 @@ const SWAP_KINDS = [
   ['image', 'image'],
   ['imageGeneration', 'image generation'],
   ['logger', 'logger'],
+  ['modelHosting', 'model hosting'],
   ['oauth', 'OAuth'],
   ['paymentProvider', 'payments'],
   ['queue', 'queue'],
@@ -356,6 +362,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const videoWiring = await goVideoGenerationWiring(registry.module, videoGeneration, template)
   const videoRooms = registry.packages[goVideoRoomsPackage(registry, packages) ?? '']?.videoRooms
   const roomWiring = await goVideoRoomsWiring(registry.module, videoRooms, template)
+  const modelHosting =
+    registry.packages[goModelHostingPackage(registry, packages) ?? '']?.modelHosting
+  const modelHostingWiring = await goModelHostingWiring(registry.module, modelHosting, template)
   const selectedWebhook = registry.packages[goWebhookPackage(registry, packages) ?? '']
   const webhookWiring = await goWebhookWiring(registry.module, selectedWebhook, template)
   const delivery = goDeliverySelection(registry, packages)
@@ -394,6 +403,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     speech !== undefined ||
     videoGeneration !== undefined ||
     videoRooms !== undefined ||
+    modelHosting !== undefined ||
     (cache !== undefined && cache.kind !== 'memory') ||
     http !== undefined ||
     logger !== undefined ||
@@ -580,6 +590,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{VIDEO_GENERATION_SETUP}}\n', () => videoWiring.setup)
     .replace('{{VIDEO_ROOMS_IMPORTS}}\n', roomWiring.imports)
     .replace('{{VIDEO_ROOMS_SETUP}}\n', () => roomWiring.setup)
+    .replace('{{MODEL_HOSTING_IMPORTS}}\n', modelHostingWiring.imports)
+    .replace('{{MODEL_HOSTING_SETUP}}\n', () => modelHostingWiring.setup)
+    .replace('{{MODEL_HOSTING_BOND}}\n', () => modelHostingWiring.bond)
     .replace('{{WEBHOOK_IMPORTS}}\n', webhookWiring.imports)
     .replace('{{WEBHOOK_SETUP}}\n', webhookWiring.setup)
     .replace('{{CAPTURE_IMPORTS}}\n', captureWiring.imports)
@@ -705,6 +718,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     ...goVideoRoomsEnvironment(
       registry.packages[goVideoRoomsPackage(registry, packages) ?? '']?.videoRooms,
     ),
+  )
+  lines.push(
+    ...goModelHostingEnvironment(
+      registry.packages[goModelHostingPackage(registry, packages) ?? '']?.modelHosting,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(
     ...goWebContentEnvironment(
@@ -1108,7 +1126,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, image, logger, OAuth, payments, queue, rate limiter, permissions, search, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, OAuth, payments, queue, rate limiter, permissions, search, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -1127,6 +1145,7 @@ export async function changeGoProject(
         image: goImagePackage(registry, injected),
         'image generation': goImageGenerationPackage(registry, injected),
         logger: goLoggerPackage(registry, injected),
+        'model hosting': goModelHostingPackage(registry, injected),
         payments: goPaymentPackage(registry, injected),
         queue: goQueuePackage(registry, injected),
         'rate limiter': rateLimiterPackage(registry, injected),
@@ -1201,6 +1220,8 @@ export async function changeGoProject(
     goVideoGenerationProvider(registry, injected)
     goVideoRoomsPackage(registry, requested)
     goVideoRoomsPackage(registry, injected)
+    goModelHostingPackage(registry, requested)
+    goModelHostingPackage(registry, injected)
     goWebhookPackage(registry, requested)
     goWebhookPackage(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))

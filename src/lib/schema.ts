@@ -1942,6 +1942,12 @@ export const GoApiRegistry = z.object({
           apiKeyEnv: GoEnvironmentName,
         })
         .optional(),
+      modelHosting: z
+        .object({
+          kind: z.enum(['docker', 'cloud-run', 'koyeb', 'modal', 'runpod']),
+          path: GoProviderPath,
+        })
+        .optional(),
       videoRooms: z
         .discriminatedUnion('kind', [
           z.object({

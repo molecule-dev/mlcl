@@ -44,6 +44,25 @@ To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or 
 
 To use PGlite on a host with Unix sockets, select `@molecule/api-database-pglite`. The API starts its own local engine and persists data in `.mlcl-go-pglite` by default. Set `PGLITE_DATA_DIR` to a private persistent directory for deployment. Use `PGLITE_NODE_DIR` when the locked runtime packages live outside the scaffold's `pglite-runtime` directory. After `--skip-install`, run `npm ci --prefix pglite-runtime --ignore-scripts` from the API directory before starting the service.
 
+## Configure model hosting
+
+```sh
+mlcl add @molecule/api-model-hosting-docker --inject
+mlcl swap @molecule/api-model-hosting-koyeb --replace @molecule/api-model-hosting-docker
+```
+
+Select one provider at creation with `--packages`, or add it later. Set credentials and configuration in the Go API's private environment. The generated API registers the selected provider as both the default and its named application bond.
+
+| Provider  | Environment settings                                                                                                                                                                                |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker    | Set `MODEL_HOST_DOCKER_SCOPE` to a unique lowercase deployment identifier. `DOCKER_SOCKET` and `MODEL_HOST_PUBLIC_HOST` optionally change the local Engine socket and the advertised endpoint host. |
+| Cloud Run | Set `GOOGLE_CLOUD_PROJECT` and `GOOGLE_SERVICE_ACCOUNT_JSON`.                                                                                                                                       |
+| Koyeb     | Set `KOYEB_API_TOKEN`.                                                                                                                                                                              |
+| Modal     | Set `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET`, and `MODAL_WORKSPACE`. Use `MODAL_PROXY_TOKEN_ID` and `MODAL_PROXY_TOKEN_SECRET` together for private endpoints.                                        |
+| RunPod    | Set `RUNPOD_API_KEY`.                                                                                                                                                                               |
+
+Trusted handlers can resolve the default with `modelhosting.RequireProvider(application.Registry(), "")`. Apply the application's authorization policy before exposing deployment or endpoint management to clients. A swap changes where future operations run. Remove or migrate existing endpoints through their previous provider when appropriate.
+
 ## Configure video rooms
 
 ```sh

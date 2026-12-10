@@ -416,6 +416,10 @@ jobs:
         run: node scripts/verify-go-video-generation.mjs
       - name: Verify Go video room scaffolds
         run: node scripts/verify-go-video-rooms.mjs
+      - name: Verify Go model hosting scaffolds
+        run: node scripts/verify-go-model-hosting.mjs
+        env:
+          GO_MLCL_VERIFY_LIVE_MODEL_DOCKER: '1'
       - name: Verify Go web search providers
         run: node scripts/verify-go-web-search.mjs
       - name: Verify Go web content providers
