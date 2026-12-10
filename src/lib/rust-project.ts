@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '625bd90edffda8b18d17b1393738d7c44bb51812'
+const PREVIEW_RUNTIME = 'da55e3b6c5b48166c2b8f7573462d1e184a35960'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -51,6 +51,7 @@ const CACHE_MEMCACHED = '@molecule/api-cache-memcached'
 const QUEUE_MEMORY = '@molecule/api-queue-memory'
 const QUEUE_REDIS = '@molecule/api-queue-redis'
 const QUEUE_RABBITMQ = '@molecule/api-queue-rabbitmq'
+const QUEUE_SQS = '@molecule/api-queue-sqs'
 const CART = '@molecule/api-resource-cart'
 const COMMENT = '@molecule/api-resource-comment'
 const COURSE = '@molecule/api-resource-course'
@@ -114,7 +115,7 @@ const RATE_LIMITED_RESOURCES = [
 const providers = z.enum([SQLITE, POSTGRES])
 const auditProviders = z.enum([AUDIT_DATABASE, AUDIT_FILE])
 const cacheProviders = z.enum([CACHE_MEMORY, CACHE_REDIS, CACHE_MEMCACHED])
-const queueProviders = z.enum([QUEUE_MEMORY, QUEUE_REDIS, QUEUE_RABBITMQ])
+const queueProviders = z.enum([QUEUE_MEMORY, QUEUE_REDIS, QUEUE_RABBITMQ, QUEUE_SQS])
 const rateLimitProviders = z.enum([RATE_LIMIT_REDIS, RATE_LIMIT_MEMORY])
 const searchProviders = z.enum([SEARCH_MEILISEARCH, SEARCH_TYPESENSE])
 const smsProviders = z.enum([SMS_TWILIO, SMS_VONAGE])
@@ -382,7 +383,7 @@ function cargoManifest(name: string): string {
 name = "${name}"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.94.1"
 publish = false
 
 [dependencies]
@@ -454,6 +455,7 @@ molecule-api-search = { ${runtime} }
 molecule-api-sms-twilio = { ${runtime} }
 molecule-api-sms-vonage = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
+molecule-api-sqs = { ${runtime} }
 molecule-api-status-page = { ${runtime} }
 molecule-api-streak = { ${runtime} }
 molecule-api-subscriber = { ${runtime} }
@@ -587,6 +589,7 @@ use molecule_api_search::{Meilisearch, Typesense};
 use molecule_api_sms_twilio::Twilio;
 use molecule_api_sms_vonage::Vonage;
 use molecule_api_sqlx::{FailureReporter, Postgres, PostgresSettings, Sqlite};
+use molecule_api_sqs::{Sqs, SqsOptions};
 use molecule_api_status_page::{StatusPage, StatusStore};
 use molecule_api_streak::{StreakResource, Streaks};
 use molecule_api_subscriber::{Dialect as SubscriberDialect, SubscriberStore, Subscribers};
@@ -620,6 +623,7 @@ enum QueueProviderChoice {
     Memory,
     Redis,
     RabbitMq,
+    Sqs,
 }
 
 enum SmsProviderChoice {
@@ -817,6 +821,7 @@ impl Config {
             "${QUEUE_MEMORY}" => Some(QueueProviderChoice::Memory),
             "${QUEUE_REDIS}" => Some(QueueProviderChoice::Redis),
             "${QUEUE_RABBITMQ}" => Some(QueueProviderChoice::RabbitMq),
+            "${QUEUE_SQS}" => Some(QueueProviderChoice::Sqs),
             _ => None,
         })
     }
@@ -845,6 +850,13 @@ impl Config {
             QueueProviderChoice::RabbitMq => {
                 Arc::new(RabbitMq::lazy(RabbitMqOptions::default(), bonds)?)
             }
+            QueueProviderChoice::Sqs => Arc::new(Sqs::from_environment(SqsOptions {
+                queue_prefix: settings
+                    .get("MOLECULE_SQS_QUEUE_PREFIX")
+                    .filter(|value| !value.expose().is_empty())
+                    .map(|value| value.expose().to_owned()),
+                ..SqsOptions::default()
+            })?),
         };
         register_queue_lifecycle(&queue, bonds);
         bonds.bond(QUEUE, queue);
@@ -1869,10 +1881,17 @@ mod tests {
         let settings = bonds.get_or_bond(CONFIG, Arc::new(molecule_api_config_env::Env::default().with_registry(&bonds)));
         config.expect_bonds(&bonds);
         assert!(bonds.validate_bonds().unwrap_err().missing.contains(&QUEUE.name()));
+        let prefix = if config.queue_providers().any(|provider| matches!(provider, QueueProviderChoice::Sqs)) {
+            let prefix = settings.get("MOLECULE_SQS_QUEUE_PREFIX").unwrap();
+            assert!(prefix.expose().starts_with("codex-test-rust-"));
+            prefix
+        } else {
+            SecretValue::new("rust-scaffold-queue-")
+        };
         config.bond_queue(&bonds, settings.as_ref()).await.unwrap();
         let provider = bonds.require(QUEUE).unwrap();
         provider.ping().await.unwrap();
-        let name = QueueName::new(format!("rust-scaffold-queue-{}", Uuid::new_v4().simple())).unwrap();
+        let name = QueueName::new(format!("{}{}", prefix.expose(), Uuid::new_v4().simple())).unwrap();
         let client = QueueClient::new(&bonds);
         let queue = client.create_queue(name.clone(), CreateOptions::default()).await.unwrap();
         let message = serde_json::json!({"fixture": "rust-scaffold-queue"});
@@ -1951,6 +1970,7 @@ export async function createRustProject(
         '# Set REDIS_URL when using the Redis rate limiter, cache, or queue.\n' +
         '# Set MOLECULE_QUEUE_PREFIX to isolate the Redis queue namespace.\n' +
         '# Set RABBITMQ_URL when using a managed RabbitMQ queue.\n' +
+        '# SQS uses standard AWS credentials and AWS_REGION. Set MOLECULE_SQS_QUEUE_PREFIX to scope queue access.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# REDIS_RATE_LIMIT_FAIL_MODE=closed\n' +
         '# MOLECULE_AUDIT_FILE_DIR=./audit-logs\n' +
@@ -2037,6 +2057,7 @@ async function checkRustPackageSupport(
     [QUEUE_MEMORY, 'molecule-api-queue', 'memory queue'],
     [QUEUE_REDIS, 'molecule-api-queue', 'Redis queue'],
     [QUEUE_RABBITMQ, 'molecule-api-queue', 'RabbitMQ queue'],
+    [QUEUE_SQS, 'molecule-api-sqs', 'SQS queue'],
     [CART, 'molecule-api-cart', 'cart'],
     [COMMENT, 'molecule-api-comment', 'comment'],
     [COURSE, 'molecule-api-course', 'course service'],

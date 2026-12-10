@@ -300,6 +300,121 @@ async function startOAuthFixture() {
   }
 }
 
+/** SQS's JSON API over loopback using only the queue created by this scaffold check. */
+async function startSqsFixture() {
+  const prefix = `codex-test-rust-${randomUUID().slice(0, 8)}-`
+  const accessKey = 'rust-sqs-scaffold-fixture'
+  const queues = new Map()
+  const steps = []
+  const json = (response, status, value) =>
+    response
+      .writeHead(status, { 'content-type': 'application/x-amz-json-1.0' })
+      .end(JSON.stringify(value))
+  async function handle(request, response) {
+    assert.equal(request.method, 'POST')
+    assert.match(
+      request.headers.authorization,
+      new RegExp(`^AWS4-HMAC-SHA256 Credential=${accessKey}/`),
+    )
+    const action = request.headers['x-amz-target']
+    const input = JSON.parse(await readText(request))
+    const queue = queues.get(input.QueueUrl)
+    let status = 200
+    let result = {}
+    switch (action) {
+      case 'AmazonSQS.ListQueues':
+        assert.equal(input.QueueNamePrefix, prefix)
+        result = { QueueUrls: [...queues.keys()] }
+        break
+      case 'AmazonSQS.CreateQueue':
+        assert.ok(input.QueueName.startsWith(prefix))
+        result = {
+          QueueUrl: `http://127.0.0.1:${server.address().port}/000000000000/${input.QueueName}`,
+        }
+        assert.ok(!queues.has(result.QueueUrl))
+        queues.set(result.QueueUrl, { name: input.QueueName, message: undefined })
+        break
+      case 'AmazonSQS.GetQueueUrl': {
+        assert.ok(input.QueueName.startsWith(prefix))
+        const url = [...queues].find(([, item]) => item.name === input.QueueName)?.[0]
+        if (url) {
+          result = { QueueUrl: url }
+        } else {
+          status = 400
+          result = {
+            __type: 'AWS.SimpleQueueService.NonExistentQueue',
+            message: 'Fixture queue absent',
+          }
+        }
+        break
+      }
+      case 'AmazonSQS.SendMessage': {
+        assert.ok(queue && !queue.message)
+        const body = input.MessageBody
+        assert.deepEqual(JSON.parse(body), { fixture: 'rust-scaffold-queue' })
+        const id = randomUUID()
+        const md5 = createHash('md5').update(body).digest('hex')
+        queue.message = { MessageId: id, ReceiptHandle: randomUUID(), Body: body, MD5OfBody: md5 }
+        result = { MessageId: id, MD5OfMessageBody: md5 }
+        break
+      }
+      case 'AmazonSQS.ReceiveMessage':
+        assert.ok(queue?.message)
+        result = { Messages: [queue.message] }
+        break
+      case 'AmazonSQS.DeleteMessage':
+        assert.ok(queue?.message)
+        assert.equal(input.ReceiptHandle, queue.message.ReceiptHandle)
+        queue.message = undefined
+        break
+      case 'AmazonSQS.DeleteQueue':
+        assert.ok(queue && !queue.message)
+        queues.delete(input.QueueUrl)
+        break
+      default:
+        throw new Error('Unexpected SQS fixture operation')
+    }
+    steps.push(action.split('.')[1])
+    json(response, status, result)
+  }
+  const server = createHttpServer((request, response) => {
+    void handle(request, response).catch(() => json(response, 400, { __type: 'InvalidRequest' }))
+  })
+  await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  return {
+    env: {
+      MOLECULE_SQS_QUEUE_PREFIX: prefix,
+      SQS_ENDPOINT: `http://127.0.0.1:${server.address().port}`,
+      AWS_REGION: 'us-east-1',
+      AWS_ACCESS_KEY_ID: accessKey,
+      AWS_SECRET_ACCESS_KEY: 'rust-sqs-scaffold-signing-fixture',
+      AWS_SESSION_TOKEN: '',
+      AWS_EC2_METADATA_DISABLED: 'true',
+      NO_PROXY: '127.0.0.1,localhost',
+    },
+    assertDelivered() {
+      assert.deepEqual(steps, [
+        'ListQueues',
+        'GetQueueUrl',
+        'CreateQueue',
+        'SendMessage',
+        'ReceiveMessage',
+        'DeleteMessage',
+        'GetQueueUrl',
+        'DeleteQueue',
+      ])
+      assert.equal(queues.size, 0)
+    },
+    close: () =>
+      new Promise((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      ),
+  }
+}
+
 function oauthChallenge(verifier) {
   return createHash('sha256').update(verifier).digest('base64url')
 }
@@ -505,6 +620,7 @@ async function verifyScaffolds(browser) {
   const memoryQueue = '@molecule/api-queue-memory'
   const redisQueue = '@molecule/api-queue-redis'
   const rabbitQueue = '@molecule/api-queue-rabbitmq'
+  const sqsQueue = '@molecule/api-queue-sqs'
   const realtimeWs = '@molecule/api-realtime-ws'
   const filesystemUploads = '@molecule/api-uploads-filesystem'
   const auditDatabase = '@molecule/api-audit-database'
@@ -702,16 +818,17 @@ async function verifyScaffolds(browser) {
     await run(['swap', provider, '--replace', previous], project)
     const { injected } = JSON.parse(await readFile(manifest, 'utf8'))
     assert.deepEqual(
-      injected.filter((name) => [memoryQueue, redisQueue, rabbitQueue].includes(name)),
+      injected.filter((name) => [memoryQueue, redisQueue, rabbitQueue, sqsQueue].includes(name)),
       [provider],
     )
   }
-  async function checkRabbitQueue(project, env) {
+  async function checkQueue(project, env, provider, fixture = {}) {
     const settings = {
       ...env,
       MOLECULE_RUST_TEST_CACHE: '',
       MOLECULE_RUST_TEST_SEARCH: '',
-      ...queueEnv(rabbitQueue),
+      ...queueEnv(provider),
+      ...fixture,
     }
     const result = JSON.parse(await run(['check', '--steps', 'unit', '--json'], project, settings))
     await verifyQueueUnit(result.results)
@@ -1256,8 +1373,22 @@ async function verifyScaffolds(browser) {
       if (!fullStack && queueRabbit) {
         await swapQueue(project, manifest, rabbitQueue, queue)
         queue = rabbitQueue
-        await checkRabbitQueue(project, sqliteEnv)
+        await checkQueue(project, sqliteEnv, rabbitQueue)
         console.log('The standalone Rust scaffold swapped to live Docker RabbitMQ.')
+      }
+      if (!fullStack) {
+        const sqs = await startSqsFixture()
+        try {
+          await swapQueue(project, manifest, sqsQueue, queue)
+          await checkQueue(project, sqliteEnv, sqsQueue, sqs.env)
+          sqs.assertDelivered()
+          await swapQueue(project, manifest, queue, sqsQueue)
+          console.log(
+            'The standalone Rust scaffold created and retired an isolated SQS fixture queue.',
+          )
+        } finally {
+          await sqs.close()
+        }
       }
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
