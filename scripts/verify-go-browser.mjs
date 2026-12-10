@@ -1,6 +1,6 @@
 /** Run the generated app's Playwright script and publish its approved browser evidence. */
 import assert from 'node:assert/strict'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 import { execa } from 'execa'
@@ -34,10 +34,47 @@ const browserReceipt = z.strictObject({
   pageErrors: z.literal(0),
   unexpectedApi5xx: z.literal(0),
 })
+const moduleChecksum = z.string().regex(/^h1:[A-Za-z0-9+/]{43}=$/)
+const runtimeVersion = z.string().regex(/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
+
+export async function identifyGoBrowserRuntime(project, module, env) {
+  const api = join(project, 'api')
+  const result = await execa('go', ['list', '-m', '-json', module], {
+    cwd: api,
+    env: { ...env, GOWORK: 'off' },
+    reject: false,
+    timeout: 30_000,
+  })
+  assert.ok(!result.failed, 'Could not identify the Go runtime built for the browser journey.')
+  const details = JSON.parse(result.stdout)
+  assert.equal(details.Path, module, 'The browser project built the selected Molecule Go module.')
+  assert.ok(runtimeVersion.safeParse(details.Version).success, 'The Go runtime has a valid pin.')
+  if (details.Replace) {
+    return { source: 'local-replacement', version: details.Version }
+  }
+  const sums = new Map()
+  for (const line of (await readFile(join(api, 'go.sum'), 'utf8')).split(/\r?\n/)) {
+    const [path, version, hash] = line.split(/\s+/)
+    if (path === module) sums.set(version, hash)
+  }
+  const checksum = sums.get(details.Version)
+  const goModChecksum = sums.get(`${details.Version}/go.mod`)
+  assert.ok(
+    moduleChecksum.safeParse(checksum).success && moduleChecksum.safeParse(goModChecksum).success,
+    'The public Go runtime has both module checksums.',
+  )
+  return {
+    source: 'go-module',
+    version: details.Version,
+    checksum,
+    goModChecksum,
+  }
+}
 
 export async function runGeneratedGoBrowser(project, origin, receiptPath, database) {
   assert.ok(databaseName.safeParse(database).success, 'Choose a Go browser database.')
   await mkdir(dirname(receiptPath), { recursive: true })
+  await rm(receiptPath, { force: true })
   const result = await execa('npm', ['run', 'test:e2e'], {
     cwd: project,
     env: {
@@ -83,22 +120,26 @@ export async function readGoBrowserReceipt(receiptPath, database) {
 
 export async function writeGoBrowserReceipts(directory, receipts) {
   assert.deepEqual(
-    receipts.map(({ database }) => database),
+    receipts.map(({ journey }) => journey.database),
     ['sqlite', 'postgresql'],
     'Both Go browser database runs are required.',
   )
   if (!directory) return
   await mkdir(directory, { recursive: true })
   await Promise.all(
-    receipts.map((receipt) => {
+    receipts.map(({ journey, runtime }) => {
       const data = {
-        ...receipt,
+        ...journey,
+        runtime,
         command: 'npm run test:e2e',
+        unchangedClient: 'passed',
+        mlclCheck: 'passed',
+        ...(journey.database === 'postgresql' ? { databaseSwap: 'sqlite-to-postgresql' } : {}),
         rateLimiter: 'redis',
         redisLifecycle: 'passed',
       }
       return writeFile(
-        join(directory, `go-browser-${receipt.database}.json`),
+        join(directory, `go-browser-${journey.database}.json`),
         JSON.stringify(data, null, 2) + '\n',
       )
     }),

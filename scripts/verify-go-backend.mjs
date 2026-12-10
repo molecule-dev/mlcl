@@ -22,6 +22,7 @@ import { verifyAIModelCatalogAccess } from './verify-go-ai-models.mjs'
 import { verifyBillingAccess } from './verify-go-billing.mjs'
 import { verifyBookingAccess } from './verify-go-booking.mjs'
 import {
+  identifyGoBrowserRuntime,
   readGoBrowserReceipt,
   runGeneratedGoBrowser,
   writeGoBrowserReceipts,
@@ -1222,7 +1223,8 @@ async function checkProject(project, label, env, fullStack, redis) {
   }
   console.log(`${label}: published Molecule auth client and HTTP checks passed.`)
   if (fullStack) {
-    const receipt = await readGoBrowserReceipt(receiptPath, database)
+    const journey = await readGoBrowserReceipt(receiptPath, database)
+    const runtime = await identifyGoBrowserRuntime(project, runtimeModule, liveEnv)
     const swap = await runCLI(
       ['swap', memoryLimiter, '--replace', redisLimiter, '--no-interactive'],
       project,
@@ -1230,9 +1232,9 @@ async function checkProject(project, label, env, fullStack, redis) {
     )
     assertCLI(swap, `${label} restore isolated unit-test wiring`)
     console.log(
-      `${label}: Chromium ${receipt.browserVersion}, generated test:e2e and live Redis passed.`,
+      `${label}: Chromium ${journey.browserVersion}, generated test:e2e and live Redis passed.`,
     )
-    return receipt
+    return { journey, runtime }
   }
 }
 

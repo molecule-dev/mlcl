@@ -1102,7 +1102,7 @@ Property checks cover draft isolation and published details. Room Type and Grade
 
 Use `go-` test database names and provision independent ports for simultaneous runs. Keep credential values out of assertions, command output and generated project source. The verification script must report which database and project type it exercised.
 
-The Chromium test signs up through the React UI, verifies the session after a hard reload, saves and reloads a Settings profile edit, signs out through the UI, checks private-route redirection, then tries invalid credentials followed by a valid login. Each SQLite and PostgreSQL browser run requires zero page errors and unexpected API 5xx responses. Set `MOLECULE_GO_E2E_RECEIPT_DIR` to retain the two allowlisted JSON receipts. Go CI uploads those receipts.
+The Chromium test signs up through the React UI, verifies the session after a hard reload, saves and reloads a Settings profile edit, signs out through the UI, checks private-route redirection, then tries invalid credentials followed by a valid login. Each SQLite and PostgreSQL browser run requires zero page errors and unexpected API 5xx responses. Set `MOLECULE_GO_E2E_RECEIPT_DIR` to retain the two allowlisted JSON receipts. Go CI uploads them with the resolved Go module version and checksums, the unchanged-client and `mlcl check` results, and the database swap result for PostgreSQL.
 
 The separate Redis check verifies provider swap, fail-closed behavior, and cleanup during shutdown and failed startup. It uses a unique `go-` namespace and checks its named application connection.
 
