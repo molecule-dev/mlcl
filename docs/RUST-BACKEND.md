@@ -38,6 +38,8 @@ Run `mlcl add @molecule/api-resource-comment --inject` for threaded comments and
 
 Run `mlcl add @molecule/api-resource-article --inject` for articles on SQLite or PostgreSQL. Public `GET` routes list articles at `/api/articles`, read by slug at `/api/articles/{slug}`, and list tags at `/api/articles/tags`. Signed-in users create articles with `POST /api/articles` using `title` and `body`. New articles are published by default. Send `status: "draft"` to save an article that only its author can read. Authors update or delete their articles with `PUT` or `DELETE` on the slug route.
 
+Draft listings require the author's session. Published article slugs stay stable when the title changes. Send `preserveSlug: false` to change the slug explicitly. The public create and update routes ignore client-supplied metadata.
+
 Injecting articles registers named attachment access policies for `article` and `articles`. Once named policies are enabled, comments and reactions deny access for unmatched parent types by default. To attach comments or reactions to another resource type, implement `ParentPolicy` and register it under `molecule_api::resource::PARENT_ACCESS` with `bonds.bond_named`, using the parent type as the bond name.
 
 Inject `@molecule/api-resource-follow` to enable `GET /api/articles/feed` for signed-in users. Inject `@molecule/api-resource-reaction` to enable `POST` and `DELETE` on `/api/articles/{slug}/favorite`.
@@ -270,6 +272,7 @@ Inject the providers you want and set their credentials in the API environment.
 - Discord uses `mlcl add @molecule/api-oauth-discord --inject`, `OAUTH_DISCORD_CLIENT_ID`, and `OAUTH_DISCORD_CLIENT_SECRET`.
 - Facebook uses `mlcl add @molecule/api-oauth-facebook --inject`, `OAUTH_FACEBOOK_CLIENT_ID`, and `OAUTH_FACEBOOK_CLIENT_SECRET`.
 - LinkedIn uses `mlcl add @molecule/api-oauth-linkedin --inject`, `OAUTH_LINKEDIN_CLIENT_ID`, and `OAUTH_LINKEDIN_CLIENT_SECRET`. Enable Sign In with LinkedIn using OpenID Connect for the application.
+- Slack uses `mlcl add @molecule/api-oauth-slack --inject`, `OAUTH_SLACK_CLIENT_ID`, and `OAUTH_SLACK_CLIENT_SECRET`. Configure the application redirect URLs and enable Public Distribution in Slack.
 
 Set `APP_ORIGIN` to the browser-facing HTTPS origin, or an HTTP loopback origin for local development. Register that origin with `/login` appended as the callback URL in the provider's application settings.
 
@@ -283,7 +286,7 @@ The `--scaffold` HTTP preflight signs in with the published Molecule client. It 
 
 On both databases, the scaffold verifier exercises task CRUD and reordering and medication CRUD, dose logs, and adherence. It also checks journal entry CRUD, streaks, and exports over authenticated HTTP. The status page probe checks public reads and verifies that writes from anonymous and unprivileged users are rejected. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
-Run the scaffold verifier from the root of an `mlcl` source checkout. It tests the complete Google OAuth flow with synthetic credentials and verifies the other injected providers' authorization redirects. The test endpoints run on loopback.
+Run the scaffold verifier from the root of an `mlcl` source checkout. It tests the complete Google and Slack OAuth flows with synthetic credentials and verifies the other injected providers' authorization redirects. The test endpoints run on loopback.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold

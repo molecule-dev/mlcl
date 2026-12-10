@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'e1bfca8af2d1ac5411d142ee418b8d3635567082'
+const PREVIEW_RUNTIME = '059345da36911b91f043b616f1deaf03f16e8f75'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -22,6 +22,7 @@ const OAUTH_LINKEDIN = '@molecule/api-oauth-linkedin'
 const OAUTH_GITHUB = '@molecule/api-oauth-github'
 const OAUTH_GOOGLE = '@molecule/api-oauth-google'
 const OAUTH_MICROSOFT = '@molecule/api-oauth-microsoft'
+const OAUTH_SLACK = '@molecule/api-oauth-slack'
 const AI_ALIBABA = '@molecule/api-ai-alibaba'
 const AI_ANTHROPIC = '@molecule/api-ai-anthropic'
 const AI_DEEPSEEK = '@molecule/api-ai-deepseek'
@@ -177,6 +178,7 @@ const packages = z.enum([
   OAUTH_LINKEDIN,
   OAUTH_GOOGLE,
   OAUTH_MICROSOFT,
+  OAUTH_SLACK,
   AI_ALIBABA,
   AI_ANTHROPIC,
   AI_DEEPSEEK,
@@ -1338,6 +1340,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         ("${OAUTH_LINKEDIN}", OAuthKind::LinkedIn),
         ("${OAUTH_GOOGLE}", OAuthKind::Google),
         ("${OAUTH_MICROSOFT}", OAuthKind::Microsoft),
+        ("${OAUTH_SLACK}", OAuthKind::Slack),
     ] {
         if config.includes(name) {
             let provider = ExternalOAuth::from_environment(kind)?;
@@ -1499,7 +1502,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             follows: config.includes("${FOLLOW}"),
             reactions: config.includes("${REACTION}"),
         };
-        api = api.merge(Articles::new(store, auth.clone(), Arc::clone(&bonds), options).router());
+        api = api.merge(Articles::new(store, auth.clone(), Arc::clone(&bonds), options).scaffold_router());
     }
     if config.includes("${BOOKING}") {
         let dialect = match &config.database {
@@ -2198,6 +2201,7 @@ async function checkRustPackageSupport(
     [OAUTH_LINKEDIN, 'molecule-api-oauth-external', 'LinkedIn OAuth'],
     [OAUTH_GOOGLE, 'molecule-api-oauth-external', 'Google OAuth'],
     [OAUTH_MICROSOFT, 'molecule-api-oauth-external', 'Microsoft OAuth'],
+    [OAUTH_SLACK, 'molecule-api-oauth-external', 'Slack OAuth'],
     [AI_ALIBABA, 'molecule-api-ai-openai', 'Alibaba'],
     [AI_ANTHROPIC, 'molecule-api-ai-anthropic', 'Anthropic'],
     [AI_DEEPSEEK, 'molecule-api-ai-openai', 'DeepSeek'],
@@ -2319,6 +2323,7 @@ async function checkRustPackageSupport(
       OAUTH_LINKEDIN,
       OAUTH_GOOGLE,
       OAUTH_MICROSOFT,
+      OAUTH_SLACK,
       ORDER,
       PAYMENT_METHOD,
       PAYMENTS_APPLE,

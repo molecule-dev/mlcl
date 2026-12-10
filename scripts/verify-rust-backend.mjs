@@ -27,7 +27,8 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const verifier = fileURLToPath(import.meta.url)
 const require = createRequire(import.meta.url)
-const oauthProviders = ['google', 'github', 'microsoft', 'discord', 'facebook', 'linkedin']
+const oauthProviders = ['google', 'github', 'microsoft', 'discord', 'facebook', 'linkedin', 'slack']
+const oauthExchangeProviders = ['google', 'slack']
 const socialOAuthScopes = {
   discord: 'identify email',
   facebook: 'email,public_profile',
@@ -215,12 +216,14 @@ async function startOAuthFixture() {
 
   async function handle(request, response) {
     const url = new URL(request.url, 'http://127.0.0.1')
-    if (request.method === 'GET' && url.pathname === '/google/authorize') {
+    const [, provider] = url.pathname.split('/')
+    if (!oauthExchangeProviders.includes(provider)) return response.writeHead(404).end()
+    if (request.method === 'GET' && url.pathname === `/${provider}/authorize`) {
       calls.authorize++
       const state = url.searchParams.get('state')
       const challenge = url.searchParams.get('code_challenge')
       const redirect = new URL(url.searchParams.get('redirect_uri'))
-      assert.equal(url.searchParams.get('client_id'), oauthClientId('google'))
+      assert.equal(url.searchParams.get('client_id'), oauthClientId(provider))
       assert.equal(url.searchParams.get('response_type'), 'code')
       assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
       assert.match(state, /^[a-f0-9]{64}$/)
@@ -230,34 +233,34 @@ async function startOAuthFixture() {
       assert.equal(redirect.pathname, oauthRedirectPath)
       assert.ok(!redirect.username && !redirect.password && !redirect.search && !redirect.hash)
       const code = `rust-${randomUUID()}`
-      codes.set(code, { challenge, redirect: redirect.href })
+      codes.set(code, { provider, challenge, redirect: redirect.href })
       redirect.searchParams.set('code', code)
       redirect.searchParams.set('state', state)
       response.writeHead(302, { location: redirect.href }).end()
-    } else if (request.method === 'POST' && url.pathname === '/google/token') {
+    } else if (request.method === 'POST' && url.pathname === `/${provider}/token`) {
       calls.token++
       assert.equal(request.headers['content-type'], 'application/x-www-form-urlencoded')
       const form = new URLSearchParams(await readText(request))
       const code = form.get('code')
       const flow = codes.get(code)
-      if (!flow) return json(response, 400, { error: 'invalid_grant' })
-      assert.equal(form.get('client_id'), oauthClientId('google'))
+      if (flow?.provider !== provider) return json(response, 400, { error: 'invalid_grant' })
+      assert.equal(form.get('client_id'), oauthClientId(provider))
       assert.equal(form.get('client_secret'), secret)
       assert.equal(form.get('grant_type'), 'authorization_code')
       assert.equal(form.get('redirect_uri'), flow.redirect)
       assert.equal(oauthChallenge(form.get('code_verifier')), flow.challenge)
       codes.delete(code)
       const token = `rust-${randomUUID()}`
-      profiles.set(`Bearer ${token}`, {
+      profiles.set(`${provider}:Bearer ${token}`, {
         sub: `${code}-subject`,
         email: `${code}@example.test`,
         email_verified: true,
         name: `${code}-name`,
       })
       json(response, 200, { access_token: token, token_type: 'Bearer' })
-    } else if (request.method === 'GET' && url.pathname === '/google/user') {
+    } else if (request.method === 'GET' && url.pathname === `/${provider}/user`) {
       calls.profile++
-      const authorization = request.headers.authorization
+      const authorization = `${provider}:${request.headers.authorization}`
       const person = profiles.get(authorization)
       if (!person) return json(response, 401, { error: 'invalid_token' })
       profiles.delete(authorization)
@@ -423,16 +426,16 @@ function oauthCookie(response, name) {
 }
 
 /** Use the OAuth wire contract and keep all redirects explicit and local. */
-async function verifyOAuth(baseURL) {
+async function verifyOAuthExchange(baseURL, provider) {
   const fixture = localService('MOLECULE_TEST_OAUTH_URL', 'http:')
   const redirect = new URL(oauthRedirectPath, localService('APP_ORIGIN', 'http:'))
   const query = new URLSearchParams({ redirect_to: oauthRedirectPath })
-  const flow = await fetch(`${baseURL}/users/oauth/google?${query}`, { redirect: 'manual' })
+  const flow = await fetch(`${baseURL}/users/oauth/${provider}?${query}`, { redirect: 'manual' })
   assert.equal(flow.status, 302)
   assert.equal(flow.headers.get('cache-control'), 'no-store')
   const authorizeURL = new URL(flow.headers.get('location'))
   assert.equal(authorizeURL.origin, fixture.origin)
-  assert.equal(authorizeURL.pathname, '/google/authorize')
+  assert.equal(authorizeURL.pathname, `/${provider}/authorize`)
   const cookieNames = ['oauth_state', 'oauth_verifier', 'oauth_redirect']
   const flowCookies = cookieNames.map((name) => oauthCookie(flow, name).split(';')[0])
   const [state, verifier, path] = flowCookies.map((pair) => pair.slice(pair.indexOf('=') + 1))
@@ -456,7 +459,7 @@ async function verifyOAuth(baseURL) {
       method: 'POST',
       redirect: 'manual',
       headers: { 'content-type': 'application/json', cookie: flowCookies.join('; ') },
-      body: JSON.stringify({ server: 'google', code, state: returnedState }),
+      body: JSON.stringify({ server: provider, code, state: returnedState }),
     })
   const assertStateMismatch = async (result) => {
     assert.equal(result.status, 403)
@@ -469,7 +472,7 @@ async function verifyOAuth(baseURL) {
   const { props } = await signedIn.json()
   assert.equal(props.email, `${code}@example.test`)
   assert.equal(props.name, `${code}-name`)
-  assert.equal(props.oauthServer, 'google')
+  assert.equal(props.oauthServer, provider)
   assert.equal(props.emailVerified, true)
   const authorization = signedIn.headers.get('authorization')
   assert.ok(authorization?.startsWith('Bearer '))
@@ -495,8 +498,13 @@ async function verifyOAuth(baseURL) {
   })
   assert.equal(logout.status, 200)
   assert.equal((await currentUser(session)).status, 401)
+}
 
-  for (const provider of oauthProviders.filter((name) => name !== 'google')) {
+async function verifyOAuth(baseURL) {
+  for (const provider of oauthExchangeProviders) await verifyOAuthExchange(baseURL, provider)
+  const fixture = localService('MOLECULE_TEST_OAUTH_URL', 'http:')
+  const query = new URLSearchParams({ redirect_to: oauthRedirectPath })
+  for (const provider of oauthProviders.filter((name) => !oauthExchangeProviders.includes(name))) {
     const start = await fetch(`${baseURL}/users/oauth/${provider}?${query}`, { redirect: 'manual' })
     assert.equal(start.status, 302)
     const location = new URL(start.headers.get('location'))
@@ -1128,8 +1136,8 @@ async function verifyScaffolds(browser) {
     for (const [route, count] of Object.entries(oauthBefore)) {
       assert.equal(
         oauth.calls[route],
-        count + 1,
-        `Expected one fixture request to Google ${route}.`,
+        count + oauthExchangeProviders.length,
+        `Expected one fixture request per OAuth provider for ${route}.`,
       )
     }
     if (browser && frontend) {
@@ -3146,7 +3154,7 @@ async function verifyClient(endpoint, options) {
       assert.equal(draft.status, 'draft')
       assert.equal(draft.publishedAt, null)
       assert.deepEqual(draft.tagList, [tag])
-      assert.deepEqual(draft.metadata, { fixture: username })
+      assert.equal('metadata' in draft, false)
       assert.equal(draft.slug, title)
       const path = `${articles}/${draft.slug}`
       const hidden = await request(path, 'GET', undefined, false)
@@ -3160,8 +3168,11 @@ async function verifyClient(endpoint, options) {
       assert.equal(ownerList.status, 200)
       assert.deepEqual(await ownerList.json(), { data: [draft], limit: 1, offset: 0, total: 1 })
       const strangerList = await requestAsStranger(query, 'GET')
-      assert.equal(strangerList.status, 200)
-      assert.deepEqual(await strangerList.json(), { data: [], limit: 1, offset: 0, total: 0 })
+      assert.equal(strangerList.status, 403)
+      assert.equal((await strangerList.json()).errorKey, 'article.error.notAuthor')
+      const guestList = await request(query, 'GET', undefined, false)
+      assert.equal(guestList.status, 401)
+      assert.equal((await guestList.json()).errorKey, 'resource.error.unauthorized')
 
       const updated = await request(path, 'PUT', { status: 'published' })
       assert.equal(updated.status, 200)
@@ -3170,9 +3181,14 @@ async function verifyClient(endpoint, options) {
       assert.equal(published.status, 'published')
       assert.ok(Number.isFinite(Date.parse(published.publishedAt)))
       const publishedPath = `${articles}/${published.slug}`
+      const retitled = await request(publishedPath, 'PUT', { title: `${title}-edited` })
+      assert.equal(retitled.status, 200)
+      const edited = await retitled.json()
+      assert.equal(edited.slug, published.slug)
+      assert.equal(edited.title, `${title}-edited`)
       const publicArticle = await request(publishedPath, 'GET', undefined, false)
       assert.equal(publicArticle.status, 200)
-      assert.deepEqual(await publicArticle.json(), published)
+      assert.deepEqual(await publicArticle.json(), edited)
       const deniedPublished = await requestAsStranger(publishedPath, 'DELETE')
       assert.equal(deniedPublished.status, 403)
       assert.equal((await deniedPublished.json()).errorKey, 'article.error.notAuthor')
