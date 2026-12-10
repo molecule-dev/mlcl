@@ -2079,13 +2079,13 @@ async function verify() {
     await verifyProject(root, 'api', pg, redis)
     const receipts = await verifyProject(root, 'full-stack', pg, redis)
     await verifyRedis(root, redis)
+    await writeGoBrowserReceipts(process.env.MOLECULE_GO_E2E_RECEIPT_DIR, receipts)
     await verifyRealtime(root)
     await verifyExternalAuth(root)
     await verifyChatProviders(root)
     await verifyESign(root)
     await verifyKYC(root)
     await verifyModeration(root)
-    await writeGoBrowserReceipts(process.env.MOLECULE_GO_E2E_RECEIPT_DIR, receipts)
   } finally {
     await rm(root, { force: true, recursive: true })
   }

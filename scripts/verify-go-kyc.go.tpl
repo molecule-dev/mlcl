@@ -6,7 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,6 +16,12 @@ import (
 )
 
 func TestGeneratedStripeIdentity(t *testing.T) {
+	const webhookSecret = "go-scaffold-identity-webhook-fixture"
+	t.Setenv("JWT_SECRET", strings.Repeat("x", 32))
+	t.Setenv(databaseEnv, filepath.Join(t.TempDir(), "go-identity.sqlite"))
+	t.Setenv("STRIPE_SECRET_KEY", "")
+	t.Setenv("STRIPE_IDENTITY_WEBHOOK_SECRET", webhookSecret)
+	t.Setenv("STRIPE_IDENTITY_METADATA_NAMESPACE", "go-")
 	application, err := newApplication(t.Context())
 	if err != nil {
 		t.Fatal("could not open the generated identity verification application")
@@ -31,7 +38,7 @@ func TestGeneratedStripeIdentity(t *testing.T) {
 	}
 	body := []byte(`{"id":"evt_go_fixture","type":"identity.verification_session.verified","data":{"object":{"id":"vs_go_fixture","type":"document","metadata":{"go-molecule_user_id":"go-identity-owner","go-purpose":"go-scaffold"}}}}`)
 	stamp := time.Now().Unix()
-	mac := hmac.New(sha256.New, []byte(os.Getenv("STRIPE_IDENTITY_WEBHOOK_SECRET")))
+	mac := hmac.New(sha256.New, []byte(webhookSecret))
 	_, _ = fmt.Fprintf(mac, "%d.", stamp)
 	_, _ = mac.Write(body)
 	headers := make(http.Header)
