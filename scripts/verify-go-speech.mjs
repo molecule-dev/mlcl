@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Exercise generated speech capability wiring against synthetic loopback requests. */
 import { randomBytes } from 'node:crypto'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -13,7 +13,7 @@ import semver from 'semver'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-ai-speech'
 const packageName = (provider) => `${core}-${provider}`
-const providers = ['molecule', 'openai']
+const providers = ['molecule', 'openai', 'whistle']
 const checks = ['typecheck', 'unit']
 
 class VerificationError extends Error {}
@@ -119,7 +119,8 @@ async function verifySelection(project, goApi, env, mode) {
   assert(
     managed.includes('config.Speech = speechProvider') === providers.includes(mode) &&
       /ServicesURL:\s+speechbackend\.DefaultServicesURL/.test(managed) === (mode === 'molecule') &&
-      /BaseURL:\s+"https:\/\/api\.openai\.com"/.test(managed) === (mode === 'openai'),
+      /BaseURL:\s+"https:\/\/api\.openai\.com"/.test(managed) === (mode === 'openai') &&
+      managed.includes('speechbackend.OpenNeedle(') === (mode === 'whistle'),
     'The generated speech binding or credential destination differs from the selection.',
   )
   const list = [goApi.version, goApi.packages[core].minimumRuntime]
@@ -133,6 +134,57 @@ async function verifySelection(project, goApi, env, mode) {
         (entry) => entry.Path === goApi.module && entry.Version === semver.rsort(list)[0],
       ),
     'Expected the signed speech runtime without a local replacement.',
+  )
+}
+
+async function verifyOfflineSpeech(root, goApi, env, probe) {
+  const input = process.env.MOLECULE_TEST_WHISTLE_NODE_DIR
+  const nodeDir = input || join(root, 'go-whistle')
+  const assets = join(nodeDir, 'assets')
+  const settings = {
+    ...env,
+    MOLECULE_WHISTLE_NODE_DIR: nodeDir,
+    NEEDLE_ENGINE_PATH: join(assets, 'needle.js'),
+    NEEDLE_WASM_PATH: join(assets, 'needle.wasm'),
+    NEEDLE_WHISTLE_WEIGHTS: join(assets, 'whistle.cact'),
+    GO_MLCL_WHISTLE_AUDIO: input ? join(assets, 'go-spoken.wav') : '',
+  }
+  if (!input) {
+    await mkdir(assets, { recursive: true })
+    await Promise.all(
+      [settings.NEEDLE_ENGINE_PATH, settings.NEEDLE_WASM_PATH, settings.NEEDLE_WHISTLE_WEIGHTS].map(
+        (file) => writeFile(file, 'go-lazy-load-fixture', { flag: 'wx' }),
+      ),
+    )
+  }
+  const app = await scaffold(root, 'go-whistle-api', packageName('molecule'), env)
+  await writeFile(join(app, 'go_speech_test.go'), probe, { flag: 'wx' })
+  passed(
+    await cliRun(
+      ['swap', packageName('whistle'), '--replace', packageName('molecule')],
+      app,
+      settings,
+    ),
+    'Swap hosted speech for offline Whistle',
+  )
+  await verifySelection(app, goApi, env, 'whistle')
+  await check(app, settings, 'whistle')
+
+  const created = await scaffold(root, 'go-created-whistle', packageName('whistle'), settings)
+  const example = (await readFile(join(created, '.env.example'), 'utf8')).split('\n')
+  assert(
+    [
+      'MOLECULE_WHISTLE_NODE_DIR=',
+      'NEEDLE_ENGINE_PATH=',
+      'NEEDLE_WASM_PATH=',
+      'NEEDLE_WHISTLE_WEIGHTS=',
+    ].every((entry) => example.includes(entry)) && !example.includes('MOLECULE_API_KEY='),
+    'The offline scaffold should expose local paths without requiring a hosted key.',
+  )
+  console.log(
+    input
+      ? 'Go Whistle passed the signed swap, local WASM transcription and worker shutdown.'
+      : 'Go Whistle passed the signed swap, lazy startup and local-path validation.',
   )
 }
 
@@ -164,11 +216,8 @@ async function verifySpeech() {
   try {
     const env = isolatedEnv(join(root, 'go-speech.sqlite'))
     const app = await scaffold(root, 'go-speech-api', core, env)
-    await writeFile(
-      join(app, 'go_speech_test.go'),
-      await readFile(new URL('./verify-go-speech.go.tpl', import.meta.url)),
-      { flag: 'wx' },
-    )
+    const probe = await readFile(new URL('./verify-go-speech.go.tpl', import.meta.url))
+    await writeFile(join(app, 'go_speech_test.go'), probe, { flag: 'wx' })
     passed(await run('go', ['mod', 'tidy'], app, env), 'Resolve core speech modules')
     await verifySelection(app, goApi, env, 'core')
     await check(app, env, 'core')
@@ -226,6 +275,7 @@ async function verifySpeech() {
     console.log(
       'Go SQLite passed OpenAI speech wire, guarded redirects and compiler-checked swaps.',
     )
+    await verifyOfflineSpeech(root, goApi, env, probe)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

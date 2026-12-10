@@ -458,6 +458,16 @@ Set `MOLECULE_API_KEY` to an image-generation-enabled Molecule project key in th
 
 Use `aiimage.RequireProvider(application.Registry())` from `github.com/molecule-dev/molecule/go/core/aiimage` to retrieve the provider and call `Generate` for text-to-image requests. Select `@molecule/api-ai-image-generation` alone for the interface types. `node scripts/verify-go-hosted-image-generation.mjs` checks the generated binding and image request contract with synthetic loopback fixtures.
 
+## Transcribe speech offline with Whistle
+
+```sh
+mlcl add @molecule/api-ai-speech-whistle --inject
+```
+
+Install `@molecule/api-ai-speech-whistle@1.1.5` in a dedicated Node project and set `MOLECULE_WHISTLE_NODE_DIR` to that directory. Set `NEEDLE_ENGINE_PATH`, `NEEDLE_WASM_PATH`, and `NEEDLE_WHISTLE_WEIGHTS` to trusted local files. The Go API starts the worker when it first transcribes audio and stops it on shutdown. It uses no API key. [Molecule Whistle setup](https://github.com/molecule-dev/molecule/blob/a6cdfdafb8d4f318f4158661a2eaeb4f3a494cf3/go/bonds/aispeech/whistle/README.md)
+
+The provider accepts uncompressed WAV for batch transcription and PCM16 mono chunks for live transcription. Supported languages are English, German, French, Spanish, Italian, Dutch, and Polish. Use `mlcl swap @molecule/api-ai-speech-whistle --replace @molecule/api-ai-speech-openai` if the application already uses OpenAI speech.
+
 ## Configure translation
 
 Select hosted Molecule translation at creation or inject it into an existing Go API.

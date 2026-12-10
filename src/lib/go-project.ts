@@ -336,6 +336,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     errorTrackingWiring.managed ||
     queue !== undefined ||
     storageSearch.uploads !== undefined ||
+    speechWiring.managed ||
     smtp ||
     webhookWiring.managed ||
     embeddingsWiring.worker ||

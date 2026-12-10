@@ -1852,11 +1852,21 @@ export const GoApiRegistry = z.object({
         ])
         .optional(),
       speech: z
-        .object({
-          kind: z.enum(['molecule', 'openai']),
-          path: GoProviderPath,
-          apiKeyEnv: GoEnvironmentName,
-        })
+        .union([
+          z.object({
+            kind: z.enum(['molecule', 'openai']),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('whistle'),
+            path: GoProviderPath,
+            nodeDirEnv: GoEnvironmentName,
+            enginePathEnv: GoEnvironmentName,
+            wasmPathEnv: GoEnvironmentName,
+            weightsPathEnv: GoEnvironmentName,
+          }),
+        ])
         .optional(),
       summarization: z
         .object({

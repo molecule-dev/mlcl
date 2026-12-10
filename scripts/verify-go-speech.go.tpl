@@ -42,6 +42,10 @@ func TestGeneratedGoSpeech(t *testing.T) {
 	t.Setenv("MOLECULE_API_KEY", "")
 	t.Setenv("OPENAI_API_KEY", "")
 	mode := os.Getenv("GO_MLCL_SPEECH_MODE")
+	if mode == "whistle" {
+		verifyGeneratedWhistle(t)
+		return
+	}
 	if mode == "core" {
 		application, err := newApplication(t.Context())
 		if err != nil {
@@ -142,6 +146,51 @@ func TestGeneratedGoSpeech(t *testing.T) {
 	_, err = synth.Synthesize(t.Context(), aispeech.Synthesis{Input: "go-speech-redirect"})
 	if err == nil || !strings.Contains(err.Error(), "HTTP 307") || calls.Load() != wantCalls {
 		t.Fatal("the generated speech provider failed to refuse a redirect")
+	}
+}
+
+func verifyGeneratedWhistle(t *testing.T) {
+	t.Helper()
+	t.Run("missing engine", func(t *testing.T) {
+		t.Setenv("NEEDLE_ENGINE_PATH", "")
+		application, err := newApplication(t.Context())
+		if application != nil {
+			_ = application.Close()
+		}
+		if err == nil || !strings.Contains(err.Error(), "configure valid local Whistle") {
+			t.Fatal("the scaffold did not require local Whistle files")
+		}
+	})
+	application, err := newApplication(t.Context())
+	if err != nil {
+		t.Fatal("the generated offline speech application could not start")
+	}
+	t.Cleanup(func() {
+		if application.Close() != nil {
+			t.Error("the generated offline speech application could not close")
+		}
+	})
+	provider, err := aispeech.RequireProvider(application.Registry())
+	if err != nil || provider.Name() != "whistle" {
+		t.Fatal("the generated API did not bind Whistle")
+	}
+	transcriber, batch := provider.(aispeech.Transcriber)
+	stream, streaming := provider.(aispeech.StreamingTranscriber)
+	_, synthesis := provider.(aispeech.Synthesizer)
+	if !batch || !streaming || !stream.AppendOnly() || synthesis {
+		t.Fatal("Whistle did not expose the expected transcription capabilities")
+	}
+	if audio := os.Getenv("GO_MLCL_WHISTLE_AUDIO"); audio != "" {
+		wav, err := os.ReadFile(audio)
+		if err != nil {
+			t.Fatal("could not read the generated Whistle audio fixture")
+		}
+		result, err := transcriber.Transcribe(t.Context(), aispeech.Transcription{
+			AudioInput: aispeech.AudioInput{Audio: wav}, Language: "en", TimestampGranularity: "word",
+		})
+		if err != nil || result.Text != "The little red fox jumps over the lazy dog." || len(result.Words) != 9 {
+			t.Fatal("the generated application could not transcribe through the local Whistle worker")
+		}
 	}
 }
 

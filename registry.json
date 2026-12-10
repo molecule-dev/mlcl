@@ -114,6 +114,20 @@
           "apiKeyEnv": "OPENAI_API_KEY"
         }
       },
+      "@molecule/api-ai-speech-whistle": {
+        "requires": [
+          "@molecule/api-ai-speech"
+        ],
+        "minimumRuntime": "v0.0.0-20261210025709-a6cdfdafb8d4",
+        "speech": {
+          "kind": "whistle",
+          "path": "bonds/aispeech/whistle",
+          "nodeDirEnv": "MOLECULE_WHISTLE_NODE_DIR",
+          "enginePathEnv": "NEEDLE_ENGINE_PATH",
+          "wasmPathEnv": "NEEDLE_WASM_PATH",
+          "weightsPathEnv": "NEEDLE_WHISTLE_WEIGHTS"
+        }
+      },
       "@molecule/api-ai-summarization": {
         "minimumRuntime": "v0.0.0-20261209153421-03b0d6f4d195"
       },
