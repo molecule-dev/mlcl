@@ -61,6 +61,8 @@ const AUDIT_DATABASE = '@molecule/api-audit-database'
 const FX_RATES_ECB = '@molecule/api-fx-rates-ecb'
 const SEARCH_MEILISEARCH = '@molecule/api-search-meilisearch'
 const SEARCH_TYPESENSE = '@molecule/api-search-typesense'
+const SMS_TWILIO = '@molecule/api-sms-twilio'
+const SMS_VONAGE = '@molecule/api-sms-vonage'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FIRMWARE = '@molecule/api-resource-firmware'
 const FOLLOW = '@molecule/api-resource-follow'
@@ -108,6 +110,7 @@ const RATE_LIMITED_RESOURCES = [
 const providers = z.enum([SQLITE, POSTGRES])
 const cacheProviders = z.enum([CACHE_MEMORY, CACHE_REDIS, CACHE_MEMCACHED])
 const searchProviders = z.enum([SEARCH_MEILISEARCH, SEARCH_TYPESENSE])
+const smsProviders = z.enum([SMS_TWILIO, SMS_VONAGE])
 const AUTH = [
   '@molecule/api-resource-user',
   '@molecule/api-resource-device',
@@ -200,6 +203,7 @@ const packages = z.enum([
   FX_RATES_ECB,
   SEARCH_MEILISEARCH,
   SEARCH_TYPESENSE,
+  ...smsProviders.options,
   FEATURE_FLAG,
   FIRMWARE,
   FOLLOW,
@@ -275,6 +279,7 @@ function stateFor(selected: readonly string[]): State {
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
   activeCacheProvider(normalized)
   activeSearchProvider(normalized)
+  activeSmsProvider(normalized)
   const database = providers.parse(databases[0] ?? SQLITE)
   const injected = [...new Set([database, ...AUTH, ...normalized])].sort()
   return { version: 1, database, declared: injected, injected }
@@ -295,6 +300,12 @@ function activeSearchProvider(
     (name) => name === SEARCH_MEILISEARCH || name === SEARCH_TYPESENSE,
   )
   if (selected.length > 1) throw new Error('Select one Rust search provider.')
+  return selected[0]
+}
+
+function activeSmsProvider(names: readonly Package[]): z.infer<typeof smsProviders> | undefined {
+  const selected = smsProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust SMS provider.')
   return selected[0]
 }
 
@@ -400,6 +411,8 @@ molecule-api-resource-template = { ${runtime} }
 molecule-api-review = { ${runtime} }
 molecule-api-room-type = { ${runtime} }
 molecule-api-search = { ${runtime} }
+molecule-api-sms-twilio = { ${runtime} }
+molecule-api-sms-vonage = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
 molecule-api-status-page = { ${runtime} }
 molecule-api-streak = { ${runtime} }
@@ -466,6 +479,7 @@ use molecule_api::rate_limit::RATE_LIMIT;
 use molecule_api::search::SEARCH;
 use molecule_api::secrets::SecretValue;
 use molecule_api::server::{self, Readiness};
+use molecule_api::sms::{SMS, SmsProvider};
 use molecule_api::two_factor::TWO_FACTOR;
 use molecule_api::uploads::UPLOADS;
 use molecule_api_activity_feed::{ActivityFeeds, ActivityStore, Dialect as ActivityDialect};
@@ -527,6 +541,8 @@ use molecule_api_resource_template::{Dialect as TemplateDialect, TemplateRoutes,
 use molecule_api_review::{ReviewRoutes, Reviews};
 use molecule_api_room_type::{Dialect as RoomTypeDialect, RoomTypeResource, RoomTypeStore};
 use molecule_api_search::{Meilisearch, Typesense};
+use molecule_api_sms_twilio::Twilio;
+use molecule_api_sms_vonage::Vonage;
 use molecule_api_sqlx::{FailureReporter, Postgres, PostgresSettings, Sqlite};
 use molecule_api_status_page::{StatusPage, StatusStore};
 use molecule_api_streak::{StreakResource, Streaks};
@@ -555,6 +571,11 @@ enum CacheProvider {
     Memory,
     Redis,
     Memcached,
+}
+
+enum SmsProviderChoice {
+    Twilio,
+    Vonage,
 }
 
 #[derive(Deserialize)]
@@ -596,6 +617,31 @@ impl Config {
         if self.includes("${SEARCH_MEILISEARCH}") || self.includes("${SEARCH_TYPESENSE}") {
             bonds.expect_bond(SEARCH);
         }
+        if self.sms_providers().next().is_some() {
+            bonds.expect_bond(SMS);
+        }
+    }
+
+    fn sms_providers(&self) -> impl Iterator<Item = SmsProviderChoice> + '_ {
+        self.injected.iter().filter_map(|name| match name.as_str() {
+            "${SMS_TWILIO}" => Some(SmsProviderChoice::Twilio),
+            "${SMS_VONAGE}" => Some(SmsProviderChoice::Vonage),
+            _ => None,
+        })
+    }
+
+    fn bond_sms(&self, bonds: &Registry) -> Result<(), Box<dyn std::error::Error>> {
+        let mut providers = self.sms_providers();
+        let Some(provider) = providers.next() else { return Ok(()); };
+        if providers.next().is_some() {
+            return Err(io::Error::other("Select one Rust SMS provider").into());
+        }
+        let provider: Arc<dyn SmsProvider> = match provider {
+            SmsProviderChoice::Twilio => Arc::new(Twilio::from_env()?),
+            SmsProviderChoice::Vonage => Arc::new(Vonage::from_env()?),
+        };
+        bonds.bond(SMS, provider);
+        Ok(())
     }
 
     fn locale_packages(&self) -> impl Iterator<Item = &str> {
@@ -1009,6 +1055,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     config.expect_bonds(&bonds);
     let settings = bonds.get_or_bond(CONFIG, environment);
     config.bond_cache(&bonds, settings.as_ref())?;
+    config.bond_sms(&bonds)?;
     let locale = settings.get("MOLECULE_API_LOCALE");
     config.bond_locales(&bonds, locale.as_ref().map(|value| value.expose()))?;
     if !bonds.is_bonded(JWT) {
@@ -1465,6 +1512,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn sms_bonds_one_selected_provider() {
+        for provider in ["${SMS_TWILIO}", "${SMS_VONAGE}"] {
+            let config = Config { database: DatabaseProvider::Sqlite, injected: vec![provider.to_owned()] };
+            let bonds = Registry::default();
+            config.expect_bonds(&bonds);
+            config.bond_sms(&bonds).unwrap();
+            assert!(bonds.is_bonded(SMS));
+        }
+        let config = Config {
+            database: DatabaseProvider::Sqlite,
+            injected: vec!["${SMS_TWILIO}".to_owned(), "${SMS_VONAGE}".to_owned()],
+        };
+        let bonds = Registry::default();
+        assert!(config.bond_sms(&bonds).is_err());
+        assert!(!bonds.is_bonded(SMS));
+    }
+
+    #[test]
     fn injected_resources_require_their_singleton_providers() {
         let config = Config {
             database: DatabaseProvider::Sqlite,
@@ -1635,6 +1700,8 @@ export async function createRustProject(
         `# MOLECULE_LISTEN_ADDR=${listenAddress}\n` +
         '# Set MOLECULE_AI_CONVERSATION_PROVIDER to the name of an injected AI provider for chat generation.\n' +
         '# Set APP_ORIGIN, OAUTH_*_CLIENT_ID, and OAUTH_*_CLIENT_SECRET for the selected OAuth provider.\n' +
+        '# Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_FROM_NUMBER when using Twilio SMS.\n' +
+        '# Set VONAGE_API_KEY, VONAGE_API_SECRET, and VONAGE_FROM_NUMBER when using Vonage SMS.\n' +
         '# APPLE_SHARED_SECRET=\n' +
         '# APPLE_BUNDLE_ID=\n' +
         '# APPLE_ALLOW_SANDBOX_RECEIPTS=false\n' +
@@ -1736,6 +1803,8 @@ async function checkRustPackageSupport(
     [FX_RATES_ECB, 'molecule-api-fx-rates-providers', 'ECB reference rates'],
     [SEARCH_MEILISEARCH, 'molecule-api-search', 'Meilisearch'],
     [SEARCH_TYPESENSE, 'molecule-api-search', 'Typesense'],
+    [SMS_TWILIO, 'molecule-api-sms-twilio', 'Twilio SMS'],
+    [SMS_VONAGE, 'molecule-api-sms-vonage', 'Vonage SMS'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FIRMWARE, 'molecule-api-firmware', 'firmware'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
@@ -1821,6 +1890,7 @@ async function checkRustPackageSupport(
       FX_RATES_ECB,
       SEARCH_MEILISEARCH,
       SEARCH_TYPESENSE,
+      ...smsProviders.options,
       READINGS,
       REPUTATION,
       REVIEW,
@@ -1883,6 +1953,11 @@ export async function addRustPackages(
       if (active && next && next !== active) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust search provider.`)
       }
+      const activeSms = activeSmsProvider(state.injected)
+      const nextSms = activeSmsProvider(names)
+      if (activeSms && nextSms && nextSms !== activeSms) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust SMS provider.`)
+      }
     }
     await checkRustPackageSupport(root, names, inject)
     return {
@@ -1893,7 +1968,7 @@ export async function addRustPackages(
   })
 }
 
-/** Select a supported database, cache, or search provider in the Rust application manifest. */
+/** Select a supported database, cache, search, or SMS provider in the Rust application manifest. */
 export async function swapRustProvider(
   root: string,
   target: string,
@@ -1903,14 +1978,16 @@ export async function swapRustProvider(
   const database = providers.safeParse(selected)
   const cache = cacheProviders.safeParse(selected)
   const search = searchProviders.safeParse(selected)
-  if (!database.success && !cache.success && !search.success) {
-    throw new Error('Select a Rust database, cache, or search provider to swap.')
+  const sms = smsProviders.safeParse(selected)
+  if (!database.success && !cache.success && !search.success && !sms.success) {
+    throw new Error('Select a Rust database, cache, search, or SMS provider to swap.')
   }
   await updateState(root, async (state) => {
     let active: Package | undefined
     if (database.success) active = state.database
     else if (cache.success) active = activeCacheProvider(state.injected)
-    else active = activeSearchProvider(state.injected)
+    else if (search.success) active = activeSearchProvider(state.injected)
+    else active = activeSmsProvider(state.injected)
     if (replace && normalizePackage(replace) !== active) {
       throw new Error('The requested provider to replace is not active on this Rust backend.')
     }

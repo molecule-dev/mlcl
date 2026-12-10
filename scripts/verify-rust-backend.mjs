@@ -498,6 +498,8 @@ async function verifyScaffolds(browser) {
   const fxRatesEcb = '@molecule/api-fx-rates-ecb'
   const searchMeilisearch = '@molecule/api-search-meilisearch'
   const searchTypesense = '@molecule/api-search-typesense'
+  const smsTwilio = '@molecule/api-sms-twilio'
+  const smsVonage = '@molecule/api-sms-vonage'
   const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
@@ -688,6 +690,12 @@ async function verifyScaffolds(browser) {
       ...(cache && cacheEnv(cache)),
       ...(await signingFixture(root, database, fullStack)),
       DATABASE_URL: credential,
+      TWILIO_ACCOUNT_SID: '',
+      TWILIO_AUTH_TOKEN: '',
+      TWILIO_FROM_NUMBER: '',
+      VONAGE_API_KEY: '',
+      VONAGE_API_SECRET: '',
+      VONAGE_FROM_NUMBER: '',
       ...(database === 'postgresql' && { DATABASE_POOL_MAX: '3' }),
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_API_LOCALE: 'en',
@@ -789,12 +797,18 @@ async function verifyScaffolds(browser) {
       const failedSteps = await failedChecks(check)
       throw new Error(`Rust ${database} scaffold check failed (${failedSteps.join(', ')}).`)
     }
+    const unitLogs = await Promise.all(
+      results
+        .filter(({ kind, status }) => kind === 'unit' && status === 'passed')
+        .map(({ logPath }) => readFile(logPath, 'utf8')),
+    )
+    assert.ok(
+      unitLogs.some((log) =>
+        log.includes('test molecule::tests::sms_bonds_one_selected_provider ... ok'),
+      ),
+      'The generated Rust SMS providers must pass the singleton bond check.',
+    )
     if (meilisearch) {
-      const unitLogs = await Promise.all(
-        results
-          .filter(({ kind, status }) => kind === 'unit' && status === 'passed')
-          .map(({ logPath }) => readFile(logPath, 'utf8')),
-      )
       assert.ok(
         unitLogs.some((log) =>
           /test molecule::tests::injected_search_provider_reads_live_index_documents \.\.\. ok/.test(
@@ -1012,6 +1026,9 @@ async function verifyScaffolds(browser) {
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
       if (meilisearch) await run(['add', searchMeilisearch, '--inject'], project)
+      await run(['add', smsVonage], project)
+      await run(['add', smsTwilio, '--inject'], project)
+      await assert.rejects(run(['add', smsVonage, '--inject'], project))
       const manifest = join(api, 'molecule.rust.json')
       const state = JSON.parse(await readFile(manifest, 'utf8'))
       assert.equal(state.database, sqlite)
@@ -1072,6 +1089,9 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(filesystemUploads))
       assert.ok(state.injected.includes(auditDatabase))
       assert.equal(state.injected.includes(searchMeilisearch), Boolean(meilisearch))
+      assert.ok(state.declared.includes(smsVonage))
+      assert.ok(state.injected.includes(smsTwilio))
+      assert.ok(!state.injected.includes(smsVonage))
       assert.ok(state.injected.includes(notification))
       assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
@@ -1091,6 +1111,8 @@ async function verifyScaffolds(browser) {
         'fx-rates-providers',
         'i18n-simple',
         'search',
+        'sms-twilio',
+        'sms-vonage',
       ]) {
         assert.ok(cargo.includes(`molecule-api-${crate} =`))
       }
@@ -1104,6 +1126,7 @@ async function verifyScaffolds(browser) {
       assert.ok(wiring.includes('config.bond_fx_rates(&bonds, EcbConfig::from_environment())?'))
       assert.ok(wiring.includes('bonds.expect_bond(FX_RATES)'))
       assert.ok(wiring.includes('bonds.expect_bond(SEARCH)'))
+      assert.ok(wiring.includes('config.bond_sms(&bonds)?'))
       assert.ok(wiring.includes('Auth::with_jwt_registry('))
       assert.ok(wiring.includes('JsonWebToken::configured_asymmetric(settings.as_ref())'))
       assert.ok(wiring.includes('bonds.get_or_bond(JWT, Arc::new(signer))'))
@@ -1124,6 +1147,11 @@ async function verifyScaffolds(browser) {
       }
       const sqliteCredential = `sqlite://rust-${shape}.sqlite3`
       const sqliteEnv = await verify(project, sqliteCredential, 'sqlite', fullStack, { cache })
+      await run(['swap', smsVonage, '--replace', smsTwilio], project)
+      const smsSwapped = JSON.parse(await readFile(manifest, 'utf8'))
+      assert.ok(smsSwapped.injected.includes(smsVonage))
+      assert.ok(!smsSwapped.injected.includes(smsTwilio))
+      assert.equal(smsSwapped.database, sqlite)
       console.log(
         `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
       )
