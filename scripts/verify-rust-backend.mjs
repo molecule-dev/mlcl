@@ -538,6 +538,12 @@ async function failedChecks(check) {
         const words = new Set(source.match(/\b[A-Z][A-Z_0-9]+\b/g) ?? [])
         const osErrors = Object.keys(osConstants.errno).filter((code) => words.has(code))
         const clippyLints = new Set(source.match(/\bclippy::[a-z][a-z0-9_]+\b/g) ?? [])
+        const rustErrors = new Set(
+          [...source.matchAll(/\berror\[(E\d{4})\]/g)].map(([, code]) => code),
+        )
+        const rustFailures = [...source.matchAll(/^test ([a-zA-Z0-9_:]+) \.\.\. FAILED$/gm)].map(
+          ([, test]) => test,
+        )
         const recognized = [
           ['assertion failure', /\bAssertionError\b/],
           ['test timeout', /(?:\bTest timed out\b|\bHook timed out\b)/i],
@@ -550,6 +556,7 @@ async function failedChecks(check) {
             /worker (?:exited|terminated)|\bSIG(?:KILL|SEGV|ABRT|TERM)\b|\bout of memory\b|ERR_(?:IPC_CHANNEL_CLOSED|WORKER_[A-Z_]+)|\b(?:EAGAIN|ENOMEM|EPIPE)\b/i,
           ],
           ['filesystem limit', /\b(?:ENOSPC|EMFILE|ENFILE|EROFS)\b|no space left/i],
+          ['Rust linker failed', /linking with .* failed|linker command failed|could not link/i],
           ['unsupported runtime', /unsupported (?:engine|node|platform)|EBADENGINE/i],
           ['invalid runner option', /unknown option|unexpected argument|ERR_PARSE_ARGS/i],
           ['invalid test configuration', /failed to load config|configuration error/i],
@@ -576,6 +583,8 @@ async function failedChecks(check) {
           ...recognized,
           ...osErrors,
           ...clippyLints,
+          ...rustErrors,
+          ...rustFailures,
           log.length === 0 ? 'empty check log' : undefined,
         ]
           .filter(Boolean)
