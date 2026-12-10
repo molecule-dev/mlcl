@@ -74,7 +74,13 @@ import {
   goProcessLifecyclePackage,
   goProcessLifecycleWiring,
 } from './go-process-lifecycle.js'
-import { goDefaultQueue, goQueueEnvironment, goQueuePackage, goQueueWiring } from './go-queue.js'
+import {
+  goDefaultQueue,
+  goQueueEnvironment,
+  goQueuePackage,
+  goQueueWiring,
+  prepareGoQueueWorker,
+} from './go-queue.js'
 import { goSMSEnvironment, goSMSPackage, goSMSWiring } from './go-sms.js'
 import { goSpeechEnvironment, goSpeechPackage, goSpeechWiring } from './go-speech.js'
 import {
@@ -967,18 +973,25 @@ async function prepareGoWorkers(
     registry.packages[embeddings ?? '']?.embeddings,
     template,
   )
+  let restorePGlite: (() => Promise<void>) | undefined
   try {
-    const restorePGlite = await prepareGoPGliteWorker(
+    restorePGlite = await prepareGoPGliteWorker(
       root,
       databasePackage(registry, packages),
       install,
       template,
     )
+    const queue = goQueuePackage(registry, packages)
+    const restoreQueue = await prepareGoQueueWorker(
+      root,
+      registry.packages[queue ?? '']?.queue,
+      template,
+    )
     return async () => {
-      await Promise.all([restoreEmbeddings(), restorePGlite()])
+      await Promise.all([restoreEmbeddings(), restorePGlite?.(), restoreQueue()])
     }
   } catch (error) {
-    await restoreEmbeddings()
+    await Promise.all([restoreEmbeddings(), restorePGlite?.()])
     throw error
   }
 }

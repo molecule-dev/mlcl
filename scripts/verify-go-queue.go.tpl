@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/molecule-dev/molecule/go/bonds/queue/redis"
 	"github.com/molecule-dev/molecule/go/core/queue"
 	"github.com/molecule-dev/molecule/go/infrastructure/bond"
 )
@@ -121,6 +122,11 @@ func openQueueFixture(t *testing.T, namespace string) (*bond.Registry, queue.Pro
 	})
 	if err != nil || !ok || provider.Ping(t.Context()) != nil {
 		t.Fatal("the generated registry did not bind a ready queue provider")
+	}
+	if os.Getenv("QUEUE_REDIS_BULLMQ_NODE_DIR") != "" {
+		if _, compatible := provider.(*redis.BullMQProvider); !compatible {
+			t.Fatal("the generated registry did not bind the requested BullMQ provider")
+		}
 	}
 	return registry, provider
 }

@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261210065458-3d7530707f30",
+    "version": "v0.0.0-20261210074924-cec6964eb899",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -957,7 +957,7 @@
         "requires": [
           "@molecule/api-queue"
         ],
-        "minimumRuntime": "v0.0.0-20261208105319-6a3dc2203643",
+        "minimumRuntime": "v0.0.0-20261210073608-eb5da6d2304e",
         "queue": {
           "kind": "redis",
           "path": "bonds/queue/redis",

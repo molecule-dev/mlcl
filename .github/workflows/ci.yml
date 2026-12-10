@@ -456,6 +456,10 @@ jobs:
           MOLECULE_TEST_PGVECTOR_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
       - name: Verify Go PGlite scaffolds and swaps
         run: node scripts/verify-go-pglite.mjs
+      - name: Verify Go Redis queue scaffolds and BullMQ leases
+        run: node scripts/verify-go-queue.mjs --redis-only
+        env:
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
       - name: Verify Go Amazon SQS scaffolds
         run: node scripts/verify-go-sqs.mjs
       - name: Verify Go process lifecycle

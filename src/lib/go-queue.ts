@@ -1,8 +1,11 @@
 import { CLI_COMMAND } from '#cli-command'
 
+import { prepareGoWorkerFiles } from './go-worker-files.js'
 import type { GoApiRegistry } from './schema.js'
 
 type Queue = NonNullable<GoApiRegistry['packages'][string]['queue']>
+const bullMQRuntime = 'bullmq-runtime'
+const bullMQNodeDirSetting = 'QUEUE_REDIS_BULLMQ_NODE_DIR'
 
 export function goQueuePackage(registry: GoApiRegistry, packages: string[]): string | undefined {
   const [selected, ...others] = packages.filter((name) => registry.packages[name]?.queue)
@@ -40,6 +43,9 @@ export async function goQueueWiring(
         .replaceAll('{{QUEUE_ACCOUNT_ENV}}', queue.accountEnv)
     } else {
       setup = setup.replaceAll('{{QUEUE_URL_ENV}}', queue.urlEnv)
+      if (queue.kind === 'redis') {
+        setup = setup.replaceAll('{{QUEUE_BULLMQ_NODE_DIR_ENV}}', bullMQNodeDirSetting)
+      }
     }
   }
   return {
@@ -67,5 +73,25 @@ export function goQueueEnvironment(queue?: Queue): string[] {
     '# Use a queue scope shared only by replicas of this application.',
     `${queue.urlEnv}=`,
     `${queue.scopeEnv}=`,
+    ...(queue.kind === 'redis'
+      ? [
+          `# Set this to ${bullMQRuntime} after installing its packages to share BullMQ queues.`,
+          `${bullMQNodeDirSetting}=`,
+        ]
+      : []),
   ]
+}
+
+export async function prepareGoQueueWorker(
+  root: string,
+  queue: Queue | undefined,
+  template: (name: string) => Promise<string>,
+): Promise<() => Promise<void>> {
+  if (queue?.kind !== 'redis') return async () => {}
+  const source = await Promise.all(
+    ['package.json', 'package-lock.json'].map(
+      async (file) => [file, await template(`bullmq_runtime_${file}`)] as const,
+    ),
+  )
+  return prepareGoWorkerFiles(root, bullMQRuntime, 'BullMQ runtime', source)
 }

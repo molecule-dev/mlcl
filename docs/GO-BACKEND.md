@@ -241,7 +241,9 @@ Select `@molecule/api-queue` at creation with `--packages` or inject it into an 
 
 Give each deployment its own queue scope and share it with its replicas. Redis and RabbitMQ scopes start with a letter or digit and can include up to 80 letters, digits, underscores, and hyphens. The RabbitMQ scaffold appends a period to the scope. For example, a scope of `orders` permits `orders.process-payment`. Use a broker account with permissions limited to that application's queues. Put connection settings in the API environment or its ignored `.env` file. Redis and RabbitMQ check the connection at startup. Drain outstanding jobs before swapping providers.
 
-Run `node scripts/verify-go-queue.mjs` from the built checkout with `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_RABBITMQ_URL` set to loopback services. The verifier creates temporary SQLite files and owns only its dedicated `go-` namespaces and queues.
+To share Redis jobs with the TypeScript queue provider, run `npm ci --prefix bullmq-runtime --ignore-scripts` from the Go API directory. Set `QUEUE_REDIS_BULLMQ_NODE_DIR=bullmq-runtime`, `REDIS_URL` to the shared broker, and `QUEUE_REDIS_NAMESPACE` to the exact BullMQ prefix used by the TypeScript app, including any trailing colon. Provision Node.js and the installed directory wherever the API process runs. The Go API acquires a BullMQ lock for each received job and uses that lock to acknowledge or retry it.
+
+Run `node scripts/verify-go-queue.mjs` from the built checkout with `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_RABBITMQ_URL` set to loopback services. Pass `--redis-only` to exercise the native Redis and BullMQ modes with Redis alone. The verifier creates temporary SQLite files and owns only its dedicated `go-` namespaces and queues.
 
 ### Use Amazon SQS
 

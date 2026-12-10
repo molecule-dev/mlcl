@@ -170,8 +170,9 @@ async function verifyRejectedChanges(project, env, owned, original) {
 
 async function verifyQueue() {
   verify(!process.env.MLCL_GO_RUNTIME_DIR, 'Clear MLCL_GO_RUNTIME_DIR to use the public Go module.')
+  const redisOnly = process.argv.includes('--redis-only')
   const redis = loopbackURL('MOLECULE_TEST_REDIS_URL', ['redis:', 'rediss:'])
-  const rabbitmq = loopbackURL('MOLECULE_TEST_RABBITMQ_URL', ['amqp:', 'amqps:'])
+  const rabbitmq = redisOnly ? '' : loopbackURL('MOLECULE_TEST_RABBITMQ_URL', ['amqp:', 'amqps:'])
   const { goApi } = JSON.parse(await readFile(new URL('../registry.json', import.meta.url), 'utf8'))
   const root = await mkdtemp(join(tmpdir(), 'go-queue-'))
   const project = join(root, 'go-queue-api')
@@ -184,6 +185,7 @@ async function verifyQueue() {
     PARTITIONED_COOKIES: 'false',
     REDIS_URL: redis,
     RABBITMQ_URL: rabbitmq,
+    QUEUE_REDIS_BULLMQ_NODE_DIR: '',
     QUEUE_REDIS_NAMESPACE: namespace,
     QUEUE_RABBITMQ_PREFIX: `${namespace}.`,
     GO_MLCL_QUEUE_NAMESPACE: namespace,
@@ -212,11 +214,17 @@ async function verifyQueue() {
     await check(project, env, 'memory')
     await verifyRejectedChanges(project, env, owned, original)
 
-    for (const [previous, next] of [
-      ['memory', 'redis'],
-      ['redis', 'rabbitmq'],
-      ['rabbitmq', 'memory'],
-    ]) {
+    const swaps = redisOnly
+      ? [
+          ['memory', 'redis'],
+          ['redis', 'memory'],
+        ]
+      : [
+          ['memory', 'redis'],
+          ['redis', 'rabbitmq'],
+          ['rabbitmq', 'memory'],
+        ]
+    for (const [previous, next] of swaps) {
       const result = await runCLI(
         ['swap', provider(next), '--replace', provider(previous), '--no-interactive'],
         project,
@@ -226,10 +234,28 @@ async function verifyQueue() {
       await selected(project, env, next, goApi)
       await unchanged(project, ownedFiles, owned)
       await check(project, env, next)
+      if (next === 'redis') {
+        passed(
+          await run(
+            'npm',
+            ['ci', '--prefix', 'bullmq-runtime', '--ignore-scripts', '--no-audit', '--no-fund'],
+            project,
+            env,
+          ),
+          'Install locked BullMQ dependencies',
+        )
+        await check(
+          project,
+          { ...env, QUEUE_REDIS_BULLMQ_NODE_DIR: join(project, 'bullmq-runtime') },
+          next,
+        )
+      }
     }
     await unchanged(project, managedFiles, original)
     console.log(
-      'Go SQLite passed memory, Redis and RabbitMQ queue swaps, redelivery, and scope isolation.',
+      redisOnly
+        ? 'Go SQLite passed native Redis and BullMQ queue swaps, redelivery, and scope isolation.'
+        : 'Go SQLite passed memory, Redis, BullMQ and RabbitMQ queue swaps, redelivery, and scope isolation.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })
