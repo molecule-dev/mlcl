@@ -618,6 +618,7 @@ async function verifyScaffolds(browser) {
   const redisQueue = '@molecule/api-queue-redis'
   const rabbitQueue = '@molecule/api-queue-rabbitmq'
   const sqsQueue = '@molecule/api-queue-sqs'
+  const cron = '@molecule/api-cron-node-cron'
   const realtimeWs = '@molecule/api-realtime-ws'
   const filesystemUploads = '@molecule/api-uploads-filesystem'
   const auditDatabase = '@molecule/api-audit-database'
@@ -972,6 +973,14 @@ async function verifyScaffolds(browser) {
       ),
       'The generated Rust SMS providers must pass the singleton bond check.',
     )
+    assert.ok(
+      unitLogs.some((log) =>
+        log.includes(
+          'test molecule::tests::injected_cron_runs_jobs_and_closes_with_the_application ... ok',
+        ),
+      ),
+      'The generated cron provider must run its jobs and shut down with the application.',
+    )
     if (fullStack) {
       assert.ok(
         unitLogs.some((log) =>
@@ -1182,7 +1191,7 @@ async function verifyScaffolds(browser) {
         await assert.rejects(run(['add', memoryRateLimit, '--inject'], project))
       }
       await run(['add', flag, follow, reaction, streak, '--inject'], project)
-      await run(['add', reputation, readings, '--inject'], project)
+      await run(['add', reputation, readings, cron, '--inject'], project)
       await run(
         [
           'add',
@@ -1301,6 +1310,7 @@ async function verifyScaffolds(browser) {
       for (const crate of [
         'ai-conversation',
         'course',
+        'cron-tokio',
         'device-auth-token',
         'firmware',
         'uploads-filesystem',

@@ -248,6 +248,10 @@ SQS uses the AWS SDK credential chain and `AWS_REGION`, which defaults to `us-ea
 
 The Rust scaffold verifier checks queue creation, delivery, acknowledgment, and removal with scoped fixture names. Set `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_RABBITMQ_URL` to loopback services to include the broker swaps. The SQS check uses a loopback protocol fixture and a dedicated `codex-test-rust-*` queue name.
 
+### Scheduled jobs
+
+Use `mlcl add @molecule/api-cron-node-cron --inject` to bond the native Tokio scheduler. Application code schedules through `molecule_api::cron::CronClient`. Set `MOLECULE_CRON_TIMEZONE` to an IANA time zone to override the host default. Jobs are in-process and must be registered again on startup. The application closes the scheduler during shutdown.
+
 ## Search providers
 
 Run `mlcl add @molecule/api-search-meilisearch --inject` to register Meilisearch. Set `MEILISEARCH_URL` and the optional `MEILISEARCH_API_KEY`. To select Typesense, set `TYPESENSE_URL` and `TYPESENSE_API_KEY`, then run `mlcl swap @molecule/api-search-typesense --replace @molecule/api-search-meilisearch`. Application code resolves either provider through `bonds.require(molecule_api::search::SEARCH)?`. The command selects the provider in the Rust manifest. Reindex documents through the newly selected provider when your application needs them.

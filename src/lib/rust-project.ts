@@ -52,6 +52,7 @@ const QUEUE_MEMORY = '@molecule/api-queue-memory'
 const QUEUE_REDIS = '@molecule/api-queue-redis'
 const QUEUE_RABBITMQ = '@molecule/api-queue-rabbitmq'
 const QUEUE_SQS = '@molecule/api-queue-sqs'
+const CRON_NODE = '@molecule/api-cron-node-cron'
 const CART = '@molecule/api-resource-cart'
 const COMMENT = '@molecule/api-resource-comment'
 const COURSE = '@molecule/api-resource-course'
@@ -199,6 +200,7 @@ const packages = z.enum([
   BOOKMARK,
   ...cacheProviders.options,
   ...queueProviders.options,
+  CRON_NODE,
   CART,
   COMMENT,
   COURSE,
@@ -409,6 +411,7 @@ molecule-api-cart = { ${runtime} }
 molecule-api-comment = { ${runtime} }
 molecule-api-config-env = { ${runtime} }
 molecule-api-course = { ${runtime} }
+molecule-api-cron-tokio = { ${runtime} }
 molecule-api-device-auth-token = { ${runtime} }
 molecule-api-event-type = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
@@ -505,11 +508,13 @@ use molecule_api::audit::{AUDIT, AuditProvider};
 use molecule_api::bond::{AlreadyBonded, Registry};
 use molecule_api::cache::{CACHE, Cache};
 use molecule_api::config::{CONFIG, ConfigProvider};
+use molecule_api::cron::{CRON, CronProvider};
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::database::migration::{MIGRATOR, MigrationPlan, MigrationWarningKind, Migrator};
 use molecule_api::fx_rates::{FX_RATES, FxError};
 use molecule_api::i18n::I18N;
 use molecule_api::jwt::{Algorithm, JWT, configured_expiry};
+use molecule_api::logger::{Console, LOGGER};
 use molecule_api::middleware::cors::Cors;
 use molecule_api::middleware::upload::{AxumUploadParser, DEFAULT_MAX_FILE_BYTES, UPLOAD_PARSER_FACTORY};
 use molecule_api::notification_center::{NOTIFICATION_CENTER, NotificationCenter};
@@ -542,6 +547,7 @@ use molecule_api_cache::{Memcached, MemcachedOptions, Memory as MemoryCache, Red
 use molecule_api_cart::{CartStore, Carts};
 use molecule_api_comment::{CommentParents, CommentResource, parent_cleanup_migrations};
 use molecule_api_course::Courses;
+use molecule_api_cron_tokio::TokioCron;
 use molecule_api_device_auth_token::{DeviceTokens, Dialect as DeviceTokenDialect};
 use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
 use molecule_api_feature_flag_resource::FeatureFlagResource;
@@ -658,6 +664,9 @@ impl Config {
         }
         if self.queue_providers().next().is_some() {
             bonds.expect_bond(QUEUE);
+        }
+        if self.includes("${CRON_NODE}") {
+            bonds.expect_bond(CRON);
         }
         if self.includes("${UPLOADS_FILESYSTEM}") {
             bonds.expect_bond(UPLOADS);
@@ -862,6 +871,33 @@ impl Config {
         bonds.bond(QUEUE, queue);
         Ok(())
     }
+
+    fn bond_cron(&self, bonds: &Registry, settings: &dyn ConfigProvider) -> Result<(), Box<dyn std::error::Error>> {
+        if !self.includes("${CRON_NODE}") {
+            return Ok(());
+        }
+        let cron: Arc<dyn CronProvider> = Arc::new(match settings.get("MOLECULE_CRON_TIMEZONE") {
+            Some(zone) => TokioCron::new(zone.expose(), bonds.get(LOGGER).unwrap_or_else(|| Arc::new(Console)))?,
+            None => TokioCron::default(),
+        });
+        let shutdown_cron = Arc::downgrade(&cron);
+        let _shutdown = LifecycleClient::new(bonds).register_shutdown_hook(Hook {
+            name: "cron".into(),
+            timeout: Some(Duration::from_secs(5)),
+            order: 20,
+            run: Arc::new(move |_| {
+                let cron = shutdown_cron.upgrade();
+                Box::pin(async move {
+                    if let Some(cron) = cron {
+                        cron.close().await;
+                    }
+                    Ok(())
+                })
+            }),
+        });
+        bonds.bond(CRON, cron);
+        Ok(())
+    }
 }
 
 struct DenyUnverifiedDevices;
@@ -999,8 +1035,10 @@ fn register_memory_cache_lifecycle(cache: &Arc<MemoryCache>, bonds: &Registry) {
     });
 }
 
-fn cache_lifecycle(bonds: &Registry, database: Arc<dyn Database>) -> Result<Option<Arc<dyn ProcessLifecycle>>, AlreadyBonded> {
-    if !bonds.is_bonded(CACHE) { return Ok(None); }
+fn application_lifecycle(bonds: &Registry, database: Arc<dyn Database>) -> Result<Option<Arc<dyn ProcessLifecycle>>, AlreadyBonded> {
+    if !(bonds.is_bonded(CACHE) || bonds.is_bonded(QUEUE) || bonds.is_bonded(CRON)) {
+        return Ok(None);
+    }
     let lifecycle = match bonds.get(PROCESS_LIFECYCLE) {
         Some(lifecycle) => lifecycle,
         None => {
@@ -1235,6 +1273,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let settings = bonds.get_or_bond(CONFIG, environment);
     config.bond_cache(&bonds, settings.as_ref())?;
     config.bond_queue(&bonds, settings.as_ref()).await?;
+    config.bond_cron(&bonds, settings.as_ref())?;
     config.bond_sms(&bonds)?;
     let locale = settings.get("MOLECULE_API_LOCALE");
     config.bond_locales(&bonds, locale.as_ref().map(|value| value.expose()))?;
@@ -1662,7 +1701,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         };
         api = api.layer(Extension(DeviceTokens::open(Arc::clone(&database), dialect).await?));
     }
-    let lifecycle = cache_lifecycle(&bonds, Arc::clone(&database))?;
+    let lifecycle = application_lifecycle(&bonds, Arc::clone(&database))?;
     if let Some(lifecycle) = &lifecycle {
         lifecycle.run_warmup().await;
     }
@@ -1918,6 +1957,48 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn injected_cron_runs_jobs_and_closes_with_the_application() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use molecule_api::cron::{CronClient, Options, Status};
+
+        let config: Config = serde_json::from_str(include_str!("../molecule.rust.json")).unwrap();
+        let bonds = Registry::default();
+        let settings = molecule_api_config_env::Env::from_values([
+            ("MOLECULE_CRON_TIMEZONE".to_owned(), SecretValue::new("UTC")),
+        ].into()).unwrap();
+        config.bond_cron(&bonds, &settings).unwrap();
+        if !config.includes("${CRON_NODE}") {
+            assert!(!bonds.is_bonded(CRON));
+            return;
+        }
+
+        let calls = Arc::new(AtomicUsize::new(0));
+        let observed = Arc::clone(&calls);
+        let scheduler = CronClient::new(&bonds);
+        let id = scheduler.schedule("rust-scaffold-cron", "0 0 1 1 *", Arc::new(move || {
+            let observed = Arc::clone(&observed);
+            Box::pin(async move {
+                observed.fetch_add(1, Ordering::Relaxed);
+                Ok(())
+            })
+        }), Options {
+            run_on_init: true,
+            max_runs: NonZeroU64::new(2),
+            ..Options::default()
+        }).await.unwrap();
+        scheduler.run_now(id).await.unwrap();
+        let jobs = scheduler.list().await.unwrap();
+        assert_eq!(jobs[0].status, Status::Completed);
+        assert_eq!(jobs[0].run_count, 2);
+        assert_eq!(calls.load(Ordering::Relaxed), 2);
+
+        let database = Arc::new(Sqlite::open("sqlite::memory:", FailureReporter::default()).await.unwrap());
+        let lifecycle = application_lifecycle(&bonds, database).unwrap().unwrap();
+        lifecycle.run_shutdown_hooks(None).await;
+        assert!(scheduler.list().await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
     async fn database_readiness_uses_the_bonded_provider() {
         let database = Arc::new(
             Sqlite::open("sqlite::memory:", FailureReporter::default())
@@ -1977,6 +2058,7 @@ export async function createRustProject(
         '# Set MOLECULE_QUEUE_PREFIX to isolate the Redis queue namespace.\n' +
         '# Set RABBITMQ_URL when using a managed RabbitMQ queue.\n' +
         '# SQS uses standard AWS credentials and AWS_REGION. Set MOLECULE_SQS_QUEUE_PREFIX to scope queue access.\n' +
+        '# Set MOLECULE_CRON_TIMEZONE for an explicit default scheduler time zone.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
         '# REDIS_RATE_LIMIT_FAIL_MODE=closed\n' +
         '# MOLECULE_AUDIT_FILE_DIR=./audit-logs\n' +
@@ -2064,6 +2146,7 @@ async function checkRustPackageSupport(
     [QUEUE_REDIS, 'molecule-api-queue', 'Redis queue'],
     [QUEUE_RABBITMQ, 'molecule-api-queue', 'RabbitMQ queue'],
     [QUEUE_SQS, 'molecule-api-sqs', 'SQS queue'],
+    [CRON_NODE, 'molecule-api-cron-tokio', 'in-process cron scheduler'],
     [CART, 'molecule-api-cart', 'cart'],
     [COMMENT, 'molecule-api-comment', 'comment'],
     [COURSE, 'molecule-api-course', 'course service'],
@@ -2133,6 +2216,7 @@ async function checkRustPackageSupport(
       BOOKING,
       ...cacheProviders.options,
       ...queueProviders.options,
+      CRON_NODE,
       CART,
       COURSE,
       DEVICE_AUTH_TOKEN,
