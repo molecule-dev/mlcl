@@ -23,6 +23,7 @@ import { z } from 'zod'
 import { goAnalyticsEnvironment, goAnalyticsPackage, goAnalyticsWiring } from './go-analytics.js'
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goCaptureWiring } from './go-capture.js'
+import { extendGoEnvironment } from './go-environment.js'
 import { goChatEnvironment, goChatSwapSource, goChatWiring } from './go-chat.js'
 import {
   goClassifierEnvironment,
@@ -163,6 +164,7 @@ const STATE_FILE = 'molecule.go.json'
 const WIRING_FILE = 'molecule_generated.go'
 const GO_MOD = 'go.mod'
 const GO_SUM = 'go.sum'
+const ENV_EXAMPLE = '.env.example'
 const MAIN_FILE = 'main.go'
 const IGNORE_ENTRIES = ['.env', '.mlcl-build/', '.mlcl-go-*/', 'go-app.sqlite*', 'node_modules/']
 const SWAP_KINDS = [
@@ -752,13 +754,14 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
 function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string {
   const lines = ['PORT=4000', '# JWT_SECRET must be at least 32 bytes.', 'JWT_SECRET=']
   const database = registry.packages[databasePackage(registry, packages)]?.database
-  if (database?.env === 'MYSQL_URL') {
+  if (database?.env === 'DATABASE_URL' || database?.env === 'MYSQL_URL') {
+    const testKey = database.env === 'MYSQL_URL' ? 'MYSQL' : 'POSTGRESQL'
     lines.push(
       '',
       '# Use the private connection URL for the application database.',
-      'MYSQL_URL=',
+      `${database.env}=`,
       '# Use a separate go-prefixed database when running application tests.',
-      'MOLECULE_TEST_MYSQL_URL=',
+      `MOLECULE_TEST_${testKey}_URL=`,
     )
   }
   if (packages.includes(GO_PGLITE_PACKAGE)) lines.push(...goPGliteEnvironment())
@@ -1058,7 +1061,7 @@ export async function createGoProject(
       [WIRING_FILE, await wiring(registry, packages)],
       [MAIN_FILE, await goMainSource(template, !!goProcessLifecyclePackage(registry, packages))],
       ['main_test.go', await template('main_test.go')],
-      ['.env.example', exampleEnvironment(registry, packages)],
+      [ENV_EXAMPLE, exampleEnvironment(registry, packages)],
       ['.env', `JWT_SECRET=${randomBytes(32).toString('hex')}\n`],
     ])
     const reserved = [...files.keys(), GO_SUM]
@@ -1182,12 +1185,21 @@ async function saveWiring(
   updates.set(WIRING_FILE, managed)
   updates.set(STATE_FILE, stateText(state))
   if (main) updates.set(MAIN_FILE, main.source)
+  updates.set(ENV_EXAMPLE, exampleEnvironment(registry, state.injected))
   const backups = new Map<string, { content: Buffer | undefined; mode?: number }>()
   const restoreWorker = await prepareGoWorkers(root, registry, state.injected, install)
   try {
     for (const [file, content] of updates) {
       const path = join(root, file)
       const entry = file === MAIN_FILE ? main : undefined
+      const example =
+        file === ENV_EXAMPLE
+          ? await lstat(path).catch((error: NodeJS.ErrnoException) => {
+              if (error.code !== 'ENOENT') throw error
+              return undefined
+            })
+          : undefined
+      if (example && !example.isFile()) continue
       const previous = await readOptional(path)
       if (entry) {
         const info = await lstat(path)
@@ -1201,10 +1213,12 @@ async function saveWiring(
           )
         }
       }
-      if (previous?.equals(Buffer.from(content))) continue
-      const mode = entry?.mode
+      const next =
+        file === ENV_EXAMPLE && previous ? extendGoEnvironment(previous, String(content)) : content
+      if (previous?.equals(Buffer.from(next))) continue
+      const mode = entry?.mode ?? (example ? example.mode & 0o777 : undefined)
       backups.set(path, { content: previous, mode })
-      await replaceFile(path, content, mode)
+      await replaceFile(path, next, mode)
     }
   } catch (error) {
     try {

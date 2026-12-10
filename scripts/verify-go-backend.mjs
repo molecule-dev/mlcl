@@ -1705,6 +1705,11 @@ async function verifyProject(root, type, pg, redis) {
       'Swap changed the configured database.',
     )
     assert.ok((await readFile(mainFile, 'utf8')) === main, 'Swap preserves main.go.')
+    const example = await readFile(join(api, '.env.example'), 'utf8')
+    assert.ok(
+      /^DATABASE_URL=$/m.test(example) && /^MOLECULE_TEST_POSTGRESQL_URL=$/m.test(example),
+      'The database swap documents both PostgreSQL connection variables without values.',
+    )
     postgresReceipt = await checkProject(project, `${type} PostgreSQL`, pgEnv, fullStack, redis)
   })
   return fullStack ? [sqliteReceipt, postgresReceipt] : []
@@ -2013,9 +2018,31 @@ async function verifyKYC(root) {
     'Create Go identity verification fixture',
   )
   const main = await readFile(join(project, 'main.go'), 'utf8')
+  const examplePath = join(project, '.env.example')
+  const privatePath = join(project, '.env')
+  const privateSettings = await readFile(privatePath)
+  const example =
+    (await readFile(examplePath, 'utf8')) + '\n# go-existing\nexport STRIPE_SECRET_KEY='
+  await writeFile(examplePath, example)
   assertCLI(
     await runCLI(['add', '@molecule/api-kyc-stripe-identity', '--inject'], project, env),
     'Inject Go Stripe Identity',
+  )
+  const instructions = await readFile(examplePath, 'utf8')
+  assert.ok(
+    instructions.startsWith(example + '\n') &&
+      (instructions.match(/^(?:export )?STRIPE_SECRET_KEY=/gm) ?? []).length === 1 &&
+      /^STRIPE_IDENTITY_WEBHOOK_SECRET=$/m.test(instructions),
+    'Injection documents the Stripe Identity settings and preserves the existing example.',
+  )
+  assert.ok((await readFile(privatePath)).equals(privateSettings), 'Injection preserves .env.')
+  assertCLI(
+    await runCLI(['add', '@molecule/api-kyc-stripe-identity', '--inject'], project, env),
+    'Reinject Go Stripe Identity',
+  )
+  assert.ok(
+    (await readFile(examplePath, 'utf8')) === instructions,
+    'Repeated injection leaves the settings example unchanged.',
   )
   const probe = await readFile(new URL('./verify-go-kyc.go.tpl', import.meta.url))
   await writeFile(join(project, 'kyc_contract_test.go'), probe, { flag: 'wx' })
