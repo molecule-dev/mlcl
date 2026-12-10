@@ -20,7 +20,7 @@ import {
 import { secretsCrates, secretsProviders, secretsWiring } from './rust-secrets.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'd2157a3e8cf21ace3963d47053c7cbe83a603b20'
+const PREVIEW_RUNTIME = '6dc8f80952f6430f1b1c0c4556f1c048851aca5e'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
