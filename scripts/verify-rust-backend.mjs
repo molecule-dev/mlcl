@@ -641,6 +641,8 @@ async function verifyScaffolds(browser) {
   const secretsDoppler = '@molecule/api-secrets-doppler'
   const secretsEnv = '@molecule/api-secrets-env'
   const secretsMolecule = '@molecule/api-secrets-molecule'
+  const searchSqlite = '@molecule/api-search-sqlite'
+  const searchPostgres = '@molecule/api-search-postgres'
   const searchMeilisearch = '@molecule/api-search-meilisearch'
   const searchTypesense = '@molecule/api-search-typesense'
   const smsTwilio = '@molecule/api-sms-twilio'
@@ -777,6 +779,41 @@ async function verifyScaffolds(browser) {
       throw new Error(`Rust scaffold verification failed during mlcl ${args[0]}.${detail}`)
     }
     return result.stdout
+  }
+  async function verifyDatabaseSearchSelection() {
+    const project = join(root, 'rust-native-search')
+    const flags = ['--language', 'rust', '--type', 'api', '--no-verify', '--skip-install']
+    await run(['create', project, ...flags])
+    async function assertSelection(directory, database, search) {
+      const state = JSON.parse(await readFile(join(directory, 'molecule.rust.json'), 'utf8'))
+      assert.equal(state.database, database)
+      for (const packages of [state.declared, state.injected]) {
+        assert.deepEqual(
+          packages.filter((name) => [searchSqlite, searchPostgres].includes(name)),
+          [search],
+        )
+      }
+    }
+    await assert.rejects(run(['add', searchPostgres, '--inject'], project))
+    await run(['add', searchSqlite, '--inject'], project)
+    await assertSelection(project, sqlite, searchSqlite)
+    await assert.rejects(run(['swap', searchPostgres, '--replace', searchSqlite], project))
+    await run(['swap', postgres, '--replace', sqlite], project)
+    await assertSelection(project, postgres, searchPostgres)
+    await run(['swap', sqlite, '--replace', postgres], project)
+    await assertSelection(project, sqlite, searchSqlite)
+    await assert.rejects(
+      run([
+        'create',
+        join(root, 'rust-incompatible-search'),
+        ...flags,
+        '--packages',
+        `${sqlite},${searchPostgres}`,
+      ]),
+    )
+    const inferred = join(root, 'rust-postgres-search')
+    await run(['create', inferred, ...flags, '--packages', searchPostgres])
+    await assertSelection(inferred, postgres, searchPostgres)
   }
   function cacheEnv(cache) {
     const sharedMemcached =
@@ -994,6 +1031,32 @@ async function verifyScaffolds(browser) {
     assert.ok(
       unitLogs.some((log) =>
         log.includes(
+          'test molecule::database_search_tests::database_search_uses_the_application_pool ... ok',
+        ),
+      ),
+      'The generated SQLite search provider must use the application database pool.',
+    )
+    if (connection && fullStack && database === 'postgresql') {
+      const contract = await execa(
+        'cargo',
+        ['test', 'postgres_search_uses_the_application_pool', '--', '--ignored'],
+        {
+          cwd: join(project, 'api'),
+          env: { MOLECULE_RUST_TEST_DATABASE_SEARCH_POSTGRES: connection.href },
+          reject: false,
+        },
+      )
+      assert.ok(
+        !contract.failed &&
+          contract.stdout.includes(
+            'test molecule::database_search_tests::postgres_search_uses_the_application_pool ... ok',
+          ),
+        'The generated PostgreSQL search provider must use the live application database pool.',
+      )
+    }
+    assert.ok(
+      unitLogs.some((log) =>
+        log.includes(
           'test molecule::secrets_tests::one_secrets_provider_uses_only_application_settings_at_startup ... ok',
         ),
       ),
@@ -1169,6 +1232,7 @@ async function verifyScaffolds(browser) {
   }
   try {
     oauth = await startOAuthFixture()
+    await verifyDatabaseSearchSelection()
     for (const shape of ['api', 'full-stack']) {
       const project = join(root, `rust-${shape}`)
       const fullStack = shape === 'full-stack'

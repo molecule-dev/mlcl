@@ -17,6 +17,14 @@ import {
   analyticsProviders,
   analyticsWiring,
 } from './rust-analytics.js'
+import {
+  SEARCH_MEILISEARCH,
+  SEARCH_POSTGRES,
+  SEARCH_SQLITE,
+  SEARCH_TYPESENSE,
+  searchProviders,
+  searchWiring,
+} from './rust-search.js'
 import { secretsCrates, secretsProviders, secretsWiring } from './rust-secrets.js'
 import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
@@ -79,8 +87,6 @@ const AUDIT_DATABASE = '@molecule/api-audit-database'
 const AUDIT_FILE = '@molecule/api-audit-file'
 const FX_RATES_ECB = '@molecule/api-fx-rates-ecb'
 const FX_RATES_OPENEXCHANGE = '@molecule/api-fx-rates-openexchange'
-const SEARCH_MEILISEARCH = '@molecule/api-search-meilisearch'
-const SEARCH_TYPESENSE = '@molecule/api-search-typesense'
 const SMS_TWILIO = '@molecule/api-sms-twilio'
 const SMS_VONAGE = '@molecule/api-sms-vonage'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
@@ -134,7 +140,7 @@ const emailProviders = z.enum([EMAIL_MAILGUN, EMAIL_SENDGRID])
 const fxRateProviders = z.enum([FX_RATES_ECB, FX_RATES_OPENEXCHANGE])
 const queueProviders = z.enum([QUEUE_MEMORY, QUEUE_REDIS, QUEUE_RABBITMQ, QUEUE_SQS])
 const rateLimitProviders = z.enum([RATE_LIMIT_REDIS, RATE_LIMIT_MEMORY])
-const searchProviders = z.enum([SEARCH_MEILISEARCH, SEARCH_TYPESENSE])
+const databaseSearch = { [SQLITE]: SEARCH_SQLITE, [POSTGRES]: SEARCH_POSTGRES } as const
 const smsProviders = z.enum([SMS_TWILIO, SMS_VONAGE])
 const AUTH = [
   '@molecule/api-resource-user',
@@ -233,8 +239,7 @@ const packages = z.enum([
   UPLOADS_FILESYSTEM,
   ...auditProviders.options,
   ...fxRateProviders.options,
-  SEARCH_MEILISEARCH,
-  SEARCH_TYPESENSE,
+  ...searchProviders.options,
   ...smsProviders.options,
   FEATURE_FLAG,
   FIRMWARE,
@@ -316,12 +321,13 @@ function stateFor(selected: readonly string[]): State {
   activeFxRateProvider(normalized)
   activeQueueProvider(normalized)
   checkRateLimitSelection(normalized)
-  activeSearchProvider(normalized)
+  const search = activeSearchProvider(normalized)
   activeSecretsProvider(normalized)
   activeSmsProvider(normalized)
   activeUptimeProvider(normalized)
   activeWebhookProvider(normalized)
-  const database = providers.parse(databases[0] ?? SQLITE)
+  const database = providers.parse(databases[0] ?? searchDatabase(search) ?? SQLITE)
+  checkSearchDatabase(search, database)
   const injected = [...new Set([database, ...AUTH, ...normalized])].sort()
   return { version: 1, database, declared: injected, injected }
 }
@@ -414,11 +420,21 @@ function checkRateLimitSelection(names: readonly Package[]): void {
 function activeSearchProvider(
   names: readonly Package[],
 ): z.infer<typeof searchProviders> | undefined {
-  const selected = [...new Set(names)].filter(
-    (name) => name === SEARCH_MEILISEARCH || name === SEARCH_TYPESENSE,
-  )
+  const selected = searchProviders.options.filter((name) => names.includes(name))
   if (selected.length > 1) throw new Error('Select one Rust search provider.')
   return selected[0]
+}
+
+function searchDatabase(name: Package | undefined): z.infer<typeof providers> | undefined {
+  if (name === SEARCH_SQLITE) return SQLITE
+  if (name === SEARCH_POSTGRES) return POSTGRES
+}
+
+function checkSearchDatabase(name: Package | undefined, database: z.infer<typeof providers>): void {
+  const required = searchDatabase(name)
+  if (required && required !== database) {
+    throw new Error(`${name} requires ${required} on this Rust backend.`)
+  }
 }
 
 function activeSmsProvider(names: readonly Package[]): z.infer<typeof smsProviders> | undefined {
@@ -610,7 +626,6 @@ use molecule_api::permissions::{CreateRole, PERMISSIONS, Permission, Permissions
 use molecule_api::process_lifecycle::{Check, Hook, LifecycleClient, PROCESS_LIFECYCLE, ProcessLifecycle};
 use molecule_api::queue::{QUEUE, QueueProvider};
 use molecule_api::rate_limit::RATE_LIMIT;
-use molecule_api::search::SEARCH;
 use molecule_api::secrets::{SECRETS, SecretError, SecretValue, SecretsProvider};
 use molecule_api::server::{self, Readiness};
 use molecule_api::sms::{SMS, SmsProvider};
@@ -683,7 +698,6 @@ use molecule_api_resource_share::{ShareRoutes, ShareStore};
 use molecule_api_resource_template::{Dialect as TemplateDialect, TemplateRoutes, TemplateStore};
 use molecule_api_review::{ReviewRoutes, Reviews};
 use molecule_api_room_type::{Dialect as RoomTypeDialect, RoomTypeResource, RoomTypeStore};
-use molecule_api_search::{Meilisearch, Typesense};
 use molecule_api_sms_twilio::Twilio;
 use molecule_api_sms_vonage::Vonage;
 use molecule_api_sqlx::{FailureReporter, Postgres, PostgresSettings, Sqlite};
@@ -785,7 +799,7 @@ impl Config {
         if self.includes("${FX_RATES_ECB}") || self.includes("${FX_RATES_OPENEXCHANGE}") {
             bonds.expect_bond(FX_RATES);
         }
-        if self.includes("${SEARCH_MEILISEARCH}") || self.includes("${SEARCH_TYPESENSE}") {
+        if self.search_providers().next().is_some() {
             bonds.expect_bond(SEARCH);
         }
         if self.sms_providers().next().is_some() {
@@ -950,16 +964,6 @@ impl Config {
         Ok(())
     }
 
-    fn bond_search(&self, bonds: &Registry) -> Result<(), Box<dyn std::error::Error>> {
-        match (self.includes("${SEARCH_MEILISEARCH}"), self.includes("${SEARCH_TYPESENSE}")) {
-            (true, true) => return Err(io::Error::other("Select one Rust search provider").into()),
-            (true, false) => { bonds.bond(SEARCH, Arc::new(Meilisearch::from_environment()?)); }
-            (false, true) => { bonds.bond(SEARCH, Arc::new(Typesense::from_environment()?)); }
-            (false, false) => {}
-        }
-        Ok(())
-    }
-
     fn queue_providers(&self) -> impl Iterator<Item = QueueProviderChoice> + '_ {
         self.injected.iter().filter_map(|name| match name.as_str() {
             "${QUEUE_MEMORY}" => Some(QueueProviderChoice::Memory),
@@ -1049,6 +1053,7 @@ ${uptimeWiring}
 ${webhookWiring}
 
 ${secretsWiring}
+${searchWiring}
 
 #[async_trait::async_trait]
 impl DeviceAuthorization for DenyUnverifiedDevices {
@@ -2419,6 +2424,8 @@ async function checkRustPackageSupport(
     [FX_RATES_OPENEXCHANGE, 'molecule-api-fx-rates-providers', 'Open Exchange Rates'],
     [SEARCH_MEILISEARCH, 'molecule-api-search', 'Meilisearch'],
     [SEARCH_TYPESENSE, 'molecule-api-search', 'Typesense'],
+    [SEARCH_SQLITE, 'molecule-api-search', 'SQLite search'],
+    [SEARCH_POSTGRES, 'molecule-api-search', 'PostgreSQL search'],
     [SMS_TWILIO, 'molecule-api-sms-twilio', 'Twilio SMS'],
     [SMS_VONAGE, 'molecule-api-sms-vonage', 'Vonage SMS'],
     [EMAIL_MAILGUN, 'molecule-api-email', 'Mailgun email'],
@@ -2469,6 +2476,8 @@ async function checkRustPackageSupport(
       AI_MINIMAX,
       AI_MOONSHOT,
       AI_XAI,
+      SEARCH_SQLITE,
+      SEARCH_POSTGRES,
       AI_ZHIPU,
       AI_CONVERSATION,
       ...analyticsProviders.options,
@@ -2514,8 +2523,7 @@ async function checkRustPackageSupport(
       UPLOADS_FILESYSTEM,
       ...auditProviders.options,
       ...fxRateProviders.options,
-      SEARCH_MEILISEARCH,
-      SEARCH_TYPESENSE,
+      ...searchProviders.options,
       ...smsProviders.options,
       READINGS,
       REPUTATION,
@@ -2617,6 +2625,7 @@ export async function addRustPackages(
       }
       const active = activeSearchProvider(state.injected)
       const next = activeSearchProvider(names)
+      checkSearchDatabase(next, state.database)
       if (active && next && next !== active) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust search provider.`)
       }
@@ -2697,11 +2706,20 @@ export async function swapRustProvider(
     if (replace && normalizePackage(replace) !== active) {
       throw new Error('The requested provider to replace is not active on this Rust backend.')
     }
+    if (search.success) checkSearchDatabase(search.data, state.database)
     if (!database.success) await checkRustPackageSupport(root, [selected], true)
+    const activeSearch = database.success ? activeSearchProvider(state.injected) : undefined
+    const nextSearch =
+      database.success && searchDatabase(activeSearch) ? databaseSearch[database.data] : undefined
+    if (nextSearch && nextSearch !== activeSearch) {
+      await checkRustPackageSupport(root, [nextSearch], true)
+    }
     const keep = (name: Package): boolean =>
-      name !== active && !(rateLimit.success && rateLimitProviders.safeParse(name).success)
+      name !== active &&
+      !(nextSearch && name === activeSearch) &&
+      !(rateLimit.success && rateLimitProviders.safeParse(name).success)
     const select = (current: Package[]): Package[] =>
-      [...new Set([selected, ...current.filter(keep)])].sort()
+      [...new Set([selected, ...current.filter(keep), ...(nextSearch ? [nextSearch] : [])])].sort()
     return {
       ...state,
       database: database.success ? database.data : state.database,
