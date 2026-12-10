@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261210145146-2bc666311c57",
+    "version": "v0.0.0-20261210192156-7dc23f2909c2",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -378,7 +378,7 @@
         "requires": [
           "@molecule/api-ocr"
         ],
-        "minimumRuntime": "v0.0.0-20261210172518-347f918511ad",
+        "minimumRuntime": "v0.0.0-20261210192156-7dc23f2909c2",
         "ocr": {
           "kind": "tesseract",
           "path": "bonds/ocr/tesseract"

@@ -141,6 +141,8 @@ Select one OCR provider when creating an API or add it to an existing project. S
 | `@molecule/api-ocr-llm`       | Inject a vision-capable chat provider and set `OCR_MODEL` to a model it serves. If several chat providers are configured, set `AI_CHAT_DEFAULT_PROVIDER`. |
 | `@molecule/api-ocr-teleocr`   | Run a local TeleOCR-compatible inference server. Set `LOCAL_AI_BASE_URL` for the app's local chat provider and optionally override `TELEOCR_MODEL`.       |
 
+Tesseract uses installed language data by default. Set `TESSERACT_DATA_DIR` for a specific installed model directory. To load models from a directory or a trusted HTTPS mirror, set `TESSERACT_MODEL_SOURCE` and an absolute, application-owned `TESSERACT_MODEL_CACHE` path. The source serves `.traineddata.gz` files by default. Set `TESSERACT_MODEL_COMPRESSED=false` for uncompressed `.traineddata` files.
+
 ## Configure uploads and search
 
 ```sh

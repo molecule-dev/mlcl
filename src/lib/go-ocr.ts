@@ -38,6 +38,11 @@ export function goOCREnvironment(provider?: OCR): string[] {
         '',
         '# Install the native Tesseract executable and matching language data.',
         'TESSERACT_LANGUAGE=eng',
+        'TESSERACT_DATA_DIR=',
+        '# Optional trusted model source. Set an absolute application-owned cache directory.',
+        'TESSERACT_MODEL_SOURCE=',
+        'TESSERACT_MODEL_CACHE=',
+        'TESSERACT_MODEL_COMPRESSED=',
       ]
     case 'textract':
       return [

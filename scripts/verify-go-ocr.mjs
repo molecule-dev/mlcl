@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 
 import { execa } from 'execa'
 
@@ -79,7 +80,7 @@ function passed(result, stage) {
   return result.stdout
 }
 
-async function verify(kind) {
+async function verify(kind, settings = {}) {
   const selections = JSON.parse(await readFile(join(project, 'molecule.go.json'), 'utf8'))
   for (const selected of [selections.requested, selections.injected]) {
     assert.ok(selected.includes(core))
@@ -91,6 +92,7 @@ async function verify(kind) {
   const report = JSON.parse(
     passed(
       await runCLI(['check', '--steps', steps.join(','), '--json'], project, {
+        ...settings,
         GO_MLCL_OCR_PROVIDER: kind,
       }),
       `Check generated ${kind} OCR scaffold`,
@@ -142,7 +144,18 @@ try {
     '--no-interactive',
   ])
   assert.ok(missingChat.failed && missingChat.stderr.includes('Select a Go chat provider'))
-  await verify('tesseract')
+  const languages = passed(await run('tesseract', ['--list-langs'], project), 'Find language data')
+  const installed = languages.match(/List of available languages in "([^"]+)"/)?.[1]
+  assert.ok(installed, 'Native Tesseract did not expose its installed language data directory')
+  const source = join(root, 'go-model-source')
+  const cache = join(root, 'go-model-cache')
+  await mkdir(source)
+  const model = await readFile(join(installed, 'eng.traineddata'))
+  await writeFile(join(source, 'eng.traineddata.gz'), gzipSync(model))
+  await verify('tesseract', { TESSERACT_MODEL_SOURCE: source, TESSERACT_MODEL_CACHE: cache })
+  const [cacheBucket] = await readdir(cache)
+  assert.ok(cacheBucket, 'Generated Tesseract did not cache the configured language data')
+  assert.ok((await readFile(join(cache, cacheBucket, 'eng.traineddata'))).equals(model))
   let previous = 'tesseract'
   for (const kind of providers.slice(1)) {
     passed(
