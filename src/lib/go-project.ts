@@ -78,6 +78,7 @@ import {
   goModelHostingWiring,
 } from './go-model-hosting.js'
 import { goOAuthEnvironment, goOAuthSwapSource, goOAuthWiring } from './go-oauth.js'
+import { goOCREnvironment, goOCRPackage, goOCRWiring } from './go-ocr.js'
 import { goPaymentEnvironment, goPaymentPackage, goPaymentWiring } from './go-payments.js'
 import {
   GO_PGLITE_PACKAGE,
@@ -181,6 +182,7 @@ const SWAP_KINDS = [
   ['modelHosting', 'model hosting'],
   ['moderationClassifier', 'moderation classifier'],
   ['oauth', 'OAuth'],
+  ['ocr', 'OCR'],
   ['paymentProvider', 'payments'],
   ['queue', 'queue'],
   ['rateLimiter', 'rate limiter'],
@@ -391,6 +393,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const webSearchWiring = await goWebSearchWiring(registry.module, webSearch, template)
   const speech = registry.packages[goSpeechPackage(registry, packages) ?? '']?.speech
   const speechWiring = await goSpeechWiring(registry.module, speech, template)
+  const ocr = registry.packages[goOCRPackage(registry, packages) ?? '']?.ocr
+  const ocrWiring = await goOCRWiring(registry, packages, ocr, template)
   const summarization = goSummarizationProvider(registry, packages)
   const summarizationWiring = await goSummarizationWiring(registry.module, summarization, template)
   const videoGeneration = goVideoGenerationProvider(registry, packages)
@@ -427,6 +431,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     cron !== undefined ||
     storageSearch.uploads !== undefined ||
     speechWiring.managed ||
+    ocr?.kind === 'tesseract' ||
     translationWiring.managed ||
     smtp ||
     webhookWiring.managed ||
@@ -439,6 +444,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     cron !== undefined ||
     summarization !== undefined ||
     speech !== undefined ||
+    ocr !== undefined ||
     videoGeneration !== undefined ||
     videoRooms !== undefined ||
     modelHosting !== undefined ||
@@ -547,6 +553,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
       services.remote ||
         queueWiring.remote ||
         uptime?.kind === 'molecule' ||
+        ocr?.kind === 'textract' ||
         remoteVectorStore ||
         sms !== undefined
         ? '\t"regexp"\n'
@@ -647,6 +654,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{WEB_SEARCH_BOND}}\n', webSearchWiring.bond)
     .replace('{{SPEECH_IMPORTS}}\n', speechWiring.imports)
     .replace('{{SPEECH_SETUP}}\n', () => speechWiring.setup)
+    .replace('{{OCR_IMPORTS}}\n', ocrWiring.imports)
+    .replace('{{OCR_SETUP}}\n', () => ocrWiring.setup)
+    .replace('{{OCR_BOND}}\n', () => ocrWiring.bond)
     .replace('{{SUMMARIZATION_IMPORTS}}\n', summarizationWiring.imports)
     .replace('{{SUMMARIZATION_SETUP}}\n', () => summarizationWiring.setup)
     .replace('{{VIDEO_GENERATION_IMPORTS}}\n', videoWiring.imports)
@@ -786,6 +796,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     ...goSpeechEnvironment(
       registry.packages[goSpeechPackage(registry, packages) ?? '']?.speech,
     ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
+  )
+  lines.push(
+    ...goOCREnvironment(registry.packages[goOCRPackage(registry, packages) ?? '']?.ocr).filter(
+      (line) => !line.endsWith('=') || !lines.includes(line),
+    ),
   )
   lines.push(
     ...goSummarizationEnvironment(goSummarizationProvider(registry, packages)).filter(
@@ -1209,7 +1224,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, chat, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, moderation classifier, OAuth, payments, queue, rate limiter, permissions, realtime transport, search, shipping, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, chat, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, moderation classifier, OAuth, OCR, payments, queue, rate limiter, permissions, realtime transport, search, shipping, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -1230,6 +1245,7 @@ export async function changeGoProject(
         logger: goLoggerPackage(registry, injected),
         'model hosting': goModelHostingPackage(registry, injected),
         'moderation classifier': goClassifierPackage(registry, injected),
+        OCR: goOCRPackage(registry, injected),
         payments: goPaymentPackage(registry, injected),
         queue: goQueuePackage(registry, injected),
         'rate limiter': rateLimiterPackage(registry, injected),
@@ -1302,6 +1318,8 @@ export async function changeGoProject(
     goWebSearchPackage(registry, injected)
     goSpeechPackage(registry, requested)
     goSpeechPackage(registry, injected)
+    goOCRPackage(registry, requested)
+    goOCRPackage(registry, injected)
     goSummarizationProvider(registry, requested)
     goSummarizationProvider(registry, injected)
     goVideoGenerationProvider(registry, requested)

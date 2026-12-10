@@ -124,6 +124,23 @@ Select either provider with `--packages` at creation. Daily uses `DAILY_CO_API_K
 
 Trusted Go handlers can call `videorooms.NewService(application.Registry())`. The service creates private rooms by default. Authorize participants before issuing join tokens.
 
+## Configure OCR
+
+```sh
+mlcl add @molecule/api-ocr-tesseract --inject
+mlcl swap @molecule/api-ocr-textract --replace @molecule/api-ocr-tesseract
+```
+
+Select one OCR provider when creating an API or add it to an existing project. Server handlers can use `ocr.RequireProvider(application.Registry())` to recognize a document. OCR uses the app's registry and leaves HTTP route authorization to the application.
+
+| Provider                      | Configuration                                                                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@molecule/api-ocr-tesseract` | Install the native `tesseract` executable and language data. Set `TESSERACT_LANGUAGE` for a language other than `eng`.                                    |
+| `@molecule/api-ocr-textract`  | Set `AWS_TEXTRACT_REGION` and configure the API process's AWS credential chain. The scaffold uses a regional AWS endpoint.                                |
+| `@molecule/api-ocr-molecule`  | Set the server-side `MOLECULE_API_KEY` in the API environment.                                                                                            |
+| `@molecule/api-ocr-llm`       | Inject a vision-capable chat provider and set `OCR_MODEL` to a model it serves. If several chat providers are configured, set `AI_CHAT_DEFAULT_PROVIDER`. |
+| `@molecule/api-ocr-teleocr`   | Run a local TeleOCR-compatible inference server. Set `LOCAL_AI_BASE_URL` for the app's local chat provider and optionally override `TELEOCR_MODEL`.       |
+
 ## Configure uploads and search
 
 ```sh

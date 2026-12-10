@@ -2017,6 +2017,12 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      ocr: z
+        .object({
+          kind: z.enum(['tesseract', 'textract', 'molecule', 'llm', 'teleocr']),
+          path: GoProviderPath,
+        })
+        .optional(),
       summarization: z
         .object({
           path: GoProviderPath,
