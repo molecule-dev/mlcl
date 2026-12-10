@@ -1850,6 +1850,7 @@ async function verifyRealtime(root) {
 
 async function verifyExternalAuth(root) {
   const project = join(root, 'go-external-auth')
+  const packageName = '@molecule/api-external-auth-supabase'
   const env = {
     DATABASE_URL: '',
     MOLECULE_TEST_POSTGRESQL_URL: '',
@@ -1859,13 +1860,23 @@ async function verifyExternalAuth(root) {
   }
   assertCLI(
     await runCLI(
-      ['create', project, '--type', 'api', '--language', 'go', '--no-interactive', '--no-verify'],
+      [
+        'create',
+        project,
+        '--type',
+        'api',
+        '--language',
+        'go',
+        '--packages',
+        packageName,
+        '--no-interactive',
+        '--no-verify',
+      ],
       root,
       env,
     ),
     'Create isolated Go external authentication scaffold',
   )
-  const packageName = '@molecule/api-external-auth-supabase'
   assertCLI(
     await runCLI(['add', packageName, '--inject'], project, env),
     'Inject Supabase identity verification',
@@ -1876,6 +1887,73 @@ async function verifyExternalAuth(root) {
   await writeFile(join(project, 'external_auth_contract_test.go'), probe, { flag: 'wx' })
   await checkBuild(project, 'Go external authentication', env)
   console.log('Go external authentication passed against the isolated Supabase protocol fixture.')
+}
+
+async function verifyChatProviders(root) {
+  const project = join(root, 'go-chat')
+  const openai = '@molecule/api-ai-openai'
+  const moonshot = '@molecule/api-ai-moonshot'
+  const google = '@molecule/api-ai-google'
+  const env = {
+    DATABASE_URL: '',
+    MOLECULE_TEST_POSTGRESQL_URL: '',
+    AI_CHAT_DEFAULT_PROVIDER: '',
+    OPENAI_API_KEY: 'go-openai',
+    OPENAI_BASE_URL: 'http://127.0.0.1:1',
+    MOONSHOT_API_KEY: 'go-moonshot',
+    MOONSHOT_BASE_URL: 'http://127.0.0.1:1',
+    MOONSHOT_COMPLETIONS_PATH: '/v1/chat/completions',
+    GOOGLE_AI_API_KEY: 'go-google',
+    GOOGLE_AI_BASE_URL: 'http://127.0.0.1:1',
+  }
+  assertCLI(
+    await runCLI(
+      [
+        'create',
+        project,
+        '--type',
+        'api',
+        '--language',
+        'go',
+        '--packages',
+        openai,
+        '--no-interactive',
+        '--no-verify',
+      ],
+      root,
+      env,
+    ),
+    'Create Go API with a named chat provider',
+  )
+  const example = await readFile(join(project, '.env.example'), 'utf8')
+  assert.match(example, /^OPENAI_API_KEY=$/m)
+  assert.match(example, /^AI_CHAT_DEFAULT_PROVIDER=$/m)
+  const main = await readFile(join(project, 'main.go'), 'utf8')
+  assertCLI(await runCLI(['add', moonshot, '--inject'], project, env), 'Add named Moonshot chat')
+  const probe = await readFile(new URL('./verify-go-chat.go.tpl', import.meta.url))
+  await writeFile(join(project, 'chat_contract_test.go'), probe, { flag: 'wx' })
+  await checkBuild(project, 'OpenAI and Moonshot chat', {
+    ...env,
+    GO_SCAFFOLD_CHAT_SECONDARY: 'moonshot',
+  })
+  const unspecified = await runCLI(['swap', google, '--no-interactive'], project, env)
+  assert.ok(unspecified.failed, 'A swap with several chat providers must require --replace.')
+  assertCLI(
+    await runCLI(['swap', google, '--replace', moonshot, '--no-interactive'], project, env),
+    'Swap named Moonshot chat for Google',
+  )
+  await checkBuild(project, 'OpenAI and Google chat', {
+    ...env,
+    GO_SCAFFOLD_CHAT_SECONDARY: 'google',
+  })
+  assert.equal(
+    await readFile(join(project, 'main.go'), 'utf8'),
+    main,
+    'Chat swaps preserve application code.',
+  )
+  console.log(
+    'Go chat providers passed named resolution, default selection, and request fixtures across a swap.',
+  )
 }
 
 async function verify() {
@@ -1893,6 +1971,7 @@ async function verify() {
     await verifyRedis(root, redis)
     await verifyRealtime(root)
     await verifyExternalAuth(root)
+    await verifyChatProviders(root)
     await writeGoBrowserReceipts(process.env.MOLECULE_GO_E2E_RECEIPT_DIR, receipts)
   } finally {
     await rm(root, { force: true, recursive: true })

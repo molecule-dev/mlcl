@@ -970,7 +970,19 @@ Routes under `/api/invoices` let signed-in owners create and filter invoices, up
 mlcl add @molecule/api-resource-ai-conversation --inject
 ```
 
-Only the project owner can send messages, read history, or clear the conversation at `/api/projects/{projectId}/chat`. To enable generation, configure a trusted `ai.Provider` in `app.Config.ChatProvider` through the callback passed to `newApplication`. Set `app.Config.ConversationModels` to allow callers to request specific model names. The default scaffold saves the owner's message and sends a localized error and terminal event over SSE when generation is unavailable.
+Only the project owner can send messages, read history, or clear the conversation at `/api/projects/{projectId}/chat`. To enable generation, select a chat provider or configure a trusted `ai.Provider` in `app.Config.ChatProvider` through the callback passed to `newApplication`. Set `app.Config.ConversationModels` to allow callers to request specific model names. The default scaffold saves the owner's message and sends a localized error and terminal event over SSE when generation is unavailable.
+
+## Configure chat providers
+
+```sh
+mlcl add @molecule/api-ai-openai @molecule/api-ai-moonshot --inject
+mlcl swap @molecule/api-ai-google --replace @molecule/api-ai-moonshot
+mlcl check --steps typecheck,unit
+```
+
+Set the selected providers' API keys in the Go API's private environment or `.env`. The example uses `OPENAI_API_KEY` and `MOONSHOT_API_KEY`, then `GOOGLE_AI_API_KEY` after the swap. Go projects also support Alibaba, Anthropic, DeepSeek, MiniMax, xAI, Zhipu, and local OpenAI-compatible servers. A new project created with `--packages` includes the selected providers' variables in `.env.example`.
+
+Select a provider by name with `ai.GetProviderByName(application.Registry(), name)`. A single configured provider resolves as the default. With several providers, set `AI_CHAT_DEFAULT_PROVIDER` to a selected name for callers that omit it. The app refuses to start if the setting names an unselected provider.
 
 ## Enable the AI model catalog
 

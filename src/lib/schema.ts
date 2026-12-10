@@ -1571,6 +1571,36 @@ export const GoApiRegistry = z.object({
         })
         .optional(),
       externalAuth: z.object({ kind: z.literal('supabase'), path: GoProviderPath }).optional(),
+      chat: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('compatible'),
+            profile: z.enum([
+              'openai',
+              'deepseek',
+              'moonshot',
+              'alibaba',
+              'xai',
+              'zhipu',
+              'minimax',
+              'local',
+            ]),
+            settings: z.array(GoEnvironmentName),
+          }),
+          z.object({
+            kind: z.literal('anthropic'),
+            apiKeyEnv: GoEnvironmentName,
+            baseUrlEnv: GoEnvironmentName,
+            modelEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('google'),
+            apiKeyEnv: GoEnvironmentName,
+            baseUrlEnv: GoEnvironmentName,
+            modelEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       stagingDriver: z
         .object({
           path: GoProviderPath,

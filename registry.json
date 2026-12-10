@@ -904,6 +904,150 @@
           "entryPoint": "CreateApplePass"
         }
       },
+      "@molecule/api-ai-alibaba": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "compatible",
+          "profile": "alibaba",
+          "settings": [
+            "DASHSCOPE_API_KEY",
+            "ALIBABA_API_KEY",
+            "DASHSCOPE_BASE_URL",
+            "DASHSCOPE_COMPLETIONS_PATH"
+          ]
+        }
+      },
+      "@molecule/api-ai-anthropic": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "anthropic",
+          "apiKeyEnv": "ANTHROPIC_API_KEY",
+          "baseUrlEnv": "ANTHROPIC_BASE_URL",
+          "modelEnv": "ANTHROPIC_MODEL"
+        }
+      },
+      "@molecule/api-ai-deepseek": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "compatible",
+          "profile": "deepseek",
+          "settings": [
+            "DEEPSEEK_API_KEY",
+            "DEEPSEEK_BASE_URL",
+            "DEEPSEEK_COMPLETIONS_PATH"
+          ]
+        }
+      },
+      "@molecule/api-ai-google": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "google",
+          "apiKeyEnv": "GOOGLE_AI_API_KEY",
+          "baseUrlEnv": "GOOGLE_AI_BASE_URL",
+          "modelEnv": "GOOGLE_AI_MODEL"
+        }
+      },
+      "@molecule/api-ai-local": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "compatible",
+          "profile": "local",
+          "settings": [
+            "LOCAL_AI_BASE_URL",
+            "OLLAMA_BASE_URL",
+            "LOCAL_AI_MODEL",
+            "LOCAL_AI_API_KEY"
+          ]
+        }
+      },
+      "@molecule/api-ai-minimax": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "compatible",
+          "profile": "minimax",
+          "settings": [
+            "MINIMAX_API_KEY",
+            "MINIMAX_BASE_URL",
+            "MINIMAX_COMPLETIONS_PATH"
+          ]
+        }
+      },
+      "@molecule/api-ai-moonshot": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "compatible",
+          "profile": "moonshot",
+          "settings": [
+            "MOONSHOT_API_KEY",
+            "MOONSHOT_BASE_URL",
+            "MOONSHOT_COMPLETIONS_PATH"
+          ]
+        }
+      },
+      "@molecule/api-ai-openai": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "compatible",
+          "profile": "openai",
+          "settings": [
+            "OPENAI_API_KEY",
+            "OPENAI_BASE_URL"
+          ]
+        }
+      },
+      "@molecule/api-ai-xai": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "compatible",
+          "profile": "xai",
+          "settings": [
+            "XAI_API_KEY",
+            "XAI_BASE_URL"
+          ]
+        }
+      },
+      "@molecule/api-ai-zhipu": {
+        "requires": [
+          "@molecule/api-ai"
+        ],
+        "minimumRuntime": "v0.0.0-20261210114740-f8db449219b6",
+        "chat": {
+          "kind": "compatible",
+          "profile": "zhipu",
+          "settings": [
+            "ZHIPU_API_KEY",
+            "ZHIPU_BASE_URL",
+            "ZHIPU_COMPLETIONS_PATH"
+          ]
+        }
+      },
       "@molecule/api-ai-embeddings": {
         "minimumRuntime": "v0.0.0-20261208124554-d6003d4cd91c"
       },

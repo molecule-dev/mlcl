@@ -23,6 +23,7 @@ import { z } from 'zod'
 import { goAnalyticsEnvironment, goAnalyticsPackage, goAnalyticsWiring } from './go-analytics.js'
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goCaptureWiring } from './go-capture.js'
+import { goChatEnvironment, goChatSwapSource, goChatWiring } from './go-chat.js'
 import { goCronEnvironment, goCronPackage, goCronWiring, goDefaultCron } from './go-cron.js'
 import {
   goDeliveryEnvironment,
@@ -159,6 +160,7 @@ const SWAP_KINDS = [
   ['database', 'database'],
   ['analytics', 'analytics'],
   ['cache', 'cache'],
+  ['chat', 'chat'],
   ['cron', 'cron'],
   ['emailTransport', 'email transport'],
   ['smtp', 'email transport'],
@@ -302,6 +304,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const oauth = await goOAuthWiring(registry, packages, template)
   const externalAuth = goExternalAuthProvider(registry, packages)
   const externalAuthWiring = await goExternalAuthWiring(registry.module, externalAuth, template)
+  const chatWiring = await goChatWiring(registry, packages, template)
   const flagProviders = packages
     .map((name) => registry.packages[name]?.featureFlags)
     .filter((provider) => provider !== undefined)
@@ -434,6 +437,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     services.remote ||
     oauth.imports !== '' ||
     externalAuth !== undefined ||
+    chatWiring.setup !== '' ||
     delivery.webPush !== undefined ||
     webContent?.kind === 'molecule' ||
     webSearch !== undefined ||
@@ -464,6 +468,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{REALTIME_MOUNT}}\n', realtimeWiring.mount)
     .replace('{{EXTERNAL_AUTH_IMPORTS}}\n', externalAuthWiring.imports)
     .replace('{{EXTERNAL_AUTH_SETUP}}\n', externalAuthWiring.setup)
+    .replace('{{CHAT_IMPORTS}}\n', chatWiring.imports)
+    .replace('{{CHAT_SETUP}}\n', chatWiring.setup)
     .replace('{{DRIVER_PATH}}', database.path)
     .replace('{{DATABASE_OPEN}}\n', () => openDatabase)
     .replaceAll('{{DATABASE_ENV}}', env)
@@ -711,6 +717,7 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   if (packages.includes(GO_PGLITE_PACKAGE)) lines.push(...goPGliteEnvironment())
   lines.push(...goOAuthEnvironment(registry, packages))
   lines.push(...goExternalAuthEnvironment(goExternalAuthProvider(registry, packages)))
+  lines.push(...goChatEnvironment(registry, packages))
   if (
     registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter?.kind === 'redis'
   ) {
@@ -1166,7 +1173,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, OAuth, payments, queue, rate limiter, permissions, realtime transport, search, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, chat, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, OAuth, payments, queue, rate limiter, permissions, realtime transport, search, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -1206,7 +1213,9 @@ export async function changeGoProject(
       const current =
         kind === 'OAuth'
           ? goOAuthSwapSource(registry, injected, next, options.replace)
-          : active[kind]
+          : kind === 'chat'
+            ? goChatSwapSource(registry, injected, options.replace)
+            : active[kind]
       if (!current)
         throw new Error(
           `Select a Go ${kind} provider with ${CLI_COMMAND} add --inject before swapping it.`,
