@@ -272,6 +272,11 @@ async function template(file: string): Promise<string> {
 
 async function wiring(registry: GoApiRegistry, packages: string[]): Promise<string> {
   const libraries = goLibraryWiring(registry, packages)
+  const localeCatalogs = packages
+    .map((name) => registry.packages[name]?.localeCatalog)
+    .filter((catalog) => catalog !== undefined)
+    .map((catalog) => `\t\t\t${JSON.stringify(catalog)},\n`)
+    .join('')
   const databaseName = databasePackage(registry, packages)
   const database = registry.packages[databaseName]?.database
   if (!database) throw new Error('The Go registry has no default database provider.')
@@ -443,6 +448,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replaceAll('{{MODULE}}', registry.module)
     .replace('{{LIBRARY_IMPORTS}}\n', libraries.imports)
     .replace('{{LIBRARY_CHECKS}}\n', libraries.checks)
+    .replace(
+      '{{LOCALE_CATALOGS}}\n',
+      localeCatalogs ? `\t\tLocaleCatalogs: []string{\n${localeCatalogs}\t\t},\n` : '',
+    )
     .replace('{{REALTIME_IMPORTS}}\n', realtimeWiring.imports)
     .replace('{{REALTIME_MOUNT}}\n', realtimeWiring.mount)
     .replace('{{DRIVER_PATH}}', database.path)

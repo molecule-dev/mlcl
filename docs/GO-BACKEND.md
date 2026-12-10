@@ -44,6 +44,14 @@ To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or 
 
 To use PGlite on a host with Unix sockets, select `@molecule/api-database-pglite`. The API starts its own local engine and persists data in `.mlcl-go-pglite` by default. Set `PGLITE_DATA_DIR` to a private persistent directory for deployment. Use `PGLITE_NODE_DIR` when the locked runtime packages live outside the scaffold's `pglite-runtime` directory. After `--skip-install`, run `npm ci --prefix pglite-runtime --ignore-scripts` from the API directory before starting the service.
 
+## Select additional locale catalogs
+
+```sh
+mlcl add @molecule/api-locales-queue-rabbitmq --inject
+```
+
+Go loads the catalogs for installed resources and any additional `@molecule/api-locales-*` packages you select. Each package contains its available languages. Requests can send `Accept-Language` on localized routes.
+
 ## Add libraries to the Go API
 
 Select Go utilities by package name in `create --packages` or `add --inject`. The generated build checks their public entry points. Keep feature-specific application code in `main.go` or separate Go files.

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/molecule-dev/molecule/go/core/featureflags"
+	"github.com/molecule-dev/molecule/go/core/i18n"
 	"github.com/molecule-dev/molecule/go/core/notificationcenter"
 	"github.com/molecule-dev/molecule/go/core/ratelimit"
 	"github.com/molecule-dev/molecule/go/infrastructure/bond"
@@ -41,6 +42,14 @@ func TestScaffoldProviders(t *testing.T) {
 			t.Error("could not close the feature flags test database")
 		}
 	})
+	translator, ok := i18n.GetProvider(application.Registry())
+	if !ok {
+		t.Fatal("the generated app did not register its translator")
+	}
+	message, translated := translator.Match("queue.rabbitmq.error.sendBatchNotSupported", "fr-CA")
+	if !translated || message != "sendBatch non pris en charge" {
+		t.Fatal("the generated app did not load the additional RabbitMQ locale catalog")
+	}
 	provider, err := bond.Require[featureflags.Provider](application.Registry(), featureflags.Category)
 	if err != nil {
 		t.Fatal("the generated app did not register the feature flags provider")

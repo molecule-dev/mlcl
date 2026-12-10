@@ -92,6 +92,272 @@
           "entryPoint": "New"
         }
       },
+      "@molecule/api-i18n": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/i18n",
+          "entryPoint": "NewMemory"
+        }
+      },
+      "@molecule/api-locales-ai": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "ai"
+      },
+      "@molecule/api-locales-ai-anthropic": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "ai-anthropic"
+      },
+      "@molecule/api-locales-ai-conversation": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "ai-conversation"
+      },
+      "@molecule/api-locales-analytics": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "analytics"
+      },
+      "@molecule/api-locales-body-parser": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "body-parser"
+      },
+      "@molecule/api-locales-cache": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "cache"
+      },
+      "@molecule/api-locales-code-sandbox": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "code-sandbox"
+      },
+      "@molecule/api-locales-code-sandbox-docker": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "code-sandbox-docker"
+      },
+      "@molecule/api-locales-config": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "config"
+      },
+      "@molecule/api-locales-database": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "database"
+      },
+      "@molecule/api-locales-device": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "device"
+      },
+      "@molecule/api-locales-emails": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "emails"
+      },
+      "@molecule/api-locales-monitoring": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "monitoring"
+      },
+      "@molecule/api-locales-notifications": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "notifications"
+      },
+      "@molecule/api-locales-payment": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "payment"
+      },
+      "@molecule/api-locales-payments-google": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "payments-google"
+      },
+      "@molecule/api-locales-payments-stripe": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "payments-stripe"
+      },
+      "@molecule/api-locales-product": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "product"
+      },
+      "@molecule/api-locales-project": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "project"
+      },
+      "@molecule/api-locales-property": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "property"
+      },
+      "@molecule/api-locales-queue": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "queue"
+      },
+      "@molecule/api-locales-queue-rabbitmq": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "queue-rabbitmq"
+      },
+      "@molecule/api-locales-resource": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "resource"
+      },
+      "@molecule/api-locales-resource-api-key": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "resource-api-key"
+      },
+      "@molecule/api-locales-resource-course": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "resource-course"
+      },
+      "@molecule/api-locales-resource-grade": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "resource-grade"
+      },
+      "@molecule/api-locales-resource-message": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "resource-message"
+      },
+      "@molecule/api-locales-resource-version-history": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "resource-version-history"
+      },
+      "@molecule/api-locales-scheduler": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "scheduler"
+      },
+      "@molecule/api-locales-secrets": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "secrets"
+      },
+      "@molecule/api-locales-secrets-doppler": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "secrets-doppler"
+      },
+      "@molecule/api-locales-status-page": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "status-page"
+      },
+      "@molecule/api-locales-tag": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "tag"
+      },
+      "@molecule/api-locales-trash": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "trash"
+      },
+      "@molecule/api-locales-uploads": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "uploads"
+      },
+      "@molecule/api-locales-user": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "user"
+      },
+      "@molecule/api-locales-user-payments": {
+        "requires": [
+          "@molecule/api-i18n"
+        ],
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "localeCatalog": "user-payments"
+      },
       "@molecule/api-link-preview": {
         "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
         "library": {

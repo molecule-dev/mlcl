@@ -92,6 +92,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 		AllowedOrigins:     origins,
 		SecureCookies:      secure,
 		PartitionedCookies: partitioned,
+{{LOCALE_CATALOGS}}
 		Resources: []app.Resource{
 {{RESOURCES}}
 		},

@@ -1396,9 +1396,10 @@ async function verifyProject(root, type, pg, redis) {
     : [customPermissions, casbinPermissions]
   const optional = [
     ...Object.entries(optionalResources).map(([pkg, resource]) => [pkg, `app.${resource},`]),
-    ...Object.entries(goApi.packages).flatMap(([pkg, { library }]) =>
-      library && pkg !== canvas ? [[pkg, `/${library.path}"`]] : [],
-    ),
+    ...Object.entries(goApi.packages).flatMap(([pkg, { library, localeCatalog }]) => [
+      ...(library && pkg !== canvas ? [[pkg, `/${library.path}"`]] : []),
+      ...(localeCatalog ? [[pkg, `\t\t\t"${localeCatalog}",\n`]] : []),
+    ]),
     [featureFlagsDatabase, 'config.FeatureFlags = flags'],
     [notificationDatabase, 'config.NotificationCenter = notifications'],
     [memoryLimiter, '/bonds/ratelimit/memory"'],

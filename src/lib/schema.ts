@@ -1554,6 +1554,10 @@ export const GoApiRegistry = z.object({
     z.object({
       requires: z.array(z.string()).optional(),
       minimumRuntime: GoModuleVersion.optional(),
+      localeCatalog: z
+        .string()
+        .regex(/^[a-z][a-z0-9-]*$/)
+        .optional(),
       library: z
         .object({
           path: GoProviderPath,
