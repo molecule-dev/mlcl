@@ -123,13 +123,30 @@ mod analytics_tests {
 
     #[tokio::test]
     async fn one_analytics_provider_uses_scoped_credentials_and_drains() {
-        let cases: &[(&str, &[(&str, &str)], bool)] = &[
-            ("${ANALYTICS_AXIOM}", &[("AXIOM_TOKEN", "rust-axiom-fixture"), ("AXIOM_DATASET", "rust-fixture")], true),
-            ("${ANALYTICS_MIXPANEL}", &[("MIXPANEL_TOKEN", "rust-mixpanel-fixture")], false),
-            ("${ANALYTICS_POSTHOG}", &[("POSTHOG_API_KEY", "rust-posthog-fixture")], true),
+        struct Fixture {
+            package: &'static str,
+            credentials: &'static [(&'static str, &'static str)],
+            drains: bool,
+        }
+        let cases = [
+            Fixture {
+                package: "${ANALYTICS_AXIOM}",
+                credentials: &[("AXIOM_TOKEN", "rust-axiom-fixture"), ("AXIOM_DATASET", "rust-fixture")],
+                drains: true,
+            },
+            Fixture {
+                package: "${ANALYTICS_MIXPANEL}",
+                credentials: &[("MIXPANEL_TOKEN", "rust-mixpanel-fixture")],
+                drains: false,
+            },
+            Fixture {
+                package: "${ANALYTICS_POSTHOG}",
+                credentials: &[("POSTHOG_API_KEY", "rust-posthog-fixture")],
+                drains: true,
+            },
         ];
-        for &(name, credentials, drains) in cases {
-            let config = Config { database: DatabaseProvider::Sqlite, injected: vec![name.to_owned()] };
+        for Fixture { package, credentials, drains } in cases {
+            let config = Config { database: DatabaseProvider::Sqlite, injected: vec![package.to_owned()] };
             let bonds = Registry::default();
             config.expect_bonds(&bonds);
             assert!(bonds.validate_bonds().unwrap_err().missing.contains(&ANALYTICS.name()));
