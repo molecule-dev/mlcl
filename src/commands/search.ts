@@ -14,7 +14,7 @@ import {
   unknownFrameworkMessage,
 } from '../lib/package-search.js'
 import { loadAppFrameworks, loadRegistry } from '../lib/registry.js'
-import { setTelemetryContext } from '../lib/telemetry.js'
+import { setTelemetryContext, trackCapabilityGap } from '../lib/telemetry.js'
 import { ui } from '../lib/ui.js'
 
 /** A package as loaded by {@link loadRegistry}. */
@@ -141,12 +141,23 @@ export default class Search extends Command {
     if (unknown) this.error(unknown)
     // The registry's appFrameworks say which package frameworks the project can
     // import: a react-native-web project keeps React and react-native packages.
+    const resolvedFramework = flags.framework ?? projectFramework(process.cwd())
     const hits = searchPackages(loadRegistry().map(toSearchEntry), q, {
       stack: flags.stack as 'api' | 'app' | undefined,
-      framework: flags.framework ?? projectFramework(process.cwd()),
+      framework: resolvedFramework,
       appFrameworks,
       limit: flags.limit,
     })
+
+    if (hits.length === 0) {
+      trackCapabilityGap({
+        surface: 'search_packages',
+        kind: 'search_miss',
+        query: q,
+        stack: flags.stack,
+        framework: resolvedFramework,
+      })
+    }
 
     if (flags.json) {
       this.log(searchResultsJson(hits))

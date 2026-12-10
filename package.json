@@ -1,6 +1,6 @@
 {
   "name": "mlcl",
-  "version": "2.2.55",
+  "version": "2.2.56",
   "description": "The Molecule.dev CLI — find, add, wire and swap composable @molecule/* packages in any JavaScript or TypeScript project, and manage its env, database and deploys",
   "author": "Molecule Dev, Inc. (https://molecule.dev)",
   "license": "Apache-2.0",
@@ -145,6 +145,9 @@
       },
       "tasks": {
         "description": "Scheduled AI tasks (list, cancel)"
+      },
+      "gap": {
+        "description": "Report missing @molecule/* packages, UI components, or providers"
       }
     },
     "hooks": {

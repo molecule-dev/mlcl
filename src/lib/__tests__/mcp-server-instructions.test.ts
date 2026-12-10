@@ -92,6 +92,7 @@ describe.each(['local', 'hosted'] as const)('the %s server instructions', (face)
     expect(instructions).toContain('prints the one call to add at startup')
     expect(instructions).toContain('`search_packages`')
     expect(instructions).toContain('`read_package_doc`')
+    expect(instructions).toContain('`report_capability_gap`')
   })
 
   it('fit the size no client truncates', async (ctx) => {
