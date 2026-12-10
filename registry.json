@@ -344,7 +344,9 @@
         }
       },
       "@molecule/api-ocr-llm": {
-        "requires": ["@molecule/api-ocr"],
+        "requires": [
+          "@molecule/api-ocr"
+        ],
         "minimumRuntime": "v0.0.0-20261210172518-347f918511ad",
         "ocr": {
           "kind": "llm",
@@ -352,7 +354,9 @@
         }
       },
       "@molecule/api-ocr-molecule": {
-        "requires": ["@molecule/api-ocr"],
+        "requires": [
+          "@molecule/api-ocr"
+        ],
         "minimumRuntime": "v0.0.0-20261210172518-347f918511ad",
         "ocr": {
           "kind": "molecule",
@@ -360,7 +364,10 @@
         }
       },
       "@molecule/api-ocr-teleocr": {
-        "requires": ["@molecule/api-ai-local", "@molecule/api-ocr"],
+        "requires": [
+          "@molecule/api-ai-local",
+          "@molecule/api-ocr"
+        ],
         "minimumRuntime": "v0.0.0-20261210172518-347f918511ad",
         "ocr": {
           "kind": "teleocr",
@@ -368,7 +375,9 @@
         }
       },
       "@molecule/api-ocr-tesseract": {
-        "requires": ["@molecule/api-ocr"],
+        "requires": [
+          "@molecule/api-ocr"
+        ],
         "minimumRuntime": "v0.0.0-20261210172518-347f918511ad",
         "ocr": {
           "kind": "tesseract",
@@ -376,7 +385,9 @@
         }
       },
       "@molecule/api-ocr-textract": {
-        "requires": ["@molecule/api-ocr"],
+        "requires": [
+          "@molecule/api-ocr"
+        ],
         "minimumRuntime": "v0.0.0-20261210172518-347f918511ad",
         "ocr": {
           "kind": "textract",
