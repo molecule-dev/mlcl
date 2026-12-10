@@ -663,6 +663,7 @@ Select OAuth providers with `--packages` at creation or `add --inject` in an exi
 | Google    | `@molecule/api-oauth-google`    | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET`       |
 | LinkedIn  | `@molecule/api-oauth-linkedin`  | `OAUTH_LINKEDIN_CLIENT_ID`, `OAUTH_LINKEDIN_CLIENT_SECRET`   |
 | Microsoft | `@molecule/api-oauth-microsoft` | `OAUTH_MICROSOFT_CLIENT_ID`, `OAUTH_MICROSOFT_CLIENT_SECRET` |
+| Slack     | `@molecule/api-oauth-slack`     | `OAUTH_SLACK_CLIENT_ID`, `OAUTH_SLACK_CLIENT_SECRET`         |
 | X         | `@molecule/api-oauth-twitter`   | `OAUTH_TWITTER_CLIENT_ID`, `OAUTH_TWITTER_CLIENT_SECRET`     |
 
 OAuth providers coexist. To replace one when multiple providers are active, pass its package name to `--replace`. Supply the new provider's credentials before restarting the API.

@@ -99,6 +99,19 @@ const providers = {
       userPrincipalName: existingMailbox,
     },
   },
+  slack: {
+    packageName: '@molecule/api-oauth-slack',
+    scope: 'openid profile email',
+    email: 'go-oauth-slack@example.test',
+    emailVerified: true,
+    profile: {
+      ok: true,
+      sub: 'go-oauth-slack',
+      name: 'Go OAuth Slack',
+      email: 'go-oauth-slack@example.test',
+      email_verified: true,
+    },
+  },
   twitter: {
     packageName: '@molecule/api-oauth-twitter',
     scope: 'users.read tweet.read',

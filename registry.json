@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261210123955-b1147bee998e",
+    "version": "v0.0.0-20261210130255-1f4e3a97304a",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -2083,6 +2083,18 @@
           "path": "bonds/oauth/microsoft",
           "clientIdEnv": "OAUTH_MICROSOFT_CLIENT_ID",
           "clientSecretEnv": "OAUTH_MICROSOFT_CLIENT_SECRET"
+        }
+      },
+      "@molecule/api-oauth-slack": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261210130202-886eca8346e9",
+        "oauth": {
+          "name": "slack",
+          "path": "bonds/oauth/slack",
+          "clientIdEnv": "OAUTH_SLACK_CLIENT_ID",
+          "clientSecretEnv": "OAUTH_SLACK_CLIENT_SECRET"
         }
       },
       "@molecule/api-oauth-twitter": {
