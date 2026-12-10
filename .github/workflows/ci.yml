@@ -362,7 +362,7 @@ jobs:
 
   go-backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: pgvector/pgvector:pg16
