@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '059345da36911b91f043b616f1deaf03f16e8f75'
+const PREVIEW_RUNTIME = 'e1e6dcf4c976052b33cbea79aec3a017eda1256a'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -58,6 +58,8 @@ const CART = '@molecule/api-resource-cart'
 const COMMENT = '@molecule/api-resource-comment'
 const COURSE = '@molecule/api-resource-course'
 const DEVICE_AUTH_TOKEN = '@molecule/api-resource-device-auth-token'
+const EMAIL_MAILGUN = '@molecule/api-emails-mailgun'
+const EMAIL_SENDGRID = '@molecule/api-emails-sendgrid'
 const EVENT_TYPE = '@molecule/api-resource-event-type'
 const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
@@ -118,6 +120,7 @@ const RATE_LIMITED_RESOURCES = [
 const providers = z.enum([SQLITE, POSTGRES])
 const auditProviders = z.enum([AUDIT_DATABASE, AUDIT_FILE])
 const cacheProviders = z.enum([CACHE_MEMORY, CACHE_REDIS, CACHE_MEMCACHED])
+const emailProviders = z.enum([EMAIL_MAILGUN, EMAIL_SENDGRID])
 const fxRateProviders = z.enum([FX_RATES_ECB, FX_RATES_OPENEXCHANGE])
 const queueProviders = z.enum([QUEUE_MEMORY, QUEUE_REDIS, QUEUE_RABBITMQ, QUEUE_SQS])
 const rateLimitProviders = z.enum([RATE_LIMIT_REDIS, RATE_LIMIT_MEMORY])
@@ -209,6 +212,7 @@ const packages = z.enum([
   COMMENT,
   COURSE,
   DEVICE_AUTH_TOKEN,
+  ...emailProviders.options,
   EVENT_TYPE,
   ...rateLimitProviders.options,
   REALTIME_WS,
@@ -293,6 +297,7 @@ function stateFor(selected: readonly string[]): State {
   if (databases.length > 1) throw new Error('Select one Rust database provider.')
   activeAuditProvider(normalized)
   activeCacheProvider(normalized)
+  activeEmailProvider(normalized)
   activeFxRateProvider(normalized)
   activeQueueProvider(normalized)
   checkRateLimitSelection(normalized)
@@ -332,6 +337,14 @@ function activeFxRateProvider(
 ): z.infer<typeof fxRateProviders> | undefined {
   const selected = fxRateProviders.options.filter((name) => names.includes(name))
   if (selected.length > 1) throw new Error('Select one Rust exchange-rate provider.')
+  return selected[0]
+}
+
+function activeEmailProvider(
+  names: readonly Package[],
+): z.infer<typeof emailProviders> | undefined {
+  const selected = emailProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust email provider.')
   return selected[0]
 }
 
@@ -426,6 +439,7 @@ molecule-api-config-env = { ${runtime} }
 molecule-api-course = { ${runtime} }
 molecule-api-cron-tokio = { ${runtime} }
 molecule-api-device-auth-token = { ${runtime} }
+molecule-api-email = { ${runtime} }
 molecule-api-event-type = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-firmware = { ${runtime} }
@@ -524,6 +538,7 @@ use molecule_api::config::{CONFIG, ConfigProvider};
 use molecule_api::cron::{CRON, CronProvider};
 use molecule_api::database::{DATABASE, Database};
 use molecule_api::database::migration::{MIGRATOR, MigrationPlan, MigrationWarningKind, Migrator};
+use molecule_api::email::{EMAILS, EmailError};
 use molecule_api::fx_rates::{FX_RATES, FxError};
 use molecule_api::i18n::I18N;
 use molecule_api::jwt::{Algorithm, JWT, configured_expiry};
@@ -562,6 +577,7 @@ use molecule_api_comment::{CommentParents, CommentResource, parent_cleanup_migra
 use molecule_api_course::Courses;
 use molecule_api_cron_tokio::TokioCron;
 use molecule_api_device_auth_token::{DeviceTokens, Dialect as DeviceTokenDialect};
+use molecule_api_email::{Mailgun, SendGrid};
 use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_firmware::{DeviceAuthorization, DeviceIdentity, Firmware, FirmwareRoutes};
@@ -699,6 +715,18 @@ impl Config {
         }
         if self.sms_providers().next().is_some() {
             bonds.expect_bond(SMS);
+        }
+        if self.includes("${EMAIL_MAILGUN}") || self.includes("${EMAIL_SENDGRID}") {
+            bonds.expect_bond(EMAILS);
+        }
+    }
+
+    async fn bond_email(&self, bonds: &Registry) -> Result<(), EmailError> {
+        match (self.includes("${EMAIL_MAILGUN}"), self.includes("${EMAIL_SENDGRID}")) {
+            (false, false) => Ok(()),
+            (true, false) => Mailgun::application_provider(bonds).await.map(|_| ()),
+            (false, true) => SendGrid::application_provider(bonds).await.map(|_| ()),
+            (true, true) => Err(EmailError::InvalidConfig),
         }
     }
 
@@ -1314,6 +1342,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     config.bond_queue(&bonds, settings.as_ref()).await?;
     config.bond_cron(&bonds, settings.as_ref())?;
     config.bond_sms(&bonds)?;
+    config.bond_email(&bonds).await?;
     let locale = settings.get("MOLECULE_API_LOCALE");
     config.bond_locales(&bonds, locale.as_ref().map(|value| value.expose()))?;
     if !bonds.is_bonded(JWT) {
@@ -1826,6 +1855,57 @@ mod tests {
         assert!(!bonds.is_bonded(SMS));
     }
 
+    #[tokio::test]
+    async fn email_bonds_only_one_provider_from_scoped_secrets() {
+        use molecule_api::secrets::{self, SecretError, SecretValues, SecretsProvider};
+
+        struct FixtureSecrets(bool);
+
+        #[async_trait::async_trait]
+        impl SecretsProvider for FixtureSecrets {
+            fn name(&self) -> &'static str {
+                "rust-email-fixture"
+            }
+
+            async fn get_many(&self, keys: &[String]) -> Result<SecretValues, SecretError> {
+                Ok(keys.iter().map(|key| {
+                    let value = self.0.then(|| match key.as_str() {
+                        "MAILGUN_DOMAIN" => "rust-mailgun.example.test",
+                        "MAILGUN_API_KEY" | "SENDGRID_API_KEY" => "rust-email-fixture-key",
+                        _ => panic!("Unexpected email credential key"),
+                    });
+                    (key.clone(), value.map(SecretValue::new))
+                }).collect())
+            }
+
+            async fn is_available(&self) -> bool {
+                true
+            }
+        }
+
+        for provider in ["${EMAIL_MAILGUN}", "${EMAIL_SENDGRID}"] {
+            let config = Config { database: DatabaseProvider::Sqlite, injected: vec![provider.to_owned()] };
+            let bonds = Registry::default();
+            config.expect_bonds(&bonds);
+            assert!(bonds.validate_bonds().unwrap_err().missing.contains(&EMAILS.name()));
+            secrets::set_provider(&bonds, Arc::new(FixtureSecrets(false))).unwrap();
+            assert!(matches!(config.bond_email(&bonds).await, Err(EmailError::ConfigNotConfigured(_))));
+            assert!(!bonds.is_bonded(EMAILS));
+            secrets::replace_provider(&bonds, Arc::new(FixtureSecrets(true)));
+            config.bond_email(&bonds).await.unwrap();
+            let provider = bonds.require(EMAILS).unwrap();
+            config.bond_email(&bonds).await.unwrap();
+            assert!(Arc::ptr_eq(&provider, &bonds.require(EMAILS).unwrap()));
+        }
+        let config = Config {
+            database: DatabaseProvider::Sqlite,
+            injected: vec!["${EMAIL_MAILGUN}".to_owned(), "${EMAIL_SENDGRID}".to_owned()],
+        };
+        let bonds = Registry::default();
+        assert_eq!(config.bond_email(&bonds).await, Err(EmailError::InvalidConfig));
+        assert!(!bonds.is_bonded(EMAILS));
+    }
+
     #[test]
     fn injected_resources_require_their_singleton_providers() {
         let config = Config {
@@ -2250,6 +2330,8 @@ async function checkRustPackageSupport(
     [SEARCH_TYPESENSE, 'molecule-api-search', 'Typesense'],
     [SMS_TWILIO, 'molecule-api-sms-twilio', 'Twilio SMS'],
     [SMS_VONAGE, 'molecule-api-sms-vonage', 'Vonage SMS'],
+    [EMAIL_MAILGUN, 'molecule-api-email', 'Mailgun email'],
+    [EMAIL_SENDGRID, 'molecule-api-email', 'SendGrid email'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FIRMWARE, 'molecule-api-firmware', 'firmware'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
@@ -2307,6 +2389,7 @@ async function checkRustPackageSupport(
       CART,
       COURSE,
       DEVICE_AUTH_TOKEN,
+      ...emailProviders.options,
       EVENT_TYPE,
       FIRMWARE,
       FORUM_THREAD,
@@ -2427,6 +2510,11 @@ export async function addRustPackages(
       if (activeSms && nextSms && nextSms !== activeSms) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust SMS provider.`)
       }
+      const activeEmail = activeEmailProvider(state.injected)
+      const nextEmail = activeEmailProvider(names)
+      if (activeEmail && nextEmail && nextEmail !== activeEmail) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust email provider.`)
+      }
     }
     await checkRustPackageSupport(root, names, inject)
     return {
@@ -2452,6 +2540,7 @@ export async function swapRustProvider(
   const rateLimit = rateLimitProviders.safeParse(selected)
   const search = searchProviders.safeParse(selected)
   const sms = smsProviders.safeParse(selected)
+  const email = emailProviders.safeParse(selected)
   if (
     !database.success &&
     !audit.success &&
@@ -2460,10 +2549,11 @@ export async function swapRustProvider(
     !fxRates.success &&
     !rateLimit.success &&
     !search.success &&
-    !sms.success
+    !sms.success &&
+    !email.success
   ) {
     throw new Error(
-      'Select a Rust database, audit, cache, queue, exchange-rate, rate limit, search, or SMS provider to swap.',
+      'Select a Rust database, audit, cache, queue, exchange-rate, rate limit, search, SMS, or email provider to swap.',
     )
   }
   await updateState(root, async (state) => {
@@ -2475,6 +2565,7 @@ export async function swapRustProvider(
     else if (fxRates.success) active = activeFxRateProvider(state.injected)
     else if (rateLimit.success) active = activeRateLimitProvider(state.injected)
     else if (search.success) active = activeSearchProvider(state.injected)
+    else if (email.success) active = activeEmailProvider(state.injected)
     else active = activeSmsProvider(state.injected)
     if (replace && normalizePackage(replace) !== active) {
       throw new Error('The requested provider to replace is not active on this Rust backend.')

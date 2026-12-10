@@ -256,6 +256,10 @@ The Rust scaffold verifier checks queue creation, delivery, acknowledgment, and 
 
 Use `mlcl add @molecule/api-cron-node-cron --inject` to bond the native Tokio scheduler. Application code schedules through `molecule_api::cron::CronClient`. Set `MOLECULE_CRON_TIMEZONE` to an IANA time zone to override the host default. Jobs are in-process and must be registered again on startup. The application closes the scheduler during shutdown.
 
+## Email providers
+
+Run `mlcl add @molecule/api-emails-mailgun --inject` and set `MAILGUN_API_KEY` and `MAILGUN_DOMAIN`. To switch to SendGrid, set `SENDGRID_API_KEY` and run `mlcl swap @molecule/api-emails-sendgrid --replace @molecule/api-emails-mailgun`. Restart the API after configuring either provider. Startup requires the selected provider's credentials, and application code uses the `molecule_api::email::EMAILS` bond to send messages.
+
 ## Search providers
 
 Run `mlcl add @molecule/api-search-meilisearch --inject` to register Meilisearch. Set `MEILISEARCH_URL` and the optional `MEILISEARCH_API_KEY`. To select Typesense, set `TYPESENSE_URL` and `TYPESENSE_API_KEY`, then run `mlcl swap @molecule/api-search-typesense --replace @molecule/api-search-meilisearch`. Application code resolves either provider through `bonds.require(molecule_api::search::SEARCH)?`. The command selects the provider in the Rust manifest. Reindex documents through the newly selected provider when your application needs them.

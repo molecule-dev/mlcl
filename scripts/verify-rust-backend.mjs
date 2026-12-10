@@ -633,6 +633,8 @@ async function verifyScaffolds(browser) {
   const auditFile = '@molecule/api-audit-file'
   const fxRatesEcb = '@molecule/api-fx-rates-ecb'
   const fxRatesOpenExchange = '@molecule/api-fx-rates-openexchange'
+  const emailMailgun = '@molecule/api-emails-mailgun'
+  const emailSendGrid = '@molecule/api-emails-sendgrid'
   const searchMeilisearch = '@molecule/api-search-meilisearch'
   const searchTypesense = '@molecule/api-search-typesense'
   const smsTwilio = '@molecule/api-sms-twilio'
@@ -1410,25 +1412,44 @@ async function verifyScaffolds(browser) {
         const ratesState = JSON.parse(await readFile(manifest, 'utf8'))
         assert.ok(ratesState.injected.includes(fxRatesOpenExchange))
         assert.ok(!ratesState.injected.includes(fxRatesEcb))
-        const ratesReport = JSON.parse(
-          await run(['check', '--steps', 'unit', '--json'], project, {
-            ...sqliteEnv,
-            MOLECULE_RUST_TEST_CACHE: '',
-            MOLECULE_RUST_TEST_QUEUE: '',
-            MOLECULE_RUST_TEST_SEARCH: '',
-          }),
-        )
-        assert.equal(ratesReport.ok, true)
-        const ratesUnit = ratesReport.results.find(
-          ({ kind, status }) => kind === 'unit' && status === 'passed',
-        )
-        assert.ok(ratesUnit?.logPath)
-        assert.match(
-          await readFile(ratesUnit.logPath, 'utf8'),
-          /test molecule::tests::injected_open_exchange_rates_use_scoped_configuration \.\.\. ok/,
-        )
+        const beforeEmail = await readFile(manifest, 'utf8')
+        try {
+          await run(['add', emailMailgun, '--inject'], project)
+          const mailgun = JSON.parse(await readFile(manifest, 'utf8'))
+          assert.ok(mailgun.injected.includes(emailMailgun))
+          await assert.rejects(run(['add', emailSendGrid, '--inject'], project))
+          await run(['swap', emailSendGrid, '--replace', emailMailgun], project)
+          const email = JSON.parse(await readFile(manifest, 'utf8'))
+          assert.ok(email.injected.includes(emailSendGrid))
+          assert.ok(!email.injected.includes(emailMailgun))
+          const report = JSON.parse(
+            await run(['check', '--steps', 'unit', '--json'], project, {
+              ...sqliteEnv,
+              MOLECULE_RUST_TEST_CACHE: '',
+              MOLECULE_RUST_TEST_QUEUE: '',
+              MOLECULE_RUST_TEST_SEARCH: '',
+            }),
+          )
+          assert.equal(report.ok, true)
+          const unit = report.results.find(
+            ({ kind, status }) => kind === 'unit' && status === 'passed',
+          )
+          assert.ok(unit?.logPath)
+          const log = await readFile(unit.logPath, 'utf8')
+          assert.match(
+            log,
+            /test molecule::tests::injected_open_exchange_rates_use_scoped_configuration \.\.\. ok/,
+          )
+          assert.match(
+            log,
+            /test molecule::tests::email_bonds_only_one_provider_from_scoped_secrets \.\.\. ok/,
+          )
+        } finally {
+          await writeFile(manifest, beforeEmail)
+        }
         await run(['swap', fxRatesEcb, '--replace', fxRatesOpenExchange], project)
         console.log('The standalone Rust scaffold swapped between ECB and Open Exchange Rates.')
+        console.log('The standalone Rust scaffold swapped between Mailgun and SendGrid.')
       }
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
