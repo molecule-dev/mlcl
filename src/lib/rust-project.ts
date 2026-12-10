@@ -30,7 +30,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'd1683f1ff431c43159e3be0a2277cc013a2b81e6'
+const PREVIEW_RUNTIME = 'edf918c630ccd75a6ad05e76127049ad10ca1ccb'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -120,6 +120,7 @@ const TEMPLATE = '@molecule/api-resource-template'
 const THREAD = '@molecule/api-resource-thread'
 const TRASH = '@molecule/api-trash'
 const VERSION_HISTORY = '@molecule/api-resource-version-history'
+const VIDEO_RENDER = '@molecule/api-video-render'
 const WIKI_PAGE = '@molecule/api-resource-wiki-page'
 const WORKSPACE = '@molecule/api-resource-workspace'
 const NOTIFICATION = '@molecule/api-resource-notification'
@@ -273,6 +274,7 @@ const packages = z.enum([
   THREAD,
   TRASH,
   VERSION_HISTORY,
+  VIDEO_RENDER,
   WIKI_PAGE,
   WORKSPACE,
   NOTIFICATION,
@@ -563,6 +565,7 @@ molecule-api-streak = { ${runtime} }
 molecule-api-subscriber = { ${runtime} }
 molecule-api-tag = { ${runtime} }
 molecule-api-qr-code = { ${runtime} }
+molecule-api-video-render = { ${runtime} }
 molecule-api-task = { ${runtime} }
 molecule-api-thread = { ${runtime} }
 molecule-api-trash = { ${runtime} }
@@ -575,7 +578,7 @@ molecule-api-wiki-page = { ${runtime} }
 molecule-api-workspace = { ${runtime} }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.149"
-tokio = { version = "=1.49.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tokio = { version = "=1.49.0", features = ["fs", "macros", "net", "rt-multi-thread", "signal"] }
 url = "=2.5.8"
 uuid = "=1.26.1"
 
@@ -1337,6 +1340,45 @@ async fn billing_routes(
     Ok(api)
 }
 
+async fn video_routes(
+    auth: &Auth,
+    settings: &dyn ConfigProvider,
+) -> Result<(Router, molecule_api::queue::Subscription), Box<dyn std::error::Error>> {
+    use molecule_api_video_render::{
+        LocalRenderer, jobs::{MemoryStore, start_worker}, web::RenderHttp,
+    };
+
+    let directory = |key: &str, default: &str| {
+        settings.get(key)
+            .filter(|value| !value.expose().is_empty())
+            .map(|value| (std::path::PathBuf::from(value.expose()), false))
+            .unwrap_or_else(|| (std::path::PathBuf::from(default), true))
+    };
+    let (media, create_media) = directory("MOLECULE_VIDEO_MEDIA_ROOT", "video-media");
+    let (output, create_output) = directory("MOLECULE_VIDEO_OUTPUT_DIR", "video-output");
+    if create_media {
+        tokio::fs::create_dir_all(&media).await?;
+    }
+    if create_output {
+        tokio::fs::create_dir_all(&output).await?;
+    }
+    let executable = settings.get("FFMPEG_PATH")
+        .filter(|value| !value.expose().is_empty())
+        .map(|value| std::path::PathBuf::from(value.expose()))
+        .unwrap_or_else(|| std::path::PathBuf::from("/usr/bin/ffmpeg"));
+    let renderer = Arc::new(LocalRenderer::new(
+        executable,
+        &media,
+        &output,
+        Duration::from_secs(300),
+    ).await?);
+    let jobs = Arc::new(MemoryStore::default());
+    let queue = Arc::new(MemoryQueue::new(MemoryQueueOptions::default()));
+    let worker = start_worker(queue.as_ref(), jobs.clone(), renderer).await?;
+    let routes = RenderHttp::new(queue, jobs, &media, &output).await?.router(auth.clone());
+    Ok((routes, worker))
+}
+
 async fn configure_operator_permissions(
     config: &Config,
     bonds: &Registry,
@@ -1575,6 +1617,13 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     .await?;
     auth.bond_device_service(&bonds);
     let mut api = billing_routes(auth.router(), &config, &auth, &bonds).await?;
+    let video_worker = if config.includes("${VIDEO_RENDER}") {
+        let (routes, worker) = video_routes(&auth, settings.as_ref()).await?;
+        api = api.merge(routes);
+        Some(worker)
+    } else {
+        None
+    };
     if config.includes("${REALTIME_WS}") {
         let provider = Arc::new(Ws::new(WsOptions {
             allow_public_rooms: settings.get("MOLECULE_REALTIME_PUBLIC_ROOMS")
@@ -1895,6 +1944,9 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }).await
     };
+    if let Some(worker) = video_worker {
+        worker.unsubscribe().await;
+    }
     database.close().await;
     result?;
     Ok(())
@@ -2302,7 +2354,8 @@ export async function createRustProject(
       'Cargo.toml': cargoManifest(crateName),
       [MANIFEST]: manifest(state),
       '.env': `MOLECULE_SESSION_KEY=${randomBytes(32).toString('hex')}\n`,
-      '.gitignore': '/target/\n/.env*\n!/.env.example\n/rust-molecule.sqlite3*\n/audit-logs/\n',
+      '.gitignore':
+        '/target/\n/.env*\n!/.env.example\n/rust-molecule.sqlite3*\n/audit-logs/\n/video-media/\n/video-output/\n',
       '.env.example':
         '# Set DATABASE_URL when running PostgreSQL.\n' +
         '# MOLECULE_SESSION_KEY is generated in .env.\n' +
@@ -2321,6 +2374,9 @@ export async function createRustProject(
         '# APPLE_ALLOW_SANDBOX_RECEIPTS=false\n' +
         '# GOOGLE_API_SERVICE_KEY_OBJECT=\n' +
         '# GOOGLE_PLAY_PACKAGE_NAME=\n' +
+        '# MOLECULE_VIDEO_MEDIA_ROOT=video-media\n' +
+        '# MOLECULE_VIDEO_OUTPUT_DIR=video-output\n' +
+        '# FFMPEG_PATH=/usr/bin/ffmpeg\n' +
         '# STRIPE_WEBHOOK_SECRET=\n' +
         '# PAYMENT_NOTIFICATION_SECRET=\n' +
         '# Set REDIS_URL when using the Redis rate limiter, cache, or queue.\n' +
@@ -2476,6 +2532,7 @@ async function checkRustPackageSupport(
     [THREAD, 'molecule-api-thread', 'thread'],
     [TRASH, 'molecule-api-trash', 'trash'],
     [VERSION_HISTORY, 'molecule-api-version-history', 'version history'],
+    [VIDEO_RENDER, 'molecule-api-video-render', 'video rendering'],
     [WIKI_PAGE, 'molecule-api-wiki-page', 'wiki page'],
     [WORKSPACE, 'molecule-api-workspace', 'workspace'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
@@ -2556,6 +2613,7 @@ async function checkRustPackageSupport(
       THREAD,
       TRASH,
       VERSION_HISTORY,
+      VIDEO_RENDER,
       WIKI_PAGE,
       WORKSPACE,
     ].includes(name),

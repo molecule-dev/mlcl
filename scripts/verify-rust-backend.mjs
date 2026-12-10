@@ -679,6 +679,7 @@ async function verifyScaffolds(browser) {
   const subscriber = '@molecule/api-resource-subscriber'
   const tag = '@molecule/api-resource-tag'
   const qrCode = '@molecule/api-qr-code'
+  const videoRender = '@molecule/api-video-render'
   const task = '@molecule/api-resource-task'
   const thread = '@molecule/api-resource-thread'
   const trash = '@molecule/api-trash'
@@ -913,6 +914,38 @@ async function verifyScaffolds(browser) {
     const roomTypeAdminId = join(root, `${roomTypeAdmin}.id`)
     const uploadPath = join(root, `rust-uploads-${randomUUID()}`)
     const auditPath = join(root, `rust-audit-${randomUUID()}`)
+    const videoMedia = join(root, `rust-video-media-${randomUUID()}`)
+    const videoOutput = join(root, `rust-video-output-${randomUUID()}`)
+    const ffmpeg = process.env.MOLECULE_TEST_FFMPEG || '/usr/bin/ffmpeg'
+    await Promise.all([mkdir(videoMedia), mkdir(videoOutput)])
+    const fixtureVideo = join(videoMedia, 'rust-fixture.mp4')
+    const canRender = await stat(ffmpeg).then(
+      (file) => file.isFile(),
+      (error) => {
+        if (error.code !== 'ENOENT' || process.env.MOLECULE_TEST_FFMPEG) throw error
+        return false
+      },
+    )
+    if (canRender) {
+      await execa(ffmpeg, [
+        '-nostdin',
+        '-loglevel',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=c=blue:s=64x48:r=15',
+        '-t',
+        '1',
+        '-c:v',
+        'libx264',
+        '-threads',
+        '1',
+        fixtureVideo,
+      ])
+    } else {
+      await writeFile(fixtureVideo, 'rust-video-fixture')
+    }
     const env = {
       ...stripeDisabled,
       ...(cache && cacheEnv(cache)),
@@ -932,6 +965,10 @@ async function verifyScaffolds(browser) {
       MOLECULE_REALTIME_PUBLIC_ROOMS: '',
       FILE_UPLOAD_PATH: uploadPath,
       MOLECULE_AUDIT_FILE_DIR: auditPath,
+      FFMPEG_PATH: ffmpeg,
+      MOLECULE_VIDEO_MEDIA_ROOT: videoMedia,
+      MOLECULE_VIDEO_OUTPUT_DIR: videoOutput,
+      MOLECULE_RUST_TEST_FFMPEG_AVAILABLE: canRender ? '1' : '0',
       ECB_FX_BASE_URL: '',
       MOLECULE_RUST_TEST_SEARCH: meilisearch ? '1' : '',
       ...(meilisearch && {
@@ -1152,6 +1189,7 @@ async function verifyScaffolds(browser) {
         '--status-page',
         '--tag',
         '--qr-code',
+        '--video-render',
         '--subscriber',
         '--product',
         '--oauth',
@@ -1325,6 +1363,7 @@ async function verifyScaffolds(browser) {
           thread,
           trash,
           versionHistory,
+          videoRender,
           workspace,
           ...reinjectedResources,
           '--inject',
@@ -1380,6 +1419,7 @@ async function verifyScaffolds(browser) {
         thread,
         trash,
         versionHistory,
+        videoRender,
         workspace,
         ...reinjectedResources,
       ]) {
@@ -3175,6 +3215,48 @@ async function verifyClient(endpoint, options) {
       assert.ok(!summary.services.some((service) => service.name === name))
       assert.ok(!services.some((service) => service.name === name))
       assert.ok(!incidents.some((incident) => incident.title === title))
+    }
+    if (options.has('--video-render')) {
+      phase = 'injected video render queue'
+      const render = {
+        timeline: {
+          duration: 1,
+          resolution: { width: 64, height: 48 },
+          fps: 15,
+          tracks: [
+            {
+              id: 'rust-video-track',
+              kind: 'video',
+              clips: [{ id: 'rust-video-clip', source: 'rust-fixture.mp4', start: 0, duration: 1 }],
+            },
+          ],
+        },
+      }
+      assert.equal((await request('/render/video', 'POST', render, false)).status, 401)
+      const created = await request('/render/video', 'POST', render)
+      assert.equal(created.status, 202)
+      const job = await created.json()
+      assert.equal(job.status, 'queued')
+      assert.equal(job.queueName, 'video-render')
+      const jobPath = `/render/jobs/${job.jobId}`
+      assert.equal((await requestAsStranger(jobPath, 'DELETE')).status, 404)
+      let status
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const response = await request(jobPath, 'GET')
+        assert.equal(response.status, 200)
+        status = await response.json()
+        if (!['queued', 'rendering'].includes(status.status)) break
+        await delay(50)
+      }
+      if (process.env.MOLECULE_RUST_TEST_FFMPEG_AVAILABLE === '1') {
+        assert.equal(status.status, 'completed')
+        assert.equal(status.progress, 1)
+        const bytes = await readFile(status.outputUrl)
+        assert.equal(bytes.subarray(4, 8).toString(), 'ftyp')
+      } else {
+        assert.equal(status.status, 'failed')
+        assert.equal(status.error, 'FFmpeg executable is unavailable')
+      }
     }
     if (options.has('--qr-code')) {
       phase = 'injected QR code route'
