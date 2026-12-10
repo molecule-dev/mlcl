@@ -1570,6 +1570,7 @@ export const GoApiRegistry = z.object({
           route: z.enum(['/sse', '/ws', '/socket.io']),
         })
         .optional(),
+      externalAuth: z.object({ kind: z.literal('supabase'), path: GoProviderPath }).optional(),
       stagingDriver: z
         .object({
           path: GoProviderPath,

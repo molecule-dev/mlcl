@@ -1447,6 +1447,16 @@
           "tracesSampleRateEnv": "SENTRY_TRACES_SAMPLE_RATE"
         }
       },
+      "@molecule/api-external-auth-supabase": {
+        "requires": [
+          "@molecule/api-external-auth"
+        ],
+        "minimumRuntime": "v0.0.0-20261210113141-dfeafcd6f92d",
+        "externalAuth": {
+          "kind": "supabase",
+          "path": "bonds/externalauth/supabase"
+        }
+      },
       "@molecule/api-export-pptx": {
         "minimumRuntime": "v0.0.0-20261210074924-cec6964eb899",
         "library": {

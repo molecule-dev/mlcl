@@ -1848,6 +1848,36 @@ async function verifyRealtime(root) {
   )
 }
 
+async function verifyExternalAuth(root) {
+  const project = join(root, 'go-external-auth')
+  const env = {
+    DATABASE_URL: '',
+    MOLECULE_TEST_POSTGRESQL_URL: '',
+    SUPABASE_URL: 'http://127.0.0.1:1',
+    SUPABASE_ANON_KEY: 'go-scaffold-public',
+    SUPABASE_SERVICE_ROLE_KEY: '',
+  }
+  assertCLI(
+    await runCLI(
+      ['create', project, '--type', 'api', '--language', 'go', '--no-interactive', '--no-verify'],
+      root,
+      env,
+    ),
+    'Create isolated Go external authentication scaffold',
+  )
+  const packageName = '@molecule/api-external-auth-supabase'
+  assertCLI(
+    await runCLI(['add', packageName, '--inject'], project, env),
+    'Inject Supabase identity verification',
+  )
+  const example = await readFile(join(project, '.env.example'), 'utf8')
+  assert.ok(example.includes('SUPABASE_URL=\n') && example.includes('SUPABASE_ANON_KEY=\n'))
+  const probe = await readFile(new URL('./verify-go-external-auth.go.tpl', import.meta.url))
+  await writeFile(join(project, 'external_auth_contract_test.go'), probe, { flag: 'wx' })
+  await checkBuild(project, 'Go external authentication', env)
+  console.log('Go external authentication passed against the isolated Supabase protocol fixture.')
+}
+
 async function verify() {
   const pg = process.env.MOLECULE_TEST_POSTGRESQL_URL
   assert.ok(pg, 'Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
@@ -1862,6 +1892,7 @@ async function verify() {
     const receipts = await verifyProject(root, 'full-stack', pg, redis)
     await verifyRedis(root, redis)
     await verifyRealtime(root)
+    await verifyExternalAuth(root)
     await writeGoBrowserReceipts(process.env.MOLECULE_GO_E2E_RECEIPT_DIR, receipts)
   } finally {
     await rm(root, { force: true, recursive: true })

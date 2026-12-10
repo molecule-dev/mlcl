@@ -84,6 +84,14 @@ Select one provider at creation with `--packages`, or add it later. Set credenti
 
 Trusted handlers can resolve the default with `modelhosting.RequireProvider(application.Registry(), "")`. Apply the application's authorization policy before exposing deployment or endpoint management to clients. A swap changes where future operations run. Remove or migrate existing endpoints through their previous provider when appropriate.
 
+## Verify identities through Supabase
+
+```sh
+mlcl add @molecule/api-external-auth-supabase --inject
+```
+
+Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the API environment. Use `externalauth.VerifyUserToken` with `application.Registry()` in application handlers that accept a Supabase user token. Authorize the returned identity for the operation before acting on its behalf.
+
 ## Configure realtime room transports
 
 ```sh

@@ -42,6 +42,11 @@ import {
   goErrorTrackingWiring,
 } from './go-error-tracking.js'
 import {
+  goExternalAuthEnvironment,
+  goExternalAuthProvider,
+  goExternalAuthWiring,
+} from './go-external-auth.js'
+import {
   goGeolocationEnvironment,
   goGeolocationPackage,
   goGeolocationWiring,
@@ -295,6 +300,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .map((name) => `\t\t\tapp.${name},\n`)
     .join('')
   const oauth = await goOAuthWiring(registry, packages, template)
+  const externalAuth = goExternalAuthProvider(registry, packages)
+  const externalAuthWiring = await goExternalAuthWiring(registry.module, externalAuth, template)
   const flagProviders = packages
     .map((name) => registry.packages[name]?.featureFlags)
     .filter((provider) => provider !== undefined)
@@ -426,6 +433,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     emailDelivery ||
     services.remote ||
     oauth.imports !== '' ||
+    externalAuth !== undefined ||
     delivery.webPush !== undefined ||
     webContent?.kind === 'molecule' ||
     webSearch !== undefined ||
@@ -454,6 +462,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     )
     .replace('{{REALTIME_IMPORTS}}\n', realtimeWiring.imports)
     .replace('{{REALTIME_MOUNT}}\n', realtimeWiring.mount)
+    .replace('{{EXTERNAL_AUTH_IMPORTS}}\n', externalAuthWiring.imports)
+    .replace('{{EXTERNAL_AUTH_SETUP}}\n', externalAuthWiring.setup)
     .replace('{{DRIVER_PATH}}', database.path)
     .replace('{{DATABASE_OPEN}}\n', () => openDatabase)
     .replaceAll('{{DATABASE_ENV}}', env)
@@ -700,6 +710,7 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   }
   if (packages.includes(GO_PGLITE_PACKAGE)) lines.push(...goPGliteEnvironment())
   lines.push(...goOAuthEnvironment(registry, packages))
+  lines.push(...goExternalAuthEnvironment(goExternalAuthProvider(registry, packages)))
   if (
     registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter?.kind === 'redis'
   ) {
@@ -1256,6 +1267,8 @@ export async function changeGoProject(
     goWebhookPackage(registry, injected)
     goRealtimePackage(registry, requested)
     goRealtimePackage(registry, injected)
+    goExternalAuthProvider(registry, requested)
+    goExternalAuthProvider(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))
     goStorageSearchSelection(registry, injected, databasePackage(registry, injected))
     if (operation === 'add' && !options.inject) {
