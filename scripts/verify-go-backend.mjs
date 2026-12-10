@@ -1985,6 +1985,48 @@ async function verifyESign(root) {
   console.log('Go Dropbox Sign passed startup and safe test invitation checks.')
 }
 
+async function verifyModeration(root) {
+  const project = join(root, 'go-moderation')
+  const openai = '@molecule/api-content-moderation-openai'
+  const molecule = '@molecule/api-content-moderation-molecule'
+  const env = {
+    DATABASE_URL: '',
+    MOLECULE_TEST_POSTGRESQL_URL: '',
+    OPENAI_API_KEY: 'go-openai',
+    OPENAI_MODERATION_BASE_URL: 'http://127.0.0.1:1',
+    MOLECULE_API_KEY: 'go-molecule',
+    MOLECULE_SERVICES_URL: 'http://127.0.0.1:1',
+  }
+  assertCLI(
+    await runCLI(
+      ['create', project, '--type', 'api', '--language', 'go', '--no-interactive', '--no-verify'],
+      root,
+      env,
+    ),
+    'Create Go content moderation fixture',
+  )
+  const main = await readFile(join(project, 'main.go'), 'utf8')
+  assertCLI(await runCLI(['add', openai, '--inject'], project, env), 'Inject Go OpenAI moderation')
+  const duplicate = await runCLI(['add', molecule, '--inject'], project, env)
+  assert.ok(duplicate.failed, 'Several default classifiers must require a provider swap.')
+  const probe = await readFile(new URL('./verify-go-moderation.go.tpl', import.meta.url))
+  await writeFile(join(project, 'moderation_contract_test.go'), probe, { flag: 'wx' })
+  await checkBuild(project, 'Go OpenAI content moderation', {
+    ...env,
+    GO_SCAFFOLD_CLASSIFIER: 'openai',
+  })
+  assertCLI(
+    await runCLI(['swap', molecule, '--replace', openai, '--no-interactive'], project, env),
+    'Swap Go moderation to Molecule',
+  )
+  await checkBuild(project, 'Go Molecule content moderation', {
+    ...env,
+    GO_SCAFFOLD_CLASSIFIER: 'molecule',
+  })
+  assert.equal(await readFile(join(project, 'main.go'), 'utf8'), main)
+  console.log('Go content moderation passed classification checks across a provider swap.')
+}
+
 async function verify() {
   const pg = process.env.MOLECULE_TEST_POSTGRESQL_URL
   assert.ok(pg, 'Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
@@ -2002,6 +2044,7 @@ async function verify() {
     await verifyExternalAuth(root)
     await verifyChatProviders(root)
     await verifyESign(root)
+    await verifyModeration(root)
     await writeGoBrowserReceipts(process.env.MOLECULE_GO_E2E_RECEIPT_DIR, receipts)
   } finally {
     await rm(root, { force: true, recursive: true })

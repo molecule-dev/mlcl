@@ -996,6 +996,15 @@ Select a provider by name with `ai.GetProviderByName(application.Registry(), nam
 
 The document extraction, email composition, image generation, moderation, quiz generation, retrieval-augmented QA, and workflow engine packages can also be selected with `mlcl add --inject`. The scaffold compiles each selected library's constructor. Construct the library in application code with its registry and the dependencies required by the operation.
 
+## Configure content classification
+
+```sh
+mlcl add @molecule/api-content-moderation-openai --inject
+mlcl swap @molecule/api-content-moderation-molecule --replace @molecule/api-content-moderation-openai
+```
+
+Set `OPENAI_API_KEY` for the OpenAI classifier or `MOLECULE_API_KEY` for the hosted Molecule classifier. Resolve the selected provider with `moderation.RequireClassifier(application.Registry())` in your server-side content handler and use `Check` or `CheckImage` before persisting content. Configure the full `moderation.Provider` separately when the application also manages user reports.
+
 ## Enable the AI model catalog
 
 ```sh

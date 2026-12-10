@@ -117,6 +117,26 @@
           "entryPoint": "Provider.Parse"
         }
       },
+      "@molecule/api-content-moderation-molecule": {
+        "requires": [
+          "@molecule/api-content-moderation"
+        ],
+        "minimumRuntime": "v0.0.0-20261210122458-f8397bf967c2",
+        "moderationClassifier": {
+          "kind": "molecule",
+          "path": "bonds/moderation/molecule"
+        }
+      },
+      "@molecule/api-content-moderation-openai": {
+        "requires": [
+          "@molecule/api-content-moderation"
+        ],
+        "minimumRuntime": "v0.0.0-20261210122458-f8397bf967c2",
+        "moderationClassifier": {
+          "kind": "openai",
+          "path": "bonds/moderation/openai"
+        }
+      },
       "@molecule/api-content-moderation": {
         "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {
@@ -195,10 +215,10 @@
         }
       },
       "@molecule/api-esign-hellosign": {
-        "minimumRuntime": "v0.0.0-20261210121447-e815dc3033a2",
         "requires": [
           "@molecule/api-esign"
         ],
+        "minimumRuntime": "v0.0.0-20261210121447-e815dc3033a2",
         "esign": {
           "kind": "hellosign",
           "path": "bonds/esign/hellosign"
