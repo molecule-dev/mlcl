@@ -17,6 +17,7 @@ import (
 	native "github.com/aws/aws-sdk-go-v2/service/s3"
 
 	"github.com/molecule-dev/molecule/go/bonds/uploads/filesystem"
+	"github.com/molecule-dev/molecule/go/bonds/uploads/mirror"
 	providerS3 "github.com/molecule-dev/molecule/go/bonds/uploads/s3"
 	"github.com/molecule-dev/molecule/go/core/uploads"
 	"github.com/molecule-dev/molecule/go/utilities/validation"
@@ -34,7 +35,8 @@ var minIOUploads minIOUploadFixture
 func TestMain(m *testing.M) {
 	flag.Parse()
 	// mlcl's typecheck compiles and invokes the test binary with no tests selected.
-	if os.Getenv("GO_MLCL_UPLOAD_PHASE") != "s3" || flag.Lookup("test.run").Value.String() == "^$" {
+	phase := os.Getenv("GO_MLCL_UPLOAD_PHASE")
+	if (phase != "s3" && phase != "mirror") || flag.Lookup("test.run").Value.String() == "^$" {
 		os.Exit(m.Run())
 	}
 	os.Exit(runMinIOFixture(m))
@@ -107,6 +109,12 @@ func TestScaffoldUploadsProvider(t *testing.T) {
 			t.Fatal("the generated app did not select filesystem uploads")
 		}
 		verifyUploadRoundTrip(t, provider, "")
+	case "mirror":
+		mirrored, ok := provider.(*mirror.Provider)
+		if !ok {
+			t.Fatal("the generated app did not select mirrored uploads")
+		}
+		verifyMirroredUpload(t, mirrored)
 	case "s3":
 		if _, ok := provider.(*providerS3.Provider); !ok {
 			t.Fatal("the generated app did not select S3 uploads")
@@ -125,6 +133,42 @@ func TestScaffoldUploadsProvider(t *testing.T) {
 	default:
 		t.Fatal("select the scoped uploads fixture provider")
 	}
+}
+
+func verifyMirroredUpload(t *testing.T, provider *mirror.Provider) {
+	t.Helper()
+	const payload = "go-generated-mirror-copy"
+	ctx := t.Context()
+	file, err := provider.Upload(ctx, uploads.Input{
+		Body: strings.NewReader(payload), Filename: "go-mirror.txt", Field: "go-fixture", MIMEType: "text/plain",
+	})
+	if err != nil || !file.Uploaded || file.Size != int64(len(payload)) {
+		t.Fatal("the generated mirror did not commit the upload")
+	}
+	locations, err := provider.Locate(ctx, file.ID)
+	if err != nil || len(locations) != 2 || locations[0].Target != "filesystem" || locations[1].Target != "s3" ||
+		locations[0].Present == nil || !*locations[0].Present || locations[1].Present == nil || !*locations[1].Present ||
+		!strings.HasPrefix(locations[1].ID, minIOUploads.prefix) {
+		t.Fatal("the mirror did not identify both scoped copies")
+	}
+	minIOUploads.cleanupObject(t, locations[1].ID)
+	minIOUploads.listExpected(t, locations[1].ID)
+	if err := os.Remove(filepath.Join(os.Getenv("FILE_UPLOAD_PATH"), locations[0].ID)); err != nil {
+		t.Fatal("could not remove the local copy to verify MinIO fallback")
+	}
+	stream, err := provider.Get(ctx, file.ID)
+	if err != nil || stream == nil {
+		t.Fatal("the mirror did not fall back to MinIO")
+	}
+	body, readErr := io.ReadAll(stream)
+	if err := errors.Join(readErr, stream.Close()); err != nil || string(body) != payload {
+		t.Fatal("the MinIO fallback changed the uploaded bytes")
+	}
+	if err := provider.Delete(ctx, file.ID); err != nil {
+		t.Fatal("the mirror could not remove the remaining copy")
+	}
+	expectMissing(t, provider, file.ID)
+	minIOUploads.listExpected(t)
 }
 
 func verifyUploadRoundTrip(t *testing.T, provider uploads.Provider, prefix string) {

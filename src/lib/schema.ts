@@ -1888,6 +1888,12 @@ export const GoApiRegistry = z.object({
             path: GoProviderPath,
             directoryEnv: GoEnvironmentName,
           }),
+          z.object({
+            kind: z.literal('mirror'),
+            path: GoProviderPath,
+            filesystem: z.string().min(1),
+            s3: z.string().min(1),
+          }),
         ])
         .optional(),
       search: z

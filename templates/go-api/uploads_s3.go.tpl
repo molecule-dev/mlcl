@@ -1,4 +1,4 @@
-	uploadSettings := uploadsbackend.ConfigFromEnvironment()
+	uploadSettings := {{UPLOAD_ALIAS}}.ConfigFromEnvironment()
 	uploadSettings.Bucket = strings.TrimSpace(uploadSettings.Bucket)
 	if bucket := strings.TrimSpace(setting("{{UPLOAD_BUCKET_ENV}}")); bucket != "" {
 		uploadSettings.Bucket = bucket
@@ -31,9 +31,8 @@
 		(uploadSettings.AccessKeyID == "" && uploadSettings.SessionToken != "") {
 		return nil, closeDatabase(errors.New("configure {{UPLOAD_ACCESS_KEY_ENV}} and {{UPLOAD_SECRET_KEY_ENV}} together when using explicit S3 credentials"))
 	}
-	uploadProvider, err := uploadsbackend.Open(ctx, uploadSettings)
+	{{UPLOAD_PROVIDER}}, err := {{UPLOAD_ALIAS}}.Open(ctx, uploadSettings)
 	if err != nil {
 		return nil, closeDatabase(errors.New("could not open S3 uploads; check the bucket, prefix and connection settings"))
 	}
-	config.Uploads = uploadProvider
-	providerClosers = append(providerClosers, uploadProvider.Close)
+	providerClosers = append(providerClosers, {{UPLOAD_PROVIDER}}.Close)

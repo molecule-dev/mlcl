@@ -1,6 +1,9 @@
 import type { GoApiRegistry } from './schema.js'
 
 type Package = GoApiRegistry['packages'][string]
+type Uploads = NonNullable<Package['uploads']>
+type FilesystemUploads = Extract<Uploads, { directoryEnv: string }>
+type S3Uploads = Extract<Uploads, { kind: 's3' }>
 type Search = NonNullable<Package['search']>
 type RemoteSearch = Extract<Search, { apiKeyEnv: string }>
 
@@ -8,6 +11,7 @@ type Selection = {
   uploadPackage: string | undefined
   searchPackage: string | undefined
   uploads: Package['uploads']
+  mirror: { filesystem: FilesystemUploads; s3: S3Uploads } | undefined
   search: Package['search']
 }
 
@@ -30,12 +34,21 @@ export function goStorageSearchSelection(
   const searchPackage = singleProvider(registry, packages, 'search')
   const uploads = registry.packages[uploadPackage ?? '']?.uploads
   const search = registry.packages[searchPackage ?? '']?.search
+  let mirror: Selection['mirror']
+  if (uploads && 'filesystem' in uploads) {
+    const filesystem = registry.packages[uploads.filesystem]?.uploads
+    const s3 = registry.packages[uploads.s3]?.uploads
+    if (!filesystem || !('directoryEnv' in filesystem) || !s3 || !('bucketEnv' in s3)) {
+      throw new Error('Go mirrored uploads require filesystem and S3 provider definitions.')
+    }
+    mirror = { filesystem, s3 }
+  }
   if (search && 'database' in search && search.database !== database) {
     throw new Error(
       `Go search provider ${searchPackage} requires ${search.database} as the selected database.`,
     )
   }
-  return { uploadPackage, searchPackage, uploads, search }
+  return { uploadPackage, searchPackage, uploads, mirror, search }
 }
 
 function isRemote(search?: Search): search is RemoteSearch {
@@ -43,30 +56,32 @@ function isRemote(search?: Search): search is RemoteSearch {
 }
 
 async function uploadWiring(
-  uploads: Package['uploads'],
+  uploads: FilesystemUploads | S3Uploads,
   readTemplate: (name: string) => Promise<string>,
+  alias: string,
+  variable: string,
 ): Promise<string> {
-  if (!uploads) return ''
-  if ('directoryEnv' in uploads) {
-    return (await readTemplate('uploads_filesystem.go')).replaceAll(
-      '{{UPLOAD_DIRECTORY_ENV}}',
-      uploads.directoryEnv,
-    )
-  }
-  return (await readTemplate('uploads_s3.go'))
-    .replaceAll('{{UPLOAD_BUCKET_ENV}}', uploads.bucketEnv)
-    .replaceAll('{{UPLOAD_PREFIX_ENV}}', uploads.prefixEnv)
-    .replaceAll('{{UPLOAD_REGION_ENV}}', uploads.regionEnv)
-    .replaceAll('{{UPLOAD_ENDPOINT_ENV}}', uploads.endpointEnv)
-    .replaceAll('{{UPLOAD_PATH_STYLE_ENV}}', uploads.pathStyleEnv)
-    .replaceAll('{{UPLOAD_ACCESS_KEY_ENV}}', uploads.accessKeyEnv)
-    .replaceAll('{{UPLOAD_SECRET_KEY_ENV}}', uploads.secretKeyEnv)
-    .replaceAll('{{UPLOAD_SESSION_TOKEN_ENV}}', uploads.sessionTokenEnv)
+  const settings =
+    'directoryEnv' in uploads
+      ? (await readTemplate('uploads_filesystem.go')).replaceAll(
+          '{{UPLOAD_DIRECTORY_ENV}}',
+          uploads.directoryEnv,
+        )
+      : (await readTemplate('uploads_s3.go'))
+          .replaceAll('{{UPLOAD_BUCKET_ENV}}', uploads.bucketEnv)
+          .replaceAll('{{UPLOAD_PREFIX_ENV}}', uploads.prefixEnv)
+          .replaceAll('{{UPLOAD_REGION_ENV}}', uploads.regionEnv)
+          .replaceAll('{{UPLOAD_ENDPOINT_ENV}}', uploads.endpointEnv)
+          .replaceAll('{{UPLOAD_PATH_STYLE_ENV}}', uploads.pathStyleEnv)
+          .replaceAll('{{UPLOAD_ACCESS_KEY_ENV}}', uploads.accessKeyEnv)
+          .replaceAll('{{UPLOAD_SECRET_KEY_ENV}}', uploads.secretKeyEnv)
+          .replaceAll('{{UPLOAD_SESSION_TOKEN_ENV}}', uploads.sessionTokenEnv)
+  return settings.replaceAll('{{UPLOAD_ALIAS}}', alias).replaceAll('{{UPLOAD_PROVIDER}}', variable)
 }
 
 export async function goStorageSearchWiring(
   module: string,
-  { uploads, search }: Selection,
+  { uploads, mirror, search }: Selection,
   readTemplate: (name: string) => Promise<string>,
 ): Promise<{
   imports: string
@@ -76,13 +91,23 @@ export async function goStorageSearchWiring(
   searchHelpers: string
 }> {
   const remote = isRemote(search)
-  const uploadsSetup = await uploadWiring(uploads, readTemplate)
-  const imports = [
+  const imports: string[] = [
     uploads && `\tuploadsbackend "${module}/${uploads.path}"\n`,
     search && `\tsearchbackend "${module}/${search.path}"\n`,
-  ]
-    .filter(Boolean)
-    .join('')
+  ].filter((value) => value !== undefined)
+  let uploadsSetup = ''
+  if (mirror) {
+    imports.push(`\tuploadsfilesystem "${module}/${mirror.filesystem.path}"\n`)
+    imports.push(`\tuploadss3 "${module}/${mirror.s3.path}"\n`)
+    uploadsSetup =
+      (await uploadWiring(mirror.filesystem, readTemplate, 'uploadsfilesystem', 'localUploads')) +
+      (await uploadWiring(mirror.s3, readTemplate, 'uploadss3', 'remoteUploads')) +
+      (await readTemplate('uploads_mirror.go'))
+  } else if (uploads && !('filesystem' in uploads)) {
+    uploadsSetup =
+      (await uploadWiring(uploads, readTemplate, 'uploadsbackend', 'uploadProvider')) +
+      '\tconfig.Uploads = uploadProvider\n'
+  }
   let searchSetup = ''
   if (search) {
     let config = search.kind === 'postgres' ? 'searchbackend.Config{Pool: pool}' : 'pool'
@@ -127,7 +152,7 @@ export async function goStorageSearchWiring(
         .replace('{{SEARCH_PING}}\n', readiness)
   }
   return {
-    imports,
+    imports: imports.join(''),
     remote,
     uploadsSetup,
     searchSetup,
@@ -135,27 +160,31 @@ export async function goStorageSearchWiring(
   }
 }
 
-export function goStorageSearchEnvironment({ uploads, search }: Selection): string[] {
+export function goStorageSearchEnvironment({ uploads, mirror, search }: Selection): string[] {
   const lines: string[] = []
-  if (uploads && 'directoryEnv' in uploads) {
+  const filesystem =
+    mirror?.filesystem ?? (uploads && 'directoryEnv' in uploads ? uploads : undefined)
+  const s3 = mirror?.s3 ?? (uploads && 'bucketEnv' in uploads ? uploads : undefined)
+  if (filesystem) {
     lines.push(
       '',
       '# Optional writable directory for filesystem uploads.',
-      `${uploads.directoryEnv}=`,
+      `${filesystem.directoryEnv}=`,
     )
-  } else if (uploads) {
+  }
+  if (s3) {
     lines.push(
       '',
       '# S3 requires a private bucket and an application-specific key prefix.',
       ...[
-        uploads.bucketEnv,
-        uploads.prefixEnv,
-        uploads.regionEnv,
-        uploads.endpointEnv,
-        uploads.pathStyleEnv,
-        uploads.accessKeyEnv,
-        uploads.secretKeyEnv,
-        uploads.sessionTokenEnv,
+        s3.bucketEnv,
+        s3.prefixEnv,
+        s3.regionEnv,
+        s3.endpointEnv,
+        s3.pathStyleEnv,
+        s3.accessKeyEnv,
+        s3.secretKeyEnv,
+        s3.sessionTokenEnv,
       ].map((name) => `${name}=`),
     )
   }

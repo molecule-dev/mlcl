@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/molecule-dev/molecule/go/bonds/uploads/mirror"
 	"github.com/molecule-dev/molecule/go/core/search"
 	"github.com/molecule-dev/molecule/go/core/uploads"
 	"github.com/molecule-dev/molecule/go/infrastructure/bond"
@@ -38,9 +39,22 @@ func TestScaffoldStorageSearch(t *testing.T) {
 	if uploads.HasProvider(&independent) || search.HasProvider(&independent) {
 		t.Fatal("the selected providers escaped the application registry")
 	}
-	verifyUpload(t, storage)
-
-	switch os.Getenv("GO_STORAGE_SEARCH_MODE") {
+	mode := os.Getenv("GO_STORAGE_SEARCH_MODE")
+	if mode != "mirror" {
+		verifyUpload(t, storage)
+	}
+	switch mode {
+	case "mirror":
+		provider, ok := storage.(*mirror.Provider)
+		if !ok || provider.Ping(t.Context()) != nil {
+			t.Fatal("the mirror did not reach both configured upload targets")
+		}
+		targets := provider.Targets()
+		if len(targets) != 2 || targets[0].Name != "filesystem" || targets[1].Name != "s3" ||
+			!targets[0].Required || !targets[1].Required {
+			t.Fatal("the generated mirror did not require both copies")
+		}
+		verifyLocalIndex(t, index)
 	case "sql":
 		verifyLocalIndex(t, index)
 	case "meili":

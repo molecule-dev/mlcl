@@ -12,6 +12,7 @@ import { execa } from 'execa'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const filesystem = '@molecule/api-uploads-filesystem'
 const s3 = '@molecule/api-uploads-s3'
+const mirror = '@molecule/api-uploads-mirror'
 const uploadCore = '@molecule/api-uploads'
 const fixture = 's3_uploads_test.go'
 const steps = ['typecheck', 'lint', 'build', 'unit']
@@ -113,16 +114,18 @@ async function unchanged(project, names, original) {
   }
 }
 
-async function selected(project, expected, other) {
+async function selected(project, expected) {
   const [state, wiring] = await snapshot(project, managedFiles.slice(0, 2))
   const { requested, injected } = JSON.parse(state.toString('utf8'))
   for (const packages of [requested, injected]) {
     verify(
-      packages.includes(expected) && packages.includes(uploadCore) && !packages.includes(other),
+      packages.includes(uploadCore) &&
+        [filesystem, s3, mirror].filter((provider) => packages.includes(provider)).join() ===
+          expected,
       'The Go uploads selection must retain the interface and exactly one provider.',
     )
   }
-  const path = expected === s3 ? 's3' : 'filesystem'
+  const path = expected.slice('@molecule/api-uploads-'.length)
   verify(
     wiring.toString('utf8').includes(`/bonds/uploads/${path}"`),
     'The scaffold did not render the selected uploads provider.',
@@ -168,7 +171,7 @@ async function verifyS3Uploads() {
     const owned = await snapshot(project, ownerFiles)
     const managed = await snapshot(project, managedFiles)
     await verifyPin(project, env, registry.goApi)
-    await selected(project, filesystem, s3)
+    await selected(project, filesystem)
     await check(project, env, 'filesystem')
 
     const rejected = await runCLI(
@@ -182,20 +185,21 @@ async function verifyS3Uploads() {
 
     for (const [next, previous, mode] of [
       [s3, filesystem, 's3'],
-      [filesystem, s3, 'filesystem'],
+      [mirror, s3, 'mirror'],
+      [filesystem, mirror, 'filesystem'],
     ]) {
       passed(
         await runCLI(['swap', next, '--replace', previous, '--no-interactive'], project, env),
         `Swap Go uploads to ${mode}`,
       )
       await verifyPin(project, env, registry.goApi)
-      await selected(project, next, previous)
+      await selected(project, next)
       await unchanged(project, ownerFiles, owned)
       await check(project, env, mode)
     }
     await unchanged(project, managedFiles, managed)
     console.log(
-      'Go SQLite uploads passed filesystem–MinIO–filesystem swaps and scoped key isolation.',
+      'Go SQLite uploads passed filesystem, MinIO, and mirror swaps with scoped key isolation.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })

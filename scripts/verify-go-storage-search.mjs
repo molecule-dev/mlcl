@@ -17,6 +17,7 @@ const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const sqlite = '@molecule/api-database-sqlite'
 const postgres = '@molecule/api-database-postgresql'
 const filesystem = '@molecule/api-uploads-filesystem'
+const mirror = '@molecule/api-uploads-mirror'
 const searchSqlite = '@molecule/api-search-sqlite'
 const searchPostgres = '@molecule/api-search-postgres'
 const searchElasticsearch = '@molecule/api-search-elasticsearch'
@@ -97,7 +98,7 @@ async function withPostgres(base, verify) {
   }
 }
 
-async function withLoopbackSearch(handler, verify) {
+async function withLoopbackServer(handler, verify) {
   const server = createServer(handler)
   await new Promise((resolve, reject) => {
     server.once('error', reject).listen(0, '127.0.0.1', resolve)
@@ -116,7 +117,7 @@ async function withSearchStub(credentialHeader, formattedKey, verify) {
   const key = randomBytes(24).toString('hex')
   let healthy = 0
   let unexpected = 0
-  await withLoopbackSearch(
+  await withLoopbackServer(
     (request, response) => {
       const valid =
         request.method === 'GET' &&
@@ -147,7 +148,7 @@ async function withElasticsearchStub(prefix, verify) {
   let unexpected = 0
   const readiness = `/${prefix}-go-ready/_doc/go-probe`
   const fixture = `/${prefix}-go-fixture/_doc/go-document`
-  await withLoopbackSearch(
+  await withLoopbackServer(
     (request, response) => {
       const auth = expected.indexOf(request.headers.authorization)
       response.setHeader('Content-Type', 'application/json')
@@ -175,6 +176,50 @@ async function withElasticsearchStub(prefix, verify) {
     reads.size === 4 && unexpected === 0,
     'Elasticsearch uses its namespace and reaches the loopback fixture with both auth modes.',
   )
+}
+
+async function verifyMirrorSwap(project, env) {
+  const bucket = `go-mirror-${randomUUID()}`
+  const accessKey = `go-${randomBytes(12).toString('hex')}`
+  let ready = 0
+  let unexpected = 0
+  await withLoopbackServer(
+    (request, response) => {
+      const path = request.url?.split('?')[0]
+      const valid =
+        request.method === 'HEAD' &&
+        (path === `/${bucket}` || path === `/${bucket}/`) &&
+        request.headers.authorization?.startsWith(`AWS4-HMAC-SHA256 Credential=${accessKey}/`)
+      if (valid) ready++
+      else unexpected++
+      response.writeHead(valid ? 200 : 400).end()
+    },
+    async (port) => {
+      const settings = {
+        ...env,
+        AWS_S3_ENDPOINT: `http://127.0.0.1:${port}`,
+        AWS_S3_BUCKET: bucket,
+        AWS_S3_PREFIX: `go-mirror-${randomUUID()}`,
+        AWS_S3_FORCE_PATH_STYLE: 'true',
+        AWS_ACCESS_KEY_ID: accessKey,
+        AWS_SECRET_ACCESS_KEY: randomBytes(32).toString('hex'),
+        AWS_SESSION_TOKEN: '',
+        AWS_S3_REGION: 'us-east-1',
+      }
+      successful(await swap(project, settings, mirror, filesystem), 'Selecting mirrored uploads')
+      const wiring = await readFile(join(project, 'molecule_generated.go'), 'utf8')
+      for (const provider of ['filesystem', 's3', 'mirror']) {
+        assert.ok(wiring.includes(`/bonds/uploads/${provider}"`), 'The mirror wires both targets.')
+      }
+      await checkProject(
+        project,
+        { ...settings, GO_STORAGE_SEARCH_MODE: 'mirror' },
+        'Mirrored uploads',
+      )
+      successful(await swap(project, settings, filesystem, mirror), 'Restoring filesystem uploads')
+    },
+  )
+  assert.ok(ready > 0 && unexpected === 0, 'Only the isolated S3 bucket received readiness probes.')
 }
 
 function swap(project, env, next, previous) {
@@ -282,6 +327,7 @@ async function verifyStorageSearch() {
     )
     successful(inject, 'Reinjecting filesystem uploads and SQLite search')
     await checkProject(project, env, 'SQLite search and filesystem uploads')
+    await verifyMirrorSwap(project, env)
     await rejectSwap(project, env, postgres, sqlite, /search[\s\S]*requires[\s\S]*sqlite/i)
     await rejectSwap(
       project,

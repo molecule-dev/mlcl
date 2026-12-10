@@ -1371,6 +1371,18 @@
           "directoryEnv": "FILE_UPLOAD_PATH"
         }
       },
+      "@molecule/api-uploads-mirror": {
+        "requires": [
+          "@molecule/api-uploads"
+        ],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "uploads": {
+          "kind": "mirror",
+          "path": "bonds/uploads/mirror",
+          "filesystem": "@molecule/api-uploads-filesystem",
+          "s3": "@molecule/api-uploads-s3"
+        }
+      },
       "@molecule/api-uploads-s3": {
         "requires": [
           "@molecule/api-uploads"

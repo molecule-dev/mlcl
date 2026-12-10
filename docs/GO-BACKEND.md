@@ -60,7 +60,9 @@ Set `AWS_S3_REGION` for the bucket's region. For MinIO or another S3-compatible 
 
 The swap directs subsequent upload operations to S3. Move any existing files that the application still needs before starting it with the new storage provider.
 
-From the built MLCL checkout, run `node scripts/verify-go-s3-uploads.mjs` to check the generated SQLite app against loopback MinIO. Set `DEPLOY_TARGET_S3_ENDPOINT`, `DEPLOY_TARGET_S3_ACCESS_KEY_ID`, and `DEPLOY_TARGET_S3_SECRET_ACCESS_KEY`. The fixture uses `DEPLOY_TARGET_S3_REGION` when set and creates its own bucket with a `go-` name.
+Use `mlcl swap @molecule/api-uploads-mirror --replace @molecule/api-uploads-s3` to store every upload in both the application directory and the private S3 bucket. Use the same S3 settings and set `FILE_UPLOAD_PATH` to a private, writable directory. Both copies must succeed before the upload is committed. Reads try the filesystem first, then S3. Preserve the returned file ID when reading or deleting an upload.
+
+From the built MLCL checkout, run `node scripts/verify-go-s3-uploads.mjs` to check filesystem, S3, and mirrored uploads in a generated SQLite app against loopback MinIO. Set `DEPLOY_TARGET_S3_ENDPOINT`, `DEPLOY_TARGET_S3_ACCESS_KEY_ID`, and `DEPLOY_TARGET_S3_SECRET_ACCESS_KEY`. The fixture uses `DEPLOY_TARGET_S3_REGION` when set and creates its own bucket with a `go-` name.
 
 ### Configure search
 
