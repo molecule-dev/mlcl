@@ -30,7 +30,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '114cb4b05c0a964d7630959c896433099cf0ade1'
+const PREVIEW_RUNTIME = 'd1683f1ff431c43159e3be0a2277cc013a2b81e6'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -104,6 +104,7 @@ const ORDER = '@molecule/api-resource-order'
 const PRODUCT = '@molecule/api-resource-product'
 const PROJECT = '@molecule/api-resource-project'
 const PROPERTY = '@molecule/api-resource-property'
+const QR_CODE = '@molecule/api-qr-code'
 const REACTION = '@molecule/api-resource-reaction'
 const READINGS = '@molecule/api-resource-readings'
 const REPUTATION = '@molecule/api-reputation'
@@ -256,6 +257,7 @@ const packages = z.enum([
   PRODUCT,
   PROJECT,
   PROPERTY,
+  QR_CODE,
   REACTION,
   READINGS,
   REPUTATION,
@@ -560,6 +562,7 @@ molecule-api-status-page = { ${runtime} }
 molecule-api-streak = { ${runtime} }
 molecule-api-subscriber = { ${runtime} }
 molecule-api-tag = { ${runtime} }
+molecule-api-qr-code = { ${runtime} }
 molecule-api-task = { ${runtime} }
 molecule-api-thread = { ${runtime} }
 molecule-api-trash = { ${runtime} }
@@ -1764,6 +1767,11 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let reactions = ReactionResource::new(Arc::clone(&database), auth.clone(), Arc::clone(&bonds)).await?;
         api = api.merge(reactions.router());
     }
+    if config.includes("${QR_CODE}") {
+        api = api.merge(molecule_api_qr_code::router(
+            molecule_api_qr_code::HandlerOptions::default(),
+        ));
+    }
     if config.includes("${READINGS}") {
         let readings = ReadingStore::open(Arc::clone(&database), readings_dialect).await?;
         api = api.merge(Readings::new(readings, auth.clone()).router());
@@ -2452,6 +2460,7 @@ async function checkRustPackageSupport(
     [PRODUCT, 'molecule-api-product', 'product'],
     [PROJECT, 'molecule-api-project', 'project'],
     [PROPERTY, 'molecule-api-property', 'property'],
+    [QR_CODE, 'molecule-api-qr-code', 'QR code'],
     [REACTION, 'molecule-api-reaction', 'reaction'],
     [READINGS, 'molecule-api-readings', 'readings'],
     [REPUTATION, 'molecule-api-reputation', 'reputation'],
@@ -2525,6 +2534,7 @@ async function checkRustPackageSupport(
       PRODUCT,
       PROJECT,
       PROPERTY,
+      QR_CODE,
       ...rateLimitProviders.options,
       REALTIME_WS,
       UPLOADS_FILESYSTEM,

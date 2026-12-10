@@ -158,6 +158,8 @@ Run `mlcl add @molecule/api-resource-tag --inject` for the public taxonomy at `/
 
 Signed-in users attach tags with `POST /api/{resource_type}/{resource_id}/tags` and detach them with `DELETE /api/{resource_type}/{resource_id}/tags/{tag_id}`. Association writes return `404` until the application registers a `TagOwnership` resolver under `molecule_api_tag::OWNERSHIP`, named for the corresponding `resource_type`. The resolver checks whether the signed-in user may modify the parent resource. Register resolvers for host-owned resources whose associations are intended for public discovery through `/api/tags/{slug}/resources`.
 
+Run `mlcl add @molecule/api-qr-code --inject` to mount `GET /api/qr/{value}`. URL-encode the value as a single path segment. The endpoint defaults to PNG and also accepts `format=svg` and `format=dataUrl`. The scaffold limits the requested size to 1,024 pixels and uses the published encoder's byte format. For UTF-8 QR content, mount an explicitly configured `molecule_api_qr_code::Handler`.
+
 Run `mlcl add @molecule/api-resource-subscriber --inject` to manage subscriptions. Set `MOLECULE_SUBSCRIBER_ADMIN_USER_IDS` to a separate comma-separated list of trusted user UUIDs, then restart the API. Signed-in operators with `manage` permission on `subscriber` can issue a subscription with `POST /api/subscribers`, list subscriptions with `GET /api/subscribers`, and read or delete individual subscriptions at `/api/subscribers/{id}`. An unset or blank list denies operator access.
 
 The creation response is the only response that returns `confirmToken` and `unsubscribeToken`, and it uses `Cache-Control: no-store`. Use the tokens in the public `GET /api/subscribers/confirm/{token}` and `POST /api/subscribers/unsubscribe/{token}` routes. Rust stores SHA-256 digests for new tokens and continues to honor previously issued legacy tokens. Delivery belongs to the trusted application, which can use the returned tokens to build its confirmation and unsubscribe links.
@@ -210,7 +212,9 @@ Signed-in users submit `receipt` and `planKey` in the JSON body of `POST /api/us
 
 For App Store notifications, configure `POST /api/users/payment-notification/apple` and set `PAYMENT_NOTIFICATION_SECRET`. The API checks the shared secret supplied in `X-Payment-Notification-Secret` or in the configured callback's `secret` query parameter, then verifies the signed Apple envelope and transaction before applying any update.
 
-In live checks, Google issued an OAuth token for the Android Publisher scope. The Publisher subscription lookup returned HTTP `401`. The Apple sandbox returned `21002` for a malformed synthetic receipt. Acceptance of a real purchase remains unverified for Apple and Google Play.
+Google Play publishes notifications to `POST /api/users/payment-notification/google` using the same shared-secret settings. The Rust provider rechecks purchases and refunds with Android Publisher. An already verified subscription remains attached to its original account when Google assigns a new order number at renewal.
+
+In live checks, Google issued an OAuth token for the Android Publisher scope and the subscription catalog read passed. An individual synthetic purchase lookup returned HTTP `401`. The Apple sandbox returned `21002` for a malformed synthetic receipt. Acceptance of a real purchase remains unverified for Apple and Google Play.
 
 `mlcl check` runs Cargo type checking, Clippy, and the build in sequence so they can share Cargo’s build cache. Cargo steps have up to ten minutes each within the 15-minute check budget. Add `--steps unit` to run the generated readiness test. From a mixed workspace, the CLI discovers both the Rust API and the React app. The generated `Cargo.toml` pins a Git revision of the Molecule Rust workspace while its crates are in preview. An initial build needs access to GitHub and crates.io.
 

@@ -678,6 +678,7 @@ async function verifyScaffolds(browser) {
   const streak = '@molecule/api-streak'
   const subscriber = '@molecule/api-resource-subscriber'
   const tag = '@molecule/api-resource-tag'
+  const qrCode = '@molecule/api-qr-code'
   const task = '@molecule/api-resource-task'
   const thread = '@molecule/api-resource-thread'
   const trash = '@molecule/api-trash'
@@ -1150,6 +1151,7 @@ async function verifyScaffolds(browser) {
         '--task',
         '--status-page',
         '--tag',
+        '--qr-code',
         '--subscriber',
         '--product',
         '--oauth',
@@ -1313,6 +1315,7 @@ async function verifyScaffolds(browser) {
           paymentMethod,
           product,
           property,
+          qrCode,
           resourceTemplate,
           roomType,
           statusPage,
@@ -1367,6 +1370,7 @@ async function verifyScaffolds(browser) {
         paymentMethod,
         product,
         property,
+        qrCode,
         resourceTemplate,
         roomType,
         statusPage,
@@ -3171,6 +3175,26 @@ async function verifyClient(endpoint, options) {
       assert.ok(!summary.services.some((service) => service.name === name))
       assert.ok(!services.some((service) => service.name === name))
       assert.ok(!incidents.some((incident) => incident.title === title))
+    }
+    if (options.has('--qr-code')) {
+      phase = 'injected QR code route'
+      const code = `/qr/${encodeURIComponent('rust-café/fixture')}`
+      const svg = await request(`${code}?format=svg&format=png&size=72.5`, 'GET', undefined, false)
+      assert.equal(svg.status, 200)
+      assert.equal(svg.headers.get('content-type'), 'image/svg+xml')
+      assert.match(await svg.text(), /^<svg .*width="72\.5".*shape-rendering="crispEdges">/)
+      const png = await request(code, 'GET', undefined, false)
+      assert.equal(png.status, 200)
+      assert.equal(png.headers.get('content-type'), 'image/png')
+      const bytes = Buffer.from(await png.arrayBuffer())
+      assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+      assert.equal(Number(png.headers.get('content-length')), bytes.length)
+      const dataUrl = await request(`${code}?format=dataUrl`, 'GET', undefined, false)
+      assert.equal(dataUrl.status, 200)
+      assert.match(await dataUrl.text(), /^data:image\/svg\+xml;base64,/)
+      const invalid = await request(`${code}?size=4097`, 'GET', undefined, false)
+      assert.equal(invalid.status, 400)
+      assert.deepEqual(await invalid.json(), { error: 'size must be ≤ 1024' })
     }
     if (options.has('--tag')) {
       phase = 'injected tag taxonomy permits public reads'
