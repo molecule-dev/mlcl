@@ -204,10 +204,17 @@ describe('platform API client (mock api.molecule.dev)', () => {
     expect(projects).toEqual([{ id: 'p_1', name: 'blog', role: 'owner' }])
   })
 
-  it('putProjectEnv PUTs the values shape the IDE editor saves', async () => {
+  it('putProjectEnv PUTs the envVars + optional environment shape the IDE editor saves', async () => {
     await putProjectEnv('p_1', { STRIPE_SECRET_KEY: 'sk_x' }, 'tok')
     expect(requests[0]).toMatchObject({ method: 'PUT', path: '/projects/p_1/env' })
-    expect(requests[0].body).toEqual({ values: { STRIPE_SECRET_KEY: 'sk_x' } })
+    expect(requests[0].body).toEqual({ envVars: { STRIPE_SECRET_KEY: 'sk_x' } })
+
+    await putProjectEnv('p_1', { STRIPE_SECRET_KEY: 'sk_live_y' }, 'tok', { environment: 'prod' })
+    expect(requests[1]).toMatchObject({ method: 'PUT', path: '/projects/p_1/env' })
+    expect(requests[1].body).toEqual({
+      envVars: { STRIPE_SECRET_KEY: 'sk_live_y' },
+      environment: 'prod',
+    })
   })
 
   it('createDeployment POSTs and returns the deployment id', async () => {

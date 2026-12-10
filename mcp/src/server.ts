@@ -1420,17 +1420,40 @@ server.registerTool(
   {
     title: 'Push local .env to molecule.dev',
     description:
-      "Push the project's local .env values up to the molecule.dev project's env store (the same store the IDE env editor and the deploys read). Requires login and a project id (list_projects).",
+      "Push the project's local .env values up to the molecule.dev project's env store (the same store the IDE env editor and deploys read). Skips empty, sandbox-blocked, platform-generated, and local runtime keys (DATABASE_URL, PORT, NODE_ENV) by default. Requires login and a project id (list_projects).",
     inputSchema: {
       project_id: z.string().describe('Project id from list_projects'),
+      scope: z
+        .enum(['all', 'dev', 'prod'])
+        .optional()
+        .describe('Environment scope (all = shared, dev, or prod; default all)'),
+      keys: z.array(z.string().max(200)).optional().describe('Optional allowlist of keys to push'),
+      file: z
+        .string()
+        .optional()
+        .describe('Read from a specific .env file instead of workspace api/.env'),
+      app: z.boolean().optional().describe('Push app/.env instead of api/.env'),
+      dry_run: z
+        .boolean()
+        .optional()
+        .describe('Preview which keys would be pushed/skipped without calling molecule.dev'),
       directory: z
         .string()
         .optional()
         .describe('Project directory whose .env to push (default cwd)'),
     },
   },
-  tracked('push_env_vars', async ({ project_id: projectId, directory }) =>
-    text(await runPlatformCli(['env', 'push', '--project', projectId], directory)),
+  tracked(
+    'push_env_vars',
+    async ({ project_id: projectId, scope, keys, file, app, dry_run: dryRun, directory }) => {
+      const args = ['env', 'push', '--project', projectId]
+      if (scope) args.push('--scope', scope)
+      if (keys?.length) args.push('--keys', keys.join(','))
+      if (file) args.push('--file', file)
+      if (app) args.push('--app')
+      if (dryRun) args.push('--dry-run')
+      return text(await (dryRun ? runCli(args, directory) : runPlatformCli(args, directory)))
+    },
   ),
 )
 
@@ -1439,17 +1462,104 @@ server.registerTool(
   {
     title: 'Pull molecule.dev env into local .env',
     description:
-      "Pull the molecule.dev project's env values into the local .env. Server-side write-only values arrive masked and are skipped with a warning (they cannot be round-tripped). Requires login and a project id (list_projects).",
+      "Pull the molecule.dev project's env values into the local .env (uses /env/raw for owners/admins; falls back to skipping masked values for non-admin editors). Requires login and a project id (list_projects).",
     inputSchema: {
       project_id: z.string().describe('Project id from list_projects'),
+      scope: z
+        .enum(['all', 'dev', 'prod'])
+        .optional()
+        .describe('Environment scope to pull (all, dev, or prod; default all)'),
+      app: z.boolean().optional().describe('Write into app/.env instead of api/.env'),
       directory: z
         .string()
         .optional()
         .describe('Project directory to write .env into (default cwd)'),
     },
   },
-  tracked('pull_env_vars', async ({ project_id: projectId, directory }) =>
-    text(await runPlatformCli(['env', 'pull', '--project', projectId], directory)),
+  tracked('pull_env_vars', async ({ project_id: projectId, scope, app, directory }) => {
+    const args = ['env', 'pull', '--project', projectId]
+    if (scope) args.push('--scope', scope)
+    if (app) args.push('--app')
+    return text(await runPlatformCli(args, directory))
+  }),
+)
+
+server.registerTool(
+  'import_env_vars',
+  {
+    title: 'Import env vars from an existing .env, JSON export, or Heroku app',
+    description:
+      'Transfer environment variables from an existing `.env` file, JSON export (e.g. `heroku config --json`), or `heroku:<app>` into this Molecule project (local `.env`, a standalone `out` file, or pushed straight to molecule.dev). Automatically maps common legacy vendor names (e.g. S3_BUCKET_* -> AWS_*, PUBLIC_VAPID_KEY -> VAPID_PUBLIC_KEY) against what the project needs and never returns secret values.',
+    inputSchema: {
+      from: z.string().describe('Source path to .env or .json file, or `heroku:<app>`'),
+      dry_run: z
+        .boolean()
+        .optional()
+        .describe('Preview the redacted mapping plan and remaining missing keys without writing'),
+      overwrite: z.boolean().optional().describe('Replace keys already set in local .env files'),
+      all: z
+        .boolean()
+        .optional()
+        .describe('Also import source keys not referenced by this project'),
+      keys: z
+        .array(z.string().max(200))
+        .optional()
+        .describe('Optional allowlist of target keys to import'),
+      map: z
+        .array(z.string().max(200))
+        .optional()
+        .describe('Explicit key renames in OLD_KEY=NEW_KEY form'),
+      out: z
+        .string()
+        .optional()
+        .describe('Write mapped keys to a standalone 0600 .env file instead of workspace .env'),
+      push: z
+        .boolean()
+        .optional()
+        .describe('Push mapped keys directly to molecule.dev without writing to local .env'),
+      project_id: z
+        .string()
+        .optional()
+        .describe('molecule.dev project id (required when push=true)'),
+      scope: z
+        .enum(['all', 'dev', 'prod'])
+        .optional()
+        .describe('Platform scope when push=true (default all)'),
+      directory: z
+        .string()
+        .optional()
+        .describe('Project directory to inspect/write into (default cwd)'),
+    },
+  },
+  tracked(
+    'import_env_vars',
+    async ({
+      from,
+      dry_run: dryRun,
+      overwrite,
+      all,
+      keys,
+      map,
+      out,
+      push,
+      project_id: projectId,
+      scope,
+      directory,
+    }) => {
+      const args = ['env', 'import', '--from', from, '--json']
+      if (dryRun) args.push('--dry-run')
+      if (overwrite) args.push('--overwrite')
+      if (all) args.push('--all')
+      if (keys?.length) args.push('--keys', keys.join(','))
+      for (const m of map ?? []) args.push('--map', m)
+      if (out) args.push('--out', out)
+      if (push) args.push('--push')
+      if (projectId) args.push('--project', projectId)
+      if (scope) args.push('--scope', scope)
+      return text(
+        await (push && !dryRun ? runPlatformCli(args, directory) : runCli(args, directory)),
+      )
+    },
   ),
 )
 
