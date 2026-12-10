@@ -549,19 +549,23 @@
         "defaultCronProvider": "@molecule/api-cron-node-cron"
       },
       "@molecule/api-cron-bullmq": {
-        "requires": ["@molecule/api-cron"],
+        "requires": [
+          "@molecule/api-cron"
+        ],
         "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
         "cron": {
           "kind": "bullmq",
           "path": "bonds/cron/bullmq",
           "timezoneEnv": "MOLECULE_CRON_TIMEZONE",
-          "queueEnv": "MOLECULE_CRON_QUEUE",
           "redisEnv": "REDIS_URL",
+          "queueEnv": "MOLECULE_CRON_QUEUE",
           "nodeDirEnv": "MOLECULE_BULLMQ_NODE_DIR"
         }
       },
       "@molecule/api-cron-node-cron": {
-        "requires": ["@molecule/api-cron"],
+        "requires": [
+          "@molecule/api-cron"
+        ],
         "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
         "cron": {
           "kind": "inprocess",
@@ -599,12 +603,19 @@
         "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920"
       },
       "@molecule/api-image-jimp": {
-        "requires": ["@molecule/api-image"],
+        "requires": [
+          "@molecule/api-image"
+        ],
         "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
-        "image": { "kind": "jimp", "path": "bonds/image/jimp" }
+        "image": {
+          "kind": "jimp",
+          "path": "bonds/image/jimp"
+        }
       },
       "@molecule/api-image-molecule": {
-        "requires": ["@molecule/api-image"],
+        "requires": [
+          "@molecule/api-image"
+        ],
         "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
         "image": {
           "kind": "molecule",
@@ -614,7 +625,9 @@
         }
       },
       "@molecule/api-image-sharp": {
-        "requires": ["@molecule/api-image"],
+        "requires": [
+          "@molecule/api-image"
+        ],
         "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
         "image": {
           "kind": "sharp",
