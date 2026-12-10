@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'da55e3b6c5b48166c2b8f7573462d1e184a35960'
+const PREVIEW_RUNTIME = '7b1443fb6644281dcee73c5bf51a1d1f411a1937'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
