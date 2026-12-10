@@ -195,6 +195,17 @@ Set `HTTP_CLIENT_BASE_URL` in the API environment or its ignored `.env` file to 
 
 Run `node scripts/verify-go-http-client.mjs` from the built checkout to exercise Fetch and Axios swaps against loopback HTTP fixtures.
 
+## Schedule recurring jobs
+
+```sh
+mlcl add @molecule/api-cron --inject
+mlcl swap @molecule/api-cron-bullmq --replace @molecule/api-cron-node-cron
+```
+
+The default Go cron provider runs in-process. Set `MOLECULE_CRON_TIMEZONE` to an IANA timezone for schedules that omit a timezone. To share durable schedules across replicas, install `bullmq@5.81.3` and `ioredis@5.11.1` in a dedicated Node project and set `MOLECULE_BULLMQ_NODE_DIR` to that directory. Set `REDIS_URL` and a `MOLECULE_CRON_QUEUE` unique to the application. Every replica must register its handlers on boot. The app closes its cron provider during shutdown.
+
+Use `cron.Schedule` from `github.com/molecule-dev/molecule/go/core/cron` with `application.Registry()`. Give recurring handlers idempotent side effects so a retried or concurrent execution remains safe.
+
 ## Configure job queues
 
 ```sh

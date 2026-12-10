@@ -1640,6 +1640,24 @@ export const GoApiRegistry = z.object({
       defaultProcessLifecycleProvider: z.string().optional(),
       processLifecycle: z.object({ kind: z.literal('nethttp'), path: GoProviderPath }).optional(),
       defaultQueueProvider: z.string().optional(),
+      defaultCronProvider: z.string().optional(),
+      cron: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('inprocess'),
+            path: GoProviderPath,
+            timezoneEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('bullmq'),
+            path: GoProviderPath,
+            timezoneEnv: GoEnvironmentName,
+            redisEnv: GoEnvironmentName,
+            queueEnv: GoEnvironmentName,
+            nodeDirEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       queue: z
         .discriminatedUnion('kind', [
           z.object({ kind: z.literal('memory'), path: GoProviderPath }),

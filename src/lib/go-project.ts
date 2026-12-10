@@ -23,6 +23,7 @@ import { z } from 'zod'
 import { goAnalyticsEnvironment, goAnalyticsPackage, goAnalyticsWiring } from './go-analytics.js'
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goCaptureWiring } from './go-capture.js'
+import { goCronEnvironment, goCronPackage, goCronWiring, goDefaultCron } from './go-cron.js'
 import {
   goDeliveryEnvironment,
   goDeliverySelection,
@@ -123,6 +124,7 @@ const SWAP_KINDS = [
   ['database', 'database'],
   ['analytics', 'analytics'],
   ['cache', 'cache'],
+  ['cron', 'cron'],
   ['emailTransport', 'email transport'],
   ['smtp', 'email transport'],
   ['embeddings', 'embeddings'],
@@ -191,6 +193,7 @@ function resolvePackages(registry: GoApiRegistry, names: string[]): string[] {
   }
   const packages = [...found].sort()
   const defaults = [
+    goDefaultCron(registry, packages),
     goDefaultHTTP(registry, packages),
     goDefaultLogger(registry, packages),
     goDefaultQueue(registry, packages),
@@ -302,6 +305,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const smsWiring = await goSMSWiring(registry.module, sms, template)
   const queue = registry.packages[goQueuePackage(registry, packages) ?? '']?.queue
   const queueWiring = await goQueueWiring(registry.module, queue, template)
+  const cron = registry.packages[goCronPackage(registry, packages) ?? '']?.cron
+  const cronWiring = await goCronWiring(registry.module, cron, template)
   const lifecycle =
     registry.packages[goProcessLifecyclePackage(registry, packages) ?? '']?.processLifecycle
   const lifecycleWiring = await goProcessLifecycleWiring(registry.module, lifecycle, template)
@@ -339,6 +344,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     loggerWiring.managed ||
     errorTrackingWiring.managed ||
     queue !== undefined ||
+    cron !== undefined ||
     storageSearch.uploads !== undefined ||
     speechWiring.managed ||
     translationWiring.managed ||
@@ -349,6 +355,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     vectorStore?.kind === 'pgvector'
   const usesEnvironment =
     redis ||
+    cron !== undefined ||
     summarization !== undefined ||
     speech !== undefined ||
     videoGeneration !== undefined ||
@@ -436,6 +443,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace(
       '{{TIME_IMPORT}}\n',
       managedAnalytics ||
+        cron !== undefined ||
         embeddings ||
         webhookWiring.usesTime ||
         errorTrackingWiring.managed ||
@@ -506,6 +514,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{QUEUE_IMPORTS}}\n', queueWiring.imports)
     .replace('{{QUEUE_SETUP}}\n', () => queueWiring.setup)
     .replace('{{QUEUE_BOND}}\n', queueWiring.bond)
+    .replace('{{CRON_IMPORTS}}\n', cronWiring.imports)
+    .replace('{{CRON_SETUP}}\n', () => cronWiring.setup)
+    .replace('{{CRON_BOND}}\n', cronWiring.bond)
     .replace('{{PROCESS_LIFECYCLE_IMPORTS}}\n', lifecycleWiring.imports)
     .replace('{{PROCESS_LIFECYCLE_BOND}}\n', () => lifecycleWiring.bond)
     .replace('{{PROCESS_LIFECYCLE_HELPERS}}\n', () => lifecycleWiring.helpers)
@@ -664,6 +675,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     ...goTranslationEnvironment(
       registry.packages[goTranslationPackage(registry, packages) ?? '']?.translation,
     ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
+  )
+  lines.push(
+    ...goCronEnvironment(registry.packages[goCronPackage(registry, packages) ?? '']?.cron).filter(
+      (line) => !line.endsWith('=') || !lines.includes(line),
+    ),
   )
   lines.push(
     ...goImageEnvironment(
@@ -1006,6 +1022,7 @@ export async function changeGoProject(
       const active = {
         database,
         cache: goCachePackage(registry, injected),
+        cron: goCronPackage(registry, injected),
         analytics: goAnalyticsPackage(registry, injected),
         'email transport': goEmailTransportPackage(registry, injected),
         embeddings: goEmbeddingsPackage(registry, injected),
@@ -1052,6 +1069,8 @@ export async function changeGoProject(
     }
     goCachePackage(registry, requested)
     goCachePackage(registry, injected)
+    goCronPackage(registry, requested)
+    goCronPackage(registry, injected)
     goAnalyticsPackage(registry, requested)
     goAnalyticsPackage(registry, injected)
     goEmbeddingsPackage(registry, requested)

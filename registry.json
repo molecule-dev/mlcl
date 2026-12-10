@@ -544,6 +544,31 @@
           "baseUrlEnv": "PHOTON_BASE_URL"
         }
       },
+      "@molecule/api-cron": {
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "defaultCronProvider": "@molecule/api-cron-node-cron"
+      },
+      "@molecule/api-cron-bullmq": {
+        "requires": ["@molecule/api-cron"],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "cron": {
+          "kind": "bullmq",
+          "path": "bonds/cron/bullmq",
+          "timezoneEnv": "MOLECULE_CRON_TIMEZONE",
+          "queueEnv": "MOLECULE_CRON_QUEUE",
+          "redisEnv": "REDIS_URL",
+          "nodeDirEnv": "MOLECULE_BULLMQ_NODE_DIR"
+        }
+      },
+      "@molecule/api-cron-node-cron": {
+        "requires": ["@molecule/api-cron"],
+        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "cron": {
+          "kind": "inprocess",
+          "path": "bonds/cron/inprocess",
+          "timezoneEnv": "MOLECULE_CRON_TIMEZONE"
+        }
+      },
       "@molecule/api-http": {
         "minimumRuntime": "v0.0.0-20261208144511-c7dcac17f2bc",
         "defaultHTTPProvider": "@molecule/api-http-fetch"
