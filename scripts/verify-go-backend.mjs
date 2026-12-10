@@ -1397,7 +1397,9 @@ async function verifyProject(root, type, pg, redis) {
   const optional = [
     ...Object.entries(optionalResources).map(([pkg, resource]) => [pkg, `app.${resource},`]),
     ...Object.entries(goApi.packages).flatMap(([pkg, { library, localeCatalog }]) => [
-      ...(library && pkg !== canvas ? [[pkg, `/${library.path}"`]] : []),
+      ...(library && pkg !== canvas
+        ? [[pkg, new RegExp(`\\tgoLibrary\\d+ "[^"\\n]+/${library.path}"\\n`)]]
+        : []),
       ...(localeCatalog ? [[pkg, `\t\t\t"${localeCatalog}",\n`]] : []),
     ]),
     [featureFlagsDatabase, 'config.FeatureFlags = flags'],
@@ -1491,7 +1493,7 @@ async function verifyProject(root, type, pg, redis) {
       `Create selects ${pkg} only when requested.`,
     )
     assert.equal(
-      createdWiring.includes(entry),
+      createdWiring.split(entry).length > 1,
       fullStack,
       `Create wires ${pkg} only when requested.`,
     )

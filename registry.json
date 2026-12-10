@@ -12,6 +12,433 @@
       "@molecule/api-resource-device-auth-token"
     ],
     "packages": {
+      "@molecule/api-activity": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/activity",
+          "entryPoint": "SetSink"
+        }
+      },
+      "@molecule/api-agent-run": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/agentrun",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-agent-transcript": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/agenttranscript",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-ai": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/ai",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-ai-agents": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/aiagents",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-ai-classification": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/aiclassification",
+          "entryPoint": "Provider.Classify"
+        }
+      },
+      "@molecule/api-ai-decisions": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/aidecisions",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-ai-rag": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/airag",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-ai-tools": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/aitools",
+          "entryPoint": "SummarizeSuite"
+        }
+      },
+      "@molecule/api-audit": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/audit",
+          "entryPoint": "Provider.Query"
+        }
+      },
+      "@molecule/api-calendar": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/calendar",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-code-sandbox": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/codesandbox",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-compliance": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/compliance",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-config": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/config",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-content": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/content",
+          "entryPoint": "Provider.Parse"
+        }
+      },
+      "@molecule/api-content-moderation": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/moderation",
+          "entryPoint": "ValidScore"
+        }
+      },
+      "@molecule/api-crypto-prices": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/cryptoprices",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-deploy-rollout": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/deployrollout",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-deploy-target": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/deploytarget",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-document-text": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/documenttext",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-drug-database": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/drugdatabase",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-email-templates": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/emailtemplates",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-emails-inbound": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/emailsinbound",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-encryption": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/encryption",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-entitlements": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/entitlements",
+          "entryPoint": "NewPlanCache"
+        }
+      },
+      "@molecule/api-equity-prices": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/equityprices",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-esign": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/esign",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-external-auth": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/externalauth",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-flights": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/flights",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-fx-rates": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/fxrates",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-git-provider": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/gitprovider",
+          "entryPoint": "Register"
+        }
+      },
+      "@molecule/api-hotels": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/hotels",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-import-export": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/importexport",
+          "entryPoint": "Provider.ImportCSV"
+        }
+      },
+      "@molecule/api-instance-leadership": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/instanceleadership",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-jwt": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/jwt",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-kyc": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/kyc",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-monitoring": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/monitoring",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-multi-tenancy": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/multitenancy",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-notifications": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/notifications",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-nutrition-database": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/nutritiondatabase",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-oauth": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/oauth",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-oauth-client": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/oauthclient",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-ocr": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/ocr",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-paracrine": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/paracrine",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-password": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/password",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-pdf": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/pdf",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-project-archive": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/projectarchive",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-reporting": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/reporting",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-scheduler": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/scheduler",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-screenshots": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/screenshots",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-secrets": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/secrets",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-shipping": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/shipping",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-sitemap": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/sitemap",
+          "entryPoint": "DateAt"
+        }
+      },
+      "@molecule/api-text-provenance": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/textprovenance",
+          "entryPoint": "Provider.Attribute"
+        }
+      },
+      "@molecule/api-travel": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/travel",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-two-factor": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/twofactor",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-upstream-balancer": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/upstreambalancer",
+          "entryPoint": "Provider.Pick"
+        }
+      },
+      "@molecule/api-video-meetings": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/videomeetings",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-wearable": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/wearable",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-weather": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/weather",
+          "entryPoint": "SetProvider"
+        }
+      },
+      "@molecule/api-workflow": {
+        "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
+        "library": {
+          "path": "core/workflow",
+          "entryPoint": "SetProvider"
+        }
+      },
       "@molecule/api-activity-capture": {
         "minimumRuntime": "v0.0.0-20261210110506-093c0f13193a",
         "library": {
