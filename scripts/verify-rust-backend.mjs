@@ -461,7 +461,6 @@ async function startSqsFixture() {
         'SendMessage',
         'ReceiveMessage',
         'DeleteMessage',
-        'GetQueueUrl',
         'DeleteQueue',
       ])
       assert.equal(queues.size, 0)
