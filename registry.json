@@ -733,6 +733,7 @@
       "label": "Ai Agents",
       "description": "AI agents core interface — the swappable tool-calling agent contract (AIAgentsProvider + bond accessor); the default loop ships in @molecule/api-ai-agents-llm",
       "stack": "api",
+      "defaultProvider": "@molecule/api-ai-agents-llm",
       "exports": [
         "setProvider",
         "getProvider",
@@ -926,6 +927,7 @@
       "label": "Ai Classification",
       "description": "Zero-shot AI text classification core interface — score text against candidate labels with an LLM; default provider is @molecule/api-ai-classification-llm",
       "stack": "api",
+      "defaultProvider": "@molecule/api-ai-classification-llm",
       "exports": [
         "setProvider",
         "getProvider",
@@ -2679,6 +2681,7 @@
       "label": "Ai Rag",
       "description": "RAG (retrieval-augmented generation) core interface — the AIRagProvider contract (ingest/query/remove); ships no implementation, bond @molecule/api-ai-rag-llm",
       "stack": "api",
+      "defaultProvider": "@molecule/api-ai-rag-llm",
       "exports": [
         "setProvider",
         "getProvider",
@@ -7243,6 +7246,7 @@
       "label": "Compliance",
       "description": "GDPR and data compliance core interface for molecule.dev — user data export, deletion, consent management, and processing logs",
       "stack": "api",
+      "defaultProvider": "@molecule/api-compliance-gdpr",
       "exports": [
         "setProvider",
         "getProvider",
@@ -7399,6 +7403,7 @@
       "label": "Content",
       "description": "Content core interface: read a directory of front-matter markdown files into typed records (front matter, body, slug, path, draft), validating loudly; bond a provider for the parsing",
       "stack": "api",
+      "defaultProvider": "@molecule/api-content-markdown",
       "exports": [
         "setProvider",
         "getProvider",
@@ -9027,6 +9032,7 @@
       "label": "Drug Database",
       "description": "Drug catalog + interactions core interface for molecule.dev",
       "stack": "api",
+      "defaultProvider": "@molecule/api-drug-database-rxnorm",
       "exports": [
         "DrugId",
         "DrugInteractionSeverity",
@@ -9413,6 +9419,13 @@
           "setupUrl": "https://app.mailgun.com/mg/sending/domains",
           "instructions": "Add and verify a sending domain in Mailgun (sandbox domains work for testing to authorized recipients).",
           "example": "mg.example.com"
+        },
+        {
+          "name": "MAILGUN_WEBHOOK_SIGNING_KEY",
+          "required": false,
+          "label": "Mailgun HTTP webhook signing key",
+          "setupUrl": "https://app.mailgun.com/settings/api_security",
+          "instructions": "Mailgun dashboard → Settings → API Security → HTTP webhook signing key (optional; falls back to MAILGUN_API_KEY when unset)."
         },
         {
           "name": "MAILGUN_INBOUND_REPLAY_WINDOW_SECONDS",
@@ -10659,6 +10672,7 @@
       "label": "Feature Flags",
       "description": "Feature flag management core interface for molecule.dev — flag evaluation, targeting rules, and percentage rollouts",
       "stack": "api",
+      "defaultProvider": "@molecule/api-feature-flags-database",
       "exports": [
         "setProvider",
         "getProvider",
@@ -12362,6 +12376,7 @@
       "label": "Import Export",
       "description": "Data import/export core interface for molecule.dev",
       "stack": "api",
+      "defaultProvider": "@molecule/api-import-export-csv",
       "exports": [
         "setProvider",
         "getProvider",
@@ -16873,6 +16888,7 @@
       "label": "Media Streaming",
       "description": "Media streaming core interface for molecule.dev — create adaptive streams, transcode, generate manifests, and retrieve segments",
       "stack": "api",
+      "defaultProvider": "@molecule/api-media-streaming-hls",
       "exports": [
         "StreamProtocol",
         "StreamStatus",
@@ -18024,6 +18040,7 @@
       "label": "Multi Tenancy",
       "description": "Multi-tenant data isolation core interface for molecule.dev — tenant lifecycle, context switching, and middleware integration",
       "stack": "api",
+      "defaultProvider": "@molecule/api-multi-tenancy-schema",
       "exports": [
         "setProvider",
         "getProvider",
@@ -18107,6 +18124,7 @@
       "label": "Notification Center",
       "description": "Notification center core interface for molecule.dev",
       "stack": "api",
+      "defaultProvider": "@molecule/api-notification-center-database",
       "exports": [
         "send",
         "sendBulk",
@@ -18653,6 +18671,7 @@
       "label": "Oauth Client",
       "description": "OAuth 2.0 client core interface for molecule.dev — consume external OAuth APIs with authorization, token exchange, refresh, and revocation",
       "stack": "api",
+      "defaultProvider": "@molecule/api-oauth-client-generic",
       "exports": [
         "OAuthGrantType",
         "OAuthResponseType",
@@ -19825,6 +19844,7 @@
       "label": "Paracrine",
       "description": "Paracrine core interface — messages between the AI agents sharing one machine: send, receive, ack, reads, purge over a bonded store.",
       "stack": "api",
+      "defaultProvider": "@molecule/api-paracrine-file",
       "exports": [
         "PARACRINE_BOND_TYPE",
         "PARACRINE_AGENT_ID",
@@ -20595,6 +20615,14 @@
           "label": "Stripe webhook signing secret",
           "setupUrl": "https://dashboard.stripe.com/webhooks",
           "instructions": "Stripe Dashboard → Developers → Webhooks → Add endpoint pointing at {apiUrl}/api/users/payment-notification/stripe, then copy its signing secret.",
+          "example": "whsec_..."
+        },
+        {
+          "name": "STRIPE_CONNECT_WEBHOOK_SECRET",
+          "required": false,
+          "label": "Stripe Connect webhook signing secret",
+          "setupUrl": "https://dashboard.stripe.com/webhooks",
+          "instructions": "Stripe Dashboard → Developers → Webhooks → Add endpoint for connected-account events (optional; falls back to STRIPE_WEBHOOK_SECRET when unset).",
           "example": "whsec_..."
         }
       ],
@@ -22738,6 +22766,7 @@
       "label": "Reporting",
       "description": "Aggregate reporting core interface for molecule.dev",
       "stack": "api",
+      "defaultProvider": "@molecule/api-reporting-database",
       "exports": [
         "setProvider",
         "getProvider",
@@ -31661,6 +31690,7 @@
       "label": "Sitemap",
       "description": "Sitemap, RSS, and Atom feed generation core interface for molecule.dev",
       "stack": "api",
+      "defaultProvider": "@molecule/api-sitemap-xml",
       "exports": [
         "ChangeFrequency",
         "SitemapUrl",
@@ -32495,6 +32525,7 @@
       "label": "Text provenance",
       "description": "Attributes a document's paragraphs to the agent sessions that wrote them: human or AI, the prompt and model behind each, and the AI word share",
       "stack": "api",
+      "defaultProvider": "@molecule/api-text-provenance-overlap",
       "exports": [
         "setProvider",
         "getProvider",
@@ -34571,6 +34602,7 @@
       "label": "Workflow",
       "description": "Workflow/state machine core interface for molecule.dev — definitions, instances, transitions, and event history.",
       "stack": "api",
+      "defaultProvider": "@molecule/api-workflow-database",
       "exports": [
         "setProvider",
         "getProvider",
@@ -36164,6 +36196,7 @@
       "label": "Ai Assistant",
       "description": "AI assistant panel core interface — headless contextual side-panel state: streaming chat via your backend, context items, suggestions, session persistence.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-ai-assistant-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -36353,6 +36386,7 @@
       "label": "Ai Copilot",
       "description": "Inline AI suggestion (copilot) core interface — editor-style completions streamed from your backend for a prefix/suffix cursor context, with accept/reject/abort.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-ai-copilot-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -36433,6 +36467,7 @@
       "label": "Ai Image Generator",
       "description": "AI image generation core interface — prompt-to-image via your backend with progress/image/done events, history, and abort.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-ai-image-generator-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -42545,6 +42580,7 @@
       "label": "Calendar",
       "description": "Calendar core interface for molecule.dev — month, week, day, and agenda views with drag-and-drop event editing",
       "stack": "app",
+      "defaultProvider": "@molecule/app-calendar-fullcalendar",
       "exports": [
         "setProvider",
         "getProvider",
@@ -44451,6 +44487,7 @@
       "label": "Client Search",
       "description": "Client-side search core interface for molecule.dev — index a list already in the browser, then search it with typo tolerance, field filters (`category:auth`), phrases and exclusions",
       "stack": "app",
+      "defaultProvider": "@molecule/app-client-search-minisearch",
       "exports": [
         "setProvider",
         "getProvider",
@@ -45435,6 +45472,7 @@
       "label": "Color Picker",
       "description": "Color picker core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-color-picker-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -45946,6 +45984,7 @@
       "label": "Command Palette",
       "description": "Command palette core interface for molecule.dev — Cmd+K palette with hierarchical groups, nested pages, and fuzzy search",
       "stack": "app",
+      "defaultProvider": "@molecule/app-command-palette-cmdk",
       "exports": [
         "setProvider",
         "getProvider",
@@ -47735,6 +47774,7 @@
       "label": "Data Table",
       "description": "Data table core interface for molecule.dev — sorting, filtering, pagination, selection",
       "stack": "app",
+      "defaultProvider": "@molecule/app-data-table-tanstack",
       "exports": [
         "setProvider",
         "getProvider",
@@ -48063,6 +48103,7 @@
       "label": "Date Range Picker",
       "description": "Date range picker core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-date-range-picker-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -56356,6 +56397,7 @@
       "label": "File Upload",
       "description": "File upload core interface for molecule.dev — progress tracking, validation, multi-file queues",
       "stack": "app",
+      "defaultProvider": "@molecule/app-file-upload-filepond",
       "exports": [
         "setProvider",
         "getProvider",
@@ -59409,6 +59451,7 @@
       "label": "Gallery",
       "description": "Gallery core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-gallery-photoswipe",
       "exports": [
         "setProvider",
         "getProvider",
@@ -63961,6 +64004,7 @@
       "label": "Image Crop",
       "description": "Image crop core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-image-crop-cropperjs",
       "exports": [
         "setProvider",
         "getProvider",
@@ -65713,6 +65757,7 @@
       "label": "Kanban",
       "description": "Kanban board core interface for molecule.dev — columns, cards, drag-to-move, WIP limits, and state subscriptions",
       "stack": "app",
+      "defaultProvider": "@molecule/app-kanban-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -66124,6 +66169,7 @@
       "label": "Keyboard Shortcuts",
       "description": "Keyboard shortcuts core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-keyboard-shortcuts-hotkeys",
       "exports": [
         "setProvider",
         "getProvider",
@@ -91677,6 +91723,7 @@
       "label": "Notification Center",
       "description": "Notification center core interface for molecule.dev — in-app notification bell with pagination, read tracking, realtime updates, and polling",
       "stack": "app",
+      "defaultProvider": "@molecule/app-notification-center-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -98769,6 +98816,7 @@
       "label": "Realtime",
       "description": "Realtime client core interface for molecule.dev — WebSocket/SSE connections with rooms, presence, events, and auto-reconnection",
       "stack": "app",
+      "defaultProvider": "@molecule/app-realtime-socketio",
       "exports": [
         "setProvider",
         "getProvider",
@@ -106614,6 +106662,7 @@
       "label": "Stepper",
       "description": "Stepper core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-stepper-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -109540,6 +109589,7 @@
       "label": "Timeline",
       "description": "Timeline core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-timeline-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -110034,6 +110084,7 @@
       "label": "Tour",
       "description": "Tour core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-tour-shepherd",
       "exports": [
         "setProvider",
         "getProvider",
@@ -110583,6 +110634,7 @@
       "label": "Tree View",
       "description": "Tree view core interface for molecule.dev.",
       "stack": "app",
+      "defaultProvider": "@molecule/app-tree-view-default",
       "exports": [
         "setProvider",
         "getProvider",
@@ -114207,6 +114259,7 @@
       "label": "Virtual Scroll",
       "description": "Virtual scroll core interface for molecule.dev — virtual/infinite scrolling for large lists and grids",
       "stack": "app",
+      "defaultProvider": "@molecule/app-virtual-scroll-tanstack",
       "exports": [
         "setProvider",
         "getProvider",
