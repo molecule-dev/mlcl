@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/molecule-dev/molecule/go/app"
+	"github.com/molecule-dev/molecule/go/core/payments"
 )
 
 type goPaymentTransport func(*http.Request) (*http.Response, error)
@@ -55,13 +56,22 @@ func goPaymentRequest(t *testing.T, service *app.Application, status int, method
 
 func goPaymentAccount(t *testing.T, service *app.Application, name string) string {
 	t.Helper()
+	token, _ := goPaymentIdentity(t, service, name)
+	return token
+}
+
+func goPaymentIdentity(t *testing.T, service *app.Application, name string) (string, string) {
+	t.Helper()
 	body := fmt.Sprintf(`{"username":%q,"password":"go-payment-fixture-passphrase"}`, name)
 	reply := goPaymentRequest(t, service, http.StatusCreated, http.MethodPost, "/api/users", "", body, "")
-	var session struct{ AccessToken string }
-	if err := json.Unmarshal(reply.Body.Bytes(), &session); err != nil || session.AccessToken == "" {
+	var session struct {
+		AccessToken string
+		Props       struct{ ID string }
+	}
+	if err := json.Unmarshal(reply.Body.Bytes(), &session); err != nil || session.AccessToken == "" || session.Props.ID == "" {
 		t.Fatal("payment fixture user did not authenticate")
 	}
-	return session.AccessToken
+	return session.AccessToken, session.Props.ID
 }
 
 func goRequirePaymentSetup(t *testing.T, service *app.Application, owner string) goPaymentSetup {
@@ -114,8 +124,95 @@ func TestGeneratedGoPayments(t *testing.T) {
 		goStripeContract(t)
 	case "capture":
 		goCaptureContract(t, databasePath)
+	case "revenuecat":
+		goRevenueCatContract(t)
 	default:
 		t.Fatal("payment fixture mode was not selected")
+	}
+}
+
+func goRevenueCatContract(t *testing.T) {
+	const key = "go-revenuecat-fixture-key"
+	const notificationToken = "go-revenuecat-fixture-notification"
+	const webhookKey = "go-revenuecat-fixture-signing"
+	t.Setenv("REVENUECAT_SECRET_API_KEY", "")
+	goPaymentRejectStartup(t, "REVENUECAT_SECRET_API_KEY")
+	t.Setenv("REVENUECAT_SECRET_API_KEY", key)
+	t.Setenv("REVENUECAT_WEBHOOK_AUTHORIZATION", "")
+	t.Setenv("REVENUECAT_WEBHOOK_SIGNING_SECRET", "")
+	goPaymentRejectStartup(t, "REVENUECAT_WEBHOOK_AUTHORIZATION")
+	t.Setenv("REVENUECAT_WEBHOOK_AUTHORIZATION", "Bearer "+notificationToken)
+	t.Setenv("REVENUECAT_WEBHOOK_SIGNING_SECRET", webhookKey)
+	t.Setenv("REVENUECAT_BASE_URL", "http://127.0.0.1:1")
+
+	var queries atomic.Int32
+	var subscriber atomic.Value
+	subscriber.Store("")
+	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		id := subscriber.Load().(string)
+		queries.Add(1)
+		if id == "" || request.Method != http.MethodGet || request.URL.EscapedPath() != "/v1/subscribers/"+url.PathEscape(id) ||
+			request.Header.Get("Authorization") != "Bearer "+key {
+			t.Error("RevenueCat fixture received an unexpected subscriber lookup")
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = fmt.Fprintf(w, `{"subscriber":{"original_app_user_id":%q,"entitlements":{"go-entitlement":{"product_identifier":"go-product"}},"subscriptions":{"go-product":{"store_transaction_id":"go-revenuecat-transaction","expires_date":%q}}}}`,
+			id, time.Now().AddDate(0, 0, 7).UTC().Format(time.RFC3339))
+	}))
+	t.Cleanup(stub.Close)
+	local, err := url.Parse(stub.URL)
+	if err != nil || local.Hostname() != "127.0.0.1" {
+		t.Fatal("RevenueCat fixture was not isolated to IPv4 loopback")
+	}
+	transport := &http.Transport{}
+	t.Cleanup(transport.CloseIdleConnections)
+	previous := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = previous })
+	http.DefaultTransport = goPaymentTransport(func(request *http.Request) (*http.Response, error) {
+		if request.URL.Scheme != "https" || request.URL.Host != "api.revenuecat.com" || request.URL.User != nil {
+			return nil, errors.New("payment fixture blocks outbound traffic outside the RevenueCat authority")
+		}
+		outbound := request.Clone(request.Context())
+		outbound.URL.Scheme, outbound.URL.Host = local.Scheme, local.Host
+		outbound.Host = local.Host
+		return transport.RoundTrip(outbound)
+	})
+	service, err := newApplication(t.Context(), func(_ context.Context, config *app.Config) error {
+		config.BillingPlans = []payments.Plan{{Key: "go-premium", Platform: "revenuecat", ProductID: "go-entitlement"}}
+		return nil
+	})
+	if err != nil {
+		t.Fatal("the generated RevenueCat application could not start")
+	}
+	t.Cleanup(func() { _ = service.Close() })
+	if len(service.Secrets().Definitions([]string{"REVENUECAT_SECRET_API_KEY", "REVENUECAT_WEBHOOK_AUTHORIZATION", "REVENUECAT_WEBHOOK_SIGNING_SECRET"})) != 3 {
+		t.Fatal("the application did not register all RevenueCat credential declarations")
+	}
+	owner, ownerID := goPaymentIdentity(t, service, "go-revenuecat-owner")
+	other, otherID := goPaymentIdentity(t, service, "go-revenuecat-other")
+	subscriber.Store(ownerID)
+	payload := fmt.Sprintf(`{"receipt":%q,"planKey":"go-premium"}`, ownerID)
+	goPaymentRequest(t, service, http.StatusBadRequest, http.MethodPost, "/api/users/"+otherID+"/verify-payment/revenuecat", other, payload, "")
+	if queries.Load() != 0 {
+		t.Fatal("RevenueCat was queried for a purchase belonging to a different account")
+	}
+	reply := goPaymentRequest(t, service, http.StatusOK, http.MethodPost, "/api/users/"+ownerID+"/verify-payment/revenuecat", owner, payload, "")
+	if queries.Load() != 1 || !strings.Contains(reply.Body.String(), `"planKey":"go-premium"`) {
+		t.Fatal("the buyer did not receive the correct verified plan")
+	}
+	callback := "/api/users/payment-notification/revenuecat"
+	body := `{"event":{"type":"TEST"}}`
+	goPaymentRequest(t, service, http.StatusBadRequest, http.MethodPost, callback, notificationToken, body, "")
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, callback, strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", "Bearer "+notificationToken)
+	request.Header.Set("X-Revenuecat-Webhook-Signature", goPaymentSignature(body, webhookKey, time.Now()))
+	notice := httptest.NewRecorder()
+	service.ServeHTTP(notice, request)
+	if notice.Code != http.StatusOK {
+		t.Fatal("the authenticated RevenueCat test notification was not accepted")
 	}
 }
 

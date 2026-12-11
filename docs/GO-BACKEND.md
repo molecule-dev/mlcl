@@ -908,6 +908,15 @@ mlcl check
 
 Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in the API environment. The scaffold selects both payment resources, binds the Stripe provider for saved-card setup and billing verification, and verifies signed notifications at `/api/users/payment-notification/stripe`. Its HTTP client is scoped to `https://api.stripe.com` and refuses redirects. Configure your Stripe prices and the application's `BillingPlans` and `BillingRedirects` before enabling paid checkout.
 
+### Connect RevenueCat
+
+```sh
+mlcl add @molecule/api-payments-revenuecat --inject
+mlcl check
+```
+
+Set `REVENUECAT_SECRET_API_KEY` and configure `REVENUECAT_WEBHOOK_AUTHORIZATION`, `REVENUECAT_WEBHOOK_SIGNING_SECRET`, or both. When both are set, notifications at `/api/users/payment-notification/revenuecat` must pass both checks. Enable `REVENUECAT_ALLOW_SANDBOX=true` only for your sandbox app. Register trusted `app.Config.BillingPlans` with platform `revenuecat` and the matching RevenueCat entitlement or product identifier. Identify the signed-in account to the RevenueCat client SDK with its Molecule user ID before purchasing. The verification route checks that the receipt belongs to the authenticated account. RevenueCat enables the Payment resource. The Payment Method resource requires Stripe or local payment capture.
+
 ### Simulate payments locally
 
 ```sh

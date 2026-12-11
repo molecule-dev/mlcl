@@ -1883,6 +1883,15 @@ export const GoApiRegistry = z.object({
             apiKeyEnv: GoEnvironmentName,
             webhookSecretEnv: GoEnvironmentName,
           }),
+          z.object({
+            kind: z.literal('revenuecat'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            webhookAuthEnv: GoEnvironmentName,
+            webhookSecretEnv: GoEnvironmentName,
+            sandboxEnv: GoEnvironmentName,
+          }),
         ])
         .optional(),
       analytics: z

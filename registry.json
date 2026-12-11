@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261211024518-165d7165fa96",
+    "version": "v0.0.0-20261211032206-5f00a11a8745",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -2298,6 +2298,21 @@
           "enabledEnv": "PAYMENTS_CAPTURE_ENABLED",
           "originEnv": "APP_ORIGIN",
           "webhookSecretEnv": "PAYMENTS_CAPTURE_WEBHOOK_SECRET"
+        }
+      },
+      "@molecule/api-payments-revenuecat": {
+        "requires": [
+          "@molecule/api-resource-payment"
+        ],
+        "minimumRuntime": "v0.0.0-20261211032206-5f00a11a8745",
+        "paymentProvider": {
+          "kind": "revenuecat",
+          "path": "bonds/payments/revenuecat",
+          "secretProviderPath": "bonds/secrets/env",
+          "apiKeyEnv": "REVENUECAT_SECRET_API_KEY",
+          "webhookAuthEnv": "REVENUECAT_WEBHOOK_AUTHORIZATION",
+          "webhookSecretEnv": "REVENUECAT_WEBHOOK_SIGNING_SECRET",
+          "sandboxEnv": "REVENUECAT_ALLOW_SANDBOX"
         }
       },
       "@molecule/api-payments-stripe": {

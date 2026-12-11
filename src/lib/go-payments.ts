@@ -6,16 +6,23 @@ import type { GoApiRegistry } from './schema.js'
 
 type GoPayment = NonNullable<GoApiRegistry['packages'][string]['paymentProvider']>
 
-/** Payment methods and the Stripe webhook route share one active provider. */
+/** Select one payment provider for a generated application. */
 export function goPaymentPackage(registry: GoApiRegistry, packages: string[]): string | undefined {
   const [provider, ...others] = packages.filter((name) => registry.packages[name]?.paymentProvider)
   if (others.length) {
     throw new Error(`Select one Go payment provider. Use ${CLI_COMMAND} swap to change providers.`)
   }
+  if (
+    provider &&
+    registry.packages[provider]?.paymentProvider?.kind === 'revenuecat' &&
+    packages.includes('@molecule/api-resource-payment-method')
+  ) {
+    throw new Error('The Go payment-method resource requires Stripe or payment capture.')
+  }
   return provider
 }
 
-/** Render the selected Stripe-compatible payment provider and its secret registration. */
+/** Render the selected payment provider and its secret registration. */
 export async function goPaymentWiring(
   module: string,
   provider: GoPayment | undefined,
@@ -31,20 +38,26 @@ export async function goPaymentWiring(
     '{{PAYMENT_WEBHOOK_SECRET_ENV}}',
     JSON.stringify(provider.webhookSecretEnv),
   )
-  if (provider.kind === 'stripe') {
-    imports += `\tpaymenthttp "${module}/${provider.httpPath}"\n`
-    setup = setup.replace('{{PAYMENT_API_KEY_ENV}}', JSON.stringify(provider.apiKeyEnv))
-  } else {
+  if (provider.kind === 'capture') {
     imports += `\tpaymentsecrets "${module}/core/secrets"\n`
     setup = setup
       .replace('{{PAYMENT_CAPTURE_ENABLED_ENV}}', JSON.stringify(provider.enabledEnv))
       .replace('{{PAYMENT_CAPTURE_ORIGIN_ENV}}', JSON.stringify(provider.originEnv))
+  } else {
+    setup = setup.replace('{{PAYMENT_API_KEY_ENV}}', JSON.stringify(provider.apiKeyEnv))
+    if (provider.kind === 'stripe') {
+      imports += `\tpaymenthttp "${module}/${provider.httpPath}"\n`
+    } else {
+      setup = setup
+        .replace('{{PAYMENT_WEBHOOK_AUTH_ENV}}', JSON.stringify(provider.webhookAuthEnv))
+        .replace('{{PAYMENT_SANDBOX_ENV}}', JSON.stringify(provider.sandboxEnv))
+    }
   }
   const registration = (await readTemplate('payment_register.go')).replace(
     '{{PAYMENT_SECRET_DEFINITIONS}}',
-    provider.kind === 'stripe'
-      ? 'paymentbackend.SecretDefinitions()...'
-      : 'paymentsecrets.Definition{Key: paymentSigningEnv, Description: "Signing secret for the local capture provider."}',
+    provider.kind === 'capture'
+      ? 'paymentsecrets.Definition{Key: paymentSigningEnv, Description: "Signing secret for the local capture provider."}'
+      : 'paymentbackend.SecretDefinitions()...',
   )
   return {
     imports,
@@ -63,6 +76,16 @@ export function goPaymentEnvironment(provider?: GoPayment): string[] {
       '# Stripe requires its server-side API key and endpoint signing secret.',
       `${provider.apiKeyEnv}=`,
       `${provider.webhookSecretEnv}=`,
+    ]
+  }
+  if (provider.kind === 'revenuecat') {
+    return [
+      '',
+      '# RevenueCat requires a secret API key and at least one webhook credential.',
+      `${provider.apiKeyEnv}=`,
+      `${provider.webhookAuthEnv}=`,
+      `${provider.webhookSecretEnv}=`,
+      `${provider.sandboxEnv}=false`,
     ]
   }
   return [

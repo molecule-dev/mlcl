@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Verify generated Go Stripe and capture payments without contacting Stripe. */
+/** Verify generated Go billing against isolated local fixtures. */
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -15,6 +15,7 @@ const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const core = '@molecule/api-payments'
 const stripe = `${core}-stripe`
 const capture = `${core}-capture`
+const revenuecat = `${core}-revenuecat`
 const sqlite = '@molecule/api-database-sqlite'
 const paymentResources = ['@molecule/api-resource-payment', '@molecule/api-resource-payment-method']
 const contractFiles = ['main.go', 'molecule_generated.go', 'molecule.go.json', 'go.mod', 'go.sum']
@@ -82,6 +83,8 @@ function fixtureEnvironment(root) {
     STRIPE_WEBHOOK_SECRET: 'whsec_go_scaffold_bootstrap',
     PAYMENTS_CAPTURE_ENABLED: 'true',
     PAYMENTS_CAPTURE_WEBHOOK_SECRET: randomBytes(32).toString('hex'),
+    REVENUECAT_SECRET_API_KEY: 'go-revenuecat-scaffold-bootstrap',
+    REVENUECAT_WEBHOOK_AUTHORIZATION: 'Bearer go-revenuecat-scaffold-bootstrap',
   }
 }
 
@@ -109,31 +112,37 @@ async function verifySelection(project, provider, registry, env) {
   const state = JSON.parse(await readFile(join(project, 'molecule.go.json'), 'utf8'))
   const wiring = await readFile(join(project, 'molecule_generated.go'), 'utf8')
   const contract = registry.packages[provider].paymentProvider
+  const usesSavedCards = provider !== revenuecat
+  const resources = usesSavedCards ? paymentResources : paymentResources.slice(0, 1)
   for (const selected of [state.requested, state.injected]) {
+    assert.ok([provider, core, sqlite, ...resources].every((name) => selected.includes(name)))
     assert.ok(
-      [provider, core, sqlite, ...paymentResources].every((name) => selected.includes(name)),
-    )
-    assert.ok(
-      !selected.includes(provider === stripe ? capture : stripe),
+      [stripe, capture, revenuecat].every((name) => name === provider || !selected.includes(name)),
       'The app has a single active payment provider.',
     )
+    assert.equal(selected.includes(paymentResources[1]), usesSavedCards)
   }
   assert.ok(wiring.includes(`/bonds/payments/${contract.kind}"`))
-  assert.ok(wiring.includes('config.PaymentMethods = paymentProvider'))
+  assert.equal(wiring.includes('config.PaymentMethods = paymentProvider'), usesSavedCards)
+  const rail = usesSavedCards ? 'stripe' : 'revenuecat'
   assert.ok(
     wiring.includes(
-      'config.BillingProviders = map[string]payments.Verifier{"stripe": paymentProvider}',
+      `config.BillingProviders = map[string]payments.Verifier{"${rail}": paymentProvider}`,
     ),
   )
   if (provider === stripe) {
     assert.ok(wiring.includes('BaseURL: "https://api.stripe.com", RejectRedirects: true'))
     assert.ok(!wiring.includes('STRIPE_BASE_URL'))
-  } else {
+  } else if (provider === capture) {
     assert.ok(wiring.includes('connection = ":memory:"'))
+  } else {
+    assert.ok(wiring.includes('BaseURL: paymentbackend.DefaultBaseURL'))
+    assert.ok(!wiring.includes('REVENUECAT_BASE_URL'))
   }
   assert.ok(
     !wiring.includes(env.STRIPE_SECRET_KEY) &&
-      !wiring.includes(env.PAYMENTS_CAPTURE_WEBHOOK_SECRET),
+      !wiring.includes(env.PAYMENTS_CAPTURE_WEBHOOK_SECRET) &&
+      !wiring.includes(env.REVENUECAT_SECRET_API_KEY),
   )
   const inspected = await run('go', ['mod', 'edit', '-json'], project, env)
   const manifest = JSON.parse(safePass(inspected, 'Read the generated payment runtime manifest'))
@@ -152,7 +161,7 @@ async function verifyPayments() {
   )
   const { goApi } = JSON.parse(await readFile(new URL('../registry.json', import.meta.url), 'utf8'))
   assert.ok(
-    [stripe, capture].every((name) =>
+    [stripe, capture, revenuecat].every((name) =>
       semver.gte(goApi.version, goApi.packages[name].minimumRuntime),
     ),
   )
@@ -253,8 +262,65 @@ async function verifyPayments() {
         local.includes('\nPAYMENTS_CAPTURE_WEBHOOK_SECRET=\n'),
     )
     await verifySelection(optedIn, capture, goApi, env)
+
+    const storeDirect = join(root, 'go-payments-revenuecat-direct')
+    safePass(await create(storeDirect, revenuecat), 'Create the RevenueCat payment scaffold')
+    const storeExample = await readFile(join(storeDirect, '.env.example'), 'utf8')
+    for (const setting of [
+      'REVENUECAT_SECRET_API_KEY=',
+      'REVENUECAT_WEBHOOK_AUTHORIZATION=',
+      'REVENUECAT_WEBHOOK_SIGNING_SECRET=',
+      'REVENUECAT_ALLOW_SANDBOX=false',
+    ]) {
+      assert.ok(storeExample.includes(`\n${setting}\n`))
+    }
+    await verifySelection(storeDirect, revenuecat, goApi, env)
+
+    const storeProject = join(root, 'go-payments-revenuecat-api')
+    safePass(await create(storeProject, core), 'Create an app for RevenueCat injection')
+    safePass(
+      await command(['add', revenuecat, '--inject'], storeProject, env),
+      'Inject RevenueCat into the existing app',
+    )
+    await verifySelection(storeProject, revenuecat, goApi, env)
+    await writeFile(join(storeProject, 'go_generated_payment_test.go'), runtimeTest, { flag: 'wx' })
+    safePass(
+      await run('go', ['mod', 'tidy'], storeProject, env),
+      'Resolve signed RevenueCat fixture',
+    )
+    await check(storeProject, 'revenuecat', env)
+
+    const prior = await snapshot(storeProject)
+    const incompatible = await command(['add', paymentResources[1], '--inject'], storeProject, env)
+    assert.ok(
+      incompatible.failed &&
+        !incompatible.timedOut &&
+        incompatible.stderr.includes(
+          'The Go payment-method resource requires Stripe or payment capture.',
+        ),
+    )
+    assert.deepEqual(await snapshot(storeProject), prior)
+    safePass(
+      await command(['swap', stripe, '--replace', revenuecat], storeProject, env),
+      'Swap RevenueCat for Stripe and its saved-card resource',
+    )
+    await verifySelection(storeProject, stripe, goApi, env)
+    const savedCards = await snapshot(storeProject)
+    const incompatibleSwap = await command(
+      ['swap', revenuecat, '--replace', stripe],
+      storeProject,
+      env,
+    )
+    assert.ok(
+      incompatibleSwap.failed &&
+        !incompatibleSwap.timedOut &&
+        incompatibleSwap.stderr.includes(
+          'The Go payment-method resource requires Stripe or payment capture.',
+        ),
+    )
+    assert.deepEqual(await snapshot(storeProject), savedCards)
     console.log(
-      'Go Stripe and capture payment setup, isolated webhooks, swaps and compiler checks passed.',
+      'Go Stripe, capture and RevenueCat setup, isolated webhooks, swaps and compiler checks passed.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })
