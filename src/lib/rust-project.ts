@@ -28,10 +28,11 @@ import {
 } from './rust-search.js'
 import { secretsCrates, secretsProviders, secretsWiring } from './rust-secrets.js'
 import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
+import { VECTOR_PGVECTOR, vectorCrates, vectorProviders, vectorWiring } from './rust-vector.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '9a0846679bc4344775b3393a648db272f81528d5'
+const PREVIEW_RUNTIME = '7f5876065a683be45f1e6b3a4f3f035962300f8f'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -250,6 +251,7 @@ const packages = z.enum([
   ...ocrProviders.options,
   ...searchProviders.options,
   ...smsProviders.options,
+  ...vectorProviders.options,
   FEATURE_FLAG,
   FIRMWARE,
   FOLLOW,
@@ -435,6 +437,20 @@ function activeOcrProvider(names: readonly Package[]): z.infer<typeof ocrProvide
   return selected[0]
 }
 
+function activeVectorProvider(
+  names: readonly Package[],
+): z.infer<typeof vectorProviders> | undefined {
+  const selected = vectorProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust vector store provider.')
+  return selected[0]
+}
+
+function checkVectorDatabase(name: Package | undefined, database: z.infer<typeof providers>): void {
+  if (name === VECTOR_PGVECTOR && database !== POSTGRES) {
+    throw new Error(`${VECTOR_PGVECTOR} requires ${POSTGRES} on this Rust backend.`)
+  }
+}
+
 function activeSearchProvider(
   names: readonly Package[],
 ): z.infer<typeof searchProviders> | undefined {
@@ -592,6 +608,7 @@ molecule-api-trash = { ${runtime} }
 molecule-api-two-factor = { ${runtime} }
 molecule-api-uploads-filesystem = { ${runtime} }
 molecule-api-uptime-providers = { ${runtime} }
+molecule-api-vector = { ${runtime} }
 molecule-api-version-history = { ${runtime} }
 molecule-api-webhook-dispatch = { ${runtime} }
 molecule-api-wiki-page = { ${runtime} }
@@ -831,6 +848,9 @@ impl Config {
         }
         if self.search_providers().next().is_some() {
             bonds.expect_bond(SEARCH);
+        }
+        if self.vector_providers().next().is_some() {
+            bonds.expect_bond(VECTOR_STORE);
         }
         if self.sms_providers().next().is_some() {
             bonds.expect_bond(SMS);
@@ -1085,6 +1105,7 @@ ${ocrWiring}
 
 ${secretsWiring}
 ${searchWiring}
+${vectorWiring}
 
 #[async_trait::async_trait]
 impl DeviceAuthorization for DenyUnverifiedDevices {
@@ -1646,6 +1667,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     config.bond_audit(&bonds, settings.as_ref()).await?;
     config.bond_fx_rates(&bonds, settings.as_ref())?;
     config.bond_search(&bonds)?;
+    config.bond_vector(&bonds, settings.as_ref()).await?;
     bonds.validate_bonds()?;
     let migrations = Path::new("migrations");
     if migrations.try_exists()? {
@@ -2517,6 +2539,7 @@ async function checkRustPackageSupport(
     ...ocrCrates,
     ...secretsCrates,
     ...uptimeCrates,
+    ...vectorCrates,
     ...webhookCrates,
     [OAUTH_DISCORD, 'molecule-api-oauth-external', 'Discord OAuth'],
     [OAUTH_FACEBOOK, 'molecule-api-oauth-external', 'Facebook OAuth'],
@@ -2684,6 +2707,7 @@ async function checkRustPackageSupport(
       ...fxRateProviders.options,
       ...searchProviders.options,
       ...smsProviders.options,
+      ...vectorProviders.options,
       READINGS,
       REPUTATION,
       REVIEW,
@@ -2795,6 +2819,12 @@ export async function addRustPackages(
       if (active && next && next !== active) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust search provider.`)
       }
+      const activeVector = activeVectorProvider(state.injected)
+      const nextVector = activeVectorProvider(names)
+      checkVectorDatabase(nextVector, state.database)
+      if (activeVector && nextVector && nextVector !== activeVector) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust vector store provider.`)
+      }
       const activeSms = activeSmsProvider(state.injected)
       const nextSms = activeSmsProvider(names)
       if (activeSms && nextSms && nextSms !== activeSms) {
@@ -2834,6 +2864,7 @@ export async function swapRustProvider(
   const uptime = uptimeProviders.safeParse(selected)
   const webhook = webhookProviders.safeParse(selected)
   const ocr = ocrProviders.safeParse(selected)
+  const vector = vectorProviders.safeParse(selected)
   const sms = smsProviders.safeParse(selected)
   const email = emailProviders.safeParse(selected)
   if (
@@ -2849,11 +2880,12 @@ export async function swapRustProvider(
     !uptime.success &&
     !webhook.success &&
     !ocr.success &&
+    !vector.success &&
     !sms.success &&
     !email.success
   ) {
     throw new Error(
-      'Select a Rust database, analytics, audit, cache, queue, exchange-rate, rate limit, search, secrets, SMS, email, uptime, webhook, or OCR provider to swap.',
+      'Select a Rust database, analytics, audit, cache, queue, exchange-rate, rate limit, search, secrets, SMS, email, uptime, webhook, OCR, or vector store provider to swap.',
     )
   }
   await updateState(root, async (state) => {
@@ -2870,12 +2902,15 @@ export async function swapRustProvider(
     else if (uptime.success) active = activeUptimeProvider(state.injected)
     else if (webhook.success) active = activeWebhookProvider(state.injected)
     else if (ocr.success) active = activeOcrProvider(state.injected)
+    else if (vector.success) active = activeVectorProvider(state.injected)
     else if (email.success) active = activeEmailProvider(state.injected)
     else active = activeSmsProvider(state.injected)
     if (replace && normalizePackage(replace) !== active) {
       throw new Error('The requested provider to replace is not active on this Rust backend.')
     }
     if (search.success) checkSearchDatabase(search.data, state.database)
+    if (vector.success) checkVectorDatabase(vector.data, state.database)
+    if (database.success) checkVectorDatabase(activeVectorProvider(state.injected), database.data)
     if (!database.success) await checkRustPackageSupport(root, [selected], true)
     const activeSearch = database.success ? activeSearchProvider(state.injected) : undefined
     const nextSearch =

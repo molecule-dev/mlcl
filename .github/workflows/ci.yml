@@ -318,6 +318,10 @@ jobs:
           TYPESENSE_DATA_DIR: /tmp
         ports:
           - 8108/tcp
+      chroma:
+        image: chromadb/chroma:1.0.20
+        ports:
+          - 8000/tcp
       postgres:
         image: pgvector/pgvector:pg16
         env:
@@ -358,13 +362,15 @@ jobs:
           fi
           "$ffmpeg_path" -version | sed -n '1p'
           printf 'MOLECULE_TEST_FFMPEG=%s\n' "$ffmpeg_path" >> "$GITHUB_ENV"
-      - name: Check the isolated search services
+      - name: Check the isolated search and vector services
         env:
           MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
           MOLECULE_TEST_TYPESENSE_URL: http://127.0.0.1:${{ job.services.typesense.ports[8108] }}
+          MOLECULE_TEST_CHROMA_URL: http://127.0.0.1:${{ job.services.chroma.ports[8000] }}
         run: |
           curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$MOLECULE_TEST_MEILISEARCH_URL/health" > /dev/null
           curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$MOLECULE_TEST_TYPESENSE_URL/health" > /dev/null
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$MOLECULE_TEST_CHROMA_URL/api/v2/heartbeat" > /dev/null
       - name: Verify the Rust scaffold matrix and Chromium journeys
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/rust-scaffold-target
@@ -376,6 +382,7 @@ jobs:
           MOLECULE_TEST_MEILISEARCH_API_KEY: rust-browser-conformance
           MOLECULE_TEST_TYPESENSE_URL: http://127.0.0.1:${{ job.services.typesense.ports[8108] }}
           MOLECULE_TEST_TYPESENSE_API_KEY: rust-browser-conformance
+          MOLECULE_TEST_CHROMA_URL: http://127.0.0.1:${{ job.services.chroma.ports[8000] }}
           MOLECULE_RUST_BROWSER_RECEIPT: ${{ runner.temp }}/rust-browser-e2e.json
         run: node scripts/verify-rust-backend.mjs --scaffold --browser
       - name: Upload the Rust browser verification receipt

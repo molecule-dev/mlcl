@@ -724,6 +724,9 @@ async function verifyScaffolds(browser) {
   const searchPostgres = '@molecule/api-search-postgres'
   const searchMeilisearch = '@molecule/api-search-meilisearch'
   const searchTypesense = '@molecule/api-search-typesense'
+  const vectorMemory = '@molecule/api-ai-vector-store-memory'
+  const vectorChroma = '@molecule/api-ai-vector-store-chroma'
+  const vectorPgvector = '@molecule/api-ai-vector-store-pgvector'
   const smsTwilio = '@molecule/api-sms-twilio'
   const smsVonage = '@molecule/api-sms-vonage'
   const eventType = '@molecule/api-resource-event-type'
@@ -812,6 +815,20 @@ async function verifyScaffolds(browser) {
       )
       await waitForOK(new URL('/health', typesense), 'Typesense')
     }
+  }
+  const chroma = process.env.MOLECULE_TEST_CHROMA_URL
+    ? localService('MOLECULE_TEST_CHROMA_URL', 'http:')
+    : undefined
+  if (chroma) {
+    assert.ok(
+      !chroma.username &&
+        !chroma.password &&
+        !chroma.search &&
+        !chroma.hash &&
+        chroma.pathname === '/',
+      'Use a loopback Chroma origin without credentials or an endpoint path.',
+    )
+    await waitForOK(new URL('/api/v2/heartbeat', chroma), 'Chroma')
   }
   const memcachedServers = localMemcachedServers()
   const cacheRedis =
@@ -987,6 +1004,7 @@ async function verifyScaffolds(browser) {
     const vitePort = fullStack ? await port() : undefined
     const frontend = vitePort ? `http://127.0.0.1:${vitePort}` : undefined
     const browserResult = join(root, `${database}-chromium.json`)
+    const vectorPrefix = `rustv_${randomUUID().replaceAll('-', '').slice(0, 16)}_`
     const oauthBefore = { ...oauth.calls }
     const roomTypeAdmin = `rust-${randomUUID()}`
     const roomTypeAdminId = join(root, `${roomTypeAdmin}.id`)
@@ -1074,6 +1092,13 @@ async function verifyScaffolds(browser) {
       MOLECULE_RUST_TEST_FFMPEG_AVAILABLE: canRender ? '1' : '0',
       ECB_FX_BASE_URL: '',
       MOLECULE_RUST_TEST_SEARCH: meilisearch ? '1' : '',
+      CHROMA_URL: chroma?.href ?? '',
+      CHROMA_API_KEY: '',
+      CHROMA_TENANT: '',
+      CHROMA_DATABASE: '',
+      CHROMA_COLLECTION_PREFIX: `rust-${randomUUID()}-`,
+      PGVECTOR_SCHEMA: 'public',
+      PGVECTOR_TABLE_PREFIX: vectorPrefix,
       ...(meilisearch && {
         MEILISEARCH_URL: meilisearch.href,
         MEILISEARCH_API_KEY: process.env.MOLECULE_TEST_MEILISEARCH_API_KEY ?? '',
@@ -1189,6 +1214,14 @@ async function verifyScaffolds(browser) {
         ),
       ),
       'The generated Rust OCR providers must pass the singleton bond check.',
+    )
+    assert.ok(
+      unitLogs.some((log) =>
+        log.includes(
+          'test molecule::vector_tests::vector_bonds_require_exclusive_selection_and_database_compatibility ... ok',
+        ),
+      ),
+      'The generated Rust vector providers must pass the singleton bond check.',
     )
     const tesseract = process.env.MOLECULE_TEST_TESSERACT
     if (tesseract) {
@@ -1397,6 +1430,32 @@ async function verifyScaffolds(browser) {
       },
     )
     await migration.cleanup()
+    if (chroma || database === 'postgresql') {
+      const vector = await execa(
+        'cargo',
+        ['test', 'generated_vector_store_reads_live_records', '--', '--ignored'],
+        {
+          cwd: fullStack ? join(project, 'api') : project,
+          env,
+          reject: false,
+        },
+      )
+      if (database === 'postgresql') {
+        const pool = createPool({ connectionString: credential, max: 1 })
+        try {
+          await pool.query(`DROP TABLE IF EXISTS "${vectorPrefix}collections"`)
+        } finally {
+          await pool.end()
+        }
+      }
+      assert.ok(
+        !vector.failed &&
+          vector.stdout.includes(
+            'test molecule::vector_tests::generated_vector_store_reads_live_records ... ok',
+          ),
+        'The generated vector store must write and query a live embedding.',
+      )
+    }
     for (const [route, count] of Object.entries(oauthBefore)) {
       const expected = route === 'githubEmails' ? 1 : oauthExchangeProviders.length
       assert.equal(
@@ -1659,6 +1718,13 @@ async function verifyScaffolds(browser) {
       const ocr = JSON.parse(await readFile(manifest, 'utf8'))
       assert.ok(ocr.injected.includes(tesseract))
       assert.ok(!ocr.injected.includes(textract))
+      await assert.rejects(run(['add', vectorPgvector, '--inject'], project))
+      await run(['add', vectorMemory, '--inject'], project)
+      const vectorActive = chroma ? vectorChroma : vectorMemory
+      if (chroma) {
+        await assert.rejects(run(['add', vectorChroma, '--inject'], project))
+        await run(['swap', vectorChroma, '--replace', vectorMemory], project)
+      }
       if (fullStack) {
         await run(['swap', auditFile, '--replace', auditDatabase], project)
         const auditSwapped = JSON.parse(await readFile(manifest, 'utf8'))
@@ -1785,6 +1851,8 @@ async function verifyScaffolds(browser) {
       }
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
+        await run(['swap', vectorPgvector, '--replace', vectorActive], project)
+        await assert.rejects(run(['swap', sqlite, '--replace', postgres], project))
         if (queueRedis) {
           await swapQueue(project, manifest, redisQueue, queue)
           queue = redisQueue
@@ -1799,6 +1867,8 @@ async function verifyScaffolds(browser) {
         }
         const swapped = JSON.parse(await readFile(manifest, 'utf8'))
         assert.equal(swapped.database, postgres)
+        assert.ok(swapped.injected.includes(vectorPgvector))
+        assert.ok(!swapped.injected.includes(vectorActive))
         if (typesense) {
           assert.ok(swapped.injected.includes(searchTypesense))
           assert.ok(!swapped.injected.includes(searchMeilisearch))

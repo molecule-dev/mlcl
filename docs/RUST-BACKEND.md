@@ -312,6 +312,16 @@ Run `mlcl add @molecule/api-search-meilisearch --inject` to register Meilisearch
 
 The scaffold verifier creates a disposable index through Meilisearch. If `MOLECULE_TEST_TYPESENSE_URL` and `MOLECULE_TEST_TYPESENSE_API_KEY` point to the local Typesense service, it also verifies a provider swap and reads a document through Typesense. Supply `MOLECULE_TEST_MEILISEARCH_API_KEY` when the local Meilisearch instance requires authentication.
 
+## Vector stores
+
+Run `mlcl add @molecule/api-ai-vector-store-memory --inject` to store embeddings in the API process. Application code resolves the selected provider through `bonds.require(molecule_api::vector::VECTOR_STORE)?`. A collection records its embedding dimension and distance metric.
+
+Select Chroma with `mlcl swap @molecule/api-ai-vector-store-chroma --replace @molecule/api-ai-vector-store-memory`. Set `CHROMA_URL` for the server and `CHROMA_API_KEY` when it requires a bearer credential. `CHROMA_TENANT`, `CHROMA_DATABASE`, and `CHROMA_COLLECTION_PREFIX` select its namespace.
+
+On a PostgreSQL backend, `@molecule/api-ai-vector-store-pgvector` shares the application pool and requires a database with pgvector available. Set `PGVECTOR_SCHEMA` or `PGVECTOR_TABLE_PREFIX` to select its tables. Swap the vector store before switching a pgvector-backed app to SQLite.
+
+Pinecone (`@molecule/api-ai-vector-store-pinecone`) requires `PINECONE_API_KEY`. Set `PINECONE_CLOUD`, `PINECONE_REGION`, or `PINECONE_INDEX_PREFIX` when configuring a project. Restart the API after switching providers, then populate its new collections.
+
 ## OAuth sign-in
 
 Inject the providers you want and set their credentials in the API environment.
