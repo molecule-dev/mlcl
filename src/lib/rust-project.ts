@@ -30,7 +30,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'ec9b93653e879d5da9401805eefbb7d617e9597d'
+const PREVIEW_RUNTIME = '9b19384b3fbbb1853d3583c2487c9b15ccd45a48'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -120,6 +120,7 @@ const TEMPLATE = '@molecule/api-resource-template'
 const THREAD = '@molecule/api-resource-thread'
 const TRASH = '@molecule/api-trash'
 const VERSION_HISTORY = '@molecule/api-resource-version-history'
+const AUDIO_RENDER = '@molecule/api-audio-render'
 const VIDEO_RENDER = '@molecule/api-video-render'
 const WIKI_PAGE = '@molecule/api-resource-wiki-page'
 const WORKSPACE = '@molecule/api-resource-workspace'
@@ -274,6 +275,7 @@ const packages = z.enum([
   THREAD,
   TRASH,
   VERSION_HISTORY,
+  AUDIO_RENDER,
   VIDEO_RENDER,
   WIKI_PAGE,
   WORKSPACE,
@@ -565,6 +567,7 @@ molecule-api-streak = { ${runtime} }
 molecule-api-subscriber = { ${runtime} }
 molecule-api-tag = { ${runtime} }
 molecule-api-qr-code = { ${runtime} }
+molecule-api-audio-render = { ${runtime} }
 molecule-api-video-render = { ${runtime} }
 molecule-api-task = { ${runtime} }
 molecule-api-thread = { ${runtime} }
@@ -1340,34 +1343,37 @@ async fn billing_routes(
     Ok(api)
 }
 
-async fn video_routes(
-    auth: &Auth,
+async fn render_directory(
     settings: &dyn ConfigProvider,
-) -> Result<(Router, molecule_api::queue::Subscription), Box<dyn std::error::Error>> {
+    key: &str,
+    default: &str,
+) -> io::Result<std::path::PathBuf> {
+    if let Some(path) = settings.get(key).filter(|value| !value.expose().is_empty()) {
+        return Ok(std::path::PathBuf::from(path.expose()));
+    }
+    let path = std::path::PathBuf::from(default);
+    tokio::fs::create_dir_all(&path).await?;
+    Ok(path)
+}
+
+fn ffmpeg_executable(settings: &dyn ConfigProvider) -> std::path::PathBuf {
+    settings.get("FFMPEG_PATH")
+        .filter(|value| !value.expose().is_empty())
+        .map(|value| std::path::PathBuf::from(value.expose()))
+        .unwrap_or_else(|| std::path::PathBuf::from("/usr/bin/ffmpeg"))
+}
+
+async fn video_render(
+    settings: &dyn ConfigProvider,
+) -> Result<(molecule_api_video_render::web::RenderHttp, molecule_api::queue::Subscription), Box<dyn std::error::Error>> {
     use molecule_api_video_render::{
         LocalRenderer, jobs::{MemoryStore, start_worker}, web::RenderHttp,
     };
 
-    let directory = |key: &str, default: &str| {
-        settings.get(key)
-            .filter(|value| !value.expose().is_empty())
-            .map(|value| (std::path::PathBuf::from(value.expose()), false))
-            .unwrap_or_else(|| (std::path::PathBuf::from(default), true))
-    };
-    let (media, create_media) = directory("MOLECULE_VIDEO_MEDIA_ROOT", "video-media");
-    let (output, create_output) = directory("MOLECULE_VIDEO_OUTPUT_DIR", "video-output");
-    if create_media {
-        tokio::fs::create_dir_all(&media).await?;
-    }
-    if create_output {
-        tokio::fs::create_dir_all(&output).await?;
-    }
-    let executable = settings.get("FFMPEG_PATH")
-        .filter(|value| !value.expose().is_empty())
-        .map(|value| std::path::PathBuf::from(value.expose()))
-        .unwrap_or_else(|| std::path::PathBuf::from("/usr/bin/ffmpeg"));
+    let media = render_directory(settings, "MOLECULE_VIDEO_MEDIA_ROOT", "video-media").await?;
+    let output = render_directory(settings, "MOLECULE_VIDEO_OUTPUT_DIR", "video-output").await?;
     let renderer = Arc::new(LocalRenderer::new(
-        executable,
+        ffmpeg_executable(settings),
         &media,
         &output,
         Duration::from_secs(300),
@@ -1375,8 +1381,35 @@ async fn video_routes(
     let jobs = Arc::new(MemoryStore::default());
     let queue = Arc::new(MemoryQueue::new(MemoryQueueOptions::default()));
     let worker = start_worker(queue.as_ref(), jobs.clone(), renderer).await?;
-    let routes = RenderHttp::new(queue, jobs, &media, &output).await?.router(auth.clone());
+    let routes = RenderHttp::new(queue, jobs, &media, &output).await?;
     Ok((routes, worker))
+}
+
+async fn audio_render(
+    settings: &dyn ConfigProvider,
+) -> Result<(molecule_api_audio_render::routes::AudioRenderRoutes, molecule_api::queue::Subscription), Box<dyn std::error::Error>> {
+    use molecule_api::queue::{QueueName, ReceiveOptions};
+    use molecule_api_audio_render::{
+        Mixdown, jobs::{AudioJobs, DEFAULT_QUEUE_NAME, MemoryStore}, routes::AudioRenderRoutes,
+    };
+
+    let media = render_directory(settings, "MOLECULE_AUDIO_MEDIA_ROOT", "audio-media").await?;
+    let output = render_directory(settings, "MOLECULE_AUDIO_OUTPUT_DIR", "audio-output").await?;
+    let renderer = Arc::new(Mixdown::new(
+        ffmpeg_executable(settings),
+        &media,
+        &output,
+        Duration::from_secs(300),
+    ).await?);
+    let queue = Arc::new(MemoryQueue::new(MemoryQueueOptions::default()));
+    let jobs = Arc::new(AudioJobs::new(
+        queue,
+        Arc::new(MemoryStore::default()),
+        renderer,
+        QueueName::new(DEFAULT_QUEUE_NAME)?,
+    ));
+    let worker = jobs.start_worker(ReceiveOptions::default()).await?;
+    Ok((AudioRenderRoutes::new(jobs), worker))
 }
 
 async fn configure_operator_permissions(
@@ -1617,13 +1650,24 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     .await?;
     auth.bond_device_service(&bonds);
     let mut api = billing_routes(auth.router(), &config, &auth, &bonds).await?;
-    let video_worker = if config.includes("${VIDEO_RENDER}") {
-        let (routes, worker) = video_routes(&auth, settings.as_ref()).await?;
-        api = api.merge(routes);
-        Some(worker)
+    let mut render_workers = Vec::with_capacity(2);
+    let audio = if config.includes("${AUDIO_RENDER}") {
+        let (routes, worker) = audio_render(settings.as_ref()).await?;
+        render_workers.push(worker);
+        Some(routes)
     } else {
         None
     };
+    if config.includes("${VIDEO_RENDER}") {
+        let (mut routes, worker) = video_render(settings.as_ref()).await?;
+        if let Some(audio) = audio {
+            routes = routes.with_audio(audio);
+        }
+        api = api.merge(routes.router(auth.clone()));
+        render_workers.push(worker);
+    } else if let Some(audio) = audio {
+        api = api.merge(audio.authenticated_router(auth.clone()));
+    }
     if config.includes("${REALTIME_WS}") {
         let provider = Arc::new(Ws::new(WsOptions {
             allow_public_rooms: settings.get("MOLECULE_REALTIME_PUBLIC_ROOMS")
@@ -1944,7 +1988,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }).await
     };
-    if let Some(worker) = video_worker {
+    for worker in render_workers {
         worker.unsubscribe().await;
     }
     database.close().await;
@@ -2532,6 +2576,7 @@ async function checkRustPackageSupport(
     [THREAD, 'molecule-api-thread', 'thread'],
     [TRASH, 'molecule-api-trash', 'trash'],
     [VERSION_HISTORY, 'molecule-api-version-history', 'version history'],
+    [AUDIO_RENDER, 'molecule-api-audio-render', 'audio rendering'],
     [VIDEO_RENDER, 'molecule-api-video-render', 'video rendering'],
     [WIKI_PAGE, 'molecule-api-wiki-page', 'wiki page'],
     [WORKSPACE, 'molecule-api-workspace', 'workspace'],
@@ -2613,6 +2658,7 @@ async function checkRustPackageSupport(
       THREAD,
       TRASH,
       VERSION_HISTORY,
+      AUDIO_RENDER,
       VIDEO_RENDER,
       WIKI_PAGE,
       WORKSPACE,

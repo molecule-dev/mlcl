@@ -679,6 +679,7 @@ async function verifyScaffolds(browser) {
   const subscriber = '@molecule/api-resource-subscriber'
   const tag = '@molecule/api-resource-tag'
   const qrCode = '@molecule/api-qr-code'
+  const audioRender = '@molecule/api-audio-render'
   const videoRender = '@molecule/api-video-render'
   const task = '@molecule/api-resource-task'
   const thread = '@molecule/api-resource-thread'
@@ -916,9 +917,17 @@ async function verifyScaffolds(browser) {
     const auditPath = join(root, `rust-audit-${randomUUID()}`)
     const videoMedia = join(root, `rust-video-media-${randomUUID()}`)
     const videoOutput = join(root, `rust-video-output-${randomUUID()}`)
+    const audioMedia = join(root, `rust-audio-media-${randomUUID()}`)
+    const audioOutput = join(root, `rust-audio-output-${randomUUID()}`)
     const ffmpeg = process.env.MOLECULE_TEST_FFMPEG || '/usr/bin/ffmpeg'
-    await Promise.all([mkdir(videoMedia), mkdir(videoOutput)])
+    await Promise.all([
+      mkdir(videoMedia),
+      mkdir(videoOutput),
+      mkdir(audioMedia),
+      mkdir(audioOutput),
+    ])
     const fixtureVideo = join(videoMedia, 'rust-fixture.mp4')
+    const fixtureAudio = join(audioMedia, 'rust-fixture.wav')
     const canRender = await stat(ffmpeg).then(
       (file) => file.isFile(),
       (error) => {
@@ -943,8 +952,23 @@ async function verifyScaffolds(browser) {
         '1',
         fixtureVideo,
       ])
+      await execa(ffmpeg, [
+        '-nostdin',
+        '-loglevel',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=frequency=440:duration=1:sample_rate=44100',
+        '-c:a',
+        'pcm_s16le',
+        fixtureAudio,
+      ])
     } else {
-      await writeFile(fixtureVideo, 'rust-video-fixture')
+      await Promise.all([
+        writeFile(fixtureVideo, 'rust-video-fixture'),
+        writeFile(fixtureAudio, 'rust-audio-fixture'),
+      ])
     }
     const env = {
       ...stripeDisabled,
@@ -968,6 +992,8 @@ async function verifyScaffolds(browser) {
       FFMPEG_PATH: ffmpeg,
       MOLECULE_VIDEO_MEDIA_ROOT: videoMedia,
       MOLECULE_VIDEO_OUTPUT_DIR: videoOutput,
+      MOLECULE_AUDIO_MEDIA_ROOT: audioMedia,
+      MOLECULE_AUDIO_OUTPUT_DIR: audioOutput,
       MOLECULE_RUST_TEST_FFMPEG_AVAILABLE: canRender ? '1' : '0',
       ECB_FX_BASE_URL: '',
       MOLECULE_RUST_TEST_SEARCH: meilisearch ? '1' : '',
@@ -1189,6 +1215,7 @@ async function verifyScaffolds(browser) {
         '--status-page',
         '--tag',
         '--qr-code',
+        '--audio-render',
         '--video-render',
         '--subscriber',
         '--product',
@@ -1363,6 +1390,7 @@ async function verifyScaffolds(browser) {
           thread,
           trash,
           versionHistory,
+          audioRender,
           videoRender,
           workspace,
           ...reinjectedResources,
@@ -1419,6 +1447,7 @@ async function verifyScaffolds(browser) {
         thread,
         trash,
         versionHistory,
+        audioRender,
         videoRender,
         workspace,
         ...reinjectedResources,
@@ -3215,6 +3244,61 @@ async function verifyClient(endpoint, options) {
       assert.ok(!summary.services.some((service) => service.name === name))
       assert.ok(!services.some((service) => service.name === name))
       assert.ok(!incidents.some((incident) => incident.title === title))
+    }
+    if (options.has('--audio-render')) {
+      phase = 'injected audio render queue with shared job routes'
+      const render = {
+        session: {
+          duration: 1,
+          channels: [
+            {
+              id: 'rust-audio-channel',
+              clips: [
+                { id: 'rust-audio-clip', audioUrl: 'rust-fixture.wav', startTime: 0, duration: 1 },
+              ],
+            },
+          ],
+        },
+        options: { format: 'wav' },
+      }
+      assert.equal((await request('/render/audio', 'POST', render, false)).status, 401)
+      const created = await request('/render/audio', 'POST', render)
+      assert.equal(created.status, 202)
+      const job = await created.json()
+      assert.equal(job.status, 'queued')
+      assert.equal(job.queueName, 'audio-render')
+      assert.equal(job.session, undefined)
+      const jobPath = `/render/jobs/${job.id}`
+      for (const method of ['GET', 'DELETE']) {
+        assert.equal((await request(jobPath, method, undefined, false)).status, 401)
+        const denied = await requestAsStranger(jobPath, method)
+        assert.equal(denied.status, 404)
+        assert.deepEqual(await denied.json(), { status: 'failed', error: 'Unknown jobId' })
+      }
+      let status
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const response = await request(jobPath, 'GET')
+        assert.equal(response.status, 200)
+        status = await response.json()
+        assert.equal(status.id, job.id)
+        if (!['queued', 'processing'].includes(status.status)) break
+        await delay(50)
+      }
+      if (process.env.MOLECULE_RUST_TEST_FFMPEG_AVAILABLE === '1') {
+        assert.equal(status.status, 'completed')
+        assert.equal(status.format, 'wav')
+        const bytes = await readFile(status.outputPath)
+        assert.equal(bytes.subarray(0, 4).toString(), 'RIFF')
+        assert.equal(bytes.subarray(8, 12).toString(), 'WAVE')
+        const denied = await requestAsStranger(jobPath, 'GET')
+        assert.equal(denied.status, 404)
+        const finished = await request(jobPath, 'DELETE')
+        assert.equal(finished.status, 409)
+        assert.deepEqual(await finished.json(), { error: 'Job already completed' })
+      } else {
+        assert.equal(status.status, 'failed')
+        assert.equal(status.error, 'FFmpeg executable is unavailable')
+      }
     }
     if (options.has('--video-render')) {
       phase = 'injected video render queue'
