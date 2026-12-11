@@ -14,7 +14,14 @@ const pglite = '@molecule/api-database-pglite'
 const sqlite = '@molecule/api-database-sqlite'
 const files = ['main.go', 'main_test.go', '.env', '.env.example']
 const flags = ['--backend', 'go', '--skip-install', '--no-verify']
-const env = { GOWORK: 'off', MOLECULE_TELEMETRY: '0', PGLITE_DATA_DIR: '', PGLITE_NODE_DIR: '' }
+const env = {
+  GOWORK: 'off',
+  MOLECULE_TELEMETRY: '0',
+  PGLITE_DATA_DIR: '',
+  PGLITE_NODE_DIR: '',
+  PGLITE_PGVECTOR: '',
+  PGLITE_EXTENSIONS: '',
+}
 
 class VerificationError extends Error {}
 
@@ -122,6 +129,8 @@ async function verifyPGlite() {
     verify(
       settings.includes('PGLITE_DATA_DIR=') &&
         settings.includes('PGLITE_NODE_DIR=') &&
+        settings.includes('PGLITE_PGVECTOR=') &&
+        settings.includes('PGLITE_EXTENSIONS=') &&
         settings.includes('PGLITE_INT8_AS_STRING='),
       'The example must leave the private settings blank.',
     )
@@ -137,7 +146,7 @@ async function verifyPGlite() {
     await writeFile(join(api, 'pglite_auth_test.go'), probe, { flag: 'wx' })
     await check(api, goApi)
     console.log(
-      'Go PGlite scaffolds passed live provider swaps, isolated installs, auth persistence, and mlcl check.',
+      'Go PGlite scaffolds passed live provider swaps, isolated installs, auth and vector persistence, and mlcl check.',
     )
   } finally {
     await rm(root, { recursive: true, force: true })

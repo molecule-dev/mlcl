@@ -44,6 +44,10 @@ To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or 
 
 To use PGlite on a host with Unix sockets, select `@molecule/api-database-pglite`. The API starts its own local engine and persists data in `.mlcl-go-pglite` by default. Set `PGLITE_DATA_DIR` to a private persistent directory for deployment. Use `PGLITE_NODE_DIR` when the locked runtime packages live outside the scaffold's `pglite-runtime` directory. Set `PGLITE_INT8_AS_STRING=true` to return exact decimal text for bigint values read by JavaScript. After `--skip-install`, run `npm ci --prefix pglite-runtime --ignore-scripts` from the API directory before starting the service.
 
+Set `PGLITE_PGVECTOR=true` to make the pinned pgvector extension available. Add `CREATE EXTENSION IF NOT EXISTS vector` to your application migration before creating vector columns or indexes.
+
+Set `PGLITE_EXTENSIONS` to a comma-separated list to make other bundled extensions available to migrations. Supported names are `age`, `pg_hashids`, `pg_ivm`, `pg_textsearch`, `pg_uuidv7`, and `pgtap`.
+
 ## Configure guest comments
 
 Set `app.Config.AllowGuestComments` and register a `ResourceAccess` policy that grants `resource.Create` for anonymous viewers on the intended parent resources. Guest requests supply `authorName`. Signed-in requests use the authenticated account. Comment and reply listings accept `order=asc` or `order=desc`.

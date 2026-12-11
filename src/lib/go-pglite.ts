@@ -17,6 +17,10 @@ export function goPGliteEnvironment(int8AsStringEnv?: string): string[] {
     'PGLITE_DATA_DIR=',
     '# Optional override for the directory containing the installed Node packages.',
     'PGLITE_NODE_DIR=',
+    '# Enable the bundled pgvector extension with PGLITE_PGVECTOR=true.',
+    'PGLITE_PGVECTOR=',
+    '# Optional comma-separated PGlite extensions such as pg_uuidv7,pg_textsearch.',
+    'PGLITE_EXTENSIONS=',
     ...(int8AsStringEnv
       ? ['# Return bigint values as decimal text for JavaScript consumers.', `${int8AsStringEnv}=`]
       : []),

@@ -118,7 +118,7 @@ export async function readGoBrowserReceipt(receiptPath, database) {
   return parsed.data
 }
 
-export async function writeGoBrowserReceipts(directory, receipts) {
+export async function writeGoBrowserReceipts(directory, receipts, redisLifecycle) {
   assert.deepEqual(
     receipts.map(({ journey }) => journey.database),
     ['sqlite', 'postgresql'],
@@ -136,7 +136,7 @@ export async function writeGoBrowserReceipts(directory, receipts) {
         mlclCheck: 'passed',
         ...(journey.database === 'postgresql' ? { databaseSwap: 'sqlite-to-postgresql' } : {}),
         rateLimiter: 'redis',
-        redisLifecycle: 'passed',
+        redisLifecycle,
       }
       return writeFile(
         join(directory, `go-browser-${journey.database}.json`),
