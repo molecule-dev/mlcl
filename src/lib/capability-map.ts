@@ -845,6 +845,128 @@ const LEGACY_RESOURCE_CLIENTS = new RegExp(
   'm',
 )
 
+/** A core interface package installed without any matching provider bond. */
+export interface UnbondedCore {
+  core: string
+  providers: string[]
+}
+
+/**
+ * Core packages that ship a built-in default implementation inside the core
+ * package itself (or wire their own default bond) and do not require an
+ * external provider package to function at runtime.
+ */
+const SELF_DEFAULTING_CORES = new Set([
+  '@molecule/api-i18n',
+  '@molecule/api-logger',
+  '@molecule/app-analytics',
+  '@molecule/app-auth',
+  '@molecule/app-country-flags',
+  '@molecule/app-fonts',
+  '@molecule/app-http',
+  '@molecule/app-i18n',
+  '@molecule/app-logger',
+  '@molecule/app-state',
+  '@molecule/app-storage',
+  '@molecule/app-styling',
+  '@molecule/app-theme',
+])
+
+/**
+ * Find installed `type: 'core'` packages that require an external provider
+ * bond according to the registry, yet have no matching provider installed.
+ *
+ * @param installed - Declared `@molecule/*` package names in a project or workspace.
+ * @param registry - Raw registry catalog.
+ * @returns Unbonded cores paired with their available provider package names.
+ */
+export function findUnbondedCores(
+  installed: Iterable<string>,
+  registry: Registry = getRawRegistry(),
+): UnbondedCore[] {
+  const present = new Set(installed)
+  if ([...present].some((name) => /^@molecule\/(?:app|api)-bonds-default\b/.test(name))) {
+    return []
+  }
+  const providersByCore = new Map<string, string[]>()
+  for (const [pkgName, entry] of Object.entries(registry.packages)) {
+    if (entry.implements && entry.type !== 'framework') {
+      const list = providersByCore.get(entry.implements) ?? []
+      list.push(pkgName)
+      providersByCore.set(entry.implements, list)
+    }
+  }
+  const unbonded: UnbondedCore[] = []
+  for (const name of [...present].sort()) {
+    if (SELF_DEFAULTING_CORES.has(name)) continue
+    const entry = registry.packages[name]
+    if (!entry || entry.type !== 'core') continue
+    if (entry.defaultBond || entry.defaultBondSetup || entry.defaultProvider) continue
+    const providers = providersByCore.get(name)
+    if (!providers || providers.length === 0) continue
+    if (providers.some((provider) => present.has(provider))) continue
+    unbonded.push({ core: name, providers: [...providers].sort() })
+  }
+  return unbonded
+}
+
+/**
+ * Render a concise inventory of installed non-locale `@molecule/*` feature,
+ * provider, resource, utility, middleware, and core packages that do not have
+ * a dedicated decision-guide section, so agents never lose track of packages
+ * already in `package.json`.
+ */
+export function renderInstalledPackagesSummary(
+  packages: readonly DeclaredPackage[],
+  registry: Registry = getRawRegistry(),
+  guidedNames: ReadonlySet<string> = new Set(),
+): string {
+  const workspacesByPkg = new Map<string, Set<string>>()
+  for (const pkg of packages) {
+    if (!pkg.name.startsWith('@molecule/')) continue
+    const set = workspacesByPkg.get(pkg.name) ?? new Set<string>()
+    set.add(workspaceOf(pkg.workspace))
+    workspacesByPkg.set(pkg.name, set)
+  }
+  const allInstalled = new Set(workspacesByPkg.keys())
+  const unbondedByCore = new Map(
+    findUnbondedCores(allInstalled, registry).map((item) => [item.core, item.providers]),
+  )
+  const items: string[] = []
+  for (const name of [...allInstalled].sort()) {
+    if (guidedNames.has(name)) continue
+    const entry = registry.packages[name]
+    if (!entry) continue
+    if (
+      entry.type === 'locales' ||
+      entry.type === 'infrastructure' ||
+      entry.type === 'framework' ||
+      name.includes('-locales-') ||
+      name.includes('-e2e-') ||
+      name.includes('-testing-') ||
+      name.includes('-vite-config-')
+    ) {
+      continue
+    }
+    const ws = [...(workspacesByPkg.get(name) ?? [])].filter(Boolean).sort()
+    const scope = ws.length > 0 ? ` (\`${ws.join(', ')}\`)` : ''
+    const desc = entry.description ? `: ${entry.description.replace(/\.$/, '')}.` : '.'
+    const missingProviders = unbondedByCore.get(name)
+    const bondNote = missingProviders
+      ? ` *(Needs provider: \`${CLI_COMMAND} add ${missingProviders[0]} --inject\`)*`
+      : ''
+    items.push(`- \`${name}\`${scope}${desc}${bondNote}`)
+  }
+  if (items.length === 0) return ''
+  return [
+    '## Installed packages',
+    '',
+    'Other `@molecule/*` packages already installed in this project — reuse them before writing custom equivalents:',
+    '',
+    ...items,
+  ].join('\n')
+}
+
 /** Render the project detail that grows with the package set. */
 export async function renderProjectCapabilityMap(
   projectRoot: string,
@@ -852,17 +974,22 @@ export async function renderProjectCapabilityMap(
   declarations?: readonly DeclaredPackage[],
 ): Promise<string> {
   const packages = declarations ?? (await readDeclaredPackages(projectRoot))
-  const map = renderCapabilityMap(await readProjectCapabilityMap(projectRoot, registry, packages))
+  const entries = await readProjectCapabilityMap(projectRoot, registry, packages)
+  const map = renderCapabilityMap(entries)
+  const guidedNames = new Set(entries.map((entry) => entry.name))
+  const installedSummary = renderInstalledPackagesSummary(packages, registry, guidedNames)
   const modules = planAppResourceModules(registry, packages)
-  if (!modules.length || !(await factoryIsDeclared(projectRoot, registry, packages))) return map
-  const resourceGuide = [
-    RESOURCE_CLIENTS_HEADING,
-    '',
-    RESOURCE_CLIENTS_INTRO,
-    '',
-    ...modules.map(({ resource }) => `- \`${CLI_COMMAND} resources --package ${resource}\``),
-  ].join('\n')
-  return [map, resourceGuide].filter(Boolean).join('\n\n')
+  const resourceGuide =
+    modules.length > 0 && (await factoryIsDeclared(projectRoot, registry, packages))
+      ? [
+          RESOURCE_CLIENTS_HEADING,
+          '',
+          RESOURCE_CLIENTS_INTRO,
+          '',
+          ...modules.map(({ resource }) => `- \`${CLI_COMMAND} resources --package ${resource}\``),
+        ].join('\n')
+      : ''
+  return [map, installedSummary, resourceGuide].filter(Boolean).join('\n\n')
 }
 
 async function capabilityMapPath(projectRoot: string): Promise<string> {

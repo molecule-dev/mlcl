@@ -408,4 +408,59 @@ describe('compactScaffoldResult', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('preserves installedFeatures and unbondedCores for custom scaffolds with >12 packages', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'mail-app',
+          path: '/tmp/mail-app',
+          type: 'full-stack',
+          framework: 'react',
+          template: null,
+          packages: [
+            '@molecule/app-auth',
+            '@molecule/app-bond',
+            '@molecule/api-bond',
+            '@molecule/app-locales-common',
+            '@molecule/app-locales-ui',
+            '@molecule/app-relative-time-react',
+            '@molecule/app-keyboard-shortcuts',
+            '@molecule/app-virtual-scroll',
+            '@molecule/app-empty-state-react',
+            '@molecule/api-emails-inbound-mailgun',
+            '@molecule/api-cron-node-cron',
+            '@molecule/api-two-factor-otplib',
+            '@molecule/api-uploads-s3',
+          ],
+          unbondedCores: [
+            {
+              core: '@molecule/app-keyboard-shortcuts',
+              providers: ['@molecule/app-keyboard-shortcuts-hotkeys'],
+            },
+          ],
+          capabilityMap: [{ name: '@molecule/app-auth', decisionGuide: 'x'.repeat(500) }],
+        }),
+      ),
+    ) as {
+      packages?: string[]
+      installedFeatures?: string[]
+      configuredCapabilities?: string[]
+      unbondedCores?: Array<{ core: string; providers: string[] }>
+    }
+
+    expect(out.packages).toBeUndefined()
+    expect(out.configuredCapabilities).toEqual(['@molecule/app-auth'])
+    expect(out.installedFeatures).toContain('@molecule/app-relative-time-react')
+    expect(out.installedFeatures).toContain('@molecule/api-emails-inbound-mailgun')
+    expect(out.installedFeatures).not.toContain('@molecule/app-auth')
+    expect(out.installedFeatures).not.toContain('@molecule/app-locales-common')
+    expect(out.installedFeatures).not.toContain('@molecule/app-bond')
+    expect(out.unbondedCores).toEqual([
+      {
+        core: '@molecule/app-keyboard-shortcuts',
+        providers: ['@molecule/app-keyboard-shortcuts-hotkeys'],
+      },
+    ])
+  })
 })

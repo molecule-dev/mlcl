@@ -7,9 +7,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   buildCapabilityMap,
   CAPABILITY_MAP_PATH,
+  findUnbondedCores,
   readProjectCapabilityMap,
   refreshAgentsCapabilityMap,
   renderCapabilityMap,
+  renderProjectCapabilityMap,
   stampCapabilityBondHeaders,
 } from '../capability-map.js'
 import { synthesizeAppProjectFiles } from '../injector.js'
@@ -220,5 +222,77 @@ describe('refreshAgentsCapabilityMap', () => {
     await writeFile(join(dir, 'AGENTS.md'), '# Mine\n\nMy rules.\n')
     expect(await refreshAgentsCapabilityMap(dir)).toBe(false)
     expect(await readFile(join(dir, 'AGENTS.md'), 'utf8')).toBe('# Mine\n\nMy rules.\n')
+  })
+})
+
+describe('installed packages summary and unbonded core detection', () => {
+  it('flags core packages installed without a provider bond and skips bonded or self-defaulting cores', () => {
+    const missing = findUnbondedCores(
+      [
+        '@molecule/app-keyboard-shortcuts',
+        '@molecule/app-virtual-scroll',
+        '@molecule/app-http',
+        '@molecule/app-auth',
+        '@molecule/app-state',
+        '@molecule/api-i18n',
+        '@molecule/api-logger',
+      ],
+      registry,
+    )
+    expect(missing).toEqual([
+      {
+        core: '@molecule/app-keyboard-shortcuts',
+        providers: ['@molecule/app-keyboard-shortcuts-hotkeys'],
+      },
+      {
+        core: '@molecule/app-virtual-scroll',
+        providers: ['@molecule/app-virtual-scroll-tanstack'],
+      },
+    ])
+
+    // Adding the matching provider clears that core from unbondedCores.
+    expect(
+      findUnbondedCores(
+        ['@molecule/app-keyboard-shortcuts', '@molecule/app-keyboard-shortcuts-hotkeys'],
+        registry,
+      ),
+    ).toEqual([])
+
+    // Default bond bundles wire cores internally and produce no false positives.
+    expect(
+      findUnbondedCores(
+        ['@molecule/app-bonds-default-react', '@molecule/app-keyboard-shortcuts'],
+        registry,
+      ),
+    ).toEqual([])
+  })
+
+  it('lists installed non-locale feature/provider packages and annotates unbonded cores in declared-capabilities.md', async () => {
+    await mkdir(join(dir, 'app'), { recursive: true })
+    await writeFile(
+      join(dir, 'app', 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          '@molecule/app-auth': '1.0.0',
+          '@molecule/app-react': '5.0.0',
+          '@molecule/app-bond': '1.0.0',
+          '@molecule/app-locales-common': '1.0.0',
+          '@molecule/app-relative-time-react': '1.0.0',
+          '@molecule/app-keyboard-shortcuts': '1.0.0',
+        },
+      }),
+    )
+
+    const rendered = await renderProjectCapabilityMap(dir, registry)
+    expect(rendered).toContain('## Declared capability map')
+    expect(rendered).toContain('## Installed packages')
+    const installedSection = rendered.slice(rendered.indexOf('## Installed packages'))
+    expect(installedSection).toContain('`@molecule/app-relative-time-react` (`app`)')
+    expect(installedSection).toContain('`@molecule/app-keyboard-shortcuts` (`app`)')
+    expect(installedSection).toContain('Needs provider:')
+    expect(installedSection).toContain('@molecule/app-keyboard-shortcuts-hotkeys --inject')
+    expect(installedSection).not.toContain('`@molecule/app-locales-common`')
+    expect(installedSection).not.toContain('`@molecule/app-bond`')
+    expect(installedSection).not.toContain('`@molecule/app-react`')
   })
 })

@@ -2094,4 +2094,70 @@ describe('envExampleLines & server log path', () => {
     expect(afterCommitRes.errors.some((e) => e.includes('handlers/extra.ts'))).toBe(true)
     expect(afterCommitRes.errors.some((e) => e.includes('handlers/habits.ts'))).toBe(false)
   })
+
+  it('warns on unused installed @molecule/* packages and unbonded cores without false-positiving on peers, locales, or Vite PWA bundles', () => {
+    const root = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'custom-app',
+        dependencies: {
+          '@molecule/app-bond': '1.0.0',
+          '@molecule/app-react': '5.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '4.0.0',
+          '@molecule/app-locales-common': '1.0.0',
+          '@molecule/app-pwa-default': '1.0.0',
+          '@molecule/app-version': '1.0.0',
+          '@molecule/app-relative-time-react': '1.0.0',
+          '@molecule/app-keyboard-shortcuts': '1.0.0',
+        },
+        devDependencies: {
+          '@molecule/app-vite-config-default': '1.0.0',
+        },
+      }),
+      'app/src/App.tsx':
+        "import { Button } from '@molecule/app-ui-react'\nexport const routes = [{ path: '/', element: <Button>Hi</Button> }, { path: '*', element: null }]\n",
+      'app/src/__tests__/app.test.tsx':
+        "import { createRoot } from 'react-dom/client'\nimport { expect, it } from 'vitest'\nit('mounts', () => { const el = document.createElement('div'); const r = createRoot(el); el.querySelector('button')?.click(); r.unmount(); expect(1).toBe(1) })\n",
+    })
+
+    const res = runStaticQualityChecks(root, join(root, 'app'))
+    expect(res.errors).toEqual([])
+    const unusedWarn = res.warnings.find((w) => w.includes('never imported in this workspace'))
+    expect(unusedWarn).toBeDefined()
+    expect(unusedWarn).toContain('@molecule/app-relative-time-react')
+    expect(unusedWarn).toContain('@molecule/app-keyboard-shortcuts')
+    // Must not false-positive on used packages, their peers, locales, or Vite-injected PWA/version packages.
+    expect(unusedWarn).not.toContain('@molecule/app-ui')
+    expect(unusedWarn).not.toContain('@molecule/app-locales-common')
+    expect(unusedWarn).not.toContain('@molecule/app-pwa-default')
+    expect(unusedWarn).not.toContain('@molecule/app-version')
+
+    const unbondedWarn = res.warnings.find((w) => w.includes('installed without a provider bond'))
+    expect(unbondedWarn).toBeDefined()
+    expect(unbondedWarn).toContain('@molecule/app-keyboard-shortcuts')
+    expect(unbondedWarn).toContain('@molecule/app-keyboard-shortcuts-hotkeys --inject')
+  })
+
+  it('skips unused-package warnings when a workspace uses a bonds-default bundle', () => {
+    const root = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'bundle-app',
+        dependencies: {
+          '@molecule/app-bonds-default-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '4.0.0',
+          '@molecule/app-relative-time-react': '1.0.0',
+        },
+      }),
+      'app/src/App.tsx':
+        "import { Button } from '@molecule/app-ui-react'\nexport const routes = [{ path: '/', element: <Button>Hi</Button> }, { path: '*', element: null }]\n",
+      'app/src/__tests__/app.test.tsx':
+        "import { createRoot } from 'react-dom/client'\nimport { expect, it } from 'vitest'\nit('mounts', () => { const el = document.createElement('div'); const r = createRoot(el); el.querySelector('button')?.click(); r.unmount(); expect(1).toBe(1) })\n",
+    })
+
+    const res = runStaticQualityChecks(root, join(root, 'app'))
+    expect(res.errors).toEqual([])
+    expect(res.warnings.some((w) => w.includes('never imported'))).toBe(false)
+    expect(res.warnings.some((w) => w.includes('without a provider bond'))).toBe(false)
+  })
 })

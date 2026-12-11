@@ -10,7 +10,7 @@ import { execa } from 'execa'
 import { apiRuntimeConfig, apiRuntimeFlag, assertRuntimePackages } from '../lib/api-runtime.js'
 import { parseAppLocales } from '../lib/app-locales.js'
 import { AUTH_PRECONFIGURATION_GUIDANCE, readOpenApiAuthContract } from '../lib/auth-contract.js'
-import { readProjectCapabilityMap } from '../lib/capability-map.js'
+import { findUnbondedCores, readProjectCapabilityMap } from '../lib/capability-map.js'
 import { unitRunWithoutTests } from '../lib/check.js'
 import { runRecordedCheck } from '../lib/check-stop-hook.js'
 import {
@@ -2233,6 +2233,16 @@ export default class Create extends Command {
       say(t('commands.create.messages.packagesList', { packages: uniquePackages.join(', ') }))
     }
 
+    const unbondedCores = findUnbondedCores(uniquePackages)
+    if (unbondedCores.length > 0) {
+      const details = unbondedCores
+        .map(({ core, providers }) => `${core} (add ${providers[0]})`)
+        .join(', ')
+      this.warn(
+        `Core package(s) installed without a provider bond: ${details}. Run \`${CLI_COMMAND} add <provider> --inject\` to wire them.`,
+      )
+    }
+
     if (flags.json) {
       this.log(
         JSON.stringify(
@@ -2243,6 +2253,7 @@ export default class Create extends Command {
             framework: framework ?? null,
             template: flags.template ?? null,
             packages: uniquePackages,
+            ...(unbondedCores.length > 0 ? { unbondedCores } : {}),
             secrets: [...new Set(allSelectedSecrets.map((s) => s.name))],
             envToSet: Object.fromEntries(envFilesToFill),
             installSkipped: flags['skip-install'] === true,

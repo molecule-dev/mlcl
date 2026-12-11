@@ -20,6 +20,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import { basename, join, relative, resolve } from 'node:path'
 
+import { CLI_COMMAND } from '#cli-command'
+
+import { findUnbondedCores } from './capability-map.js'
+import { getRawRegistry } from './registry.js'
+
 const IGNORED_DIRS = new Set(['node_modules', 'dist', '.vite', 'coverage', '.git'])
 const NODE_BUILTINS = new Set(builtinModules)
 
@@ -3148,6 +3153,88 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
         uim = uniqueActiveIdxRe.exec(withoutTriggersAndComments)
       }
+    }
+  }
+
+  const manifestPath = join(dir, 'package.json')
+  const hasBondsBundle = [...deps].some((d) => /^@molecule\/(?:app|api)-bonds-default\b/.test(d))
+  if (
+    hasManifest &&
+    (hasMoleculeApi || hasMoleculeUi) &&
+    runtimeDeps.size >= 4 &&
+    !hasBondsBundle &&
+    (codeFiles.length > 0 || inScope(manifestPath))
+  ) {
+    const registry = getRawRegistry()
+    const allWorkspaceCode = walkFiles(dir, (_, name) => /\.[cm]?[jt]sx?$/.test(name))
+    const importedMolecules = new Set<string>()
+    const molImportRe =
+      /(?:from\s+|import\s*\(\s*|import\s+|require\s*\(\s*)['"](@molecule\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g
+    for (const file of allWorkspaceCode) {
+      const stripped = stripCommentsPreservingLines(readFileSync(file, 'utf8'))
+      let m = molImportRe.exec(stripped)
+      while (m) {
+        importedMolecules.add(m[1])
+        m = molImportRe.exec(stripped)
+      }
+      molImportRe.lastIndex = 0
+    }
+    const impliedUsed = new Set(importedMolecules)
+    if (deps.has('@molecule/app-vite-config-default')) {
+      impliedUsed.add('@molecule/app-pwa-default')
+      impliedUsed.add('@molecule/app-version')
+      impliedUsed.add('@molecule/app-service-worker-default')
+    }
+    const queue = [...impliedUsed]
+    while (queue.length > 0) {
+      const current = queue.pop()!
+      const meta = registry.packages[current]
+      if (!meta) continue
+      for (const peer of meta.moleculePeers ?? []) {
+        if (!impliedUsed.has(peer)) {
+          impliedUsed.add(peer)
+          queue.push(peer)
+        }
+      }
+      if (meta.implements && !impliedUsed.has(meta.implements)) {
+        impliedUsed.add(meta.implements)
+        queue.push(meta.implements)
+      }
+    }
+    const unusedMolecules = [...runtimeDeps]
+      .filter((pkg) => {
+        if (!pkg.startsWith('@molecule/')) return false
+        const meta = registry.packages[pkg]
+        if (!meta) return false
+        if (
+          meta.type === 'locales' ||
+          meta.type === 'infrastructure' ||
+          meta.type === 'framework' ||
+          pkg.includes('-locales-') ||
+          pkg.includes('-e2e-') ||
+          pkg.includes('-testing-') ||
+          pkg.includes('-vite-config-')
+        ) {
+          return false
+        }
+        return !impliedUsed.has(pkg)
+      })
+      .sort()
+    if (unusedMolecules.length > 0) {
+      reportWarning(
+        manifestPath,
+        1,
+        `Installed @molecule/* package(s) are never imported in this workspace: ${unusedMolecules.join(', ')} — reuse them where they fit or remove unused dependencies.`,
+      )
+    }
+    const unbondedCores = findUnbondedCores(runtimeDeps, registry)
+    for (const { core, providers } of unbondedCores) {
+      const alternatives = providers.length > 1 ? ` (or ${providers.slice(1, 3).join(', ')})` : ''
+      reportWarning(
+        manifestPath,
+        1,
+        `Core package ${core} is installed without a provider bond — run \`${CLI_COMMAND} add ${providers[0]} --inject\`${alternatives} so it works at runtime.`,
+      )
     }
   }
 

@@ -305,8 +305,28 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       installSkipped,
       injectSkipped,
       pendingSetup,
+      unbondedCores,
       ...rest
     } = parsed
+    const configuredCapabilities = map.map((e) => e.name).filter((n): n is string => Boolean(n))
+    const configuredSet = new Set(configuredCapabilities)
+    const installedFeatures =
+      !isTemplate && pkgs.length > 12
+        ? pkgs.filter(
+            (pkg): pkg is string =>
+              typeof pkg === 'string' &&
+              pkg.startsWith('@molecule/') &&
+              !pkg.includes('-locales-') &&
+              pkg !== '@molecule/api-bond' &&
+              pkg !== '@molecule/app-bond' &&
+              pkg !== '@molecule/eslint-config' &&
+              !configuredSet.has(pkg),
+          )
+        : []
+    const compactInstalledFeatures =
+      installedFeatures.length > 40
+        ? [...installedFeatures.slice(0, 40), `... (+${installedFeatures.length - 40} more)`]
+        : installedFeatures
     const hasEnvToSet =
       envToSet !== null &&
       typeof envToSet === 'object' &&
@@ -317,10 +337,14 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ...(installSkipped === true ? { installSkipped } : {}),
       ...(Array.isArray(injectSkipped) && injectSkipped.length > 0 ? { injectSkipped } : {}),
       ...(Array.isArray(pendingSetup) && pendingSetup.length > 0 ? { pendingSetup } : {}),
+      ...(Array.isArray(unbondedCores) && unbondedCores.length > 0 ? { unbondedCores } : {}),
       ports,
       packageCount: pkgs.length,
       ...(pkgs.length <= 12 ? { packages: pkgs } : {}),
-      ...(map.length > 0 ? { configuredCapabilities: map.map((e) => e.name).filter(Boolean) } : {}),
+      ...(compactInstalledFeatures.length > 0
+        ? { installedFeatures: compactInstalledFeatures }
+        : {}),
+      ...(configuredCapabilities.length > 0 ? { configuredCapabilities } : {}),
       ...(existingFiles ? { existingFiles } : {}),
       ...(mountedRoutes ? { mountedRoutes } : {}),
       ...(appResources ? { appResources } : {}),
