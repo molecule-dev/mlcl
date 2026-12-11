@@ -4516,9 +4516,22 @@ async function verifyClient(endpoint, options) {
       assert.deepEqual(await required.json(), { error: 'space_id is required' })
       const invalid = await request(`${pages}?space_id=${slug}`, 'GET')
       assert.equal(invalid.status, 400)
-      assert.deepEqual((await invalid.json()).errors, [
-        { field: 'query', message: 'Invalid query', code: 'invalid_type' },
-      ])
+      assert.deepEqual(await invalid.json(), {
+        error: 'Validation failed',
+        errors: [{ field: 'space_id', message: 'Invalid UUID', code: 'invalid_format' }],
+      })
+      const repeated = await request(`${pages}?space_id=${spaceId}&space_id=${spaceId}`, 'GET')
+      assert.equal(repeated.status, 400)
+      assert.deepEqual(await repeated.json(), {
+        error: 'Validation failed',
+        errors: [
+          {
+            field: 'space_id',
+            message: 'Invalid input: expected string, received array',
+            code: 'invalid_type',
+          },
+        ],
+      })
 
       // The application provisions trusted spaces. An unknown space cannot be read or written.
       for (const [method, path, data] of [
