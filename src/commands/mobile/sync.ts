@@ -9,8 +9,8 @@ export default class MobileSync extends Command {
     'Build the frontend with an absolute HTTPS VITE_API_URL, generate native icons if present, and run cap sync'
 
   static override examples = [
-    '<%= config.bin %> mobile sync --api-url https://api.tricepmail.com',
-    '<%= config.bin %> mobile sync --api-url https://api.tricepmail.com --platform ios',
+    '<%= config.bin %> mobile sync --api-url https://api.acme.example',
+    '<%= config.bin %> mobile sync --api-url https://api.acme.example --platform ios',
   ]
 
   static override flags = {

@@ -8,6 +8,8 @@ import {
   CAPACITOR_VERSIONS,
   checkMobileReleaseReadiness,
   MIN_ANDROID_TARGET_SDK,
+  resolveLocalBin,
+  resolveMobileProjectLayout,
   scaffoldMobileProject,
   syncMobileProject,
   validateMobileAppId,
@@ -63,7 +65,7 @@ function createHealthyMonorepo(root: string): void {
   )
 
   writeFileSync(join(root, 'api', '.env.example'), 'CAPACITOR_ANDROID=true\n')
-  writeFileSync(join(root, 'app', '.env.production'), 'VITE_API_URL=https://api.tricepmail.com\n')
+  writeFileSync(join(root, 'app', '.env.production'), 'VITE_API_URL=https://api.acme.example\n')
   writeFileSync(
     join(root, 'app', 'src', 'App.tsx'),
     `
@@ -74,9 +76,9 @@ function createHealthyMonorepo(root: string): void {
 
   scaffoldMobileProject({
     projectRoot: root,
-    appId: 'com.tricepmail.app',
-    appName: 'TricepMail',
-    apiUrl: 'https://api.tricepmail.com',
+    appId: 'com.acme.mobile',
+    appName: 'Acme App',
+    apiUrl: 'https://api.acme.example',
   })
 }
 
@@ -88,7 +90,7 @@ afterEach(() => {
 
 describe('validateMobileAppId', () => {
   it('accepts valid reverse-DNS bundle/application identifiers', () => {
-    expect(validateMobileAppId('com.tricepmail.app')).toEqual({ valid: true })
+    expect(validateMobileAppId('com.acme.mobile')).toEqual({ valid: true })
     expect(validateMobileAppId('dev.molecule.mobile_v2')).toEqual({ valid: true })
   })
 
@@ -96,8 +98,8 @@ describe('validateMobileAppId', () => {
     expect(validateMobileAppId('com.example.demo').valid).toBe(false)
     expect(validateMobileAppId('dev.molecule.example').valid).toBe(false)
     expect(validateMobileAppId('com.my-company.app').valid).toBe(false)
-    expect(validateMobileAppId('Com.TricepMail.App').valid).toBe(false)
-    expect(validateMobileAppId('com.tricepmail').valid).toBe(false)
+    expect(validateMobileAppId('Com.Acme.App').valid).toBe(false)
+    expect(validateMobileAppId('com.acme').valid).toBe(false)
     expect(validateMobileAppId('').valid).toBe(false)
   })
 })
@@ -106,13 +108,17 @@ describe('scaffoldMobileProject', () => {
   it('scaffolds Capacitor 9 config, pinned deps, Fastlane, GH Actions, and .gitignore in a monorepo', () => {
     const root = makeTempProject()
     mkdirSync(join(root, 'app'), { recursive: true })
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({ name: 'test-workspace', private: true, workspaces: ['api', 'app'] }),
+    )
     writeFileSync(join(root, 'app', 'package.json'), JSON.stringify({ name: 'test-app' }))
 
     const result = scaffoldMobileProject({
       projectRoot: root,
-      appId: 'com.tricepmail.app',
-      appName: 'TricepMail',
-      apiUrl: 'https://api.tricepmail.com',
+      appId: 'com.acme.mobile',
+      appName: 'Acme App',
+      apiUrl: 'https://api.acme.example',
     })
 
     expect(result.layout.appRelDir).toBe('app')
@@ -121,6 +127,7 @@ describe('scaffoldMobileProject', () => {
     expect(result.createdFiles).toContain('app/fastlane/Fastfile')
     expect(result.createdFiles).toContain('.github/workflows/mobile-release.yml')
     expect(result.createdFiles).toContain('.gitignore')
+    expect(result.nextSteps[0]).toBe('Install dependencies: npm install')
 
     const appPkg = JSON.parse(readFileSync(join(root, 'app', 'package.json'), 'utf-8')) as {
       dependencies: Record<string, string>
@@ -137,6 +144,8 @@ describe('scaffoldMobileProject', () => {
 
     const workflow = readFileSync(join(root, '.github', 'workflows', 'mobile-release.yml'), 'utf-8')
     expect(workflow).toContain('working-directory: app')
+    expect(workflow).toContain('working-directory: .')
+    expect(workflow).toContain('if [ -f package-lock.json ]; then')
     expect(workflow).toContain('runs-on: macos-15')
     expect(workflow).toContain('fastlane ios beta')
     expect(workflow).toContain('fastlane android')
@@ -148,8 +157,8 @@ describe('scaffoldMobileProject', () => {
     // Re-running without --force skips existing files instead of overwriting.
     const second = scaffoldMobileProject({
       projectRoot: root,
-      appId: 'com.tricepmail.app',
-      appName: 'TricepMail',
+      appId: 'com.acme.mobile',
+      appName: 'Acme App',
     })
     expect(second.skippedFiles).toContain('app/capacitor.config.ts')
   })
@@ -190,7 +199,7 @@ describe('checkMobileReleaseReadiness (every gate fails on known-bad input)', ()
     writeFileSync(join(root, 'app', 'package.json'), '{}')
     writeFileSync(join(root, 'app', 'src', 'App.tsx'), 'export const privacy = "/privacy"')
 
-    const report = checkMobileReleaseReadiness(root, { apiUrl: 'https://api.tricepmail.com' })
+    const report = checkMobileReleaseReadiness(root, { apiUrl: 'https://api.acme.example' })
     expect(report.passed).toBe(false)
     expect(report.errors.map((e) => e.code)).toContain('MOBILE_CONFIG_MISSING')
   })
@@ -229,7 +238,7 @@ describe('checkMobileReleaseReadiness (every gate fails on known-bad input)', ()
     expect(relativeReport.passed).toBe(false)
     expect(relativeReport.errors.map((e) => e.code)).toContain('MOBILE_API_URL_RELATIVE')
 
-    const httpReport = checkMobileReleaseReadiness(root, { apiUrl: 'http://api.tricepmail.com' })
+    const httpReport = checkMobileReleaseReadiness(root, { apiUrl: 'http://api.acme.example' })
     expect(httpReport.passed).toBe(false)
     expect(httpReport.errors.map((e) => e.code)).toContain('MOBILE_API_URL_RELATIVE')
   })
@@ -272,7 +281,7 @@ describe('checkMobileReleaseReadiness (every gate fails on known-bad input)', ()
       join(root, 'api', 'package.json'),
       JSON.stringify({
         dependencies: {
-          '@molecule/api-middleware-cors-express': '1.1.0',
+          '@molecule/api-middleware-cors-hono': '1.0.0',
           '@molecule/api-payments-stripe': '1.2.0',
         },
       }),
@@ -321,5 +330,22 @@ describe('syncMobileProject guardrails', () => {
     expect(() =>
       syncMobileProject({ projectRoot: root, apiUrl: 'http://192.168.1.10:3000' }),
     ).toThrow(/Invalid mobile API URL/)
+  })
+
+  it('resolves hoisted workspace root binaries for cap and capacitor-assets in monorepos', () => {
+    const root = makeTempProject()
+    createHealthyMonorepo(root)
+    mkdirSync(join(root, 'node_modules', '.bin'), { recursive: true })
+    const hoistedCap = join(root, 'node_modules', '.bin', 'cap')
+    writeFileSync(hoistedCap, '#!/bin/sh\nexit 0\n')
+
+    const layout = resolveMobileProjectLayout(root)
+    expect(resolveLocalBin(layout, 'cap')).toBe(hoistedCap)
+
+    // App-local binary takes precedence when both exist.
+    mkdirSync(join(root, 'app', 'node_modules', '.bin'), { recursive: true })
+    const localCap = join(root, 'app', 'node_modules', '.bin', 'cap')
+    writeFileSync(localCap, '#!/bin/sh\nexit 0\n')
+    expect(resolveLocalBin(layout, 'cap')).toBe(localCap)
   })
 })

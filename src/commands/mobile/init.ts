@@ -9,8 +9,8 @@ export default class MobileInit extends Command {
     'Scaffold Capacitor iOS/Android config, Fastlane lanes, and GitHub Actions mobile release workflow'
 
   static override examples = [
-    '<%= config.bin %> mobile init --app-id com.tricepmail.app --app-name "TricepMail" --api-url https://api.tricepmail.com',
-    '<%= config.bin %> mobile init --app-id com.company.app --app-name "My App" --no-fastlane',
+    '<%= config.bin %> mobile init --app-id com.acme.app --app-name "Acme App" --api-url https://api.acme.example',
+    '<%= config.bin %> mobile init --app-id com.acme.app --app-name "Acme App" --no-fastlane',
   ]
 
   static override flags = {

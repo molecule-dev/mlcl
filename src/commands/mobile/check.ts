@@ -10,7 +10,7 @@ export default class MobileCheck extends Command {
 
   static override examples = [
     '<%= config.bin %> mobile check',
-    '<%= config.bin %> mobile check --api-url https://api.tricepmail.com',
+    '<%= config.bin %> mobile check --api-url https://api.acme.example',
     '<%= config.bin %> mobile check --json',
   ]
 
