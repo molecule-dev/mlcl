@@ -115,6 +115,8 @@ mlcl swap @molecule/api-realtime-ws --replace @molecule/api-realtime-sse
 
 Choose SSE at `/sse`, WebSocket at `/ws`, or `@molecule/api-realtime-socketio` at `/socket.io`. Each transport uses the Go API's existing account cookie or authorization header. Pass the API origin to the realtime client and include the frontend origin in `CORS_ORIGINS` when using separate origins. For a same-origin deployment, route the selected transport path to the Go API alongside `/api`.
 
+With `@molecule/api-resource-message` injected, these transports check the authenticated account's thread membership before joining a `thread:<id>` room. Other rooms use the application's realtime join policy.
+
 Set `app.Config.RealtimeSetup` through the scaffold's `newApplication` configuration callback to register a room join guard. Have the guard check application membership before admitting a client. Client room joins require a guard by default. Use `application.Realtime()` in trusted server code to create rooms and publish events.
 
 ## Configure video rooms
