@@ -296,6 +296,14 @@ Run `mlcl add @molecule/api-webhook-http --inject` for signed HTTP delivery. App
 
 Run `mlcl swap @molecule/api-webhook-queue --replace @molecule/api-webhook-http` and restart the API to use in-process delivery workers and capped retry backoff. Dispatch returns a `202` acceptance receipt. Poll the delivery log with the returned ID to see the final result. The queue and its delivery history are held in memory for the lifetime of the process.
 
+## Optical character recognition
+
+Run `mlcl add @molecule/api-ocr-tesseract --inject` to recognize images locally. Install Tesseract and the required traineddata on the backend host. The defaults use `tesseract` on the executable path with English traineddata. Set `TESSERACT_PATH`, `TESSDATA_PREFIX`, or `TESSERACT_LANGUAGE` to override them. Application code resolves the provider through `bonds.require(molecule_api::ocr::OCR)?` and calls `recognize` or `recognize_with_details`.
+
+Use `mlcl swap @molecule/api-ocr-textract --replace @molecule/api-ocr-tesseract` to switch to Amazon Textract. Textract uses the AWS default credential chain and reads `AWS_TEXTRACT_REGION` before `AWS_REGION`. Hosted OCR (`@molecule/api-ocr-molecule`) uses `MOLECULE_API_KEY` with the `broker:ocr` or `broker` scope and supports `MOLECULE_SERVICES_URL`.
+
+LLM OCR (`@molecule/api-ocr-llm`) requires an injected vision-capable AI bond. TeleOCR (`@molecule/api-ocr-teleocr`) requires an injected AI bond for the self-hosted model server. Set `MOLECULE_OCR_AI_PROVIDER` to the selected AI provider name when several are injected. Use `MOLECULE_OCR_MODEL` for LLM OCR or `TELEOCR_MODEL` for TeleOCR to override their model selection. Restart the API after changing a provider.
+
 ## Search providers
 
 Run `mlcl add @molecule/api-search-sqlite --inject` on a SQLite backend for FTS5 search. Run `mlcl add @molecule/api-search-postgres --inject` on a PostgreSQL backend for native full-text search. Both providers use the application's existing database pool. If you bond analytics, SQLite search failures report the operation and a redacted error classification. When you swap databases, MLCL switches an active native search provider to the corresponding engine. Each database stores its own search indexes.

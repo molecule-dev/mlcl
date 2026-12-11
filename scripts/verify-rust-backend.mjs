@@ -26,6 +26,7 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const verifier = fileURLToPath(import.meta.url)
+const ocrImage = fileURLToPath(new URL('./fixtures/rust-ocr.png', import.meta.url))
 const require = createRequire(import.meta.url)
 const oauthProviders = [
   'google',
@@ -1184,6 +1185,33 @@ async function verifyScaffolds(browser) {
     assert.ok(
       unitLogs.some((log) =>
         log.includes(
+          'test molecule::ocr_tests::ocr_bonds_exclusively_and_checks_required_configuration ... ok',
+        ),
+      ),
+      'The generated Rust OCR providers must pass the singleton bond check.',
+    )
+    const tesseract = process.env.MOLECULE_TEST_TESSERACT
+    if (tesseract) {
+      const ocr = await execa(
+        'cargo',
+        ['test', 'generated_ocr_recognizes_the_live_tesseract_fixture', '--', '--ignored'],
+        {
+          cwd: fullStack ? join(project, 'api') : project,
+          env: { MOLECULE_TEST_TESSERACT: tesseract, MOLECULE_RUST_TEST_OCR_IMAGE: ocrImage },
+          reject: false,
+        },
+      )
+      assert.ok(
+        !ocr.failed &&
+          ocr.stdout.includes(
+            'test molecule::ocr_tests::generated_ocr_recognizes_the_live_tesseract_fixture ... ok',
+          ),
+        'The generated Rust OCR bond must recognize text in the live Tesseract fixture.',
+      )
+    }
+    assert.ok(
+      unitLogs.some((log) =>
+        log.includes(
           'test molecule::database_search_tests::database_search_uses_the_application_pool ... ok',
         ),
       ),
@@ -1622,6 +1650,15 @@ async function verifyScaffolds(browser) {
       const webhook = JSON.parse(await readFile(manifest, 'utf8'))
       assert.ok(webhook.injected.includes(queuedWebhook))
       assert.ok(!webhook.injected.includes(httpWebhook))
+      const tesseract = '@molecule/api-ocr-tesseract'
+      const textract = '@molecule/api-ocr-textract'
+      await run(['add', tesseract, '--inject'], project)
+      await assert.rejects(run(['add', textract, '--inject'], project))
+      await run(['swap', textract, '--replace', tesseract], project)
+      await run(['swap', tesseract, '--replace', textract], project)
+      const ocr = JSON.parse(await readFile(manifest, 'utf8'))
+      assert.ok(ocr.injected.includes(tesseract))
+      assert.ok(!ocr.injected.includes(textract))
       if (fullStack) {
         await run(['swap', auditFile, '--replace', auditDatabase], project)
         const auditSwapped = JSON.parse(await readFile(manifest, 'utf8'))

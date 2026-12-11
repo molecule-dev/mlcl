@@ -17,6 +17,7 @@ import {
   analyticsProviders,
   analyticsWiring,
 } from './rust-analytics.js'
+import { ocrCrates, ocrProviders, ocrWiring } from './rust-ocr.js'
 import {
   SEARCH_MEILISEARCH,
   SEARCH_POSTGRES,
@@ -30,7 +31,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '9eb4faa5fadf72ff57338b8abc565b861e9fab69'
+const PREVIEW_RUNTIME = '026f5eb55b3c95c81e954b93370d0266676db53e'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -246,6 +247,7 @@ const packages = z.enum([
   UPLOADS_FILESYSTEM,
   ...auditProviders.options,
   ...fxRateProviders.options,
+  ...ocrProviders.options,
   ...searchProviders.options,
   ...smsProviders.options,
   FEATURE_FLAG,
@@ -427,6 +429,12 @@ function checkRateLimitSelection(names: readonly Package[]): void {
   }
 }
 
+function activeOcrProvider(names: readonly Package[]): z.infer<typeof ocrProviders> | undefined {
+  const selected = ocrProviders.options.filter((name) => names.includes(name))
+  if (selected.length > 1) throw new Error('Select one Rust OCR provider.')
+  return selected[0]
+}
+
 function activeSearchProvider(
   names: readonly Package[],
 ): z.infer<typeof searchProviders> | undefined {
@@ -502,12 +510,14 @@ molecule-api-ai-conversation = { ${runtime} }
 molecule-api-ai-google = { ${runtime} }
 molecule-api-ai-models-resource = { ${runtime} }
 molecule-api-ai-openai = { ${runtime} }
+molecule-api-ai-text = { ${runtime} }
 molecule-api-analytics-axiom = { ${runtime} }
 molecule-api-analytics-mixpanel = { ${runtime} }
 molecule-api-analytics-posthog = { ${runtime} }
 molecule-api-article = { ${runtime} }
 molecule-api-audit-providers = { ${runtime} }
 molecule-api-auth = { ${runtime} }
+molecule-api-aws-services = { ${runtime} }
 molecule-api-billing-routes = { ${runtime} }
 molecule-api-booking = { ${runtime} }
 molecule-api-bookmark = { ${runtime} }
@@ -526,6 +536,7 @@ molecule-api-follow = { ${runtime} }
 molecule-api-forum-thread = { ${runtime} }
 molecule-api-fx-rates-providers = { ${runtime} }
 molecule-api-grade = { ${runtime} }
+molecule-api-hosted-ai = { ${runtime} }
 molecule-api-i18n-simple = { ${runtime} }
 molecule-api-inventory = { ${runtime} }
 molecule-api-invoice = { ${runtime} }
@@ -539,6 +550,7 @@ molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
 molecule-api-oauth-external = { ${runtime} }
 molecule-api-oauth-gitlab = { ${runtime} }
+molecule-api-ocr-tesseract = { ${runtime} }
 molecule-api-order = { ${runtime} }
 molecule-api-password-bcrypt = { ${runtime} }
 molecule-api-payment-method = { ${runtime} }
@@ -786,6 +798,9 @@ impl Config {
         }
         if self.webhook_providers().next().is_some() {
             bonds.expect_bond(WEBHOOK);
+        }
+        if self.ocr_providers().next().is_some() {
+            bonds.expect_bond(OCR);
         }
         if RATE_LIMITED.iter().any(|name| self.includes(name))
             || self.includes("${RATE_LIMIT_REDIS}") || self.includes("${RATE_LIMIT_MEMORY}")
@@ -1066,6 +1081,7 @@ struct DenyUnverifiedDevices;
 ${analyticsWiring}
 ${uptimeWiring}
 ${webhookWiring}
+${ocrWiring}
 
 ${secretsWiring}
 ${searchWiring}
@@ -1204,7 +1220,7 @@ fn register_memory_cache_lifecycle(cache: &Arc<MemoryCache>, bonds: &Registry) {
 }
 
 fn application_lifecycle(bonds: &Registry, database: Arc<dyn Database>) -> Result<Option<Arc<dyn ProcessLifecycle>>, AlreadyBonded> {
-    if !(bonds.is_bonded(CACHE) || bonds.is_bonded(QUEUE) || bonds.is_bonded(CRON)) {
+    if !(bonds.is_bonded(CACHE) || bonds.is_bonded(QUEUE) || bonds.is_bonded(CRON) || bonds.is_bonded(OCR)) {
         return Ok(None);
     }
     let lifecycle = match bonds.get(PROCESS_LIFECYCLE) {
@@ -1596,6 +1612,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.includes("${AI_ZHIPU}") {
         bonds.bond_named(AI, "zhipu", Arc::new(Zhipu::from_env()?));
     }
+    config.bond_ocr(&bonds, settings.as_ref())?;
     let redis_rate_limit = config.includes("${RATE_LIMIT_REDIS}");
     let memory_rate_limit = config.includes("${RATE_LIMIT_MEMORY}");
     if redis_rate_limit && memory_rate_limit {
@@ -2497,6 +2514,7 @@ async function checkRustPackageSupport(
 ): Promise<void> {
   const needsAuth = names.some((name) => AUTH.some((supported) => name === supported))
   const resources = [
+    ...ocrCrates,
     ...secretsCrates,
     ...uptimeCrates,
     ...webhookCrates,
@@ -2621,6 +2639,7 @@ async function checkRustPackageSupport(
       ...secretsProviders.options,
       ...uptimeProviders.options,
       ...webhookProviders.options,
+      ...ocrProviders.options,
       ACTIVITY_FEED,
       ARTICLE,
       BOOKING,
@@ -2739,6 +2758,11 @@ export async function addRustPackages(
       if (activeWebhook && nextWebhook && nextWebhook !== activeWebhook) {
         throw new Error(`Use ${CLI_COMMAND} swap to change the Rust webhook provider.`)
       }
+      const activeOcr = activeOcrProvider(state.injected)
+      const nextOcr = activeOcrProvider(names)
+      if (activeOcr && nextOcr && nextOcr !== activeOcr) {
+        throw new Error(`Use ${CLI_COMMAND} swap to change the Rust OCR provider.`)
+      }
       const activeAudit = activeAuditProvider(state.injected)
       const nextAudit = activeAuditProvider(names)
       if (activeAudit && nextAudit && nextAudit !== activeAudit) {
@@ -2809,6 +2833,7 @@ export async function swapRustProvider(
   const secrets = secretsProviders.safeParse(selected)
   const uptime = uptimeProviders.safeParse(selected)
   const webhook = webhookProviders.safeParse(selected)
+  const ocr = ocrProviders.safeParse(selected)
   const sms = smsProviders.safeParse(selected)
   const email = emailProviders.safeParse(selected)
   if (
@@ -2823,11 +2848,12 @@ export async function swapRustProvider(
     !secrets.success &&
     !uptime.success &&
     !webhook.success &&
+    !ocr.success &&
     !sms.success &&
     !email.success
   ) {
     throw new Error(
-      'Select a Rust database, analytics, audit, cache, queue, exchange-rate, rate limit, search, secrets, SMS, email, uptime, or webhook provider to swap.',
+      'Select a Rust database, analytics, audit, cache, queue, exchange-rate, rate limit, search, secrets, SMS, email, uptime, webhook, or OCR provider to swap.',
     )
   }
   await updateState(root, async (state) => {
@@ -2843,6 +2869,7 @@ export async function swapRustProvider(
     else if (secrets.success) active = activeSecretsProvider(state.injected)
     else if (uptime.success) active = activeUptimeProvider(state.injected)
     else if (webhook.success) active = activeWebhookProvider(state.injected)
+    else if (ocr.success) active = activeOcrProvider(state.injected)
     else if (email.success) active = activeEmailProvider(state.injected)
     else active = activeSmsProvider(state.injected)
     if (replace && normalizePackage(replace) !== active) {

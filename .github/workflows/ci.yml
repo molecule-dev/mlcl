@@ -339,6 +339,11 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --component clippy
       - name: Install Chromium for the Rust browser tests
         run: npx --no-install playwright install chromium
+      - name: Install Tesseract and English traineddata
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+          printf 'MOLECULE_TEST_TESSERACT=%s\n' "$(command -v tesseract)" >> "$GITHUB_ENV"
       - name: Prepare FFmpeg for the Rust video worker
         timeout-minutes: 5
         run: |
