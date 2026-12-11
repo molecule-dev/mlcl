@@ -96,6 +96,26 @@
           "entryPoint": "SetProvider"
         }
       },
+      "@molecule/api-code-sandbox-docker": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "minimumRuntime": "v0.0.0-20261211032206-5f00a11a8745",
+        "codeSandbox": {
+          "kind": "docker",
+          "path": "bonds/codesandbox/docker"
+        }
+      },
+      "@molecule/api-code-sandbox-e2b": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "minimumRuntime": "v0.0.0-20261211032206-5f00a11a8745",
+        "codeSandbox": {
+          "kind": "e2b",
+          "path": "bonds/codesandbox/e2b"
+        }
+      },
       "@molecule/api-compliance": {
         "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {

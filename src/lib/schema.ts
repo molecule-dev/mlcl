@@ -2051,6 +2051,12 @@ export const GoApiRegistry = z.object({
           path: GoProviderPath,
         })
         .optional(),
+      codeSandbox: z
+        .object({
+          kind: z.enum(['docker', 'e2b']),
+          path: GoProviderPath,
+        })
+        .optional(),
       videoRooms: z
         .discriminatedUnion('kind', [
           z.object({

@@ -25,6 +25,11 @@ import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js
 import { goCaptureWiring } from './go-capture.js'
 import { goChatEnvironment, goChatSwapSource, goChatWiring } from './go-chat.js'
 import {
+  goCodeSandboxEnvironment,
+  goCodeSandboxPackage,
+  goCodeSandboxWiring,
+} from './go-code-sandbox.js'
+import {
   goClassifierEnvironment,
   goClassifierPackage,
   goClassifierWiring,
@@ -170,6 +175,7 @@ const SWAP_KINDS = [
   ['analytics', 'analytics'],
   ['cache', 'cache'],
   ['chat', 'chat'],
+  ['codeSandbox', 'code sandbox'],
   ['cron', 'cron'],
   ['emailTransport', 'email transport'],
   ['smtp', 'email transport'],
@@ -412,6 +418,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const modelHosting =
     registry.packages[goModelHostingPackage(registry, packages) ?? '']?.modelHosting
   const modelHostingWiring = await goModelHostingWiring(registry.module, modelHosting, template)
+  const codeSandbox = registry.packages[goCodeSandboxPackage(registry, packages) ?? '']?.codeSandbox
+  const codeSandboxWiring = await goCodeSandboxWiring(registry.module, codeSandbox, template)
   const selectedWebhook = registry.packages[goWebhookPackage(registry, packages) ?? '']
   const realtime = registry.packages[goRealtimePackage(registry, packages) ?? '']?.realtime
   const realtimeWiring = await goRealtimeWiring(registry.module, realtime, template)
@@ -456,6 +464,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     videoGeneration !== undefined ||
     videoRooms !== undefined ||
     modelHosting !== undefined ||
+    codeSandbox !== undefined ||
     (cache !== undefined && cache.kind !== 'memory') ||
     http !== undefined ||
     logger !== undefined ||
@@ -678,6 +687,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{MODEL_HOSTING_IMPORTS}}\n', modelHostingWiring.imports)
     .replace('{{MODEL_HOSTING_SETUP}}\n', () => modelHostingWiring.setup)
     .replace('{{MODEL_HOSTING_BOND}}\n', () => modelHostingWiring.bond)
+    .replace('{{CODE_SANDBOX_IMPORTS}}\n', codeSandboxWiring.imports)
+    .replace('{{CODE_SANDBOX_SETUP}}\n', () => codeSandboxWiring.setup)
+    .replace('{{CODE_SANDBOX_BOND}}\n', codeSandboxWiring.bond)
     .replace('{{WEBHOOK_IMPORTS}}\n', webhookWiring.imports)
     .replace('{{WEBHOOK_SETUP}}\n', webhookWiring.setup)
     .replace('{{CAPTURE_IMPORTS}}\n', captureWiring.imports)
@@ -835,6 +847,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goModelHostingEnvironment(
       registry.packages[goModelHostingPackage(registry, packages) ?? '']?.modelHosting,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
+  )
+  lines.push(
+    ...goCodeSandboxEnvironment(
+      registry.packages[goCodeSandboxPackage(registry, packages) ?? '']?.codeSandbox,
     ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   lines.push(
@@ -1259,6 +1276,7 @@ export async function changeGoProject(
         'image generation': goImageGenerationPackage(registry, injected),
         logger: goLoggerPackage(registry, injected),
         'model hosting': goModelHostingPackage(registry, injected),
+        'code sandbox': goCodeSandboxPackage(registry, injected),
         'moderation classifier': goClassifierPackage(registry, injected),
         OCR: goOCRPackage(registry, injected),
         payments: goPaymentPackage(registry, injected),
@@ -1343,6 +1361,8 @@ export async function changeGoProject(
     goVideoRoomsPackage(registry, injected)
     goModelHostingPackage(registry, requested)
     goModelHostingPackage(registry, injected)
+    goCodeSandboxPackage(registry, requested)
+    goCodeSandboxPackage(registry, injected)
     goClassifierPackage(registry, requested)
     goClassifierPackage(registry, injected)
     goWebhookPackage(registry, requested)

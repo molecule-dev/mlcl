@@ -88,6 +88,19 @@ Select one provider at creation with `--packages`, or add it later. Set credenti
 
 Trusted handlers can resolve the default with `modelhosting.RequireProvider(application.Registry(), "")`. Apply the application's authorization policy before exposing deployment or endpoint management to clients. A swap changes where future operations run. Remove or migrate existing endpoints through their previous provider when appropriate.
 
+## Configure code sandboxes
+
+```sh
+mlcl add @molecule/api-code-sandbox-docker --inject
+mlcl swap @molecule/api-code-sandbox-e2b --replace @molecule/api-code-sandbox-docker
+```
+
+For Docker, set `CODE_SANDBOX_DOCKER_SCOPE` to a unique lowercase deployment identifier. The provider uses a local Unix socket and the already installed `node:22-slim` image by default. Set `DOCKER_SOCKET_PATH` or `CODE_SANDBOX_DOCKER_IMAGE` to change them.
+
+For E2B, set a unique `E2B_SCOPE` and supply `E2B_API_KEY` in the API's private environment. `E2B_TEMPLATE_ID` selects the guest image and defaults to `base`. Leave `E2B_ALLOW_OUT` empty to deny guest egress, or provide a comma-separated list of approved destinations.
+
+Resolve the provider with `codesandbox.RequireProvider(application.Registry(), "")` in trusted server code. Authorize access to individual sandboxes before exposing their management or files. A provider swap changes future operations. Sandboxes and their data stay with their original provider.
+
 ## Verify identities through Supabase
 
 ```sh
