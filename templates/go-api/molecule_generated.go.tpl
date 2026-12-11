@@ -26,6 +26,7 @@ import (
 {{OAUTH_IMPORTS}}
 {{PERMISSIONS_IMPORT}}
 {{RATE_LIMIT_IMPORT}}
+{{PASSWORD_IMPORT}}
 {{CACHE_IMPORTS}}
 {{VECTOR_STORE_IMPORTS}}
 {{ANALYTICS_IMPORTS}}
@@ -100,6 +101,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 		AllowedOrigins:     origins,
 		SecureCookies:      secure,
 		PartitionedCookies: partitioned,
+{{PASSWORD_CONFIG}}
 {{LOCALE_CATALOGS}}
 		Resources: []app.Resource{
 {{RESOURCES}}

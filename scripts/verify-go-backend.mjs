@@ -59,6 +59,8 @@ const script = fileURLToPath(import.meta.url)
 const browserOrigin = 'https://go-app.example.test'
 const sqlite = '@molecule/api-database-sqlite'
 const postgresql = '@molecule/api-database-postgresql'
+const bcrypt = '@molecule/api-password-bcrypt'
+const scrypt = '@molecule/api-password-scrypt'
 const user = '@molecule/api-resource-user'
 const device = '@molecule/api-resource-device'
 const apiKey = '@molecule/api-resource-api-key'
@@ -151,9 +153,13 @@ async function reservePort() {
   }
 }
 
-function account() {
+function account(passwordBytes = 24) {
   const username = `go-${randomBytes(8).toString('hex')}`
-  return { username, email: `${username}@example.test`, password: randomBytes(24).toString('hex') }
+  return {
+    username,
+    email: `${username}@example.test`,
+    password: randomBytes(passwordBytes).toString('hex'),
+  }
 }
 
 async function responseJSON(response, description) {
@@ -761,7 +767,7 @@ async function exerciseClient(baseURL, fullStack) {
   const client = createJWTAuthClient(config)
   const other = createJWTAuthClient(config)
   const outsider = createJWTAuthClient(config)
-  const credentials = account()
+  const credentials = account(fullStack ? 48 : 24)
   try {
     const registered = await clientCall('register', () => client.register(credentials))
     assert.ok(registered.user.email === credentials.email, 'Registration returns the created user.')
@@ -1456,6 +1462,7 @@ async function verifyProject(root, type, pg, redis) {
     ]),
     [featureFlagsDatabase, 'config.FeatureFlags = flags'],
     [notificationDatabase, 'config.NotificationCenter = notifications'],
+    [scrypt, '/bonds/password/scrypt"'],
     [memoryLimiter, '/bonds/ratelimit/memory"'],
     [authority, `/bonds/permissions/${fullStack ? 'casbin' : 'custom'}"`],
     ...oauthPackageNames.map((pkg) => [
@@ -1588,6 +1595,10 @@ async function verifyProject(root, type, pg, redis) {
   }
   if (!fullStack) {
     await verifyNamedOAuthSwap(project, env, goApi)
+    assertCLI(
+      await runCLI(['swap', scrypt, '--replace', bcrypt, '--no-interactive'], project, env),
+      'Swap Go bcrypt to scrypt',
+    )
     const before = await readFile(managedFile, 'utf8')
     assertCLI(await runCLI(['add', cart], project, env), 'Select the cart for later injection')
     const planned = JSON.parse(await readFile(join(api, 'molecule.go.json'), 'utf8'))
@@ -1603,6 +1614,17 @@ async function verifyProject(root, type, pg, redis) {
   const add = () => runCLI(['add', ...packages, '--inject'], project, env)
   assertCLI(await add(), `${type} add --inject`)
   const firstWiring = await readFile(managedFile, 'utf8')
+  const downgrade = await runCLI(
+    ['swap', bcrypt, '--replace', scrypt, '--no-interactive'],
+    project,
+    env,
+  )
+  assert.ok(downgrade.failed, 'A scaffold with scrypt credentials requires a migration to bcrypt.')
+  assert.match(
+    downgrade.stderr ?? '',
+    /Migrate existing scrypt credentials before selecting bcrypt/,
+  )
+  assert.equal(await readFile(managedFile, 'utf8'), firstWiring)
   assert.ok(
     !firstWiring.includes(fixtureSecret),
     'Go wiring reads OAuth credentials from the environment.',

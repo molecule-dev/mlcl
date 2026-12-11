@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261211155631-d4dfff3dfa70",
+    "version": "v0.0.0-20261211161529-30d0511abfe6",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -4042,18 +4042,14 @@
         }
       },
       "@molecule/api-password-bcrypt": {
+        "requires": ["@molecule/api-password"],
         "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
-        "library": {
-          "path": "bonds/password/bcrypt",
-          "entryPoint": "New"
-        }
+        "passwordHash": "bcrypt"
       },
       "@molecule/api-password-scrypt": {
-        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
-        "library": {
-          "path": "bonds/password/scrypt",
-          "entryPoint": "Provider.Hash"
-        }
+        "requires": ["@molecule/api-password"],
+        "minimumRuntime": "v0.0.0-20261211161529-30d0511abfe6",
+        "passwordHash": "scrypt"
       },
       "@molecule/api-payments-apple": {
         "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",

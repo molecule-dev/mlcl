@@ -1554,6 +1554,7 @@ export const GoApiRegistry = z.object({
     z.object({
       requires: z.array(z.string()).optional(),
       minimumRuntime: GoModuleVersion.optional(),
+      passwordHash: z.enum(['bcrypt', 'scrypt']).optional(),
       localeCatalog: z
         .string()
         .regex(/^[a-z][a-z0-9-]*$/)

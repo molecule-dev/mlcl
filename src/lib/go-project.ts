@@ -85,6 +85,7 @@ import {
 } from './go-model-hosting.js'
 import { goOAuthEnvironment, goOAuthSwapSource, goOAuthWiring } from './go-oauth.js'
 import { goOCREnvironment, goOCRPackage, goOCRWiring } from './go-ocr.js'
+import { goDefaultPassword, goPasswordPackage, goPasswordWiring } from './go-passwords.js'
 import { goPaymentEnvironment, goPaymentPackage, goPaymentWiring } from './go-payments.js'
 import {
   GO_PGLITE_PACKAGE,
@@ -190,6 +191,7 @@ const SWAP_KINDS = [
   ['moderationClassifier', 'moderation classifier'],
   ['oauth', 'OAuth'],
   ['ocr', 'OCR'],
+  ['passwordHash', 'password'],
   ['paymentProvider', 'payments'],
   ['queue', 'queue'],
   ['rateLimiter', 'rate limiter'],
@@ -296,6 +298,7 @@ async function template(file: string): Promise<string> {
 }
 
 async function wiring(registry: GoApiRegistry, packages: string[]): Promise<string> {
+  const password = goPasswordWiring(registry, packages)
   const kyc = goKYCProvider(registry, packages)
   const libraries = goLibraryWiring(
     registry,
@@ -503,6 +506,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replaceAll('{{MODULE}}', registry.module)
     .replace('{{LIBRARY_IMPORTS}}\n', libraries.imports)
     .replace('{{LIBRARY_CHECKS}}\n', libraries.checks)
+    .replace('{{PASSWORD_IMPORT}}\n', password.imports)
+    .replace('{{PASSWORD_CONFIG}}\n', password.config)
     .replace(
       '{{LOCALE_CATALOGS}}\n',
       localeCatalogs ? `\t\tLocaleCatalogs: []string{\n${localeCatalogs}\t\t},\n` : '',
@@ -1260,7 +1265,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, analytics, cache, chat, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, moderation classifier, OAuth, OCR, payments, queue, rate limiter, permissions, realtime transport, search, shipping, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
+          'Select a supported Go database, analytics, cache, chat, email transport, embeddings, geolocation, HTTP client, image, logger, model hosting, moderation classifier, OAuth, OCR, password, payments, queue, rate limiter, permissions, realtime transport, search, shipping, speech, translation, uploads, uptime, vector store, video room, web search or webhook provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -1283,6 +1288,7 @@ export async function changeGoProject(
         'code sandbox': goCodeSandboxPackage(registry, injected),
         'moderation classifier': goClassifierPackage(registry, injected),
         OCR: goOCRPackage(registry, injected),
+        password: goPasswordPackage(registry, injected) ?? goDefaultPassword,
         payments: goPaymentPackage(registry, injected),
         queue: goQueuePackage(registry, injected),
         'rate limiter': rateLimiterPackage(registry, injected),
@@ -1314,6 +1320,9 @@ export async function changeGoProject(
       if (options.replace && options.replace !== current) {
         throw new Error(`The active Go ${kind} is ${current}.`)
       }
+      if (kind === 'password' && current !== next && replacement?.passwordHash === 'bcrypt') {
+        throw new Error('Migrate existing scrypt credentials before selecting bcrypt.')
+      }
       requested = resolvePackages(registry, [...requested.filter((name) => name !== current), next])
       injected = resolvePackages(registry, [...injected.filter((name) => name !== current), next])
     } else {
@@ -1343,6 +1352,8 @@ export async function changeGoProject(
     goImagePackage(registry, injected)
     goImageGenerationPackage(registry, requested)
     goImageGenerationPackage(registry, injected)
+    goPasswordPackage(registry, requested)
+    goPasswordPackage(registry, injected)
     goPaymentPackage(registry, requested)
     goPaymentPackage(registry, injected)
     goVectorStorePackage(registry, requested)

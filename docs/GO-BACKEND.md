@@ -48,6 +48,10 @@ Set `PGLITE_PGVECTOR=true` to make the pinned pgvector extension available. Add 
 
 Set `PGLITE_EXTENSIONS` to a comma-separated list to make other bundled extensions available to migrations. Supported names are `age`, `pg_hashids`, `pg_ivm`, `pg_textsearch`, `pg_uuidv7`, and `pgtap`.
 
+## Configure password hashing
+
+Go scaffolds use bcrypt. Select `@molecule/api-password-scrypt` with `create --packages` or `add --inject` to use scrypt. For an app already using bcrypt, run `mlcl swap @molecule/api-password-scrypt --replace @molecule/api-password-bcrypt`. Existing bcrypt accounts can still sign in with their current credentials. New and changed scrypt passwords support up to 1,024 UTF-16 code units. Migrating scrypt accounts to bcrypt requires an account migration.
+
 ## Configure guest comments
 
 Set `app.Config.AllowGuestComments` and register a `ResourceAccess` policy that grants `resource.Create` for anonymous viewers on the intended parent resources. Guest requests supply `authorName`. Signed-in requests use the authenticated account. Comment and reply listings accept `order=asc` or `order=desc`.
