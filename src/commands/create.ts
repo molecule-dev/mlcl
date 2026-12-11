@@ -389,21 +389,22 @@ export default class Create extends Command {
     if (useGo && parsed['api-contract']) {
       this.error('The Go scaffold configures its own API contract.')
     }
+    const goPackages = useGo ? getRawRegistry().goApi?.packages : undefined
     // `--packages` as one comma list, the form the rest of this command reads (create-packages.ts).
     const named = parsed.packages
       ? readCreatePackages(
           parsed.packages,
           args.name,
-          new Set([
-            ...loadRegistry().map((p) => p.name),
-            ...(useGo ? Object.keys(getRawRegistry().goApi?.packages ?? {}) : []),
-          ]),
+          new Set([...loadRegistry().map((p) => p.name), ...Object.keys(goPackages ?? {})]),
         )
       : undefined
     if (named && named.unknown.length > 0) {
       this.error(t('commands.create.errors.packagesUnknown', { names: named.unknown.join(', ') }))
     }
-    const scaffoldOnly = named ? scaffoldOnlyNames(named.packages) : []
+    // The Go library entries compile public symbols in the independently planned Go stack.
+    const scaffoldOnly = named
+      ? scaffoldOnlyNames(named.packages.filter((name) => !goPackages?.[name]?.library))
+      : []
     if (named && scaffoldOnly.length > 0) {
       const rest = named.packages.filter((name) => !scaffoldOnly.includes(name))
       this.error(

@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261211143514-1873a50f1ca9",
+    "version": "v0.0.0-20261211153619-c951498f29d4",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -3262,6 +3262,1091 @@
         "minimumRuntime": "v0.0.0-20261209011809-db86f2f40b06",
         "webhookQueue": {
           "path": "bonds/webhook/queue"
+        }
+      },
+      "@molecule/api-activity-console": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/activity/console",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-activity-http": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/activity/http",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-agent-runtime-claude-code": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agentruntime/claudecode",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-agent-runtime-pi": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agentruntime/pi",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-agent-transcript-aider": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/aider",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-autodetect": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/autodetect",
+          "entryPoint": "Default"
+        }
+      },
+      "@molecule/api-agent-transcript-claude-code": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/claudecode",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-cline": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/cline",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-codex": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/codex",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-copilot-chat": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/copilotchat",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-cursor": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/cursor",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-gemini-cli": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/geminicli",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-markdown-chat": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/markdownchat",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-molecule-ide": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/moleculeide",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-opencode": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/opencode",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-agent-transcript-pi": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/agenttranscript/pi",
+          "entryPoint": "Reader.Read"
+        }
+      },
+      "@molecule/api-ai-agents-llm": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aiagents/llm",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-classification-llm": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aiclassification/llm",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-decisions-intern-decision": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aidecisions/interndecision",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-decisions-jeff": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aidecisions/jeff",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-decisions-jev": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aidecisions/jev",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-decisions-kev": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aidecisions/kev",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-decisions-laya": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aidecisions/laya",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-decisions-liquid-d1": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aidecisions/liquidd1",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-decisions-llm": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aidecisions/llm",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-decisions-molecule": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aidecisions/molecule",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-image-generation-vllm-omni": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aiimage/vllmomni",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-rag-llm": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/airag/llm",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-speech-audio8": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aispeech/audio8",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-speech-confucius4": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aispeech/confucius4",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-speech-elevenlabs": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aispeech/elevenlabs",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-speech-llm": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aispeech/llm",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-speech-nemo-speech": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aispeech/nemospeech",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-summarization-llm": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aisummary/llm",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-translation-llm": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/translation/llm",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-translation-madlad": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/translation/madlad",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-video-generation-kandinsky": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aivideo/kandinsky",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ai-video-generation-ltx": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/aivideo/ltx",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-audit-database": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/audit/database",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-audit-file": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/audit/file",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-billing-routes": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/billingroutes",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-bonds-default-express": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "infrastructure/defaultbonds",
+          "entryPoint": "NewStandard"
+        }
+      },
+      "@molecule/api-bonds-default-hono": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "infrastructure/defaultbonds",
+          "entryPoint": "NewPortable"
+        }
+      },
+      "@molecule/api-calendar-google": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/calendar/google",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-calendar-microsoft": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/calendar/microsoft",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-channel-discord": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/channel/discord",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-channel-messenger": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/channel/messenger",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-channel-slack": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/channel/slack",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-channel-telegram": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/channel/telegram",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-channel-whatsapp": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/channel/whatsapp",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-ci-github-actions": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "ci/githubactions",
+          "entryPoint": "Generate"
+        }
+      },
+      "@molecule/api-compliance-gdpr": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/compliance/gdpr",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-config-env": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/config/env",
+          "entryPoint": "NewScoped"
+        }
+      },
+      "@molecule/api-content-markdown": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/content/markdown",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-crypto-prices-coingecko": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/cryptoprices/coingecko",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-crypto-prices-coinmarketcap": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/cryptoprices/coinmarketcap",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-database-d1": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/database/d1",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-database-duckdb": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/database/duckdb",
+          "entryPoint": "Open"
+        }
+      },
+      "@molecule/api-database-motherduck": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/database/motherduck",
+          "entryPoint": "Open"
+        }
+      },
+      "@molecule/api-deploy-rollout-default": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/deployrollout/defaultrollout",
+          "entryPoint": "ResolvePolicy"
+        }
+      },
+      "@molecule/api-deploy-rollout-fly": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/deployrollout/fly",
+          "entryPoint": "NewInPlace"
+        }
+      },
+      "@molecule/api-deploy-rollout-sandbox": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/deployrollout/sandbox",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-deploy-target-s3": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/deploytarget/s3",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-document-text-molecule": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/documenttext/molecule",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-document-text-pdfjs": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/documenttext/pdfjs",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-drug-database-rxnorm": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/drugdatabase/rxnorm",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-emails-inbound-agentmail": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/emailsinbound/agentmail",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-emails-inbound-mailgun": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/emailsinbound/mailgun",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-emails-inbound-ses": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/emailsinbound/ses",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-encryption-aes": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/encryption/aes",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-encryption-webcrypto": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/encryption/webcrypto",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-equity-prices-alpha-vantage": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/equityprices/alphavantage",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-equity-prices-iex": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/equityprices/iex",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-equity-prices-polygon": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/equityprices/polygon",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-flights-amadeus": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/flights/amadeus",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-fx-rates-ecb": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/fxrates/ecb",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-fx-rates-openexchange": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/fxrates/openexchange",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-geolocation-google": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/geolocation/google",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-geolocation-molecule": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/geolocation/molecule",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-git-provider-gitea": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/gitprovider/gitea",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-git-provider-github": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/gitprovider/github",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-git-provider-gitlab": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/gitprovider/gitlab",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-git-provider-smolforge": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/gitprovider/smolforge",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-hotels-amadeus": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/hotels/amadeus",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-http-relay": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/http/relay",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-i18n-simple": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/i18n/simple",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-import-export-csv": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/importexport/csv",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-instance-leadership-postgresql": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/instanceleadership/postgresql",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-jwt-jsonwebtoken": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/jwt/jsonwebtoken",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-jwt-webcrypto": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/jwt/webcrypto",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-logger-loglevel": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/logger/loglevel",
+          "entryPoint": "NewFactory"
+        }
+      },
+      "@molecule/api-middleware-analytics": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/analytics",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-middleware-body-parser": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewHonoJSONBodyParser"
+        }
+      },
+      "@molecule/api-middleware-body-parser-express": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewExpressJSONParser"
+        }
+      },
+      "@molecule/api-middleware-body-parser-hono": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewHonoJSONBodyParser"
+        }
+      },
+      "@molecule/api-middleware-cookie-parser": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewHonoCookieParser"
+        }
+      },
+      "@molecule/api-middleware-cookie-parser-express": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewExpressCookieParser"
+        }
+      },
+      "@molecule/api-middleware-cookie-parser-hono": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewHonoCookieParser"
+        }
+      },
+      "@molecule/api-middleware-cors": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewHonoCORS"
+        }
+      },
+      "@molecule/api-middleware-cors-express": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewExpressCORS"
+        }
+      },
+      "@molecule/api-middleware-cors-hono": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewHonoCORS"
+        }
+      },
+      "@molecule/api-middleware-request-logging": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/httpmiddleware",
+          "entryPoint": "NewRequestLog"
+        }
+      },
+      "@molecule/api-middleware-validation": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "middleware/validation",
+          "entryPoint": "ParsePagination"
+        }
+      },
+      "@molecule/api-mock-server": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "testing/mockserver",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-monitoring-default": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/monitoring/inprocess",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-multi-tenancy-schema": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/multitenancy/schema",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-notifications-slack": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/notifications/slack",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-notifications-webhook": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/notifications/webhook",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-nutrition-database-open-food-facts": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/nutritiondatabase/openfoodfacts",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-oauth-client-generic": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/oauthclient/generic",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-paracrine-file": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/paracrine/file",
+          "entryPoint": "Open"
+        }
+      },
+      "@molecule/api-password-bcrypt": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/password/bcrypt",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-password-scrypt": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/password/scrypt",
+          "entryPoint": "Provider.Hash"
+        }
+      },
+      "@molecule/api-payments-apple": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/payments/apple",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-payments-google": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/payments/google",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-payments-paypal": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/payments/paypal",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-pdf-molecule": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/pdf/molecule",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-pdf-pdfkit": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/pdf/pdfkit",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-pdf-puppeteer": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/pdf/puppeteer",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-project-archive-external-state-d1": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/projectarchive/d1",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-project-archive-external-state-duckdb": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/projectarchive/duckdb",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-project-archive-external-state-motherduck": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/projectarchive/motherduck",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-project-archive-external-state-mysql": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/projectarchive/mysql",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-project-archive-external-state-pglite": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/projectarchive/pglite",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-project-archive-external-state-postgresql": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/projectarchive/postgresql",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-project-archive-external-state-sqlite": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/projectarchive/sqlite",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-project-archive-object-storage": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/projectarchive/objectstorage",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-push-capture": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/pushnotifications/capture",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-push-notifications-molecule": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/pushnotifications/molecule",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-reporting-database": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/reporting/database",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-resource": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "infrastructure/resource",
+          "entryPoint": "NewCRUD"
+        }
+      },
+      "@molecule/api-scheduler-cloudflare": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/scheduler/cloudflare",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-scheduler-default": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/scheduler/inprocess",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-scheduler-postgresql": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/scheduler/postgresql",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-screenshots-molecule": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/screenshots/molecule",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-screenshots-puppeteer": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/screenshots/puppeteer",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-secrets-doppler": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/secrets/doppler",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-secrets-env": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/secrets/env",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-secrets-molecule": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/secrets/molecule",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-server-default-express": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "infrastructure/defaulthttp",
+          "entryPoint": "NewHTTPServer"
+        }
+      },
+      "@molecule/api-server-default-hono": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "infrastructure/defaulthttp",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-sitemap-xml": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/sitemap/xml",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-sms-capture": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/sms/capture",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-testing": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "testing",
+          "entryPoint": "NewQueue"
+        }
+      },
+      "@molecule/api-text-provenance-overlap": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/textprovenance/overlap",
+          "entryPoint": "Provider.Attribute"
+        }
+      },
+      "@molecule/api-travel-amadeus": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/travel/amadeus",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-two-factor-otplib": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/twofactor/totp",
+          "entryPoint": "Provider.Verify"
+        }
+      },
+      "@molecule/api-uploads-encrypted": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/uploads/encrypted",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-upstream-balancer-default": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/upstreambalancer/roundrobin",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-video-meetings-zoom": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/videomeetings/zoom",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-wearable-fitbit": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/wearable/fitbit",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-wearable-oura": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/wearable/oura",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-weather-open-meteo": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/weather/openmeteo",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-weather-openweather": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/weather/openweather",
+          "entryPoint": "New"
+        }
+      },
+      "@molecule/api-workflow-database": {
+        "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
+        "library": {
+          "path": "bonds/workflow/database",
+          "entryPoint": "Open"
         }
       }
     }

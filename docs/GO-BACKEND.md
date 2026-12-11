@@ -62,7 +62,7 @@ Go loads the catalogs for installed resources and any additional `@molecule/api-
 
 ## Add libraries to the Go API
 
-Select Go core packages and utilities by package name in `create --packages` or `add --inject`. The generated build checks their public entry points. Keep feature-specific application code in `main.go` or separate Go files.
+Select Go API packages by their Molecule package name in `create --packages` or `add --inject`. The generated build checks public entry points for packages listed as `library` in the Go registry. To use a library, import it and configure it explicitly in `main.go` or another application file. Database providers, resources, and the other packages with dedicated scaffold configuration are wired when selected.
 
 ```sh
 mlcl add @molecule/api-export-pptx @molecule/api-canvas-render --inject

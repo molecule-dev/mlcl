@@ -1551,6 +1551,7 @@ async function verifyProject(root, type, pg, redis) {
     )
   }
   if (fullStack) {
+    await verifyLibraryCatalog(api, goApi)
     assert.ok(
       created.packages?.includes(settings),
       'The React browser scaffold includes account settings.',
@@ -2106,6 +2107,20 @@ async function verifyModeration(root) {
   })
   assert.equal(await readFile(join(project, 'main.go'), 'utf8'), main)
   console.log('Go content moderation passed classification checks across a provider swap.')
+}
+
+async function verifyLibraryCatalog(api, goApi) {
+  const module = await execa('go', ['list', '-m', '-f', '{{.Dir}}', goApi.module], {
+    cwd: api,
+    reject: false,
+  })
+  assertCLI(module, 'Locate the selected Go runtime')
+  assert.ok(module.stdout, 'The selected Go runtime has no installed module directory.')
+  const { packages } = JSON.parse(await readFile(join(module.stdout, 'parity.json'), 'utf8'))
+  assert.deepEqual(Object.keys(goApi.packages).sort(), Object.keys(packages).sort())
+  console.log(
+    `Go registry matches all ${Object.keys(packages).length} packages in the selected runtime.`,
+  )
 }
 
 async function verify() {
