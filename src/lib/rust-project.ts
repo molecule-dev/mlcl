@@ -1545,14 +1545,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         ("${OAUTH_SLACK}", OAuthKind::Slack),
     ] {
         if config.includes(name) {
-            let provider = ExternalOAuth::from_environment(kind)?;
-            let provider = if kind == OAuthKind::Github {
-                provider.with_failure_tracking(Arc::new(
+            let provider = ExternalOAuth::from_environment(kind)?
+                .with_failure_tracking(Arc::new(
                     molecule_api::analytics::BondFailures::attached(&bonds),
-                ))
-            } else {
-                provider
-            };
+                ));
             bonds.bond_named(OAUTH, kind.name(), Arc::new(provider));
         }
     }
