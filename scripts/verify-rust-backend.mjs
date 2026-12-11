@@ -28,7 +28,7 @@ const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const verifier = fileURLToPath(import.meta.url)
 const require = createRequire(import.meta.url)
 const oauthProviders = ['google', 'github', 'microsoft', 'discord', 'facebook', 'linkedin', 'slack']
-const oauthExchangeProviders = ['google', 'slack']
+const oauthExchangeProviders = ['google', 'github', 'slack']
 const socialOAuthScopes = {
   discord: 'identify email',
   facebook: 'email,public_profile',
@@ -210,7 +210,8 @@ async function startOAuthFixture() {
   const secret = `rust-${randomUUID()}`
   const codes = new Map()
   const profiles = new Map()
-  const calls = { authorize: 0, token: 0, profile: 0 }
+  const privateEmails = new Map()
+  const calls = { authorize: 0, token: 0, profile: 0, githubEmails: 0 }
   const json = (response, status, value) =>
     response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
 
@@ -224,7 +225,10 @@ async function startOAuthFixture() {
       const challenge = url.searchParams.get('code_challenge')
       const redirect = new URL(url.searchParams.get('redirect_uri'))
       assert.equal(url.searchParams.get('client_id'), oauthClientId(provider))
-      assert.equal(url.searchParams.get('response_type'), 'code')
+      assert.equal(url.searchParams.get('response_type'), provider === 'github' ? null : 'code')
+      if (provider === 'github') {
+        assert.equal(url.searchParams.get('scope'), 'read:user user:email')
+      }
       assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
       assert.match(state, /^[a-f0-9]{64}$/)
       assert.match(challenge, /^[\w-]{43}$/)
@@ -251,12 +255,21 @@ async function startOAuthFixture() {
       assert.equal(oauthChallenge(form.get('code_verifier')), flow.challenge)
       codes.delete(code)
       const token = `rust-${randomUUID()}`
-      profiles.set(`${provider}:Bearer ${token}`, {
-        sub: `${code}-subject`,
-        email: `${code}@example.test`,
-        email_verified: true,
-        name: `${code}-name`,
-      })
+      const authorization = `${provider}:Bearer ${token}`
+      if (provider === 'github') {
+        profiles.set(authorization, { id: `${code}-subject`, email: null, name: `${code}-name` })
+        privateEmails.set(authorization, [
+          { email: `${code}-unverified@example.test`, primary: true, verified: false },
+          { email: `${code}@example.test`, primary: true, verified: true },
+        ])
+      } else {
+        profiles.set(authorization, {
+          sub: `${code}-subject`,
+          email: `${code}@example.test`,
+          email_verified: true,
+          name: `${code}-name`,
+        })
+      }
       json(response, 200, { access_token: token, token_type: 'Bearer' })
     } else if (request.method === 'GET' && url.pathname === `/${provider}/user`) {
       calls.profile++
@@ -265,6 +278,13 @@ async function startOAuthFixture() {
       if (!person) return json(response, 401, { error: 'invalid_token' })
       profiles.delete(authorization)
       json(response, 200, person)
+    } else if (request.method === 'GET' && url.pathname === '/github/emails') {
+      calls.githubEmails++
+      const authorization = `${provider}:${request.headers.authorization}`
+      const addresses = privateEmails.get(authorization)
+      if (!addresses) return json(response, 401, { error: 'invalid_token' })
+      privateEmails.delete(authorization)
+      json(response, 200, addresses)
     } else {
       response.writeHead(404).end()
     }
@@ -1294,10 +1314,11 @@ async function verifyScaffolds(browser) {
     )
     await migration.cleanup()
     for (const [route, count] of Object.entries(oauthBefore)) {
+      const expected = route === 'githubEmails' ? 1 : oauthExchangeProviders.length
       assert.equal(
         oauth.calls[route],
-        count + oauthExchangeProviders.length,
-        `Expected one fixture request per OAuth provider for ${route}.`,
+        count + expected,
+        `Unexpected OAuth fixture request count for ${route}.`,
       )
     }
     if (browser && frontend) {
