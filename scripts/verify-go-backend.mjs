@@ -1027,9 +1027,31 @@ function runCLI(args, cwd, env) {
 }
 
 function assertCLI(result, label) {
-  // npm and database-driver diagnostics can contain credentials. The command writes its logs to
-  // the generated project's check directory; only the failing check and exit status go to CI.
-  assert.ok(!result.failed, `${label} failed (exit ${result.exitCode ?? 'unknown'}).`)
+  if (!result.failed) return
+  // Match fixed diagnostic categories. Raw npm, Go and database output can contain credentials.
+  const output = [result.stderr, result.stdout].filter((value) => typeof value === 'string')
+  const matches = (pattern) => output.some((value) => pattern.test(value))
+  const stages = [
+    [/Go mod tidy failed\./, 'Go dependency resolution'],
+    [/Go build .* failed\./, 'Go build'],
+    [/Go mod edit failed\./, 'Go module update'],
+  ]
+  const failures = [
+    [/no space left on device|ENOSPC/i, 'runner disk space exhausted'],
+    [/out of memory|signal: killed|oom-kill/i, 'build process killed'],
+    [
+      /connection (?:reset|refused)|i\/o timeout|TLS handshake timeout|temporary failure in name resolution|unexpected EOF|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout/i,
+      'temporary network failure',
+    ],
+    [/checksum mismatch|missing go\.sum entry/i, 'Go module checksum failure'],
+    [/cannot find module|module .* does not contain package/i, 'dependency missing'],
+  ]
+  const stage = stages.find(([pattern]) => matches(pattern))?.[1]
+  const failure = result.timedOut
+    ? 'command deadline expired'
+    : failures.find(([pattern]) => matches(pattern))?.[1]
+  const metadata = [`exit ${result.exitCode ?? 'unknown'}`, stage, failure].filter(Boolean)
+  assert.fail(`${label} failed (${metadata.join(', ')}).`)
 }
 
 function cliReport(result, label) {
