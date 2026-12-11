@@ -124,6 +124,11 @@ export async function writeGoBrowserReceipts(directory, receipts, redisLifecycle
     ['sqlite', 'postgresql'],
     'Both Go browser database runs are required.',
   )
+  assert.deepEqual(
+    receipts[0].runtime,
+    receipts[1].runtime,
+    'The database swap must preserve the Go runtime used by the browser journeys.',
+  )
   if (!directory) return
   await mkdir(directory, { recursive: true })
   await Promise.all(
