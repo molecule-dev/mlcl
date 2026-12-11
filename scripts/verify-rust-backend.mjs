@@ -3850,6 +3850,7 @@ async function verifyClient(endpoint, options) {
       const acceptPath = `${workspaces}/invites/accept`
       const accepted = await requestAsStranger(acceptPath, 'POST', { token })
       assert.equal(accepted.status, 200)
+      assert.equal(accepted.headers.get('cache-control'), 'no-store')
       const membership = await accepted.json()
       assert.equal(membership.workspaceId, workspace.id)
       assert.equal(membership.userId, member.id)
@@ -3865,8 +3866,11 @@ async function verifyClient(endpoint, options) {
       assert.equal((await forbidden.json()).errorKey, 'workspace.error.insufficientRole')
       assert.equal((await request(path, 'DELETE')).status, 204)
       const removed = await request(path, 'GET')
-      assert.equal(removed.status, 404)
-      assert.equal((await removed.json()).errorKey, 'workspace.error.notFound')
+      assert.equal(removed.status, 403)
+      assert.equal((await removed.json()).errorKey, 'workspace.error.notAMember')
+      const removedMember = await requestAsStranger(path, 'GET')
+      assert.equal(removedMember.status, 403)
+      assert.equal((await removedMember.json()).errorKey, 'workspace.error.notAMember')
     }
     if (options.has('--invoice') || options.has('--invoices')) {
       phase = 'injected invoice totals and owner isolation'
