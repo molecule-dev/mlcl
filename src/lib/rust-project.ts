@@ -30,7 +30,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'f0c3c9c0399a5ea468646933f1a79406e8e5f047'
+const PREVIEW_RUNTIME = 'cf9d48436114dc4ad1b23c4cd26bedb5e6292fc5'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -612,7 +612,7 @@ use std::time::Duration;
 
 use axum::{Extension, Router, http::HeaderMap};
 use molecule_api::ai::AI;
-use molecule_api::analytics::{ANALYTICS, Analytics, AnalyticsError, BondFailures};
+use molecule_api::analytics::{ANALYTICS, Analytics, AnalyticsError};
 use molecule_api::audit::{AUDIT, AuditProvider};
 use molecule_api::bond::{AlreadyBonded, Registry};
 use molecule_api::cache::{CACHE, Cache};
@@ -1547,7 +1547,9 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         if config.includes(name) {
             let provider = ExternalOAuth::from_environment(kind)?;
             let provider = if kind == OAuthKind::Github {
-                provider.with_failure_tracking(Arc::new(BondFailures::attached(&bonds)))
+                provider.with_failure_tracking(Arc::new(
+                    molecule_api::analytics::BondFailures::attached(&bonds),
+                ))
             } else {
                 provider
             };
