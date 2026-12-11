@@ -120,7 +120,9 @@ async function verifyPGlite() {
     const api = join(root, full, 'api')
     const settings = (await readFile(join(api, '.env.example'), 'utf8')).split('\n')
     verify(
-      settings.includes('PGLITE_DATA_DIR=') && settings.includes('PGLITE_NODE_DIR='),
+      settings.includes('PGLITE_DATA_DIR=') &&
+        settings.includes('PGLITE_NODE_DIR=') &&
+        settings.includes('PGLITE_INT8_AS_STRING='),
       'The example must leave the private settings blank.',
     )
     passed(

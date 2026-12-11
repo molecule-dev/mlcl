@@ -1637,6 +1637,7 @@ export const GoApiRegistry = z.object({
             .regex(/^[A-Z_][A-Z_0-9]*$/)
             .optional(),
           fallback: z.string().optional(),
+          int8AsStringEnv: GoEnvironmentName.optional(),
         })
         .optional(),
       resource: z
@@ -1977,6 +1978,7 @@ export const GoApiRegistry = z.object({
             path: GoProviderPath,
             imageMagickEnv: GoEnvironmentName,
             ffmpegEnv: GoEnvironmentName,
+            avifEncoderEnv: GoEnvironmentName.optional(),
           }),
           z.object({
             kind: z.literal('molecule'),

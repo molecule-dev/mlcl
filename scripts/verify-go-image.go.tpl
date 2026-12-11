@@ -29,6 +29,17 @@ func TestGeneratedImageProvider(t *testing.T) {
 	t.Setenv(databaseEnv, filepath.Join(t.TempDir(), "go-image.sqlite"))
 	input := raster(t, 4, 2)
 	mode := os.Getenv("GO_MLCL_IMAGE_PROVIDER")
+	avifEncoder := os.Getenv("GO_MLCL_TEST_AVIF_ENCODER_PATH")
+	if mode == "sharp" {
+		t.Setenv("MOLECULE_IMAGE_AVIF_ENCODER_PATH", filepath.Join(t.TempDir(), "go-missing-avifenc"))
+		if app, err := newApplication(t.Context()); err == nil || !strings.Contains(err.Error(), "initialize the Sharp image provider") {
+			if app != nil {
+				_ = app.Close()
+			}
+			t.Fatal("the Sharp scaffold started with an invalid AVIF encoder path")
+		}
+		t.Setenv("MOLECULE_IMAGE_AVIF_ENCODER_PATH", avifEncoder)
+	}
 	if mode == "molecule" {
 		output := raster(t, 2, 1)
 		t.Setenv("MOLECULE_API_KEY", "")
@@ -88,5 +99,14 @@ func TestGeneratedImageProvider(t *testing.T) {
 	decoded, err := png.Decode(bytes.NewReader(output))
 	if err != nil || decoded.Bounds().Size() != image.Pt(2, 1) {
 		t.Fatal("generated image provider did not return the expected resized PNG")
+	}
+	if mode == "sharp" && avifEncoder != "" {
+		strip := false
+		result, err := bondimage.Optimize(t.Context(), registry, input, bondimage.OptimizeOptions{
+			Format: bondimage.AVIF, StripMetadata: &strip,
+		})
+		if err != nil || len(result) == 0 {
+			t.Fatal("the generated image provider could not use the configured AVIF encoder")
+		}
 	}
 }

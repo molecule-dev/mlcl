@@ -318,7 +318,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
       : `connection = ${JSON.stringify(database.fallback)}`
   const openDatabase =
     databaseName === GO_PGLITE_PACKAGE
-      ? await goPGliteWiring(template)
+      ? await goPGliteWiring(template, database.int8AsStringEnv)
       : `\tpool, err := database.${database.env === 'MYSQL_URL' ? 'OpenApplication' : 'Open'}(ctx, connection)\n`
   const resources = packages
     .map((name) => registry.packages[name]?.resource)
@@ -775,7 +775,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
       `${testKey}=`,
     )
   }
-  if (packages.includes(GO_PGLITE_PACKAGE)) lines.push(...goPGliteEnvironment())
+  if (packages.includes(GO_PGLITE_PACKAGE)) {
+    lines.push(
+      ...goPGliteEnvironment(registry.packages[GO_PGLITE_PACKAGE]?.database?.int8AsStringEnv),
+    )
+  }
   lines.push(...goOAuthEnvironment(registry, packages))
   lines.push(...goExternalAuthEnvironment(goExternalAuthProvider(registry, packages)))
   lines.push(...goESignEnvironment(goESignProvider(registry, packages)))

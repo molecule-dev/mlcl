@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261211032206-5f00a11a8745",
+    "version": "v0.0.0-20261211052455-5617f150a9cd",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -1743,11 +1743,12 @@
         "requires": [
           "@molecule/api-database"
         ],
-        "minimumRuntime": "v0.0.0-20261210064917-8cbf30b4344c",
+        "minimumRuntime": "v0.0.0-20261211052455-5617f150a9cd",
         "database": {
           "path": "bonds/database/pglite",
           "env": "PGLITE_DATA_DIR",
-          "fallback": ".mlcl-go-pglite"
+          "fallback": ".mlcl-go-pglite",
+          "int8AsStringEnv": "PGLITE_INT8_AS_STRING"
         }
       },
       "@molecule/api-database-postgresql": {
@@ -2044,12 +2045,13 @@
         "requires": [
           "@molecule/api-image"
         ],
-        "minimumRuntime": "v0.0.0-20261209235128-afd78fbc4920",
+        "minimumRuntime": "v0.0.0-20261211052455-5617f150a9cd",
         "image": {
           "kind": "sharp",
           "path": "bonds/image/sharp",
           "imageMagickEnv": "MOLECULE_IMAGE_MAGICK_PATH",
-          "ffmpegEnv": "MOLECULE_IMAGE_FFMPEG_PATH"
+          "ffmpegEnv": "MOLECULE_IMAGE_FFMPEG_PATH",
+          "avifEncoderEnv": "MOLECULE_IMAGE_AVIF_ENCODER_PATH"
         }
       },
       "@molecule/api-logger": {

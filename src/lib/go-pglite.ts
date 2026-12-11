@@ -10,13 +10,16 @@ export const GO_PGLITE_PACKAGE = '@molecule/api-database-pglite'
 const runtimeDirectory = 'pglite-runtime'
 const manifests = ['package.json', 'package-lock.json'] as const
 
-export function goPGliteEnvironment(): string[] {
+export function goPGliteEnvironment(int8AsStringEnv?: string): string[] {
   return [
     '',
     '# The API starts the local PGlite engine. Set a private directory for persistent data.',
     'PGLITE_DATA_DIR=',
     '# Optional override for the directory containing the installed Node packages.',
     'PGLITE_NODE_DIR=',
+    ...(int8AsStringEnv
+      ? ['# Return bigint values as decimal text for JavaScript consumers.', `${int8AsStringEnv}=`]
+      : []),
   ]
 }
 
@@ -26,11 +29,17 @@ export function goPGliteSetup(packages: readonly string[], fullStack = false): s
     : []
 }
 
-export async function goPGliteWiring(template: (name: string) => Promise<string>): Promise<string> {
-  return (await template('database_pglite.go')).replaceAll(
-    '{{PGLITE_RUNTIME_DIRECTORY}}',
-    JSON.stringify(runtimeDirectory),
-  )
+export async function goPGliteWiring(
+  template: (name: string) => Promise<string>,
+  int8AsStringEnv?: string,
+): Promise<string> {
+  const checkBigInt = int8AsStringEnv
+    ? `\tint8AsString, err := envBool(${JSON.stringify(int8AsStringEnv)})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n`
+    : ''
+  return (await template('database_pglite.go'))
+    .replaceAll('{{PGLITE_RUNTIME_DIRECTORY}}', JSON.stringify(runtimeDirectory))
+    .replace('{{PGLITE_BIGINT_SETUP}}\n', checkBigInt)
+    .replace('{{PGLITE_BIGINT_CONFIG}}', int8AsStringEnv ? ', Int8AsString: int8AsString' : '')
 }
 
 export async function prepareGoPGliteWorker(

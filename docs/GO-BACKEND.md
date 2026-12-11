@@ -42,7 +42,7 @@ After swapping to PostgreSQL, supply `DATABASE_URL` when starting the API. Move 
 
 To use MySQL 8.4, pass `--packages @molecule/api-database-mysql` at creation or run `mlcl swap @molecule/api-database-mysql --replace @molecule/api-database-sqlite`. Set `MYSQL_URL` in the private API environment. Set `MOLECULE_TEST_MYSQL_URL` to a separate `go-`-prefixed database for `mlcl check`. The provider swap changes the generated wiring. Move application data separately.
 
-To use PGlite on a host with Unix sockets, select `@molecule/api-database-pglite`. The API starts its own local engine and persists data in `.mlcl-go-pglite` by default. Set `PGLITE_DATA_DIR` to a private persistent directory for deployment. Use `PGLITE_NODE_DIR` when the locked runtime packages live outside the scaffold's `pglite-runtime` directory. After `--skip-install`, run `npm ci --prefix pglite-runtime --ignore-scripts` from the API directory before starting the service.
+To use PGlite on a host with Unix sockets, select `@molecule/api-database-pglite`. The API starts its own local engine and persists data in `.mlcl-go-pglite` by default. Set `PGLITE_DATA_DIR` to a private persistent directory for deployment. Use `PGLITE_NODE_DIR` when the locked runtime packages live outside the scaffold's `pglite-runtime` directory. Set `PGLITE_INT8_AS_STRING=true` to return exact decimal text for bigint values read by JavaScript. After `--skip-install`, run `npm ci --prefix pglite-runtime --ignore-scripts` from the API directory before starting the service.
 
 ## Configure guest comments
 
@@ -604,7 +604,7 @@ mlcl add @molecule/api-image-jimp --inject
 mlcl swap @molecule/api-image-molecule --replace @molecule/api-image-jimp
 ```
 
-Jimp processes JPEG, PNG, GIF, and TIFF locally in Go. Select `@molecule/api-image-sharp` for a deployment with ImageMagick 7 and optional FFmpeg. Configure absolute executable paths through `MOLECULE_IMAGE_MAGICK_PATH` and `MOLECULE_IMAGE_FFMPEG_PATH` when they are absent from `PATH`.
+Jimp processes JPEG, PNG, GIF, and TIFF locally in Go. Select `@molecule/api-image-sharp` for a deployment with ImageMagick 7 and optional FFmpeg. Install libavif's `avifenc` to retain EXIF, XMP, and ICC profiles in AVIF output when requested. Configure absolute executable paths through `MOLECULE_IMAGE_MAGICK_PATH`, `MOLECULE_IMAGE_FFMPEG_PATH`, and `MOLECULE_IMAGE_AVIF_ENCODER_PATH` when they are absent from `PATH`.
 
 For `@molecule/api-image-molecule`, set `MOLECULE_API_KEY` to a server-side key with `broker` or `broker:image` scope. Use `MOLECULE_SERVICES_URL` only for a trusted gateway. Pass `application.Registry()` to functions such as `image.Resize` from `github.com/molecule-dev/molecule/go/core/image` to use the configured provider.
 

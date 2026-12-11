@@ -34,6 +34,7 @@ async function run(program, args, cwd, mode) {
       MOLECULE_SERVICES_URL: 'http://127.0.0.1:1/api/v1/services',
       MOLECULE_IMAGE_MAGICK_PATH: '',
       MOLECULE_IMAGE_FFMPEG_PATH: '',
+      MOLECULE_IMAGE_AVIF_ENCODER_PATH: '',
     },
     reject: false,
     timeout: 180_000,

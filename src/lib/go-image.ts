@@ -30,6 +30,12 @@ export async function goImageWiring(
     setup = setup
       .replace('{{IMAGE_MAGICK_ENV}}', JSON.stringify(provider.imageMagickEnv))
       .replace('{{IMAGE_FFMPEG_ENV}}', JSON.stringify(provider.ffmpegEnv))
+      .replace(
+        '{{IMAGE_AVIF_CONFIG}}\n',
+        provider.avifEncoderEnv
+          ? `\t\tAVIFEncoderPath: strings.TrimSpace(setting(${JSON.stringify(provider.avifEncoderEnv)})),\n`
+          : '',
+      )
   }
   const bond = (await template('image_bond.go')).replace('{{IMAGE_DEFINITIONS}}\n', definitions)
   return { imports, setup, bond }
@@ -50,6 +56,12 @@ export function goImageEnvironment(provider?: Image): string[] {
       '# Go Sharp requires ImageMagick 7. FFmpeg supplies fallback AVIF codecs.',
       `${provider.imageMagickEnv}=`,
       `${provider.ffmpegEnv}=`,
+      ...(provider.avifEncoderEnv
+        ? [
+            '# Optional libavif encoder path for metadata-preserving AVIF.',
+            `${provider.avifEncoderEnv}=`,
+          ]
+        : []),
     ]
   }
   return []
