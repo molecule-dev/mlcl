@@ -2095,24 +2095,32 @@ async function verify() {
   )
   const redis = localRedisAddress(process.env.MOLECULE_TEST_REDIS_URL)
   const root = await mkdtemp(join(tmpdir(), 'mlcl-go-'))
+  const fixture = async (exercise) => {
+    const directory = await mkdtemp(join(root, 'go-check-'))
+    try {
+      return await exercise(directory)
+    } finally {
+      await rm(directory, { force: true, recursive: true })
+    }
+  }
   try {
-    await verifyProject(root, 'api', pg, redis)
-    const receipts = await verifyProject(root, 'full-stack', pg, redis)
+    await fixture((directory) => verifyProject(directory, 'api', pg, redis))
+    const receipts = await fixture((directory) => verifyProject(directory, 'full-stack', pg, redis))
     const receiptDir = process.env.MOLECULE_GO_E2E_RECEIPT_DIR
     await writeGoBrowserReceipts(receiptDir, receipts, 'pending')
     try {
-      await verifyRedis(root, redis)
+      await fixture((directory) => verifyRedis(directory, redis))
     } catch (error) {
       await writeGoBrowserReceipts(receiptDir, receipts, 'failed')
       throw error
     }
     await writeGoBrowserReceipts(receiptDir, receipts, 'passed')
-    await verifyRealtime(root)
-    await verifyExternalAuth(root)
-    await verifyChatProviders(root)
-    await verifyESign(root)
-    await verifyKYC(root)
-    await verifyModeration(root)
+    await fixture(verifyRealtime)
+    await fixture(verifyExternalAuth)
+    await fixture(verifyChatProviders)
+    await fixture(verifyESign)
+    await fixture(verifyKYC)
+    await fixture(verifyModeration)
   } finally {
     await rm(root, { force: true, recursive: true })
   }
