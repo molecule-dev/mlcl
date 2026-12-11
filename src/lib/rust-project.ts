@@ -32,7 +32,7 @@ import { VECTOR_PGVECTOR, vectorCrates, vectorProviders, vectorWiring } from './
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'cb8ba33c95212e594b7038f114b39d474cdafce8'
+const PREVIEW_RUNTIME = 'b543e61343688b35a2bbf94efa0739c6076d4af6'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
