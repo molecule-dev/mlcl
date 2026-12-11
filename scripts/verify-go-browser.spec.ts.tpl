@@ -189,6 +189,10 @@ test('Go backend browser journey', async ({ browser, page }) => {
     const error = loginForm.getByRole('alert')
     await expect(error).toBeVisible()
     await expect(error).toHaveText(/\S/)
+    await loadRoute('/settings')
+    await atRoute('/login')
+    await expect(loginForm.locator('#login-email')).toBeVisible()
+    await expect(settingsForm).toHaveCount(0)
   })
 
   await journeyStep('Sign in and return to Settings', async () => {
