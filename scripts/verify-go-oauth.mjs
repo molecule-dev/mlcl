@@ -1,6 +1,6 @@
 /** Loopback OAuth protocol fixtures for the Go scaffold verifier. */
 import assert from 'node:assert/strict'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto'
 import { createServer } from 'node:http'
 import { text } from 'node:stream/consumers'
 import { URL, URLSearchParams } from 'node:url'
@@ -8,6 +8,14 @@ import { URL, URLSearchParams } from 'node:url'
 const existingMailbox = 'go-oauth-google@example.test'
 
 const providers = {
+  apple: {
+    packageName: '@molecule/api-oauth-apple',
+    scope: 'name email',
+    withoutPKCE: true,
+    responseMode: 'form_post',
+    email: 'go-oauth-apple@example.test',
+    emailVerified: true,
+  },
   github: {
     packageName: '@molecule/api-oauth-github',
     scope: 'read:user user:email',
@@ -136,20 +144,81 @@ const providers = {
 export const oauthPackageNames = Object.values(providers).map(({ packageName }) => packageName)
 
 const callbackPath = '/login?go=oauth'
+const appleCallback = '/api/users/oauth/apple/callback'
+const appleIssuer = 'https://appleid.apple.com'
+const appleTeamId = 'go-apple-fixture-team'
+const appleClientKeyId = 'go-apple-client-key'
+const appleIdentityKeyId = 'go-apple-identity-key'
 const challengeFor = (value) => createHash('sha256').update(value).digest('base64url')
 const envPrefix = (name) => `OAUTH_${name.toUpperCase()}`
 const fixtureValue = () => `go-${randomBytes(20).toString('hex')}`
 
-export const oauthCredentialNames = Object.keys(providers).flatMap((name) => [
-  `${envPrefix(name)}_CLIENT_ID`,
-  `${envPrefix(name)}_CLIENT_SECRET`,
-])
+export const oauthCredentialNames = [
+  ...Object.keys(providers).flatMap((name) => [
+    `${envPrefix(name)}_CLIENT_ID`,
+    `${envPrefix(name)}_CLIENT_SECRET`,
+  ]),
+  'OAUTH_APPLE_TEAM_ID',
+  'OAUTH_APPLE_KEY_ID',
+  'OAUTH_APPLE_PRIVATE_KEY',
+]
 
 function respond(response, status, value) {
   response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
 }
 
-async function answer(request, response, fixtures, callback) {
+function validAppleClientSecret(secret, fixture) {
+  const parts = secret?.split('.')
+  if (parts?.length !== 3) return false
+  const [header, payload, signature] = parts
+  if (
+    !verify(
+      'sha256',
+      Buffer.from(`${header}.${payload}`),
+      {
+        key: fixture.appleClientKey,
+        dsaEncoding: 'ieee-p1363',
+      },
+      Buffer.from(signature, 'base64url'),
+    )
+  )
+    return false
+  const { alg, kid } = JSON.parse(Buffer.from(header, 'base64url'))
+  const claims = JSON.parse(Buffer.from(payload, 'base64url'))
+  const now = Math.floor(Date.now() / 1000)
+  return (
+    alg === 'ES256' &&
+    kid === appleClientKeyId &&
+    claims.iss === appleTeamId &&
+    claims.aud === appleIssuer &&
+    claims.sub === fixture.clientId &&
+    Number.isSafeInteger(claims.iat) &&
+    claims.iat <= now &&
+    claims.exp > now &&
+    claims.exp - claims.iat === 300
+  )
+}
+
+function signedAppleIdentity(fixture) {
+  const header = { alg: 'RS256', kid: appleIdentityKeyId }
+  const now = Math.floor(Date.now() / 1000)
+  const claims = {
+    iss: appleIssuer,
+    aud: fixture.clientId,
+    sub: 'go-apple-fixture-person',
+    iat: now,
+    exp: now + 300,
+    email: fixture.email,
+    email_verified: 'true',
+  }
+  const input = [header, claims]
+    .map((item) => Buffer.from(JSON.stringify(item)).toString('base64url'))
+    .join('.')
+  const signature = sign('RSA-SHA256', Buffer.from(input), fixture.appleIdentityPrivateKey)
+  return `${input}.${signature.toString('base64url')}`
+}
+
+async function answer(request, response, fixtures, appOrigin) {
   const url = new URL(request.url, 'http://127.0.0.1')
   const [, name, operation] = url.pathname.split('/')
   const fixture = Object.hasOwn(fixtures, name) ? fixtures[name] : undefined
@@ -163,11 +232,16 @@ async function answer(request, response, fixtures, callback) {
     const form = new URLSearchParams(await text(request))
     const verifier = form.get('code_verifier')
     const basic = Buffer.from(`${fixture.clientId}:${fixture.clientSecret}`).toString('base64')
+    const providedSecret = form.get('client_secret')
+    const validFormSecret = fixture.appleClientKey
+      ? validAppleClientSecret(providedSecret, fixture)
+      : providedSecret === fixture.clientSecret
     const validSecret = fixture.basicAuth
       ? !form.has('client_secret') && request.headers.authorization === `Basic ${basic}`
-      : form.get('client_secret') === fixture.clientSecret && !request.headers.authorization
+      : validFormSecret && !request.headers.authorization
     const validVerifier = fixture.withoutPKCE ? verifier === null : !!verifier
     const grantType = fixture.implicitGrantType ? null : 'authorization_code'
+    const callback = appOrigin + (name === 'apple' ? appleCallback : callbackPath)
     if (
       !validVerifier ||
       form.get('client_id') !== fixture.clientId ||
@@ -179,7 +253,9 @@ async function answer(request, response, fixtures, callback) {
     const authorizationCode = fixture.withoutPKCE ? name : challengeFor(verifier)
     const code = form.get('code')
     if (code === `go-${authorizationCode}`) {
-      return respond(response, 200, { access_token: fixture.accessToken })
+      const reply = { access_token: fixture.accessToken }
+      if (fixture.appleIdentityPrivateKey) reply.id_token = signedAppleIdentity(fixture)
+      return respond(response, 200, reply)
     }
     if (fixture.collisionToken && code === `go-collision-${authorizationCode}`) {
       return respond(response, 200, { access_token: fixture.collisionToken })
@@ -188,6 +264,9 @@ async function answer(request, response, fixtures, callback) {
   }
   const authorization = request.headers.authorization
   if (request.method !== 'GET') return respond(response, 405, {})
+  if (operation === 'keys' && fixture.appleIdentityJwk) {
+    return respond(response, 200, { keys: [fixture.appleIdentityJwk] })
+  }
   if (
     operation === 'user' &&
     fixture.collisionToken &&
@@ -220,8 +299,21 @@ export async function oauthFixture(appOrigin) {
       },
     ]),
   )
+  const appleClient = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+  const appleIdentity = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  Object.assign(fixtures.apple, {
+    clientSecret: '',
+    appleClientKey: appleClient.publicKey,
+    appleIdentityPrivateKey: appleIdentity.privateKey,
+    appleIdentityJwk: {
+      ...appleIdentity.publicKey.export({ format: 'jwk' }),
+      kid: appleIdentityKeyId,
+      alg: 'RS256',
+      use: 'sig',
+    },
+  })
   const server = createServer((request, response) => {
-    void answer(request, response, fixtures, appOrigin + callbackPath).catch((_error) => {
+    void answer(request, response, fixtures, appOrigin).catch((_error) => {
       // Protocol parse errors are deliberately returned without request details or credentials.
       if (response.headersSent) response.destroy()
       else respond(response, 500, {})
@@ -236,6 +328,10 @@ export async function oauthFixture(appOrigin) {
   const stub = `http://127.0.0.1:${address.port}`
   const env = {
     APP_ORIGIN: appOrigin,
+    OAUTH_APPLE_JWKS_URL: `${stub}/apple/keys`,
+    OAUTH_APPLE_TEAM_ID: appleTeamId,
+    OAUTH_APPLE_KEY_ID: appleClientKeyId,
+    OAUTH_APPLE_PRIVATE_KEY: appleClient.privateKey.export({ type: 'pkcs8', format: 'pem' }),
     OAUTH_GITHUB_EMAILS_URL: `${stub}/github/emails`,
     OAUTH_MICROSOFT_TENANT_ID: 'go-fixture',
   }
@@ -286,26 +382,82 @@ async function authorize(request, name, provider, env) {
       validChallenge &&
       location.searchParams.get('scope') === provider.scope &&
       location.searchParams.get('response_mode') === (provider.responseMode ?? null) &&
-      location.searchParams.get('redirect_uri') === env.APP_ORIGIN + callbackPath &&
+      location.searchParams.get('redirect_uri') ===
+        env.APP_ORIGIN + (name === 'apple' ? appleCallback : callbackPath) &&
       location.searchParams.get('client_id') === env[`${envPrefix(name)}_CLIENT_ID`] &&
       !location.searchParams.has('client_secret'),
     'OAuth authorizes using correlated state, the provider PKCE contract and the application origin.',
   )
   const cookiesHeader = [...cookies.values()].map((line) => line.split(';', 1)[0]).join('; ')
   const authorizationCode = provider.withoutPKCE ? name : challenge
-  return (prefix = 'go-') =>
-    request('/users/log-in/oauth', {
+  return {
+    state,
+    authorizationCode,
+    cookiesHeader,
+    exchange: (prefix = 'go-') =>
+      request('/users/log-in/oauth', {
+        method: 'POST',
+        headers: { cookie: cookiesHeader },
+        body: { server: name, state, code: prefix + authorizationCode },
+      }),
+  }
+}
+
+async function verifyAppleCallback(request, responseJSON, env, callback) {
+  const { state, authorizationCode, cookiesHeader } = callback
+  const send = (cookie) =>
+    fetch(env.APP_ORIGIN + appleCallback, {
       method: 'POST',
-      headers: { cookie: cookiesHeader },
-      body: { server: name, state, code: prefix + authorizationCode },
+      redirect: 'manual',
+      ...(cookie ? { headers: { cookie } } : {}),
+      body: new URLSearchParams({
+        code: `go-${authorizationCode}`,
+        state,
+        ...(cookie ? { continue: '1' } : {}),
+      }),
+      signal: AbortSignal.timeout(10_000),
     })
+  const continuation = await send()
+  assert.ok(
+    continuation.status === 200 && continuation.headers.get('content-type')?.includes('text/html'),
+    'A cookie-free Apple POST returns a first-party continuation.',
+  )
+  await continuation.body?.cancel()
+  const result = await send(cookiesHeader)
+  assert.ok(
+    result.status === 303 &&
+      result.headers.get('location') === env.APP_ORIGIN + callbackPath &&
+      !result.headers.has('authorization'),
+    'The Apple callback redirects after binding the signed identity.',
+  )
+  const session = result.headers
+    .getSetCookie()
+    .map((line) => line.split(';', 1)[0])
+    .filter((cookie) => /^(token|sessionId)=/.test(cookie))
+    .join('; ')
+  assert.ok(session, 'The Apple form callback issued the first-party session cookies.')
+  const profile = await request('/users/me', { headers: { cookie: session } })
+  const { user } = await responseJSON(profile, 'Apple OAuth profile')
+  assert.ok(
+    profile.status === 200 && user?.email === providers.apple.email && user.emailVerified,
+    'The browser session belongs to the signed Apple identity.',
+  )
+  assert.equal(
+    (await send(cookiesHeader)).status,
+    403,
+    'The Apple callback state can only be used once.',
+  )
 }
 
 /** Verify the public HTTP OAuth flow and the session from each configured provider. */
 export async function verifyOAuth(request, responseJSON, env) {
   for (const [name, provider] of Object.entries(providers)) {
     const callback = await authorize(request, name, provider, env)
-    const exchange = await callback()
+    if (name === 'apple') {
+      await verifyAppleCallback(request, responseJSON, env, callback)
+      continue
+    }
+    const exchange = await callback.exchange()
     assert.equal(exchange.status, 200, 'A successful OAuth exchange creates a session.')
     const { props, accessToken } = await responseJSON(exchange, 'OAuth login')
     assert.ok(
@@ -323,11 +475,11 @@ export async function verifyOAuth(request, responseJSON, env) {
       user.email === provider.email && user.emailVerified === provider.emailVerified,
       'The issued session belongs to the provider account.',
     )
-    assert.equal((await callback()).status, 403, 'An OAuth state can only be used once.')
+    assert.equal((await callback.exchange()).status, 403, 'An OAuth state can only be used once.')
 
     if (provider.collisionProfile) {
       const freshCallback = await authorize(request, name, provider, env)
-      const collision = await freshCallback('go-collision-')
+      const collision = await freshCallback.exchange('go-collision-')
       assert.equal(collision.status, 409, 'An unverified provider email cannot claim an account.')
       const result = await responseJSON(collision, 'OAuth email collision')
       assert.ok(

@@ -2,7 +2,7 @@
   "version": 1,
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
-    "version": "v0.0.0-20261211022702-0cac7591db90",
+    "version": "v0.0.0-20261211024518-165d7165fa96",
     "goVersion": "1.26.0",
     "defaultDatabase": "@molecule/api-database-sqlite",
     "defaultPackages": [
@@ -2155,6 +2155,23 @@
         ],
         "minimumRuntime": "v0.0.0-20261207102323-1edf5848acd2",
         "resource": "ResourceNotificationPreferences"
+      },
+      "@molecule/api-oauth-apple": {
+        "requires": [
+          "@molecule/api-resource-user"
+        ],
+        "minimumRuntime": "v0.0.0-20261211024518-165d7165fa96",
+        "oauth": {
+          "name": "apple",
+          "path": "bonds/oauth/apple",
+          "clientIdEnv": "OAUTH_APPLE_CLIENT_ID",
+          "clientSecretEnv": "OAUTH_APPLE_CLIENT_SECRET",
+          "appleSigning": {
+            "teamIdEnv": "OAUTH_APPLE_TEAM_ID",
+            "keyIdEnv": "OAUTH_APPLE_KEY_ID",
+            "privateKeyEnv": "OAUTH_APPLE_PRIVATE_KEY"
+          }
+        }
       },
       "@molecule/api-oauth-discord": {
         "requires": [

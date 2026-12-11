@@ -2231,7 +2231,15 @@ export const GoApiRegistry = z.object({
           path: z.string().regex(/^[a-z][a-z0-9/]+$/),
           clientIdEnv: z.string().regex(/^[A-Z_][A-Z_0-9]*$/),
           clientSecretEnv: z.string().regex(/^[A-Z_][A-Z_0-9]*$/),
+          appleSigning: z
+            .object({
+              teamIdEnv: z.literal('OAUTH_APPLE_TEAM_ID'),
+              keyIdEnv: z.literal('OAUTH_APPLE_KEY_ID'),
+              privateKeyEnv: z.literal('OAUTH_APPLE_PRIVATE_KEY'),
+            })
+            .optional(),
         })
+        .refine(({ name, appleSigning }) => (name === 'apple') === Boolean(appleSigning))
         .optional(),
     }),
   ),

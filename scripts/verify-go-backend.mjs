@@ -1108,6 +1108,10 @@ async function checkOAuthConfiguration(project, env) {
       { OAUTH_GITHUB_CLIENT_SECRET: '' },
       'configure OAUTH_GITHUB_CLIENT_ID and OAUTH_GITHUB_CLIENT_SECRET',
     ],
+    [
+      { OAUTH_APPLE_CLIENT_SECRET: '', OAUTH_APPLE_PRIVATE_KEY: '' },
+      'configure OAUTH_APPLE_CLIENT_SECRET or configure OAUTH_APPLE_TEAM_ID',
+    ],
   ]) {
     const result = await runCLI(['check', '--steps', 'unit', '--json'], project, {
       ...env,
@@ -1349,6 +1353,7 @@ async function verifyDeferredRuntimeUpdate(project, env) {
 }
 
 async function verifyNamedOAuthSwap(project, env, goApi) {
+  const apple = '@molecule/api-oauth-apple'
   const github = '@molecule/api-oauth-github'
   const google = '@molecule/api-oauth-google'
   const discord = '@molecule/api-oauth-discord'
@@ -1394,6 +1399,21 @@ async function verifyNamedOAuthSwap(project, env, goApi) {
       'Named swap pins the signed runtime that contains the new provider.',
     )
   }
+  assertCLI(
+    await runCLI(['swap', apple, '--replace', discord, '--no-interactive'], project, env),
+    'Swap to the Apple form-post provider',
+  )
+  const appleSelection = JSON.parse(await readFile(stateFile, 'utf8'))
+  for (const packages of [appleSelection.requested, appleSelection.injected]) {
+    assert.ok(packages.includes(apple) && packages.includes(google) && !packages.includes(discord))
+  }
+  const appleWiring = await readFile(wiringFile, 'utf8')
+  assert.ok(
+    appleWiring.includes('config.OAuthProviders["apple"]') &&
+      appleWiring.includes('OAUTH_APPLE_PRIVATE_KEY') &&
+      !appleWiring.includes('OAUTH_DISCORD_CLIENT_SECRET'),
+    'Apple swap renders only the selected providers and their credential settings.',
+  )
 }
 
 async function verifyProject(root, type, pg, redis) {

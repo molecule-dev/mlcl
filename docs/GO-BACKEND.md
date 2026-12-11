@@ -739,6 +739,8 @@ Accounts that sign in only through OAuth must set a password in account settings
 
 The client starts authorization at `GET /api/users/oauth/{provider}` with the callback path in `redirect_to`. It submits `server`, `code`, and `state` to `POST /api/users/log-in/oauth` with the session cookies. The Go app binds the exchange to the configured origin and consumes the state once.
 
+For Apple, register `APP_ORIGIN` followed by `/api/users/oauth/apple/callback` as the return URL. Set `OAUTH_APPLE_CLIENT_ID` to your Apple Services ID. Configure `OAUTH_APPLE_TEAM_ID`, `OAUTH_APPLE_KEY_ID`, and `OAUTH_APPLE_PRIVATE_KEY` together to sign short-lived client credentials, or supply an existing signed credential in `OAUTH_APPLE_CLIENT_SECRET`. Apple posts the authorization code to the Go callback. The callback completes sign-in using the initiating browser’s cookies and returns the browser to the requested app page.
+
 Set `OAUTH_MICROSOFT_TENANT_ID` to constrain the Microsoft authorization endpoint to your tenant. It defaults to `common`. Discord and LinkedIn can verify a mailbox when their profile reports verified email. GitLab can verify a mailbox when its profile reports a confirmed email. Facebook, Microsoft, and X profile emails remain unverified and cannot claim an existing account.
 
 ## Render email templates
