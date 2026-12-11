@@ -89,17 +89,20 @@ afterEach(() => {
 })
 
 describe('validateMobileAppId', () => {
-  it('accepts valid reverse-DNS bundle/application identifiers', () => {
+  it('accepts valid cross-platform reverse-DNS bundle/application identifiers', () => {
     expect(validateMobileAppId('com.acme.mobile')).toEqual({ valid: true })
-    expect(validateMobileAppId('dev.molecule.mobile_v2')).toEqual({ valid: true })
+    expect(validateMobileAppId('com.tricepmail')).toEqual({ valid: true })
+    expect(validateMobileAppId('dev.molecule.app2')).toEqual({ valid: true })
   })
 
-  it('rejects placeholders, hyphens, uppercase, and short identifiers', () => {
+  it('rejects placeholders, hyphens, underscores, uppercase, and single-segment identifiers', () => {
     expect(validateMobileAppId('com.example.demo').valid).toBe(false)
+    expect(validateMobileAppId('com.example').valid).toBe(false)
     expect(validateMobileAppId('dev.molecule.example').valid).toBe(false)
     expect(validateMobileAppId('com.my-company.app').valid).toBe(false)
+    expect(validateMobileAppId('dev.molecule.mobile_v2').valid).toBe(false)
     expect(validateMobileAppId('Com.Acme.App').valid).toBe(false)
-    expect(validateMobileAppId('com.acme').valid).toBe(false)
+    expect(validateMobileAppId('singleword').valid).toBe(false)
     expect(validateMobileAppId('').valid).toBe(false)
   })
 })
@@ -145,22 +148,30 @@ describe('scaffoldMobileProject', () => {
     const workflow = readFileSync(join(root, '.github', 'workflows', 'mobile-release.yml'), 'utf-8')
     expect(workflow).toContain('working-directory: app')
     expect(workflow).toContain('working-directory: .')
+    expect(workflow).toContain("cache-dependency-path: '**/package-lock.json'")
     expect(workflow).toContain('if [ -f package-lock.json ]; then')
+    expect(workflow).toContain('ANDROID_KEYSTORE_PATH: android/release.keystore')
+    expect(workflow).toContain('chmod 600 android/release.keystore play-service-account.json')
     expect(workflow).toContain('runs-on: macos-15')
     expect(workflow).toContain('fastlane ios beta')
     expect(workflow).toContain('fastlane android')
+
+    const fastfile = readFileSync(join(root, 'app', 'fastlane', 'Fastfile'), 'utf-8')
+    expect(fastfile).toContain('android.injected.signing.store.file')
+    expect(fastfile).toContain('print_command: false')
 
     const gitignore = readFileSync(join(root, '.gitignore'), 'utf-8')
     expect(gitignore).toContain('*.keystore')
     expect(gitignore).toContain('*.p8')
 
-    // Re-running without --force skips existing files instead of overwriting.
+    // Re-running without --force skips existing files and makes no unnecessary package.json rewrite.
     const second = scaffoldMobileProject({
       projectRoot: root,
       appId: 'com.acme.mobile',
       appName: 'Acme App',
     })
     expect(second.skippedFiles).toContain('app/capacitor.config.ts')
+    expect(second.updatedFiles).toEqual([])
   })
 
   it('refuses placeholder app IDs unless force is set', () => {
@@ -305,6 +316,24 @@ describe('checkMobileReleaseReadiness (every gate fails on known-bad input)', ()
     const report = checkMobileReleaseReadiness(root)
     expect(report.passed).toBe(false)
     expect(report.errors.map((e) => e.code)).toContain('MOBILE_ANDROID_TARGET_SDK')
+  })
+
+  it('ignores commented-out appId/webDir entries and respects .env.production.local precedence', () => {
+    const root = makeTempProject()
+    createHealthyMonorepo(root)
+    writeFileSync(
+      join(root, 'app', 'capacitor.config.ts'),
+      `// appId: 'com.example.old'\n/* webDir: 'broken' */\nexport default { appId: 'com.acme.mobile', appName: 'Acme', webDir: 'dist' }\n`,
+    )
+    writeFileSync(join(root, 'app', '.env.production'), 'VITE_API_URL=/api\n')
+    writeFileSync(
+      join(root, 'app', '.env.production.local'),
+      'VITE_API_URL=https://api.acme.example\n',
+    )
+
+    const report = checkMobileReleaseReadiness(root)
+    expect(report.errors).toEqual([])
+    expect(report.passed).toBe(true)
   })
 
   it('fails with MOBILE_SIGNING_SECRETS_TRACKED when a keystore is unprotected by .gitignore', () => {

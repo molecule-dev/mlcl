@@ -181,12 +181,13 @@ export function validateMobileAppId(appId: string): { valid: boolean; reason?: s
   if (!trimmed) {
     return { valid: false, reason: 'App ID is empty.' }
   }
-  if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}$/.test(trimmed)) {
+  if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(trimmed)) {
     return {
       valid: false,
       reason:
-        `Invalid reverse-DNS appId "${trimmed}". Use at least three lowercase segments ` +
-        `(letters, digits, underscores only; no hyphens) such as "com.company.appname".`,
+        `Invalid reverse-DNS appId "${trimmed}". Use at least two dot-separated lowercase segments ` +
+        `starting with a letter (letters and digits only; hyphens fail Android Gradle and underscores fail Apple App Store Connect), ` +
+        `such as "com.company.appname".`,
     }
   }
   if (PLACEHOLDER_APP_ID_PATTERNS.some((pattern) => pattern.test(trimmed))) {
@@ -242,11 +243,15 @@ export function resolveMobileProjectLayout(projectRootInput: string): MobileProj
  * @param appDir - Frontend directory containing Vite config.
  * @returns Normalized relative output directory (no leading `./`).
  */
+function stripJsComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+}
+
 export function detectViteOutDir(appDir: string): string {
   for (const name of ['vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vite.config.mjs']) {
     const file = join(appDir, name)
     if (!existsSync(file)) continue
-    const content = readFileSync(file, 'utf-8')
+    const content = stripJsComments(readFileSync(file, 'utf-8'))
     const match = content.match(/\boutDir\s*:\s*['"`]([^'"`]+)['"`]/)
     if (match?.[1]) {
       return match[1].replace(/^\.\//, '').replace(/\/+$/, '')
@@ -280,8 +285,9 @@ export function parseCapacitorConfig(filePath: string): ParsedCapacitorConfig {
     }
   }
 
+  const stripped = stripJsComments(raw)
   const pick = (key: string): string | undefined => {
-    const match = raw.match(new RegExp(`\\b${key}\\s*:\\s*['"\`]([^'"\`]+)['"\`]`))
+    const match = stripped.match(new RegExp(`\\b${key}\\s*:\\s*['"\`]([^'"\`]+)['"\`]`))
     return match?.[1]
   }
   return {
@@ -397,12 +403,26 @@ platform :ios do
 end
 
 platform :android do
+  def android_signing_properties
+    return {} unless ENV["ANDROID_KEYSTORE_PASSWORD"] && ENV["ANDROID_KEY_ALIAS"] && ENV["ANDROID_KEY_PASSWORD"]
+    app_root = File.expand_path("..", __dir__)
+    keystore = File.expand_path(ENV.fetch("ANDROID_KEYSTORE_PATH", "android/release.keystore"), app_root)
+    {
+      "android.injected.signing.store.file" => keystore,
+      "android.injected.signing.store.password" => ENV.fetch("ANDROID_KEYSTORE_PASSWORD"),
+      "android.injected.signing.key.alias" => ENV.fetch("ANDROID_KEY_ALIAS"),
+      "android.injected.signing.key.password" => ENV.fetch("ANDROID_KEY_PASSWORD")
+    }
+  end
+
   desc "Build a signed Android App Bundle (.aab) and upload to Google Play Internal testing"
   lane :internal do
     gradle(
       project_dir: "android",
       task: "bundle",
-      build_type: "Release"
+      build_type: "Release",
+      print_command: false,
+      properties: android_signing_properties
     )
 
     upload_to_play_store(
@@ -420,7 +440,9 @@ platform :android do
     gradle(
       project_dir: "android",
       task: "bundle",
-      build_type: "Release"
+      build_type: "Release",
+      print_command: false,
+      properties: android_signing_properties
     )
 
     upload_to_play_store(
@@ -509,6 +531,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+          cache-dependency-path: '**/package-lock.json'
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -536,12 +559,13 @@ ${installStep}
           ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PLAY_SERVICE_ACCOUNT_JSON: \${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/release.keystore
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/release.keystore
           printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > play-service-account.json
+          chmod 600 android/release.keystore play-service-account.json
 
       - name: Build signed AAB and upload to Google Play
         env:
-          ANDROID_KEYSTORE_PATH: release.keystore
+          ANDROID_KEYSTORE_PATH: android/release.keystore
           ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -562,6 +586,7 @@ ${installStep}
         with:
           node-version: '22'
           cache: npm
+          cache-dependency-path: '**/package-lock.json'
 
       - name: Setup Ruby (Fastlane)
         uses: ruby/setup-ruby@v1
@@ -666,15 +691,18 @@ export function scaffoldMobileProject(options: MobileInitOptions): MobileInitRes
     '@capacitor/share',
     '@capacitor/network',
   ]
+  let pkgChanged = false
   for (const dep of runtimeDeps) {
-    if (!pkg.dependencies[dep]) {
+    if (!(dep in pkg.dependencies) && !(dep in pkg.devDependencies)) {
       pkg.dependencies[dep] = CAPACITOR_VERSIONS[dep]
+      pkgChanged = true
     }
   }
   const devDeps: Array<keyof typeof CAPACITOR_VERSIONS> = ['@capacitor/cli', '@capacitor/assets']
   for (const dep of devDeps) {
-    if (!pkg.devDependencies[dep]) {
+    if (!(dep in pkg.devDependencies) && !(dep in pkg.dependencies)) {
       pkg.devDependencies[dep] = CAPACITOR_VERSIONS[dep]
+      pkgChanged = true
     }
   }
 
@@ -688,11 +716,14 @@ export function scaffoldMobileProject(options: MobileInitOptions): MobileInitRes
   for (const [name, script] of Object.entries(defaultScripts)) {
     if (!pkg.scripts[name]) {
       pkg.scripts[name] = script
+      pkgChanged = true
     }
   }
 
-  writeFileSync(appPkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf-8')
-  updatedFiles.push(relative(layout.projectRoot, appPkgPath) || 'package.json')
+  if (pkgChanged) {
+    writeFileSync(appPkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf-8')
+    updatedFiles.push(relative(layout.projectRoot, appPkgPath) || 'package.json')
+  }
 
   // 3. Fastlane scaffolding
   if (options.fastlane !== false) {
@@ -779,7 +810,14 @@ function readEnvKeyFromFiles(
   dirs: string[],
   key: string,
 ): { value: string; file: string } | undefined {
-  const fileNames = ['.env.mobile', '.env.production', '.env.production.local', '.env']
+  const fileNames = [
+    '.env.mobile.local',
+    '.env.mobile',
+    '.env.production.local',
+    '.env.production',
+    '.env.local',
+    '.env',
+  ]
   const pattern = new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=\\s*(.*?)\\s*$`, 'm')
   for (const dir of dirs) {
     for (const fileName of fileNames) {
