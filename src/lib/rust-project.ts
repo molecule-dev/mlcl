@@ -30,7 +30,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '0876e3119cbf108c14e1616a197408305f45416e'
+const PREVIEW_RUNTIME = '9eb4faa5fadf72ff57338b8abc565b861e9fab69'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -1560,7 +1560,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     if config.includes("${OAUTH_GITLAB}") {
-        let provider = GitLab::from_environment()?;
+        let provider = GitLab::from_environment()?
+            .with_failure_tracking(Arc::new(
+                molecule_api::analytics::BondFailures::attached(&bonds),
+            ));
         bonds.bond_named(OAUTH, "gitlab", Arc::new(provider));
     }
     if config.includes("${AI_ALIBABA}") {
