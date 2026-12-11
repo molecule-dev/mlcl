@@ -78,7 +78,7 @@ export async function verifyBillingAccess(request, responseJSON, auth, otherAuth
     [`${owner}/plan`, 'PATCH', 400, 'user.error.invalidPlan', unknownPlan],
     [`${owner}/verify-payment/${provider}`, 'GET', 503, 'user.payment.verificationNotConfigured'],
     [`${owner}/verify-payment/${provider}`, 'POST', 503, 'user.payment.verificationNotConfigured'],
-    [`${owner}/billing-portal/${provider}`, 'POST', 400, 'user.payment.portalNotSupported'],
+    [`${owner}/billing-portal/${provider}`, 'POST', 500, 'user.payment.portalFailed'],
   ]
   for (const [path, method, status, key, body] of ownerRoutes) {
     await refused(path, method, 401, userUnauthorized, {}, body)
