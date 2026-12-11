@@ -586,6 +586,16 @@ async function verifyOAuth(baseURL) {
   }
 }
 
+function parseServeReport(stdout) {
+  try {
+    const report = JSON.parse(stdout)
+    if (typeof report?.ok === 'boolean' && Array.isArray(report.results)) return report
+  } catch (_error) {
+    // A non-JSON CLI failure is reported without relaying its output.
+  }
+  return undefined
+}
+
 /** Summarize check failures without relaying subprocess output or fixture data. */
 async function failedChecks(check) {
   return Promise.all(
@@ -826,12 +836,15 @@ async function verifyScaffolds(browser) {
   const stripeDisabled = Object.fromEntries([...stripeSlots].map((name) => [name, '']))
   let oauth
   async function run(args, cwd = root, env = {}) {
-    const result = await execa(process.execPath, [cli, ...args], {
+    const serveCheck = args[0] === 'check' && args[1] === '--steps' && args[2] === 'serve'
+    const command = serveCheck ? [...args, '--json'] : args
+    const result = await execa(process.execPath, [cli, ...command], {
       cwd,
       env: { ...oauth.env, ...env },
       reject: false,
     })
-    if (result.failed) {
+    const serveReport = serveCheck && parseServeReport(result.stdout)
+    if (result.failed || (serveReport && serveReport.ok !== true)) {
       const output = `${result.stdout}\n${result.stderr}`
       const clientFailure = output.match(
         /Rust scaffold client verification failed during ([A-Za-z0-9 -]{1,60}) \((?:assertion|request) failed\)\.(?: Check line (\d{1,5})\.)?/,
@@ -840,15 +853,19 @@ async function verifyScaffolds(browser) {
       const start = output.match(
         /The start script exited with status (\d{1,3}) before the service answered\./,
       )?.[1]
-      const detail = clientFailure
+      const diagnostics = serveReport ? await failedChecks(serveReport) : []
+      const reason = clientFailure
         ? ` Client phase failed during ${clientFailure[1]}.${clientFailure[2] ? ` Check line ${clientFailure[2]}.` : ''}`
         : readiness
           ? ' The service did not become ready.'
           : start
             ? ` The start script exited with status ${start}.`
             : ''
-      throw new Error(`Rust scaffold verification failed during mlcl ${args[0]}.${detail}`)
+      const detail = diagnostics.length > 0 ? ` ${diagnostics.join(', ')}.` : ''
+      throw new Error(`Rust scaffold verification failed during mlcl ${args[0]}.${reason}${detail}`)
     }
+    if (serveCheck && !serveReport)
+      throw new Error('The Rust scaffold serve check returned no report.')
     return result.stdout
   }
   async function verifyDatabaseSearchSelection() {
