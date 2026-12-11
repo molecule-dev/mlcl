@@ -4042,12 +4042,16 @@
         }
       },
       "@molecule/api-password-bcrypt": {
-        "requires": ["@molecule/api-password"],
+        "requires": [
+          "@molecule/api-password"
+        ],
         "minimumRuntime": "v0.0.0-20261211143514-1873a50f1ca9",
         "passwordHash": "bcrypt"
       },
       "@molecule/api-password-scrypt": {
-        "requires": ["@molecule/api-password"],
+        "requires": [
+          "@molecule/api-password"
+        ],
         "minimumRuntime": "v0.0.0-20261211161529-30d0511abfe6",
         "passwordHash": "scrypt"
       },
