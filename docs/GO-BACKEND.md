@@ -97,6 +97,8 @@ mlcl swap @molecule/api-code-sandbox-e2b --replace @molecule/api-code-sandbox-do
 
 For Docker, set `CODE_SANDBOX_DOCKER_SCOPE` to a unique lowercase deployment identifier. The provider uses a local Unix socket and the already installed `node:22-slim` image by default. Set `DOCKER_SOCKET_PATH` or `CODE_SANDBOX_DOCKER_IMAGE` to change them.
 
+Attach a named volume at `/workspace` to use Docker's passive reads and archive transfer. `ReadOnly` reads and exports files without running a process in the sandbox. `ImportFiles` restores validated data while the sandbox is running and assigns the files to the sandbox user.
+
 For E2B, set a unique `E2B_SCOPE` and supply `E2B_API_KEY` in the API's private environment. `E2B_TEMPLATE_ID` selects the guest image and defaults to `base`. Leave `E2B_ALLOW_OUT` empty to deny guest egress, or provide a comma-separated list of approved destinations.
 
 For `@molecule/api-code-sandbox-flyio`, set `FLY_API_TOKEN` or `FLY_ACCESS_TOKEN`, `FLY_ORG_SLUG`, and a deployment-specific `FLY_SANDBOX_APP_PREFIX`. Use `FLY_SANDBOX_REGION` and `FLY_SANDBOX_IMAGE` to select the Machine region and sandbox image.
@@ -901,7 +903,7 @@ mlcl add @molecule/api-resource-order --inject
 
 Inventory routes under `/api/inventory` require a signed-in user. Stock adjustments and bulk updates require an explicit `manage` grant for `inventory`. Reservations bind to the signed-in user, and the owner can release or confirm them. Inventory accepts an order reference and can run independently of the Order and Product resources.
 
-Order routes under `/api/orders` require a signed-in buyer. Order injection includes the Product catalog for authoritative item and variant quotes. The buyer can read their own orders and cancel a pending order. Other lifecycle transitions, including refunds, require an application-owned `order.MerchantAuthorizer` in `app.Config.OrderMerchant`. The default policy denies those transitions.
+Order routes under `/api/orders` require a signed-in user. Order injection includes the Product catalog for authoritative item and variant quotes. The buyer can read their own orders and cancel a pending order. Other lifecycle transitions, including refunds, require an application-owned merchant policy. Use `app.Config.OrderLifecyclePolicy` to decide from the persisted order, proposed status, authenticated actor and originating HTTP request. Use `app.Config.OrderMerchant` when the actor, order ID and buyer ID are sufficient. Configure one of these policies. The default denies merchant transitions.
 
 Use the callback passed to `newApplication` to supply optional Order providers. `app.Config.OrderTerms` resolves tax, shipping, discounts and a payment reference from trusted application data. The default terms use zero adjustments and omit the payment reference. `app.Config.OrderPricing` accepts an application-owned `order.PriceResolver`. Its `UnitHundredths` is a hundredth of the value written to the Order API's `price` field. The built-in catalog uses product prices in their smallest currency units for that field, and `app.Config.OrderCurrency` defaults to USD. If you remove Product routes, provide explicit pricing for each selected Order and Cart resource.
 
