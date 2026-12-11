@@ -28,3 +28,22 @@ func TestGeneratedCodeSandbox(t *testing.T) {
 		}
 	}
 }
+
+func TestGeneratedCodeSandboxRequiresItsOwnScope(t *testing.T) {
+	name := os.Getenv("GO_MLCL_SANDBOX_PROVIDER")
+	scope := map[string]string{
+		"docker": "CODE_SANDBOX_DOCKER_SCOPE", "e2b": "E2B_SCOPE",
+		"flyio": "FLY_SANDBOX_APP_PREFIX", "sprites": "SPRITES_NAME_PREFIX",
+	}[name]
+	if scope == "" {
+		t.Fatal("the selected provider has no scope setting")
+	}
+	t.Setenv(scope, "")
+	application, err := newApplication(t.Context())
+	if application != nil {
+		_ = application.Close()
+	}
+	if err == nil {
+		t.Fatal("the generated provider accepted a blank scope")
+	}
+}

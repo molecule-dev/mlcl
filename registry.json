@@ -116,6 +116,26 @@
           "path": "bonds/codesandbox/e2b"
         }
       },
+      "@molecule/api-code-sandbox-flyio": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "minimumRuntime": "v0.0.0-20261211032206-5f00a11a8745",
+        "codeSandbox": {
+          "kind": "flyio",
+          "path": "bonds/codesandbox/flyio"
+        }
+      },
+      "@molecule/api-code-sandbox-flyio-sprites": {
+        "requires": [
+          "@molecule/api-code-sandbox"
+        ],
+        "minimumRuntime": "v0.0.0-20261211032206-5f00a11a8745",
+        "codeSandbox": {
+          "kind": "sprites",
+          "path": "bonds/codesandbox/sprites"
+        }
+      },
       "@molecule/api-compliance": {
         "minimumRuntime": "v0.0.0-20261210111627-ef67a32569b7",
         "library": {

@@ -2053,7 +2053,7 @@ export const GoApiRegistry = z.object({
         .optional(),
       codeSandbox: z
         .object({
-          kind: z.enum(['docker', 'e2b']),
+          kind: z.enum(['docker', 'e2b', 'flyio', 'sprites']),
           path: GoProviderPath,
         })
         .optional(),

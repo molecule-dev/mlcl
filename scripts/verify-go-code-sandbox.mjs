@@ -27,6 +27,12 @@ const environment = [
   'GOTOOLCHAIN',
   'SSL_CERT_FILE',
   'SSL_CERT_DIR',
+  'HTTP_PROXY',
+  'HTTPS_PROXY',
+  'NO_PROXY',
+  'http_proxy',
+  'https_proxy',
+  'no_proxy',
 ]
 const isolated = {
   ...Object.fromEntries(environment.map((name) => [name, process.env[name]])),
@@ -82,7 +88,7 @@ async function check(project, provider, settings) {
     ), 'The scaffold did not use the signed Go runtime.')
   const result = await command(['check', '--steps', steps.join(','), '--json'], project, {
     ...settings,
-    GO_MLCL_SANDBOX_PROVIDER: provider,
+    GO_MLCL_SANDBOX_PROVIDER: goApi.packages[`${core}-${provider}`].codeSandbox.kind,
   })
   const report = JSON.parse(passed(result, `Check the ${provider} scaffold`))
   for (const step of steps) {
@@ -106,11 +112,6 @@ async function verify() {
     E2B_SCOPE: scope,
     E2B_API_KEY: liveE2B ? process.env.E2B_API_KEY : 'go-sandbox-fixture',
     GO_MLCL_SANDBOX_LIVE: liveE2B ? '1' : '0',
-    ...Object.fromEntries(
-      ['HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy'].map(
-        (name) => [name, liveE2B ? process.env[name] : undefined],
-      ),
-    ),
   }
   const flags = ['--backend', 'go', '--skip-install', '--no-verify']
   const root = await mkdtemp(join(tmpdir(), 'go-code-sandbox-'))
@@ -145,6 +146,29 @@ async function verify() {
       'Swap from Docker to E2B',
     )
     await check(api, 'e2b', e2bSettings)
+    let previous = 'e2b'
+    for (const [name, settings] of [
+      [
+        'flyio',
+        {
+          FLY_API_TOKEN: 'go-fly-machines-fixture',
+          FLY_ORG_SLUG: 'go-fixture-organization',
+          FLY_SANDBOX_APP_PREFIX: scope,
+        },
+      ],
+      ['flyio-sprites', { SPRITE_TOKEN: 'go-sprites-fixture', SPRITES_NAME_PREFIX: `${scope}-` }],
+    ]) {
+      passed(
+        await command(
+          ['swap', `${core}-${name}`, '--replace', `${core}-${previous}`, '--no-interactive'],
+          api,
+          settings,
+        ),
+        `Swap to ${name}`,
+      )
+      await check(api, name, settings)
+      previous = name
+    }
     for (const [index, name] of ownedFiles.entries()) {
       require(owned[index].equals(await readFile(join(api, name))), 'A user-owned file changed.')
     }

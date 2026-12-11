@@ -99,6 +99,10 @@ For Docker, set `CODE_SANDBOX_DOCKER_SCOPE` to a unique lowercase deployment ide
 
 For E2B, set a unique `E2B_SCOPE` and supply `E2B_API_KEY` in the API's private environment. `E2B_TEMPLATE_ID` selects the guest image and defaults to `base`. Leave `E2B_ALLOW_OUT` empty to deny guest egress, or provide a comma-separated list of approved destinations.
 
+For `@molecule/api-code-sandbox-flyio`, set `FLY_API_TOKEN` or `FLY_ACCESS_TOKEN`, `FLY_ORG_SLUG`, and a deployment-specific `FLY_SANDBOX_APP_PREFIX`. Use `FLY_SANDBOX_REGION` and `FLY_SANDBOX_IMAGE` to select the Machine region and sandbox image.
+
+For `@molecule/api-code-sandbox-flyio-sprites`, set `SPRITE_TOKEN` and a deployment-specific `SPRITES_NAME_PREFIX` ending in a hyphen. The provider uses private preview URLs.
+
 Resolve the provider with `codesandbox.RequireProvider(application.Registry(), "")` in trusted server code. Authorize access to individual sandboxes before exposing their management or files. A provider swap changes future operations. Sandboxes and their data stay with their original provider.
 
 ## Verify identities through Supabase
