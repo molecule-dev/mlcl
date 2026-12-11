@@ -6751,6 +6751,7 @@
         "WorkflowTrigger",
         "WorkflowStep",
         "WorkflowJob",
+        "MobileReleaseOptions",
         "WorkflowConfig",
         "commonSteps",
         "workflows"
@@ -17248,6 +17249,7 @@
         "cors",
         "createCorsMiddleware",
         "createDefaultCorsOptions",
+        "CAPACITOR_ORIGINS",
         "CorsOptions"
       ],
       "secrets": [
@@ -21646,14 +21648,6 @@
       "description": "Push notification provider interface (bond-compatible)",
       "stack": "api",
       "exports": [
-        "PushSubscription",
-        "NotificationPayload",
-        "SendOptions",
-        "SendResult",
-        "SendManyResult",
-        "VapidConfig",
-        "VapidKeys",
-        "PushNotificationProvider",
         "setProvider",
         "getProvider",
         "hasProvider",
@@ -21663,7 +21657,30 @@
         "sendMany",
         "generateVapidKeys",
         "getPublicKey",
-        "fetchPublicKey"
+        "fetchPublicKey",
+        "setNativeProvider",
+        "getNativeProvider",
+        "hasNativeProvider",
+        "requireNativeProvider",
+        "extractNativeToken",
+        "resolveDevicePlatform",
+        "sendToDevice",
+        "sendToDevices",
+        "PushSubscription",
+        "NotificationPayload",
+        "SendOptions",
+        "SendResult",
+        "SendManyResult",
+        "VapidConfig",
+        "VapidKeys",
+        "PushNotificationProvider",
+        "NativePushPlatform",
+        "DevicePushPlatform",
+        "NativePushSubscription",
+        "DevicePushTarget",
+        "NativeSendManyResult",
+        "DeviceSendManyResult",
+        "NativePushProvider"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -96379,6 +96396,7 @@
         "PushToggleResult",
         "findCurrentDevice",
         "subscriptionFromToken",
+        "pushPlatformFromToken",
         "enablePushOnCurrentDevice",
         "disablePushOnCurrentDevice",
         "readCurrentDevicePushEnabled",
@@ -124541,6 +124559,418 @@
       "@molecule/api-encryption-webcrypto": "1.0.0",
       "@molecule/api-bonds-default-hono": "1.0.0",
       "@molecule/api-search-sqlite": "1.0.2"
+    }
+  },
+  "pendingPackages": {
+    "@molecule/api-push-notifications-fcm": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "push-notifications",
+      "label": "Firebase Cloud Messaging (FCM HTTP v1)",
+      "description": "Firebase Cloud Messaging (FCM HTTP v1) native push notification provider for molecule.dev",
+      "stack": "api",
+      "implements": "@molecule/api-push-notifications",
+      "exports": [
+        "buildServiceAccountJwt",
+        "buildFcmMessage",
+        "createProvider",
+        "provider",
+        "pushNotificationsFcmSecretDefinitions",
+        "FcmServiceAccount",
+        "FcmConfig",
+        "FcmPushError",
+        "FcmPushNotificationProvider"
+      ],
+      "secrets": [
+        {
+          "name": "FCM_SERVICE_ACCOUNT_JSON",
+          "required": false,
+          "label": "Firebase service account JSON",
+          "instructions": "Full JSON string of a Firebase Admin service account key (alternative to setting FCM_PROJECT_ID, FCM_CLIENT_EMAIL, and FCM_PRIVATE_KEY separately)."
+        },
+        {
+          "name": "FCM_PROJECT_ID",
+          "required": false,
+          "label": "Firebase project ID",
+          "instructions": "Project ID from Firebase Console (used with FCM_CLIENT_EMAIL and FCM_PRIVATE_KEY)."
+        },
+        {
+          "name": "FCM_CLIENT_EMAIL",
+          "required": false,
+          "label": "Firebase service account email",
+          "instructions": "Client email from the Firebase service account key.",
+          "example": "firebase-adminsdk@your-project.iam.gserviceaccount.com"
+        },
+        {
+          "name": "FCM_PRIVATE_KEY",
+          "required": false,
+          "label": "Firebase service account private key",
+          "instructions": "PEM-encoded RSA private key from the Firebase service account JSON (literal \\n escapes are supported)."
+        }
+      ],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-push-notifications",
+        "@molecule/api-secrets"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-push-notifications",
+        "@molecule/api-secrets"
+      ],
+      "optionalFeature": "push",
+      "path": "packages/api/bonds/push-notifications/fcm",
+      "intentHints": [
+        "firebase cloud messaging",
+        "fcm push notifications",
+        "android native push",
+        "ios fcm push",
+        "mobile push server"
+      ],
+      "quickStart": "import { setNativeProvider, sendToDevices } from '@molecule/api-push-notifications'\nimport { provider as fcmProvider } from '@molecule/api-push-notifications-fcm'\n\n// Bond for Android (and optionally for iOS when Firebase delivers to APNs)\nsetNativeProvider('fcm', fcmProvider)\n\n// Fan out across mixed Web + Android + iOS device rows from @molecule/api-resource-device\nconst results = await sendToDevices(devices, {\n  title: 'New message',\n  options: { body: 'You have 1 unread email' },\n})",
+      "egressHosts": [
+        "fcm.googleapis.com",
+        "oauth2.googleapis.com"
+      ]
+    },
+    "@molecule/app-storage-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "storage",
+      "label": "Capacitor Preferences Storage",
+      "description": "Capacitor Preferences storage provider for @molecule/app-storage",
+      "stack": "app",
+      "implements": "@molecule/app-storage",
+      "exports": [
+        "createCapacitorStorageProvider",
+        "provider",
+        "CapacitorPreferencesPlugin",
+        "CapacitorStorageConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/preferences",
+        "@molecule/app-i18n",
+        "@molecule/app-logger",
+        "@molecule/app-storage"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n",
+        "@molecule/app-logger"
+      ],
+      "path": "packages/app/bonds/storage/capacitor",
+      "intentHints": [
+        "capacitor storage",
+        "capacitor preferences",
+        "ios userdefaults storage",
+        "android sharedpreferences storage"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-storage'\nimport { createCapacitorStorageProvider } from '@molecule/app-storage-capacitor'\n\nsetProvider(createCapacitorStorageProvider({ prefix: 'myapp_' }))"
+    },
+    "@molecule/app-push-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "push",
+      "label": "Capacitor Push Notifications",
+      "description": "Capacitor native push notifications provider for @molecule/app-push (FCM and APNs)",
+      "stack": "app",
+      "implements": "@molecule/app-push",
+      "exports": [
+        "createCapacitorPushProvider",
+        "provider",
+        "CapacitorListenerHandle",
+        "CapacitorPushNotificationSchema",
+        "CapacitorPushActionPerformed",
+        "CapacitorPushNotificationsPlugin",
+        "CapacitorLocalNotificationsPlugin",
+        "CapacitorBadgePlugin",
+        "CapacitorPushConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capawesome/capacitor-badge",
+        "@capacitor/core",
+        "@capacitor/local-notifications",
+        "@capacitor/push-notifications",
+        "@molecule/app-i18n",
+        "@molecule/app-logger",
+        "@molecule/app-push"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n",
+        "@molecule/app-logger"
+      ],
+      "path": "packages/app/bonds/native/push/capacitor",
+      "intentHints": [
+        "capacitor push notifications",
+        "capacitor fcm apns",
+        "native push token capacitor",
+        "mobile push capacitor"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-push'\nimport { createCapacitorPushProvider } from '@molecule/app-push-capacitor'\n\nsetProvider(\n  createCapacitorPushProvider({\n    androidChannelId: 'default',\n    androidChannelName: 'Notifications',\n  }),\n)"
+    },
+    "@molecule/app-lifecycle-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "lifecycle",
+      "label": "Capacitor Lifecycle",
+      "description": "Capacitor app lifecycle, deep link, and network provider for @molecule/app-lifecycle",
+      "stack": "app",
+      "implements": "@molecule/app-lifecycle",
+      "exports": [
+        "createCapacitorLifecycleProvider",
+        "provider",
+        "CapacitorListenerHandle",
+        "CapacitorAppPlugin",
+        "CapacitorNetworkPlugin",
+        "CapacitorLifecycleConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/app",
+        "@capacitor/network",
+        "@molecule/app-lifecycle",
+        "@molecule/app-logger"
+      ],
+      "moleculePeers": [
+        "@molecule/app-logger"
+      ],
+      "path": "packages/app/bonds/native/lifecycle/capacitor",
+      "intentHints": [
+        "capacitor app lifecycle",
+        "capacitor deep links",
+        "universal links capacitor",
+        "capacitor network status"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-lifecycle'\nimport { provider } from '@molecule/app-lifecycle-capacitor'\n\nsetProvider(provider)"
+    },
+    "@molecule/app-status-bar-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "status-bar",
+      "label": "Capacitor Status Bar",
+      "description": "Capacitor status bar provider for @molecule/app-status-bar",
+      "stack": "app",
+      "implements": "@molecule/app-status-bar",
+      "exports": [
+        "createCapacitorStatusBarProvider",
+        "provider",
+        "CapacitorStatusBarPlugin",
+        "CapacitorStatusBarConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/core",
+        "@capacitor/status-bar",
+        "@molecule/app-i18n",
+        "@molecule/app-status-bar"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n"
+      ],
+      "path": "packages/app/bonds/native/status-bar/capacitor",
+      "intentHints": [
+        "capacitor status bar",
+        "ios status bar capacitor",
+        "android status bar color capacitor"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-status-bar'\nimport { provider } from '@molecule/app-status-bar-capacitor'\n\nsetProvider(provider)"
+    },
+    "@molecule/app-splash-screen-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "splash-screen",
+      "label": "Capacitor Splash Screen",
+      "description": "Capacitor splash screen provider for @molecule/app-splash-screen",
+      "stack": "app",
+      "implements": "@molecule/app-splash-screen",
+      "exports": [
+        "createCapacitorSplashScreenProvider",
+        "provider",
+        "CapacitorSplashScreenPlugin",
+        "CapacitorSplashScreenConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/splash-screen",
+        "@molecule/app-i18n",
+        "@molecule/app-splash-screen"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n"
+      ],
+      "path": "packages/app/bonds/native/splash-screen/capacitor",
+      "intentHints": [
+        "capacitor splash screen",
+        "hide capacitor launch screen",
+        "mobile splash fade capacitor"
+      ],
+      "quickStart": "import { setProvider, hide } from '@molecule/app-splash-screen'\nimport { provider } from '@molecule/app-splash-screen-capacitor'\n\nsetProvider(provider)\nawait hide({ fadeOutDuration: 250 })"
+    },
+    "@molecule/app-keyboard-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "keyboard",
+      "label": "Capacitor Keyboard",
+      "description": "Capacitor virtual keyboard provider for @molecule/app-keyboard",
+      "stack": "app",
+      "implements": "@molecule/app-keyboard",
+      "exports": [
+        "createCapacitorKeyboardProvider",
+        "provider",
+        "CapacitorListenerHandle",
+        "CapacitorKeyboardPlugin",
+        "CapacitorKeyboardConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/core",
+        "@capacitor/keyboard",
+        "@molecule/app-i18n",
+        "@molecule/app-keyboard"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n"
+      ],
+      "path": "packages/app/bonds/native/keyboard/capacitor",
+      "intentHints": [
+        "capacitor keyboard",
+        "capacitor keyboard height",
+        "ios keyboard accessory bar capacitor"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-keyboard'\nimport { provider } from '@molecule/app-keyboard-capacitor'\n\nsetProvider(provider)"
+    },
+    "@molecule/app-haptics-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "haptics",
+      "label": "Capacitor Haptics",
+      "description": "Capacitor haptics provider for @molecule/app-haptics",
+      "stack": "app",
+      "implements": "@molecule/app-haptics",
+      "exports": [
+        "createCapacitorHapticsProvider",
+        "provider",
+        "CapacitorHapticsPlugin",
+        "CapacitorHapticsConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/haptics",
+        "@molecule/app-haptics"
+      ],
+      "moleculePeers": [],
+      "path": "packages/app/bonds/native/haptics/capacitor",
+      "intentHints": [
+        "capacitor haptics",
+        "taptic engine capacitor",
+        "native vibration capacitor"
+      ],
+      "quickStart": "import { setProvider, impact } from '@molecule/app-haptics'\nimport { provider } from '@molecule/app-haptics-capacitor'\n\nsetProvider(provider)\nawait impact('medium')"
+    },
+    "@molecule/app-share-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "share",
+      "label": "Capacitor Share Sheet",
+      "description": "Capacitor native share sheet provider for @molecule/app-share",
+      "stack": "app",
+      "implements": "@molecule/app-share",
+      "exports": [
+        "createCapacitorShareProvider",
+        "provider",
+        "CapacitorSharePlugin",
+        "CapacitorShareConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/share",
+        "@molecule/app-share"
+      ],
+      "moleculePeers": [],
+      "path": "packages/app/bonds/native/share/capacitor",
+      "intentHints": [
+        "capacitor share sheet",
+        "native share capacitor",
+        "share files mobile capacitor"
+      ],
+      "quickStart": "import { setProvider, shareUrl } from '@molecule/app-share'\nimport { provider } from '@molecule/app-share-capacitor'\n\nsetProvider(provider)\nawait shareUrl('https://molecule.dev', 'Molecule')"
+    },
+    "@molecule/app-badge-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "badge",
+      "label": "Capacitor App Badge",
+      "description": "Capacitor app icon badge provider for @molecule/app-badge",
+      "stack": "app",
+      "implements": "@molecule/app-badge",
+      "exports": [
+        "createCapacitorBadgeProvider",
+        "provider",
+        "CapacitorBadgePlugin",
+        "CapacitorBadgeConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capawesome/capacitor-badge",
+        "@molecule/app-badge"
+      ],
+      "moleculePeers": [],
+      "path": "packages/app/bonds/native/badge/capacitor",
+      "intentHints": [
+        "capacitor badge count",
+        "capawesome capacitor badge",
+        "ios android app icon badge"
+      ],
+      "quickStart": "import { setProvider, set } from '@molecule/app-badge'\nimport { provider } from '@molecule/app-badge-capacitor'\n\nsetProvider(provider)\nawait set(5)"
+    },
+    "@molecule/app-iap-revenuecat": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "iap",
+      "label": "RevenueCat In-App Purchases",
+      "description": "RevenueCat in-app purchase provider for @molecule/app-iap (App Store StoreKit 2 and Google Play Billing via Capacitor)",
+      "stack": "app",
+      "implements": "@molecule/app-iap",
+      "exports": [
+        "createRevenueCatIAPProvider",
+        "RevenueCatStoreProduct",
+        "RevenueCatCustomerInfo",
+        "RevenueCatPurchasesPlugin",
+        "RevenueCatIAPConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/core",
+        "@molecule/app-i18n",
+        "@molecule/app-iap",
+        "@molecule/app-logger",
+        "@revenuecat/purchases-capacitor"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n",
+        "@molecule/app-logger"
+      ],
+      "path": "packages/app/bonds/iap/revenuecat",
+      "intentHints": [
+        "revenuecat capacitor iap",
+        "app store storekit subscriptions",
+        "google play billing capacitor",
+        "mobile in-app purchases"
+      ],
+      "quickStart": "import { setProvider, initialize, register, refresh, order } from '@molecule/app-iap'\nimport { createRevenueCatIAPProvider } from '@molecule/app-iap-revenuecat'\n\nsetProvider(\n  createRevenueCatIAPProvider({\n    iosApiKey: import.meta.env.VITE_REVENUECAT_IOS_KEY,\n    androidApiKey: import.meta.env.VITE_REVENUECAT_ANDROID_KEY,\n  }),\n)\n\nregister([{ id: 'pro_monthly', alias: 'pro', type: 'subscription' }])\nawait initialize()\nawait refresh()\nawait order('pro')"
     }
   }
 }

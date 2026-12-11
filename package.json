@@ -118,6 +118,9 @@
       "build": {
         "description": "Mobile/desktop builds (mobile, desktop, list, status)"
       },
+      "mobile": {
+        "description": "Capacitor iOS/Android scaffolding, sync, and store-review preflight (init, sync, check)"
+      },
       "usage": {
         "description": "Usage and pricing tiers"
       },
