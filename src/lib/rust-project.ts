@@ -30,7 +30,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '9b19384b3fbbb1853d3583c2487c9b15ccd45a48'
+const PREVIEW_RUNTIME = '02bc6abd8c444ad611a60777ab184bad4e869339'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
