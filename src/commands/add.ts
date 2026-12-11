@@ -25,6 +25,7 @@ import { manifestStack, resolveCapability } from '../lib/capability-add.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { providerTemplateVars, writeAddedFeatureFiles } from '../lib/feature-files.js'
+import { changeGoProject, detectGoProject, isGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
 import { declareInjectedThirdParty } from '../lib/injected-third-party.js'
 import { type AddVersionSource, parseAddArgument, resolveAddVersion } from '../lib/integrate.js'
@@ -212,6 +213,29 @@ export default class Add extends Command {
     }
 
     p.intro(chalk.bgCyan(` ${t('commands.add.labels.intro')} `))
+    const goRoot = detectGoProject(process.cwd())
+    const backendNames = named.filter((name) => !name.startsWith('@molecule/app-'))
+    if (goRoot && backendNames.length === 0 && named.length > 0 && isGoProject(process.cwd())) {
+      this.error('Run frontend package changes from the React project.')
+    }
+    if (goRoot && (backendNames.length > 0 || isGoProject(process.cwd()))) {
+      if (flags.runtime !== undefined) this.error('Omit --runtime when wiring a Go API.')
+      if (flags.capability || flags.dev) this.error('Name the Go packages to add directly.')
+      const packages = backendNames.map((argument) => {
+        const { name, requestedVersion } = parseAddArgument(argument)
+        if (requestedVersion) this.error('Go packages use the runtime version pinned in go.mod.')
+        return name
+      })
+      await changeGoProject(goRoot, packages, 'add', {
+        inject: flags.inject,
+        install: !flags['no-install'],
+      })
+      const action = flags.inject ? 'Wired' : 'Selected'
+      this.log(`${action} ${packages.join(', ')} in ${goRoot}`)
+      named = named.filter((name) => name.startsWith('@molecule/app-'))
+      if (named.length === 0) return
+    }
+
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
     // A bundle only the scaffolds choose installs every provider it wires: refuse it before
     // anything is written. Only the names given here; a feature's own packages are added below.
@@ -466,6 +490,13 @@ export default class Add extends Command {
    */
   private workspaceOf({ name, stack }: AddRequest): string {
     const root = process.cwd()
+    if (
+      stack === 'app' &&
+      isGoProject(join(root, 'api')) &&
+      existsSync(join(root, 'app', 'package.json'))
+    ) {
+      return join(root, 'app')
+    }
     const isFullStackRoot =
       (existsSync(join(root, 'api', 'package.json')) || isPythonProject(join(root, 'api'))) &&
       existsSync(join(root, 'app', 'package.json'))

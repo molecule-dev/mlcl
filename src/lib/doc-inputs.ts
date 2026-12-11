@@ -28,8 +28,8 @@
  * The registry has the same shape of problem: `toolchain` and `moleculeVersions`
  * are machine-maintained version pins (`sync-registry --sync-toolchain`, the
  * release's pin bump) that no document reads, while `packages` metadata and the
- * app-framework tokens do. {@link registryChangeAffectsDocs} ignores exactly
- * those two sections so a pin bump does not force a full fleet check.
+ * app-framework tokens do. {@link registryChangeAffectsDocs} excludes the
+ * known scaffold-only sections so those edits avoid a full fleet check.
  *
  * @module
  */
@@ -137,16 +137,22 @@ export function manifestChangeAffectsDocs(
  * Registry sections that are NOT documentation inputs.
  *
  * `toolchain` holds the dev-dependency versions the scaffolder writes, and
- * `toolchainEngines` holds the exact Node constraints it writes. `pythonApi`
- * holds the source pin and package metadata the Python scaffolder uses.
- * `moleculeVersions` holds the published pin per package, rewritten by every
- * release. `docs-generator.ts` reads package metadata from `packages` and the
+ * `toolchainEngines` holds the exact Node constraints it writes.
+ * `moleculeVersions` holds each package's published pin. `pythonApi` and
+ * `goApi` hold runtime pins and package wiring for their scaffolders.
+ * `docs-generator.ts` reads package metadata from `packages` and the
  * framework tokens from `appFrameworks` (through `loadAppFrameworks` in
  * `inferTranslatedPackage`); nothing in the docs pipeline reads these
  * sections. Comparing the rest of the document keeps every metadata edit — and
  * any section this module has not seen — in scope.
  */
-const NON_DOC_REGISTRY_SECTIONS = ['toolchain', 'toolchainEngines', 'moleculeVersions', 'pythonApi']
+const NON_DOC_REGISTRY_SECTIONS = [
+  'toolchain',
+  'toolchainEngines',
+  'moleculeVersions',
+  'pythonApi',
+  'goApi',
+]
 
 /**
  * Package entry fields that are NOT documentation inputs: `quickStart` is copied FROM the README
@@ -168,7 +174,7 @@ function docEntry(entry: unknown): unknown {
 }
 
 /**
- * A registry with its version-pin sections removed, serialized for comparison.
+ * A registry with sections unused by the generator removed, serialized for comparison.
  *
  * @param raw - A registry.json document.
  * @returns The canonical projection string.
@@ -194,8 +200,8 @@ function registryProjection(raw: string): string {
 /**
  * Whether a registry.json edit can change any package's generated README.
  *
- * Changes to scaffold configuration and published version pins are ignored.
- * Changes to package documentation inputs return `true`.
+ * Edits limited to scaffold pins and wiring cannot alter a package README.
+ * Package metadata and framework tokens can change the generated output.
  * Missing or unparseable documents return `true` — unknown inputs widen the
  * scope, never narrow it.
  *

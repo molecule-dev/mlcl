@@ -8,9 +8,10 @@
  * @module
  */
 
-import type { StagingDriver } from '@molecule/api-staging'
+import type { StagingDriver, StagingDriverConfig, StagingEnvironment } from '@molecule/api-staging'
 import type { StagingEnvironmentRecord } from '@molecule/api-staging-state'
 
+import { goStagingDriver, goStagingProject, goStagingSlug, ownsGoStage } from './go-staging.js'
 import { loadStagingDrivers } from './registry.js'
 import type { StagingDriverRegistryEntry } from './schema.js'
 
@@ -47,7 +48,9 @@ async function loadStagingState(): Promise<typeof import('@molecule/api-staging-
  * @param branch - Git branch name.
  * @returns Slug string.
  */
-export async function branchToSlug(branch: string): Promise<string> {
+export async function branchToSlug(branch: string, projectPath?: string): Promise<string> {
+  const project = projectPath ? goStagingProject(projectPath) : undefined
+  if (project) return goStagingSlug(project, branch)
   const { branchToSlug: slugify } = await loadStagingCore()
   return slugify(branch)
 }
@@ -66,9 +69,16 @@ export async function branchToSlug(branch: string): Promise<string> {
 export async function getEnvironment(
   projectPath: string,
   slug: string,
+  branch?: string,
 ): Promise<StagingEnvironmentRecord | undefined> {
+  const project = goStagingProject(projectPath)
+  if (project && !ownsGoStage(project, slug)) return undefined
   const state = await loadStagingState()
-  return state.getEnvironment(projectPath, slug)
+  const environment = await state.getEnvironment(project?.root ?? projectPath, slug)
+  if (project && branch !== undefined && branch !== slug && environment?.branch !== branch) {
+    return undefined
+  }
+  return environment
 }
 
 /**
@@ -78,8 +88,10 @@ export async function getEnvironment(
  * @returns Array of environment records.
  */
 export async function listEnvironments(projectPath: string): Promise<StagingEnvironmentRecord[]> {
+  const project = goStagingProject(projectPath)
   const state = await loadStagingState()
-  return state.listEnvironments(projectPath)
+  const environments = await state.listEnvironments(project?.root ?? projectPath)
+  return project ? environments.filter(({ slug }) => ownsGoStage(project, slug)) : environments
 }
 
 /**
@@ -135,10 +147,15 @@ export async function allocatePort(
  * @returns The driver config from registry and its loaded provider.
  * @throws {Error} If no staging drivers are registered or the named driver is not found.
  */
-export async function loadDriver(driverName?: string): Promise<{
+export async function loadDriver(
+  driverName?: string,
+  projectPath?: string,
+): Promise<{
   name: string
   config: StagingDriverRegistryEntry
   provider: StagingDriver
+  managesState?: true
+  checkConfig?: (environment: StagingEnvironment, config: StagingDriverConfig) => Promise<string[]>
 }> {
   const drivers = loadStagingDrivers()
   const names = Object.keys(drivers)
@@ -154,6 +171,11 @@ export async function loadDriver(driverName?: string): Promise<{
     throw new Error(`Unknown staging driver: "${resolvedName}". Available: ${names.join(', ')}`)
   }
 
+  const project = projectPath ? goStagingProject(projectPath) : undefined
+  if (project) {
+    const driver = await goStagingDriver(project, resolvedName, config.package)
+    return { name: resolvedName, config, managesState: true, ...driver }
+  }
   const mod = await import(config.package)
   return { name: resolvedName, config, provider: mod.provider }
 }

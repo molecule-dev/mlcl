@@ -34,6 +34,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
+import { createServer } from 'node:net'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 
@@ -43,6 +44,7 @@ import { acquireCheckLock } from './check-lock.js'
 import { spawnCheckCommand } from './check-process.js'
 import { runStaticQualityChecks } from './check-quality.js'
 import { runServeCheck } from './check-serve.js'
+import { isGoProject } from './go-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
 import { isPythonProject, preparePythonRuntime } from './python-project.js'
 
@@ -71,6 +73,9 @@ export const CHECK_STEP_TIMEOUT_MS: Readonly<Record<ScriptCheckStepKind, number>
   e2e: 270_000,
 }
 
+/** The first Go command may compile the entire dependency graph from an empty cache. */
+const GO_CHECK_STEP_TIMEOUT_MS = 300_000
+
 /** Most errors a step's report lists. */
 export const MAX_REPORTED_ERRORS = 5
 
@@ -90,6 +95,8 @@ export interface CheckPackage {
   dir: string
   /** Path relative to the check root (`.` for the root itself). */
   rel: string
+  /** A Go API workspace has compiler checks even without npm scripts. */
+  go?: boolean
   /** The package.json `scripts`. */
   scripts: Record<string, string>
   /** Whether package.json declares `workspaces`. */
@@ -127,6 +134,7 @@ interface ServeCheckStep extends CheckStepCommand {
   kind: 'serve'
   ready: URL
   run: string
+  requireOk?: boolean
 }
 
 /** A step `check` will run. */
@@ -167,7 +175,7 @@ export interface PlanCheckOptions {
   /** Extra arguments for the e2e run (spec files, `--grep …`). */
   e2e?: string
   /** Validated inputs for the opt-in service check. */
-  serve?: { ready: URL; run: string; start?: string }
+  serve?: { ready: URL; run: string; start?: string; apiPort?: number }
   /** The whole call's budget; no step may exceed it. */
   budgetMs: number
 }
@@ -304,7 +312,20 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
  */
 export function discoverPackages(root: string): CheckPackage[] {
   const out: CheckPackage[] = []
-  const top = readPackage(root, root, '.')
+  const read = (dir: string, rel: string): CheckPackage | null =>
+    isGoProject(dir)
+      ? {
+          dir,
+          rel,
+          go: true,
+          scripts: {},
+          workspaces: false,
+          hasTsconfig: false,
+          tsconfigReferences: false,
+          playwrightConfig: null,
+        }
+      : readPackage(root, dir, rel)
+  const top = read(root, '.')
   if (top) out.push(top)
   let entries: Dirent[] = []
   try {
@@ -314,7 +335,7 @@ export function discoverPackages(root: string): CheckPackage[] {
   }
   for (const e of entries) {
     if (!e.isDirectory() || e.name === 'node_modules' || e.name.startsWith('.')) continue
-    const p = readPackage(root, join(root, e.name), e.name)
+    const p = read(join(root, e.name), e.name)
     if (p) out.push(p)
   }
   return out
@@ -358,7 +379,10 @@ export function planCheckSteps(
       name,
       dir: p.dir,
       command,
-      timeoutMs: Math.min(CHECK_STEP_TIMEOUT_MS[kind], options.budgetMs),
+      timeoutMs: Math.min(
+        p.go ? GO_CHECK_STEP_TIMEOUT_MS : CHECK_STEP_TIMEOUT_MS[kind],
+        options.budgetMs,
+      ),
       logPath: logDir(name),
       ...extra,
     })
@@ -388,6 +412,17 @@ export function planCheckSteps(
     const typecheckScript = wanted.has('typecheck')
       ? TYPECHECK_SCRIPTS.find((s) => p.scripts[s])
       : undefined
+    if (p.go) {
+      if (wanted.has('typecheck'))
+        add('typecheck', p, "GOWORK=off go test -vet=off -run '^$' ./...")
+      if (wanted.has('lint')) add('lint', p, 'GOWORK=off go vet ./...')
+      if (wanted.has('build'))
+        add('build', p, 'GOWORK=off go build -buildvcs=false -o .mlcl-build/ ./...', {
+          outDirs: ['.mlcl-build'],
+        })
+      if (wanted.has('unit')) add('unit', p, 'GOWORK=off go test ./...')
+      continue
+    }
     if (wanted.has('typecheck')) {
       const script = typecheckScript
       if (script) add('typecheck', p, `npm run --silent ${script}`)
@@ -449,9 +484,9 @@ export function planCheckSteps(
   }
 
   if (wanted.has('serve') && root && options.serve) {
-    const { ready, run, start } = options.serve
+    const { ready, run, start, apiPort } = options.serve
     const script = start ?? (Object.hasOwn(root.scripts, 'start') ? 'start' : 'dev')
-    steps.push({
+    const step: ServeCheckStep = {
       kind: 'serve',
       name: 'serve',
       dir: root.dir,
@@ -462,7 +497,17 @@ export function planCheckSteps(
       logPath: logDir('serve'),
       ready,
       run,
-    })
+    }
+    const port = ready.port || '80'
+    if (root.go) {
+      step.command = `PORT=${port} GOWORK=off go run -buildvcs=false .`
+      step.requireOk = true
+    } else if (members.some((member) => member.go)) {
+      const pickedApiPort = apiPort ? `PORT=${apiPort} ` : ''
+      step.command = `${pickedApiPort}VITE_PORT=${port} VITE_HOST=127.0.0.1 VITE_OPEN=false GOWORK=off ${step.command}`
+      step.requireOk = true
+    }
+    steps.push(step)
   }
 
   return { steps, skipped }
@@ -473,6 +518,7 @@ export function planCheckSteps(
 /** tsc, `file(12,5): error TS2322: msg` and the pretty `file:12:5 - error TS2322: msg`. */
 const TSC_PAREN = /^(\S[^()]*?)\((\d+),\d+\): error (TS\d+): (.+)$/
 const TSC_PRETTY = /^(\S.*?):(\d+):\d+ - error (TS\d+): (.+)$/
+const GO_DIAGNOSTIC = /^\s*(\S[^:]*\.go):(\d+)(?::\d+)?:\s+(.+)$/
 /** eslint stylish, `  12:5  error  msg  rule`. */
 const ESLINT_ROW = /^\s+(\d+):\d+\s+error\s+(.+?)(?:\s{2,}(\S+))?\s*$/
 /** eslint stylish warning, `  12:5  warning  msg  rule`. */
@@ -621,6 +667,11 @@ export function extractStepErrors(
     let m = TSC_PAREN.exec(line) ?? TSC_PRETTY.exec(line)
     if (m) {
       push(`${displayPath(m[1], root, dir)}:${m[2]}: ${m[3]} ${m[4]}`)
+      continue
+    }
+    m = GO_DIAGNOSTIC.exec(line)
+    if (m) {
+      push(`${displayPath(m[1], root, dir)}:${m[2]}: ${m[3]}`)
       continue
     }
     if (FILE_HEADER.test(line.trim()) && !/^\s/.test(line)) {
@@ -1412,6 +1463,30 @@ function serveOptions(
   return { ready, run, start: input.start }
 }
 
+function availableLoopbackPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const socket = createServer()
+    socket.once('error', reject)
+    socket.listen(0, '127.0.0.1', () => {
+      const address = socket.address()
+      socket.close((error) => {
+        if (error) reject(error)
+        else if (!address || typeof address !== 'object')
+          reject(new Error('Could not allocate a readiness port.'))
+        else resolve(address.port)
+      })
+    })
+  })
+}
+
+async function defaultGoServeInput(input: CheckInput): Promise<CheckInput> {
+  if (input.run) return input
+  const ready = input.ready ?? `http://127.0.0.1:${await availableLoopbackPort()}/health/ready`
+  const assertion =
+    'fetch(process.argv[1]).then(response => { process.exitCode = response.ok ? 0 : 1 })'
+  return { ...input, ready, run: `node -e ${shellWord(assertion)} ${shellWord(String(ready))}` }
+}
+
 /**
  * The steps a check input selects: the ones it names, or {@link DEFAULT_CHECK_STEPS} (plus e2e when
  * it gives an e2e filter) when it names none.
@@ -1478,8 +1553,18 @@ export async function runCheckLocal(
   if ('error' in selected) return selected
   const { steps } = selected
   const e2e = typeof input.e2e === 'string' ? input.e2e : undefined
-  const serve = steps.includes('serve') ? serveOptions(input) : undefined
+  const standAloneGo = isGoProject(root)
+  const fullStackGo = !standAloneGo && isGoProject(join(root, 'api'))
+  const serve = steps.includes('serve')
+    ? serveOptions(standAloneGo || fullStackGo ? await defaultGoServeInput(input) : input)
+    : undefined
   if (serve && 'error' in serve) return serve
+  if (serve?.start && standAloneGo) return { error: 'Go APIs start with go run .; omit --start.' }
+  if (serve && fullStackGo && !process.env.PORT) {
+    do {
+      serve.apiPort = await availableLoopbackPort()
+    } while (serve.apiPort === Number(serve.ready.port || '80'))
+  }
 
   const packages = discoverPackages(root)
   if (packages.length === 0) {
@@ -1526,7 +1611,7 @@ export async function runCheckLocal(
  * @param options - `signal` and `onProgress`, as {@link runCheckLocal} takes them.
  * @returns `{ ok, report, results }`.
  */
-async function runPlannedCheck(
+async function executePlannedCheck(
   root: string,
   packages: CheckPackage[],
   selection: {
@@ -1558,18 +1643,36 @@ async function runPlannedCheck(
     results.set(step, result)
     options.onProgress?.({ type: 'finish', step, result })
   }
+  const goDirs = new Set(packages.filter((pkg) => pkg.go).map((pkg) => pkg.dir))
+  const goCommands = new Map<string, Promise<void>>()
+  const runScript = (step: PlannedCheckStep): Promise<void> => {
+    if (!goDirs.has(step.dir)) return run(step)
+    // Let the first Go command populate the cache before other commands use the
+    // same dependency graph. TypeScript steps and separate projects still run concurrently.
+    const previous = goCommands.get(step.dir) ?? Promise.resolve()
+    const next = (): Promise<void> => run(step)
+    const result = previous.then(next, next)
+    goCommands.set(step.dir, result)
+    return result
+  }
   // e2e and serve wait for the build: specs that read dist/ (or a server that serves
   // it) otherwise run while the build is rewriting it, and report failures
   // that are gone a second later.
-  const builds = plan.steps.filter((s) => s.kind === 'build').map(run)
+  const builds = plan.steps.filter((s) => s.kind === 'build').map(runScript)
   const buildsDone = Promise.allSettled(builds)
+  const goUnits = plan.steps.filter((step) => step.kind === 'unit' && goDirs.has(step.dir))
+  // Go smoke tests apply the database schema. Let those tests finish before a
+  // server starts and applies the same schema against a shared test database.
+  const serveReady = Promise.allSettled([...builds, ...goUnits.map(runScript)])
   const running = [
-    ...builds,
+    serveReady,
     ...plan.steps
-      .filter((s) => s.kind !== 'build')
-      .map((step) =>
-        step.kind === 'e2e' || step.kind === 'serve' ? buildsDone.then(() => run(step)) : run(step),
-      ),
+      .filter((step) => step.kind !== 'build' && !goUnits.includes(step))
+      .map((step) => {
+        if (step.kind === 'serve') return serveReady.then(() => run(step))
+        if (step.kind === 'e2e') return buildsDone.then(() => run(step))
+        return runScript(step)
+      }),
   ]
   // Cancellation stops each process group. Await close and log writes before the
   // caller can remove its project. Queued steps also see the aborted signal.
@@ -1594,4 +1697,15 @@ async function runPlannedCheck(
   }
   const ok = all.every((r) => r.status === 'passed' || r.status === 'skipped')
   return { ok, report: formatCheckReport(all, Date.now() - started), results: all }
+}
+
+async function runPlannedCheck(
+  ...args: Parameters<typeof executePlannedCheck>
+): ReturnType<typeof executePlannedCheck> {
+  const [, packages] = args
+  const goProject = packages.find(({ go, rel }) => go && (rel === '.' || rel === 'api'))
+  const run = (): ReturnType<typeof executePlannedCheck> => executePlannedCheck(...args)
+  if (!goProject) return run()
+  const { withProjectLock } = await import('./project-lock.js')
+  return withProjectLock(goProject.dir, run)
 }
