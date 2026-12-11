@@ -1,9 +1,10 @@
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 
 import * as p from '@clack/prompts'
 import { Command, Flags } from '@oclif/core'
 import chalk from 'chalk'
 
+import { goStagingProject, stagingProjectPath } from '../../lib/go-staging.js'
 import { createSpinner } from '../../lib/spinner.js'
 import {
   branchToSlug,
@@ -45,7 +46,9 @@ export default class StageDown extends Command {
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(StageDown)
-    const projectPath = flags['project-path'] === '.' ? process.cwd() : flags['project-path']
+    const projectPath = stagingProjectPath(
+      flags['project-path'] === '.' ? process.cwd() : flags['project-path'],
+    )
 
     p.intro(chalk.bgCyan(' stage down '))
 
@@ -72,21 +75,20 @@ export default class StageDown extends Command {
       for (const env of envs) {
         spinner.start(`Tearing down ${chalk.cyan(env.slug)}...`)
         await this.teardownEnv(env.slug, env.driver, projectPath)
-        await removeEnvironment(projectPath, env.slug)
         spinner.stop(`Removed ${env.slug}`)
       }
 
       p.log.success('All staging environments torn down.')
     } else {
       // Tear down single environment
-      const branch = flags.branch ?? this.detectBranch()
+      const branch = flags.branch ?? this.detectBranch(projectPath)
       if (!branch) {
         p.cancel('Could not detect git branch. Use --branch to specify one.')
         this.exit(1)
       }
 
-      const slug = await branchToSlug(branch)
-      let env = await getEnvironment(projectPath, slug)
+      const slug = await branchToSlug(branch, projectPath)
+      let env = await getEnvironment(projectPath, slug, branch)
 
       if (!env) {
         // Try using the branch value directly as a slug
@@ -123,34 +125,38 @@ export default class StageDown extends Command {
     const spinner = createSpinner()
     spinner.start(`Tearing down ${chalk.cyan(slug)}...`)
     await this.teardownEnv(slug, driverName, projectPath)
-    await removeEnvironment(projectPath, slug)
     spinner.stop(`Removed ${slug}`)
     p.log.success('Staging environment torn down.')
   }
 
   private async teardownEnv(slug: string, driverName: string, projectPath: string): Promise<void> {
+    const environment = {
+      slug,
+      branch: '',
+      type: 'staging' as const,
+      name: `staging-${slug}`,
+      createdAt: '',
+      driver: driverName,
+    }
+    const config = { name: driverName, projectPath }
+    if (goStagingProject(projectPath)) {
+      const driver = await loadDriver(driverName, projectPath)
+      await driver.provider.down(environment, config)
+      return
+    }
     try {
       const driver = await loadDriver(driverName)
-      await driver.provider.down(
-        {
-          slug,
-          branch: '',
-          type: 'staging',
-          name: `staging-${slug}`,
-          createdAt: '',
-          driver: driverName,
-        },
-        { name: driverName, projectPath },
-      )
+      await driver.provider.down(environment, config)
     } catch (_error) {
       // Best-effort teardown — driver may not be available or the remote resource
       // may already be gone; ignoring is safe, the environment record is removed regardless.
     }
+    await removeEnvironment(projectPath, slug)
   }
 
-  private detectBranch(): string | null {
+  private detectBranch(projectPath: string): string | null {
     try {
-      return execSync('git rev-parse --abbrev-ref HEAD', {
+      return execFileSync('git', ['-C', projectPath, 'rev-parse', '--abbrev-ref', 'HEAD'], {
         encoding: 'utf-8',
         stdio: ['pipe', 'pipe', 'pipe'],
       }).trim()

@@ -1,9 +1,10 @@
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 
 import * as p from '@clack/prompts'
 import { Args, Command, Flags } from '@oclif/core'
 import chalk from 'chalk'
 
+import { stagingProjectPath } from '../../lib/go-staging.js'
 import { createSpinner } from '../../lib/spinner.js'
 import { branchToSlug, getEnvironment, loadDriver } from '../../lib/staging.js'
 
@@ -32,34 +33,37 @@ export default class StageStatus extends Command {
 
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(StageStatus)
-    const projectPath = flags['project-path'] === '.' ? process.cwd() : flags['project-path']
+    const projectPath = stagingProjectPath(
+      flags['project-path'] === '.' ? process.cwd() : flags['project-path'],
+    )
 
     p.intro(chalk.bgCyan(' stage status '))
 
     // Resolve slug
     let slug: string
+    let branch: string | undefined
     if (args.slug) {
       slug = args.slug
       // Try as-is first, then as branch name
       let env = await getEnvironment(projectPath, slug)
       if (!env) {
-        slug = await branchToSlug(args.slug)
-        env = await getEnvironment(projectPath, slug)
+        slug = await branchToSlug(args.slug, projectPath)
+        env = await getEnvironment(projectPath, slug, args.slug)
       }
       if (!env) {
         p.cancel(`No staging environment found for "${args.slug}"`)
         this.exit(1)
       }
     } else {
-      const branch = this.detectBranch()
+      branch = this.detectBranch(projectPath) ?? undefined
       if (!branch) {
         p.cancel('Could not detect git branch. Provide a slug argument.')
         this.exit(1)
       }
-      slug = await branchToSlug(branch)
+      slug = await branchToSlug(branch, projectPath)
     }
 
-    const env = await getEnvironment(projectPath, slug)
+    const env = await getEnvironment(projectPath, slug, branch)
     if (!env) {
       p.cancel(`No staging environment found for slug "${slug}"`)
       this.exit(1)
@@ -86,7 +90,7 @@ export default class StageStatus extends Command {
 
     // Health check
     try {
-      const driver = await loadDriver(env.driver)
+      const driver = await loadDriver(env.driver, projectPath)
       const spinner = createSpinner()
       spinner.start('Checking health...')
 
@@ -123,9 +127,9 @@ export default class StageStatus extends Command {
     p.outro('')
   }
 
-  private detectBranch(): string | null {
+  private detectBranch(projectPath: string): string | null {
     try {
-      return execSync('git rev-parse --abbrev-ref HEAD', {
+      return execFileSync('git', ['-C', projectPath, 'rev-parse', '--abbrev-ref', 'HEAD'], {
         encoding: 'utf-8',
         stdio: ['pipe', 'pipe', 'pipe'],
       }).trim()

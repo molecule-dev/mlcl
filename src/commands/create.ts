@@ -2,7 +2,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { basename, isAbsolute, join } from 'node:path'
 
 import * as p from '@clack/prompts'
-import { Args, Command, Flags } from '@oclif/core'
+import { Args, Command, Flags, type Interfaces } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
 import { execa } from 'execa'
@@ -39,6 +39,9 @@ import {
   resolveLocalePackages,
   resolveTransitivePeers,
 } from '../lib/features.js'
+import { createGoFullStack } from '../lib/go-full-stack.js'
+import { goPGliteSetup } from '../lib/go-pglite.js'
+import { createGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
 import { writeInstallScriptEntries } from '../lib/install-scripts.js'
 import { declaredDependencies, newDeclarations } from '../lib/manifest-declarations.js'
@@ -54,6 +57,7 @@ import { createPythonFullStack } from '../lib/python-full-stack.js'
 import { createPythonProject } from '../lib/python-project.js'
 import {
   getMoleculeVersion,
+  getRawRegistry,
   loadAppFrameworks,
   loadRegistry,
   loadThemePresets,
@@ -253,6 +257,19 @@ function oclifMessages(stream: string, prefix: string): string[] {
   return warnings.map((warning) => warning.replace(/\s+/g, ' ').trim())
 }
 
+function withGoBackendFlag<T extends Interfaces.FlagInput>(
+  flags: T,
+): T & { backend: Interfaces.OptionFlag<string | undefined> } {
+  const backend =
+    flags.backend?.type === 'option'
+      ? flags.backend
+      : Flags.string({
+          description: 'API backend runtime (defaults to Node).',
+          options: ['node'],
+        })
+  return { ...flags, backend: { ...backend, options: [...(backend.options ?? []), 'go'] } }
+}
+
 export default class Create extends Command {
   static override description = t('commands.create.description')
 
@@ -262,6 +279,8 @@ export default class Create extends Command {
     '<%= config.bin %> <%= command.id %> my-api --type api --packages @molecule/api-database-postgresql,@molecule/api-resource-user --no-interactive',
     '<%= config.bin %> <%= command.id %> my-app --type app --framework react --packages @molecule/app-state-zustand --no-interactive',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --packages @molecule/api-database-postgresql,@molecule/app-auth --no-interactive',
+    '<%= config.bin %> <%= command.id %> my-api --type api --language go',
+    '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --backend go',
   ]
 
   static override args = {
@@ -271,7 +290,7 @@ export default class Create extends Command {
     }),
   }
 
-  static override flags = {
+  static override flags = withGoBackendFlag({
     runtime: apiRuntimeFlag,
     'skip-install': Flags.boolean({
       description: t('commands.create.flags.skipInstall'),
@@ -357,14 +376,13 @@ export default class Create extends Command {
         'Package and branding slug when scaffolding into "." (lowercase letters, digits, hyphens; defaults to directory name)',
     }),
     language: Flags.string({
-      aliases: ['backend'],
-      description: 'API language for a standalone API or React full-stack project',
-      options: ['typescript', 'rust'],
+      description: 'API backend language (defaults to TypeScript).',
+      options: ['typescript', 'go', 'rust'],
     }),
-  }
+  })
 
   public async run(): Promise<void> {
-    // Keep the Rust alias working when another backend defines its own --backend flag.
+    // Keep the Rust alias working alongside the Go/Python --backend flag.
     const optionsEnd = this.argv.indexOf('--')
     const argv = this.argv.map((arg, index) => {
       if (optionsEnd !== -1 && index >= optionsEnd) return arg
@@ -372,14 +390,30 @@ export default class Create extends Command {
       return arg === '--backend' && this.argv[index + 1] === 'rust' ? '--language' : arg
     })
     const { args, flags: parsed } = await this.parse(Create, argv)
+    const languageBackend = parsed.language === 'typescript' ? 'node' : parsed.language
+    if (languageBackend && parsed.backend && languageBackend !== parsed.backend) {
+      this.error('--backend and --language must select the same backend.')
+    }
+    const useGo = (parsed.backend ?? languageBackend) === 'go'
+    if (useGo && parsed['api-contract']) {
+      this.error('The Go scaffold configures its own API contract.')
+    }
+    const goPackages = useGo ? getRawRegistry().goApi?.packages : undefined
     // `--packages` as one comma list, the form the rest of this command reads (create-packages.ts).
     const named = parsed.packages
-      ? readCreatePackages(parsed.packages, args.name, new Set(loadRegistry().map((p) => p.name)))
+      ? readCreatePackages(
+          parsed.packages,
+          args.name,
+          new Set([...loadRegistry().map((p) => p.name), ...Object.keys(goPackages ?? {})]),
+        )
       : undefined
     if (named && named.unknown.length > 0) {
       this.error(t('commands.create.errors.packagesUnknown', { names: named.unknown.join(', ') }))
     }
-    const scaffoldOnly = named ? scaffoldOnlyNames(named.packages) : []
+    // The Go library entries compile public symbols in the independently planned Go stack.
+    const scaffoldOnly = named
+      ? scaffoldOnlyNames(named.packages.filter((name) => !goPackages?.[name]?.library))
+      : []
     if (named && scaffoldOnly.length > 0) {
       const rest = named.packages.filter((name) => !scaffoldOnly.includes(name))
       this.error(
@@ -541,6 +575,10 @@ export default class Create extends Command {
     const apiAuthContract = flags['api-contract']
       ? await readOpenApiAuthContract(flags['api-contract'])
       : undefined
+    if (useGo) {
+      await this.createGoBackend(args.name, parsed, named?.packages ?? [])
+      return
+    }
 
     // What the caller asked for, before a template fills the flags in — the
     // template fast path copies the template as built, so a framework or extra
@@ -2073,7 +2111,6 @@ export default class Create extends Command {
         const { planAppResourceModules, writeAppResourceModule } =
           await import('../lib/app-resource-modules.js')
         const { readDeclaredPackages } = await import('../lib/capability-map.js')
-        const { getRawRegistry } = await import('../lib/registry.js')
         const rawRegistry = getRawRegistry()
         const declared = await readDeclaredPackages(projectPath)
         for (const planned of planAppResourceModules(rawRegistry, declared)) {
@@ -2430,6 +2467,86 @@ export default class Create extends Command {
       packages: [...new Set(packages)],
       secrets,
     }
+  }
+
+  private async createGoBackend(
+    target: string | undefined,
+    flags: Interfaces.InferredFlags<typeof Create.flags>,
+    requested: string[],
+  ): Promise<void> {
+    if (flags.runtime !== undefined) this.error('Omit --runtime when creating a Go project.')
+    const fullStack = flags.type === 'full-stack'
+    if (
+      (flags.type && flags.type !== 'api' && !fullStack) ||
+      (!fullStack && (flags.framework || flags.locales || flags.theme)) ||
+      flags.template
+    ) {
+      this.error('Use --type api or --type full-stack with the Go backend.')
+    }
+    if (fullStack && flags.framework && flags.framework !== 'react') {
+      this.error('Go full-stack projects use --framework react.')
+    }
+    if (flags['activity-capture']) {
+      this.error('Activity capture is unavailable on the Go backend.')
+    }
+    const destination =
+      target ??
+      (flags['no-interactive'] || flags.json
+        ? this.error('Specify a project name for the Go scaffold.')
+        : await p.text({
+            message: 'Go project name',
+            validate: (name) =>
+              /^[a-z0-9][a-z0-9-]*$/.test(name ?? '') ? undefined : 'Use a lowercase project slug.',
+          }))
+    if (p.isCancel(destination)) this.exit(1)
+    const root = isAbsolute(destination) ? destination : join(process.cwd(), destination)
+    const name = flags['project-name'] ?? basename(root)
+    const install = !flags['skip-install']
+    const { packages, pendingSetup } = await this.runSlowStep(
+      'create Go project',
+      fullStack ? 'Creating the Go API and React app' : 'Creating the Go API',
+      async () =>
+        fullStack
+          ? createGoFullStack({
+              root,
+              name,
+              packages: requested,
+              install,
+              requireInject: flags['require-inject'],
+              locales: flags.locales,
+              theme: flags.theme,
+              idePreview: flags['ide-preview'],
+            })
+          : await createGoProject(root, name, requested, install).then((packages) => ({
+              packages,
+              pendingSetup: install ? [] : ['go mod tidy', ...goPGliteSetup(packages)],
+            })),
+      { json: flags.json },
+    )
+    const verification = await this.verifyCreated(root, flags.verify && install, {
+      json: flags.json,
+    })
+    if (flags.json) {
+      this.log(
+        JSON.stringify({
+          ok: verification?.ok ?? true,
+          path: root,
+          type: fullStack ? 'full-stack' : 'api',
+          language: 'go',
+          backend: 'go',
+          ...(fullStack ? { framework: 'react' } : {}),
+          packages,
+          ...(pendingSetup.length > 0 ? { pendingSetup } : {}),
+          ...(verification ? { verification } : {}),
+        }),
+      )
+    } else {
+      this.log(`Created ${fullStack ? 'a Go and React full-stack project' : 'a Go API'} at ${root}`)
+      if (verification) for (const line of verificationLines(verification)) this.log(line)
+      if (pendingSetup.length > 0) this.log(`Finish setup:\n  ${pendingSetup.join('\n  ')}`)
+      this.log(`Run ${fullStack ? 'npm run dev' : 'go run .'} from ${root}.`)
+    }
+    if (verification && !verification.ok) this.exit(1)
   }
 
   /**

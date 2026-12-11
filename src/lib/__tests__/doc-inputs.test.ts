@@ -223,6 +223,13 @@ describe('registryChangeAffectsDocs — version pins are not doc inputs', () => 
     expect(registryChangeAffectsDocs(registry(), bumped)).toBe(false)
   })
 
+  it('ignores Go scaffold metadata and still selects package changes alongside it', () => {
+    const goApi = { module: 'github.com/molecule-dev/molecule/go', goVersion: '1.26.0' }
+    expect(registryChangeAffectsDocs(registry(), registry({ goApi }))).toBe(false)
+    expect(registryChangedPackages(registry(), registry({ goApi }))).toEqual([])
+    expect(registryChangeAffectsDocs(registry(), registry({ goApi, packages: {} }))).toBe(true)
+  })
+
   it('ignores a formatting-only registry edit', () => {
     expect(registryChangeAffectsDocs(registry(), JSON.stringify(JSON.parse(registry())))).toBe(
       false,

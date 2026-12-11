@@ -483,3 +483,162 @@ jobs:
       - name: Version-split gates (fleet ↔ molecule ↔ registry)
         working-directory: mlcl
         run: npx vitest run src/lib/__tests__/toolchain.test.ts
+
+  go-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install chromium
+      - run: node scripts/verify-go-backend.mjs
+        id: go-backend-verification
+        env:
+          MOLECULE_TEST_POSTGRESQL_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres?sslmode=disable
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+          MOLECULE_GO_E2E_RECEIPT_DIR: ${{ runner.temp }}/go-browser-receipts
+      - name: Upload Go browser receipts
+        if: ${{ !cancelled() && (steps.go-backend-verification.outcome == 'success' || steps.go-backend-verification.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: go-browser-receipts
+          path: ${{ runner.temp }}/go-browser-receipts/go-browser-*.json
+          if-no-files-found: error
+      - name: Verify Go uploads and search providers
+        run: node scripts/verify-go-storage-search.mjs
+        env:
+          MOLECULE_TEST_POSTGRESQL_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
+      - name: Verify Go speech scaffolds
+        run: node scripts/verify-go-speech.mjs
+      - name: Install native Tesseract for Go OCR
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+      - name: Verify Go OCR scaffolds
+        run: node scripts/verify-go-ocr.mjs
+      - name: Verify Go summarization scaffolds
+        run: node scripts/verify-go-summarization.mjs
+      - name: Verify Go video generation scaffolds
+        run: node scripts/verify-go-video-generation.mjs
+      - name: Verify Go video room scaffolds
+        run: node scripts/verify-go-video-rooms.mjs
+      - name: Verify Go model hosting scaffolds
+        run: node scripts/verify-go-model-hosting.mjs
+        env:
+          GO_MLCL_VERIFY_LIVE_MODEL_DOCKER: '1'
+      - name: Verify Go code sandbox scaffolds
+        run: node scripts/verify-go-code-sandbox.mjs
+        env:
+          GO_MLCL_VERIFY_LIVE_SANDBOX_DOCKER: '1'
+      - name: Verify Go web search providers
+        run: node scripts/verify-go-web-search.mjs
+      - name: Verify Go web content providers
+        run: node scripts/verify-go-web-content.mjs
+      - name: Verify Go image providers
+        run: node scripts/verify-go-image.mjs
+      - name: Verify Go template providers
+        run: node scripts/verify-go-templating.mjs
+      - name: Verify Go cron providers
+        run: node scripts/verify-go-cron.mjs
+        env:
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
+      - name: Verify Go geolocation providers
+        run: node scripts/verify-go-geolocation.mjs
+      - name: Verify Go analytics providers
+        run: node scripts/verify-go-analytics.mjs
+      - name: Verify Go email transport scaffolds
+        run: node scripts/verify-go-email-transports.mjs
+      - name: Verify Go hosted email transport scaffolds
+        run: node scripts/verify-go-hosted-email-transports.mjs
+      - name: Verify Go payment provider scaffolds
+        run: node scripts/verify-go-payments.mjs
+      - name: Verify Go shipping provider scaffolds
+        run: node scripts/verify-go-shipping.mjs
+      - name: Verify Go SMS and error-tracking providers
+        run: node scripts/verify-go-sms-tracking.mjs
+      - name: Verify Go webhook provider scaffolds
+        run: node scripts/verify-go-webhook.mjs
+      - name: Verify Go translation providers
+        run: node scripts/verify-go-translation.mjs
+      - name: Verify Go embeddings providers
+        run: node scripts/verify-go-embeddings.mjs
+      - name: Verify Go hosted image-generation scaffolds
+        run: node scripts/verify-go-hosted-image-generation.mjs
+      - name: Verify Go local embeddings worker ownership
+        run: node scripts/verify-go-local-embeddings.mjs
+      - name: Verify Go vector stores
+        run: node scripts/verify-go-vector-store.mjs
+        env:
+          MOLECULE_TEST_PGVECTOR_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
+      - name: Verify Go PGlite scaffolds and swaps
+        run: node scripts/verify-go-pglite.mjs
+      - name: Verify Go Redis queue scaffolds and BullMQ leases
+        run: node scripts/verify-go-queue.mjs --redis-only
+        env:
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+      - name: Verify Go Amazon SQS scaffolds
+        run: node scripts/verify-go-sqs.mjs
+      - name: Verify Go process lifecycle
+        run: node scripts/verify-go-process-lifecycle.mjs
+      - name: Verify Go staging commands and Compose configuration
+        run: node scripts/verify-go-staging.mjs
+        env:
+          MOLECULE_TEST_STAGING_DOCKER: '1'
+
+  go-mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - run: npm ci
+      - run: npm run build
+      - name: Verify Go MySQL scaffolds and swaps
+        run: |
+          fixture="$RUNNER_TEMP/go-mysql-verification"
+          npm install --prefix "$fixture" --ignore-scripts --no-audit --no-fund --save-exact mysql2@3.24.6
+          MOLECULE_TEST_MYSQL_NODE_DIR="$fixture" node scripts/verify-go-mysql.mjs
+        env:
+          MOLECULE_TEST_MYSQL_URL: mysql://root@127.0.0.1:${{ job.services.mysql.ports['3306'] }}/

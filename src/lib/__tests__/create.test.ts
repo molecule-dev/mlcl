@@ -112,6 +112,7 @@ describe('Template file inventory', () => {
     const files = await listTemplateFiles('react')
     expect(files).toEqual([
       'App.tsx.tpl',
+      '__tests__/navigation.test.tsx.tpl',
       'bootstrap.tsx.tpl',
       'components/AppLayout.tsx.tpl',
       'components/AuthGuard.tsx.tpl',

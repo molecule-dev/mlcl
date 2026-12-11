@@ -76,6 +76,21 @@ describe('planCheckSteps', () => {
     expect(skipped.map((s) => s.kind)).toContain('typecheck') // no scripts, no tsconfig
   })
 
+  it('gives Go compiler steps a cold-build budget without changing the caller budget', () => {
+    const selection = ['typecheck', 'lint', 'build', 'unit'] as const
+    const go = pkg({ go: true })
+    const standard = planCheckSteps([go], { budgetMs: BUDGET, steps: [...selection] })
+    const bounded = planCheckSteps([go], { budgetMs: 60_000, steps: [...selection] })
+    const javascript = planCheckSteps([pkg({ scripts: { lint: 'eslint src' } })], {
+      budgetMs: BUDGET,
+      steps: ['lint'],
+    })
+    expect(standard.steps.map(({ kind }) => kind)).toEqual([...selection])
+    expect(standard.steps.map(({ timeoutMs }) => timeoutMs)).toEqual(Array(4).fill(300_000))
+    expect(bounded.steps.map(({ timeoutMs }) => timeoutMs)).toEqual(Array(4).fill(60_000))
+    expect(javascript.steps[0].timeoutMs).toBe(120_000)
+  })
+
   it('prefers typecheck scripts in order, then falls back to tsc', () => {
     const { steps } = planCheckSteps(
       [pkg({ scripts: { 'check-types': 'tsc' }, hasTsconfig: true })],
@@ -272,6 +287,39 @@ describe('extractStepErrors', () => {
 })
 
 describe('runCheckLocal', () => {
+  it('serializes compiler commands in a Go workspace', async () => {
+    const root = fixtureDir({
+      'go.mod': 'module go-check.local/test\n\ngo 1.26.0\n',
+      'molecule.go.json': '{}\n',
+      'bin/go': '#!/bin/sh\nexit 0\n',
+    })
+    chmodSync(join(root, 'bin', 'go'), 0o755)
+    vi.stubEnv('PATH', `${join(root, 'bin')}:${process.env.PATH ?? ''}`)
+    let running = 0
+    let maximum = 0
+    try {
+      const result = await runCheckLocal(
+        root,
+        { steps: ['typecheck', 'lint', 'build', 'unit'] },
+        {
+          onProgress: (event) => {
+            if (event.type === 'start') {
+              running++
+              maximum = Math.max(maximum, running)
+            }
+            if (event.type === 'finish') running--
+          },
+        },
+      )
+      if ('error' in result) throw new Error(result.error)
+      expect(result.results.map(({ status }) => status)).toEqual(Array(4).fill('passed'))
+      expect(maximum).toBe(1)
+      expect(running).toBe(0)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   describe('unit test counts from the real Vitest runner', () => {
     it.each([
       ['an unfiltered empty suite', '', 'skipped'],
