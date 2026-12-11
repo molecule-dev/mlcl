@@ -1455,6 +1455,9 @@ async function verifyScaffolds(browser) {
           ),
         'The generated vector store must write and query a live embedding.',
       )
+      const provider = database === 'postgresql' ? 'pgvector' : 'Chroma'
+      const scaffold = fullStack ? 'React and Axum scaffold' : 'standalone Axum scaffold'
+      console.log(`The ${scaffold} wrote and queried an embedding through live ${provider}.`)
     }
     for (const [route, count] of Object.entries(oauthBefore)) {
       const expected = route === 'githubEmails' ? 1 : oauthExchangeProviders.length
