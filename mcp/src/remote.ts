@@ -40,6 +40,13 @@ import {
 import { withQuickStarts } from './search-quick-start.js'
 import { serverVersion, trackCapabilityGap, tracked } from './telemetry.js'
 import { LOAD_UP_FRONT } from './tool-loading.js'
+import {
+  computeUpgradesFromMap,
+  DEFAULT_RELEASES_URL,
+  isReleasesIndexPayload,
+  MAX_UPGRADE_CHECK_PACKAGES,
+  type RegistryReleasesIndex,
+} from './upgrade-hint.js'
 
 const REGISTRY_URL =
   process.env.MOLECULE_REGISTRY_URL ??
@@ -671,6 +678,61 @@ export function buildRemoteServer(): McpServer {
         )
       },
     ),
+  )
+
+  server.registerTool(
+    'check_package_upgrades',
+    {
+      title: 'Check for @molecule/* package upgrades',
+      description: `Compare installed @molecule/* package versions against the latest published releases, returning one-line changelog entries and security/bugfix flags. Apply updates locally with \`${CLI_COMMAND} upgrade\`.`,
+      inputSchema: {
+        packages: z
+          .record(z.string().max(120), z.string().max(40))
+          .describe(
+            `Map of installed @molecule/* package names to versions, e.g. {"@molecule/api-two-factor-otplib": "1.0.4"} (at most ${MAX_UPGRADE_CHECK_PACKAGES} entries)`,
+          ),
+        scope: z
+          .enum(['patch', 'minor', 'all'])
+          .optional()
+          .describe('Bump tiers to report (default "all")'),
+        filter: z
+          .string()
+          .max(120)
+          .optional()
+          .describe('Optional substring filter on @molecule/* package name'),
+      },
+    },
+    tracked('check_package_upgrades', async ({ packages, scope, filter }) => {
+      const entries = Object.keys(packages)
+      if (entries.length > MAX_UPGRADE_CHECK_PACKAGES) {
+        throw new Error(
+          `check_package_upgrades accepts at most ${MAX_UPGRADE_CHECK_PACKAGES} packages per call (received ${entries.length}).`,
+        )
+      }
+      const releasesUrl = process.env.MOLECULE_RELEASES_URL ?? DEFAULT_RELEASES_URL
+      const releasesFile = process.env.MOLECULE_RELEASES_FILE
+      const index = await fetchJson<RegistryReleasesIndex>(
+        releasesUrl,
+        releasesFile,
+        FETCH_TIMEOUT_MS,
+        isReleasesIndexPayload,
+      )
+      const upgrades = computeUpgradesFromMap(packages, index, { scope, filter })
+      return text(
+        JSON.stringify(
+          {
+            generatedFrom: index.generatedFrom,
+            checkedCount: entries.filter((name) => name.startsWith('@molecule/')).length,
+            upgrades,
+            securityCount: upgrades.filter((u) => u.security).length,
+            bugfixCount: upgrades.filter((u) => u.bugfix).length,
+            command: `${CLI_COMMAND} upgrade`,
+          },
+          null,
+          2,
+        ),
+      )
+    }),
   )
 
   server.registerTool(

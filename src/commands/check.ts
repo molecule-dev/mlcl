@@ -17,6 +17,11 @@ import {
   type StopHookHarness,
 } from '../lib/check-stop-hook.js'
 import { withHeartbeat } from '../lib/create-progress.js'
+import {
+  checkProjectUpgrades,
+  formatUpgradeNoticeLine,
+  type ProjectUpgradeReport,
+} from '../lib/project-upgrades.js'
 import { ui } from '../lib/ui.js'
 
 /**
@@ -115,6 +120,13 @@ export default class Check extends Command {
       process.on('SIGINT', cancel)
       process.on('SIGTERM', cancel)
     }
+    // Run the 24h-cached @molecule/* upgrade check in parallel so it adds zero latency
+    // to typecheck/lint/build and never fails or alters `mlcl check`'s exit code.
+    const upgradesPromise: Promise<ProjectUpgradeReport | null> = checkProjectUpgrades(root, {
+      refresh: false,
+      passive: true,
+    }).catch(() => null)
+
     const result = await withHeartbeat(
       // A pass of every step the Stop hook runs is recorded, so the stop that follows skips it.
       () =>
@@ -144,6 +156,8 @@ export default class Check extends Command {
     })
     // The tests run only when asked for; say so, so a pass is not read as "the tests passed".
     const testsSkipped = !flags.steps && !flags.e2e
+    const upgradeReport = await upgradesPromise
+    const upgradeNotice = upgradeReport ? formatUpgradeNoticeLine(upgradeReport, CLI_COMMAND) : null
 
     if ('error' in result) {
       this.error(result.error)
@@ -156,6 +170,24 @@ export default class Check extends Command {
             ok: result.ok,
             results: result.results,
             ...(testsSkipped ? { notRun: ['unit', 'e2e'] } : {}),
+            ...(upgradeReport && upgradeReport.upgrades.length > 0
+              ? {
+                  upgrades: {
+                    total: upgradeReport.upgrades.length,
+                    security: upgradeReport.securityCount,
+                    bugfix: upgradeReport.bugfixCount,
+                    packages: upgradeReport.upgrades.map((u) => ({
+                      name: u.name,
+                      current: u.current,
+                      latest: u.latest,
+                      bump: u.bump,
+                      security: u.security,
+                      bugfix: u.bugfix,
+                      ...(u.changes[0]?.summary ? { summary: u.changes[0].summary } : {}),
+                    })),
+                  },
+                }
+              : {}),
           },
           null,
           2,
@@ -168,6 +200,7 @@ export default class Check extends Command {
     this.log(`\n${ui.heading('Check')} ${ui.dim(root)}`)
     this.log(result.report)
     if (testsSkipped) this.log(ui.dim(`Tests did not run: ${CLI_COMMAND} check --steps unit,e2e`))
+    if (upgradeNotice) this.log(ui.warn(upgradeNotice))
     if (exitCode !== undefined || !result.ok) this.exit(exitCode ?? 1)
   }
 

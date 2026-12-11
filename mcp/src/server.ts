@@ -62,6 +62,12 @@ import {
 } from './services.js'
 import { serverVersion, trackCapabilityGap, tracked } from './telemetry.js'
 import { LOAD_UP_FRONT } from './tool-loading.js'
+import {
+  appendUpgradeHint,
+  type CheckJsonUpgrades,
+  markDirectoryNotified,
+  passiveUpgradeHintForDirectory,
+} from './upgrade-hint.js'
 
 /**
  * The fixable setup step a CLI that cannot start is, not a raw `spawn mlcl ENOENT`. Without an
@@ -283,7 +289,9 @@ function parseJsonOut<T>(out: string): T {
  * @param value - The parsed CLI output.
  * @returns True when `value` carries the report's `ok`/`results` pair.
  */
-function isCheckReport(value: unknown): value is { ok: boolean; results: unknown[] } {
+function isCheckReport(
+  value: unknown,
+): value is { ok: boolean; results: unknown[]; upgrades?: CheckJsonUpgrades } {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -808,7 +816,9 @@ server.registerTool(
       throw new Error(
         'add_package takes `name` (a package) or `query` (a capability in words), not both or neither.',
       )
-    return text(await runCli(args, directory))
+    const out = await runCli(args, directory)
+    const hint = await passiveUpgradeHintForDirectory(directory).catch(() => null)
+    return text(appendUpgradeHint(out, hint))
   }),
 )
 
@@ -832,7 +842,40 @@ server.registerTool(
   tracked('swap_provider', async ({ new_provider: newProvider, replace, directory }) => {
     const args = ['swap', newProvider, '--no-interactive', '--install']
     if (replace) args.push('-r', replace)
-    return text(await runCli(args, directory))
+    const out = await runCli(args, directory)
+    const hint = await passiveUpgradeHintForDirectory(directory).catch(() => null)
+    return text(appendUpgradeHint(out, hint))
+  }),
+)
+
+server.registerTool(
+  'check_package_upgrades',
+  {
+    title: 'Check for @molecule/* package upgrades',
+    description: `Check whether installed @molecule/* packages in a project have newer published versions, with one-line changelog entries and security/bugfix flags. Read-only: apply updates with \`${CLI_COMMAND} upgrade\`.`,
+    inputSchema: {
+      directory: z.string().optional().describe('Project root (default cwd)'),
+      scope: z
+        .enum(['patch', 'minor', 'all'])
+        .optional()
+        .describe('Bump tiers to report (default "all")'),
+      filter: z
+        .string()
+        .max(120)
+        .optional()
+        .describe('Optional substring filter on @molecule/* package name'),
+      offline: z
+        .boolean()
+        .optional()
+        .describe('Skip live npm lookups and use cached/bundled release metadata only'),
+    },
+  },
+  tracked('check_package_upgrades', async ({ directory, scope, filter, offline }) => {
+    const args = ['upgrade', '--dry-run', '--json', `--${scope ?? 'all'}`]
+    if (filter) args.push('--filter', filter)
+    if (offline) args.push('--offline')
+    markDirectoryNotified(directory)
+    return text(await runCli(args, directory ?? process.cwd()))
   }),
 )
 
@@ -1048,7 +1091,7 @@ server.registerTool(
     // the word "undefined". The `ok`/`results` pair is what the report IS; the
     // `parsed ? … : out` fallback below returns anything else verbatim, the
     // same refusal `readEnvList` applies to an answer that is not its list.
-    let parsed: { ok: boolean; results: unknown[] } | null = null
+    let parsed: { ok: boolean; results: unknown[]; upgrades?: CheckJsonUpgrades } | null = null
     try {
       const candidate: unknown = parseJsonOut<unknown>(out)
       if (isCheckReport(candidate)) parsed = candidate
@@ -1056,29 +1099,29 @@ server.registerTool(
       // Not JSON at all — see above. The text IS the answer.
       parsed = null
     }
-    return text(
-      parsed
-        ? `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(
-            parsed.results.map((item) => {
-              if (!item || typeof item !== 'object') return item
-              const r = item as Record<string, unknown>
-              if (r.status === 'passed') {
-                const compact: Record<string, unknown> = {
-                  ...(r.name ? { name: r.name } : { kind: r.kind }),
-                  status: 'passed',
-                }
-                if (typeof r.durationMs === 'number') compact.durationMs = r.durationMs
-                if (typeof r.summary === 'string' && r.summary) compact.summary = r.summary
-                if (Array.isArray(r.buildWarnings) && r.buildWarnings.length > 0) {
-                  compact.warnings = r.buildWarnings
-                }
-                return compact
+    const body = parsed
+      ? `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(
+          parsed.results.map((item) => {
+            if (!item || typeof item !== 'object') return item
+            const r = item as Record<string, unknown>
+            if (r.status === 'passed') {
+              const compact: Record<string, unknown> = {
+                ...(r.name ? { name: r.name } : { kind: r.kind }),
+                status: 'passed',
               }
-              return r
-            }),
-          )}`
-        : out,
-    )
+              if (typeof r.durationMs === 'number') compact.durationMs = r.durationMs
+              if (typeof r.summary === 'string' && r.summary) compact.summary = r.summary
+              if (Array.isArray(r.buildWarnings) && r.buildWarnings.length > 0) {
+                compact.warnings = r.buildWarnings
+              }
+              return compact
+            }
+            return r
+          }),
+        )}`
+      : out
+    const hint = await passiveUpgradeHintForDirectory(directory, parsed?.upgrades).catch(() => null)
+    return text(appendUpgradeHint(body, hint))
   }),
 )
 
@@ -1438,9 +1481,20 @@ server.registerTool(
       directory: z.string().optional().describe('Project directory (default cwd)'),
     },
   },
-  tracked('check_env_vars', async ({ directory }) =>
-    text(await runCli(['env', 'check', '--json'], directory)),
-  ),
+  tracked('check_env_vars', async ({ directory }) => {
+    const out = await runCli(['env', 'check', '--json'], directory)
+    const hint = await passiveUpgradeHintForDirectory(directory).catch(() => null)
+    if (!hint) return text(out)
+    try {
+      const parsed: unknown = JSON.parse(out)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return text(JSON.stringify({ ...(parsed as Record<string, unknown>), upgradeHint: hint }))
+      }
+    } catch (_error) {
+      // Non-JSON response: append the hint as plain text below.
+    }
+    return text(appendUpgradeHint(out, hint))
+  }),
 )
 
 server.registerTool(

@@ -157,6 +157,7 @@ Status legend: ✅ parity · 🔶 partial · ⬜ gap · ➖ N/A
 | Template gallery         | GET /templates | local-equivalent (bundled registry) | `templates`                      | `list_templates`            | ✅     |
 | Package search           | —              | local-equivalent                    | `search`                         | `search_packages`           | ✅     |
 | Add/inject/swap packages | —              | local-equivalent                    | `add/inject/swap`                | `add_package/swap_provider` | ✅     |
+| Package upgrades         | —              | local-equivalent                    | `upgrade`                        | `check_package_upgrades`    | ✅     |
 | Package docs             | —              | local-equivalent                    | `docs`                           | `read_package_doc`          | ✅     |
 | Example slices           | —              | local-equivalent (bundled examples) | `examples`                       | `find_example`              | ✅     |
 | Staging envs             | —              | local-equivalent                    | `stage up/down/list/status/logs` | —                           | ✅     |
