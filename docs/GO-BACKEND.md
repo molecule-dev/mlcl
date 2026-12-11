@@ -735,6 +735,8 @@ When a selected package requires a newer Go runtime, MLCL pins the version requi
 
 Set `APP_ORIGIN` to the origin that receives the OAuth callback. Use HTTPS for deployed apps or a loopback HTTP origin for local development. For a React full-stack project, use the frontend origin. Register the callback URL with the selected vendors. For example, an app that uses `/login` registers that path on its configured origin.
 
+Accounts that sign in only through OAuth must set a password in account settings before enrolling in TOTP. Once TOTP is enabled, sign in with the account’s username or email, password, and current code.
+
 The client starts authorization at `GET /api/users/oauth/{provider}` with the callback path in `redirect_to`. It submits `server`, `code`, and `state` to `POST /api/users/log-in/oauth` with the session cookies. The Go app binds the exchange to the configured origin and consumes the state once.
 
 Set `OAUTH_MICROSOFT_TENANT_ID` to constrain the Microsoft authorization endpoint to your tenant. It defaults to `common`. Discord and LinkedIn can verify a mailbox when their profile reports verified email. GitLab can verify a mailbox when its profile reports a confirmed email. Facebook, Microsoft, and X profile emails remain unverified and cannot claim an existing account.
