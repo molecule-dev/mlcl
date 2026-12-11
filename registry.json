@@ -99031,8 +99031,9 @@
       "stack": "app",
       "exports": [
         "RelativeTime",
-        "RelativeTimeProps",
-        "formatRelativeTime"
+        "formatRelativeTime",
+        "RelativeTimeStyle",
+        "RelativeTimeProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -99073,8 +99074,9 @@
       "stack": "app",
       "exports": [
         "formatRelativeTime",
-        "RelativeTimeProps",
-        "RelativeTime"
+        "RelativeTimeStyle",
+        "RelativeTime",
+        "RelativeTimeProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -99111,9 +99113,10 @@
       "description": "formatRelativeTime utility + RelativeTime component with auto-refresh",
       "stack": "app",
       "exports": [
+        "formatRelativeTime",
+        "RelativeTimeStyle",
         "RelativeTime",
-        "RelativeTimeProps",
-        "formatRelativeTime"
+        "RelativeTimeProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -99150,8 +99153,9 @@
       "stack": "app",
       "exports": [
         "RelativeTime",
-        "RelativeTimeProps",
-        "formatRelativeTime"
+        "formatRelativeTime",
+        "RelativeTimeStyle",
+        "RelativeTimeProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -99187,9 +99191,10 @@
       "description": "formatRelativeTime utility + RelativeTime component with auto-refresh",
       "stack": "app",
       "exports": [
+        "formatRelativeTime",
+        "RelativeTimeStyle",
         "RelativeTime",
-        "RelativeTimeProps",
-        "formatRelativeTime"
+        "RelativeTimeProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -113306,6 +113311,7 @@
         "retry",
         "copyToClipboard",
         "readFromClipboard",
+        "TimeAgoOptions",
         "timeAgo",
         "urlBase64ToUint8Array",
         "uint8ArrayToUrlBase64",
