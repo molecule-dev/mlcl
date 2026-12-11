@@ -30,7 +30,7 @@ import { uptimeCrates, uptimeProviders, uptimeWiring } from './rust-uptime.js'
 import { webhookCrates, webhookProviders, webhookWiring } from './rust-webhook.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = 'bd65dbc3f7d996eb6085e5900b262e8e01e5f01e'
+const PREVIEW_RUNTIME = '0876e3119cbf108c14e1616a197408305f45416e'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -38,9 +38,11 @@ const OAUTH_DISCORD = '@molecule/api-oauth-discord'
 const OAUTH_FACEBOOK = '@molecule/api-oauth-facebook'
 const OAUTH_LINKEDIN = '@molecule/api-oauth-linkedin'
 const OAUTH_GITHUB = '@molecule/api-oauth-github'
+const OAUTH_GITLAB = '@molecule/api-oauth-gitlab'
 const OAUTH_GOOGLE = '@molecule/api-oauth-google'
 const OAUTH_MICROSOFT = '@molecule/api-oauth-microsoft'
 const OAUTH_SLACK = '@molecule/api-oauth-slack'
+const OAUTH_TWITTER = '@molecule/api-oauth-twitter'
 const AI_ALIBABA = '@molecule/api-ai-alibaba'
 const AI_ANTHROPIC = '@molecule/api-ai-anthropic'
 const AI_DEEPSEEK = '@molecule/api-ai-deepseek'
@@ -197,10 +199,12 @@ const packages = z.enum([
   OAUTH_DISCORD,
   OAUTH_FACEBOOK,
   OAUTH_GITHUB,
+  OAUTH_GITLAB,
   OAUTH_LINKEDIN,
   OAUTH_GOOGLE,
   OAUTH_MICROSOFT,
   OAUTH_SLACK,
+  OAUTH_TWITTER,
   AI_ALIBABA,
   AI_ANTHROPIC,
   AI_DEEPSEEK,
@@ -534,6 +538,7 @@ molecule-api-notification-center-database = { ${runtime} }
 molecule-api-notification-preferences = { ${runtime} }
 molecule-api-notification-resource = { ${runtime} }
 molecule-api-oauth-external = { ${runtime} }
+molecule-api-oauth-gitlab = { ${runtime} }
 molecule-api-order = { ${runtime} }
 molecule-api-password-bcrypt = { ${runtime} }
 molecule-api-payment-method = { ${runtime} }
@@ -683,6 +688,7 @@ use molecule_api_message::{MessageRoutes, MessageStore};
 use molecule_api_notification_center_database::DatabaseNotificationCenter;
 use molecule_api_notification_preferences::NotificationPreferences;
 use molecule_api_oauth_external::{ExternalOAuth, Kind as OAuthKind};
+use molecule_api_oauth_gitlab::GitLab;
 use molecule_api_order::{Dialect as OrderDialect, OrderRoutes, OrderStore};
 use molecule_api_password_bcrypt::Bcrypt;
 use molecule_api_payment_method::{
@@ -1543,6 +1549,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         ("${OAUTH_GOOGLE}", OAuthKind::Google),
         ("${OAUTH_MICROSOFT}", OAuthKind::Microsoft),
         ("${OAUTH_SLACK}", OAuthKind::Slack),
+        ("${OAUTH_TWITTER}", OAuthKind::Twitter),
     ] {
         if config.includes(name) {
             let provider = ExternalOAuth::from_environment(kind)?
@@ -1551,6 +1558,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
                 ));
             bonds.bond_named(OAUTH, kind.name(), Arc::new(provider));
         }
+    }
+    if config.includes("${OAUTH_GITLAB}") {
+        let provider = GitLab::from_environment()?;
+        bonds.bond_named(OAUTH, "gitlab", Arc::new(provider));
     }
     if config.includes("${AI_ALIBABA}") {
         bonds.bond_named(AI, "alibaba", Arc::new(Alibaba::from_env()?));
@@ -2489,10 +2500,12 @@ async function checkRustPackageSupport(
     [OAUTH_DISCORD, 'molecule-api-oauth-external', 'Discord OAuth'],
     [OAUTH_FACEBOOK, 'molecule-api-oauth-external', 'Facebook OAuth'],
     [OAUTH_GITHUB, 'molecule-api-oauth-external', 'GitHub OAuth'],
+    [OAUTH_GITLAB, 'molecule-api-oauth-gitlab', 'GitLab OAuth'],
     [OAUTH_LINKEDIN, 'molecule-api-oauth-external', 'LinkedIn OAuth'],
     [OAUTH_GOOGLE, 'molecule-api-oauth-external', 'Google OAuth'],
     [OAUTH_MICROSOFT, 'molecule-api-oauth-external', 'Microsoft OAuth'],
     [OAUTH_SLACK, 'molecule-api-oauth-external', 'Slack OAuth'],
+    [OAUTH_TWITTER, 'molecule-api-oauth-external', 'X OAuth'],
     [AI_ALIBABA, 'molecule-api-ai-openai', 'Alibaba'],
     [AI_ANTHROPIC, 'molecule-api-ai-anthropic', 'Anthropic'],
     [AI_DEEPSEEK, 'molecule-api-ai-openai', 'DeepSeek'],
@@ -2628,10 +2641,12 @@ async function checkRustPackageSupport(
       OAUTH_DISCORD,
       OAUTH_FACEBOOK,
       OAUTH_GITHUB,
+      OAUTH_GITLAB,
       OAUTH_LINKEDIN,
       OAUTH_GOOGLE,
       OAUTH_MICROSOFT,
       OAUTH_SLACK,
+      OAUTH_TWITTER,
       ORDER,
       PAYMENT_METHOD,
       PAYMENTS_APPLE,

@@ -310,15 +310,17 @@ Inject the providers you want and set their credentials in the API environment.
 
 - Google uses `mlcl add @molecule/api-oauth-google --inject`, `OAUTH_GOOGLE_CLIENT_ID`, and `OAUTH_GOOGLE_CLIENT_SECRET`.
 - GitHub uses `mlcl add @molecule/api-oauth-github --inject`, `OAUTH_GITHUB_CLIENT_ID`, and `OAUTH_GITHUB_CLIENT_SECRET`.
+- GitLab uses `mlcl add @molecule/api-oauth-gitlab --inject`, `OAUTH_GITLAB_CLIENT_ID`, and `OAUTH_GITLAB_CLIENT_SECRET`. Enable the `read_user` scope on the OAuth application.
 - Microsoft uses `mlcl add @molecule/api-oauth-microsoft --inject`, `OAUTH_MICROSOFT_CLIENT_ID`, and `OAUTH_MICROSOFT_CLIENT_SECRET`. Set `OAUTH_MICROSOFT_TENANT_ID` to select a tenant. It defaults to `common`.
 - Discord uses `mlcl add @molecule/api-oauth-discord --inject`, `OAUTH_DISCORD_CLIENT_ID`, and `OAUTH_DISCORD_CLIENT_SECRET`.
 - Facebook uses `mlcl add @molecule/api-oauth-facebook --inject`, `OAUTH_FACEBOOK_CLIENT_ID`, and `OAUTH_FACEBOOK_CLIENT_SECRET`.
 - LinkedIn uses `mlcl add @molecule/api-oauth-linkedin --inject`, `OAUTH_LINKEDIN_CLIENT_ID`, and `OAUTH_LINKEDIN_CLIENT_SECRET`. Enable Sign In with LinkedIn using OpenID Connect for the application.
 - Slack uses `mlcl add @molecule/api-oauth-slack --inject`, `OAUTH_SLACK_CLIENT_ID`, and `OAUTH_SLACK_CLIENT_SECRET`. Configure the application redirect URLs and enable Public Distribution in Slack.
+- X uses `mlcl add @molecule/api-oauth-twitter --inject`, `OAUTH_TWITTER_CLIENT_ID`, and `OAUTH_TWITTER_CLIENT_SECRET`. Enable OAuth 2.0 for a confidential client with `users.read` and `tweet.read`. Email from the X profile remains unverified.
 
 Set `APP_ORIGIN` to the browser-facing HTTPS origin, or an HTTP loopback origin for local development. Register that origin with `/login` appended as the callback URL in the provider's application settings.
 
-Start the browser flow with `GET /api/users/oauth/{provider}?redirect_to=/login`, using `google`, `github`, or `microsoft` as the provider. The API generates the state and S256 PKCE challenge and sets HttpOnly flow cookies that expire after five minutes. From the callback page, send the provider name as `server`, alongside the returned `code` and `state`, to `POST /api/users/log-in/oauth`. Accounts with two-factor authentication enabled use email and password sign-in.
+Start the browser flow with `GET /api/users/oauth/{provider}?redirect_to=/login`, using the selected provider name such as `google`, `gitlab`, or `twitter`. The API generates the state and S256 PKCE challenge and sets HttpOnly flow cookies that expire after five minutes. From the callback page, send the provider name as `server`, alongside the returned `code` and `state`, to `POST /api/users/log-in/oauth`. Accounts with two-factor authentication enabled use email and password sign-in.
 
 ## Verification
 

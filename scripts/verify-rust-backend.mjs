@@ -27,12 +27,25 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const verifier = fileURLToPath(import.meta.url)
 const require = createRequire(import.meta.url)
-const oauthProviders = ['google', 'github', 'microsoft', 'discord', 'facebook', 'linkedin', 'slack']
-const oauthExchangeProviders = ['google', 'github', 'slack']
+const oauthProviders = [
+  'google',
+  'github',
+  'gitlab',
+  'microsoft',
+  'discord',
+  'facebook',
+  'linkedin',
+  'slack',
+  'twitter',
+]
+const oauthExchangeProviders = ['google', 'github', 'gitlab', 'slack', 'twitter']
 const socialOAuthScopes = {
   discord: 'identify email',
   facebook: 'email,public_profile',
+  github: 'read:user user:email',
+  gitlab: 'read_user',
   linkedin: 'openid profile email',
+  twitter: 'users.read tweet.read',
 }
 const receiptPaymentProviders = ['apple', 'google']
 const oauthRedirectPath = '/rust-oauth-callback'
@@ -226,8 +239,8 @@ async function startOAuthFixture() {
       const redirect = new URL(url.searchParams.get('redirect_uri'))
       assert.equal(url.searchParams.get('client_id'), oauthClientId(provider))
       assert.equal(url.searchParams.get('response_type'), provider === 'github' ? null : 'code')
-      if (provider === 'github') {
-        assert.equal(url.searchParams.get('scope'), 'read:user user:email')
+      if (socialOAuthScopes[provider]) {
+        assert.equal(url.searchParams.get('scope'), socialOAuthScopes[provider])
       }
       assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
       assert.match(state, /^[a-f0-9]{64}$/)
@@ -249,7 +262,13 @@ async function startOAuthFixture() {
       const flow = codes.get(code)
       if (flow?.provider !== provider) return json(response, 400, { error: 'invalid_grant' })
       assert.equal(form.get('client_id'), oauthClientId(provider))
-      assert.equal(form.get('client_secret'), secret)
+      if (provider === 'twitter') {
+        const basic = Buffer.from(`${oauthClientId(provider)}:${secret}`).toString('base64')
+        assert.ok(request.headers.authorization === `Basic ${basic}`)
+        assert.equal(form.has('client_secret'), false)
+      } else {
+        assert.ok(form.get('client_secret') === secret)
+      }
       assert.equal(form.get('grant_type'), 'authorization_code')
       assert.equal(form.get('redirect_uri'), flow.redirect)
       assert.equal(oauthChallenge(form.get('code_verifier')), flow.challenge)
@@ -262,6 +281,23 @@ async function startOAuthFixture() {
           { email: `${code}-unverified@example.test`, primary: true, verified: false },
           { email: `${code}@example.test`, primary: true, verified: true },
         ])
+      } else if (provider === 'gitlab') {
+        profiles.set(authorization, {
+          id: `${code}-subject`,
+          username: `${code}-user`,
+          email: `${code}@example.test`,
+          confirmed_at: '2025-01-01T00:00:00Z',
+          name: `${code}-name`,
+        })
+      } else if (provider === 'twitter') {
+        profiles.set(authorization, {
+          data: {
+            id: `${code}-subject`,
+            username: `${code}-user`,
+            email: `${code}@example.test`,
+            name: `${code}-name`,
+          },
+        })
       } else {
         profiles.set(authorization, {
           sub: `${code}-subject`,
@@ -277,6 +313,9 @@ async function startOAuthFixture() {
       const person = profiles.get(authorization)
       if (!person) return json(response, 401, { error: 'invalid_token' })
       profiles.delete(authorization)
+      if (provider === 'twitter') {
+        assert.equal(url.searchParams.get('user.fields'), 'description,profile_image_url')
+      }
       json(response, 200, person)
     } else if (request.method === 'GET' && url.pathname === '/github/emails') {
       calls.githubEmails++
@@ -493,7 +532,7 @@ async function verifyOAuthExchange(baseURL, provider) {
   assert.equal(props.email, `${code}@example.test`)
   assert.equal(props.name, `${code}-name`)
   assert.equal(props.oauthServer, provider)
-  assert.equal(props.emailVerified, true)
+  assert.equal(props.emailVerified, provider !== 'twitter')
   const authorization = signedIn.headers.get('authorization')
   assert.ok(authorization?.startsWith('Bearer '))
   const tokenCookie = oauthCookie(signedIn, 'token').split(';')[0]
