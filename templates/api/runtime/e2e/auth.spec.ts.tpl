@@ -9,10 +9,22 @@ test('signs up, restores the session, and signs back in through the live API', a
 }) => {
   test.skip(process.env.MOL_E2E_PROVIDER === 'preview', 'Requires a Chromium browser context')
   const origin = new URL(baseURL!).origin
-  const email = `hono-${randomUUID()}@example.test`
-  const password = `A1!${randomUUID()}`
+  const email = `runtime-${randomUUID()}@example.test`
+  const initialPassword = `A1!${randomUUID()}`
+  let activePassword = initialPassword
+  let expected403ConsoleErrors = 0
+  const consoleErrors: string[] = []
   const pageErrors: string[] = []
   const apiErrors: string[] = []
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return
+    const text = message.text()
+    if (expected403ConsoleErrors > 0 && text.includes('status of 403')) {
+      expected403ConsoleErrors -= 1
+      return
+    }
+    consoleErrors.push(text)
+  })
   page.on('pageerror', (error) => pageErrors.push(error.message))
   page.on('response', (response) => {
     const url = new URL(response.url())
@@ -34,7 +46,7 @@ test('signs up, restores the session, and signs back in through the live API', a
   await test.step('Register and receive an HTTP-only session cookie', async () => {
     await page.goto('/signup')
     await page.locator('#signup-email').fill(email)
-    await page.locator('#signup-password').fill(password)
+    await page.locator('#signup-password').fill(initialPassword)
     await page.locator('#signup-name').fill('Browser Test')
     const registration = apiResponse('POST', '/api/users')
     await page.locator('form').filter({ has: page.locator('#signup-email') }).locator('button[type="submit"]').click()
@@ -66,12 +78,33 @@ test('signs up, restores the session, and signs back in through the live API', a
     await expect(name).toHaveValue('Browser Test Updated')
   })
 
+  await test.step('Change password through the settings panel', async () => {
+    const updatedPassword = `B2@${randomUUID()}`
+    await page.locator('[data-mol-id="user-menu"]').click()
+    await page.getByRole('button', { name: /change password/i }).click()
+    await expect(page.locator('#current-pw')).toBeVisible()
+    await page.locator('#current-pw').fill(activePassword)
+    await page.locator('#new-pw').fill(updatedPassword)
+    const changed = apiResponse('PATCH', /^\/api\/users\/[^/]+\/password$/)
+    await page
+      .locator('form')
+      .filter({ has: page.locator('#new-pw') })
+      .locator('button[type="submit"]')
+      .click()
+    expect((await changed).status()).toBe(200)
+    await expect(page.locator('#new-pw')).toBeHidden()
+    activePassword = updatedPassword
+  })
+
 {{/feature}}
   await test.step('Sign out and confirm that private routes redirect to login', async () => {
     const logout = apiResponse('POST', '/api/users/logout')
 {{#feature settings}}
-    await page.locator('[data-mol-id="user-menu"]').click()
-    await page.locator('[data-mol-id="user-menu-logout"]').click()
+    const logoutButton = page.locator('[data-mol-id="user-menu-logout"]')
+    if (!(await logoutButton.isVisible())) {
+      await page.locator('[data-mol-id="user-menu"]').click()
+    }
+    await logoutButton.click()
 {{/feature}}
 {{^feature settings}}
     await page.locator('[data-mol-id="log-out"]').click()
@@ -82,9 +115,13 @@ test('signs up, restores the session, and signs back in through the live API', a
   })
 
   await test.step('Reject bad credentials and let the same user sign back in', async () => {
+    expect(consoleErrors).toEqual([])
     const submit = page.locator('form').filter({ has: page.locator('#login-email') }).locator('button[type="submit"]')
     await page.locator('#login-email').fill(email)
-    await page.locator('#login-password').fill(`${password}-incorrect`)
+    const badPassword =
+      activePassword === initialPassword ? `${initialPassword}-incorrect` : initialPassword
+    await page.locator('#login-password').fill(badPassword)
+    expected403ConsoleErrors = 1
     const rejected = apiResponse('POST', '/api/users/log-in')
     await submit.click()
     expect((await rejected).status()).toBe(403)
@@ -92,13 +129,14 @@ test('signs up, restores the session, and signs back in through the live API', a
     await expect(page).toHaveURL(/\/login(?:\?|$)/)
     expect((await context.cookies(origin)).some((cookie) => cookie.name === 'token')).toBe(false)
 
-    await page.locator('#login-password').fill(password)
+    await page.locator('#login-password').fill(activePassword)
     const loggedIn = apiResponse('POST', '/api/users/log-in')
     await submit.click()
     expect((await loggedIn).status()).toBe(200)
     await expect(page).toHaveURL(`${origin}/`)
   })
 
+  expect(consoleErrors).toEqual([])
   expect(pageErrors).toEqual([])
   expect(apiErrors).toEqual([])
 })
