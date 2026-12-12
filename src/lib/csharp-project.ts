@@ -10,9 +10,19 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '8829f173b716d2035143c43a484b082dffd685d7'
+const runtime = '36bdc19c53628b01e1abc97abee3f549155f9493'
 const manifest = 'molecule.csharp.json'
-const database = z.enum(['@molecule/api-database-sqlite', '@molecule/api-database-postgresql'])
+const families = [
+  ['database-sqlite', 'database-postgresql'],
+  ['cache-memcached', 'cache-redis'],
+  ['queue-memory', 'queue-rabbitmq'],
+  ['emails-mailgun', 'emails-sendgrid'],
+  ['secrets-env', 'secrets-doppler'],
+  ['analytics-posthog', 'analytics-mixpanel'],
+].map((items) => items.map((item) => '@molecule/api-' + item))
+const family = (name: string): string[] | undefined =>
+  families.find((items) => items.includes(name))
+const database = families[0]!
 const schema = z.object({
   revision: z.string().regex(/^[0-9a-f]{40}$/),
   injected: z.array(z.string()),
@@ -40,12 +50,12 @@ function select(state: State, names: string[], inject: boolean, replace?: string
   const next = structuredClone(state)
   if (replace) {
     if (
-      !database.safeParse(replace).success ||
+      !family(replace) ||
       !next.injected.includes(replace) ||
       names.length !== 1 ||
-      !database.safeParse(names[0]).success
+      !family(replace)?.includes(names[0]!)
     )
-      throw new Error('Replace the active C# database with another database.')
+      throw new Error('Replace the active C# provider with one from the same category.')
     next.packages = next.packages.filter((n) => n !== replace)
     next.injected = next.injected.filter((n) => n !== replace)
   }
@@ -53,14 +63,15 @@ function select(state: State, names: string[], inject: boolean, replace?: string
     if (
       !defaults.includes(name) &&
       !['@molecule/api-resource-comment', '@molecule/api-realtime-ws'].includes(name) &&
-      !database.safeParse(name).success
+      !family(name)
     )
       throw new Error(`${name} is unavailable on the C# backend.`)
     if (!next.packages.includes(name)) next.packages.push(name)
     if (!inject || next.injected.includes(name)) continue
-    if (database.safeParse(name).success) {
-      if (next.injected.some((n) => database.safeParse(n).success))
-        throw new Error('Use swap --replace to change the database.')
+    const providers = family(name)
+    if (providers && next.injected.some((n) => providers.includes(n)))
+      throw new Error('Use swap --replace to change the active provider.')
+    if (database.includes(name)) {
       next.DatabaseProvider = name === '@molecule/api-database-sqlite' ? 'sqlite' : 'postgresql'
     }
     next.injected.push(name)
@@ -148,7 +159,7 @@ export async function createCSharpProject(
   names: string[],
   install: boolean,
 ): Promise<string[]> {
-  const base = names.some((n) => database.safeParse(n).success) ? defaults.slice(0, 2) : defaults
+  const base = names.some((n) => database.includes(n)) ? defaults.slice(0, 2) : defaults
   const state = select(
     { revision: runtime, injected: [], packages: [], DatabaseProvider: 'sqlite' },
     [...base, ...names],

@@ -65,6 +65,11 @@ try {
       'add',
       '@molecule/api-resource-comment',
       '@molecule/api-realtime-ws',
+      '@molecule/api-cache-memcached',
+      '@molecule/api-queue-memory',
+      '@molecule/api-emails-mailgun',
+      '@molecule/api-secrets-env',
+      '@molecule/api-analytics-posthog',
       '--inject',
     )
     const manifest = join(cwd, stack ? 'api' : '', 'molecule.csharp.json')
@@ -80,6 +85,25 @@ try {
         '@molecule/api-database-' + from,
       )
       assert.equal(JSON.parse(await readFile(manifest, 'utf8')).DatabaseProvider, to)
+    }
+    for (const [first, second] of [
+      ['cache-memcached', 'cache-redis'],
+      ['queue-memory', 'queue-rabbitmq'],
+      ['emails-mailgun', 'emails-sendgrid'],
+      ['analytics-posthog', 'analytics-mixpanel'],
+      ['secrets-env', 'secrets-doppler'],
+    ]) {
+      for (const [from, to] of [
+        [first, second],
+        [second, first],
+      ]) {
+        const previous = '@molecule/api-' + from
+        const current = '@molecule/api-' + to
+        await command(cwd, 'swap', current, '--replace', previous)
+        const state = JSON.parse(await readFile(manifest, 'utf8'))
+        assert.ok(state.injected.includes(current) && !state.injected.includes(previous))
+        assert.ok(state.packages.includes(current) && !state.packages.includes(previous))
+      }
     }
     const checked = JSON.parse(await command(cwd, 'check', '--steps', 'lint,build,unit', '--json'))
     assert.equal(
