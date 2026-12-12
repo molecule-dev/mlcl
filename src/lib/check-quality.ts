@@ -25,13 +25,31 @@ import { CLI_COMMAND } from '#cli-command'
 import { findUnbondedCores } from './capability-map.js'
 import { getRawRegistry } from './registry.js'
 
-const IGNORED_DIRS = new Set(['node_modules', 'dist', '.vite', '.next', 'coverage', '.git'])
+const IGNORED_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  '.svelte-kit',
+  '.vite',
+  '.next',
+  '.astro',
+  '.nuxt',
+  '.output',
+  'coverage',
+  '.git',
+])
 const NODE_BUILTINS = new Set(builtinModules)
 
 /** Extract npm package name from a module specifier, or null for relative/builtin/virtual paths. */
 function barePackageName(specifier: string): string | null {
   if (!specifier || specifier.startsWith('.') || specifier.startsWith('/')) return null
-  if (specifier.startsWith('node:') || specifier.startsWith('#') || specifier.startsWith('$')) {
+  if (
+    specifier.startsWith('node:') ||
+    specifier.startsWith('#') ||
+    specifier.startsWith('$') ||
+    specifier.startsWith('~') ||
+    specifier.startsWith('@/')
+  ) {
     return null
   }
   if (/^[a-z][a-z0-9+.-]*:/i.test(specifier)) return null
