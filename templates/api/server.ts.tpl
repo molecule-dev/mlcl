@@ -116,7 +116,18 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
         try {
           const parsedOrigin = new URL(origin)
           const expectedOrigin = `${req.protocol}://${host}`
-          crossOrigin = parsedOrigin.origin !== expectedOrigin && !isAllowedOrigin
+          // Behind a TLS-terminating reverse proxy (e.g. dev preview proxy with
+          // changeOrigin: false and TRUST_PROXY unset), Express sees req.protocol === 'http'
+          // while the browser sends Origin: https://<host> and Sec-Fetch-Site: same-origin.
+          // Sec-Fetch-Site is a browser-enforced forbidden header that cross-site and
+          // sibling-subdomain requests cannot forge to 'same-origin'.
+          const sameOriginBehindTlsProxy =
+            secFetchSite === 'same-origin' &&
+            parsedOrigin.protocol === 'https:' &&
+            req.protocol === 'http' &&
+            parsedOrigin.origin === new URL(`https://${host}`).origin
+          crossOrigin =
+            parsedOrigin.origin !== expectedOrigin && !sameOriginBehindTlsProxy && !isAllowedOrigin
         } catch (_error) {
           // Malformed Origin header is treated as cross-origin.
           crossOrigin = true
