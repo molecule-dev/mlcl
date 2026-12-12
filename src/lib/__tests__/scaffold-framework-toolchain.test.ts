@@ -151,8 +151,13 @@ describe.each(FRAMEWORKS)('a fresh %s app', (framework) => {
     const { dependencies, devDependencies, imports } = await manifest(framework)
     const declared = new Set([...Object.keys(dependencies), ...Object.keys(devDependencies)])
     const undeclared: string[] = []
-    const isAstro = loadAppFrameworks()[framework]?.bundler === 'astro'
-    const configFiles = isAstro ? ['astro.config.mjs', 'vitest.config.ts'] : ['vite.config.ts']
+    const bundler = loadAppFrameworks()[framework]?.bundler
+    const configFiles =
+      bundler === 'astro'
+        ? ['astro.config.mjs', 'vitest.config.ts']
+        : bundler === 'next'
+          ? ['next.config.ts', 'vitest.config.ts']
+          : ['vite.config.ts']
     for (const file of [...(await sourceFiles(framework)), ...configFiles]) {
       // Comments are dropped first: vite.config.ts explains its CJS handling with an
       // example import of a package no app installs.
@@ -178,7 +183,7 @@ describe.each(FRAMEWORKS)('a fresh %s app', (framework) => {
   it('type-checks before it bundles', async () => {
     const { scripts } = await manifest(framework)
     expect(scripts.build, 'build must run a type checker before bundling').toMatch(
-      /(tsc|vue-tsc|svelte-check|ngc|astro check)[^&]*&&\s*(vite|astro) build$/,
+      /(tsc|vue-tsc|svelte-check|ngc|astro check)[^&]*&&\s*(vite|next|astro) build(?:\s+--webpack)?$/,
     )
   })
 
@@ -197,7 +202,8 @@ describe.each(FRAMEWORKS)('a fresh %s app', (framework) => {
   })
 
   it('runs its mocked tests in Node, whatever its plugin prefers', async () => {
-    if (loadAppFrameworks()[framework]?.bundler === 'astro') {
+    const bundler = loadAppFrameworks()[framework]?.bundler
+    if (bundler === 'astro' || bundler === 'next') {
       const config = await readFile(join(roots[framework], 'vitest.config.ts'), 'utf8')
       expect(config).toContain("environment: 'node'")
       return
@@ -231,7 +237,8 @@ describe.each(FRAMEWORKS)('a fresh %s app', (framework) => {
   // `Pre-transform error: Failed to load url /src/main.tsx` on every dev start when it
   // does not (a SvelteKit app did, with React's entry names).
   it('warms up only files it wrote', async () => {
-    if (loadAppFrameworks()[framework]?.bundler === 'astro') return
+    const bundler = loadAppFrameworks()[framework]?.bundler
+    if (bundler === 'astro' || bundler === 'next') return
     const config = await readFile(join(roots[framework], 'vite.config.ts'), 'utf8')
     // `warmup` is the server.warmup.clientFiles list createFrameworkViteConfig sets.
     const list = /\bwarmup:\s*\[([^\]]*)\]/.exec(config)?.[1]

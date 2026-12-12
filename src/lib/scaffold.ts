@@ -5147,6 +5147,7 @@ export async function createAppProject(
   )
 
   const isAstro = fwConfig.bundler === 'astro'
+  const isNext = fwConfig.bundler === 'next'
   // Copy generate-icons script (regenerates all 11 SVGs from logo.svg)
   await mkdir(join(projectPath, 'scripts'), { recursive: true })
   await writeFile(
@@ -5155,7 +5156,9 @@ export async function createAppProject(
       BRANDING_PATH: brandingPath,
       PUBLIC_DIR: publicDir,
       HTML_PATH:
-        htmlFile === 'app.html' || htmlFile === 'layouts/Layout.astro'
+        htmlFile === 'app.html' ||
+        htmlFile === 'app/layout.tsx' ||
+        htmlFile === 'layouts/Layout.astro'
           ? `src/${htmlFile}`
           : htmlFile,
     }),
@@ -5165,6 +5168,11 @@ export async function createAppProject(
   const appToolchainDevDeps = Object.fromEntries(
     Object.entries(appToolchainFor(selectedPackages, toolchain.app)).filter(
       ([dep]) => !isAstro || dep !== 'vite',
+    ),
+  )
+  const buildToolingDevDeps = Object.fromEntries(
+    Object.entries(buildTooling?.devDependencies ?? {}).filter(
+      ([dep]) => !isNext || dep !== '@tailwindcss/vite',
     ),
   )
 
@@ -5189,28 +5197,42 @@ export async function createAppProject(
           format: `prettier --write ${formatGlob}`,
           'format:check': `prettier --check ${formatGlob}`,
         }
-      : {
-          dev: 'vite',
-          prebuild: 'npm run lint',
-          build: fwConfig.buildScript ?? 'tsc --noEmit && vite build',
-          preview: 'vite preview',
-          'generate-icons': 'node scripts/generate-icons.mjs',
-          test: 'vitest run',
-          typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
-          lint: 'eslint src/',
-          'lint:fix': 'eslint src/ --fix',
-          format: `prettier --write ${formatGlob}`,
-          'format:check': `prettier --check ${formatGlob}`,
-        },
+      : isNext
+        ? {
+            dev: 'next dev --webpack',
+            prebuild: 'npm run lint',
+            build: fwConfig.buildScript ?? 'tsc --noEmit && next build --webpack',
+            start: 'next start',
+            'generate-icons': 'node scripts/generate-icons.mjs',
+            test: 'vitest run',
+            typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
+            lint: 'eslint src/',
+            'lint:fix': 'eslint src/ --fix',
+            format: `prettier --write ${formatGlob}`,
+            'format:check': `prettier --check ${formatGlob}`,
+          }
+        : {
+            dev: 'vite',
+            prebuild: 'npm run lint',
+            build: fwConfig.buildScript ?? 'tsc --noEmit && vite build',
+            preview: 'vite preview',
+            'generate-icons': 'node scripts/generate-icons.mjs',
+            test: 'vitest run',
+            typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
+            lint: 'eslint src/',
+            'lint:fix': 'eslint src/ --fix',
+            format: `prettier --write ${formatGlob}`,
+            'format:check': `prettier --check ${formatGlob}`,
+          },
     dependencies: {
       ...(fwConfig.dependencies ?? {}),
     },
     devDependencies: {
-      ...(buildTooling?.devDependencies ?? {}),
+      ...buildToolingDevDeps,
       ...toolchain.shared,
       ...appToolchainDevDeps,
       ...(fwConfig.devDependencies ?? {}),
-      ...(isAstro
+      ...(isAstro || isNext
         ? {}
         : {
             [requirePackageByRole('app', 'feature', 'vite-config-default')]: getMoleculeVersion(
@@ -5262,8 +5284,12 @@ export async function createAppProject(
   // otherwise merge base compilerOptions with framework-specific tsconfig overrides.
   const tsconfig = fwConfig.tsconfigOverride ?? {
     compilerOptions: { ...tsconfigBase, ...(fwConfig.tsconfig ?? {}) },
-    include: isAstro ? ['.astro/types.d.ts', 'src/**/*'] : ['src/**/*'],
-    exclude: ['node_modules', 'dist'],
+    include: isAstro
+      ? ['.astro/types.d.ts', 'src/**/*']
+      : isNext
+        ? ['next-env.d.ts', 'src/**/*', '.next/types/**/*.ts', '.next/dev/types/**/*.ts']
+        : ['src/**/*'],
+    exclude: isNext ? ['node_modules', 'dist', '.next'] : ['node_modules', 'dist'],
   }
 
   await writeFile(
@@ -5292,6 +5318,26 @@ export async function createAppProject(
       join(projectPath, 'vitest.config.ts'),
       await loadTemplate('app/shared/vitest.astro.config.ts.tpl'),
     )
+  } else if (isNext) {
+    mlclDebug(`[scaffold] Generating next.config.ts, vitest.config.ts + package.json`)
+    await writeFile(
+      join(projectPath, 'next.config.ts'),
+      await loadTemplate('app/shared/next.config.ts.tpl'),
+    )
+    await writeFile(
+      join(projectPath, 'vitest.config.ts'),
+      await loadTemplate('app/shared/vitest.nextjs.config.ts.tpl'),
+    )
+    await writeFile(
+      join(projectPath, 'next-env.d.ts'),
+      await loadTemplate('app/shared/next-env.d.ts.tpl'),
+    )
+    if (buildTooling?.cssTemplate) {
+      await writeFile(
+        join(projectPath, 'postcss.config.mjs'),
+        await loadTemplate('app/shared/postcss.config.mjs.tpl'),
+      )
+    }
   } else {
     // vite.config.ts (framework-specific, from registry)
     mlclDebug(`[scaffold] Generating vite.config.ts + package.json`)
@@ -5401,7 +5447,7 @@ export async function createAppProject(
     await loadTemplate('app/shared/bonds-index.ts.tpl'),
   )
 
-  if (!isAstro) {
+  if (!isAstro && !isNext) {
     // Vite + PWA type declarations + framework-specific module declarations (from registry). The
     // PWA client types come from vite-plugin-pwa, which only a project with the PWA package installs.
     // An empty declaration list must not leave the template's trailing blank line: the
@@ -5487,9 +5533,10 @@ const DEFAULT_API_BASE_URL_EXPR = "import.meta.env?.VITE_API_URL || '/api'"
  * this one, so a Metro app asks `require.context` (Expo's Metro config enables it): it bundles
  * the directory, and a file runs only when it is asked for.
  */
-const LOCALE_CONTENT_MODULE: Record<'vite' | 'metro' | 'astro', string> = {
+const LOCALE_CONTENT_MODULE: Record<'vite' | 'metro' | 'next' | 'astro', string> = {
   vite: 'await import(`./locales/${loc}/${module}.ts`)',
   metro: "require.context('./locales', true, /\\.ts$/)(`./${loc}/${module}.ts`)",
+  next: 'await import(`./locales/${loc}/${module}.ts`)',
   astro: 'await import(`./locales/${loc}/${module}.ts`)',
 }
 
