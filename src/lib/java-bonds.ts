@@ -18,6 +18,13 @@ const schema = z
 
 type Manifest = z.infer<typeof schema>
 const options: Record<string, [string, string]> = {
+  '@molecule/api-two-factor-otplib': ['two-factor', 'otplib'],
+  '@molecule/api-ocr-molecule': ['ocr', 'molecule'],
+  '@molecule/api-pdf-molecule': ['pdf', 'molecule'],
+  '@molecule/api-image-molecule': ['image', 'molecule'],
+  '@molecule/api-document-text-molecule': ['document-text', 'molecule'],
+  '@molecule/api-screenshots-molecule': ['screenshots', 'molecule'],
+  '@molecule/api-uptime-molecule': ['uptime', 'molecule'],
   '@molecule/api-activity-capture': ['activity-capture', 'true'],
   '@molecule/api-push-capture': ['push-notifications', 'capture'],
   '@molecule/api-channel-capture': ['channel', 'capture'],

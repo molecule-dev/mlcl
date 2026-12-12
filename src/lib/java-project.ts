@@ -16,7 +16,7 @@ export function detectJavaProject(start: string): string | undefined {
   }
 }
 
-const revision = '468631cdb41f36bb39499a84c2f88e7a850cb464'
+const revision = 'eed5b4aa6bbf85f01dceae1bc560fd66a920f90c'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */
@@ -78,6 +78,12 @@ class ApplicationTest {
       }
       for (String key :
           new String[] {
+            "two-factor",
+            "ocr",
+            "pdf",
+            "document-text",
+            "image",
+            "screenshots",
             "channel",
             "webhook",
             "push-notifications",

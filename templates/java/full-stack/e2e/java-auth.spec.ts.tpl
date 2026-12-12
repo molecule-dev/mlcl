@@ -376,6 +376,92 @@ test('Java auth and profile survive a browser reload', async ({
       await expect(homeHeading(changedName), 'Profile after correct password').toBeVisible()
       await expect.poll(hasSessionCookie, { message: 'Cookie after correct password' }).toBe(true)
     })
+    if (process.env.MOL_JAVA_E2E_TOTP === '1') {
+      await test.step('Enroll a second factor and reject replayed codes', async () => {
+        const outcomes = await page.evaluate(
+          async ({ email, password }) => {
+            const post = (path: string, body: unknown) =>
+              fetch(path, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+              })
+            const me = async () => (await fetch('/api/users/me')).json()
+            const { props } = await me()
+            const path = '/api/users/' + encodeURIComponent(props.id) + '/verify-two-factor'
+            const setup = await post(path, { action: 'setup' })
+            if (setup.status !== 200 || setup.headers.get('cache-control') !== 'no-store')
+              throw new Error('Second factor enrollment failed')
+            const { secret, keyUrl, QRImageUrl } = await setup.json()
+            if (
+              !/^[A-Z2-7]{32}$/.test(secret) ||
+              new URL(keyUrl).searchParams.get('secret') !== secret ||
+              !QRImageUrl.startsWith('data:image/png;base64,') ||
+              !(await me()).hasPendingTwoFactor
+            )
+              throw new Error('Unexpected enrollment response')
+            const bits = Array.from(secret as string, (ch) =>
+              'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(ch).toString(2).padStart(5, '0'),
+            ).join('')
+            const bytes = Uint8Array.from(bits.match(/.{8}/g)!, (part) => parseInt(part, 2))
+            const key = await crypto.subtle.importKey(
+              'raw',
+              bytes,
+              { name: 'HMAC', hash: 'SHA-1' },
+              false,
+              ['sign'],
+            )
+            bytes.fill(0)
+            const code = async (step: number) => {
+              const counter = new DataView(new ArrayBuffer(8))
+              counter.setBigUint64(0, BigInt(step))
+              const digest = new DataView(await crypto.subtle.sign('HMAC', key, counter))
+              return String(
+                (digest.getUint32(digest.getUint8(19) & 15) & 0x7fffffff) % 1000000,
+              ).padStart(6, '0')
+            }
+            const previous = await code(Math.floor(Date.now() / 30000) - 1)
+            const enable = await post(path, { action: 'enable', token: previous })
+            if (enable.status !== 200 || !(await me()).twoFactorEnabled)
+              throw new Error('Second factor was not enabled')
+            const logout = await post('/api/users/logout', {})
+            const login = (twoFactorToken?: string) =>
+              post('/api/users/log-in', { email, password, twoFactorToken })
+            const challenge = await login()
+            const replay = await login(previous)
+            const anonymous = await fetch('/api/users/me')
+            const step = Math.floor(Date.now() / 30000)
+            const accepted = await login(await code(step))
+            const disabled = await post(path, { action: 'disable', token: await code(step + 1) })
+            return [
+              logout.status,
+              challenge.status,
+              (await challenge.json()).twoFactorRequired,
+              replay.status,
+              (await replay.json()).errorKey,
+              anonymous.status,
+              accepted.status,
+              disabled.status,
+              (await me()).twoFactorEnabled,
+            ]
+          },
+          { email, password: updatedPassword },
+        )
+        expect(outcomes).toEqual([
+          200,
+          206,
+          true,
+          403,
+          'user.error.invalidTwoFactorToken',
+          401,
+          200,
+          200,
+          false,
+        ])
+        await expect.poll(hasSessionCookie).toBe(true)
+      })
+    }
     if (process.env.MOL_JAVA_E2E_OAUTH === '1') {
       await test.step('Exchange an OAuth code through a local PKCE provider', async () => {
         await page.goto('/api/users/oauth/gitlab?redirect_to=%2F')
