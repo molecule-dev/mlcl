@@ -13,7 +13,7 @@ import { ensureRootNpmrc, ENV_SECRETS_GITIGNORE } from './scaffold.js'
 import { swiftPackages, writeSwiftBonds } from './swift-bonds.js'
 
 // SwiftPM cannot resolve a package in a Git repository subdirectory.
-export const SWIFT_REVISION = '91fb4968e39ea324eb252f623d664ffc1d87292b'
+export const SWIFT_REVISION = '6256e1d85839723b1adaeceb1e38ddb4ab03bada'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 const template = fileURLToPath(new URL('../../templates/swift', import.meta.url))
 const cli = fileURLToPath(new URL('../../bin/run.js', import.meta.url))
