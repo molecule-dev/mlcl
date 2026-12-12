@@ -8,7 +8,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '5b480b496389ca653521a67d25652b4556e69dbb'
+const runtime = 'bcaf755cfceaa8b2c649ee25dce0bae566a8abdd'
 const manifest = 'molecule.elixir.json'
 
 const providers = {
