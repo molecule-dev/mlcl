@@ -8,6 +8,10 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { execa } from 'execa'
 
+// Fixture device events must never be attributed to a developer analytics project.
+delete process.env.MIXPANEL_TOKEN
+delete process.env.POSTHOG_API_KEY
+
 const cli = resolve(import.meta.dirname, '../bin/run.js')
 const root = await mkdtemp(join(tmpdir(), 'ruby-conformance-'))
 const standalone = join(root, 'ruby-api')
@@ -73,6 +77,14 @@ async function verifyBonds(dir, expected) {
     abort 'Wrong transcript provider' unless reader.format == ARGV.fetch(4)
     parsed = reader.read(text: "## User\\nQuestion\\n## Assistant\\nAnswer")
     abort 'Failed transcript' unless parsed[:turns].map { |turn| turn[:text] } == %w[Question Answer]
+    geo = Molecule::Bond.require(:geolocation)
+    abort 'Wrong geolocation provider' unless geo.class.name.split('::').last.downcase == ARGV.fetch(5)
+    distance = geo.distance({lat: 0, lng: 0}, {lat: 1, lng: 0})
+    abort 'Invalid geodesic distance' unless (distance - 111.195).abs < 0.001
+    abort 'Wrong search provider' unless Molecule::Bond.require('web-search').name == ARGV.fetch(6)
+    i18n = Molecule::Bond.require(:i18n)
+    i18n.add_translations('en', { 'greeting' => 'Hello' })
+    abort 'Translation failed' unless i18n.t('greeting') == 'Hello'
     payments = Molecule::Bond.require(:payments)
     abort 'Expected simulator' unless payments.is_a?(Molecule::Providers::PaymentsCapture)
     payments.update_subscription(userId: 'sample', newProductId: 'monthly')
@@ -130,6 +142,8 @@ async function verifyBonds(dir, expected) {
       http,
       selected('oauth'),
       selected('agent-transcript'),
+      selected('geolocation'),
+      selected('web-search'),
     ],
     {
       cwd: dir,
@@ -197,6 +211,11 @@ async function verifyUploads(cwd, dir) {
 async function exercise(cwd, dir) {
   for (const pkg of [
     'resource-comment',
+    'resource-article',
+    'resource-device',
+    'i18n-simple',
+    'geolocation-photon',
+    'web-search-brave',
     'analytics-mixpanel',
     'payments-capture',
     'http-fetch',
@@ -209,6 +228,8 @@ async function exercise(cwd, dir) {
     assert((await manifest(dir)).injected.includes(prefix + pkg))
   }
   const swaps = [
+    ['geolocation-photon', 'geolocation-nominatim'],
+    ['web-search-brave', 'web-search-molecule'],
     ['password-bcrypt', 'password-scrypt'],
     ['database-sqlite', 'database-postgresql'],
     ['rate-limit-memory', 'rate-limit-redis'],
@@ -317,6 +338,7 @@ async function browser() {
         'Register through the signup page',
         'Restore the live session on a document reload',
         'Renew an aged session through Chromium cookies',
+        'Rename the active device and verify ownership',
         'Edit and reload the profile settings',
         'Change the password and keep the active browser session',
         'Observe shared realtime presence through the Vite WebSocket',

@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = '72b91d2ee0ff6d6a37de745415503953f4178c8a'
+const runtime = 'c9a60bd6444624c1dc399eaa742ad5eeae32cc95'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: ['anthropic', 'openai', 'alibaba', 'deepseek', 'minimax', 'moonshot', 'xai', 'zhipu'],
@@ -47,6 +47,9 @@ const providers = {
   'import-export': ['csv'],
   sitemap: ['xml'],
   config: ['env'],
+  i18n: ['simple'],
+  geolocation: ['google', 'mapbox', 'photon', 'nominatim', 'molecule'],
+  'web-search': ['brave', 'molecule'],
   'two-factor': ['otplib'],
   'git-provider': ['github', 'gitlab', 'gitea', 'smolforge'],
   push: ['capture'],
@@ -64,7 +67,11 @@ const slots = new Map(
     names.map((name) => ['@molecule/api-' + slot + '-' + name, slot] as const),
   ),
 )
-const resources = new Set(['@molecule/api-resource-user', '@molecule/api-resource-comment'])
+const resources = new Set(
+  ['user', 'comment', 'article', 'device', 'follow', 'reaction', 'bookmark'].map(
+    (name) => '@molecule/api-resource-' + name,
+  ),
+)
 const schema = z
   .object({
     name: z.string().min(1),

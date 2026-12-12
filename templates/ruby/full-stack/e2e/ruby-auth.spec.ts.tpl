@@ -141,6 +141,38 @@ test('Ruby auth and profile survive a browser reload', async ({
       })
     }
 
+    if (process.env.MOL_RUBY_E2E_SESSION_RENEWAL === '1') {
+      await test.step('Rename the active device and verify ownership', async () => {
+        const session = await sessionCookie()
+        if (!session) throw new Error('Missing device session')
+        const payload = session.value.split('.')[1]
+        if (!payload) throw new Error('Missing device claims')
+        const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+          userId: string
+          deviceId: string
+        }
+        const device = await page.evaluate(async (id) => {
+          const path = '/api/devices/' + encodeURIComponent(id)
+          const updated = await fetch(path, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ name: 'Chromium', userId: 'foreign' }),
+          })
+          const read = await fetch(path)
+          const list = await fetch('/api/devices')
+          return {
+            statuses: [updated.status, read.status, list.status],
+            props: (await read.json()).props,
+            rows: await list.json(),
+          }
+        }, claims.deviceId)
+        expect(device.statuses).toEqual([200, 200, 200])
+        const expected = { id: claims.deviceId, userId: claims.userId, name: 'Chromium' }
+        expect(device.props).toMatchObject(expected)
+        expect(device.rows).toEqual([expect.objectContaining(expected)])
+      })
+    }
+
     await test.step('Edit and reload the profile settings', async () => {
       const accountLink = page.locator('[data-mol-id="nav-account"]')
       await accountLink.click()
