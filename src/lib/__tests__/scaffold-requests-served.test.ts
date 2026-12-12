@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -30,7 +30,11 @@ import {
 } from './helpers/request-routes.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
-const MOLECULE = process.env.MOLECULE_ROOT || join(ROOT, '..', 'molecule')
+const MOLECULE =
+  process.env.MOLECULE_ROOT ||
+  (process.env.MOLECULE_PACKAGES_DIR
+    ? dirname(process.env.MOLECULE_PACKAGES_DIR)
+    : join(ROOT, '..', 'molecule'))
 
 /** A provider for every optional feature; a payments provider brings the billing routes. */
 const EVERY_FEATURE = [
@@ -51,6 +55,7 @@ const FRAMEWORKS = [
   'react-native-web',
   'nextjs',
   'flutter',
+  'astro',
 ]
 
 /** The package sources the checker follows imports into. */

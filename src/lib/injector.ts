@@ -4667,7 +4667,7 @@ export function generateI18nDefaultSetupBond(
   exportName: string,
   pascal: string,
   bindings: readonly string[],
-  bundler: 'vite' | 'metro' | 'next' = 'vite',
+  bundler: 'vite' | 'metro' | 'next' | 'astro' = 'vite',
   project?: { primary: string; factory?: { package: string; name: string }; offered?: string },
 ): string {
   const bonds = installedLocaleBonds(bindings, 'app', setupPackage)
@@ -4835,7 +4835,7 @@ function generateDefaultBondSetup(
   category: string,
   appBondSetup?: { exportName?: string; reExport?: boolean; generatorType?: string } | null,
   bindings: readonly string[] = [],
-  bundler: 'vite' | 'metro' | 'next' = 'vite',
+  bundler: 'vite' | 'metro' | 'next' | 'astro' = 'vite',
   primaryLocale?: string,
   projectPath?: string,
 ): string {
