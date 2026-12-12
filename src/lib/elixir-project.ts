@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '0ef7e808266ef1192dd9800629bd3379e77315ba'
+const runtime = 'e8fbb744caf455c564d129953af999fecba2a798'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -35,6 +35,10 @@ const namedProviders = {
 }
 const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions', 'ai-summarization'] as const
 const optionalCategories = [
+  'image',
+  'pdf',
+  'content-moderation',
+  'ai-translation',
   'ai-speech',
   'ai-image-generation',
   'ai-embeddings',
@@ -70,9 +74,16 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  image: ['@molecule/api-image-molecule'],
+  pdf: ['@molecule/api-pdf-molecule'],
+  'content-moderation': [
+    '@molecule/api-content-moderation-molecule',
+    '@molecule/api-content-moderation-openai',
+  ],
+  'ai-translation': ['@molecule/api-ai-translation-molecule'],
   'ai-speech': ['@molecule/api-ai-speech-molecule'],
   'ai-image-generation': ['@molecule/api-ai-image-generation-molecule'],
-  'ai-embeddings': ['@molecule/api-ai-embeddings-molecule'],
+  'ai-embeddings': ['@molecule/api-ai-embeddings-molecule', '@molecule/api-ai-embeddings-openai'],
   ocr: ['@molecule/api-ocr-molecule'],
   screenshots: ['@molecule/api-screenshots-molecule'],
   'document-text': ['@molecule/api-document-text-molecule'],
@@ -121,14 +132,18 @@ const providers = {
   ],
   sms: ['@molecule/api-sms-capture'],
   channel: ['@molecule/api-channel-capture'],
-  'push-notifications': ['@molecule/api-push-capture'],
+  'push-notifications': ['@molecule/api-push-capture', '@molecule/api-push-notifications-molecule'],
   'two-factor': ['@molecule/api-two-factor-otplib'],
   password: ['@molecule/api-password-bcrypt', '@molecule/api-password-scrypt'],
   search: ['@molecule/api-search-meilisearch', '@molecule/api-search-typesense'],
   weather: ['@molecule/api-weather-open-meteo', '@molecule/api-weather-openweather'],
   permissions: ['@molecule/api-permissions-custom'],
   queue: ['@molecule/api-queue-memory', '@molecule/api-queue-rabbitmq'],
-  secrets: ['@molecule/api-secrets-env', '@molecule/api-secrets-doppler'],
+  secrets: [
+    '@molecule/api-secrets-env',
+    '@molecule/api-secrets-doppler',
+    '@molecule/api-secrets-molecule',
+  ],
   analytics: [
     '@molecule/api-analytics-http',
     '@molecule/api-analytics-mixpanel',
@@ -223,6 +238,10 @@ const schema = z.object({
   'ai-embeddings': z.string().optional(),
   'ai-image-generation': z.string().optional(),
   'ai-speech': z.string().optional(),
+  'ai-translation': z.string().optional(),
+  'content-moderation': z.string().optional(),
+  pdf: z.string().optional(),
+  image: z.string().optional(),
   weather: z.string().optional(),
 })
 
@@ -331,7 +350,7 @@ export async function createElixirProject(
     '.gitignore': '/deps/\n/.keys/\n/audit-logs/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
     '.formatter.exs': '[inputs: ["mix.exs", "{config,lib,test}/**/*.{ex,exs}"]]\n',
     'README-elixir.md':
-      '# Phoenix API\n\nUse Erlang/OTP 27, Elixir 1.18, Hex, Rebar, Make, a C++17 compiler, pkg-config and ICU 67+ development files. On Ubuntu install build-essential, pkg-config and libicu-dev.\n\nRun `mix deps.get`, `mix test` and `mix phx.server` from this directory. The active runtime and providers are recorded in `molecule.elixir.json`.\n',
+      '# Phoenix API\n\nUse Erlang/OTP 27, Elixir 1.18, Hex, Rebar, Make, a C++17 compiler, pkg-config and ICU 67+ development files. On Ubuntu install build-essential, pkg-config and libicu-dev. Install poppler-utils for local PDF metadata reads.\n\nRun `mix deps.get`, `mix test` and `mix phx.server` from this directory. The active runtime and providers are recorded in `molecule.elixir.json`.\n',
     'mix.exs': `defmodule Api.MixProject do
   use Mix.Project
 
@@ -396,6 +415,11 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-image-molecule" => Molecule.Image.Hosted,
+  "@molecule/api-pdf-molecule" => Molecule.Pdf.Hosted,
+  "@molecule/api-ai-embeddings-openai" => Molecule.AiEmbeddings.OpenAI,
+  "@molecule/api-content-moderation-molecule" => Molecule.Moderation.Hosted,
+  "@molecule/api-content-moderation-openai" => Molecule.Moderation.OpenAI,
   "@molecule/api-web-search-brave" => Molecule.WebSearch.Brave,
   "@molecule/api-ai-speech-molecule" => Molecule.AiSpeech.Hosted,
   "@molecule/api-ai-image-generation-molecule" => Molecule.AiImageGeneration.Hosted,
@@ -443,8 +467,12 @@ transports = %{
 
 bonds =
   for category <-
-        ~w(geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
-      manifest[category] do
+        ~w(image pdf geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
+      manifest[category],
+      manifest[category] not in [
+        "@molecule/api-secrets-molecule",
+        "@molecule/api-push-notifications-molecule"
+      ] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
 
@@ -471,6 +499,26 @@ limit =
   end
 
 providers = [{"cache", module, opts}, queue, limit]
+
+providers =
+  if manifest["secrets"] == "@molecule/api-secrets-molecule",
+    do: [{"secrets", Molecule.Secrets.Vault, [name: Api.Vault]} | providers],
+    else: providers
+
+providers =
+  if manifest["push-notifications"] == "@molecule/api-push-notifications-molecule",
+    do: [{"push-notifications", Molecule.Push.Hosted, [name: Api.Push]} | providers],
+    else: providers
+
+providers =
+  if manifest["ai-translation"],
+    do: [{"ai-translation", Molecule.AiTranslation.Hosted, [name: Api.Translation]} | providers],
+    else: providers
+
+bonds =
+  if package = manifest["content-moderation"],
+    do: [{"content-classifier", {Map.fetch!(transports, package), []}} | bonds],
+    else: bonds
 
 {bonds, providers} =
   case manifest["webhook"] do
@@ -842,6 +890,8 @@ config :molecule_web, MoleculeWeb.Endpoint,
     manifest = Jason.decode!(File.read!("molecule.elixir.json"))
 
     for {k, registry} <- [
+          {"image", Molecule.Image},
+          {"pdf", Molecule.Pdf},
           {"geolocation", Molecule.Geolocation},
           {"web-search", Molecule.WebSearch},
           {"web-content", Molecule.WebContent},
@@ -858,6 +908,23 @@ config :molecule_web, MoleculeWeb.Endpoint,
         {module, []} = registry.provider!()
         assert package == "@molecule/api-" <> k <> "-" <> module.name()
       end
+    end
+
+    if package = manifest["content-moderation"] do
+      {module, []} = Molecule.Moderation.classifier!()
+      assert package == "@molecule/api-content-moderation-" <> module.name()
+    end
+
+    if manifest["ai-translation"] do
+      {module, ref} = Molecule.AiTranslation.provider!()
+      assert module == Molecule.AiTranslation.Hosted
+      assert %{"characterCount" => 0} = module.get_usage(ref)
+      assert Enum.any?(module.get_supported_languages(ref, "target"), &(&1["language"] == "en"))
+    end
+
+    if manifest["secrets"] == "@molecule/api-secrets-molecule" do
+      assert {Molecule.Secrets.Vault, Api.Vault} = Molecule.Secrets.provider()
+      assert Molecule.Secrets.get_many([]) == %{}
     end
 
     if manifest["geolocation"] do
@@ -979,8 +1046,16 @@ config :molecule_web, MoleculeWeb.Endpoint,
     if manifest["channel"],
       do: assert(match?({Molecule.Channel.Capture, []}, Molecule.Channel.provider!()))
 
-    if manifest["push-notifications"],
-      do: assert(match?({Molecule.Push.Capture, []}, Molecule.Push.provider!()))
+    case manifest["push-notifications"] do
+      nil ->
+        :ok
+
+      "@molecule/api-push-capture" ->
+        assert {Molecule.Push.Capture, []} = Molecule.Push.provider!()
+
+      "@molecule/api-push-notifications-molecule" ->
+        assert {Molecule.Push.Hosted, Api.Push} = Molecule.Push.provider!()
+    end
   end
 
   test "vector store round trip" do

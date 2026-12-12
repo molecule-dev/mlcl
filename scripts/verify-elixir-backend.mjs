@@ -119,6 +119,10 @@ async function exercise(root, full) {
     'ai-image-generation-molecule',
     'ai-speech-molecule',
     'ai-summarization-molecule',
+    'ai-translation-molecule',
+    'content-moderation-molecule',
+    'image-molecule',
+    'pdf-molecule',
     'uptime-fetch',
     'webhook-capture',
     'i18n-simple',
@@ -200,6 +204,16 @@ async function exercise(root, full) {
   )
   assert.deepEqual((await config())['ai-decisions'], ['@molecule/api-ai-decisions-liquid-d1'])
   assert(!(await config()).packages.includes('@molecule/api-ai-decisions-jeff'))
+  await swap('ai-embeddings', 'molecule', 'openai')
+  await swap('content-moderation', 'molecule', 'openai')
+  await mlcl(
+    root,
+    'swap',
+    '@molecule/api-push-notifications-molecule',
+    '--replace',
+    '@molecule/api-push-capture',
+  )
+  assert.equal((await config())['push-notifications'], '@molecule/api-push-notifications-molecule')
   await swap('webhook', 'capture', 'http')
   await swap('web-search', 'molecule', 'brave')
   await swap('uptime', 'fetch', 'molecule')
@@ -220,6 +234,17 @@ async function exercise(root, full) {
   await run(api, 'mix', 'test')
   await swap('password', 'scrypt', 'bcrypt')
   await swap('agent-transcript', 'markdown-chat', 'codex')
+  await swap('ai-embeddings', 'openai', 'molecule')
+  await swap('content-moderation', 'openai', 'molecule')
+  await swap('secrets', 'doppler', 'molecule')
+  await mlcl(
+    root,
+    'swap',
+    '@molecule/api-push-capture',
+    '--replace',
+    '@molecule/api-push-notifications-molecule',
+  )
+  assert.equal((await config())['push-notifications'], '@molecule/api-push-capture')
   await swap('webhook', 'http', 'queue')
   await swap('web-search', 'brave', 'molecule')
   await swap('uptime', 'molecule', 'fetch')
@@ -240,7 +265,7 @@ async function exercise(root, full) {
   await swap('webhook', 'queue', 'capture')
   await swap('email', 'capture', 'mailgun')
   await swap('analytics', 'http', 'mixpanel')
-  await swap('secrets', 'doppler', 'env')
+  await swap('secrets', 'molecule', 'env')
   await swap('queue', 'rabbitmq', 'memory')
   await swap('audit', 'database', 'file')
   await swap('cache', 'redis', 'memcached')
