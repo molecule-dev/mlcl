@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '36bdc19c53628b01e1abc97abee3f549155f9493'
+const runtime = '57bcf1e7131cabc4f9dd433aae602f065e09141c'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
@@ -19,6 +19,16 @@ const families = [
   ['emails-mailgun', 'emails-sendgrid'],
   ['secrets-env', 'secrets-doppler'],
   ['analytics-posthog', 'analytics-mixpanel'],
+  [
+    'ai-alibaba',
+    'ai-anthropic',
+    'ai-deepseek',
+    'ai-minimax',
+    'ai-moonshot',
+    'ai-openai',
+    'ai-xai',
+    'ai-zhipu',
+  ],
 ].map((items) => items.map((item) => '@molecule/api-' + item))
 const family = (name: string): string[] | undefined =>
   families.find((items) => items.includes(name))

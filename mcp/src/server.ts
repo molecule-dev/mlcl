@@ -1090,7 +1090,7 @@ server.registerTool(
     // as the report itself, so the client read `FAILED\nundefined`: the failing
     // step, the errors and the CLI's own explanation all dropped, in favour of
     // the word "undefined". The `ok`/`results` pair is what the report IS; the
-    // `parsed ? … : out` fallback below returns anything else verbatim, the
+    // early return below preserves anything else verbatim, the
     // same refusal `readEnvList` applies to an answer that is not its list.
     let parsed: {
       ok: boolean
@@ -1105,31 +1105,31 @@ server.registerTool(
       // Not JSON at all — see above. The text IS the answer.
       parsed = null
     }
-    const body = parsed
-      ? `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(
-          parsed.results.map((item) => {
-            if (!item || typeof item !== 'object') return item
-            const r = item as Record<string, unknown>
-            if (r.status === 'passed') {
-              const compact: Record<string, unknown> = {
-                ...(r.name ? { name: r.name } : { kind: r.kind }),
-                status: 'passed',
-              }
-              if (typeof r.durationMs === 'number') compact.durationMs = r.durationMs
-              if (typeof r.summary === 'string' && r.summary) compact.summary = r.summary
-              if (Array.isArray(r.buildWarnings) && r.buildWarnings.length > 0) {
-                compact.warnings = r.buildWarnings
-              }
-              return compact
-            }
-            return r
-          }),
-        )}`
-      : out
+    // A wrapper may return its own JSON. Appending a notice corrupts that payload.
+    if (!parsed) return text(out)
+    const body = `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(
+      parsed.results.map((item) => {
+        if (!item || typeof item !== 'object') return item
+        const r = item as Record<string, unknown>
+        if (r.status === 'passed') {
+          const compact: Record<string, unknown> = {
+            ...(r.name ? { name: r.name } : { kind: r.kind }),
+            status: 'passed',
+          }
+          if (typeof r.durationMs === 'number') compact.durationMs = r.durationMs
+          if (typeof r.summary === 'string' && r.summary) compact.summary = r.summary
+          if (Array.isArray(r.buildWarnings) && r.buildWarnings.length > 0) {
+            compact.warnings = r.buildWarnings
+          }
+          return compact
+        }
+        return r
+      }),
+    )}`
     const hint = await passiveUpgradeHintForDirectory(
       directory,
-      parsed?.upgrades,
-      parsed?.cliUpgrade,
+      parsed.upgrades,
+      parsed.cliUpgrade,
     ).catch(() => null)
     return text(appendUpgradeHint(body, hint))
   }),
