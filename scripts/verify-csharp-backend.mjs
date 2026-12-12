@@ -12,7 +12,13 @@ const root = await mkdtemp(join(tmpdir(), 'mlcl-dotnet-'))
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const output = resolve(process.env.CSHARP_RECEIPT ?? 'csharp-browser-e2e-receipt.json')
 const command = async (cwd, ...args) =>
-  (await execa(process.execPath, [cli, ...args], { cwd, stderr: 'inherit' })).stdout
+  (
+    await execa(process.execPath, [cli, ...args], {
+      cwd,
+      stderr: 'inherit',
+      env: { DO_NOT_TRACK: '1' },
+    })
+  ).stdout
 const projects = ['api', 'full-stack']
 const origin = 'http://127.0.0.1:5187'
 const env = {
@@ -65,6 +71,10 @@ try {
       'add',
       '@molecule/api-resource-comment',
       '@molecule/api-activity',
+      '@molecule/api-activity-console',
+      '@molecule/api-logger-console',
+      '@molecule/api-middleware-validation',
+      '@molecule/api-ai-quiz-generation',
       '@molecule/api-locales-ai',
       '@molecule/api-slug',
       '@molecule/api-realtime-ws',
@@ -102,6 +112,8 @@ try {
       ['emails-mailgun', 'emails-sendgrid'],
       ['emails-mailgun', 'emails-capture'],
       ['analytics-posthog', 'analytics-mixpanel'],
+      ['analytics-posthog', 'analytics-http'],
+      ['activity-console', 'activity-http'],
       ['ai-openai', 'ai-deepseek'],
       ['password-bcrypt', 'password-scrypt'],
       ['secrets-env', 'secrets-doppler'],

@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'e1ae6ac51edf14925dff1a074c18d523fc15611f'
+const runtime = 'fb3738d72af484bcb31b5713fc7e98e62f768233'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
@@ -22,7 +22,9 @@ const families = [
   ['password-bcrypt', 'password-scrypt'],
   ['emails-mailgun', 'emails-sendgrid', 'emails-capture'],
   ['secrets-env', 'secrets-doppler'],
-  ['analytics-posthog', 'analytics-mixpanel'],
+  ['analytics-posthog', 'analytics-mixpanel', 'analytics-http'],
+  ['activity-console', 'activity-http'],
+  ['logger-console'],
   [
     'ai-alibaba',
     'ai-anthropic',
@@ -178,7 +180,8 @@ async function materialize(root: string, names: string[]): Promise<State> {
       packages: Object.entries(packages)
         .filter(
           ([, entry]) =>
-            entry.status === 'verified' && ['core', 'locales', 'utilities'].includes(entry.group),
+            entry.status === 'verified' &&
+            ['core', 'locales', 'utilities', 'ai', 'middleware'].includes(entry.group),
         )
         .map(([name]) => name)
         .sort(),
