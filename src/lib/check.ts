@@ -481,7 +481,7 @@ export function planCheckSteps(
           'build',
           p,
           buildStepCommand(p, typecheckScript, wanted.has('lint') && Boolean(p.scripts.lint)),
-          { outDirs: ['dist', 'build', 'out'] },
+          { outDirs: ['dist', 'build', 'out', '.output'] },
         )
       else skip('build', label('build', p), 'no build script')
     }

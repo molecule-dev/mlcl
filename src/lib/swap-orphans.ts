@@ -29,7 +29,15 @@ const SOURCE_EXTENSIONS = new Set([
   '.svelte',
 ])
 /** Directories that hold no app source. */
-const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git'])
+const SKIPPED_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  '.nuxt',
+  '.output',
+  'coverage',
+  '.git',
+])
 
 type Manifest = {
   dependencies?: Record<string, string>

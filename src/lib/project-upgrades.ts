@@ -130,6 +130,7 @@ const IGNORED_DIRS = new Set([
   'coverage',
   '.next',
   '.nuxt',
+  '.output',
   '.svelte-kit',
   '.cache',
   '.turbo',

@@ -358,4 +358,16 @@ describe('formatGeneratedFiles formats like prettier --write run from each packa
     expect(await unformattedGeneratedFiles(dir)).toEqual(['src/a.ts'])
     expect(await readFile(join(dir, 'src', 'a.ts'), 'utf-8')).toBe('const x = "hello";\n')
   })
+
+  it('skips Nuxt build artifacts in .nuxt and .output', async () => {
+    const dir = await createTempDir('nuxt-skip')
+    await mkdir(join(dir, '.nuxt'), { recursive: true })
+    await mkdir(join(dir, '.output', 'server'), { recursive: true })
+    await mkdir(join(dir, 'src'), { recursive: true })
+    await writeFile(join(dir, '.nuxt', 'types.d.ts'), 'export const a="unformatted";\n')
+    await writeFile(join(dir, '.output', 'server', 'index.mjs'), 'const b="unformatted";\n')
+    await writeFile(join(dir, 'src', 'clean.ts'), "export const ok = 'clean'\n")
+
+    expect(await unformattedGeneratedFiles(dir)).toEqual([])
+  })
 })
