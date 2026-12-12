@@ -762,7 +762,12 @@ export async function stampCapabilitySourceHeaders(
       throw error
     }
     const shebang = /^#![^\n]*(?:\n|$)/.exec(source)?.[0] ?? ''
-    let body = source.slice(shebang.length)
+    const directive =
+      /^(?:['"]use (?:client|server)['"];?[ \t]*(?:\r?\n|$))+(?:[ \t]*\r?\n)*/.exec(
+        source.slice(shebang.length),
+      )?.[0] ?? ''
+    const prefix = shebang + directive
+    let body = source.slice(prefix.length)
     if (body.startsWith(SOURCE_HEADER_START)) {
       const end = body.indexOf(SOURCE_HEADER_END, SOURCE_HEADER_START.length)
       if (end !== -1) body = body.slice(end + SOURCE_HEADER_END.length)
@@ -787,7 +792,7 @@ export async function stampCapabilitySourceHeaders(
         '\n' +
         SOURCE_HEADER_END
       : ''
-    const next = shebang + header + body
+    const next = prefix + header + body
     if (next === source) continue
     const ownedPath = relativePath(ownedRoot, await realpath(path))
     if (ownedPath === '..' || ownedPath.startsWith(`..${sep}`) || isAbsolute(ownedPath))

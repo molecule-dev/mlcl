@@ -3114,7 +3114,7 @@ function generateAppI18nBondSetup(
       'i18nProvider',
       pascal,
       bindings,
-      'vite',
+      loadAppFrameworks()[getProjectAppFramework(projectPath) ?? '']?.bundler ?? 'vite',
       {
         primary: locales[0],
         factory: { package: pkg.name, name: createFn },
@@ -4667,7 +4667,7 @@ export function generateI18nDefaultSetupBond(
   exportName: string,
   pascal: string,
   bindings: readonly string[],
-  bundler: 'vite' | 'metro' = 'vite',
+  bundler: 'vite' | 'metro' | 'next' = 'vite',
   project?: { primary: string; factory?: { package: string; name: string }; offered?: string },
 ): string {
   const bonds = installedLocaleBonds(bindings, 'app', setupPackage)
@@ -4748,9 +4748,9 @@ export function setup${pascal}(): void {
     return `  ${key}: () => import('../locales/${code}/ui.js'),`
   }).join('\n')
   const languages =
-    bundler === 'metro'
-      ? `// One import per language the scaffold wrote: Metro bundles only an import() of a literal
-// path. Each file runs only when the app switches to that language.
+    bundler === 'metro' || bundler === 'next'
+      ? `// One import per language the scaffold wrote: ${bundler === 'next' ? 'Next.js' : 'Metro'} bundles literal import() paths
+// instead of Vite's import.meta.glob. Each file runs only when the app switches to that language.
 const localeFiles: Record<string, () => Promise<{ ui: Record<string, string> }>> = {
 ${metroImports}
 }
@@ -4835,7 +4835,7 @@ function generateDefaultBondSetup(
   category: string,
   appBondSetup?: { exportName?: string; reExport?: boolean; generatorType?: string } | null,
   bindings: readonly string[] = [],
-  bundler: 'vite' | 'metro' = 'vite',
+  bundler: 'vite' | 'metro' | 'next' = 'vite',
   primaryLocale?: string,
   projectPath?: string,
 ): string {
