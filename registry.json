@@ -102199,7 +102199,8 @@
       "decisionGuide": {
         "sourceFiles": [
           "src/App.tsx",
-          "src/app/providers.tsx"
+          "src/app/providers.tsx",
+          "src/components/Providers.tsx"
         ],
         "configuration": [
           "API lists and detail reads: import { useQuery } from \"@molecule/app-query-react\"; const query = useQuery({ key: [http.baseURL, path, viewer, params], fetch: async (signal) => (await http.get(path, { signal, params })).data }); render query.data directly; outside the item list, render a role=\"status\" line while its status is 'idle' or 'loading', a role=\"alert\" line when it is 'error', and the empty state when the list is empty. Use the already bonded query provider in src/bonds/.",
@@ -125760,6 +125761,184 @@
         "@molecule/app-shell-layout-react",
         "@molecule/app-query-react"
       ]
+    },
+    "astro": {
+      "label": "Astro",
+      "hint": "Islands + SSR/Hybrid (React)",
+      "dependencies": {
+        "@astrojs/node": "11.2.0",
+        "@astrojs/react": "7.1.10",
+        "astro": "7.5.1",
+        "react": "19.3.1",
+        "react-dom": "19.3.1"
+      },
+      "devDependencies": {
+        "@astrojs/check": "0.9.12",
+        "@types/react": "19.3.0",
+        "@types/react-dom": "19.3.0",
+        "@vitejs/plugin-react": "6.1.2",
+        "eslint-plugin-astro": "3.2.3",
+        "prettier-plugin-astro": "1.1.2"
+      },
+      "tsconfig": {
+        "jsx": "react-jsx",
+        "jsxImportSource": "react",
+        "types": [
+          "node",
+          "vite/client"
+        ]
+      },
+      "apiBaseUrlExpr": "import.meta.env?.PUBLIC_API_URL || '/api'",
+      "apiUrlEnvKey": "PUBLIC_API_URL",
+      "fontBasePathExpr": "import.meta.env?.BASE_URL || '/'",
+      "bundler": "astro",
+      "buildScript": "astro sync && astro check && astro build",
+      "typecheckScript": "astro sync && astro check",
+      "htmlTemplate": "layouts/Layout.astro",
+      "gitignoreTemplate": "app/shared/gitignore-astro.tpl",
+      "prettierPlugins": [
+        "prettier-plugin-astro"
+      ],
+      "skipCustomServiceWorker": true,
+      "uiFramework": "react",
+      "templateRequires": [
+        "@molecule/app-react",
+        "@molecule/app-i18n",
+        "@molecule/app-i18n-default",
+        "@molecule/app-theme",
+        "@molecule/app-ui",
+        "@molecule/app-styling",
+        "@molecule/app-ui-react",
+        "@molecule/app-routing",
+        "@molecule/app-header-react",
+        "@molecule/app-shell-layout-react",
+        "@molecule/app-query-react"
+      ]
+    },
+    "sveltekit": {
+      "label": "SvelteKit",
+      "hint": "SSR Node Server (@sveltejs/adapter-node)",
+      "dependencies": {},
+      "devDependencies": {
+        "svelte": "5.57.2",
+        "@sveltejs/kit": "3.2.0",
+        "@sveltejs/adapter-node": "6.0.7",
+        "@sveltejs/vite-plugin-svelte": "7.1.2",
+        "svelte-check": "4.7.7",
+        "eslint-plugin-svelte": "3.23.1",
+        "prettier-plugin-svelte": "4.1.1"
+      },
+      "tsconfig": {},
+      "apiBaseUrlExpr": "import.meta.env?.VITE_API_URL || '/api'",
+      "apiUrlEnvKey": "VITE_API_URL",
+      "fontBasePathExpr": "import.meta.env?.BASE_URL || '/'",
+      "bundler": "sveltekit",
+      "tsconfigOverride": {
+        "extends": "$app/tsconfig",
+        "compilerOptions": {
+          "allowJs": true,
+          "checkJs": true,
+          "esModuleInterop": true,
+          "forceConsistentCasingInFileNames": true,
+          "module": "ESNext",
+          "resolveJsonModule": true,
+          "skipLibCheck": true,
+          "sourceMap": true,
+          "strict": true,
+          "moduleResolution": "bundler"
+        },
+        "include": [
+          "src",
+          "tests",
+          "vite.config.ts"
+        ]
+      },
+      "buildScript": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && vite build",
+      "typecheckScript": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+      "sharedCodeDir": "lib",
+      "packageImports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+      },
+      "fileExtension": "ts",
+      "htmlTemplate": "app.html",
+      "publicDir": "static",
+      "gitignoreTemplate": "app/shared/gitignore-sveltekit.tpl",
+      "prettierPlugins": [
+        "prettier-plugin-svelte"
+      ],
+      "skipCustomServiceWorker": true,
+      "uiFramework": "svelte",
+      "templateRequires": [
+        "@molecule/app-svelte",
+        "@molecule/app-i18n",
+        "@molecule/app-i18n-default",
+        "@molecule/app-theme",
+        "@molecule/app-ui",
+        "@molecule/app-styling",
+        "@molecule/app-ui-svelte",
+        "@molecule/app-routing-sveltekit",
+        "@molecule/app-header-svelte",
+        "@molecule/app-shell-layout-svelte",
+        "@molecule/app-query-svelte"
+      ]
+    },
+    "nuxt": {
+      "label": "Nuxt",
+      "hint": "Vue SSR (Nuxt)",
+      "dependencies": {
+        "h3": "1.15.11",
+        "nuxt": "4.7.1",
+        "vue": "3.5.47",
+        "vue-router": "5.7.1"
+      },
+      "devDependencies": {
+        "@vitejs/plugin-vue": "6.1.1",
+        "eslint-plugin-vue": "10.12.0",
+        "eslint-plugin-vuejs-accessibility": "2.6.3",
+        "globals": "17.13.0",
+        "vue-eslint-parser": "10.4.1",
+        "vue-tsc": "3.4.1"
+      },
+      "tsconfig": {
+        "jsx": "preserve",
+        "paths": {
+          "~/*": [
+            "./src/*"
+          ],
+          "@/*": [
+            "./src/*"
+          ]
+        },
+        "types": [
+          "node",
+          "vite/client"
+        ]
+      },
+      "apiBaseUrlExpr": "import.meta.env?.NUXT_PUBLIC_API_URL || '/api'",
+      "apiUrlEnvKey": "NUXT_PUBLIC_API_URL",
+      "fontBasePathExpr": "import.meta.env?.BASE_URL || '/'",
+      "bundler": "nuxt",
+      "buildScript": "nuxt prepare && vue-tsc --noEmit && nuxt build",
+      "typecheckScript": "nuxt prepare && vue-tsc --noEmit",
+      "fileExtension": "ts",
+      "htmlTemplate": "app.vue",
+      "gitignoreTemplate": "app/shared/gitignore-nuxt.tpl",
+      "skipCustomServiceWorker": true,
+      "uiFramework": "vue",
+      "templateRequires": [
+        "@molecule/app-vue",
+        "@molecule/app-i18n",
+        "@molecule/app-i18n-default",
+        "@molecule/app-theme",
+        "@molecule/app-ui",
+        "@molecule/app-styling",
+        "@molecule/app-ui-vue",
+        "@molecule/app-routing-vue-router",
+        "@molecule/app-header-vue",
+        "@molecule/app-shell-layout-vue",
+        "@molecule/app-query-vue"
+      ]
     }
   },
   "stagingDrivers": {
@@ -125829,6 +126008,9 @@
       "@angular/core@22.2.3": "^22.22.3 || ^24.15.0 || >=26.0.0",
       "@angular/platform-browser@22.2.3": "^22.22.3 || ^24.15.0 || >=26.0.0",
       "@angular/router@22.2.3": "^22.22.3 || ^24.15.0 || >=26.0.0",
+      "@astrojs/check@0.9.12": null,
+      "@astrojs/node@11.2.0": null,
+      "@astrojs/react@7.1.10": ">=22.23.4",
       "@aws-sdk/client-s3@3.1156.0": ">=20.0.0",
       "@aws-sdk/client-sesv2@3.1156.0": ">=20.0.0",
       "@aws-sdk/client-sqs@3.1156.0": ">=20.0.0",
@@ -127842,6 +128024,7 @@
       "@solidjs/router@0.16.1": null,
       "@sqlite.org/sqlite-wasm@3.55.0-build1": ">=22",
       "@supabase/supabase-js@2.118.0": ">=22.0.0",
+      "@sveltejs/adapter-node@6.0.7": null,
       "@sveltejs/adapter-static@4.0.1": null,
       "@sveltejs/kit@3.2.0": ">=22.17",
       "@sveltejs/vite-plugin-svelte@7.1.2": "^20.19 || ^22.12 || >=24",
@@ -127862,9 +128045,11 @@
       "@types/react@19.3.0": null,
       "@vitejs/plugin-react@6.1.2": "^20.19.0 || >=22.12.0",
       "@vitejs/plugin-vue@6.0.7": "^20.19.0 || >=22.12.0",
+      "@vitejs/plugin-vue@6.1.1": "^20.19.0 || >=22.12.0",
       "@vonage/server-sdk@3.30.1": ">=22",
       "@zxing/library@0.23.0": ">= 24.0.0",
       "amqplib@2.2.0": ">=18",
+      "astro@7.5.1": ">=22.23.4",
       "axios@1.20.0": null,
       "babel-preset-expo@13.2.5": null,
       "base64-js@1.5.1": null,
@@ -127887,6 +128072,7 @@
       "e2b@2.64.0": ">=22.19.0",
       "engine.io@6.6.13": ">=10.2.0",
       "eslint-config-prettier@10.1.8": null,
+      "eslint-plugin-astro@3.2.3": "^22.22.3 || ^24.16.0 || >=26.3.0",
       "eslint-plugin-jsx-a11y@6.10.2": ">=4.0",
       "eslint-plugin-react-hooks@7.1.1": ">=18",
       "eslint-plugin-simple-import-sort@14.0.0": null,
@@ -127904,6 +128090,7 @@
       "fast-xml-parser@5.12.1": null,
       "glob@14.0.7": "18 || 20 || >=22",
       "globals@17.13.0": ">=18",
+      "h3@1.15.11": null,
       "handlebars@4.7.10": ">=0.4.7",
       "hls.js@1.7.3": null,
       "hono@4.13.23": ">=16.9.0",
@@ -127941,6 +128128,7 @@
       "node-forge@1.4.3": ">= 6.13.0",
       "nodemailer-mailgun-transport@2.1.5": null,
       "nodemailer@10.2.1": ">=20.0.0",
+      "nuxt@4.7.1": "^22.22.3 || ^24.15.0 || >=26.0.0",
       "otplib@13.5.0": null,
       "parakeet.js@1.4.4": null,
       "pdf-lib@1.17.1": null,
@@ -127954,6 +128142,7 @@
       "posthog-js@1.438.21": null,
       "posthog-node@5.57.1": "^20.20.0 || >=22.22.0",
       "pptxgenjs@4.0.1": null,
+      "prettier-plugin-astro@1.1.2": ">=22.12.0",
       "prettier-plugin-svelte@4.1.1": ">=20",
       "prettier@3.9.10": ">=14",
       "proxy-from-env@2.1.0": ">=10",
@@ -128009,8 +128198,11 @@
       "vitest@4.1.12": "^20.0.0 || ^22.0.0 || >=24.0.0",
       "vue-eslint-parser@10.4.1": "^18.18.0 || ^20.9.0 || >=21.1.0",
       "vue-router@5.4.0": null,
+      "vue-router@5.7.1": null,
       "vue-tsc@3.3.13": null,
+      "vue-tsc@3.4.1": null,
       "vue@3.5.44": null,
+      "vue@3.5.47": null,
       "web-push@3.6.7": ">= 16",
       "winston@3.19.0": ">= 12.0.0",
       "workbox-core@7.4.1": null,
