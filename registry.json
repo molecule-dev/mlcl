@@ -1,7 +1,7 @@
 {
   "version": 1,
   "flutterApp": {
-    "revision": "f9251fcd40c9e7bcc9ae5c24b1d7ad6f1ece9145",
+    "revision": "bd40c326ab57c4a0fec0503450f3b24638d27c0a",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -67,6 +67,27 @@
       ],
       "commandPalette": [
         "@molecule/app-command-palette-cmdk"
+      ],
+      "audio": [
+        "@molecule/app-audio"
+      ],
+      "audioRecording": [
+        "@molecule/app-audio-recording"
+      ],
+      "video": [
+        "@molecule/app-video"
+      ],
+      "battery": [
+        "@molecule/app-battery"
+      ],
+      "network": [
+        "@molecule/app-network"
+      ],
+      "share": [
+        "@molecule/app-share"
+      ],
+      "haptics": [
+        "@molecule/app-haptics"
       ]
     }
   },

@@ -92,11 +92,19 @@ function scaffold(type) {
   const optional = Object.values(providers)
     .filter((choices) => choices.length === 1)
     .flat()
-  assert.ok(optional.length >= 16)
+  assert.ok(optional.length >= 23)
+  assert.equal(new Set(optional).size, optional.length)
   for (const name of [
     '@molecule/app-icons-molecule',
     '@molecule/app-country-flags-country-flag-icons',
     '@molecule/app-command-palette-cmdk',
+    '@molecule/app-audio',
+    '@molecule/app-audio-recording',
+    '@molecule/app-video',
+    '@molecule/app-battery',
+    '@molecule/app-network',
+    '@molecule/app-share',
+    '@molecule/app-haptics',
   ]) {
     assert.ok(optional.includes(name), `Missing Flutter injection for ${name}`)
   }
@@ -114,7 +122,15 @@ function scaffold(type) {
     assert.ok(passed.includes(`${kind} (app)`), `Missing ${kind} (app) in ${passed}`)
   }
   const { packages } = parse(read(join(app, 'pubspec.lock')))
-  for (const name of ['molecule_core', 'molecule_auth', 'molecule_ui', 'molecule_providers']) {
+  for (const name of [
+    'molecule_core',
+    'molecule_auth',
+    'molecule_ui',
+    'molecule_providers',
+    'molecule_http',
+    'molecule_features',
+    'molecule_device',
+  ]) {
     assert.equal(packages[name].source, 'git', name)
     const source = packages[name].description
     assert.equal(source.url, 'https://github.com/molecule-dev/molecule.git')

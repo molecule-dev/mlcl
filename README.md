@@ -208,6 +208,18 @@ To enable icons, country flags and the command palette together, run
 npx mlcl add @molecule/app-icons-molecule @molecule/app-country-flags-country-flag-icons @molecule/app-command-palette-cmdk --inject
 ```
 
+For playback, WAV recording and video, run
+
+```bash
+npx mlcl add @molecule/app-audio @molecule/app-audio-recording @molecule/app-video --inject
+```
+
+Add `@molecule/app-battery`, `@molecule/app-network`, `@molecule/app-share`
+or `@molecule/app-haptics` the same way. The recording provider requests
+microphone access when recording starts. Configure the target platform's
+microphone permissions before using it. Browsers require a secure context
+such as HTTPS or localhost.
+
 Use `mlcl swap` to switch state, storage or theme providers.
 
 For app-only development, point the proxy in `app/web_dev_config.yaml` at a

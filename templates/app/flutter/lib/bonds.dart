@@ -1,4 +1,6 @@
 import 'package:molecule_core/molecule_core.dart';
+import 'package:molecule_device/molecule_device.dart' as device;
+import 'package:molecule_features/molecule_features.dart' as features;
 import 'package:molecule_providers/molecule_providers.dart';
 import 'package:molecule_ui/molecule_ui.dart' as ui;
 
@@ -61,6 +63,25 @@ void configureBonds({Set<String> enabled = optionalProviders}) {
         bond(countryFlagsBond, countryFlags);
       case '@molecule/app-command-palette-cmdk':
         bond(ui.commandPaletteBond, const ui.NativeCommandPalette());
+      case '@molecule/app-audio':
+        bond(features.audioBond, const features.NativeAudioProvider());
+      case '@molecule/app-audio-recording':
+        bond(features.recordingBond, const features.NativeRecordingProvider());
+      case '@molecule/app-video':
+        bond(features.videoBond, const features.NativeVideoProvider());
+      case '@molecule/app-battery':
+        bond(device.batteryBond, device.NativePower());
+      case '@molecule/app-network':
+        bond(
+          device.networkBond,
+          device.NativeNetwork(
+            source: get(device.device) ?? device.PlatformDevice(),
+          ),
+        );
+      case '@molecule/app-share':
+        bond(device.shareBond, device.NativeShare());
+      case '@molecule/app-haptics':
+        bond(device.hapticsBond, device.NativeHaptics());
       default:
         throw UnsupportedError(name);
     }

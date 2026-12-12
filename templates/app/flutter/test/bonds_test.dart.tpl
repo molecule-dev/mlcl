@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:molecule_core/molecule_core.dart';
+import 'package:molecule_device/molecule_device.dart' as device;
+import 'package:molecule_features/molecule_features.dart' as features;
 import 'package:molecule_providers/molecule_providers.dart';
 import 'package:molecule_ui/molecule_ui.dart' as ui;
 import 'package:{{PROJECT_NAME}}/bonds.dart';
@@ -47,6 +49,34 @@ void main() {
     expect(
       isBonded(ui.commandPaletteBond),
       optionalProviders.contains('@molecule/app-command-palette-cmdk'),
+    );
+    expect(
+      isBonded(features.audioBond),
+      optionalProviders.contains('@molecule/app-audio'),
+    );
+    expect(
+      isBonded(features.recordingBond),
+      optionalProviders.contains('@molecule/app-audio-recording'),
+    );
+    expect(
+      isBonded(features.videoBond),
+      optionalProviders.contains('@molecule/app-video'),
+    );
+    expect(
+      isBonded(device.batteryBond),
+      optionalProviders.contains('@molecule/app-battery'),
+    );
+    expect(
+      isBonded(device.networkBond),
+      optionalProviders.contains('@molecule/app-network'),
+    );
+    expect(
+      isBonded(device.shareBond),
+      optionalProviders.contains('@molecule/app-share'),
+    );
+    expect(
+      isBonded(device.hapticsBond),
+      optionalProviders.contains('@molecule/app-haptics'),
     );
     final store = getProvider(stateBond).createStore(10);
     addTearDown(store.dispose);
@@ -116,4 +146,86 @@ void main() {
     palette.execute('settings');
     expect(selected, isTrue);
   });
+
+  test(
+    'media bonds validate sources and cancel before requesting a microphone',
+    () async {
+      addTearDown(reset);
+      configureBonds(
+        enabled: const {
+          '@molecule/app-audio',
+          '@molecule/app-audio-recording',
+          '@molecule/app-video',
+        },
+      );
+      final audio = getProvider(features.audioBond);
+      expect(audio, isA<features.NativeAudioProvider>());
+      await expectLater(audio.createPlayer([]), throwsArgumentError);
+      final recorder = getProvider(features.recordingBond);
+      expect(recorder, isA<features.NativeRecordingProvider>());
+      final signal = features.RecordingCancellation()..cancel();
+      addTearDown(signal.dispose);
+      final cancelled = await recorder.start(signal: signal);
+      expect(cancelled.discarded, isTrue);
+      expect(cancelled.session, isNull);
+      expect(
+        (await recorder.start(mimeType: 'text/plain')).error,
+        features.RecordingError.unsupported,
+      );
+      final video = features.VideoSession();
+      addTearDown(video.dispose);
+      expect(
+        getProvider(features.videoBond),
+        isA<features.NativeVideoProvider>(),
+      );
+      expect(video.provider, same(getProvider(features.videoBond)));
+      await expectLater(video.load([]), throwsArgumentError);
+    },
+  );
+
+  test(
+    'device bonds use the selected transport without performing native actions',
+    () async {
+      addTearDown(reset);
+      final source = _TransportDevice();
+      bond(device.device, source);
+      configureBonds(
+        enabled: const {
+          '@molecule/app-battery',
+          '@molecule/app-network',
+          '@molecule/app-share',
+          '@molecule/app-haptics',
+        },
+      );
+      expect(getProvider(device.batteryBond), isA<device.NativePower>());
+      final network = getProvider(device.networkBond);
+      expect(network, isA<device.NativeNetwork>());
+      expect(source.reads, 0);
+      expect(await network.checkConnectivity(), isFalse);
+      source.transports.add(device.Transport.wifi);
+      expect((await network.getStatus()).type, device.ConnectionType.wifi);
+      expect(source.reads, 2);
+      final share = getProvider(device.shareBond);
+      expect(share, isA<device.NativeShare>());
+      final empty = await share.share(const device.ShareOptions());
+      expect(empty.completed, isFalse);
+      expect(empty.error, isNotEmpty);
+      final haptics = getProvider(device.hapticsBond);
+      expect(haptics, isA<device.NativeHaptics>());
+      await expectLater(
+        haptics.vibrate(const Duration(milliseconds: -1)),
+        throwsArgumentError,
+      );
+    },
+  );
+}
+
+class _TransportDevice extends device.PlatformDevice {
+  final transports = <device.Transport>{};
+  int reads = 0;
+  @override
+  Future<Set<device.Transport>> network() async {
+    reads++;
+    return transports;
+  }
 }

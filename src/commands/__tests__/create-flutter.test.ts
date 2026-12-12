@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { Config } from '@oclif/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { parse as parseYaml } from 'yaml'
 
 import { getRawRegistry } from '../../lib/registry.js'
 import Create from '../create.js'
@@ -61,8 +62,30 @@ describe('mlcl create --framework flutter', () => {
       const pubspec = read('app/pubspec.yaml')
       expect(pubspec).toContain('name: mlcl_3d_viewer')
       const refs = [...pubspec.matchAll(/^ +ref: (.+)$/gm)].map((match) => match[1])
-      expect(refs.length).toBeGreaterThan(0)
-      expect(new Set(refs)).toEqual(new Set([getRawRegistry().flutterApp!.revision]))
+      const revision = getRawRegistry().flutterApp!.revision
+      expect(revision).toMatch(/^[a-f0-9]{40}$/)
+      expect(refs).toEqual(Array(7).fill(revision))
+      const spec = parseYaml(pubspec)
+      // Pub resolves shared packages via overrides, including the transitive HTTP client.
+      for (const [section, packages] of Object.entries({
+        dependencies: ['molecule_features', 'molecule_providers', 'molecule_ui'],
+        dependency_overrides: [
+          'molecule_auth',
+          'molecule_core',
+          'molecule_device',
+          'molecule_http',
+        ],
+      })) {
+        for (const name of packages) {
+          expect(spec[section][name]).toEqual({
+            git: {
+              url: 'https://github.com/molecule-dev/molecule.git',
+              ref: revision,
+              path: `flutter/packages/${name}`,
+            },
+          })
+        }
+      }
       expect(read('app/test/app_test.dart')).toContain('package:mlcl_3d_viewer/')
       expect(read('app/lib/main.dart')).toContain('runApp(')
       expect(read('AGENTS.md')).toContain('app/lib/bonds.dart')
