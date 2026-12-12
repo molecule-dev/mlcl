@@ -1,3 +1,48 @@
+    if (process.env.MOL_CSHARP_E2E_PROJECTS === '1') {
+      await test.step('Manage projects and tasks from the signed-in browser', async () => {
+        const observed = await page.evaluate(async () => {
+          async function call(path: string, method = 'GET', body?: object, status = 200) {
+            const response = await fetch('/api/' + path, {
+              method,
+              ...(body && {
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+              }),
+            })
+            if (response.status !== status) throw new Error(method + ' ' + path + ' returned ' + response.status)
+            return status === 204 ? null : (await response.json()) as unknown
+          }
+          const project = (await call('projects', 'POST', { name: 'Browser project', projectType: 'app' }, 201)) as {id: string}
+          const path = 'projects/' + project.id
+          await call(path, 'PATCH', { settings: { theme: 'dark' } })
+          await call(path, 'PATCH', { name: 'Renamed', settings: { language: 'en' } })
+          const saved = await call(path)
+          await call('tasks', 'POST', { title: '' }, 400)
+          const item = (await call('tasks', 'POST', { title: 'Review', recurrence_rule: 'every 1 week' }, 201)) as { id: string }
+          const taskPath = 'tasks/' + item.id
+          const reordered = await call('tasks/reorder', 'POST', { tasks: [{ id: item.id, position: 3 }] })
+          await call(taskPath, 'PUT', { is_completed: true })
+          const completed = await call('tasks?completed=true')
+          const remaining = await call('tasks?completed=false')
+          await call(taskPath, 'DELETE', undefined, 204)
+          const missing = await call(taskPath, 'GET', undefined, 404)
+          await call(path, 'DELETE', undefined, 204)
+          return { saved, reordered, completed, remaining, missing, projects: await call('projects') }
+        })
+        expect(observed.saved).toMatchObject({
+          name: 'Renamed',
+          slug: 'browser-project',
+          settings: { theme: 'dark', language: 'en' },
+        })
+        expect(observed.reordered).toEqual({ updated: 1 })
+        expect(observed.completed).toMatchObject([
+          { title: 'Review', position: 3, completed: true, recurring: 'weekly' },
+        ])
+        expect(observed.remaining).toEqual([])
+        expect(observed.missing).toEqual({ error: 'Task not found' })
+        expect(observed.projects).toEqual([])
+      })
+    }
     if (process.env.MOL_CSHARP_E2E_LINKS === '1') {
       await test.step('Save bookmarks, follow a post, and toggle reactions', async () => {
         const observed = await page.evaluate(async () => {

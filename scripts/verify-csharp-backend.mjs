@@ -35,6 +35,7 @@ const env = {
   MOL_CSHARP_E2E_REALTIME: '1',
   MOL_CSHARP_E2E_COMMENTS: '1',
   MOL_CSHARP_E2E_LINKS: '1',
+  MOL_CSHARP_E2E_PROJECTS: '1',
   MOL_CSHARP_E2E_FACTORS: '1',
   MOL_CSHARP_E2E_PAYMENTS: '1',
   MOL_CSHARP_E2E_DEVICE: '1',
@@ -83,6 +84,9 @@ try {
       cwd,
       'add',
       '@molecule/api-resource-comment',
+      '@molecule/api-resource-project',
+      '@molecule/api-resource-task',
+      '@molecule/api-resource-course',
       '@molecule/api-resource-device',
       '@molecule/api-resource-notification',
       '@molecule/api-notifications-preferences',
@@ -107,6 +111,13 @@ try {
       '@molecule/api-web-content-molecule',
       '@molecule/api-image-molecule',
       '@molecule/api-ai-embeddings-molecule',
+      '@molecule/api-ai-classification-llm',
+      '@molecule/api-ai-summarization-llm',
+      '@molecule/api-ai-translation-llm',
+      '@molecule/api-ai-speech-llm',
+      '@molecule/api-ocr-llm',
+      '@molecule/api-http-fetch',
+      '@molecule/api-ai-rag-llm',
       '@molecule/api-uploads-filesystem',
       '@molecule/api-encryption-aes',
       '@molecule/api-jwt-jsonwebtoken',
@@ -133,6 +144,7 @@ try {
       '@molecule/api-sms-capture',
       '@molecule/api-push-capture',
       '@molecule/api-webhook-capture',
+      '@molecule/api-sitemap-xml',
       '@molecule/api-rate-limit',
       '@molecule/api-locales-ai',
       '@molecule/api-slug',
@@ -171,6 +183,9 @@ try {
       ['ai-vector-store-chroma', 'ai-vector-store-memory'],
       ['ai-vector-store-chroma', 'ai-vector-store-pgvector'],
       ['queue-memory', 'queue-rabbitmq'],
+      ['queue-memory', 'queue-redis'],
+      ['webhook-capture', 'webhook-http'],
+      ['webhook-capture', 'webhook-queue'],
       ['emails-mailgun', 'emails-sendgrid'],
       ['emails-mailgun', 'emails-capture'],
       ['analytics-posthog', 'analytics-mixpanel'],
@@ -178,6 +193,14 @@ try {
       ['activity-console', 'activity-http'],
       ['logger-console', 'logger-loglevel'],
       ['ai-openai', 'ai-deepseek'],
+      ['ai-embeddings-molecule', 'ai-embeddings-openai'],
+      ['ai-embeddings-molecule', 'ai-embeddings-gemini'],
+      ['ai-decisions-laya', 'ai-decisions-llm'],
+      ['http-fetch', 'http-axios'],
+      ['ocr-llm', 'ocr-molecule'],
+      ['ai-speech-llm', 'ai-speech-molecule'],
+      ['ai-translation-llm', 'ai-translation-molecule'],
+      ['ai-summarization-llm', 'ai-summarization-molecule'],
       ['ai-decisions-laya', 'ai-decisions-jeff'],
       ['ai-decisions-laya', 'ai-decisions-molecule'],
       ['password-bcrypt', 'password-scrypt'],
@@ -297,6 +320,7 @@ try {
   assert.ok(receipt.steps.some((title) => title.includes('Verify captured checkout')))
   assert.ok(receipt.steps.some((title) => title.includes('Rename the active device')))
   assert.ok(receipt.steps.some((title) => title.includes('Persist notification preferences')))
+  assert.ok(receipt.steps.some((title) => title.includes('Manage projects and tasks')))
   await writeFile(output, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' })
   console.log('Passed Chromium journey on ASP.NET Core', revision)
 } finally {

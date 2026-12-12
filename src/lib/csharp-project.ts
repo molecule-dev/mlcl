@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '0d02365a17e9d2ec77e3247add089cd577d55e34'
+const runtime = '80a62344cc58b634db36cd25d4e9315900a55ea1'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
@@ -29,6 +29,7 @@ const families = [
   ['middleware-body-parser-express', 'middleware-body-parser-hono'],
   ['payments-capture'],
   [
+    'ai-decisions-llm',
     'ai-decisions-jev',
     'ai-decisions-jeff',
     'ai-decisions-kev',
@@ -39,15 +40,19 @@ const families = [
   ],
   ['geolocation-molecule'],
   ['ai-image-generation-molecule'],
-  ['ai-speech-molecule'],
+  ['ai-speech-molecule', 'ai-speech-llm'],
   ['web-search-molecule'],
   ['web-content-molecule'],
   ['screenshots-molecule'],
   ['image-molecule'],
   ['document-text-molecule'],
-  ['ocr-molecule'],
-  ['ai-embeddings-molecule'],
-  ['ai-summarization-molecule'],
+  ['ocr-molecule', 'ocr-llm'],
+  ['http-fetch', 'http-axios'],
+  ['ai-embeddings-molecule', 'ai-embeddings-openai', 'ai-embeddings-gemini'],
+  ['ai-summarization-molecule', 'ai-summarization-llm'],
+  ['ai-classification-llm'],
+  ['ai-translation-llm', 'ai-translation-molecule'],
+  ['ai-rag-llm'],
   ['content-moderation-openai', 'content-moderation-molecule'],
   ['emails-inbound-mailgun'],
   ['monitoring-default'],
@@ -72,8 +77,9 @@ const families = [
   ['channel-capture'],
   ['sms-capture'],
   ['push-capture'],
-  ['webhook-capture'],
-  ['queue-memory', 'queue-rabbitmq'],
+  ['webhook-capture', 'webhook-http', 'webhook-queue'],
+  ['sitemap-xml'],
+  ['queue-memory', 'queue-rabbitmq', 'queue-redis'],
   ['password-bcrypt', 'password-scrypt'],
   ['emails-mailgun', 'emails-sendgrid', 'emails-capture'],
   ['secrets-env', 'secrets-doppler'],
@@ -154,6 +160,9 @@ function select(
       !libraries.includes(name) &&
       ![
         '@molecule/api-resource-comment',
+        '@molecule/api-resource-project',
+        '@molecule/api-resource-task',
+        '@molecule/api-resource-course',
         '@molecule/api-resource-device',
         '@molecule/api-resource-notification',
         '@molecule/api-notifications-preferences',
