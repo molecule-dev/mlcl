@@ -27873,6 +27873,7 @@
         "authenticateResourceRoute",
         "idParamSchema",
         "DEFAULT_MAX_LIST_LIMIT",
+        "ResourceRouteRateLimitOptions",
         "rateLimitResourceRoute",
         "ResourceRouteRateLimitOptions",
         "update"
@@ -125387,6 +125388,20 @@
       "errorHandlerCast": "",
       "dependencies": {},
       "devDependencies": {}
+    },
+    "fastify": {
+      "name": "fastify",
+      "routerImport": "import { createResourceRouter } from '@molecule/api-server-default-fastify'",
+      "routerCreate": "createResourceRouter()",
+      "middlewareTypeImport": "import type { MoleculeRequestHandler } from '@molecule/api-resource'",
+      "middlewareType": "MoleculeRequestHandler",
+      "serverImport": "import { createServer } from '@molecule/api-server-default-fastify'",
+      "serverCreate": "createServer",
+      "jsonBodyParser": "bodyParser",
+      "errorHandlerSignature": "",
+      "errorHandlerCast": "",
+      "dependencies": {},
+      "devDependencies": {}
     }
   },
   "apiRuntimes": {
@@ -125686,7 +125701,69 @@
         "@molecule/api-bonds-default-hono",
         "@molecule/api-middleware-body-parser-hono",
         "@molecule/api-middleware-cookie-parser-hono",
-        "@molecule/api-middleware-cors-hono"
+        "@molecule/api-middleware-cors-hono",
+        "@molecule/api-bonds-default-fastify",
+        "@molecule/api-middleware-body-parser-fastify",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors-fastify",
+        "@molecule/api-server-default-fastify"
+      ],
+      "databases": [
+        "@molecule/api-database-sqlite",
+        "@molecule/api-database-postgresql",
+        "@molecule/api-database-mysql",
+        "@molecule/api-database-pglite"
+      ],
+      "scripts": {
+        "dev": "tsx watch --env-file=.env.local src/server.ts",
+        "start": "node --env-file=.env.local dist/server.js"
+      },
+      "dependencies": {},
+      "devDependencies": {},
+      "appOverlays": {
+        "react": "api/runtime/react"
+      }
+    },
+    "fastify": {
+      "framework": "fastify",
+      "serverTemplate": "api/runtime/fastify.ts.tpl",
+      "settingsFile": ".env.local",
+      "settingsKey": "JWT_HMAC_SECRET",
+      "packages": [
+        "@molecule/api-server-default-fastify",
+        "@molecule/api-bonds-default-fastify",
+        "@molecule/api-resource-user",
+        "@molecule/api-resource-device",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-emails-capture",
+        "@molecule/api-middleware-body-parser-fastify",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors-fastify",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-encryption-webcrypto",
+        "@molecule/api-database-sqlite"
+      ],
+      "excludedDefaults": [
+        "@molecule/api-process-lifecycle-express",
+        "@molecule/api-process-lifecycle",
+        "@molecule/api-server-default-express",
+        "@molecule/api-bonds-default-express"
+      ],
+      "unsupportedPackages": [
+        "@molecule/api-process-lifecycle-express",
+        "@molecule/api-server-default-express",
+        "@molecule/api-bonds-default-express",
+        "@molecule/api-server-default-hono",
+        "@molecule/api-bonds-default-hono",
+        "@molecule/api-middleware-body-parser-hono",
+        "@molecule/api-middleware-cookie-parser-hono",
+        "@molecule/api-middleware-cors-hono",
+        "@molecule/api-bonds-default-nestjs",
+        "@molecule/api-middleware-body-parser-nestjs",
+        "@molecule/api-middleware-cookie-parser-nestjs",
+        "@molecule/api-middleware-cors-nestjs",
+        "@molecule/api-server-default-nestjs"
       ],
       "databases": [
         "@molecule/api-database-sqlite",
@@ -130510,11 +130587,16 @@
       "@molecule/app-storage-capacitor": "1.0.0",
       "@molecule/app-share-capacitor": "1.0.0",
       "@molecule/app-push-capacitor": "1.0.0",
-      "@molecule/api-bonds-default-nestjs": "1.0.0",
-      "@molecule/api-middleware-body-parser-nestjs": "1.0.0",
-      "@molecule/api-middleware-cookie-parser-nestjs": "1.0.0",
-      "@molecule/api-middleware-cors-nestjs": "1.0.0",
-      "@molecule/api-server-default-nestjs": "1.0.0"
+      "@molecule/api-bonds-default-nestjs": "1.1.0",
+      "@molecule/api-middleware-body-parser-nestjs": "1.1.0",
+      "@molecule/api-middleware-cookie-parser-nestjs": "1.1.0",
+      "@molecule/api-middleware-cors-nestjs": "1.1.0",
+      "@molecule/api-server-default-nestjs": "1.1.0",
+      "@molecule/api-bonds-default-fastify": "1.1.0",
+      "@molecule/api-middleware-body-parser-fastify": "1.1.0",
+      "@molecule/api-middleware-cookie-parser-fastify": "1.1.0",
+      "@molecule/api-middleware-cors-fastify": "1.1.0",
+      "@molecule/api-server-default-fastify": "1.1.0"
     }
   }
 }
