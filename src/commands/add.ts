@@ -29,6 +29,7 @@ import { changeGoProject, detectGoProject, isGoProject } from '../lib/go-project
 import { t } from '../lib/i18n.js'
 import { declareInjectedThirdParty } from '../lib/injected-third-party.js'
 import { type AddVersionSource, parseAddArgument, resolveAddVersion } from '../lib/integrate.js'
+import { changeKotlinBonds, detectKotlinApp } from '../lib/kotlin-bonds.js'
 import { databasePackageOf } from '../lib/migration-dialect.js'
 import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot, siblingWorkspace } from '../lib/npm-install-root.js'
@@ -238,6 +239,15 @@ export default class Add extends Command {
     }
 
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
+    const kotlin = detectKotlinApp(process.cwd())
+    if (kotlin && named.some((name) => name.startsWith('@molecule/app-'))) {
+      if (flags.dev || !named.every((name) => name.startsWith('@molecule/app-'))) {
+        this.error('Select Kotlin providers separately from API or development dependencies.')
+      }
+      await changeKotlinBonds(kotlin, named, { inject: flags.inject })
+      this.log(`${flags.inject ? 'Wired' : 'Already bundled'} ${named.join(', ')} in ${kotlin}`)
+      return
+    }
     const rust = detectRustProject(process.cwd())
     const rustNames = named.map((argument) => parseAddArgument(argument).name)
     if (rust && rustNames.some((name) => name.startsWith('@molecule/api-'))) {

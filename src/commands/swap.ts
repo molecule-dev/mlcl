@@ -25,6 +25,7 @@ import {
   detectProjectRoot,
   resolveBondPaths,
 } from '../lib/integrate.js'
+import { changeKotlinBonds, detectKotlinApp } from '../lib/kotlin-bonds.js'
 import { syncMigrateRunner } from '../lib/migrate-runner.js'
 import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
@@ -92,6 +93,12 @@ export default class Swap extends Command {
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
     assertProjectRuntime(process.cwd(), flags.runtime)
+    const kotlin = detectKotlinApp(process.cwd())
+    if (kotlin && args.molecule.startsWith('@molecule/app-')) {
+      await changeKotlinBonds(kotlin, [args.molecule], { inject: true, replace: flags.replace })
+      this.log(`Wired ${args.molecule} in ${kotlin}`)
+      return
+    }
     const pythonRoot = detectPythonProject(process.cwd())
     if (pythonRoot && !args.molecule?.startsWith('@molecule/app-')) {
       if (!args.molecule) this.error('Name the Python provider to swap in.')

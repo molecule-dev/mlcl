@@ -230,6 +230,19 @@ describe('registryChangeAffectsDocs — version pins are not doc inputs', () => 
     expect(registryChangeAffectsDocs(registry(), registry({ goApi, packages: {} }))).toBe(true)
   })
 
+  it('tracks package changes independently of Kotlin scaffold pins and providers', () => {
+    const kotlinApp = {
+      revision: 'a'.repeat(40),
+      providers: { state: ['@molecule/app-state-flow'] },
+    }
+    const before = registry({ kotlinApp: { revision: 'b'.repeat(40), providers: {} } })
+    expect(registryChangedPackages(registry(), registry({ kotlinApp }))).toEqual([])
+    expect(registryChangeAffectsDocs(before, registry({ kotlinApp }))).toBe(false)
+    const changed = registry({ kotlinApp, packages: {} })
+    expect(registryChangedPackages(before, changed)).toEqual(['@molecule/api-ai'])
+    expect(registryChangeAffectsDocs(before, changed)).toBe(true)
+  })
+
   it('ignores a formatting-only registry edit', () => {
     expect(registryChangeAffectsDocs(registry(), JSON.stringify(JSON.parse(registry())))).toBe(
       false,

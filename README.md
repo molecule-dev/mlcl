@@ -180,6 +180,27 @@ npx mlcl create my-app \
 
 Types: `api` · `app` · `full-stack` · `static` · `status-page` · `status-page-edge`.
 
+**Kotlin** uses Compose Multiplatform and JDK 21. The CLI uses Git to fetch the
+Gradle project under `app/` from the exact Molecule revision recorded in
+`package.json`. Full-stack projects also include the standard Molecule API in
+`api/`, using SQLite by default.
+
+```bash
+npx mlcl create mobile-client --type app --framework kotlin
+npx mlcl create mobile-stack --type full-stack --framework kotlin
+cd mobile-stack
+npx mlcl add @molecule/app-state-compose --inject
+npx mlcl swap @molecule/app-state-flow --replace @molecule/app-state-compose
+npx mlcl check
+npm run dev
+```
+
+Use `npm run desktop` for the JVM app. The web development server forwards
+`/api` to `http://localhost:4000` by default. Set `MOLECULE_API_URL` to change
+that target. Deploy `app/build/dist/wasmJs/productionExecutable/` with
+`/api/` routed to the API on the same origin. The Gradle wrapper downloads the
+build tools during the first check.
+
 **From a template**, when one covers the core of what you are building.
 There are 152+ flagship templates (blog, CRM, team chat, online store, …),
 each with its own data model, API handlers, screens, framework and package
@@ -893,7 +914,7 @@ ARGUMENTS
 FLAGS
   --api-contract=<value>  OpenAPI 3.1 JSON document whose auth operations configure the generated app-auth bond
   --force                 Scaffold into a directory that already holds a project (existing files are overwritten)
-  --framework=<value>     Frontend framework (app only)
+  --framework=<value>     Frontend framework for app and full-stack projects, including kotlin
   --json                  Print a machine-readable JSON result instead of progress output; a slow step still reports on stderr (implies --no-interactive)
   --no-interactive        Run without interactive prompts (requires --type and name arg)
   --packages=<value>...   @molecule package names to include, separated by commas or spaces (the @molecule/ scope is

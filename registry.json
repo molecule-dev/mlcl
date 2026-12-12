@@ -1,5 +1,27 @@
 {
   "version": 1,
+  "kotlinApp": {
+    "revision": "5b69b600087bff59ea81a6cb5f264dba34104391",
+    "apiPackages": [
+      "@molecule/api-resource-user",
+      "@molecule/api-resource-device"
+    ],
+    "defaultDatabase": "@molecule/api-database-sqlite",
+    "providers": {
+      "state": [
+        "@molecule/app-state-flow",
+        "@molecule/app-state-compose"
+      ],
+      "storage": [
+        "@molecule/app-storage-preferences",
+        "@molecule/app-storage-memory"
+      ],
+      "theme": [
+        "@molecule/app-theme-material",
+        "@molecule/app-theme-glass"
+      ]
+    }
+  },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
     "version": "v0.0.0-20261211190602-6a08064b0c18",
