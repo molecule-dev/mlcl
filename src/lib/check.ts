@@ -93,7 +93,7 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
-  /** Cargo-backed API projects select the native check commands. */
+  /** Native API projects select the native check commands. */
   runtime?: 'rust' | 'csharp'
   /** Absolute path. */
   dir: string

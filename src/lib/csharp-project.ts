@@ -1,0 +1,179 @@
+/** Create a managed .NET solution from an immutable Molecule source revision. */
+import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+
+import { execa } from 'execa'
+import { z } from 'zod'
+
+import { withProjectLock } from './project-lock.js'
+
+const runtime = '8829f173b716d2035143c43a484b082dffd685d7'
+const manifest = 'molecule.csharp.json'
+const database = z.enum(['@molecule/api-database-sqlite', '@molecule/api-database-postgresql'])
+const schema = z.object({
+  revision: z.string().regex(/^[0-9a-f]{40}$/),
+  injected: z.array(z.string()),
+  packages: z.array(z.string()),
+  DatabaseProvider: z.enum(['sqlite', 'postgresql']),
+})
+type State = z.infer<typeof schema>
+
+export function detectCSharpProject(start: string): string | undefined {
+  for (let dir = resolve(start); ; dir = dirname(dir)) {
+    for (const candidate of [dir, join(dir, 'api')]) {
+      if (existsSync(join(candidate, manifest)) && existsSync(join(candidate, 'Api.slnx')))
+        return candidate
+    }
+    if (dirname(dir) === dir) return undefined
+  }
+}
+
+const defaults = [
+  '@molecule/api-bond',
+  '@molecule/api-resource-user',
+  '@molecule/api-database-sqlite',
+]
+function select(state: State, names: string[], inject: boolean, replace?: string): State {
+  const next = structuredClone(state)
+  if (replace) {
+    if (
+      !database.safeParse(replace).success ||
+      !next.injected.includes(replace) ||
+      names.length !== 1 ||
+      !database.safeParse(names[0]).success
+    )
+      throw new Error('Replace the active C# database with another database.')
+    next.packages = next.packages.filter((n) => n !== replace)
+    next.injected = next.injected.filter((n) => n !== replace)
+  }
+  for (const name of names) {
+    if (
+      !defaults.includes(name) &&
+      !['@molecule/api-resource-comment', '@molecule/api-realtime-ws'].includes(name) &&
+      !database.safeParse(name).success
+    )
+      throw new Error(`${name} is unavailable on the C# backend.`)
+    if (!next.packages.includes(name)) next.packages.push(name)
+    if (!inject || next.injected.includes(name)) continue
+    if (database.safeParse(name).success) {
+      if (next.injected.some((n) => database.safeParse(n).success))
+        throw new Error('Use swap --replace to change the database.')
+      next.DatabaseProvider = name === '@molecule/api-database-sqlite' ? 'sqlite' : 'postgresql'
+    }
+    next.injected.push(name)
+  }
+  return next
+}
+
+export async function changeCSharpProject(
+  root: string,
+  names: string[],
+  inject: boolean,
+  replace?: string,
+): Promise<void> {
+  await withProjectLock(root, async () => {
+    const path = join(root, manifest)
+    const state = schema.parse(JSON.parse(await readFile(path, 'utf8')))
+    const next = select(state, names, inject, replace)
+    const temp = path + '.' + randomUUID() + '.tmp'
+    try {
+      await writeFile(temp, JSON.stringify(next, null, 2) + '\n', { flag: 'wx' })
+      await rename(temp, path)
+    } finally {
+      await rm(temp, { force: true })
+    }
+  })
+}
+
+async function materialize(root: string): Promise<void> {
+  const temp = await mkdtemp(join(tmpdir(), 'mlcl-csharp-'))
+  try {
+    const git = async (...args: string[]): Promise<void> => {
+      await execa('git', args, { cwd: temp })
+    }
+    await git('init', '-q')
+    await git('remote', 'add', 'origin', 'https://github.com/molecule-dev/molecule.git')
+    await git('fetch', '--no-tags', '--depth=1', '--filter=blob:none', 'origin', runtime)
+    await git(
+      'sparse-checkout',
+      'set',
+      '--no-cone',
+      '/.editorconfig',
+      '/csharp/Molecule.Api',
+      '/csharp/Molecule.Core',
+      '/csharp/Molecule.Tests/Molecule.Tests.csproj',
+      '/csharp/Molecule.Tests/UserTests.cs',
+      '/csharp/Molecule.Utilities',
+      '/csharp/Molecule.slnx',
+      '/csharp/.gitignore',
+      '/rust/crates/catalogs/data',
+      '/rust/crates/i18n/src/number_symbols.json',
+      '/rust/crates/ci-github-actions/data/workflows.json',
+      '/rust/crates/utilities/data/contract.json',
+      '/rust/crates/molecule-api/src/model_translation_languages.json',
+    )
+    await git('checkout', '--detach', runtime)
+    await cp(join(temp, 'csharp'), root, { recursive: true })
+    await cp(join(temp, '.editorconfig'), join(root, '.editorconfig'))
+    await cp(join(temp, 'rust/crates'), join(root, 'catalogs'), { recursive: true })
+    await rename(join(root, 'Molecule.slnx'), join(root, 'Api.slnx'))
+    const core = join(root, 'Molecule.Core/Molecule.Core.csproj')
+    await writeFile(
+      core,
+      (await readFile(core, 'utf8')).replaceAll('../../rust/crates/', '../catalogs/'),
+    )
+    const program = join(root, 'Molecule.Api/Program.cs')
+    const source = await readFile(program, 'utf8')
+    const marker = 'var builder = WebApplication.CreateBuilder(args);'
+    if (!source.includes(marker)) throw new Error('The C# host configuration entry point changed.')
+    await writeFile(
+      program,
+      source.replace(
+        marker,
+        marker +
+          '\nbuilder.Configuration.AddJsonFile(Path.GetFullPath("../molecule.csharp.json", builder.Environment.ContentRootPath), optional: false);',
+      ),
+    )
+  } finally {
+    await rm(temp, { force: true, recursive: true })
+  }
+}
+
+export async function createCSharpProject(
+  root: string,
+  _name: string,
+  names: string[],
+  install: boolean,
+): Promise<string[]> {
+  const base = names.some((n) => database.safeParse(n).success) ? defaults.slice(0, 2) : defaults
+  const state = select(
+    { revision: runtime, injected: [], packages: [], DatabaseProvider: 'sqlite' },
+    [...base, ...names],
+    true,
+  )
+  await mkdir(root, { recursive: true })
+  if ((await readdir(root)).length) throw new Error('The C# API directory must be empty.')
+  await materialize(root)
+  await writeFile(join(root, manifest), JSON.stringify(state, null, 2) + '\n', { flag: 'wx' })
+  await mkdir(join(root, 'Molecule.Api/Properties'), { recursive: true })
+  await writeFile(
+    join(root, 'Molecule.Api/Properties/launchSettings.json'),
+    JSON.stringify(
+      {
+        profiles: {
+          Api: {
+            commandName: 'Project',
+            environmentVariables: { ASPNETCORE_ENVIRONMENT: 'Development' },
+          },
+        },
+      },
+      null,
+      2,
+    ) + '\n',
+  )
+  if (install) await execa('dotnet', ['restore', 'Api.slnx'], { cwd: root })
+  return state.packages
+}

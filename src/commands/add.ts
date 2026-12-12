@@ -23,6 +23,7 @@ import {
 import { AUTH_PRECONFIGURATION_GUIDANCE } from '../lib/auth-contract.js'
 import { manifestStack, resolveCapability } from '../lib/capability-add.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
+import { changeCSharpProject, detectCSharpProject } from '../lib/csharp-project.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { providerTemplateVars, writeAddedFeatureFiles } from '../lib/feature-files.js'
 import { changeGoProject, detectGoProject, isGoProject } from '../lib/go-project.js'
@@ -238,6 +239,16 @@ export default class Add extends Command {
     }
 
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
+    const csharp = detectCSharpProject(process.cwd())
+    const csharpNames = named.map((argument) => parseAddArgument(argument).name)
+    if (csharp && csharpNames.some((name) => name.startsWith('@molecule/api-'))) {
+      if (flags.dev || csharpNames.some((name) => !name.startsWith('@molecule/api-'))) {
+        this.error('Add C# API packages in a separate command from app or dev dependencies.')
+      }
+      await changeCSharpProject(csharp, csharpNames, flags.inject)
+      this.log(`Updated C# API packages in ${csharp}`)
+      return
+    }
     const rust = detectRustProject(process.cwd())
     const rustNames = named.map((argument) => parseAddArgument(argument).name)
     if (rust && rustNames.some((name) => name.startsWith('@molecule/api-'))) {

@@ -270,6 +270,33 @@ jobs:
   visual-parity:
     uses: ./.github/workflows/visual-parity.yml
 
+  csharp-scaffolds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify C# projects and live Chromium sessions
+        env:
+          CSHARP_RECEIPT: ${{ runner.temp }}/csharp-browser-e2e-receipt.json
+        run: node scripts/verify-csharp-backend.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: csharp-browser-e2e-receipt
+          path: ${{ runner.temp }}/csharp-browser-e2e-receipt.json
+          if-no-files-found: error
+
   rust-scaffolds:
     runs-on: ubuntu-latest
     services:
