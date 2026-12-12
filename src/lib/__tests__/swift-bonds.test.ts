@@ -114,7 +114,33 @@ describe('Swift app wiring', () => {
     expect(() => swiftPackages(['@molecule/app-realtime-socketio'])).toThrow('No native Swift')
   })
   it('resolves supported renderer aliases to one Swift declaration per feature', async () => {
-    const names = ['progress-bar', 'progress-rings', 'achievement-card'].flatMap((feature) =>
+    const names = [
+      'progress-bar',
+      'progress-rings',
+      'achievement-card',
+      'currency-display',
+      'amount-input',
+      'price-range-slider',
+      'adjustment-slider',
+      'password-generator',
+      'password-strength-meter',
+      'secret-row',
+      'danger-zone',
+      'settings-actions-bar',
+      'settings-container',
+      'notification-badge',
+      'status-badge',
+      'trend-chip',
+      'status-summary',
+      'hero-metric-card',
+      'kpi-card',
+      'rating-display',
+      'rating-form',
+      'survey-question',
+      'vote-cluster',
+      'nps-distribution',
+      'emoji-reactions',
+    ].flatMap((feature) =>
       ['angular', 'react', 'solid', 'svelte', 'vue'].map(
         (renderer) => `@molecule/app-${feature}-${renderer}`,
       ),
@@ -126,6 +152,28 @@ describe('Swift app wiring', () => {
       'ProgressBar = ProgressMetric',
       'ProgressRings = [ProgressMetric]',
       'AchievementCard = Achievement',
+      'CurrencyDisplay = Price',
+      'AmountInput = AmountDraft',
+      'PriceRangeSlider = PriceRange',
+      'AdjustmentSlider = Adjustment',
+      'PasswordGenerator = PasswordPolicy',
+      'PasswordStrengthMeter = PasswordAssessment',
+      'SecretRow = SecretEntry',
+      'DangerZone = DestructiveAction',
+      'SettingsActionsBar = SettingsSaveState',
+      'SettingsContainer = SettingsNavigation',
+      'NotificationBadge = NotificationCounter',
+      'StatusBadge = StatusLabel',
+      'TrendChip = TrendMetric',
+      'StatusSummary = ServiceSummary',
+      'HeroMetricCard = HeroMetric',
+      'KpiCard = KpiMetric',
+      'RatingDisplay = RatingScale',
+      'RatingForm = ReviewDraft',
+      'SurveyQuestion = SurveyField',
+      'VoteCluster = VoteState',
+      'NpsDistribution = NetPromoterDistribution',
+      'EmojiReactions = ReactionList',
     ]) {
       expect(content.split('public typealias ' + declaration)).toHaveLength(2)
     }
