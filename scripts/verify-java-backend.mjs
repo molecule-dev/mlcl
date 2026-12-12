@@ -16,6 +16,7 @@ const bin = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const output = resolve(process.env.MOLECULE_JAVA_BROWSER_RECEIPT ?? 'java-browser-e2e-receipt.json')
 const root = await mkdtemp(join(tmpdir(), 'java-scaffolds-'))
 const children = []
+const jwtSecret = randomBytes(48).toString('hex')
 const encryptionKey = randomBytes(32).toString('hex')
 async function port() {
   const listener = createServer()
@@ -29,7 +30,7 @@ async function run(cwd, ...args) {
   const result = await execa(process.execPath, [bin, ...args], {
     cwd,
     stderr: 'inherit',
-    env: { ENCRYPTION_KEY: encryptionKey },
+    env: { JWT_SECRET: jwtSecret, ENCRYPTION_KEY: encryptionKey },
     reject: false,
   })
   if (result.failed) {
@@ -41,7 +42,7 @@ async function run(cwd, ...args) {
 async function boot(cwd, command, args, env, url) {
   const child = spawn(command, args, {
     cwd,
-    env: { ...process.env, ENCRYPTION_KEY: encryptionKey, ...env },
+    env: { ...process.env, JWT_SECRET: jwtSecret, ENCRYPTION_KEY: encryptionKey, ...env },
     stdio: 'inherit',
   })
   children.push(child)
@@ -141,6 +142,11 @@ async function verify(type, database) {
   await swap('database-sqlite', 'database-postgresql')
   if (database === 'sqlite') await swap('database-postgresql', 'database-sqlite')
   for (const [first, second] of [
+    ['jwt-jsonwebtoken', 'jwt-webcrypto'],
+    [
+      'ai-vector-store-memory',
+      database === 'sqlite' ? 'ai-vector-store-chroma' : 'ai-vector-store-pgvector',
+    ],
     ['encryption-webcrypto', 'encryption-aes'],
     ['password-bcrypt', 'password-scrypt'],
     ['rate-limit-memory', 'rate-limit-redis'],
@@ -203,6 +209,7 @@ async function verify(type, database) {
     APP_BASE: origin,
     MOL_E2E_PROVIDER: 'playwright',
     ...session,
+    MOL_JAVA_E2E_ALGORITHM: database === 'sqlite' ? 'RS256' : 'HS256',
     MOL_JAVA_E2E_SESSION_RENEWAL: '1',
     MOL_JAVA_E2E_COMMENTS: '1',
     MOL_JAVA_E2E_REALTIME: '1',

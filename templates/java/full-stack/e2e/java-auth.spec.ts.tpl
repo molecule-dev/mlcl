@@ -91,7 +91,11 @@ test('Java auth and profile survive a browser reload', async ({
     if (process.env.MOL_JAVA_E2E_SESSION_RENEWAL === '1') {
       await test.step('Renew an aged session through Chromium cookies', async () => {
         const claims = (token: string) => {
-          const [, payload] = token.split('.')
+          const [header, payload] = token.split('.')
+          if (!header) throw new Error('The session cookie did not contain a JWT header.')
+          expect(JSON.parse(Buffer.from(header, 'base64url').toString('utf8')).alg).toBe(
+            process.env.MOL_JAVA_E2E_ALGORITHM ?? 'RS256',
+          )
           if (!payload) throw new Error('The session cookie did not contain JWT claims.')
           return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
             iat: number
