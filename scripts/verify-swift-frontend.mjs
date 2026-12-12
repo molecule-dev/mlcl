@@ -13,6 +13,8 @@ import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 
+import { swiftBindingNames } from '../dist/lib/swift-bonds.js'
+
 const cli = resolve(import.meta.dirname, '../bin/run.js')
 const contracts = process.argv[2] === '--contracts'
 const apple = process.platform === 'darwin'
@@ -53,6 +55,12 @@ function scaffold(type) {
   const wiring = () => readFileSync(join(app, 'Sources/AppModel/Bonds.swift'), 'utf8')
   mlcl(root, 'add', '@molecule/app-auth', '--inject')
   assert.ok(wiring().includes('"@molecule/app-auth"'))
+  const bindings = type === 'app' ? swiftBindingNames() : []
+  if (bindings.length) {
+    mlcl(root, 'add', ...bindings, '--inject')
+    const generated = wiring()
+    for (const binding of bindings) assert.ok(generated.includes(JSON.stringify(binding)), binding)
+  }
   for (const [from, to] of swaps) {
     assert.ok(wiring().includes('"@molecule/app-' + from + '"'), from)
     mlcl(root, 'swap', '@molecule/app-' + to, '--replace', '@molecule/app-' + from)
@@ -71,6 +79,7 @@ function scaffold(type) {
   receipt.projects.push({
     type,
     revision,
+    injectedBindings: bindings.length + 1,
     swaps,
     check: 'passed',
     swiftUI: apple ? 'testAccountScene' : undefined,

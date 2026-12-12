@@ -52,6 +52,19 @@ const bindings: Record<string, [string, string]> = {
     'MoleculeCore',
     'public typealias Hotkeys = ShortcutRegistry',
   ],
+  '@molecule/app-fonts': ['MoleculeCore', 'public typealias Typeface = FontDefinition'],
+  '@molecule/app-stepper': ['MoleculeFeatures', 'public static let stepper = StepSequence.bond'],
+  '@molecule/app-stepper-default': ['MoleculeFeatures', 'public typealias Steps = StepSequence'],
+  '@molecule/app-timeline': ['MoleculeFeatures', 'public static let timeline = Chronology.bond'],
+  '@molecule/app-timeline-default': ['MoleculeFeatures', 'public typealias Events = Chronology'],
+  '@molecule/app-date-range-picker': [
+    'MoleculeFeatures',
+    'public static let datePicker = DateSelection.bond',
+  ],
+  '@molecule/app-date-range-picker-default': [
+    'MoleculeFeatures',
+    'public typealias Dates = DateSelection',
+  ],
   '@molecule/app-bond': ['MoleculeCore', 'public static let registry = BondRegistry()'],
   '@molecule/app-routing': ['MoleculeCore', 'public typealias Router = Navigation'],
   '@molecule/app-query': [
@@ -185,6 +198,62 @@ for (const [feature, declaration] of Object.entries({
   'mini-calendar': 'public typealias MiniCalendar = MonthGrid',
   'time-slot-picker': 'public typealias TimeSlotPicker = SlotSelection',
   'habit-streak-card': 'public typealias HabitStreakCard = HabitStreak',
+  'listing-card': 'public typealias ListingCard = Listing',
+  'vendor-card': 'public typealias VendorCard = VendorProfile',
+  'job-listing-row': 'public typealias JobListingRow = JobListing',
+  'subscription-plan-card': 'public typealias SubscriptionPlanCard = SubscriptionPlan',
+  'pricing-table': 'public typealias PricingTable = PricingMatrix',
+  'loyalty-tier-badge': 'public typealias LoyaltyTierBadge = LoyaltyProgress',
+  'order-timeline': 'public typealias OrderTimeline = OrderHistory',
+  'ticker-row': 'public typealias TickerRow = MarketQuote',
+  'transactions-table': 'public typealias TransactionsTable = TransactionLedger',
+  checklist: 'public typealias Checklist = TaskChecklist',
+  'flashcard-card': 'public typealias FlashcardCard = StudyCard',
+  'quiz-card': 'public typealias QuizCard = QuizQuestion',
+  'class-schedule': 'public typealias ClassSchedule = WeeklySchedule',
+  gradebook: 'public typealias Gradebook = CourseGrades',
+  'leaderboard-row': 'public typealias LeaderboardRow = RankedPlayer',
+  'leaderboard-list': 'public typealias LeaderboardList = Standings',
+  'reputation-badge': 'public typealias ReputationBadge = ReputationScore',
+  'note-card': 'public typealias NoteCard = StudyNote',
+  'auth-brand-header': 'public typealias AuthBrandHeader = LoginBrand',
+  'auth-modal': 'public typealias AuthModal = LoginSheet',
+  'oauth-buttons': 'public typealias OAuthButtons = OAuthChoices',
+  'oauth-logos': 'public typealias OAuthLogos = ProviderMark',
+  'onboarding-modal': 'public typealias OnboardingModal = OnboardingFlow',
+  'notification-center': 'public typealias NotificationCenter = NotificationPanel',
+  'notifications-page': 'public typealias NotificationsPage = NotificationPager',
+  'root-error-boundary': 'public typealias RootErrorBoundary = RootRecovery',
+  'feature-flag-row': 'public typealias FeatureFlagRow = ManagedFeature',
+  stepper: 'public typealias Stepper = StepSequence',
+  timeline: 'public typealias Timeline = Chronology',
+  'stage-timeline': 'public typealias StageTimeline = StepSequence',
+  'status-timeline': 'public typealias StatusTimeline = StepSequence',
+  'day-timeline': 'public typealias DayTimeline = DayRail',
+  'log-viewer': 'public typealias LogViewer = LogStream',
+  'diff-viewer': 'public typealias DiffViewer = LineDiff',
+  'code-block': 'public typealias CodeBlock = CodeSnippet',
+  'http-inspector': 'public typealias HttpInspector = RequestDraft',
+  'webhook-inspector': 'public typealias WebhookInspector = DeliveryHistory',
+  'trace-waterfall': 'public typealias TraceWaterfall = TraceLayout',
+  'exif-panel': 'public typealias ExifPanel = PhotoMetadata',
+  header: 'public typealias Header = BrandHeader',
+  footer: 'public typealias Footer = AppFooter',
+  'nav-chrome': 'public typealias NavChrome = NavigationLayout',
+  'page-chrome': 'public typealias PageChrome = PageHeading',
+  'detail-page-layout': 'public typealias DetailPageLayout = DetailPage',
+  'shell-layout': 'public typealias ShellLayout = ShellFrame',
+  'top-nav-layout': 'public typealias TopNavLayout = TopNavigation',
+  'sidebar-layout': 'public typealias SidebarLayout = SidebarNavigation',
+  'storefront-chrome': 'public typealias StorefrontChrome = Storefront',
+  sparkline: 'public typealias SparklineChart = Sparkline',
+  heatmap: 'public typealias HeatmapChart = Heatmap',
+  'word-cloud': 'public typealias WordCloudChart = WordCloud',
+  'chart-wrapper': 'public typealias ChartCard = ChartWrapper',
+  'color-picker': 'public typealias ColorPicker = PickerColor',
+  'color-swatch-picker': 'public typealias SwatchPicker = SwatchPalette',
+  'bias-indicator': 'public typealias BiasIndicator = BiasScore',
+  'weather-card': 'public typealias WeatherCard = WeatherReport',
   'achievement-card': 'public typealias AchievementCard = Achievement',
   'currency-display': 'public typealias CurrencyDisplay = Price',
   'amount-input': 'public typealias AmountInput = AmountDraft',
@@ -215,6 +284,52 @@ for (const [feature, declaration] of Object.entries({
   for (const renderer of ['angular', 'react', 'solid', 'svelte', 'vue']) {
     bindings[`@molecule/app-${feature}-${renderer}`] = binding
   }
+}
+
+// Font providers are bundled in the pinned SDK. Only interpolate catalog IDs.
+for (const font of [
+  'arimo',
+  'caveat',
+  'dm-mono',
+  'dm-sans',
+  'dm-serif-display',
+  'eb-garamond',
+  'ibm-plex-mono',
+  'ibm-plex-sans',
+  'inter',
+  'inter-tight',
+  'ionicons',
+  'jetbrains-mono',
+  'lato',
+  'lora',
+  'manrope',
+  'material-symbols',
+  'merriweather',
+  'newsreader',
+  'noto-serif',
+  'playfair-display',
+  'plus-jakarta-sans',
+  'public-sans',
+  'sora',
+  'source-sans-3',
+  'source-serif-4',
+  'space-grotesk',
+  'space-mono',
+  'system',
+]) {
+  const name = font
+    .split('-')
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join('')
+  bindings['@molecule/app-fonts-' + font] = [
+    'MoleculeCore',
+    `public static func font${name}() throws -> FontDefinition { try .load("${font}") }`,
+  ]
+}
+
+/** Exercise every supported native declaration together in the generated app. */
+export function swiftBindingNames(): string[] {
+  return Object.keys(bindings).sort()
 }
 
 // Locale names are validated against the installed SDK, which may predate this CLI.
