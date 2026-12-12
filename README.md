@@ -220,6 +220,16 @@ microphone access when recording starts. Configure the target platform's
 microphone permissions before using it. Browsers require a secure context
 such as HTTPS or localhost.
 
+For calendars, charts and maps, run
+
+```bash
+npx mlcl add @molecule/app-calendar @molecule/app-charts @molecule/app-maps --inject
+```
+
+The calendar supports editable events. Read the chart provider’s `supportedTypes`
+before choosing a renderer. Map tiles require a style, attribution and the
+app package name. Without tiles the map can still display local overlays.
+
 Use `mlcl swap` to switch state, storage or theme providers.
 
 For app-only development, point the proxy in `app/web_dev_config.yaml` at a

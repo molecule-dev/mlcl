@@ -94,6 +94,9 @@ describe('mlcl Flutter app commands', () => {
       '@molecule/app-network',
       '@molecule/app-share',
       '@molecule/app-haptics',
+      '@molecule/app-calendar',
+      '@molecule/app-charts',
+      '@molecule/app-maps',
     ]
     await run(Add, [...optional])
     expect(readFileSync(bonds, 'utf8')).toBe(original)
@@ -117,6 +120,9 @@ describe('mlcl Flutter app commands', () => {
     ['network', '@molecule/app-network'],
     ['share', '@molecule/app-share'],
     ['haptics', '@molecule/app-haptics'],
+    ['calendar', '@molecule/app-calendar'],
+    ['charts', '@molecule/app-charts'],
+    ['maps', '@molecule/app-maps'],
   ])('keeps the optional %s binding intact when a swap is requested', async (category, name) => {
     await run(Add, [name, '--inject'])
     const enabled = original.replace('\n};', `\n  '${name}',\n};`)

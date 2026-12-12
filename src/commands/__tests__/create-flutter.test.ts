@@ -91,8 +91,19 @@ describe('mlcl create --framework flutter', () => {
       expect(read('AGENTS.md')).toContain('app/lib/bonds.dart')
       expect(read('README.md')).toContain('app/build/web/')
       expect(read('app/web_dev_config.yaml')).toContain('/api/')
+      const bonds = read('app/lib/bonds.dart')
       for (const choices of Object.values(getRawRegistry().flutterApp!.providers)) {
-        for (const choice of choices) expect(read('app/lib/bonds.dart')).toContain(choice)
+        for (const choice of choices) expect(bonds).toContain(choice)
+      }
+      const compact = bonds.replace(/\s+/g, ' ')
+      for (const [category, key, provider] of [
+        ['calendar', 'calendarBond', 'FlutterCalendarProvider'],
+        ['charts', 'chartBond', 'FlutterCharts'],
+        ['maps', 'mapsBond', 'FlutterMaps'],
+      ]) {
+        expect(compact).toContain(
+          `case '@molecule/app-${category}': bond(features.${key}, const features.${provider}());`,
+        )
       }
       if (type === 'full-stack') {
         expect(manifest.workspaces).toEqual(['api'])

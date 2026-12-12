@@ -82,6 +82,12 @@ void configureBonds({Set<String> enabled = optionalProviders}) {
         bond(device.shareBond, device.NativeShare());
       case '@molecule/app-haptics':
         bond(device.hapticsBond, device.NativeHaptics());
+      case '@molecule/app-calendar':
+        bond(features.calendarBond, const features.FlutterCalendarProvider());
+      case '@molecule/app-charts':
+        bond(features.chartBond, const features.FlutterCharts());
+      case '@molecule/app-maps':
+        bond(features.mapsBond, const features.FlutterMaps());
       default:
         throw UnsupportedError(name);
     }

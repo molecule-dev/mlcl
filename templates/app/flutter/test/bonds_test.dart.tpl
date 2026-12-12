@@ -78,6 +78,18 @@ void main() {
       isBonded(device.hapticsBond),
       optionalProviders.contains('@molecule/app-haptics'),
     );
+    expect(
+      isBonded(features.calendarBond),
+      optionalProviders.contains('@molecule/app-calendar'),
+    );
+    expect(
+      isBonded(features.chartBond),
+      optionalProviders.contains('@molecule/app-charts'),
+    );
+    expect(
+      isBonded(features.mapsBond),
+      optionalProviders.contains('@molecule/app-maps'),
+    );
     final store = getProvider(stateBond).createStore(10);
     addTearDown(store.dispose);
     final changes = <int>[];
@@ -146,6 +158,68 @@ void main() {
     palette.execute('settings');
     expect(selected, isTrue);
   });
+
+  test(
+    'calendar, chart and map bonds reflect changes to a scheduled visit',
+    () {
+      addTearDown(reset);
+      configureBonds(
+        enabled: const {
+          '@molecule/app-calendar',
+          '@molecule/app-charts',
+          '@molecule/app-maps',
+        },
+      );
+
+      final day = DateTime(2026, 3, 12);
+      final calendar = getProvider(features.calendarBond).createCalendar(
+        features.CalendarOptions(
+          date: day,
+          view: features.CalendarView.day,
+          events: const [],
+        ),
+      );
+      addTearDown(calendar.dispose);
+      final visit = features.CalendarEvent(
+        id: 'visit',
+        title: 'Field visit',
+        start: day.copyWith(hour: 9),
+        end: day.copyWith(hour: 10),
+      );
+      calendar.addEvent(visit);
+      expect(calendar.during(day, DateTime(2026, 3, 13)).single.id, visit.id);
+
+      final chart = getProvider(features.chartBond).createChart(
+        features.ChartConfig(
+          type: features.ChartType.bar,
+          labels: const ['Thursday'],
+          datasets: [
+            features.ChartDataset.values('Visits', [calendar.events.length]),
+          ],
+        ),
+      );
+      addTearDown(chart.dispose);
+      expect(chart.datasets.single.points.single.y, 1);
+
+      const site = features.LatLng(51.5, -0.12);
+      final map = getProvider(features.mapsBond)
+          .createMap(const features.MapConfig(center: site));
+      addTearDown(map.dispose);
+      map.addMarker(features.MapPin(visit.id, site, title: visit.title));
+      expect(map.markers.single.title, 'Field visit');
+
+      calendar.next();
+      expect(calendar.date, DateTime(2026, 3, 13));
+      final next = calendar.during(calendar.date, DateTime(2026, 3, 14));
+      chart.addData('Friday', [next.length]);
+      expect(chart.labels, ['Thursday', 'Friday']);
+      expect(chart.datasets.single.points.map((point) => point.y), [1, 0]);
+      map.removeMarker(visit.id);
+      expect(map.markers, isEmpty);
+      calendar.destroy();
+      expect(calendar.events, isEmpty);
+    },
+  );
 
   test(
     'media bonds validate sources and cancel before requesting a microphone',

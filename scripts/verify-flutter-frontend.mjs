@@ -92,7 +92,7 @@ function scaffold(type) {
   const optional = Object.values(providers)
     .filter((choices) => choices.length === 1)
     .flat()
-  assert.ok(optional.length >= 23)
+  assert.ok(optional.length >= 26)
   assert.equal(new Set(optional).size, optional.length)
   for (const name of [
     '@molecule/app-icons-molecule',
@@ -105,6 +105,9 @@ function scaffold(type) {
     '@molecule/app-network',
     '@molecule/app-share',
     '@molecule/app-haptics',
+    '@molecule/app-calendar',
+    '@molecule/app-charts',
+    '@molecule/app-maps',
   ]) {
     assert.ok(optional.includes(name), `Missing Flutter injection for ${name}`)
   }

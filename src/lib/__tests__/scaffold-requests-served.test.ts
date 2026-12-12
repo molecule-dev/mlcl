@@ -42,7 +42,16 @@ const EVERY_FEATURE = [
   '@molecule/api-two-factor-otplib',
 ]
 
-const FRAMEWORKS = ['react', 'vue', 'svelte', 'solid', 'angular', 'react-native-web', 'nextjs']
+const FRAMEWORKS = [
+  'react',
+  'vue',
+  'svelte',
+  'solid',
+  'angular',
+  'react-native-web',
+  'nextjs',
+  'flutter',
+]
 
 /** The package sources the checker follows imports into. */
 function packageSources(): PackageSources {
@@ -109,7 +118,13 @@ describe.each(FRAMEWORKS)('a %s full-stack scaffold with every feature', (framew
     const requests = appRequests(join(project, 'app'), sources).map(
       (request) => `${request.method} ${request.path}`,
     )
-    expect(requests).toContain('get /api/billing/status')
+    if (framework === 'flutter') {
+      expect(requests).toHaveLength(8)
+      expect(requests).toContain('post /api/users/log-in')
+      expect(requests).toContain('post /api/users/logout')
+    } else {
+      expect(requests).toContain('get /api/billing/status')
+    }
     expect(requests).toContain('patch /api/users/:param/password')
     const routes = servedRoutes(join(project, 'api'), sources).map(
       (route) => `${route.method} ${route.path}`,

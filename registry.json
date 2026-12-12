@@ -1,7 +1,7 @@
 {
   "version": 1,
   "flutterApp": {
-    "revision": "bd40c326ab57c4a0fec0503450f3b24638d27c0a",
+    "revision": "b271c47643a5cf9c098a7def4cc3be2dbcf70e97",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -88,6 +88,15 @@
       ],
       "haptics": [
         "@molecule/app-haptics"
+      ],
+      "calendar": [
+        "@molecule/app-calendar"
+      ],
+      "charts": [
+        "@molecule/app-charts"
+      ],
+      "maps": [
+        "@molecule/app-maps"
       ]
     }
   },
