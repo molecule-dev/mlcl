@@ -9,10 +9,11 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'b2f10d7fca82e346c737b6bcca309fe254701c98'
+const runtime = '0ef7e808266ef1192dd9800629bd3379e77315ba'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
+  'ai-summarization': new Set(['@molecule/api-ai-summarization-molecule']),
   'ai-decisions': new Set(
     ['intern-decision', 'jeff', 'jev', 'kev', 'laya', 'liquid-d1', 'llm', 'molecule'].map(
       (name) => '@molecule/api-ai-decisions-' + name,
@@ -32,8 +33,17 @@ const namedProviders = {
     ['github', 'gitlab', 'gitea', 'smolforge'].map((name) => '@molecule/api-git-provider-' + name),
   ),
 }
-const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions'] as const
+const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions', 'ai-summarization'] as const
 const optionalCategories = [
+  'ai-speech',
+  'ai-image-generation',
+  'ai-embeddings',
+  'ocr',
+  'screenshots',
+  'document-text',
+  'web-content',
+  'web-search',
+  'geolocation',
   'webhook',
   'uptime',
   'i18n',
@@ -60,6 +70,15 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  'ai-speech': ['@molecule/api-ai-speech-molecule'],
+  'ai-image-generation': ['@molecule/api-ai-image-generation-molecule'],
+  'ai-embeddings': ['@molecule/api-ai-embeddings-molecule'],
+  ocr: ['@molecule/api-ocr-molecule'],
+  screenshots: ['@molecule/api-screenshots-molecule'],
+  'document-text': ['@molecule/api-document-text-molecule'],
+  'web-content': ['@molecule/api-web-content-molecule'],
+  'web-search': ['@molecule/api-web-search-molecule', '@molecule/api-web-search-brave'],
+  geolocation: ['@molecule/api-geolocation-molecule'],
   webhook: [
     '@molecule/api-webhook-capture',
     '@molecule/api-webhook-http',
@@ -175,6 +194,7 @@ const schema = z.object({
   ai: z.array(z.string()),
   config: z.string().optional(),
   'ai-decisions': z.array(z.string()).default([]),
+  'ai-summarization': z.array(z.string()).default([]),
   'agent-transcript': z.string().optional(),
   oauth: z.array(z.string()).default([]),
   'git-provider': z.array(z.string()),
@@ -194,6 +214,15 @@ const schema = z.object({
   i18n: z.string().optional(),
   uptime: z.string().optional(),
   webhook: z.string().optional(),
+  geolocation: z.string().optional(),
+  'web-search': z.string().optional(),
+  'web-content': z.string().optional(),
+  'document-text': z.string().optional(),
+  screenshots: z.string().optional(),
+  ocr: z.string().optional(),
+  'ai-embeddings': z.string().optional(),
+  'ai-image-generation': z.string().optional(),
+  'ai-speech': z.string().optional(),
   weather: z.string().optional(),
 })
 
@@ -367,6 +396,16 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-web-search-brave" => Molecule.WebSearch.Brave,
+  "@molecule/api-ai-speech-molecule" => Molecule.AiSpeech.Hosted,
+  "@molecule/api-ai-image-generation-molecule" => Molecule.AiImageGeneration.Hosted,
+  "@molecule/api-ai-embeddings-molecule" => Molecule.AiEmbeddings.Hosted,
+  "@molecule/api-ocr-molecule" => Molecule.Ocr.Hosted,
+  "@molecule/api-screenshots-molecule" => Molecule.Screenshots.Hosted,
+  "@molecule/api-document-text-molecule" => Molecule.DocumentText.Hosted,
+  "@molecule/api-web-content-molecule" => Molecule.WebContent.Hosted,
+  "@molecule/api-web-search-molecule" => Molecule.WebSearch.Hosted,
+  "@molecule/api-geolocation-molecule" => Molecule.Geolocation.Hosted,
   "@molecule/api-uptime-fetch" => Molecule.Uptime.Fetch,
   "@molecule/api-uptime-molecule" => Molecule.Uptime.Hosted,
   "@molecule/api-webhook-http" => Molecule.Webhook.HTTP,
@@ -404,7 +443,7 @@ transports = %{
 
 bonds =
   for category <-
-        ~w(uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
+        ~w(geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
       manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
@@ -647,7 +686,15 @@ password =
 config :molecule_core,
   providers: providers,
   bonds: bonds,
-  named: named ++ git ++ oauth ++ decisions,
+  named:
+    named ++
+      git ++
+      oauth ++
+      decisions ++
+      for(
+        "@molecule/api-ai-summarization-molecule" <- manifest["ai-summarization"] || [],
+        do: {"ai-summarization", "molecule", {Molecule.AiSummarization.Hosted, []}}
+      ),
   packages: manifest["packages"],
   password: password
 
@@ -788,6 +835,42 @@ config :molecule_web, MoleculeWeb.Endpoint,
 
     if manifest["import-export"] do
       assert %{jobId: ^id, status: "pending"} = Molecule.ImportExport.get_job_status(id)
+    end
+  end
+
+  test "hosted provider registration, validation and search replacement" do
+    manifest = Jason.decode!(File.read!("molecule.elixir.json"))
+
+    for {k, registry} <- [
+          {"geolocation", Molecule.Geolocation},
+          {"web-search", Molecule.WebSearch},
+          {"web-content", Molecule.WebContent},
+          {"document-text", Molecule.DocumentText},
+          {"screenshots", Molecule.Screenshots},
+          {"ocr", Molecule.Ocr},
+          {"ai-embeddings", Molecule.AiEmbeddings},
+          {"ai-image-generation", Molecule.AiImageGeneration},
+          {"ai-speech", Molecule.AiSpeech}
+        ] do
+      assert registry.has_provider?() == is_binary(manifest[k])
+
+      if package = manifest[k] do
+        {module, []} = registry.provider!()
+        assert package == "@molecule/api-" <> k <> "-" <> module.name()
+      end
+    end
+
+    if manifest["geolocation"] do
+      assert Molecule.Geolocation.distance(%{"lat" => 0, "lng" => 0}, %{"lat" => 0, "lng" => 0}) ==
+               0
+    end
+
+    if manifest["ai-summarization"] != [] do
+      assert {Molecule.AiSummarization.Hosted, []} = Molecule.AiSummarization.by_name("molecule")
+
+      assert_raise Molecule.Hosted.Error, fn ->
+        Molecule.AiSummarization.Hosted.summarize([], %{"text" => ""})
+      end
     end
   end
 

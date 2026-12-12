@@ -109,6 +109,16 @@ async function exercise(root, full) {
   for (const name of [
     'resource-review',
     'resource-reaction',
+    'geolocation-molecule',
+    'web-search-molecule',
+    'web-content-molecule',
+    'document-text-molecule',
+    'screenshots-molecule',
+    'ocr-molecule',
+    'ai-embeddings-molecule',
+    'ai-image-generation-molecule',
+    'ai-speech-molecule',
+    'ai-summarization-molecule',
     'uptime-fetch',
     'webhook-capture',
     'i18n-simple',
@@ -191,6 +201,7 @@ async function exercise(root, full) {
   assert.deepEqual((await config())['ai-decisions'], ['@molecule/api-ai-decisions-liquid-d1'])
   assert(!(await config()).packages.includes('@molecule/api-ai-decisions-jeff'))
   await swap('webhook', 'capture', 'http')
+  await swap('web-search', 'molecule', 'brave')
   await swap('uptime', 'fetch', 'molecule')
   await swap('weather', 'open-meteo', 'openweather')
   await swap('rate-limit', 'memory', 'redis')
@@ -210,6 +221,7 @@ async function exercise(root, full) {
   await swap('password', 'scrypt', 'bcrypt')
   await swap('agent-transcript', 'markdown-chat', 'codex')
   await swap('webhook', 'http', 'queue')
+  await swap('web-search', 'brave', 'molecule')
   await swap('uptime', 'molecule', 'fetch')
   await swap('weather', 'openweather', 'open-meteo')
   await swap('jwt', 'webcrypto', 'jsonwebtoken')
