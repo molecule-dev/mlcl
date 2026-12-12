@@ -4,6 +4,8 @@ build/
 .astro/
 .next/
 out/
+.nuxt/
+.output/
 node_modules/
 *.md
 coverage/
