@@ -351,6 +351,82 @@ test('Ruby auth and profile survive a browser reload', async ({
       await expect(homeHeading(changedName), 'Profile after correct password').toBeVisible()
       await expect.poll(hasSessionCookie, { message: 'Cookie after correct password' }).toBe(true)
     })
+    if (process.env.MOL_RUBY_E2E_FACTOR === '1') {
+      await test.step('Verify the authenticator challenge and reject a reused code', async () => {
+        const result = await page.evaluate(
+          async ({ email, password }) => {
+            const post = (
+              url: string,
+              body: Record<string, unknown>,
+              credentials: RequestCredentials = 'same-origin',
+            ) =>
+              fetch(url, {
+                method: 'POST',
+                credentials,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+              })
+            const { user } = await (await fetch('/api/users/me')).json()
+            const route = '/api/users/' + user.id + '/verify-two-factor'
+            const setup = await post(route, { action: 'setup' })
+            if (!setup.ok) throw new Error('Could not provision the test authenticator')
+            const { secret } = await setup.json()
+            // Derive the authenticator code independently from Rails using browser Web Crypto.
+            const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+            const bits = Array.from(String(secret), (letter) =>
+              alphabet.indexOf(letter).toString(2).padStart(5, '0'),
+            ).join('')
+            const bytes = Uint8Array.from(bits.match(/.{8}/g) ?? [], (byte) =>
+              Number.parseInt(byte, 2),
+            )
+            const key = await crypto.subtle.importKey(
+              'raw',
+              bytes,
+              { name: 'HMAC', hash: 'SHA-1' },
+              false,
+              ['sign'],
+            )
+            const code = async (step: number) => {
+              const counter = new DataView(new ArrayBuffer(8))
+              counter.setUint32(4, step)
+              const mac = new DataView(await crypto.subtle.sign('HMAC', key, counter))
+              const offset = mac.getUint8(mac.byteLength - 1) & 15
+              return String((mac.getUint32(offset) & 0x7fffffff) % 1000000).padStart(6, '0')
+            }
+            const step = Math.floor(Date.now() / 30000)
+            const token = await code(step - 1)
+            const enable = await post(route, { action: 'enable', token })
+            const challenge = await post('/api/users/log-in', { email, password }, 'omit')
+            const replay = await post(
+              '/api/users/log-in',
+              { email, password, twoFactorToken: token },
+              'omit',
+            )
+            const disable = await post(route, { action: 'disable', token: await code(step) })
+            return [
+              enable.status,
+              challenge.status,
+              (await challenge.json()).twoFactorRequired,
+              replay.status,
+              (await replay.json()).errorKey,
+              disable.status,
+              (await disable.json()).twoFactorEnabled,
+            ]
+          },
+          { email, password: updatedPassword },
+        )
+        expect(result).toEqual([
+          200,
+          206,
+          true,
+          403,
+          'user.error.invalidTwoFactorToken',
+          200,
+          false,
+        ])
+        expect(await hasSessionCookie()).toBe(true)
+      })
+    }
   } finally {
     expect.soft(pageErrors, 'Uncaught browser errors').toBe(0)
     expect.soft(serverErrors, 'Unexpected API server errors').toEqual([])

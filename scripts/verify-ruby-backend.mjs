@@ -59,7 +59,9 @@ async function verifyBonds(dir, expected) {
       namespace = slot == 'password' ? Molecule : Molecule::Providers
       abort "Wrong provider for #{slot}" unless provider.class == namespace.const_get(expected, false)
     end
-    abort 'HTTP selection failed' unless Molecule::HTTP.client.is_a?(Molecule::Providers::HttpFetch)
+    http_class = ARGV.fetch(2) == 'http-axios' ? Molecule::Providers::HttpAxios : Molecule::Providers::HttpFetch
+    abort 'HTTP selection failed' unless Molecule::HTTP.client.is_a?(http_class)
+    abort 'Missing factor provider' unless Molecule::Bond.require('two-factor').is_a?(Molecule::Providers::Totp)
     payments = Molecule::Bond.require(:payments)
     abort 'Expected simulator' unless payments.is_a?(Molecule::Providers::PaymentsCapture)
     payments.update_subscription(userId: 'sample', newProductId: 'monthly')
@@ -96,10 +98,12 @@ async function verifyBonds(dir, expected) {
       queue.close
     end
   `
-  const git = (await manifest(dir)).injected
+  const { injected } = await manifest(dir)
+  const http = injected.find((name) => name.startsWith(prefix + 'http-')).slice(prefix.length)
+  const git = injected
     .find((name) => name.startsWith(prefix + 'git-provider-'))
     .slice((prefix + 'git-provider-').length)
-  await execa('bundle', ['exec', 'ruby', '-e', script, JSON.stringify(expected), git], {
+  await execa('bundle', ['exec', 'ruby', '-e', script, JSON.stringify(expected), git, http], {
     cwd: dir,
     env: { RAILS_ENV: 'test' },
   })
@@ -167,6 +171,7 @@ async function exercise(cwd, dir) {
     'analytics-mixpanel',
     'payments-capture',
     'http-fetch',
+    'two-factor-otplib',
     'git-provider-github',
   ]) {
     await run(cwd, 'add', prefix + pkg, '--inject')
@@ -181,6 +186,7 @@ async function exercise(cwd, dir) {
     ['emails-capture', 'emails-sendmail'],
     ['emails-sendmail', 'emails-sendgrid'],
     ['git-provider-github', 'git-provider-gitlab'],
+    ['http-fetch', 'http-axios'],
     ['analytics-mixpanel', 'analytics-posthog'],
     ['secrets-env', 'secrets-doppler'],
     ['queue-memory', 'queue-redis'],
@@ -261,6 +267,7 @@ async function browser() {
           MOL_E2E_PROVIDER: 'playwright',
           MOL_RUBY_E2E_REALTIME: '1',
           MOL_RUBY_E2E_COMMENTS: '1',
+          MOL_RUBY_E2E_FACTOR: '1',
           PLAYWRIGHT_JSON_OUTPUT_FILE: report,
         },
       },
@@ -285,6 +292,7 @@ async function browser() {
         'Require sign-in after browsing to private routes',
         'Reject an incorrect password on the login page',
         'Sign in with the updated password',
+        'Verify the authenticator challenge and reject a reused code',
       ],
     )
     const version = Buffer.from(
