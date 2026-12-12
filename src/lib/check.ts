@@ -422,6 +422,18 @@ export function planCheckSteps(
     skipped.push({ kind, name, reason })
   }
 
+  for (const pkg of selected.filter((item) => item.runtime === 'ruby')) {
+    const commands = {
+      typecheck: 'bundle exec ruby -c config.ru',
+      lint: 'bundle exec rubocop',
+      build: 'bundle exec ruby -r ./config/environment -e "Rails.application.eager_load!"',
+      unit: 'bundle exec rspec',
+    } as const
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, commands[kind])
+    }
+  }
+
   for (const pkg of selected.filter((item) => item.runtime === 'swift')) {
     if (wanted.has('build')) add('build', pkg, 'swift build')
     else if (wanted.has('typecheck'))
@@ -451,18 +463,6 @@ export function planCheckSteps(
   }
 
   for (const p of code) {
-    if (p.runtime === 'ruby') {
-      const commands = {
-        typecheck: 'bundle exec ruby -c config.ru',
-        lint: 'bundle exec rubocop',
-        build: 'bundle exec ruby -r ./config/environment -e "Rails.application.eager_load!"',
-        unit: 'bundle exec rspec',
-      } as const
-      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
-        if (wanted.has(kind)) add(kind, p, commands[kind])
-      }
-      continue
-    }
     if (p.python) {
       const commands = {
         typecheck: 'uv run --locked mypy --ignore-missing-imports app.py molecule_generated.py',
