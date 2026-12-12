@@ -439,7 +439,7 @@ export default class Create extends Command {
       this.error('The Rust scaffold uses Molecule’s built-in authentication routes.')
     }
     if (flags.language === 'rust' && flags.runtime !== undefined) {
-      this.error('--runtime selects a native Hono profile. Omit it for the Rust backend.')
+      this.error('--runtime selects a native API runtime profile. Omit it for the Rust backend.')
     }
 
     // Validate the name argument BEFORE any path is derived from it. The name
