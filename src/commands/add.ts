@@ -547,6 +547,8 @@ export default class Add extends Command {
     const worker =
       framework === 'react-native' ||
       appFramework?.bundler === 'next' ||
+      appFramework?.bundler === 'astro' ||
+      appFramework?.bundler === 'sveltekit' ||
       appFramework?.bundler === 'nuxt'
         ? undefined
         : serviceWorkerPackageFor(names)

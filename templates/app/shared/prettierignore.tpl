@@ -1,4 +1,7 @@
 dist/
+build/
+.svelte-kit/
+.astro/
 .next/
 out/
 .nuxt/

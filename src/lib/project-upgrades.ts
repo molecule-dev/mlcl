@@ -132,6 +132,7 @@ const IGNORED_DIRS = new Set([
   '.nuxt',
   '.output',
   '.svelte-kit',
+  '.astro',
   '.cache',
   '.turbo',
   '.experiments',

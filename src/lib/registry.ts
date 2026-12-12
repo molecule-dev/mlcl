@@ -1095,7 +1095,9 @@ export function detectAppFramework(
 ): string | undefined {
   // Primary: explicit framework marker set by mlcl create
   if (moleculeMeta?.framework) return moleculeMeta.framework
-  // Fallback: match framework deps/devDeps from registry
+  // Fallback: prefer frameworks whose distinguishing adapter/runtime is present before
+  // broader matches (e.g. SvelteKit SSR's @sveltejs/adapter-node over static Svelte).
+  if ('@sveltejs/adapter-node' in deps) return 'sveltekit'
   const frameworks = loadAppFrameworks()
   for (const [name, fw] of Object.entries(frameworks)) {
     const fwDeps = [...Object.keys(fw.dependencies ?? {}), ...Object.keys(fw.devDependencies ?? {})]
