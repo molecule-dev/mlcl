@@ -901,11 +901,16 @@ export function findUnbondedCores(
     if (SELF_DEFAULTING_CORES.has(name)) continue
     const entry = registry.packages[name]
     if (!entry || entry.type !== 'core') continue
-    if (entry.defaultBond || entry.defaultBondSetup || entry.defaultProvider) continue
+    if (entry.defaultBond || entry.defaultBondSetup) continue
     const providers = providersByCore.get(name)
     if (!providers || providers.length === 0) continue
     if (providers.some((provider) => present.has(provider))) continue
-    unbonded.push({ core: name, providers: [...providers].sort() })
+    const sorted = [...providers].sort((a, b) => {
+      if (a === entry.defaultProvider) return -1
+      if (b === entry.defaultProvider) return 1
+      return a.localeCompare(b)
+    })
+    unbonded.push({ core: name, providers: sorted })
   }
   return unbonded
 }

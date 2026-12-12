@@ -28,8 +28,7 @@ export default class Upgrade extends Command {
   static runNpmInstall = npmInstall
   static runProjectCheck = runRecordedCheck
 
-  static override description =
-    'Upgrade installed @molecule/* packages to newer exact pins with changelog summaries, then run npm install and mlcl check'
+  static override description = `Upgrade installed @molecule/* packages to newer exact pins with changelog summaries, then run npm install and ${CLI_COMMAND} check`
 
   static override examples = [
     '<%= config.bin %> upgrade',
@@ -69,7 +68,7 @@ export default class Upgrade extends Command {
       allowNo: true,
     }),
     check: Flags.boolean({
-      description: 'Run mlcl check after installing upgraded packages (pass --no-check to skip)',
+      description: `Run ${CLI_COMMAND} check after installing upgraded packages (pass --no-check to skip)`,
       default: true,
       allowNo: true,
     }),

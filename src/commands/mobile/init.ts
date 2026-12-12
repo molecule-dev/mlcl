@@ -1,5 +1,6 @@
 import * as p from '@clack/prompts'
 import { Command, Flags } from '@oclif/core'
+import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
 
 import { scaffoldMobileProject } from '../../lib/mobile.js'
@@ -69,7 +70,7 @@ export default class MobileInit extends Command {
       return
     }
 
-    p.intro(chalk.bgCyan(' mlcl mobile init '))
+    p.intro(chalk.bgCyan(` ${CLI_COMMAND} mobile init `))
     for (const file of result.createdFiles) {
       this.log(`  ${chalk.green('+')} created ${file}`)
     }

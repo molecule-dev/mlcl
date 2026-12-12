@@ -142,8 +142,8 @@ describe('scaffoldMobileProject', () => {
       CAPACITOR_VERSIONS['@capacitor/preferences'],
     )
     expect(appPkg.devDependencies['@capacitor/cli']).toBe(CAPACITOR_VERSIONS['@capacitor/cli'])
-    expect(appPkg.scripts['mobile:sync']).toBe('mlcl mobile sync')
-    expect(appPkg.scripts['mobile:check']).toBe('mlcl mobile check')
+    expect(appPkg.scripts['mobile:sync']).toBe('npx mlcl mobile sync')
+    expect(appPkg.scripts['mobile:check']).toBe('npx mlcl mobile check')
 
     const workflow = readFileSync(join(root, '.github', 'workflows', 'mobile-release.yml'), 'utf-8')
     expect(workflow).toContain('working-directory: app')

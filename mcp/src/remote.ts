@@ -689,7 +689,7 @@ export function buildRemoteServer(): McpServer {
         packages: z
           .record(z.string().max(120), z.string().max(40))
           .describe(
-            `Map of installed @molecule/* package names to versions, e.g. {"@molecule/api-two-factor-otplib": "1.0.4"} (at most ${MAX_UPGRADE_CHECK_PACKAGES} entries)`,
+            `Map of installed @molecule/* package names to pinned semver strings, e.g. {"@molecule/api-two-factor-otplib": "<version>"} (at most ${MAX_UPGRADE_CHECK_PACKAGES} entries)`,
           ),
         scope: z
           .enum(['patch', 'minor', 'all'])

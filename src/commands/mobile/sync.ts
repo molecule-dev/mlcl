@@ -1,5 +1,6 @@
 import * as p from '@clack/prompts'
 import { Command, Flags } from '@oclif/core'
+import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
 
 import { syncMobileProject } from '../../lib/mobile.js'
@@ -45,7 +46,7 @@ export default class MobileSync extends Command {
     const { flags } = await this.parse(MobileSync)
     const projectRoot = flags.path === '.' ? process.cwd() : flags.path
 
-    p.intro(chalk.bgCyan(' mlcl mobile sync '))
+    p.intro(chalk.bgCyan(` ${CLI_COMMAND} mobile sync `))
     const result = syncMobileProject({
       projectRoot,
       apiUrl: flags['api-url'],

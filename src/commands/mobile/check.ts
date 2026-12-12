@@ -1,5 +1,6 @@
 import * as p from '@clack/prompts'
 import { Command, Flags } from '@oclif/core'
+import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
 
 import { checkMobileReleaseReadiness } from '../../lib/mobile.js'
@@ -43,7 +44,7 @@ export default class MobileCheck extends Command {
       return
     }
 
-    p.intro(chalk.bgCyan(' mlcl mobile check '))
+    p.intro(chalk.bgCyan(` ${CLI_COMMAND} mobile check `))
 
     if (report.issues.length === 0) {
       p.outro(chalk.green('✓ All Apple App Store, Google Play, and Capacitor checks passed.'))

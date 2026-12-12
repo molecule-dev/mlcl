@@ -45,7 +45,9 @@ describe('what mlcl add says about using the package', () => {
     expect(secrets.length).toBeGreaterThan(0)
     const [, env] = plain(afterAddGuidance('@molecule/api-payments-stripe', [], bare))
     expect(env).toBe(
-      `It reads these environment variables: ${secrets.map((secret) => secret.name).join(', ')}`,
+      `It reads these environment variables: ${secrets
+        .map((secret) => (secret.required === false ? `${secret.name} (optional)` : secret.name))
+        .join(', ')}`,
     )
   })
 
