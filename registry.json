@@ -28015,6 +28015,7 @@
         "authenticateResourceRoute",
         "idParamSchema",
         "DEFAULT_MAX_LIST_LIMIT",
+        "ResourceRouteRateLimitOptions",
         "rateLimitResourceRoute",
         "ResourceRouteRateLimitOptions",
         "update"
@@ -130728,16 +130729,16 @@
       "@molecule/app-storage-capacitor": "1.0.0",
       "@molecule/app-share-capacitor": "1.0.0",
       "@molecule/app-push-capacitor": "1.0.0",
-      "@molecule/api-bonds-default-nestjs": "1.0.0",
-      "@molecule/api-middleware-body-parser-nestjs": "1.0.0",
-      "@molecule/api-middleware-cookie-parser-nestjs": "1.0.0",
-      "@molecule/api-middleware-cors-nestjs": "1.0.0",
-      "@molecule/api-server-default-nestjs": "1.0.0",
-      "@molecule/api-bonds-default-fastify": "1.0.0",
-      "@molecule/api-middleware-body-parser-fastify": "1.0.0",
-      "@molecule/api-middleware-cookie-parser-fastify": "1.0.0",
-      "@molecule/api-middleware-cors-fastify": "1.0.0",
-      "@molecule/api-server-default-fastify": "1.0.0"
+      "@molecule/api-bonds-default-nestjs": "1.1.0",
+      "@molecule/api-middleware-body-parser-nestjs": "1.1.0",
+      "@molecule/api-middleware-cookie-parser-nestjs": "1.1.0",
+      "@molecule/api-middleware-cors-nestjs": "1.1.0",
+      "@molecule/api-server-default-nestjs": "1.1.0",
+      "@molecule/api-bonds-default-fastify": "1.1.0",
+      "@molecule/api-middleware-body-parser-fastify": "1.1.0",
+      "@molecule/api-middleware-cookie-parser-fastify": "1.1.0",
+      "@molecule/api-middleware-cors-fastify": "1.1.0",
+      "@molecule/api-server-default-fastify": "1.1.0"
     }
   }
 }

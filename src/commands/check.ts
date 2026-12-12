@@ -177,13 +177,14 @@ export default class Check extends Command {
       this.error(result.error)
     }
 
+    // Flutter and Swift run their unit suites by default. Report only checks that did not run.
     const notRun =
-      flags.steps || flags.e2e
-        ? []
-        : ['unit', 'e2e'].filter(
+      !flags.steps && !flags.e2e
+        ? ['unit', 'e2e'].filter(
             (kind) =>
               !result.results.some((step) => step.kind === kind && step.status !== 'skipped'),
           )
+        : []
     if (flags.json) {
       this.log(
         JSON.stringify(
@@ -230,8 +231,10 @@ export default class Check extends Command {
 
     this.log(`\n${ui.heading('Check')} ${ui.dim(root)}`)
     this.log(result.report)
-    if (notRun.length)
-      this.log(ui.dim(`Tests did not run: ${CLI_COMMAND} check --steps ${notRun.join(',')}`))
+    if (notRun.length === 2)
+      this.log(ui.dim(`Tests did not run: ${CLI_COMMAND} check --steps unit,e2e`))
+    else if (notRun.length)
+      this.log(ui.dim(`Skipped ${notRun[0]} tests. Run ${CLI_COMMAND} check --steps ${notRun[0]}`))
     if (upgradeNotice) this.log(ui.warn(upgradeNotice))
     if (cliUpgradeNotice) this.log(ui.warn(cliUpgradeNotice))
     if (exitCode !== undefined || !result.ok) this.exit(exitCode ?? 1)
