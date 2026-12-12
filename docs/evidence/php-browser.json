@@ -4,7 +4,7 @@
   "framework": "react",
   "appServer": "vite",
   "apiServer": "laravel",
-  "runtime": "e29e68be2288e35d9475b6caf20b2bb89f64adbd",
+  "runtime": "3995624bda249487cf3a15d6b860ee2f27d44379",
   "playwrightVersion": "1.64.1",
   "cases": [
     {
@@ -38,7 +38,12 @@
         "email": "Mailgun",
         "analytics": "Axiom",
         "secrets": "Environment",
-        "uploads": "FilesystemUploads"
+        "uploads": "FilesystemUploads",
+        "jwt": "JsonWebToken",
+        "oauth": {
+          "google": "GoogleOAuth",
+          "discord": "DiscordOAuth"
+        }
       }
     },
     {
@@ -72,7 +77,12 @@
         "email": "SendGrid",
         "analytics": "Mixpanel",
         "secrets": "Doppler",
-        "uploads": "S3Uploads"
+        "uploads": "S3Uploads",
+        "jwt": "WebCryptoJwt",
+        "oauth": {
+          "google": "GoogleOAuth",
+          "slack": "SlackOAuth"
+        }
       }
     }
   ]

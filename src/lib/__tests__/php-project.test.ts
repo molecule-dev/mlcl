@@ -18,6 +18,11 @@ const sqlite = '@molecule/api-database-sqlite'
 const postgres = '@molecule/api-database-postgresql'
 const redis = '@molecule/api-cache-redis'
 const memcached = '@molecule/api-cache-memcached'
+const discord = '@molecule/api-oauth-discord'
+const google = '@molecule/api-oauth-google'
+const slack = '@molecule/api-oauth-slack'
+const openai = '@molecule/api-ai-openai'
+const local = '@molecule/api-ai-local'
 const defaults = [sqlite, '@molecule/api-resource-user', '@molecule/api-resource-device']
 
 describe('PHP projects', () => {
@@ -42,7 +47,17 @@ describe('PHP projects', () => {
     await writeFile(join(source, '.env'), 'UNRELATED=local')
     await writeFile(
       join(source, 'config', 'packages.json'),
-      JSON.stringify([...defaults, postgres, redis, memcached]),
+      JSON.stringify([
+        ...defaults,
+        postgres,
+        redis,
+        memcached,
+        discord,
+        google,
+        slack,
+        openai,
+        local,
+      ]),
     )
   })
 
@@ -88,6 +103,37 @@ describe('PHP projects', () => {
     await addPhpPackages(root, [memcached], true)
     await validatePhpProject(root)
     expect(JSON.parse(await readFile(manifest, 'utf8')).injected).toEqual([...defaults, memcached])
+  })
+
+  it('keeps named registrations independent across create, inject and targeted swap', async () => {
+    await createPhpProject(root, 'test-api', [discord, google, openai], false)
+    await addPhpPackages(root, [local, google], true)
+    await addPhpPackages(root, [slack], false)
+    await swapPhpProvider(root, slack, 'api-oauth-google')
+    await validatePhpProject(root)
+    const active = [...defaults, discord, slack, openai, local]
+    expect(JSON.parse(await readFile(manifest, 'utf8'))).toMatchObject({
+      declared: active,
+      injected: active,
+      database: sqlite,
+    })
+  })
+
+  it('requires an active named replacement when ambiguous and rejects duplicate targets', async () => {
+    await createPhpProject(root, 'test-api', [discord, google, openai], false)
+    const before = await readFile(manifest, 'utf8')
+    await expect(swapPhpProvider(root, slack)).rejects.toThrow('--replace')
+    await expect(swapPhpProvider(root, slack, openai)).rejects.toThrow('No matching')
+    await expect(swapPhpProvider(root, slack, slack)).rejects.toThrow('No matching')
+    await expect(swapPhpProvider(root, google, discord)).rejects.toThrow('already active')
+    expect(await readFile(manifest, 'utf8')).toBe(before)
+    await swapPhpProvider(root, local)
+    expect(JSON.parse(await readFile(manifest, 'utf8')).injected).toEqual([
+      ...defaults,
+      discord,
+      google,
+      local,
+    ])
   })
 
   it('leaves the manifest intact on unsupported providers, conflicts and mismatched replacements', async () => {

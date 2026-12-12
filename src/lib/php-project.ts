@@ -11,7 +11,7 @@ import { withProjectLock } from './project-lock.js'
 import { findRegistryPackage } from './registry.js'
 
 const MANIFEST = 'molecule.php.json'
-const PHP_RUNTIME = 'e29e68be2288e35d9475b6caf20b2bb89f64adbd'
+const PHP_RUNTIME = '3995624bda249487cf3a15d6b860ee2f27d44379'
 const DATABASE = '@molecule/api-database'
 const stateSchema = z
   .object({
@@ -50,6 +50,13 @@ function contract(name: string): string | undefined {
   return findRegistryPackage(name)?.molecule?.implements
 }
 
+// An interface may expose both a singleton and named providers. Only providers
+// wired to the same category compete for the same kind of registration.
+function namedCategory(name: string): string | undefined {
+  const wiring = findRegistryPackage(name)?.molecule?.bondWiring
+  return wiring?.type === 'named' ? wiring.bondCategory : undefined
+}
+
 // A CLI update must never allow selecting providers absent from the project's pinned runtime.
 async function validateState(root: string, state: State): Promise<void> {
   const catalog = await readFile(join(root, 'config', 'packages.json'), 'utf8')
@@ -70,7 +77,7 @@ async function validateState(root: string, state: State): Promise<void> {
   for (const name of state.injected) {
     if (!declared.has(name)) throw new Error(`${name} is injected but not declared.`)
     const key = contract(name)
-    if (!key) continue
+    if (!key || namedCategory(name) !== undefined) continue
     if (active.has(key)) throw new Error(`Use swap to replace ${active.get(key)} with ${name}.`)
     active.set(key, name)
   }
@@ -128,9 +135,21 @@ export async function swapPhpProvider(
   const key = contract(provider)
   if (!key) throw new Error(`${provider} is not a PHP provider.`)
   await updateState(root, (state) => {
-    const previous = state.injected.find((name) => contract(name) === key)
-    if (!previous || (replace && normalizePackage(replace) !== previous)) {
+    const category = namedCategory(provider)
+    const candidates = state.injected.filter(
+      (name) => contract(name) === key && namedCategory(name) === category,
+    )
+    if (replace === undefined && candidates.length > 1) {
+      throw new Error(
+        `Multiple active providers for ${key}. Specify --replace with one of ${candidates.join(', ')}.`,
+      )
+    }
+    const previous = replace === undefined ? candidates[0] : normalizePackage(replace)
+    if (!previous || !candidates.includes(previous)) {
       throw new Error(`No matching active provider for ${key}.`)
+    }
+    if (previous !== provider && candidates.includes(provider)) {
+      throw new Error(`${provider} is already active.`)
     }
     const switchProvider = (name: string): string => (name === previous ? provider : name)
     state.injected = state.injected.map(switchProvider)

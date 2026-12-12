@@ -39,25 +39,27 @@ mlcl add @molecule/api-cache-memcached --inject
 mlcl swap @molecule/api-cache-redis --replace @molecule/api-cache-memcached
 ```
 
-The API’s `molecule.php.json` records the runtime revision, selected database, declared packages and active bindings. An `add` without `--inject` only declares the package. Laravel reads the injected list through `config/bonds.php`. A swap requires an active provider for the same contract. Restart running services after configuration changes.
+The API’s `molecule.php.json` records the runtime revision, selected database, declared packages and active bindings. An `add` without `--inject` only declares the package. Laravel reads the injected list through `config/bonds.php`. A swap requires an active provider for the same contract. Restart running services after configuration changes. Named providers can coexist. For example, inject both `@molecule/api-oauth-google` and `@molecule/api-oauth-discord`. Use `--replace @molecule/api-oauth-discord` when switching just Discord to Slack.
 
 Check `config/packages.json` in the generated API for the package IDs available at its pinned revision. The following table uses the suffix after `@molecule/api-`.
 
-| Capability  | Provider suffixes                                          | Configuration                                                                                                          |
-| ----------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Database    | `database-sqlite`, `database-postgresql`, `database-mysql` | `DB_DATABASE` for a SQLite path or database name, plus `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` for a server |
-| Cache       | `cache-memcached`, `cache-redis`                           | `MEMCACHED_SERVERS` or `REDIS_URL`                                                                                     |
-| Queue       | `queue-memory`, `queue-redis`                              | In-process memory or `REDIS_URL`                                                                                       |
-| Email       | `emails-mailgun`, `emails-sendgrid`                        | `MAILGUN_API_KEY` and `MAILGUN_DOMAIN`, or `SENDGRID_API_KEY`                                                          |
-| Analytics   | `analytics-axiom`, `analytics-mixpanel`                    | `AXIOM_TOKEN` and `AXIOM_DATASET`, or `MIXPANEL_TOKEN`                                                                 |
-| Secrets     | `secrets-env`, `secrets-doppler`                           | Process environment or `DOPPLER_TOKEN`                                                                                 |
-| Passwords   | `password-bcrypt`                                          | Optional `SALT_ROUNDS`                                                                                                 |
-| Realtime    | `realtime-ws`                                              | `MOLECULE_REALTIME_ADDR` defaults to `127.0.0.1:4001`                                                                  |
-| Uploads     | `uploads-filesystem`, `uploads-s3`                         | `FILE_UPLOAD_PATH` or `AWS_S3_BUCKET`, the AWS SDK credential chain and optional `AWS_S3_ENDPOINT`                     |
-| Search      | `search-meilisearch`, `search-typesense`                   | `MEILISEARCH_URL` and `MEILISEARCH_API_KEY`, or `TYPESENSE_HOST`, `TYPESENSE_PORT` and `TYPESENSE_API_KEY`             |
-| Web search  | `web-search-brave`                                         | `BRAVE_SEARCH_API_KEY`                                                                                                 |
-| Geolocation | `geolocation-mapbox`                                       | `MAPBOX_ACCESS_TOKEN`                                                                                                  |
-| AI          | `ai-anthropic`                                             | `ANTHROPIC_API_KEY`                                                                                                    |
+| Capability  | Provider suffixes                                                                                   | Configuration                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Database    | `database-sqlite`, `database-postgresql`, `database-mysql`                                          | `DB_DATABASE` for a SQLite path or database name, plus `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` for a server |
+| Cache       | `cache-memcached`, `cache-redis`                                                                    | `MEMCACHED_SERVERS` or `REDIS_URL`                                                                                     |
+| Queue       | `queue-memory`, `queue-redis`, `queue-rabbitmq`                                                     | In-process memory, `REDIS_URL` or `RABBITMQ_URL`                                                                       |
+| Email       | `emails-mailgun`, `emails-sendgrid`                                                                 | `MAILGUN_API_KEY` and `MAILGUN_DOMAIN`, or `SENDGRID_API_KEY`                                                          |
+| Analytics   | `analytics-axiom`, `analytics-mixpanel`                                                             | `AXIOM_TOKEN` and `AXIOM_DATASET`, or `MIXPANEL_TOKEN`                                                                 |
+| Secrets     | `secrets-env`, `secrets-doppler`                                                                    | Process environment or `DOPPLER_TOKEN`                                                                                 |
+| Passwords   | `password-bcrypt`                                                                                   | Optional `SALT_ROUNDS`                                                                                                 |
+| Realtime    | `realtime-ws`                                                                                       | `MOLECULE_REALTIME_ADDR` defaults to `127.0.0.1:4001`                                                                  |
+| Uploads     | `uploads-filesystem`, `uploads-s3`                                                                  | `FILE_UPLOAD_PATH` or `AWS_S3_BUCKET`, the AWS SDK credential chain and optional `AWS_S3_ENDPOINT`                     |
+| Search      | `search-meilisearch`, `search-typesense`                                                            | `MEILISEARCH_URL` and `MEILISEARCH_API_KEY`, or `TYPESENSE_HOST`, `TYPESENSE_PORT` and `TYPESENSE_API_KEY`             |
+| Web search  | `web-search-brave`                                                                                  | `BRAVE_SEARCH_API_KEY`                                                                                                 |
+| Geolocation | `geolocation-mapbox`                                                                                | `MAPBOX_ACCESS_TOKEN`                                                                                                  |
+| JWT         | `jwt-jsonwebtoken`, `jwt-webcrypto`                                                                 | `JWT_SECRET` for HS256. The Web Crypto provider requires HS256.                                                        |
+| OAuth       | `oauth-google`, `oauth-discord`, `oauth-slack`, `oauth-linkedin`, `oauth-twitter`, `oauth-facebook` | Set the provider's client ID and secret, for example `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET`.        |
+| AI          | `ai-anthropic`                                                                                      | `ANTHROPIC_API_KEY`                                                                                                    |
 
 For a standalone WebSocket server, inject `@molecule/api-realtime-ws` and run `php bin/realtime.php` in a separate terminal. The React workspace includes this provider by default.
 
@@ -93,10 +95,10 @@ export MOLECULE_PHP_BROWSER_RECEIPT="$(mktemp -d)/php-browser-e2e.json"
 node scripts/verify-php-backend.mjs --scaffold --browser
 ```
 
-The verifier creates both project types and runs provider swaps and CLI checks with SQLite and PostgreSQL. Chromium exercises signup, an HttpOnly session across reload, profile and password changes, WebSocket presence, comment CRUD, sign-out, private route redirects and login with the new password. After each set of swaps the script boots Laravel and checks the database driver and the cache, queue, email, analytics, secrets and upload bindings against the registry. The receipt includes the resolved classes. Vendor delivery and MySQL require separate testing.
+The verifier creates both project types and runs provider swaps and CLI checks with SQLite and PostgreSQL. Chromium exercises signup, an HttpOnly session across reload, profile and password changes, WebSocket presence, comment CRUD, sign-out, private route redirects and login with the new password. After each set of swaps the script boots Laravel and checks the database driver and the cache, queue, email, analytics, secrets, upload, JWT and named OAuth bindings against the registry. The receipt includes the resolved classes. Vendor delivery and MySQL require separate testing.
 
 A successful run prints the JSON receipt and writes it to the requested new file. In GitHub Actions, download `php-browser-e2e-receipt` from the `php-scaffolds` job. For local runtime development, point `MOLECULE_PHP_PATH` at a trusted checkout’s `php/` directory. Unset it to verify the pinned Git revision.
 
 ## Local browser evidence
 
-The [Codex Cloud receipt](evidence/php-browser.json) records the remote runtime checkout at `e29e68be2288e35d9475b6caf20b2bb89f64adbd`. It includes the Playwright and Chromium versions, the six checks and the ten browser steps for each database. The `php-scaffolds` workflow publishes its own receipt after a successful GitHub Actions run.
+The [Codex Cloud receipt](evidence/php-browser.json) records the remote runtime checkout at `3995624bda249487cf3a15d6b860ee2f27d44379`. It includes the Playwright and Chromium versions, the six checks and the ten browser steps for each database. The `php-scaffolds` workflow publishes its own receipt after a successful GitHub Actions run.

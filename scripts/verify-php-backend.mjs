@@ -402,10 +402,14 @@ async function inspectBindings(api, env, database) {
     $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
     $registry = $app->make(Molecule\Bonds::class);
     $active = ['database' => $app->make('db')->connection()->getDriverName()];
-    foreach (['cache','queue','email','analytics','secrets','uploads'] as $name) {
+    foreach (['cache','queue','email','analytics','secrets','uploads','jwt'] as $name) {
         $binding = $app->make('molecule.'.$name);
         if ($binding !== $registry->get($name)) exit(1);
         $active[$name] = class_basename($binding);
+    }
+    foreach ($registry->getAll('oauth') as $name => $binding) {
+        if ($binding !== $app->make('molecule.oauth.'.$name)) exit(1);
+        $active['oauth'][$name] = class_basename($binding);
     }
     echo json_encode($active, JSON_THROW_ON_ERROR);
   `
@@ -426,6 +430,11 @@ async function inspectBindings(api, env, database) {
     analytics: sqlite ? 'Axiom' : 'Mixpanel',
     secrets: sqlite ? 'Environment' : 'Doppler',
     uploads: sqlite ? 'FilesystemUploads' : 'S3Uploads',
+    jwt: sqlite ? 'JsonWebToken' : 'WebCryptoJwt',
+    oauth: {
+      google: 'GoogleOAuth',
+      ...(sqlite ? { discord: 'DiscordOAuth' } : { slack: 'SlackOAuth' }),
+    },
   })
   return bindings
 }
@@ -457,6 +466,8 @@ async function verifyScaffold(root, shape) {
     ['analytics-axiom', 'analytics-mixpanel'],
     ['secrets-env', 'secrets-doppler'],
     ['uploads-filesystem', 'uploads-s3'],
+    ['jwt-jsonwebtoken', 'jwt-webcrypto'],
+    ['oauth-discord', 'oauth-slack'],
   ].map((pair) => pair.map((name) => `@molecule/api-${name}`))
   const comment = '@molecule/api-resource-comment'
   const realtime = '@molecule/api-realtime-ws'
@@ -464,7 +475,12 @@ async function verifyScaffold(root, shape) {
   const declaredOnly = await manifest()
   assert.ok(declaredOnly.declared.includes(comment))
   assert.ok(!declaredOnly.injected.includes(comment))
-  const additions = [comment, realtime, ...pairs.slice(1).map(([first]) => first)]
+  const additions = [
+    comment,
+    realtime,
+    '@molecule/api-oauth-google',
+    ...pairs.slice(1).map(([first]) => first),
+  ]
   await run(project, ['add', ...additions, '--inject'])
   const initial = await manifest()
   for (const name of additions) assert.ok(initial.injected.includes(name), `Missing ${name}`)
