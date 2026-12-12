@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { apiRuntimeConfig, assertProjectRuntime, assertRuntimePackages } from '../api-runtime.js'
-import { createApiProject } from '../scaffold.js'
+import { createApiProject, ensureBaseHandlersIndex } from '../scaffold.js'
 
 const directories: string[] = []
 
@@ -43,6 +43,55 @@ describe('native API runtimes', () => {
       }
     },
   )
+
+  it('creates a consistent nestjs API skeleton and validates runtime packages', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mlcl-runtime-nestjs-'))
+    directories.push(dir)
+    const profile = apiRuntimeConfig('nestjs')!
+    expect(profile.framework).toBe('nestjs')
+    await createApiProject(dir, 'runtime-nestjs-test', profile.framework, {}, [], 'nestjs')
+    const manifest = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8'))
+    const server = await readFile(join(dir, 'src/server.ts'), 'utf8')
+    const ignored = await readFile(join(dir, '.gitignore'), 'utf8')
+    const settings = await readFile(join(dir, profile.settingsFile), 'utf8')
+
+    expect(manifest.molecule).toMatchObject({ apiFramework: 'nestjs', apiRuntime: 'nestjs' })
+    expect(manifest.scripts).toMatchObject(profile.scripts)
+    expect(server).toContain('@molecule/api-server-default-nestjs')
+    expect(server).toContain('@molecule/api-bonds-default-nestjs')
+    expect(server).toContain('app.listen(')
+    expect(ignored).toContain('.env*')
+    expect(/^JWT_HMAC_SECRET=[a-f0-9]{64}$/m.test(settings)).toBe(true)
+    expect(() => assertProjectRuntime(dir, 'nestjs')).not.toThrow()
+    expect(() => assertProjectRuntime(dir, 'node')).toThrow('This API uses runtime')
+
+    await ensureBaseHandlersIndex(dir)
+    const handlersIndex = await readFile(join(dir, 'src/handlers/index.ts'), 'utf8')
+    const router = await readFile(join(dir, 'src/App/router.ts'), 'utf8')
+    expect(handlersIndex).toContain(
+      "import { createResourceRouter } from '@molecule/api-server-default-nestjs'",
+    )
+    expect(router).toContain("router.route('/', handlers)")
+    expect(router).not.toContain('router.app.route')
+
+    expect(() =>
+      assertRuntimePackages(profile, [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-database-postgresql',
+        '@molecule/api-database-mysql',
+        '@molecule/api-database-pglite',
+      ]),
+    ).not.toThrow()
+    expect(() => assertRuntimePackages(profile, ['@molecule/api-server-default-express'])).toThrow(
+      'unavailable for this API runtime',
+    )
+    expect(() => assertRuntimePackages(profile, ['@molecule/api-server-default-hono'])).toThrow(
+      'unavailable for this API runtime',
+    )
+    expect(() => assertRuntimePackages(profile, ['@molecule/api-database-d1'])).toThrow(
+      'unavailable for this API runtime',
+    )
+  })
 
   it('refuses incompatible Workers packages before changing the project', () => {
     const worker = apiRuntimeConfig('cloudflare')
