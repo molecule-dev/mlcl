@@ -107,6 +107,9 @@ async function exercise(root, full) {
   await mlcl(root, 'add', '@molecule/api-ai-openai', '--inject')
   assert.deepEqual((await config()).ai, ['@molecule/api-ai-openai'])
   for (const name of [
+    'resource-review',
+    'resource-reaction',
+    'i18n-simple',
     'resource-address',
     'resource-bookmark',
     'resource-follow',
@@ -135,7 +138,7 @@ async function exercise(root, full) {
   assert((await config()).packages.includes('@molecule/api-weather'))
   await mlcl(root, 'add', '@molecule/api-config-env', '--inject')
   assert.equal((await config()).config, '@molecule/api-config-env')
-  for (const resource of ['address', 'bookmark', 'follow']) {
+  for (const resource of ['address', 'bookmark', 'follow', 'reaction', 'review']) {
     assert((await config()).packages.includes('@molecule/api-resource-' + resource))
   }
   // Build native dependencies separately so the check budget covers the generated project.
@@ -316,6 +319,7 @@ export default defineConfig({testDir:'./e2e',workers:1,retries:0,use:{baseURL:pr
       /threaded replies/,
       /bookmarks and follows/,
       /address defaults/,
+      /reactions and review votes/,
       /Sign out/,
       /private routes/,
     ])

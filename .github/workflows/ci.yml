@@ -76,6 +76,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx --no-install playwright install --with-deps chromium
+      - name: Check native formatting dependencies
+        run: pkg-config --atleast-version=67 icu-i18n || (sudo apt-get update && sudo apt-get install -y pkg-config libicu-dev)
       - run: node scripts/verify-elixir-backend.mjs
         env:
           MYSQL_URL: mysql://root:mysql@127.0.0.1:3306/elixir_contracts

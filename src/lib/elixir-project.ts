@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '4ec68e0b9d630e62284ae57d1e33454e31569ef0'
+const runtime = 'f35b1ceb3ba56e6fe87316f879469f62376087d9'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -34,6 +34,7 @@ const namedProviders = {
 }
 const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions'] as const
 const optionalCategories = [
+  'i18n',
   'feature-flags',
   'import-export',
   'notification-center',
@@ -57,6 +58,7 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  i18n: ['@molecule/api-i18n-simple'],
   'feature-flags': ['@molecule/api-feature-flags-database'],
   'import-export': ['@molecule/api-import-export-csv'],
   'notification-center': ['@molecule/api-notification-center-database'],
@@ -181,6 +183,7 @@ const schema = z.object({
   'notification-center': z.string().optional(),
   'import-export': z.string().optional(),
   'feature-flags': z.string().optional(),
+  i18n: z.string().optional(),
   weather: z.string().optional(),
 })
 
@@ -288,6 +291,8 @@ export async function createElixirProject(
     [manifest]: JSON.stringify({ name, runtime, packages, ...named, ...choices }, null, 2) + '\n',
     '.gitignore': '/deps/\n/.keys/\n/audit-logs/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
     '.formatter.exs': '[inputs: ["mix.exs", "{config,lib,test}/**/*.{ex,exs}"]]\n',
+    'README-elixir.md':
+      '# Phoenix API\n\nUse Erlang/OTP 27, Elixir 1.18, Hex, Rebar, Make, a C++17 compiler, pkg-config and ICU 67+ development files. On Ubuntu install build-essential, pkg-config and libicu-dev.\n\nRun `mix deps.get`, `mix test` and `mix phx.server` from this directory. The active runtime and providers are recorded in `molecule.elixir.json`.\n',
     'mix.exs': `defmodule Api.MixProject do
   use Mix.Project
 
@@ -413,6 +418,32 @@ limit =
   end
 
 providers = [{"cache", module, opts}, queue, limit]
+
+providers =
+  if manifest["i18n"] do
+    catalogs =
+      for "@molecule/api-locales-" <> package <- manifest["packages"],
+          {code, %{"messages" => messages}} <- Molecule.Locales.catalog!(package),
+          reduce: %{} do
+        acc -> Map.update(acc, code, messages, &Map.merge(&1, messages))
+      end
+
+    locales =
+      for {code, messages} <- catalogs do
+        rtl = hd(String.split(code, "-")) in ~w(ar he fa ur ps sd yi)
+
+        %{
+          "code" => code,
+          "name" => code,
+          "translations" => messages,
+          "direction" => if(rtl, do: "rtl", else: "ltr")
+        }
+      end
+
+    [{"i18n", Molecule.I18n.Simple, [name: Api.I18n, locales: locales]} | providers]
+  else
+    providers
+  end
 
 providers =
   if manifest["import-export"],
@@ -955,6 +986,15 @@ config :molecule_web, MoleculeWeb.Endpoint,
 
     for "@molecule/api-locales-" <> package <- manifest["packages"] do
       assert map_size(Molecule.Locales.messages!(package, "en")) > 0
+
+      if manifest["i18n"] do
+        assert Molecule.I18n.has_provider?()
+        assert Molecule.I18n.format_number(1234.5) == "1,234.5"
+
+        for {key, value} <- Molecule.Locales.messages!(package, "en") do
+          assert Molecule.I18n.t(key) == value
+        end
+      end
     end
 
     if manifest["weather"] do

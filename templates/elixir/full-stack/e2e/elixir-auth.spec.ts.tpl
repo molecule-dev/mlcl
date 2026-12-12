@@ -349,6 +349,33 @@ test('Elixir auth and profile survive a browser reload', async ({
         await request('/follow' + target, 'DELETE', undefined, 204)
         expect((await request('/follow/check' + target)).following).toBe(false)
       })
+      await test.step('Verify reactions and review votes', async () => {
+        const target = '/product/' + fixture
+        const reactions = target + '/reactions'
+        const first = await request(reactions, 'POST', { type: 'like' }, 201)
+        expect((await request(reactions, 'POST', { type: 'like' }, 201)).id).toBe(first.id)
+        expect(await request(reactions)).toEqual({
+          counts: { like: 1 },
+          total: 1,
+          userReactions: ['like'],
+        })
+        await request(reactions, 'DELETE', undefined, 204)
+        expect((await request(reactions)).total).toBe(0)
+        const reviews = target + '/reviews'
+        const review = await request(
+          reviews,
+          'POST',
+          { title: 'Example', body: fixture, rating: 4 },
+          201,
+        )
+        const path = '/reviews/' + review.id
+        await request(path + '/helpful', 'POST', {}, 204)
+        await request(path + '/helpful', 'POST', {}, 204)
+        expect((await request(path)).helpful).toBe(1)
+        expect((await request(reviews + '/rating')).average).toBe(4)
+        await request(path, 'DELETE', undefined, 204)
+        expect((await request(reviews + '/rating')).count).toBe(0)
+      })
       await test.step('Verify address defaults and validation', async () => {
         const data = {
           recipientName: fixture,
