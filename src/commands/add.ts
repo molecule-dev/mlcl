@@ -54,6 +54,7 @@ import {
   loadAppFrameworks,
   loadRegistry,
 } from '../lib/registry.js'
+import { changeRubyProject, detectRubyProject } from '../lib/ruby-project.js'
 import { addRustPackages, detectRustProject } from '../lib/rust-project.js'
 import { getTemplatesDir } from '../lib/scaffold.js'
 import { scaffoldOnlyNames } from '../lib/scaffold-only.js'
@@ -238,6 +239,14 @@ export default class Add extends Command {
     }
 
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
+    const ruby = detectRubyProject(process.cwd())
+    if (ruby && named.some((item) => item.startsWith('@molecule/api-'))) {
+      if (flags.dev || named.some((item) => !item.startsWith('@molecule/api-')))
+        this.error('Add Ruby API dependencies separately.')
+      await changeRubyProject(ruby, named, Boolean(flags.inject))
+      this.log(`Updated Ruby API packages in ${ruby}`)
+      return
+    }
     const rust = detectRustProject(process.cwd())
     const rustNames = named.map((argument) => parseAddArgument(argument).name)
     if (rust && rustNames.some((name) => name.startsWith('@molecule/api-'))) {

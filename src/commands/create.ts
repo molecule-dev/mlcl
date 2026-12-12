@@ -69,6 +69,8 @@ import {
   packagesByStack,
   requirePackageByRole,
 } from '../lib/registry.js'
+import { createRubyFullStack } from '../lib/ruby-full-stack.js'
+import { createRubyProject } from '../lib/ruby-project.js'
 import { createRustFullStack } from '../lib/rust-full-stack.js'
 import { createRustProject } from '../lib/rust-project.js'
 import {
@@ -342,7 +344,7 @@ export default class Create extends Command {
     }),
     backend: Flags.string({
       description: 'API backend runtime (defaults to Node).',
-      options: ['node', 'python'],
+      options: ['node', 'python', 'ruby'],
     }),
     framework: Flags.string({
       description: t('commands.create.flags.framework'),
@@ -383,7 +385,7 @@ export default class Create extends Command {
     }),
     language: Flags.string({
       description: 'API backend language (defaults to TypeScript).',
-      options: ['typescript', 'go', 'rust'],
+      options: ['typescript', 'go', 'rust', 'ruby'],
     }),
   })
 
@@ -596,6 +598,66 @@ export default class Create extends Command {
     // packages the caller named are reported rather than silently dropped.
     const requestedFramework = flags.framework
     const requestedPackages = flags.packages
+    if ((flags.backend ?? flags.language) === 'ruby') {
+      if (flags.runtime) this.error('Omit --runtime when selecting Ruby.')
+      if (!args.name) this.error(t('commands.create.errors.nameRequired'))
+      if (
+        (flags.type && !['api', 'full-stack'].includes(flags.type)) ||
+        flags.template ||
+        flags['api-contract'] ||
+        flags['activity-capture']
+      ) {
+        this.error('Ruby supports a custom API or React full-stack scaffold.')
+      }
+      const fullStack = flags.type === 'full-stack'
+      if (flags.framework && (!fullStack || flags.framework !== 'react')) {
+        this.error('Use the React framework with the Ruby full-stack scaffold.')
+      }
+      const root = isAbsolute(args.name) ? args.name : join(process.cwd(), args.name)
+      const name = flags['project-name']?.trim() || basename(root)
+      const install = !flags['skip-install']
+      const requested = named?.packages ?? []
+      const result = fullStack
+        ? await createRubyFullStack({
+            root,
+            name,
+            packages: requested,
+            install,
+            requireInject: flags['require-inject'],
+            locales: flags.locales,
+            theme: flags.theme,
+            idePreview: flags['ide-preview'],
+          })
+        : {
+            packages: await createRubyProject(root, name, requested, install),
+            pendingSetup: install ? [] : ['bundle install'],
+          }
+      const verification =
+        flags.verify && install
+          ? await runRecordedCheck(root, { steps: 'typecheck,lint,build,unit' })
+          : undefined
+      if (flags.json) {
+        this.log(
+          JSON.stringify({
+            ok: verification === undefined || ('ok' in verification && verification.ok),
+            path: root,
+            type: fullStack ? 'full-stack' : 'api',
+            backend: 'ruby',
+            ...(fullStack ? { framework: 'react' } : {}),
+            ...result,
+            verification,
+          }),
+        )
+      } else {
+        this.log(`Created the Ruby project at ${root}`)
+        if (result.pendingSetup.length) this.log(result.pendingSetup.join('\n'))
+        if (verification)
+          this.log('report' in verification ? verification.report : verification.error)
+      }
+      if (verification && ('error' in verification || !verification.ok)) this.exit(1)
+      return
+    }
+
     if (flags.language === 'rust') {
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (

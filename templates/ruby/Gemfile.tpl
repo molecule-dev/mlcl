@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+source 'https://rubygems.org'
+
+gem 'bcrypt', '~> 3.1'
+gem 'faye-websocket', '~> 0.12'
+gem 'jwt', '~> 3.1'
+gem 'molecule-api', git: 'https://github.com/molecule-dev/molecule.git',
+                    ref: '__MOLECULE_SHA__', glob: 'ruby/molecule-api.gemspec'
+gem 'pg', '~> 1.6'
+gem 'puma', '~> 7.0'
+gem 'rails', '~> 8.1.0'
+gem 'rspec', '~> 3.13'
+gem 'rubocop', '~> 1.80', require: false
+gem 'sqlite3', '~> 2.7'

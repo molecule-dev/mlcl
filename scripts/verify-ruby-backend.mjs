@@ -1,0 +1,189 @@
+/** Build fresh CLI projects, exercise provider changes and collect one live Chromium result. */
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+import { execa } from 'execa'
+
+const cli = resolve(import.meta.dirname, '../bin/run.js')
+const root = await mkdtemp(join(tmpdir(), 'ruby-conformance-'))
+const standalone = join(root, 'ruby-api')
+const stack = join(root, 'ruby-stack')
+const api = join(stack, 'api')
+const app = join(stack, 'app')
+const receipt = resolve(process.env.MOLECULE_RUBY_BROWSER_RECEIPT ?? 'ruby-browser-e2e.json')
+const run = (cwd, ...args) =>
+  execa(process.execPath, [cli, ...args], { cwd, stdout: 'inherit', stderr: 'inherit' })
+const manifest = async (dir) => JSON.parse(await readFile(join(dir, 'molecule.ruby.json'), 'utf8'))
+const prefix = '@molecule/api-'
+
+async function port() {
+  const server = createServer()
+  await new Promise((ok, fail) => server.once('error', fail).listen(0, '127.0.0.1', ok))
+  const number = server.address().port
+  await new Promise((ok) => server.close(ok))
+  return number
+}
+
+async function ready(url, server) {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    if (typeof server.exitCode === 'number')
+      throw new Error('Server exited before readiness: ' + url)
+    if (
+      await fetch(url, { signal: AbortSignal.timeout(2000) }).then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      return
+    await delay(500)
+  }
+  throw new Error('Server did not answer: ' + url)
+}
+
+async function swap(cwd, dir, previous, next) {
+  await run(cwd, 'swap', prefix + next, '--replace', prefix + previous)
+  const { injected } = await manifest(dir)
+  assert(injected.includes(prefix + next))
+  assert(!injected.includes(prefix + previous))
+}
+
+async function exercise(cwd, dir) {
+  for (const pkg of ['resource-comment', 'analytics-mixpanel']) {
+    await run(cwd, 'add', prefix + pkg, '--inject')
+    assert((await manifest(dir)).injected.includes(prefix + pkg))
+  }
+  const swaps = [
+    ['database-sqlite', 'database-postgresql'],
+    ['cache-memory', 'cache-memcached'],
+    ['cache-memcached', 'cache-redis'],
+    ['emails-capture', 'emails-sendgrid'],
+    ['analytics-mixpanel', 'analytics-posthog'],
+    ['secrets-env', 'secrets-doppler'],
+    ['queue-memory', 'queue-redis'],
+  ]
+  for (const [oldName, newName] of swaps) await swap(cwd, dir, oldName, newName)
+  await execa('bundle', ['exec', 'rspec'], { cwd: dir, stdout: 'inherit', stderr: 'inherit' })
+  for (const [oldName, newName] of swaps.reverse()) await swap(cwd, dir, newName, oldName)
+  await run(cwd, 'check', '--steps', 'typecheck,lint,build,unit')
+}
+
+async function browser() {
+  const backend = '127.0.0.1:' + (await port())
+  const puma = execa('bundle', ['exec', 'puma', '-b', 'tcp://' + backend, 'config.ru'], {
+    cwd: api,
+    reject: false,
+    stderr: 'inherit',
+    env: { APP_ORIGIN: frontend },
+  })
+  let vite
+  try {
+    await ready('http://' + backend + '/health', puma)
+    vite = execa(
+      join(stack, 'node_modules/.bin/vite'),
+      ['--host', '127.0.0.1', '--port', frontendPort, '--strictPort'],
+      {
+        cwd: app,
+        reject: false,
+        stderr: 'inherit',
+        env: { MOLECULE_LISTEN_ADDR: backend, VITE_OPEN: 'false', VITE_PORT: frontendPort },
+      },
+    )
+    await ready(frontend + '/', vite)
+    await ready(frontend + '/health', vite)
+    const report = join(root, 'report.json')
+    await execa(
+      join(stack, 'node_modules/.bin/playwright'),
+      [
+        'test',
+        'e2e/ruby-auth.spec.ts',
+        '--project=chromium',
+        '--workers=1',
+        '--retries=0',
+        '--reporter=list,json',
+      ],
+      {
+        cwd: app,
+        stdout: 'inherit',
+        stderr: 'inherit',
+        env: {
+          APP_BASE: frontend,
+          MOL_E2E_PROVIDER: 'playwright',
+          MOL_RUBY_E2E_REALTIME: '1',
+          MOL_RUBY_E2E_COMMENTS: '1',
+          PLAYWRIGHT_JSON_OUTPUT_FILE: report,
+        },
+      },
+    )
+    const data = JSON.parse(await readFile(report, 'utf8'))
+    const results = data.suites.flatMap((s) => s.specs.flatMap((spec) => spec.tests))
+    assert.equal(results.length, 1)
+    assert.equal(results[0].projectName, 'chromium')
+    const [result] = results[0].results
+    assert.equal(result.status, 'passed')
+    const version = Buffer.from(
+      result.attachments.find((item) => item.name === 'chromium-version').body,
+      'base64',
+    ).toString()
+    assert.match(version, /^\d+(?:\.\d+){1,3}$/)
+    const runtime = (await manifest(api)).runtime
+    assert((await readFile(join(api, 'Gemfile.lock'), 'utf8')).includes('revision: ' + runtime))
+    await writeFile(
+      receipt,
+      JSON.stringify(
+        {
+          runtime,
+          cli: process.env.GITHUB_SHA,
+          run: process.env.GITHUB_RUN_ID,
+          chromium: version,
+          status: result.status,
+          duration: result.duration,
+          steps: result.steps.map((step) => step.title),
+          completedAt: new Date().toISOString(),
+        },
+        null,
+        2,
+      ) + '\n',
+    )
+  } finally {
+    vite?.kill()
+    puma.kill()
+    await Promise.allSettled([vite, puma])
+  }
+}
+
+const frontendPort = String(await port())
+const frontend = 'http://127.0.0.1:' + frontendPort
+try {
+  assert(process.env.DATABASE_URL, 'Set DATABASE_URL to a disposable PostgreSQL database')
+  await run(
+    root,
+    'create',
+    'ruby-api',
+    '--type',
+    'api',
+    '--language',
+    'ruby',
+    '--no-interactive',
+    '--no-verify',
+  )
+  await exercise(standalone, standalone)
+  await run(
+    root,
+    'create',
+    'ruby-stack',
+    '--type',
+    'full-stack',
+    '--backend',
+    'ruby',
+    '--no-interactive',
+    '--no-verify',
+  )
+  await exercise(stack, api)
+  await browser()
+} finally {
+  await rm(root, { recursive: true, force: true })
+}
