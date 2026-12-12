@@ -32,6 +32,7 @@ import {
   DESKTOP_FRAMEWORKS,
   type DesktopFramework,
 } from '../lib/desktop-tauri.js'
+import { createElixirProject } from '../lib/elixir-project.js'
 import { providerTemplateVars } from '../lib/feature-files.js'
 import {
   buildAppFeatureMenu,
@@ -383,7 +384,7 @@ export default class Create extends Command {
     }),
     language: Flags.string({
       description: 'API backend language (defaults to TypeScript).',
-      options: ['typescript', 'go', 'rust'],
+      options: ['typescript', 'go', 'rust', 'elixir'],
     }),
   })
 
@@ -392,8 +393,11 @@ export default class Create extends Command {
     const optionsEnd = this.argv.indexOf('--')
     const argv = this.argv.map((arg, index) => {
       if (optionsEnd !== -1 && index >= optionsEnd) return arg
+      if (arg === '--backend=elixir') return '--language=elixir'
       if (arg === '--backend=rust') return '--language=rust'
-      return arg === '--backend' && this.argv[index + 1] === 'rust' ? '--language' : arg
+      return arg === '--backend' && ['rust', 'elixir'].includes(this.argv[index + 1] ?? '')
+        ? '--language'
+        : arg
     })
     const { args, flags: parsed } = await this.parse(Create, argv)
     const languageBackend = parsed.language === 'typescript' ? 'node' : parsed.language
@@ -596,7 +600,10 @@ export default class Create extends Command {
     // packages the caller named are reported rather than silently dropped.
     const requestedFramework = flags.framework
     const requestedPackages = flags.packages
-    if (flags.language === 'rust') {
+    if (flags.language === 'rust' || flags.language === 'elixir') {
+      const elixir = flags.language === 'elixir'
+      const language = elixir ? 'Elixir' : 'Rust'
+      if (elixir && flags.runtime !== undefined) this.error('Omit --runtime for Elixir.')
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (
         (flags.type && !['api', 'full-stack'].includes(flags.type)) ||
@@ -604,11 +611,11 @@ export default class Create extends Command {
         flags['api-contract'] ||
         flags['activity-capture']
       ) {
-        this.error('Rust supports a custom API or React full-stack scaffold.')
+        this.error(language + ' supports a custom API or React full-stack scaffold.')
       }
       const fullStack = flags.type === 'full-stack'
       if (flags.framework && (!fullStack || flags.framework !== 'react')) {
-        this.error('Use the React framework with the Rust full-stack scaffold.')
+        this.error('Use the React framework with the ' + language + ' full-stack scaffold.')
       }
       const root = isAbsolute(args.name) ? args.name : join(process.cwd(), args.name)
       const name = flags['project-name']?.trim() || basename(root)
@@ -616,6 +623,7 @@ export default class Create extends Command {
       const requested = named?.packages ?? []
       const result = fullStack
         ? await createRustFullStack({
+            backend: flags.language,
             root,
             name,
             packages: requested,
@@ -626,8 +634,13 @@ export default class Create extends Command {
             idePreview: flags['ide-preview'],
           })
         : {
-            packages: await createRustProject(root, name, requested, install),
-            pendingSetup: install ? [] : ['cargo generate-lockfile'],
+            packages: await (elixir ? createElixirProject : createRustProject)(
+              root,
+              name,
+              requested,
+              install,
+            ),
+            pendingSetup: install ? [] : [elixir ? 'mix deps.get' : 'cargo generate-lockfile'],
           }
       const verification =
         flags.verify && install
@@ -639,14 +652,14 @@ export default class Create extends Command {
             ok: verification === undefined || ('ok' in verification && verification.ok),
             path: root,
             type: fullStack ? 'full-stack' : 'api',
-            backend: 'rust',
+            backend: flags.language,
             ...(fullStack ? { framework: 'react' } : {}),
             ...result,
             verification,
           }),
         )
       } else {
-        this.log(`Created the Rust project at ${root}`)
+        this.log(`Created the ${language} project at ${root}`)
         if (result.pendingSetup.length) this.log(result.pendingSetup.join('\n'))
         if (verification)
           this.log('report' in verification ? verification.report : verification.error)
