@@ -95,4 +95,4 @@ A successful run prints the JSON receipt and writes it to the requested new file
 
 ## Local browser evidence
 
-The [Codex Cloud receipt](evidence/php-browser.json) records the remote runtime checkout at `4013d854cf6195116280b71a9e49ed9d34f48807`. It includes the Playwright and Chromium versions, the six checks and the ten browser steps for each database. The `php-scaffolds` workflow publishes its own receipt after a successful GitHub Actions run.
+The [Codex Cloud receipt](evidence/php-browser.json) records the remote runtime checkout at `a71c791d52380982dde8ef49d5c008add9f036f6`. It includes the Playwright and Chromium versions, the six checks and the ten browser steps for each database. The `php-scaffolds` workflow publishes its own receipt after a successful GitHub Actions run.
