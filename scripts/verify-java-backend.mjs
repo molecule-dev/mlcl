@@ -211,6 +211,8 @@ async function verify(type, database) {
     'secrets',
     'error-tracking',
     'weather',
+    'fx-rates',
+    'leaderboard',
     'shipping',
     'scheduler',
     'middleware-cors',
@@ -222,6 +224,12 @@ async function verify(type, database) {
   const additions = [
     ...modules,
     ...[
+      'notifications-preferences',
+      'streak',
+      'reputation',
+      'resource-follow',
+      'resource-bookmark',
+      'resource-reaction',
       'feature-flags-database',
       'audit-file',
       'two-factor-otplib',
@@ -282,11 +290,15 @@ async function verify(type, database) {
     assert.ok(file.injected.includes('@molecule/api-' + to))
     assert.ok(!file.packages.includes('@molecule/api-' + from))
   }
+  await swap('database-sqlite', 'database-mysql')
+  await swap('database-mysql', 'database-sqlite')
   await swap('database-sqlite', 'database-postgresql')
   if (database === 'sqlite') await swap('database-postgresql', 'database-sqlite')
   for (const [first, second] of [
     ['ai-embeddings-openai', 'ai-embeddings-molecule'],
     ['push-capture', 'push-notifications-molecule'],
+    ['weather-open-meteo', 'weather-openweather'],
+    ['fx-rates-ecb', 'fx-rates-openexchange'],
     ['jwt-jsonwebtoken', 'jwt-webcrypto'],
     [
       'ai-vector-store-memory',
@@ -368,6 +380,7 @@ async function verify(type, database) {
     ...session,
     MOL_JAVA_E2E_ALGORITHM: database === 'sqlite' ? 'RS256' : 'HS256',
     MOL_JAVA_E2E_SESSION_RENEWAL: '1',
+    MOL_JAVA_E2E_SOCIAL: '1',
     MOL_JAVA_E2E_COMMENTS: '1',
     MOL_JAVA_E2E_TOTP: '1',
     MOL_JAVA_E2E_OAUTH: '1',
@@ -415,6 +428,7 @@ async function verify(type, database) {
     'Change the password and keep the active browser session',
     'Observe shared realtime presence through the Vite WebSocket',
     'Exercise injected comment CRUD and rate limiting from Chromium',
+    'Persist bookmarks and reactions through a reload',
     'Sign out and clear the browser session',
     'Require sign-in after browsing to private routes',
     'Reject an incorrect password on the login page',
@@ -449,6 +463,7 @@ async function verify(type, database) {
       oauthFixture: 'passed',
       sessionRenewal: 'passed',
       realtimePresence: 'passed',
+      bookmarkAndReaction: 'passed',
       commentCrud: 'passed',
     },
   }

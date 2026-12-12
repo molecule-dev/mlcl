@@ -327,6 +327,64 @@ test('Java auth and profile survive a browser reload', async ({
       })
     }
 
+    if (process.env.MOL_JAVA_E2E_SOCIAL === '1') {
+      await test.step('Persist bookmarks and reactions through a reload', async () => {
+        const saved = await page.evaluate(async (id) => {
+          const post = async (path: string, body: Record<string, string>) => {
+            const response = await fetch(path, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            })
+            const row = await response.json()
+            return { status: response.status, id: row.id }
+          }
+          const bookmark = { resourceType: 'post', resourceId: id, folder: 'Reading' }
+          const reaction = '/api/post/' + encodeURIComponent(id) + '/reactions'
+          const first = await post('/api/bookmarks', bookmark)
+          const duplicate = await post('/api/bookmarks', bookmark)
+          const like = await post(reaction, { type: 'like' })
+          return { first, duplicate, like }
+        }, fixture)
+        expect(saved.first.status).toBe(201)
+        expect(saved.first.id).toBeTruthy()
+        expect(saved.first).toEqual(saved.duplicate)
+        expect(saved.like.status).toBe(201)
+        expect(saved.like.id).toBeTruthy()
+        await page.reload()
+        await expect(accountMenu).toBeVisible()
+        const result = await page.evaluate(async (id) => {
+          const path = 'post/' + encodeURIComponent(id)
+          const reactions = '/api/' + path + '/reactions'
+          const get = async (url: string) => (await fetch(url)).json()
+          const check = () => get('/api/bookmarks/check/' + path)
+          const marked = await check()
+          const folders = await get('/api/bookmarks/folders')
+          const summary = await get(reactions)
+          const removed = await Promise.all(
+            ['/api/bookmarks/' + path, reactions + '?type=like'].map(
+              async (url) => (await fetch(url, { method: 'DELETE' })).status,
+            ),
+          )
+          return {
+            marked,
+            folders,
+            summary,
+            removed,
+            cleared: await check(),
+            empty: await get(reactions),
+          }
+        }, fixture)
+        expect(result).toEqual({
+          marked: { bookmarked: true },
+          folders: { folders: ['Reading'] },
+          summary: { total: 1, counts: { like: 1 }, userReactions: ['like'] },
+          removed: [204, 204],
+          cleared: { bookmarked: false },
+          empty: { total: 0, counts: {}, userReactions: [] },
+        })
+      })
+    }
     await test.step('Sign out and clear the browser session', async () => {
       await accountMenu.click()
       const logout = responseFor('POST', '/api/users/logout')
