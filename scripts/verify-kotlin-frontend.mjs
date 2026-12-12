@@ -119,6 +119,15 @@ function scaffold(type) {
     }
     selections[category] = current()
   }
+  const singletons = Object.entries(providers).filter(([, choices]) => choices.length === 1)
+  const before = read(join(app, 'src/commonMain/kotlin/Bonds.kt'))
+  cli(project, 'add', ...singletons.map(([category]) => '@molecule/app-' + category), '--inject')
+  assert.equal(read(join(app, 'src/commonMain/kotlin/Bonds.kt')), before)
+  for (const [category, [provider]] of singletons) {
+    const slot = category.replaceAll('-', '_').toUpperCase()
+    assert.ok(before.split('\n').includes(`const val ${slot}_PROVIDER = "${provider}"`), category)
+    selections[category] = provider
+  }
   const check = cli(project, 'check')
   assert.equal(check.ok, true, JSON.stringify(check.results))
   const passed = check.results.filter((step) => step.status === 'passed').map((step) => step.name)
@@ -132,6 +141,8 @@ function scaffold(type) {
   }
   const composeCases = passingJvmCases(app, 'ProviderComposeTest')
   const bindingCases = passingJvmCases(app, 'ScaffoldTest')
+  const coreCases = passingJvmCases(app, 'CoreProvidersTest')
+  assert.ok(coreCases.includes('applicationBindsItsSelectedQueryRoutingAndTransportServices[jvm]'))
   for (const test of [
     'generatedSelectionsReachTheRegistry[jvm]',
     'changingProvidersChangesNavigationAndRequestSize[jvm]',
@@ -150,7 +161,7 @@ function scaffold(type) {
     assert.equal(bytes.readUInt32BE(), 0x0061736d)
     wasm[name] = createHash('sha256').update(bytes).digest('hex')
   }
-  return { type, selections, passed, composeCases, bindingCases, wasm }
+  return { type, selections, passed, composeCases, bindingCases, coreCases, wasm }
 }
 
 async function journey(browser, origin) {

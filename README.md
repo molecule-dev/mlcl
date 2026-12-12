@@ -212,6 +212,14 @@ npx mlcl swap @molecule/app-stepper-default --replace @molecule/app-stepper-line
 | --- | --- | --- |
 | `@molecule/app-fonts` | `@molecule/app-fonts-system` | `@molecule/app-fonts-inter` and 24 other bundled fonts |
 | `@molecule/app-charts` | `@molecule/app-charts-compose` | — |
+| `@molecule/app-query` | `@molecule/app-query-memory` | — |
+| `@molecule/app-logger` | `@molecule/app-logger-compose` | — |
+| `@molecule/app-markdown` | `@molecule/app-markdown-compose` | — |
+| `@molecule/app-routing` | `@molecule/app-routing-compose` | — |
+| `@molecule/app-maps` | `@molecule/app-maps-compose` | — |
+| `@molecule/app-http` | `@molecule/app-http-ktor` | — |
+| `@molecule/app-auth` | `@molecule/app-auth-ktor` | — |
+| `@molecule/app-realtime` | `@molecule/app-realtime-ktor` | — |
 | `@molecule/app-virtual-scroll` | `@molecule/app-virtual-scroll-compose` | — |
 | `@molecule/app-kanban` | `@molecule/app-kanban-default` | — |
 | `@molecule/app-state` | `@molecule/app-state-flow` | `@molecule/app-state-compose` |

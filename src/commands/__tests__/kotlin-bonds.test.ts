@@ -123,7 +123,7 @@ describe('mlcl Kotlin app commands', () => {
     for (const [category, choices] of providers) {
       const core = `@molecule/app-${category}`
       expect(registry.packages[core]).toMatchObject({
-        type: category === 'charts' ? 'feature' : 'core',
+        type: category === 'charts' || category === 'maps' ? 'feature' : 'core',
         stack: 'app',
         category,
       })

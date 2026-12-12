@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kotlinApp": {
-    "revision": "25242cfc296695e6a81912e269f505af0eda915a",
+    "revision": "cba385c85801144db14d8d63496f86f9efa99907",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -101,6 +101,30 @@
       ],
       "charts": [
         "@molecule/app-charts-compose"
+      ],
+      "query": [
+        "@molecule/app-query-memory"
+      ],
+      "logger": [
+        "@molecule/app-logger-compose"
+      ],
+      "markdown": [
+        "@molecule/app-markdown-compose"
+      ],
+      "routing": [
+        "@molecule/app-routing-compose"
+      ],
+      "maps": [
+        "@molecule/app-maps-compose"
+      ],
+      "http": [
+        "@molecule/app-http-ktor"
+      ],
+      "auth": [
+        "@molecule/app-auth-ktor"
+      ],
+      "realtime": [
+        "@molecule/app-realtime-ktor"
       ]
     }
   },
@@ -10214,6 +10238,80 @@
         "standard bond wiring express"
       ],
       "quickStart": "// api/src/bonds/index.ts — wire defaults at startup, then validate:\nimport { validateBonds } from '@molecule/api-bond'\nimport {\n  setupConfigEnv,\n  setupDatabasePostgresql,\n  setupEmailsMailgun,\n  setupJwtJsonwebtoken,\n  setupSecretsEnv,\n} from '@molecule/api-bonds-default-express'\n\nasync function setupBonds(): Promise<void> {\n  await setupConfigEnv()\n  await setupSecretsEnv()\n  await setupDatabasePostgresql()\n  await setupJwtJsonwebtoken()\n  await setupEmailsMailgun()\n  validateBonds()\n}"
+    },
+    "@molecule/api-bonds-default-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "bonds-default",
+      "label": "API Bonds Default (Fastify)",
+      "description": "Default Fastify 5 server bonds for middleware, session authentication, and resources.",
+      "stack": "api",
+      "selection": "scaffold-only",
+      "exports": [
+        "mountDefaultRoutes",
+        "DefaultResourceRouter",
+        "setupDefaultBonds",
+        "DefaultFastifyBondsOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-bond",
+        "@molecule/api-config",
+        "@molecule/api-config-env",
+        "@molecule/api-database",
+        "@molecule/api-emails",
+        "@molecule/api-emails-capture",
+        "@molecule/api-i18n",
+        "@molecule/api-jwt",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-body-parser-fastify",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-middleware-cors-fastify",
+        "@molecule/api-password",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-rate-limit",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-resource",
+        "@molecule/api-resource-device",
+        "@molecule/api-resource-user",
+        "@molecule/api-server-default-fastify"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-config",
+        "@molecule/api-config-env",
+        "@molecule/api-database",
+        "@molecule/api-emails",
+        "@molecule/api-emails-capture",
+        "@molecule/api-i18n",
+        "@molecule/api-jwt",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-body-parser-fastify",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-middleware-cors-fastify",
+        "@molecule/api-password",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-rate-limit",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-resource",
+        "@molecule/api-resource-device",
+        "@molecule/api-resource-user",
+        "@molecule/api-server-default-fastify"
+      ],
+      "path": "packages/api/infrastructure/bonds-default-fastify",
+      "intentHints": [
+        "fastify api setup",
+        "fastify default bonds",
+        "fastify auth and database"
+      ],
+      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-fastify'\nimport { createServer } from '@molecule/api-server-default-fastify'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env }),\n  mount: mountDefaultRoutes,\n  production: env.NODE_ENV === 'production',\n})"
     },
     "@molecule/api-bonds-default-hono": {
       "language": "typescript",
@@ -21636,6 +21734,57 @@
       ],
       "quickStart": "import {\n  setBodyParser,\n  setJsonParserFactory,\n  setUploadParserFactory,\n} from '@molecule/api-middleware-body-parser'\nimport {\n  jsonParserFactory,\n  provider,\n  uploadParserFactory,\n} from '@molecule/api-middleware-body-parser-express'\n\nsetBodyParser(provider)\nsetJsonParserFactory(jsonParserFactory)\nsetUploadParserFactory(uploadParserFactory)"
     },
+    "@molecule/api-middleware-body-parser-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "body-parser",
+      "label": "Body Parser (Fastify)",
+      "description": "Bounded JSON, URL-encoded, raw, and multipart body parsing for the Fastify server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-body-parser",
+      "exports": [
+        "isUrlEncoded",
+        "isMultipartBody",
+        "provider",
+        "jsonParserFactory",
+        "rawParserFactory",
+        "RawParserOptions",
+        "FastifyBodyRequest",
+        "formatByteLimit",
+        "acceptsType",
+        "uploadParserFactory"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-i18n",
+        "@molecule/api-middleware-body-parser",
+        "busboy"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-i18n",
+        "@molecule/api-middleware-body-parser"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "busboy": "1.6.0"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "body-parser"
+      },
+      "path": "packages/api/bonds/middleware/body-parser-fastify",
+      "intentHints": [
+        "fastify json parser",
+        "fastify multipart uploads",
+        "fastify form body parser"
+      ]
+    },
     "@molecule/api-middleware-body-parser-hono": {
       "language": "typescript",
       "runtime": "node",
@@ -21788,6 +21937,48 @@
         "cookie parsing middleware"
       ],
       "quickStart": "import { setCookieParser, setCookieParserFactory } from '@molecule/api-middleware-cookie-parser'\nimport { provider, cookieParserFactory } from '@molecule/api-middleware-cookie-parser-express'\n\nsetCookieParser(provider)\nsetCookieParserFactory(cookieParserFactory)"
+    },
+    "@molecule/api-middleware-cookie-parser-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "cookie-parser",
+      "label": "Cookie Parser (Fastify)",
+      "description": "Express-compatible cookies and HMAC signatures for the Fastify server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-cookie-parser",
+      "exports": [
+        "cookieParserFactory",
+        "provider",
+        "signCookie",
+        "unsignCookie",
+        "serializeCookie",
+        "CookieOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-middleware-cookie-parser",
+        "cookie"
+      ],
+      "moleculePeers": [
+        "@molecule/api-middleware-cookie-parser"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "cookie": "2.0.2"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "cookie-parser"
+      },
+      "path": "packages/api/bonds/middleware/cookie-parser-fastify",
+      "intentHints": [
+        "fastify cookie parser",
+        "fastify signed cookies",
+        "fastify httponly session cookies"
+      ]
     },
     "@molecule/api-middleware-cookie-parser-hono": {
       "language": "typescript",
@@ -21966,6 +22157,44 @@
         "cross origin resource sharing"
       ],
       "quickStart": "import { setCors, setCorsFactory } from '@molecule/api-middleware-cors'\nimport { provider, corsFactory } from '@molecule/api-middleware-cors-express'\n\nsetCors(provider)\nsetCorsFactory(corsFactory)"
+    },
+    "@molecule/api-middleware-cors-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "cors",
+      "label": "CORS (Fastify)",
+      "description": "Credentialed CORS middleware for the Fastify server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-cors",
+      "exports": [
+        "corsFactory",
+        "provider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-middleware-cors",
+        "cors"
+      ],
+      "moleculePeers": [
+        "@molecule/api-middleware-cors"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "cors": "2.8.6"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "cors"
+      },
+      "path": "packages/api/bonds/middleware/cors-fastify",
+      "intentHints": [
+        "fastify cors",
+        "fastify credentialed cors",
+        "fastify cors preflight"
+      ]
     },
     "@molecule/api-middleware-cors-hono": {
       "language": "typescript",
@@ -36202,6 +36431,73 @@
         "http server with health endpoint"
       ],
       "quickStart": "import { createServerFactory } from '@molecule/api-server-default-express'\n\n// In your app's api/src/server.ts these come from the scaffolded files:\n//   import { setupBonds } from './bonds/index.js'\n//   import { runMigrations } from './scripts/migrate.js'\nconst create = createServerFactory({\n  setupBonds,\n  runMigrations,\n  // Router loads lazily AFTER setupBonds() so bond-conditional route\n  // maps see fully-registered providers. The module must export\n  // `router`. In your app: getRouter: () => import('./App/router.js')\n  getRouter: async () => ({ router }),\n})\n\n// Runs migrations → wires bonds → mounts middleware + router at /api →\n// listens on PORT (default 4000). The scaffolded server.ts exports\n// `create` and invokes it when the file is run directly.\nawait create()"
+    },
+    "@molecule/api-server-default-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "server-default",
+      "label": "API Server Default (Fastify)",
+      "description": "Fastify 5 server, lifecycle manager, and adapter for Molecule resource handlers.",
+      "stack": "api",
+      "selection": "scaffold-only",
+      "exports": [
+        "TaggedError",
+        "classifyTaggedError",
+        "sendSanitizedError",
+        "FastifyLifecycleHandle",
+        "createFastifyLifecycleProvider",
+        "installFastifyLifecycle",
+        "ResourceResponse",
+        "Exchange",
+        "exchangeFor",
+        "runMiddlewareChain",
+        "createResourceRouter",
+        "registerServerCreatedHook",
+        "createServer",
+        "FastifyAdaptedRequest",
+        "ResourceRouter",
+        "FastifyLifecycleOptions",
+        "ServerCreatedHook",
+        "CreateServerOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-bond",
+        "@molecule/api-error-tracking",
+        "@molecule/api-logger",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-process-lifecycle",
+        "@molecule/api-resource",
+        "fastify"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-error-tracking",
+        "@molecule/api-logger",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-resource"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "fastify": "5.12.9"
+        },
+        "peerDependencies": {}
+      },
+      "path": "packages/api/infrastructure/server-default-fastify",
+      "intentHints": [
+        "fastify server",
+        "fastify 5 backend",
+        "fastify molecule api",
+        "fastify resource router"
+      ],
+      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-fastify'\nimport { createServer } from '@molecule/api-server-default-fastify'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env: process.env }),\n  mount: mountDefaultRoutes,\n  production: process.env.NODE_ENV === 'production',\n})\n\nawait app.listen({ host: '0.0.0.0', port: Number(process.env.PORT ?? 4000) })"
     },
     "@molecule/api-server-default-hono": {
       "language": "typescript",
