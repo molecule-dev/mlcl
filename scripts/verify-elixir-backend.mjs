@@ -14,6 +14,13 @@ const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const workspace = await mkdtemp(join(tmpdir(), 'elixir-'))
 const env = {
   MOLECULE_ACTIVITY_URL: '',
+  MOLECULE_TEST_MINIO: '1',
+  AWS_S3_ENDPOINT: 'http://127.0.0.1:9010',
+  AWS_S3_FORCE_PATH_STYLE: 'true',
+  AWS_S3_REGION: 'us-east-1',
+  AWS_S3_BUCKET: 'mlcl-test-' + randomBytes(12).toString('hex'),
+  AWS_ACCESS_KEY_ID: 'localtest',
+  AWS_SECRET_ACCESS_KEY: 'localtest',
   PGVECTOR_URL: 'postgres://postgres:postgres@127.0.0.1:5432/postgres',
   ENCRYPTION_KEY: randomBytes(32).toString('hex'),
   MOLECULE_TEST_VECTOR: '1',
@@ -126,6 +133,9 @@ async function exercise(root, full) {
     'fx-rates-ecb',
     'crypto-prices-coingecko',
     'uploads-filesystem',
+    'feed-podcast',
+    'feed-rss',
+    'feed-rss-parser',
     'uptime-fetch',
     'webhook-capture',
     'i18n-simple',
@@ -273,7 +283,9 @@ async function exercise(root, full) {
   await swap('ai-vector-store', 'pgvector', 'memory')
   await swap('database', 'mysql', 'postgresql')
   await swap('database', 'postgresql', 'sqlite')
-  await swap('uploads', 'encrypted', 'filesystem')
+  await swap('uploads', 'encrypted', 's3')
+  await run(api, 'mix', 'test')
+  await swap('uploads', 's3', 'filesystem')
   await swap('sms', 'vonage', 'capture')
   await swap('webhook', 'queue', 'capture')
   await swap('email', 'capture', 'mailgun')

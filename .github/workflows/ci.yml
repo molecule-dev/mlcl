@@ -20,6 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
+      minio:
+        image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+        env:
+          MINIO_ROOT_USER: localtest
+          MINIO_ROOT_PASSWORD: localtest
+        ports: ['9010:9000']
       chroma:
         image: chromadb/chroma:1.0.20
         ports: ['8100:8000']

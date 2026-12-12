@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '742c4310c62395d90043304928ec9f7a275e1e28'
+const runtime = 'bfd5aea869a12dadd99923ab72375188c2ff72c5'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -78,6 +78,7 @@ const optionalCategories = [
 ]
 const providers = {
   uploads: [
+    '@molecule/api-uploads-s3',
     '@molecule/api-uploads-filesystem',
     '@molecule/api-uploads-mirror',
     '@molecule/api-uploads-encrypted',
@@ -366,7 +367,7 @@ export async function createElixirProject(
     '.gitignore': '/deps/\n/.keys/\n/audit-logs/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
     '.formatter.exs': '[inputs: ["mix.exs", "{config,lib,test}/**/*.{ex,exs}"]]\n',
     'README-elixir.md':
-      '# Phoenix API\n\nUse Erlang/OTP 27, Elixir 1.18, Hex, Rebar, Make, a C++17 compiler, pkg-config and ICU 67+ development files. On Ubuntu install build-essential, pkg-config and libicu-dev. Install poppler-utils for local PDF metadata reads.\n\nRun `mix deps.get`, `mix test` and `mix phx.server` from this directory. Encrypted uploads need the AES provider and ENCRYPTION_KEY. File uploads use FILE_UPLOAD_PATH. The mirror also uses FILE_UPLOAD_MIRROR_PATH, defaulting to a sibling directory with a .backup suffix. The active runtime and providers are recorded in `molecule.elixir.json`.\n',
+      '# Phoenix API\n\nUse Erlang/OTP 27, Elixir 1.18, Hex, Rebar, Make, a C++17 compiler, pkg-config and ICU 67+ development files. On Ubuntu install build-essential, pkg-config and libicu-dev. Install poppler-utils for local PDF metadata reads.\n\nRun `mix deps.get`, `mix test` and `mix phx.server` from this directory. Encrypted uploads need the AES provider and ENCRYPTION_KEY. S3 uploads use AWS_S3_BUCKET, AWS_S3_REGION, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. For MinIO set AWS_S3_ENDPOINT and AWS_S3_FORCE_PATH_STYLE=true. File uploads use FILE_UPLOAD_PATH. The mirror also uses FILE_UPLOAD_MIRROR_PATH, defaulting to a sibling directory with a .backup suffix. The active runtime and providers are recorded in `molecule.elixir.json`.\n',
     'mix.exs': `defmodule Api.MixProject do
   use Mix.Project
 
@@ -772,6 +773,9 @@ bonds =
         "@molecule/api-uploads-filesystem" ->
           storage
 
+        "@molecule/api-uploads-s3" ->
+          {MoleculeWeb.Upload.S3, MoleculeWeb.Upload.S3.config_from_env()}
+
         "@molecule/api-uploads-mirror" ->
           backup =
             if config_env() == :test,
@@ -1152,17 +1156,28 @@ config :molecule_web, MoleculeWeb.Endpoint,
     if package = manifest["uploads"] do
       {mod, config} = Molecule.Uploads.get_provider()
       assert package == "@molecule/api-uploads-" <> mod.name()
-      info = %{filename: "test.txt", encoding: "7bit", mime_type: "text/plain"}
-      result = mod.store(config, "documents", ["abc", "def"], info)
 
-      if mod == Molecule.Uploads.Encrypted and
-           manifest["encryption"] != "@molecule/api-encryption-aes" do
-        assert {:error, %{name: "EncryptionUnavailableError"}} = result
-      else
-        assert {:ok, file} = result
-        assert Enum.join(Molecule.Uploads.get_file(file.id)) == "abcdef"
-        assert :ok = mod.delete(config, file)
-        assert is_nil(Molecule.Uploads.get_file(file.id))
+      if mod != MoleculeWeb.Upload.S3 or System.get_env("MOLECULE_TEST_MINIO") == "1" do
+        if mod == MoleculeWeb.Upload.S3 do
+          assert config[:url] == "http://127.0.0.1:9010"
+          assert String.starts_with?(config[:bucket], "mlcl-test-")
+          assert {:ok, _} = Molecule.Uploads.S3.put(config, config[:bucket], "", "")
+          on_exit(fn -> Molecule.Uploads.S3.delete(config, config[:bucket], "") end)
+          assert :ok = mod.ping(config)
+        end
+
+        info = %{filename: "test.txt", encoding: "7bit", mime_type: "text/plain"}
+        result = mod.store(config, "documents", ["abc", "def"], info)
+
+        if mod == Molecule.Uploads.Encrypted and
+             manifest["encryption"] != "@molecule/api-encryption-aes" do
+          assert {:error, %{name: "EncryptionUnavailableError"}} = result
+        else
+          assert {:ok, file} = result
+          assert Enum.join(Molecule.Uploads.get_file(file.id)) == "abcdef"
+          assert :ok = mod.delete(config, file)
+          assert is_nil(Molecule.Uploads.get_file(file.id))
+        end
       end
     end
   end
