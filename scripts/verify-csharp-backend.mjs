@@ -66,6 +66,8 @@ try {
       '@molecule/api-resource-comment',
       '@molecule/api-realtime-ws',
       '@molecule/api-cache-memcached',
+      '@molecule/api-search-meilisearch',
+      '@molecule/api-ai-vector-store-chroma',
       '@molecule/api-queue-memory',
       '@molecule/api-emails-mailgun',
       '@molecule/api-secrets-env',
@@ -91,6 +93,8 @@ try {
     }
     for (const [first, second] of [
       ['cache-memcached', 'cache-redis'],
+      ['cache-memcached', 'cache-memory'],
+      ['search-meilisearch', 'search-typesense'],
       ['queue-memory', 'queue-rabbitmq'],
       ['emails-mailgun', 'emails-sendgrid'],
       ['analytics-posthog', 'analytics-mixpanel'],

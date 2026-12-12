@@ -10,11 +10,14 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '5bf4e23b902cb2fd99f98e0cee92c46a87da67a3'
+const runtime = 'ff88a2724da6a57df569db824d4f2c4bbbfeedf6'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
-  ['cache-memcached', 'cache-redis'],
+  ['cache-memcached', 'cache-redis', 'cache-memory'],
+  ['search-meilisearch', 'search-typesense'],
+  ['ai-vector-store-chroma'],
+  ['uploads-s3'],
   ['queue-memory', 'queue-rabbitmq'],
   ['password-bcrypt', 'password-scrypt'],
   ['emails-mailgun', 'emails-sendgrid'],
