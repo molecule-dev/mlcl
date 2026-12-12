@@ -104,6 +104,9 @@ async function verify(type, database) {
     'monitoring',
     'upstream-balancer',
     'model-hosting',
+    'process-lifecycle',
+    'push-notifications',
+    'database',
     'middleware-validation',
     'search',
     'realtime',
@@ -132,6 +135,7 @@ async function verify(type, database) {
       'content-markdown',
       'deploy-rollout-default',
       'monitoring-default',
+      'process-lifecycle-express',
       'upstream-balancer-default',
       'activity-console',
     ].map((name) => '@molecule/api-' + name),
@@ -210,6 +214,17 @@ async function verify(type, database) {
     session,
     `http://${address}/health`,
   )
+  const probe = async (path, code, status) => {
+    const response = await fetch(`http://${address}/health/${path}`)
+    assert.equal(response.status, code)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    const body = await response.json()
+    assert.equal(body.status, status)
+    if (path === 'ready') assert.equal(body.warm, true)
+  }
+  await probe('live', 200, 'live')
+  await probe('ready', 503, 'not_ready')
+  await probe('ready', 200, 'ready')
   const receipt = {
     type,
     runtimeCommit: config.revision,

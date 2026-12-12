@@ -27,6 +27,7 @@ const options: Record<string, [string, string]> = {
   '@molecule/api-content-markdown': ['content', 'markdown'],
   '@molecule/api-deploy-rollout-default': ['deploy-rollout', 'default'],
   '@molecule/api-monitoring-default': ['monitoring', 'default'],
+  '@molecule/api-process-lifecycle-express': ['process-lifecycle', 'express'],
   '@molecule/api-upstream-balancer-default': ['upstream-balancer', 'default'],
   '@molecule/api-activity-http': ['activity', 'http'],
   '@molecule/api-activity-console': ['activity', 'console'],

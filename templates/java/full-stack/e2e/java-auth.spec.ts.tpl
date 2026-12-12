@@ -271,6 +271,13 @@ test('Java auth and profile survive a browser reload', async ({
               const secondItem = (await second.json()) as { id: string }
               const firstPath = `/api/comments/${encodeURIComponent(firstItem.id)}`
               const secondPath = `/api/comments/${encodeURIComponent(secondItem.id)}`
+              const reply = await fetch(target, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ parentId: firstItem.id, body: `${id}-reply` }),
+              })
+              const replies = await (await fetch(`${firstPath}/replies`)).json()
+              const roots = await (await fetch(`${target}?order=asc&limit=1`)).json()
               const edited = await write(firstPath, 'PUT', `${id}-edited`)
               const read = await fetch(firstPath)
               const persisted = read.ok && (await read.json()).body === `${id}-edited`
@@ -282,6 +289,15 @@ test('Java auth and profile survive a browser reload', async ({
                 remaining: [first, second].map((response) =>
                   Number(response.headers.get('ratelimit-remaining')),
                 ),
+                threaded:
+                  reply.status === 201 &&
+                  replies.total === 1 &&
+                  replies.data[0].parentId === firstItem.id &&
+                  replies.data[0].body === `${id}-reply` &&
+                  roots.total === 2 &&
+                  roots.data.length === 1 &&
+                  roots.data[0].id === firstItem.id &&
+                  replies.data[0].number > roots.data[0].number,
                 edited: edited.status,
                 persisted,
                 removed: [removed.status, removedSecond.status],
@@ -293,6 +309,7 @@ test('Java auth and profile survive a browser reload', async ({
           expect(summary).toEqual({
             created: [201, 201],
             remaining: [99, 98],
+            threaded: true,
             edited: 200,
             persisted: true,
             removed: [204, 204],
