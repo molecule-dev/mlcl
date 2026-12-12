@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'd009e043f0fe98ae68a2622a09497f1dd5980129'
+const runtime = 'f075334ac1f754ac962cad86aef3df5036ee6ec2'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -18,12 +18,18 @@ const namedProviders = {
       (name) => '@molecule/api-ai-' + name,
     ),
   ),
+  oauth: new Set(
+    ['github', 'gitlab', 'google', 'linkedin', 'discord', 'slack', 'twitter', 'facebook'].map(
+      (name) => '@molecule/api-oauth-' + name,
+    ),
+  ),
   'git-provider': new Set(
     ['github', 'gitlab', 'gitea', 'smolforge'].map((name) => '@molecule/api-git-provider-' + name),
   ),
 }
-const namedCategories = ['ai', 'git-provider'] as const
+const namedCategories = ['ai', 'git-provider', 'oauth'] as const
 const optionalCategories = [
+  'config',
   'http',
   'activity',
   'upstream-balancer',
@@ -39,6 +45,7 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  config: ['@molecule/api-config-env'],
   'rate-limit': ['@molecule/api-rate-limit-memory', '@molecule/api-rate-limit-redis'],
   http: ['@molecule/api-http-axios', '@molecule/api-http-fetch'],
   'upstream-balancer': ['@molecule/api-upstream-balancer-default'],
@@ -124,6 +131,8 @@ const schema = z.object({
   permissions: z.string().optional(),
   password: z.string(),
   ai: z.array(z.string()),
+  config: z.string().optional(),
+  oauth: z.array(z.string()).default([]),
   'git-provider': z.array(z.string()),
   search: z.string().optional(),
   monitoring: z.string().optional(),
@@ -260,7 +269,16 @@ end
 `,
     'config/config.exs': `import Config
 
-config :phoenix, :filter_parameters, ["password", "Password", "token", "Token", "secret"]
+config :phoenix, :filter_parameters, [
+  "password",
+  "Password",
+  "token",
+  "Token",
+  "secret",
+  "code",
+  "state",
+  "verifier"
+]
 
 config :molecule_web, MoleculeWeb.Endpoint,
   adapter: Bandit.PhoenixAdapter,
@@ -318,6 +336,9 @@ bonds =
       manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
+
+bonds =
+  if manifest["config"], do: [{"config", {Molecule.Config.Env, :system}} | bonds], else: bonds
 
 bonds =
   case manifest["search"] do
@@ -435,6 +456,23 @@ named =
     end
   end
 
+oauth_modules = %{
+  "github" => Molecule.OAuth.GitHub,
+  "gitlab" => Molecule.OAuth.GitLab,
+  "google" => Molecule.OAuth.Google,
+  "linkedin" => Molecule.OAuth.LinkedIn,
+  "facebook" => Molecule.OAuth.Facebook,
+  "discord" => Molecule.OAuth.Discord,
+  "slack" => Molecule.OAuth.Slack,
+  "twitter" => Molecule.OAuth.Twitter
+}
+
+oauth =
+  for package <- manifest["oauth"] do
+    id = String.replace_prefix(package, "@molecule/api-oauth-", "")
+    {"oauth", id, {Map.fetch!(oauth_modules, id), []}}
+  end
+
 git_modules = %{
   "github" => Molecule.GitProvider.GitHub,
   "gitlab" => Molecule.GitProvider.GitLab,
@@ -458,7 +496,7 @@ password =
 config :molecule_core,
   providers: providers,
   bonds: bonds,
-  named: named ++ git,
+  named: named ++ git ++ oauth,
   packages: manifest["packages"],
   password: password
 
@@ -527,6 +565,21 @@ config :molecule_web, MoleculeWeb.Endpoint,
 `,
     'test/transport_test.exs': `defmodule Api.TransportTest do
   use ExUnit.Case, async: true
+
+  test "the configuration and realtime transports follow the manifest" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+
+    if manifest["config"] do
+      assert Molecule.Config.get_provider() == {Molecule.Config.Env, :system}
+      assert Molecule.Config.get_string("PATH") == System.get_env("PATH")
+    end
+
+    assert {MoleculeWeb.WS, _} = Molecule.Realtime.get_provider()
+    %{id: id} = Molecule.Realtime.create_room("check")
+    :ok = Molecule.Realtime.join_room(id, "local")
+    assert [%{clientId: "local"}] = Molecule.Realtime.get_presence(id)
+    :ok = Molecule.Realtime.leave_room(id, "local")
+  end
 
   test "the selected transports load without external network calls" do
     for category <- ["email", "analytics", "secrets"] do
@@ -654,6 +707,18 @@ config :molecule_web, MoleculeWeb.Endpoint,
   test "configured chat providers, credential declarations and password bond" do
     manifest = File.read!("molecule.elixir.json") |> :json.decode()
     assert Molecule.AI.has_provider?() == (length(manifest["ai"]) == 1)
+
+    for package <- manifest["oauth"] do
+      id = String.replace_prefix(package, "@molecule/api-oauth-", "")
+      assert {module, []} = Molecule.Bond.fetch!("oauth", id)
+      assert module.server_name() == id
+
+      url =
+        module.get_authorize_url([env: %{"CLIENT_ID" => "fixture"}], %{"state" => "browser-state"})
+
+      assert URI.parse(url).scheme == "https"
+      assert URI.decode_query(URI.parse(url).query)["state"] == "browser-state"
+    end
 
     for package <- manifest["git-provider"] do
       id = String.replace_prefix(package, "@molecule/api-git-provider-", "")

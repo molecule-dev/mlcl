@@ -83,6 +83,9 @@ async function exercise(root, full) {
     assert(
       lock.split('\n').some((line) => line.includes('"' + name + '":') && line.includes(runtime)),
     )
+  await mlcl(root, 'add', '@molecule/api-oauth-github', '--inject')
+  assert.deepEqual((await config()).oauth, ['@molecule/api-oauth-github'])
+  assert((await config()).packages.includes('@molecule/api-oauth'))
   await mlcl(root, 'add', '@molecule/api-git-provider-github', '--inject')
   await mlcl(root, 'add', '@molecule/api-git-provider-gitea', '--inject')
   assert.deepEqual((await config())['git-provider'], [
@@ -116,6 +119,15 @@ async function exercise(root, full) {
   await mlcl(root, 'add', '@molecule/api-weather-open-meteo', '--inject')
   assert((await config()).packages.includes('@molecule/api-permissions'))
   assert((await config()).packages.includes('@molecule/api-weather'))
+  await mlcl(root, 'add', '@molecule/api-config-env', '--inject')
+  assert.equal((await config()).config, '@molecule/api-config-env')
+  // Build native dependencies separately so the check budget covers the generated project.
+  await execa('mix', ['deps.compile'], {
+    cwd: api,
+    env: { ...env, MIX_ENV: 'test' },
+    stdout: 'inherit',
+    stderr: 'inherit',
+  })
   await mlcl(root, 'check', '--steps', 'lint,unit')
   async function swap(category, from, to) {
     const prefix = category === 'email' ? 'emails' : category
@@ -142,6 +154,9 @@ async function exercise(root, full) {
     '@molecule/api-git-provider-github',
     '@molecule/api-git-provider-gitlab',
   ])
+  await mlcl(root, 'swap', '@molecule/api-oauth-google', '--replace', '@molecule/api-oauth-github')
+  assert.deepEqual((await config()).oauth, ['@molecule/api-oauth-google'])
+  assert(!(await config()).packages.includes('@molecule/api-oauth-github'))
   await swap('password', 'bcrypt', 'scrypt')
   await swap('weather', 'open-meteo', 'openweather')
   await swap('rate-limit', 'memory', 'redis')
