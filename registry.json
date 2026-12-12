@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kotlinApp": {
-    "revision": "ea9e6169954a771f34e2e2dfc6fab1b6c76b6c25",
+    "revision": "f771b19b261469d72eedc35cbfbe37c1e07dde07",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -134,6 +134,12 @@
       ],
       "file-upload": [
         "@molecule/app-file-upload-ktor"
+      ],
+      "drag-drop": [
+        "@molecule/app-drag-drop-compose"
+      ],
+      "status-dashboard": [
+        "@molecule/app-status-dashboard-http"
       ]
     }
   },
