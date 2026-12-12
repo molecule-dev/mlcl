@@ -69,6 +69,8 @@ const OUTPUT_DIRECTORIES: ReadonlyArray<{ pattern: string; writer: string }> = [
   { pattern: '.astro/', writer: '`astro sync` / `astro build` in the package' },
   { pattern: '.next/', writer: '`next build` in the package' },
   { pattern: 'out/', writer: '`next build` static export in the package' },
+  { pattern: '.nuxt/', writer: '`nuxt prepare` in the package' },
+  { pattern: '.output/', writer: '`nuxt build` Nitro server output in the package' },
   { pattern: '.site-dev/', writer: "the static template's dev server build" },
   { pattern: '.expo/', writer: '`expo start` / `prebuild` at the project root' },
   { pattern: 'ios/', writer: '`expo prebuild` at the project root' },
@@ -377,6 +379,23 @@ describe('a scaffold ignore source ignores each output only where its command wr
           'app/coverage/index.html',
         ],
         source: ['app/src/.next/kept.ts', 'app/src/app/out/page.tsx'],
+      },
+    )
+  })
+
+  it('the nuxt app template ignore source is anchored', async () => {
+    const content = await readFile(join(TEMPLATES, 'app', 'shared', 'gitignore-nuxt.tpl'), 'utf-8')
+    await expectShape(
+      'nuxt app package',
+      { 'app/.gitignore': content },
+      {
+        ignored: [
+          'app/.nuxt/nuxt.d.ts',
+          'app/.output/server/index.mjs',
+          'app/dist/index.js',
+          'app/coverage/index.html',
+        ],
+        source: ['app/src/.nuxt/kept.ts', 'app/src/.output/kept.ts'],
       },
     )
   })

@@ -241,7 +241,9 @@ export async function checkScaffoldClasses(app) {
         ? 'build'
         : existsSync(join(app, '.next'))
           ? '.next'
-          : 'dist'
+          : existsSync(join(app, '.output'))
+            ? '.output'
+            : 'dist'
     const built = cssFiles(join(app, outDir))
     if (!built.length) failures.push(`the build wrote no CSS under ${outDir}/`)
     else {
