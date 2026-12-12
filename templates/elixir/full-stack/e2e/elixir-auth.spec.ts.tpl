@@ -376,6 +376,47 @@ test('Elixir auth and profile survive a browser reload', async ({
         await request(path, 'DELETE', undefined, 204)
         expect((await request(reviews + '/rating')).count).toBe(0)
       })
+      await test.step('Enforce tag administration and resource ownership', async () => {
+        const result = await request('/tags', 'POST', { name: fixture }, 403)
+        expect(result.errorKey).toBe('tag.error.forbidden')
+        const association = await request(
+          '/project/' + fixture + '/tags',
+          'POST',
+          { tagId: fixture },
+          404,
+        )
+        expect(association.errorKey).toBe('tag.error.notFound')
+        expect(Array.isArray(await request('/tags/popular'))).toBe(true)
+      })
+      await test.step('Persist notification preferences across a reload', async () => {
+        const path = '/me/notification-preferences'
+        expect((await request(path)).preferences).toEqual({})
+        await request(path, 'PUT', { updates: { email: false } })
+        const invalid = await request(path, 'PUT', { updates: { sms: 0 } }, 400)
+        expect(invalid.errorKey).toBe('notificationsPreferences.error.validationFailed')
+        await request(path, 'PUT', { updates: { push: false } })
+        await page.reload()
+        await expect(accountMenu).toBeVisible()
+        expect((await request(path)).preferences).toEqual({
+          updates: { email: false, push: false, sms: true, inApp: true },
+        })
+      })
+      await test.step('Check inbox defaults and modify delivery settings', async () => {
+        expect(await request('/notifications/unread-count')).toEqual({ count: 0 })
+        const path = '/notifications/preferences'
+        const defaults = { email: true, push: true, sms: false, channels: {} }
+        expect(await request(path)).toEqual(defaults)
+        await request(path, 'PUT', { email: false }, 204)
+        expect(await request(path)).toEqual({ ...defaults, email: false })
+      })
+      await test.step('Rename the current device and read back its inventory entry', async () => {
+        const devices = await request('/devices')
+        expect(devices.filter((item: { isCurrent?: boolean }) => item.isCurrent)).toHaveLength(1)
+        expect(devices[0].isCurrent).toBe(true)
+        const path = '/devices/' + devices[0].id
+        await request(path, 'PATCH', { name: 'Chromium' })
+        expect((await request(path)).props.name).toBe('Chromium')
+      })
       await test.step('Verify address defaults and validation', async () => {
         const data = {
           recipientName: fixture,

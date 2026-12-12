@@ -14,6 +14,11 @@ const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const workspace = await mkdtemp(join(tmpdir(), 'elixir-'))
 const env = {
   MOLECULE_ACTIVITY_URL: '',
+  MIXPANEL_TOKEN: '',
+  POSTHOG_API_KEY: '',
+  AXIOM_TOKEN: '',
+  DOPPLER_TOKEN: '',
+  MOLECULE_VAULT_TOKEN: '',
   MOLECULE_TEST_MINIO: '1',
   AWS_S3_ENDPOINT: 'http://127.0.0.1:9010',
   AWS_S3_FORCE_PATH_STYLE: 'true',
@@ -116,6 +121,9 @@ async function exercise(root, full) {
   for (const name of [
     'resource-review',
     'resource-tag',
+    'resource-notification',
+    'resource-device',
+    'notifications-preferences',
     'resource-reaction',
     'geolocation-molecule',
     'web-search-molecule',
@@ -128,6 +136,11 @@ async function exercise(root, full) {
     'ai-speech-molecule',
     'ai-rag-llm',
     'ai-document-extraction',
+    'ai-classification-llm',
+    'ai-email-composer',
+    'ai-quiz-generation',
+    'ai-image-generation-pipeline',
+    'ai-moderation-pipeline',
     'ai-summarization-molecule',
     'ai-translation-molecule',
     'content-moderation-molecule',
@@ -250,6 +263,14 @@ async function exercise(root, full) {
   await swap('equity-prices', 'alpha-vantage', 'iex')
   await swap('logger', 'pino', 'winston')
   await swap('ai-translation', 'molecule', 'google')
+  await mlcl(
+    root,
+    'swap',
+    '@molecule/api-ai-summarization-llm',
+    '--replace',
+    '@molecule/api-ai-summarization-molecule',
+  )
+  assert.deepEqual((await config())['ai-summarization'], ['@molecule/api-ai-summarization-llm'])
   await swap('email', 'mailgun', 'sendgrid')
   await swap('analytics', 'mixpanel', 'posthog')
   await swap('secrets', 'env', 'doppler')
@@ -298,6 +319,7 @@ async function exercise(root, full) {
   await swap('database', 'postgresql', 'sqlite')
   await swap('geolocation', 'nominatim', 'google')
   await swap('email', 'capture', 'resend')
+  await swap('ai-translation', 'deepl', 'llm')
   await swap('analytics', 'http', 'axiom')
   await swap('uploads', 'encrypted', 's3')
   await run(api, 'mix', 'test')
@@ -311,7 +333,17 @@ async function exercise(root, full) {
   await swap('equity-prices', 'polygon', 'alpha-vantage')
   await swap('email', 'sendmail', 'mailgun')
   await swap('logger', 'axiom', 'pino')
-  await swap('ai-translation', 'deepl', 'molecule')
+  await swap('ai-translation', 'llm', 'molecule')
+  await mlcl(
+    root,
+    'swap',
+    '@molecule/api-ai-summarization-molecule',
+    '--replace',
+    '@molecule/api-ai-summarization-llm',
+  )
+  assert.deepEqual((await config())['ai-summarization'], [
+    '@molecule/api-ai-summarization-molecule',
+  ])
   await swap('analytics', 'axiom', 'mixpanel')
   await swap('secrets', 'molecule', 'env')
   await swap('queue', 'rabbitmq', 'memory')
@@ -412,6 +444,10 @@ export default defineConfig({testDir:'./e2e',workers:1,retries:0,use:{baseURL:pr
       /bookmarks and follows/,
       /address defaults/,
       /reactions and review votes/,
+      /tag administration/,
+      /notification preferences/,
+      /inbox defaults/,
+      /current device/,
       /Sign out/,
       /private routes/,
     ])

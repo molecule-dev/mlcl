@@ -9,12 +9,16 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '4a117f0046acce4c5c084e06fc3038c29f41d521'
+const runtime = '35f4f8bc3f394fa5eab8702bf329970215c54182'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
+  'ai-classification': new Set(['@molecule/api-ai-classification-llm']),
   'ai-rag': new Set(['@molecule/api-ai-rag-llm']),
-  'ai-summarization': new Set(['@molecule/api-ai-summarization-molecule']),
+  'ai-summarization': new Set([
+    '@molecule/api-ai-summarization-molecule',
+    '@molecule/api-ai-summarization-llm',
+  ]),
   'ai-decisions': new Set(
     ['intern-decision', 'jeff', 'jev', 'kev', 'laya', 'liquid-d1', 'llm', 'molecule'].map(
       (name) => '@molecule/api-ai-decisions-' + name,
@@ -41,6 +45,7 @@ const namedCategories = [
   'ai-decisions',
   'ai-summarization',
   'ai-rag',
+  'ai-classification',
 ] as const
 const optionalCategories = [
   'logger',
@@ -113,6 +118,7 @@ const providers = {
     '@molecule/api-ai-translation-molecule',
     '@molecule/api-ai-translation-google',
     '@molecule/api-ai-translation-deepl',
+    '@molecule/api-ai-translation-llm',
   ],
   'ai-speech': ['@molecule/api-ai-speech-molecule'],
   'ai-image-generation': ['@molecule/api-ai-image-generation-molecule'],
@@ -262,6 +268,7 @@ const schema = z.object({
   'ai-decisions': z.array(z.string()).default([]),
   'ai-summarization': z.array(z.string()).default([]),
   'ai-rag': z.array(z.string()).default([]),
+  'ai-classification': z.array(z.string()).default([]),
   'agent-transcript': z.string().optional(),
   oauth: z.array(z.string()).default([]),
   'git-provider': z.array(z.string()),
@@ -617,6 +624,9 @@ providers =
     nil ->
       providers
 
+    "@molecule/api-ai-translation-llm" ->
+      [{"ai-translation", Molecule.AiTranslation.LLM, [name: Api.Translation]} | providers]
+
     "@molecule/api-ai-translation-molecule" ->
       [{"ai-translation", Molecule.AiTranslation.Hosted, [name: Api.Translation]} | providers]
 
@@ -906,6 +916,14 @@ config :molecule_core,
       oauth ++
       decisions ++
       for(
+        "@molecule/api-ai-classification-llm" <- manifest["ai-classification"] || [],
+        do: {"ai-classification", "llm", {Molecule.AiClassification.LLM, []}}
+      ) ++
+      for(
+        "@molecule/api-ai-summarization-llm" <- manifest["ai-summarization"] || [],
+        do: {"ai-summarization", "llm", {Molecule.AiSummarization.LLM, []}}
+      ) ++
+      for(
         "@molecule/api-ai-rag-llm" <- manifest["ai-rag"] || [],
         do: {"ai-rag", "llm", {Molecule.AiRag.LLM, []}}
       ) ++
@@ -1088,8 +1106,16 @@ config :molecule_web, MoleculeWeb.Endpoint,
     if manifest["ai-translation"] do
       {module, ref} = Molecule.AiTranslation.provider!()
 
-      if manifest["ai-translation"] == "@molecule/api-ai-translation-molecule" do
-        assert module == Molecule.AiTranslation.Hosted
+      if manifest["ai-translation"] in [
+           "@molecule/api-ai-translation-molecule",
+           "@molecule/api-ai-translation-llm"
+         ] do
+        assert module ==
+                 if(manifest["ai-translation"] == "@molecule/api-ai-translation-llm",
+                   do: Molecule.AiTranslation.LLM,
+                   else: Molecule.AiTranslation.Hosted
+                 )
+
         assert %{"characterCount" => 0} = module.get_usage(ref)
         assert Enum.any?(module.get_supported_languages(ref, "target"), &(&1["language"] == "en"))
       else
@@ -1118,7 +1144,20 @@ config :molecule_web, MoleculeWeb.Endpoint,
       assert %{indexed: 0, dimension: 0} = Molecule.AiRag.LLM.ingest([], %{documents: []})
     end
 
-    if manifest["ai-summarization"] != [] do
+    if manifest["ai-classification"] != [] do
+      assert {Molecule.AiClassification.LLM, []} = Molecule.AiClassification.by_name("llm")
+
+      assert_raise ArgumentError, fn ->
+        Molecule.AiClassification.LLM.classify([], %{"labels" => []})
+      end
+    end
+
+    if "@molecule/api-ai-summarization-llm" in manifest["ai-summarization"] do
+      assert {Molecule.AiSummarization.LLM, []} = Molecule.AiSummarization.by_name("llm")
+      assert Molecule.AiSummarization.LLM.meets_cap("One sentence.", 2)
+    end
+
+    if "@molecule/api-ai-summarization-molecule" in manifest["ai-summarization"] do
       assert {Molecule.AiSummarization.Hosted, []} = Molecule.AiSummarization.by_name("molecule")
 
       assert_raise Molecule.Hosted.Error, fn ->
