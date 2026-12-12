@@ -391,6 +391,62 @@ async function verifyJourney(context, origin) {
     await expect.poll(hasSessionCookie, { message: 'Cookie after correct password' }).toBe(true)
   })
 
+  await step('Enroll an authenticator and reject a reused code', async () => {
+    // Keep the secret and one-time code inside Chromium. Only statuses enter the receipt.
+    const result = await page.evaluate(async () => {
+      const current = await (await fetch('/api/users/me')).json()
+      const path = '/api/users/' + encodeURIComponent(current.user.id) + '/verify-two-factor'
+      const post = (body) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      const setup = await post({ action: 'setup' })
+      if (!setup.ok) return { setup: setup.status }
+      const { secret, QRImageUrl, keyUrl } = await setup.json()
+      const qr =
+        QRImageUrl.startsWith('data:image/png;base64,') &&
+        new URL(keyUrl).searchParams.get('secret') === secret
+      const bits = Array.from(secret, (c) =>
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'),
+      ).join('')
+      const bytes = Uint8Array.from(bits.match(/.{8}/g), (b) => parseInt(b, 2))
+      const key = await crypto.subtle.importKey(
+        'raw',
+        bytes,
+        { name: 'HMAC', hash: 'SHA-1' },
+        false,
+        ['sign'],
+      )
+      const counter = new DataView(new ArrayBuffer(8))
+      counter.setBigUint64(0, BigInt(Math.floor(Date.now() / 30000)))
+      const digest = new DataView(await crypto.subtle.sign('HMAC', key, counter))
+      const token = String(
+        (digest.getUint32(digest.getUint8(19) & 15) & 0x7fffffff) % 1000000,
+      ).padStart(6, '0')
+      const enabled = await post({ action: 'enable', token })
+      const replay = await post({ action: 'disable', token })
+      const state = await (await fetch('/api/users/me')).json()
+      return {
+        setup: setup.status,
+        qr,
+        enabled: enabled.status,
+        replay: replay.status,
+        active: state.twoFactorEnabled,
+        pending: state.hasPendingTwoFactor,
+      }
+    })
+    assert.deepEqual(result, {
+      setup: 200,
+      qr: true,
+      enabled: 200,
+      replay: 403,
+      active: true,
+      pending: false,
+    })
+  })
+
   assert.equal(pageErrors, 0, 'Uncaught browser errors')
   assert.deepEqual(serverErrors, [], 'Unexpected API server errors')
   return steps
@@ -403,7 +459,7 @@ async function inspectBindings(api, env, database) {
     $registry = $app->make(Molecule\Bonds::class);
     $active = ['database' => $app->make('db')->connection()->getDriverName()];
     $active['datastore'] = class_basename($app->make(Molecule\Core\DataStore::class));
-    foreach (['cache','queue','email','analytics','secrets','uploads','jwt'] as $name) {
+    foreach (['cache','queue','email','analytics','secrets','uploads','jwt','fx-rates','crypto-prices','two-factor'] as $name) {
         $binding = $app->make('molecule.'.$name);
         if ($binding !== $registry->get($name)) exit(1);
         $active[$name] = class_basename($binding);
@@ -433,6 +489,9 @@ async function inspectBindings(api, env, database) {
     secrets: sqlite ? 'Environment' : 'Doppler',
     uploads: sqlite ? 'FilesystemUploads' : 'S3Uploads',
     jwt: sqlite ? 'JsonWebToken' : 'WebCryptoJwt',
+    'fx-rates': sqlite ? 'Ecb' : 'OpenExchange',
+    'crypto-prices': sqlite ? 'CoinGecko' : 'CoinMarketCap',
+    'two-factor': 'Totp',
     oauth: {
       google: 'GoogleOAuth',
       ...(sqlite ? { discord: 'DiscordOAuth' } : { slack: 'SlackOAuth' }),
@@ -470,6 +529,8 @@ async function verifyScaffold(root, shape) {
     ['uploads-filesystem', 'uploads-s3'],
     ['jwt-jsonwebtoken', 'jwt-webcrypto'],
     ['oauth-discord', 'oauth-slack'],
+    ['fx-rates-ecb', 'fx-rates-openexchange'],
+    ['crypto-prices-coingecko', 'crypto-prices-coinmarketcap'],
   ].map((pair) => pair.map((name) => `@molecule/api-${name}`))
   const comment = '@molecule/api-resource-comment'
   const realtime = '@molecule/api-realtime-ws'
@@ -481,6 +542,7 @@ async function verifyScaffold(root, shape) {
     comment,
     realtime,
     '@molecule/api-oauth-google',
+    '@molecule/api-two-factor-otplib',
     ...pairs.slice(1).map(([first]) => first),
   ]
   await run(project, ['add', ...additions, '--inject'])
