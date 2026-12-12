@@ -50,6 +50,7 @@ const FRAMEWORKS = [
   'react',
   'vue',
   'svelte',
+  'sveltekit',
   'solid',
   'angular',
   'react-native-web',

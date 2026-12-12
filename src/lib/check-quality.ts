@@ -28,6 +28,8 @@ import { getRawRegistry } from './registry.js'
 const IGNORED_DIRS = new Set([
   'node_modules',
   'dist',
+  'build',
+  '.svelte-kit',
   '.vite',
   '.next',
   '.astro',
