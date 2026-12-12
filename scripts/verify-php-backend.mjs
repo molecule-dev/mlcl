@@ -476,7 +476,7 @@ async function inspectBindings(api, env, database) {
     $active['datastore'] = class_basename($app->make(Molecule\Core\DataStore::class));
     foreach ([
         'cache','queue','email','analytics','secrets','uploads','jwt','fx-rates','crypto-prices',
-        'two-factor','http-client','logger','error-tracking','ai-embeddings',
+        'two-factor','http-client','logger','error-tracking','ai-embeddings','sms','audit','geolocation','ai-translation',
     ] as $name) {
         $binding = $app->make('molecule.'.$name);
         if ($binding !== $registry->get($name)) exit(1);
@@ -515,11 +515,17 @@ async function inspectBindings(api, env, database) {
     'http-client': sqlite ? 'FetchClient' : 'AxiosClient',
     logger: sqlite ? 'ConsoleLogger' : 'Loglevel',
     'error-tracking': 'ConsoleTracker',
+    sms: sqlite ? 'Twilio' : 'Vonage',
+    audit: sqlite ? 'FileAudit' : 'DatabaseAudit',
+    geolocation: sqlite ? 'Photon' : 'Nominatim',
+    'ai-translation': sqlite ? 'GoogleTranslation' : 'DeepLTranslation',
     'ai-embeddings': sqlite ? 'OpenAIEmbeddings' : 'HostedEmbeddings',
     notifications: sqlite ? { webhook: 'WebhookNotifications' } : { slack: 'SlackNotifications' },
     'git-provider': sqlite ? { github: 'GitHubHost' } : { gitlab: 'GitLabHost' },
     oauth: {
       google: 'GoogleOAuth',
+      microsoft: 'MicrosoftOAuth',
+      apple: 'AppleOAuth',
       ...(sqlite ? { discord: 'DiscordOAuth' } : { slack: 'SlackOAuth' }),
     },
   })
@@ -559,6 +565,10 @@ async function verifyScaffold(root, shape) {
     ['crypto-prices-coingecko', 'crypto-prices-coinmarketcap'],
     ['http-fetch', 'http-axios'],
     ['logger-console', 'logger-loglevel'],
+    ['audit-file', 'audit-database'],
+    ['sms-twilio', 'sms-vonage'],
+    ['geolocation-photon', 'geolocation-nominatim'],
+    ['ai-translation-google', 'ai-translation-deepl'],
     ['notifications-webhook', 'notifications-slack'],
     ['git-provider-github', 'git-provider-gitlab'],
     ['ai-embeddings-openai', 'ai-embeddings-molecule'],
@@ -574,6 +584,8 @@ async function verifyScaffold(root, shape) {
     realtime,
     '@molecule/api-oauth-google',
     '@molecule/api-two-factor-otplib',
+    '@molecule/api-oauth-microsoft',
+    '@molecule/api-oauth-apple',
     '@molecule/api-error-tracking-console',
     ...pairs.slice(1).map(([first]) => first),
   ]

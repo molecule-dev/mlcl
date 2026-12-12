@@ -4,7 +4,7 @@
   "framework": "react",
   "appServer": "vite",
   "apiServer": "laravel",
-  "runtime": "37d25ef7e008e10924bc5df38c0ca92bfdab2837",
+  "runtime": "b0916415f76a0c686a0897cccfd613a9ca270a3a",
   "playwrightVersion": "1.64.1",
   "cases": [
     {
@@ -49,8 +49,14 @@
         "logger": "ConsoleLogger",
         "error-tracking": "ConsoleTracker",
         "ai-embeddings": "OpenAIEmbeddings",
+        "sms": "Twilio",
+        "audit": "FileAudit",
+        "geolocation": "Photon",
+        "ai-translation": "GoogleTranslation",
         "oauth": {
           "google": "GoogleOAuth",
+          "microsoft": "MicrosoftOAuth",
+          "apple": "AppleOAuth",
           "discord": "DiscordOAuth"
         },
         "notifications": {
@@ -103,8 +109,14 @@
         "logger": "Loglevel",
         "error-tracking": "ConsoleTracker",
         "ai-embeddings": "HostedEmbeddings",
+        "sms": "Vonage",
+        "audit": "DatabaseAudit",
+        "geolocation": "Nominatim",
+        "ai-translation": "DeepLTranslation",
         "oauth": {
           "google": "GoogleOAuth",
+          "microsoft": "MicrosoftOAuth",
+          "apple": "AppleOAuth",
           "slack": "SlackOAuth"
         },
         "notifications": {
