@@ -202,14 +202,24 @@ test('Java auth and profile survive a browser reload', async ({
               socket.addEventListener('message', ({ data }) => {
                 const frame = JSON.parse(data) as {
                   event: string
-                  data: { room: string; presence?: unknown[] }
+                  data: { room: string; presence?: { clientId: string }[] }
                 }
                 if (frame.data.room !== room) return
                 if (frame.event === 'molecule:join-denied') {
                   finish(new Error('Realtime room rejected a public join.'))
                 }
                 if (frame.event === 'molecule:joined') joined.add(socket)
-                if (frame.event === 'molecule:presence') members = frame.data.presence?.length ?? 0
+                if (frame.event === 'molecule:presence') {
+                  const ids = frame.data.presence?.map((member) => member.clientId) ?? []
+                  if (
+                    ids.some((id) => typeof id !== 'string' || !id) ||
+                    new Set(ids).size !== ids.length
+                  ) {
+                    finish(new Error('Realtime presence requires unique client IDs.'))
+                    return
+                  }
+                  members = ids.length
+                }
                 if (joined.size === sockets.length && members === sockets.length) finish()
               })
             }

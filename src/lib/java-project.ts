@@ -16,7 +16,7 @@ export function detectJavaProject(start: string): string | undefined {
   }
 }
 
-const revision = 'd0348775b5a868a6734f00c2190ed31261ffa896'
+const revision = 'e2b29ceb87370ef5d8e11eed883a7705130b8f5e'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */
@@ -82,6 +82,11 @@ class ApplicationTest {
             "jwt",
             "ai-vector-store",
             "ai-embeddings",
+            "realtime",
+            "content",
+            "deploy-rollout",
+            "monitoring",
+            "upstream-balancer",
             "sitemap"
           }) {
         if (context.getEnvironment().containsProperty("molecule." + key)) {
