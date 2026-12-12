@@ -60,7 +60,21 @@ function scaffold(type) {
     assert.ok(!wiring().includes('"@molecule/app-' + from + '"'), from)
   }
   mlcl(root, 'check')
-  receipt.projects.push({ type, revision, swaps, check: 'passed' })
+  if (apple) {
+    const output = execFileSync('swift', ['test', '--filter', 'AppModelTests.testAccountScene'], {
+      cwd: app,
+      encoding: 'utf8',
+    })
+    console.log(output)
+    assert.match(output, /testAccountScene.*passed/)
+  }
+  receipt.projects.push({
+    type,
+    revision,
+    swaps,
+    check: 'passed',
+    swiftUI: apple ? 'testAccountScene' : undefined,
+  })
   return root
 }
 

@@ -94,6 +94,7 @@ import type { InferredPackage, MoleculeSecret } from '../lib/schema.js'
 import { createSpinner } from '../lib/spinner.js'
 import { applyStarterLock, readStarterLock } from '../lib/starter-lock.js'
 import { writeStopHooks } from '../lib/stop-hooks.js'
+import { createSwiftProject } from '../lib/swift-project.js'
 import { ui } from '../lib/ui.js'
 import { describeWebOnlyChains, rendererFramework, type RendererManifest } from '../lib/web-only.js'
 
@@ -282,6 +283,7 @@ export default class Create extends Command {
     '<%= config.bin %> <%= command.id %> my-app',
     '<%= config.bin %> <%= command.id %> my-app --skip-install',
     '<%= config.bin %> <%= command.id %> my-api --type api --packages @molecule/api-database-postgresql,@molecule/api-resource-user --no-interactive',
+    '<%= config.bin %> <%= command.id %> my-native-app --type full-stack --framework swift',
     '<%= config.bin %> <%= command.id %> my-app --type app --framework react --packages @molecule/app-state-zustand --no-interactive',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --packages @molecule/api-database-postgresql,@molecule/app-auth --no-interactive',
     '<%= config.bin %> <%= command.id %> my-api --type api --language go',
@@ -474,6 +476,73 @@ export default class Create extends Command {
         const name = here ? `${args.name} (${finalSegment})` : args.name
         this.error(t('commands.create.errors.nameInvalid', { name }))
       }
+    }
+
+    if (flags.framework === 'swift') {
+      const fullStack = flags.type === 'full-stack'
+      if (
+        (!fullStack && flags.type !== 'app') ||
+        (flags.backend && flags.backend !== 'node') ||
+        (flags.language && flags.language !== 'typescript') ||
+        flags.runtime ||
+        flags.template ||
+        flags['api-contract']
+      ) {
+        this.error(
+          'Use --framework swift with --type app or --type full-stack and the default Node API.',
+        )
+      }
+      if (flags.locales || flags.theme)
+        this.error('Swift bundles all SDK locales. Select a theme provider with --packages.')
+      const target =
+        args.name ??
+        (flags['no-interactive'] || flags.json
+          ? this.error(t('commands.create.errors.nameRequired'))
+          : await p.text({
+              message: t('commands.create.prompts.projectName'),
+              validate: (value) =>
+                /^[a-z0-9-]+$/.test(value ?? '')
+                  ? undefined
+                  : t('commands.create.prompts.nameFormat'),
+            }))
+      if (p.isCancel(target)) this.exit(1)
+      const root = isAbsolute(target)
+        ? target
+        : basename(process.cwd()) === target
+          ? process.cwd()
+          : join(process.cwd(), target)
+      const name = flags['project-name'] ?? basename(root)
+      if (!/^[a-z0-9-]+$/.test(name)) this.error(t('commands.create.prompts.nameFormat'))
+      const install = !flags['skip-install']
+      const packages = [...(named?.packages ?? [])]
+      if (fullStack && flags['activity-capture']) packages.push('@molecule/api-activity-capture')
+      const result = await createSwiftProject({ root, name, fullStack, install, packages })
+      const verification =
+        flags.verify && install ? await runRecordedCheck(root, { steps: 'build,unit' }) : undefined
+      const ok = !verification || ('ok' in verification && verification.ok)
+      if (flags.json)
+        this.log(
+          JSON.stringify({
+            ok,
+            project: name,
+            path: root,
+            type: flags.type,
+            framework: 'swift',
+            ...(fullStack ? { backend: 'node' } : {}),
+            ...result,
+            verification,
+          }),
+        )
+      else {
+        this.log(`Created Swift project at ${root}`)
+        if (verification)
+          this.log('report' in verification ? verification.report : verification.error)
+        for (const step of result.pendingSetup) this.log(step)
+        if (fullStack) this.log('Configure api/.env, then run npm run dev.')
+        this.log('Open app/Package.swift in Xcode or run npm run dev:app on macOS.')
+      }
+      if (!ok) this.exit(1)
+      return
     }
 
     if (flags.type === 'desktop') {

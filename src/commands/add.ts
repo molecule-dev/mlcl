@@ -58,6 +58,7 @@ import { addRustPackages, detectRustProject } from '../lib/rust-project.js'
 import { getTemplatesDir } from '../lib/scaffold.js'
 import { scaffoldOnlyNames } from '../lib/scaffold-only.js'
 import { createSpinner } from '../lib/spinner.js'
+import { changeSwiftBonds, swiftAppDirectory } from '../lib/swift-bonds.js'
 import { setTelemetryContext } from '../lib/telemetry.js'
 import { describeWebOnlyChains, rendererFramework } from '../lib/web-only.js'
 
@@ -187,6 +188,14 @@ export default class Add extends Command {
     let named = (argv as string[]).filter((argument) => argument.length > 0)
     if (named.length === 0 && !flags.capability) this.error(t('commands.add.errors.missingName'))
 
+    const swift = swiftAppDirectory(process.cwd())
+    if (swift && named.some((name) => name.startsWith('@molecule/app-'))) {
+      if (flags.dev || flags.capability || named.some((name) => !name.startsWith('@molecule/app-')))
+        this.error('Add Swift app bindings separately from API and development dependencies.')
+      await changeSwiftBonds(swift, named, { inject: flags.inject })
+      this.log(`Wired ${named.join(', ')} in ${swift}`)
+      return
+    }
     const pythonRoot = detectPythonProject(process.cwd())
     if (
       pythonRoot &&
