@@ -77,13 +77,14 @@ export function classNamesInCss(css) {
  * @returns {string | undefined} Its name, or `undefined` when no bond file sets a ClassMap.
  */
 export function bondedClassMapPackage(app) {
-  const dir = join(app, 'src', 'bonds')
-  if (!existsSync(dir)) return undefined
-  for (const file of readdirSync(dir).filter((name) => /\.(ts|js)$/.test(name))) {
-    const source = readFileSync(join(dir, file), 'utf8')
-    if (!source.includes('setClassMap')) continue
-    const match = /import\s*\{[^}]*\bclassMap\b[^}]*\}\s*from\s*['"]([^'"]+)['"]/.exec(source)
-    if (match) return match[1]
+  for (const dir of [join(app, 'src', 'bonds'), join(app, 'src', 'lib', 'bonds')]) {
+    if (!existsSync(dir)) continue
+    for (const file of readdirSync(dir).filter((name) => /\.(ts|js)$/.test(name))) {
+      const source = readFileSync(join(dir, file), 'utf8')
+      if (!source.includes('setClassMap')) continue
+      const match = /import\s*\{[^}]*\bclassMap\b[^}]*\}\s*from\s*['"]([^'"]+)['"]/.exec(source)
+      if (match) return match[1]
+    }
   }
   return undefined
 }
@@ -234,13 +235,20 @@ export async function checkScaffoldClasses(app) {
       rmSync(tmp, { recursive: true, force: true })
     }
   } else {
-    const built = cssFiles(join(app, 'dist'))
-    if (!built.length) failures.push('the build wrote no CSS under dist/')
+    const outDir = existsSync(join(app, 'dist'))
+      ? 'dist'
+      : existsSync(join(app, 'build'))
+        ? 'build'
+        : existsSync(join(app, '.next'))
+          ? '.next'
+          : 'dist'
+    const built = cssFiles(join(app, outDir))
+    if (!built.length) failures.push(`the build wrote no CSS under ${outDir}/`)
     else {
       const styled = new Set()
       for (const file of built)
         for (const cls of classNamesInCss(readFileSync(file, 'utf8'))) styled.add(cls)
-      judge('dist/ CSS', styled)
+      judge(`${outDir}/ CSS`, styled)
     }
   }
 

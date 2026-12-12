@@ -53,7 +53,7 @@ const PRETTIER_MODULES = dirname(
 // own formatter rejects, compiles nowhere here but fails the user's first build or
 // `format:check` (2026-11-13: the Vue, Solid, Svelte and Angular entry points wired their
 // routing bond, which only React listed, and two Svelte imports exceeded the print width).
-describe.each(['react', 'vue', 'solid', 'svelte', 'angular', 'react-native-web'])(
+describe.each(['react', 'vue', 'solid', 'svelte', 'sveltekit', 'angular', 'react-native-web'])(
   'a fresh %s scaffold',
   (framework) => {
     let scratch: string

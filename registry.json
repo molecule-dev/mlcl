@@ -125346,6 +125346,74 @@
       ],
       "viteExtraConfig": "resolve: {\n    alias: [{ find: /^react-native$/, replacement: import.meta.dirname + '/src/react-native-web.js' }],\n  },",
       "tailwindCssImports": "/* Load the utilities after React Native Web's unlayered component defaults. */\n@layer theme, base, components;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/preflight.css' layer(base);\n@import 'tailwindcss/utilities.css';"
+    },
+    "sveltekit": {
+      "label": "SvelteKit",
+      "hint": "SSR Node Server (@sveltejs/adapter-node)",
+      "dependencies": {},
+      "devDependencies": {
+        "svelte": "5.57.2",
+        "@sveltejs/kit": "3.2.0",
+        "@sveltejs/adapter-node": "6.0.7",
+        "@sveltejs/vite-plugin-svelte": "7.1.2",
+        "svelte-check": "4.7.7",
+        "eslint-plugin-svelte": "3.23.1",
+        "prettier-plugin-svelte": "4.1.1"
+      },
+      "tsconfig": {},
+      "apiBaseUrlExpr": "import.meta.env?.VITE_API_URL || '/api'",
+      "apiUrlEnvKey": "VITE_API_URL",
+      "fontBasePathExpr": "import.meta.env?.BASE_URL || '/'",
+      "bundler": "sveltekit",
+      "tsconfigOverride": {
+        "extends": "$app/tsconfig",
+        "compilerOptions": {
+          "allowJs": true,
+          "checkJs": true,
+          "esModuleInterop": true,
+          "forceConsistentCasingInFileNames": true,
+          "module": "ESNext",
+          "resolveJsonModule": true,
+          "skipLibCheck": true,
+          "sourceMap": true,
+          "strict": true,
+          "moduleResolution": "bundler"
+        },
+        "include": [
+          "src",
+          "tests",
+          "vite.config.ts"
+        ]
+      },
+      "buildScript": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && vite build",
+      "typecheckScript": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+      "sharedCodeDir": "lib",
+      "packageImports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+      },
+      "fileExtension": "ts",
+      "htmlTemplate": "app.html",
+      "publicDir": "static",
+      "gitignoreTemplate": "app/shared/gitignore-sveltekit.tpl",
+      "prettierPlugins": [
+        "prettier-plugin-svelte"
+      ],
+      "skipCustomServiceWorker": true,
+      "uiFramework": "svelte",
+      "templateRequires": [
+        "@molecule/app-svelte",
+        "@molecule/app-i18n",
+        "@molecule/app-i18n-default",
+        "@molecule/app-theme",
+        "@molecule/app-ui",
+        "@molecule/app-styling",
+        "@molecule/app-ui-svelte",
+        "@molecule/app-routing-sveltekit",
+        "@molecule/app-header-svelte",
+        "@molecule/app-shell-layout-svelte",
+        "@molecule/app-query-svelte"
+      ]
     }
   },
   "stagingDrivers": {
@@ -127428,6 +127496,7 @@
       "@solidjs/router@0.16.1": null,
       "@sqlite.org/sqlite-wasm@3.55.0-build1": ">=22",
       "@supabase/supabase-js@2.118.0": ">=22.0.0",
+      "@sveltejs/adapter-node@6.0.7": null,
       "@sveltejs/adapter-static@4.0.1": null,
       "@sveltejs/kit@3.2.0": ">=22.17",
       "@sveltejs/vite-plugin-svelte@7.1.2": "^20.19 || ^22.12 || >=24",

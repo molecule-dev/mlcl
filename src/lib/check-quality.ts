@@ -25,7 +25,15 @@ import { CLI_COMMAND } from '#cli-command'
 import { findUnbondedCores } from './capability-map.js'
 import { getRawRegistry } from './registry.js'
 
-const IGNORED_DIRS = new Set(['node_modules', 'dist', '.vite', 'coverage', '.git'])
+const IGNORED_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  '.svelte-kit',
+  '.vite',
+  'coverage',
+  '.git',
+])
 const NODE_BUILTINS = new Set(builtinModules)
 
 /** Extract npm package name from a module specifier, or null for relative/builtin/virtual paths. */
