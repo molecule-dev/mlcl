@@ -1126,11 +1126,11 @@ server.registerTool(
           }),
         )}`
       : out
-    const hint = await passiveUpgradeHintForDirectory(
-      directory,
-      parsed?.upgrades,
-      parsed?.cliUpgrade,
-    ).catch(() => null)
+    const hint = parsed
+      ? await passiveUpgradeHintForDirectory(directory, parsed.upgrades, parsed.cliUpgrade).catch(
+          () => null,
+        )
+      : null
     return text(appendUpgradeHint(body, hint))
   }),
 )
