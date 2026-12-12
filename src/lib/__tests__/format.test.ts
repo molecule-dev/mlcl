@@ -73,6 +73,20 @@ describe('formatGeneratedSource', () => {
     await expect(result).resolves.toContain('<p>{title}</p>')
   })
 
+  it('resolves the Astro formatter before the generated directory exists', async () => {
+    const dir = await createTempDir('generated-astro')
+    await writeFile(
+      join(dir, '.prettierrc'),
+      JSON.stringify({ semi: false, singleQuote: true, plugins: ['prettier-plugin-astro'] }),
+    )
+    const result = formatGeneratedSource(
+      '---\nconst title = "Notes";\n---\n<p>{title}</p>',
+      join(dir, 'src', 'pages', 'index.astro'),
+    )
+    await expect(result).resolves.toContain("const title = 'Notes'\n")
+    await expect(result).resolves.toContain('<p>{title}</p>')
+  })
+
   it('sees a formatter config created after an earlier emission', async () => {
     const dir = await createTempDir('generated-late-config')
     const path = join(dir, 'generated.ts')
@@ -357,5 +371,17 @@ describe('formatGeneratedFiles formats like prettier --write run from each packa
 
     expect(await unformattedGeneratedFiles(dir)).toEqual(['src/a.ts'])
     expect(await readFile(join(dir, 'src', 'a.ts'), 'utf-8')).toBe('const x = "hello";\n')
+  })
+
+  it('skips Nuxt build artifacts in .nuxt and .output', async () => {
+    const dir = await createTempDir('nuxt-skip')
+    await mkdir(join(dir, '.nuxt'), { recursive: true })
+    await mkdir(join(dir, '.output', 'server'), { recursive: true })
+    await mkdir(join(dir, 'src'), { recursive: true })
+    await writeFile(join(dir, '.nuxt', 'types.d.ts'), 'export const a="unformatted";\n')
+    await writeFile(join(dir, '.output', 'server', 'index.mjs'), 'const b="unformatted";\n')
+    await writeFile(join(dir, 'src', 'clean.ts'), "export const ok = 'clean'\n")
+
+    expect(await unformattedGeneratedFiles(dir)).toEqual([])
   })
 })

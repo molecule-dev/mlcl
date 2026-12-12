@@ -465,6 +465,7 @@ const FORMATTABLE_EXTENSIONS = new Set([
   '.html',
   '.vue',
   '.svelte',
+  '.astro',
   '.md',
   '.mdx',
   '.yaml',
@@ -477,7 +478,20 @@ const FORMATTABLE_EXTENSIONS = new Set([
 const MAX_FORMAT_PASSES = 4
 
 /** Directories to skip when discovering files. */
-const SKIP_DIRS = new Set(['node_modules', 'dist', '.next', '.git', 'icons', 'fonts', '__setup__'])
+const SKIP_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  '.svelte-kit',
+  '.next',
+  '.astro',
+  '.nuxt',
+  '.output',
+  '.git',
+  'icons',
+  'fonts',
+  '__setup__',
+])
 
 /**
  * The directory a `prettier` run over this file starts in: the nearest one, from the file's own
