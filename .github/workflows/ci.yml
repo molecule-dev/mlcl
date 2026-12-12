@@ -16,6 +16,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ruby-scaffolds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211/tcp
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: ruby_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install chromium
+      - name: Check standalone and full-stack Rails projects in Chromium
+        env:
+          DATABASE_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/ruby_test
+          REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
+          MEMCACHED_SERVERS: 127.0.0.1:${{ job.services.memcached.ports[11211] }}
+          MOLECULE_RUBY_BROWSER_RECEIPT: ${{ runner.temp }}/ruby-browser-e2e.json
+        run: node scripts/verify-ruby-backend.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ruby-browser-e2e-receipt
+          path: ${{ runner.temp }}/ruby-browser-e2e.json
+          if-no-files-found: error
+
   python-backend:
     runs-on: ubuntu-latest
     services:
