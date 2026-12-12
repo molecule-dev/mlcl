@@ -18,6 +18,16 @@ const schema = z
 
 type Manifest = z.infer<typeof schema>
 const options: Record<string, [string, string]> = {
+  '@molecule/api-audit-file': ['audit', 'file'],
+  '@molecule/api-permissions-custom': ['permissions', 'custom'],
+  '@molecule/api-error-tracking-console': ['error-tracking', 'console'],
+  '@molecule/api-encryption-webcrypto': ['encryption', 'webcrypto'],
+  '@molecule/api-encryption-aes': ['encryption', 'aes'],
+  '@molecule/api-sitemap-xml': ['sitemap', 'xml'],
+  '@molecule/api-activity-http': ['activity', 'http'],
+  '@molecule/api-activity-console': ['activity', 'console'],
+  '@molecule/api-notifications-webhook': ['notifications.webhook', 'true'],
+  '@molecule/api-notifications-slack': ['notifications.slack', 'true'],
   '@molecule/api-ai-alibaba': ['ai', 'alibaba'],
   '@molecule/api-ai-anthropic': ['ai', 'anthropic'],
   '@molecule/api-ai-deepseek': ['ai', 'deepseek'],

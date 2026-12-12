@@ -16,7 +16,7 @@ export function detectJavaProject(start: string): string | undefined {
   }
 }
 
-const revision = '82826ffa7bf2dee6b6246a8933875979031945b5'
+const revision = '61f8a972b61d4825de535770b3bcbbebad3f845f'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */
@@ -74,7 +74,12 @@ class ApplicationTest {
             "search",
             "logger",
             "sms",
-            "feature-flags"
+            "feature-flags",
+            "permissions",
+            "audit",
+            "error-tracking",
+            "encryption",
+            "sitemap"
           }) {
         if (context.getEnvironment().containsProperty("molecule." + key)) {
           assertNotNull(registry.require(key, Object.class));

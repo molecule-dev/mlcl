@@ -1,6 +1,7 @@
 /** Build clean JVM projects and keep only a receipt from a passing live Chromium run. */
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -15,6 +16,7 @@ const bin = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const output = resolve(process.env.MOLECULE_JAVA_BROWSER_RECEIPT ?? 'java-browser-e2e-receipt.json')
 const root = await mkdtemp(join(tmpdir(), 'java-scaffolds-'))
 const children = []
+const encryptionKey = randomBytes(32).toString('hex')
 async function port() {
   const listener = createServer()
   listener.listen(0, '127.0.0.1')
@@ -27,6 +29,7 @@ async function run(cwd, ...args) {
   const result = await execa(process.execPath, [bin, ...args], {
     cwd,
     stderr: 'inherit',
+    env: { ENCRYPTION_KEY: encryptionKey },
     reject: false,
   })
   if (result.failed) {
@@ -36,7 +39,11 @@ async function run(cwd, ...args) {
   return result.stdout
 }
 async function boot(cwd, command, args, env, url) {
-  const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: 'inherit' })
+  const child = spawn(command, args, {
+    cwd,
+    env: { ...process.env, ENCRYPTION_KEY: encryptionKey, ...env },
+    stdio: 'inherit',
+  })
   children.push(child)
   for (let i = 0; i < 120; i++) {
     if (child.exitCode !== null) throw new Error(`${command} exited before readiness`)
@@ -86,8 +93,29 @@ async function verify(type, database) {
     'queue',
     'emails',
     'payments',
+    'audit',
+    'permissions',
+    'encryption',
+    'notifications',
+    'sitemap',
+    'email-templates',
+    'secrets',
+    'error-tracking',
+    'weather',
   ].map((name) => '@molecule/api-' + name)
-  for (const name of [...modules, '@molecule/api-feature-flags-database'])
+  for (const name of [
+    ...modules,
+    ...[
+      'feature-flags-database',
+      'audit-file',
+      'permissions-custom',
+      'error-tracking-console',
+      'notifications-webhook',
+      'notifications-slack',
+      'sitemap-xml',
+      'activity-console',
+    ].map((name) => '@molecule/api-' + name),
+  ])
     await run(dir, 'add', name, '--inject')
   const manifest = join(api, 'molecule.java.json')
   const settings = join(api, 'spring-boot/src/main/resources/molecule.properties')
@@ -113,6 +141,7 @@ async function verify(type, database) {
   await swap('database-sqlite', 'database-postgresql')
   if (database === 'sqlite') await swap('database-postgresql', 'database-sqlite')
   for (const [first, second] of [
+    ['encryption-webcrypto', 'encryption-aes'],
     ['password-bcrypt', 'password-scrypt'],
     ['rate-limit-memory', 'rate-limit-redis'],
     ['sms-capture', 'sms-twilio'],
