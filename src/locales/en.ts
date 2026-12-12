@@ -111,7 +111,7 @@ export const messages: LocaleMessages = {
   'commands.create.errors.nativeAuth':
     'The {backend} scaffold uses Molecule’s built-in authentication routes.',
   'commands.create.errors.nativeRuntime':
-    '--runtime selects a native Hono profile. Omit it for the {backend} backend.',
+    '--runtime selects a native API runtime profile. Omit it for the {backend} backend.',
   'commands.create.errors.nativeType':
     '{backend} supports a custom API or React full-stack scaffold.',
   'commands.create.errors.nativeReact':
