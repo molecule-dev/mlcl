@@ -4992,10 +4992,15 @@ export default ${framework.routerCreate}
   // conflict, and every request it does not handle falls through to the
   // built-ins as before. It goes after the router-wide middleware
   // (`router.use(…verifyMiddleware())`) so handlers still see the session.
+  const mountCall = !framework
+    ? `router.use(handlers)\n`
+    : framework.name === 'hono'
+      ? `router.app.route('/', handlers.app)\n`
+      : `router.route('/', handlers)\n`
   const mount =
     `// The app's own routes come first: the router answers with the first match, so a route\n` +
     `// in ../handlers takes precedence over a built-in route below at the same path.\n` +
-    (framework ? `router.app.route('/', handlers.app)\n` : `router.use(handlers)\n`)
+    mountCall
   const routeLines = routerContent.split('\n')
   const firstRoute = routeLines.findIndex(isResourceRouteMount)
   if (firstRoute >= 0) {
@@ -5233,6 +5238,7 @@ export async function createAppProject(
     }),
   )
 
+  const isNuxt = fwConfig.bundler === 'nuxt'
   const isAstro = fwConfig.bundler === 'astro'
   const isNext = fwConfig.bundler === 'next'
   const isSvelteKit = fwConfig.bundler === 'sveltekit'
@@ -5246,21 +5252,22 @@ export async function createAppProject(
       HTML_PATH:
         htmlFile === 'app.html' ||
         htmlFile === 'app/layout.tsx' ||
-        htmlFile === 'layouts/Layout.astro'
+        htmlFile === 'layouts/Layout.astro' ||
+        htmlFile === 'app.vue'
           ? `src/${htmlFile}`
           : htmlFile,
     }),
   )
 
   // (ext, formatGlob, fwConfig, toolchain defined above)
-  const appToolchainDevDeps = Object.fromEntries(
-    Object.entries(appToolchainFor(selectedPackages, toolchain.app)).filter(
-      ([dep]) => !isAstro || dep !== 'vite',
-    ),
-  )
   const buildToolingDevDeps = Object.fromEntries(
     Object.entries(buildTooling?.devDependencies ?? {}).filter(
       ([dep]) => !isNext || dep !== '@tailwindcss/vite',
+    ),
+  )
+  const appToolchainDevDeps = Object.fromEntries(
+    Object.entries(appToolchainFor(selectedPackages, toolchain.app)).filter(
+      ([dep]) => (!isAstro && !isNuxt) || dep !== 'vite',
     ),
   )
 
@@ -5270,49 +5277,64 @@ export async function createAppProject(
     private: true,
     type: 'module',
     ...(fwConfig.packageImports ? { imports: fwConfig.packageImports } : {}),
-    scripts: isAstro
+    scripts: isNuxt
       ? {
-          dev: 'astro dev',
+          dev: 'nuxt dev',
           prebuild: 'npm run lint',
-          build: fwConfig.buildScript ?? 'astro sync && astro check && astro build',
-          preview: 'astro preview',
-          start: 'node dist/server/entry.mjs',
+          build: fwConfig.buildScript ?? 'nuxt prepare && vue-tsc --noEmit && nuxt build',
+          preview: 'nuxt preview',
+          start: 'node .output/server/index.mjs',
           'generate-icons': 'node scripts/generate-icons.mjs',
           test: 'vitest run',
-          typecheck: fwConfig.typecheckScript ?? 'astro sync && astro check',
+          typecheck: fwConfig.typecheckScript ?? 'nuxt prepare && vue-tsc --noEmit',
           lint: 'eslint src/',
           'lint:fix': 'eslint src/ --fix',
           format: `prettier --write ${formatGlob}`,
           'format:check': `prettier --check ${formatGlob}`,
         }
-      : isNext
+      : isAstro
         ? {
-            dev: 'next dev --webpack',
+            dev: 'astro dev',
             prebuild: 'npm run lint',
-            build: fwConfig.buildScript ?? 'tsc --noEmit && next build --webpack',
-            start: 'next start',
+            build: fwConfig.buildScript ?? 'astro sync && astro check && astro build',
+            preview: 'astro preview',
+            start: 'node dist/server/entry.mjs',
             'generate-icons': 'node scripts/generate-icons.mjs',
             test: 'vitest run',
-            typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
+            typecheck: fwConfig.typecheckScript ?? 'astro sync && astro check',
             lint: 'eslint src/',
             'lint:fix': 'eslint src/ --fix',
             format: `prettier --write ${formatGlob}`,
             'format:check': `prettier --check ${formatGlob}`,
           }
-        : {
-            dev: 'vite',
-            prebuild: 'npm run lint',
-            build: fwConfig.buildScript ?? 'tsc --noEmit && vite build',
-            preview: 'vite preview',
-            ...(isSvelteKit ? { start: 'node build/index.js' } : {}),
-            'generate-icons': 'node scripts/generate-icons.mjs',
-            test: 'vitest run',
-            typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
-            lint: 'eslint src/',
-            'lint:fix': 'eslint src/ --fix',
-            format: `prettier --write ${formatGlob}`,
-            'format:check': `prettier --check ${formatGlob}`,
-          },
+        : isNext
+          ? {
+              dev: 'next dev --webpack',
+              prebuild: 'npm run lint',
+              build: fwConfig.buildScript ?? 'tsc --noEmit && next build --webpack',
+              start: 'next start',
+              'generate-icons': 'node scripts/generate-icons.mjs',
+              test: 'vitest run',
+              typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
+              lint: 'eslint src/',
+              'lint:fix': 'eslint src/ --fix',
+              format: `prettier --write ${formatGlob}`,
+              'format:check': `prettier --check ${formatGlob}`,
+            }
+          : {
+              dev: 'vite',
+              prebuild: 'npm run lint',
+              build: fwConfig.buildScript ?? 'tsc --noEmit && vite build',
+              preview: 'vite preview',
+              ...(isSvelteKit ? { start: 'node build/index.js' } : {}),
+              'generate-icons': 'node scripts/generate-icons.mjs',
+              test: 'vitest run',
+              typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
+              lint: 'eslint src/',
+              'lint:fix': 'eslint src/ --fix',
+              format: `prettier --write ${formatGlob}`,
+              'format:check': `prettier --check ${formatGlob}`,
+            },
     dependencies: {
       ...(fwConfig.dependencies ?? {}),
     },
@@ -5321,7 +5343,7 @@ export async function createAppProject(
       ...toolchain.shared,
       ...appToolchainDevDeps,
       ...(fwConfig.devDependencies ?? {}),
-      ...(isAstro || isNext || isSvelteKit
+      ...(isNuxt || isAstro || isNext || isSvelteKit
         ? {}
         : {
             [requirePackageByRole('app', 'feature', 'vite-config-default')]: getMoleculeVersion(
@@ -5373,12 +5395,18 @@ export async function createAppProject(
   // otherwise merge base compilerOptions with framework-specific tsconfig overrides.
   const tsconfig = fwConfig.tsconfigOverride ?? {
     compilerOptions: { ...tsconfigBase, ...(fwConfig.tsconfig ?? {}) },
-    include: isAstro
-      ? ['.astro/types.d.ts', 'src/**/*']
+    include: isNuxt
+      ? ['.nuxt/nuxt.d.ts', 'src/**/*']
+      : isAstro
+        ? ['.astro/types.d.ts', 'src/**/*']
+        : isNext
+          ? ['next-env.d.ts', 'src/**/*', '.next/types/**/*.ts', '.next/dev/types/**/*.ts']
+          : ['src/**/*'],
+    exclude: isNuxt
+      ? ['node_modules', 'dist', '.nuxt', '.output']
       : isNext
-        ? ['next-env.d.ts', 'src/**/*', '.next/types/**/*.ts', '.next/dev/types/**/*.ts']
-        : ['src/**/*'],
-    exclude: isNext ? ['node_modules', 'dist', '.next'] : ['node_modules', 'dist'],
+        ? ['node_modules', 'dist', '.next']
+        : ['node_modules', 'dist'],
   }
 
   await writeFile(
@@ -5393,7 +5421,25 @@ export async function createAppProject(
     ),
   )
 
-  if (isAstro) {
+  const brandName = displayBrandName(projectName)
+  if (isNuxt) {
+    mlclDebug(`[scaffold] Generating nuxt.config.ts, vitest.config.ts + package.json`)
+    const hasTailwindVite = Boolean(buildTooling?.devDependencies?.['@tailwindcss/vite'])
+    await writeFile(
+      join(projectPath, 'nuxt.config.ts'),
+      await loadTemplate('app/shared/nuxt.config.ts.tpl', {
+        PROJECT_NAME: brandName,
+        APP_DESCRIPTION: brandName,
+        BRAND_COLOR: '#4070e0',
+        TAILWIND_IMPORT: hasTailwindVite ? "import tailwindcss from '@tailwindcss/vite'\n" : '',
+        VITE_PLUGINS: hasTailwindVite ? '    plugins: [tailwindcss()],\n' : '',
+      }),
+    )
+    await writeFile(
+      join(projectPath, 'vitest.config.ts'),
+      await loadTemplate('app/shared/vitest.nuxt.config.ts.tpl'),
+    )
+  } else if (isAstro) {
     mlclDebug(`[scaffold] Generating astro.config.mjs, vitest.config.ts + package.json`)
     const hasTailwindVite = Boolean(buildTooling?.devDependencies?.['@tailwindcss/vite'])
     await writeFile(
@@ -5472,7 +5518,6 @@ export async function createAppProject(
     }
 
     // index.html / app.html
-    const brandName = displayBrandName(projectName)
     const htmlVars = {
       PROJECT_NAME: brandName,
       FONT_LINKS: entryDocumentFontLinks(fontLinks),
@@ -5552,7 +5597,7 @@ export async function createAppProject(
     await loadTemplate('app/shared/bonds-index.ts.tpl'),
   )
 
-  if (!isAstro && !isNext) {
+  if (!isNuxt && !isAstro && !isNext) {
     // Vite + PWA type declarations + framework-specific module declarations (from registry). The
     // PWA client types come from vite-plugin-pwa, which only a project with the PWA package installs.
     // An empty declaration list must not leave the template's trailing blank line: the
@@ -5617,7 +5662,11 @@ export async function createAppProject(
   await scaffoldEslint(
     projectPath,
     'eslint.config.js',
-    isAstro ? 'app/shared/eslint-astro.config.js.tpl' : 'shared/eslint.config.js.tpl',
+    isNuxt
+      ? 'app/shared/eslint-nuxt.config.js.tpl'
+      : isAstro
+        ? 'app/shared/eslint-astro.config.js.tpl'
+        : 'shared/eslint.config.js.tpl',
   )
   await writeFile(join(projectPath, '.gitignore'), await loadTemplate(gitignoreTpl))
 }
@@ -5638,12 +5687,16 @@ const DEFAULT_API_BASE_URL_EXPR = "import.meta.env?.VITE_API_URL || '/api'"
  * this one, so a Metro app asks `require.context` (Expo's Metro config enables it): it bundles
  * the directory, and a file runs only when it is asked for.
  */
-const LOCALE_CONTENT_MODULE: Record<'vite' | 'metro' | 'next' | 'astro' | 'sveltekit', string> = {
+const LOCALE_CONTENT_MODULE: Record<
+  'vite' | 'metro' | 'next' | 'astro' | 'sveltekit' | 'nuxt',
+  string
+> = {
   vite: 'await import(`./locales/${loc}/${module}.ts`)',
   metro: "require.context('./locales', true, /\\.ts$/)(`./${loc}/${module}.ts`)",
   next: 'await import(`./locales/${loc}/${module}.ts`)',
   astro: 'await import(`./locales/${loc}/${module}.ts`)',
   sveltekit: 'await import(`./locales/${loc}/${module}.ts`)',
+  nuxt: 'await import(`./locales/${loc}/${module}.ts`)',
 }
 
 /**

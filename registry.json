@@ -125166,6 +125166,20 @@
       "errorHandlerCast": "",
       "dependencies": {},
       "devDependencies": {}
+    },
+    "nestjs": {
+      "name": "nestjs",
+      "routerImport": "import { createResourceRouter } from '@molecule/api-server-default-nestjs'",
+      "routerCreate": "createResourceRouter()",
+      "middlewareTypeImport": "import type { MoleculeRequestHandler } from '@molecule/api-resource'",
+      "middlewareType": "MoleculeRequestHandler",
+      "serverImport": "import { createServer } from '@molecule/api-server-default-nestjs'",
+      "serverCreate": "createServer",
+      "jsonBodyParser": "bodyParser",
+      "errorHandlerSignature": "",
+      "errorHandlerCast": "",
+      "dependencies": {},
+      "devDependencies": {}
     }
   },
   "apiRuntimes": {
@@ -125429,6 +125443,58 @@
         "@molecule/api-resource-device": "1.3.0",
         "@molecule/api-resource-user": "1.12.0",
         "@molecule/api-rate-limit-memory": "1.1.1"
+      }
+    },
+    "nestjs": {
+      "framework": "nestjs",
+      "serverTemplate": "api/runtime/nestjs.ts.tpl",
+      "settingsFile": ".env.local",
+      "settingsKey": "JWT_HMAC_SECRET",
+      "packages": [
+        "@molecule/api-server-default-nestjs",
+        "@molecule/api-bonds-default-nestjs",
+        "@molecule/api-resource-user",
+        "@molecule/api-resource-device",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-emails-capture",
+        "@molecule/api-middleware-body-parser-nestjs",
+        "@molecule/api-middleware-cookie-parser-nestjs",
+        "@molecule/api-middleware-cors-nestjs",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-encryption-webcrypto",
+        "@molecule/api-database-sqlite"
+      ],
+      "excludedDefaults": [
+        "@molecule/api-process-lifecycle-express",
+        "@molecule/api-process-lifecycle",
+        "@molecule/api-server-default-express",
+        "@molecule/api-bonds-default-express"
+      ],
+      "unsupportedPackages": [
+        "@molecule/api-process-lifecycle-express",
+        "@molecule/api-server-default-express",
+        "@molecule/api-bonds-default-express",
+        "@molecule/api-server-default-hono",
+        "@molecule/api-bonds-default-hono",
+        "@molecule/api-middleware-body-parser-hono",
+        "@molecule/api-middleware-cookie-parser-hono",
+        "@molecule/api-middleware-cors-hono"
+      ],
+      "databases": [
+        "@molecule/api-database-sqlite",
+        "@molecule/api-database-postgresql",
+        "@molecule/api-database-mysql",
+        "@molecule/api-database-pglite"
+      ],
+      "scripts": {
+        "dev": "tsx watch --env-file=.env.local src/server.ts",
+        "start": "node --env-file=.env.local dist/server.js"
+      },
+      "dependencies": {},
+      "devDependencies": {},
+      "appOverlays": {
+        "react": "api/runtime/react"
       }
     }
   },
@@ -125882,6 +125948,63 @@
         "@molecule/app-header-svelte",
         "@molecule/app-shell-layout-svelte",
         "@molecule/app-query-svelte"
+      ]
+    },
+    "nuxt": {
+      "label": "Nuxt",
+      "hint": "Vue SSR (Nuxt)",
+      "dependencies": {
+        "h3": "1.15.11",
+        "nuxt": "4.7.1",
+        "vue": "3.5.47",
+        "vue-router": "5.7.1"
+      },
+      "devDependencies": {
+        "@vitejs/plugin-vue": "6.1.1",
+        "eslint-plugin-vue": "10.12.0",
+        "eslint-plugin-vuejs-accessibility": "2.6.3",
+        "globals": "17.13.0",
+        "vue-eslint-parser": "10.4.1",
+        "vue-tsc": "3.4.1"
+      },
+      "tsconfig": {
+        "jsx": "preserve",
+        "paths": {
+          "~/*": [
+            "./src/*"
+          ],
+          "@/*": [
+            "./src/*"
+          ]
+        },
+        "types": [
+          "node",
+          "vite/client"
+        ]
+      },
+      "apiBaseUrlExpr": "import.meta.env?.NUXT_PUBLIC_API_URL || '/api'",
+      "apiUrlEnvKey": "NUXT_PUBLIC_API_URL",
+      "fontBasePathExpr": "import.meta.env?.BASE_URL || '/'",
+      "bundler": "nuxt",
+      "buildScript": "nuxt prepare && vue-tsc --noEmit && nuxt build",
+      "typecheckScript": "nuxt prepare && vue-tsc --noEmit",
+      "fileExtension": "ts",
+      "htmlTemplate": "app.vue",
+      "gitignoreTemplate": "app/shared/gitignore-nuxt.tpl",
+      "skipCustomServiceWorker": true,
+      "uiFramework": "vue",
+      "templateRequires": [
+        "@molecule/app-vue",
+        "@molecule/app-i18n",
+        "@molecule/app-i18n-default",
+        "@molecule/app-theme",
+        "@molecule/app-ui",
+        "@molecule/app-styling",
+        "@molecule/app-ui-vue",
+        "@molecule/app-routing-vue-router",
+        "@molecule/app-header-vue",
+        "@molecule/app-shell-layout-vue",
+        "@molecule/app-query-vue"
       ]
     }
   },
@@ -127989,6 +128112,7 @@
       "@types/react@19.3.0": null,
       "@vitejs/plugin-react@6.1.2": "^20.19.0 || >=22.12.0",
       "@vitejs/plugin-vue@6.0.7": "^20.19.0 || >=22.12.0",
+      "@vitejs/plugin-vue@6.1.1": "^20.19.0 || >=22.12.0",
       "@vonage/server-sdk@3.30.1": ">=22",
       "@zxing/library@0.23.0": ">= 24.0.0",
       "amqplib@2.2.0": ">=18",
@@ -128033,6 +128157,7 @@
       "fast-xml-parser@5.12.1": null,
       "glob@14.0.7": "18 || 20 || >=22",
       "globals@17.13.0": ">=18",
+      "h3@1.15.11": null,
       "handlebars@4.7.10": ">=0.4.7",
       "hls.js@1.7.3": null,
       "hono@4.13.23": ">=16.9.0",
@@ -128070,6 +128195,7 @@
       "node-forge@1.4.3": ">= 6.13.0",
       "nodemailer-mailgun-transport@2.1.5": null,
       "nodemailer@10.2.1": ">=20.0.0",
+      "nuxt@4.7.1": "^22.22.3 || ^24.15.0 || >=26.0.0",
       "otplib@13.5.0": null,
       "parakeet.js@1.4.4": null,
       "pdf-lib@1.17.1": null,
@@ -128139,8 +128265,11 @@
       "vitest@4.1.12": "^20.0.0 || ^22.0.0 || >=24.0.0",
       "vue-eslint-parser@10.4.1": "^18.18.0 || ^20.9.0 || >=21.1.0",
       "vue-router@5.4.0": null,
+      "vue-router@5.7.1": null,
       "vue-tsc@3.3.13": null,
+      "vue-tsc@3.4.1": null,
       "vue@3.5.44": null,
+      "vue@3.5.47": null,
       "web-push@3.6.7": ">= 16",
       "winston@3.19.0": ">= 12.0.0",
       "workbox-core@7.4.1": null,
@@ -130173,7 +130302,12 @@
       "@molecule/app-status-bar-capacitor": "1.0.0",
       "@molecule/app-storage-capacitor": "1.0.0",
       "@molecule/app-share-capacitor": "1.0.0",
-      "@molecule/app-push-capacitor": "1.0.0"
+      "@molecule/app-push-capacitor": "1.0.0",
+      "@molecule/api-bonds-default-nestjs": "1.0.0",
+      "@molecule/api-middleware-body-parser-nestjs": "1.0.0",
+      "@molecule/api-middleware-cookie-parser-nestjs": "1.0.0",
+      "@molecule/api-middleware-cors-nestjs": "1.0.0",
+      "@molecule/api-server-default-nestjs": "1.0.0"
     }
   }
 }

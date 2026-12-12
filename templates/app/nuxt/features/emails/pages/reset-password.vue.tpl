@@ -1,0 +1,142 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+
+import { getClassMap } from '@molecule/app-ui'
+import { Button } from '@molecule/app-ui-vue'
+import {
+  Link as AppLink,
+  useLogin,
+  usePasswordReset,
+  useQuery,
+  useRouter,
+  useTranslation,
+} from '@molecule/app-vue'
+
+import { FloatingInput } from '../components/FloatingInput.js'
+import { Icon } from '../components/Icon.js'
+
+const cm = getClassMap()
+const { t } = useTranslation()
+const { navigate } = useRouter()
+const query = useQuery()
+const { confirmStatus, confirmError, confirmReset } = usePasswordReset()
+const { login } = useLogin()
+
+/** The first value of a query parameter, as react-router's searchParams.get did. */
+const first = (value: string | string[] | undefined): string =>
+  Array.isArray(value) ? (value[0] ?? '') : (value ?? '')
+
+const token = ref(first(query.value.token))
+const email = ref(first(query.value.email))
+const password = ref('')
+{{#feature two-factor}}
+const twoFactorToken = ref('')
+{{/feature}}
+
+const isLoggingIn = computed(() => confirmStatus.value === 'pending')
+
+async function handleSubmit(): Promise<void> {
+  try {
+    await confirmReset({ token: token.value, password: password.value })
+{{#feature two-factor}}
+    const result = await login({
+      email: email.value,
+      password: password.value,
+      ...(twoFactorToken.value.trim() ? { twoFactorToken: twoFactorToken.value.trim() } : {}),
+    })
+    // An account with two-factor on and no code typed signs in on the login page, which asks for it.
+    navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
+{{/feature}}
+{{^feature two-factor}}
+    await login({ email: email.value, password: password.value })
+    navigate('/', { replace: true })
+{{/feature}}
+  } catch (_error) {
+    // Error tracked in hook state
+  }
+}
+</script>
+
+<template>
+  <section :class="cm.authPageBody">
+    <div :class="cm.authFormWrapper">
+      <h1 :class="cm.cn(cm.pageHeaderTitle, cm.authField)">{{ t('auth.resetPassword.submit') }}</h1>
+      <form @submit.prevent="handleSubmit">
+        <div :class="cm.authField">
+          <FloatingInput
+            id="reset-email"
+            name="email"
+            :value="email"
+            type="email"
+            autocomplete="email"
+            required
+            :placeholder="t('auth.resetPassword.email')"
+            @value-change="email = $event"
+          />
+        </div>
+        <div :class="cm.authField">
+          <FloatingInput
+            id="reset-token"
+            name="token"
+            :value="token"
+            type="password"
+            required
+            :placeholder="t('auth.resetPassword.token')"
+            @value-change="token = $event"
+          />
+        </div>
+        <div :class="cm.authField">
+          <FloatingInput
+            id="reset-password"
+            name="password"
+            :value="password"
+            type="password"
+            autocomplete="new-password"
+            required
+            :placeholder="t('auth.resetPassword.newPassword')"
+            @value-change="password = $event"
+          />
+        </div>
+{{#feature two-factor}}
+        <div :class="cm.authField">
+          <FloatingInput
+            id="reset-two-factor"
+            name="twoFactorToken"
+            :value="twoFactorToken"
+            type="number"
+            autocomplete="one-time-code"
+            :placeholder="t('auth.resetPassword.twoFactor')"
+            @value-change="twoFactorToken = $event"
+          />
+        </div>
+{{/feature}}
+        <div :class="cm.authButtonRow">
+          <AppLink
+            to="/login"
+            :class="
+              cm.cn(
+                cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                cm.authBackButton,
+              )
+            "
+            :aria-label="t('common.goBack')"
+          >
+            <Icon name="arrow-left" :size="25" />
+          </AppLink>
+          <Button
+            type="submit"
+            size="lg"
+            color="success"
+            :class="cm.authSubmitButton"
+            :disabled="isLoggingIn"
+          >
+            {{ isLoggingIn ? t('auth.resetPassword.loggingIn') : t('auth.resetPassword.submit') }}
+          </Button>
+        </div>
+      </form>
+      <div v-if="confirmError" role="alert" :class="cm.authFormError">
+        {{ confirmError.message }}
+      </div>
+    </div>
+  </section>
+</template>

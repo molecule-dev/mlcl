@@ -274,6 +274,7 @@ export default class Create extends Command {
     '<%= config.bin %> <%= command.id %> my-app --type app --framework sveltekit --no-interactive',
     '<%= config.bin %> <%= command.id %> my-app --type app --framework nextjs --no-interactive',
     '<%= config.bin %> <%= command.id %> my-app --type app --framework astro --no-interactive',
+    '<%= config.bin %> <%= command.id %> my-app --type app --framework nuxt --no-interactive',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --packages @molecule/api-database-postgresql,@molecule/app-auth --no-interactive',
     '<%= config.bin %> <%= command.id %> my-api --type api --language go',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --backend go',
@@ -445,7 +446,7 @@ export default class Create extends Command {
       this.error('The Rust scaffold uses Molecule’s built-in authentication routes.')
     }
     if (useRust && flags.runtime !== undefined) {
-      this.error('--runtime selects a native Hono profile. Omit it for the Rust backend.')
+      this.error('--runtime selects a native API runtime profile. Omit it for the Rust backend.')
     }
 
     // Validate the name argument BEFORE any path is derived from it. The name
@@ -1441,7 +1442,8 @@ export default class Create extends Command {
       framework === 'react-native' ||
       appFramework?.bundler === 'next' ||
       appFramework?.bundler === 'astro' ||
-      appFramework?.bundler === 'sveltekit'
+      appFramework?.bundler === 'sveltekit' ||
+      appFramework?.bundler === 'nuxt'
         ? undefined
         : serviceWorkerPackageFor(selectedPackageNames, registryByName)
     if (workerPackage && !selectedPackageNames.includes(workerPackage)) {
