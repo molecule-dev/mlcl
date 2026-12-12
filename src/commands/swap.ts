@@ -33,11 +33,13 @@ import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js
 import { withProjectLock } from '../lib/project-lock.js'
 import { changePythonProject, detectPythonProject } from '../lib/python-project.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
+import { changeRubyProject, detectRubyProject } from '../lib/ruby-project.js'
 import { detectRustProject, swapRustProvider } from '../lib/rust-project.js'
 import { syncProjectAssets } from '../lib/scaffold.js'
 import type { InferredPackage } from '../lib/schema.js'
 import { createSpinner } from '../lib/spinner.js'
 import { dropReplacedProviderDependencies } from '../lib/swap-orphans.js'
+import { changeSwiftBonds, swiftAppDirectory } from '../lib/swift-bonds.js'
 import { setTelemetryContext } from '../lib/telemetry.js'
 import { describeWebOnlyChains, rendererFramework, webOnlyChains } from '../lib/web-only.js'
 
@@ -99,6 +101,12 @@ export default class Swap extends Command {
       this.log(`Wired ${args.molecule} in ${kotlin}`)
       return
     }
+    const swift = swiftAppDirectory(process.cwd())
+    if (swift && args.molecule.startsWith('@molecule/app-')) {
+      await changeSwiftBonds(swift, [args.molecule], { replace: flags.replace })
+      this.log(`Wired ${args.molecule} in ${swift}`)
+      return
+    }
     const pythonRoot = detectPythonProject(process.cwd())
     if (pythonRoot && !args.molecule?.startsWith('@molecule/app-')) {
       if (!args.molecule) this.error('Name the Python provider to swap in.')
@@ -107,6 +115,13 @@ export default class Swap extends Command {
         install: flags.install,
       })
       this.log(`Wired ${args.molecule} in ${pythonRoot}`)
+      return
+    }
+    const ruby = detectRubyProject(process.cwd())
+    if (ruby && args.molecule.startsWith('@molecule/api-')) {
+      if (!flags.replace) this.error('Name the Ruby provider to replace with --replace.')
+      await changeRubyProject(ruby, [args.molecule], true, flags.replace)
+      this.log(`Selected ${args.molecule} in ${ruby}`)
       return
     }
     const target = await this.resolveTarget(args, flags)

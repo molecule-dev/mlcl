@@ -1643,10 +1643,25 @@ const PREVIEW_INTERACT_BRIDGE_SCRIPT = `    <!-- mol:interact-bridge -->
         function booting() { return Date.now() - loadedAt < BOOT_MS; }
         // Hidden page (the IDE tab is backgrounded / the browser minimized): browsers
         // throttle timers here -- Chrome's intensive throttling runs ONE timer tick per
-        // MINUTE -- so any settle wait would overrun the tool's reply window and read as
-        // 'preview not drivable'. Nothing animates in a hidden page anyway: answer
-        // single-shot instead of waiting.
+        // MINUTE -- so timer-polling settle loops would overrun the tool's reply window
+        // and read as 'preview not drivable'. Instead, hidden settle yields via unthrottled
+        // MessageChannel tasks (which React's scheduler uses too) and awaits network drain
+        // callbacks (__molNetListeners) so clicks/fetches still commit before snapshotting.
         function hid() { try { return document.hidden === true; } catch (e) { return false; } }
+        function nextTask(fn) {
+          try {
+            if (typeof MessageChannel === 'function') {
+              var mc = new MessageChannel();
+              mc.port1.onmessage = function () {
+                try { mc.port1.close(); mc.port2.close(); } catch (e) {}
+                fn();
+              };
+              mc.port2.postMessage(0);
+              return;
+            }
+          } catch (e) {}
+          Promise.resolve().then(fn);
+        }
         // Run fn once the page EXISTS (parsed + something rendered) — or as soon as it is
         // clear it never will, so a broken app is REPORTED broken instead of stalling.
         function whenPresent(fn, deadline) {
@@ -1667,8 +1682,49 @@ const PREVIEW_INTERACT_BRIDGE_SCRIPT = `    <!-- mol:interact-bridge -->
         function settleThenReply(id, extra, deadline) {
           var t0 = Date.now();
           var end = deadline || (t0 + TOTAL_MS);
+          function finishReply(hiddenSettled) {
+            var out = { ok: true, snapshot: snapshot() };
+            if (extra) { for (var k in extra) out[k] = extra[k]; }
+            var why = [];
+            if (document.readyState === 'loading') why.push('the document was still parsing');
+            if (!rootHasContent()) why.push('the app root is EMPTY — nothing rendered' + (booting() ? ' yet' : ' (this page has been up a while, so it is blank, not still loading — check read_logs for a runtime error)'));
+            if ((window.__molNetPending || 0) > 0) why.push('requests were still in flight');
+            if (hid() && (!hiddenSettled || why.length > 0)) why.push('the page is backgrounded (browser timers are throttled), so timer settle waits were skipped');
+            if (why.length) {
+              out.stillSettling = 'Snapshot taken with the page unsettled after ' + Math.round((Date.now() - t0) / 1000) +
+                's: ' + why.join('; ') + '. It may be INCOMPLETE — if the page was still loading, call ' +
+                'read_preview_ui once more before concluding it is blank or a control is missing.';
+            }
+            reply(id, out);
+          }
+          function settleHidden(cyclesLeft) {
+            // Yield two unthrottled MessageChannel turns so React flushes click/modal
+            // state updates and starts any effect-triggered fetch() calls.
+            nextTask(function () {
+              nextTask(function () {
+                if ((window.__molNetPending || 0) > 0 && cyclesLeft > 0 && Date.now() < end && Array.isArray(window.__molNetListeners)) {
+                  var resumed = false;
+                  var cap = Math.min(NET_MS, Math.max(200, end - Date.now()));
+                  var timer = setTimeout(function () {
+                    if (resumed) return;
+                    resumed = true;
+                    finishReply(false);
+                  }, cap);
+                  window.__molNetListeners.push(function () {
+                    if (resumed) return;
+                    resumed = true;
+                    clearTimeout(timer);
+                    settleHidden(cyclesLeft - 1);
+                  });
+                  return;
+                }
+                finishReply(true);
+              });
+            });
+          }
           (function step() {
             var now = Date.now();
+            if (hid()) return settleHidden(3);
             if (now < end && !hid()) {
               if (!present() && booting()) return setTimeout(step, 100);
               var waited = now - t0;
@@ -1676,19 +1732,7 @@ const PREVIEW_INTERACT_BRIDGE_SCRIPT = `    <!-- mol:interact-bridge -->
               var busyDom = now - lastMutation < QUIET_MS && waited < DOM_MS;
               if (busyNet || busyDom) return setTimeout(step, 150);
             }
-            var out = { ok: true, snapshot: snapshot() };
-            if (extra) { for (var k in extra) out[k] = extra[k]; }
-            var why = [];
-            if (document.readyState === 'loading') why.push('the document was still parsing');
-            if (!rootHasContent()) why.push('the app root is EMPTY — nothing rendered' + (booting() ? ' yet' : ' (this page has been up a while, so it is blank, not still loading — check read_logs for a runtime error)'));
-            if ((window.__molNetPending || 0) > 0) why.push('requests were still in flight');
-            if (hid()) why.push('the page is backgrounded (browser timers are throttled), so settle waits were skipped');
-            if (why.length) {
-              out.stillSettling = 'Snapshot taken with the page unsettled after ' + Math.round((Date.now() - t0) / 1000) +
-                's: ' + why.join('; ') + '. It may be INCOMPLETE — if the page was still loading, call ' +
-                'read_preview_ui once more before concluding it is blank or a control is missing.';
-            }
-            reply(id, out);
+            finishReply(false);
           })();
         }
         function reply(id, obj) {
@@ -1758,8 +1802,10 @@ const PREVIEW_INTERACT_BRIDGE_SCRIPT = `    <!-- mol:interact-bridge -->
                 return reply(id, { ok: false, error: String((e && e.message) || e), snapshot: snapshot() });
               }
               // Let scroll-driven UI (observers, sticky positioning) react before reading.
+              var scrollExtra = { scrollY: Math.round(window.scrollY), scrollHeight: document.documentElement.scrollHeight, viewportHeight: window.innerHeight };
+              if (hid()) return settleThenReply(id, scrollExtra, deadline);
               setTimeout(function () {
-                settleThenReply(id, { scrollY: Math.round(window.scrollY), scrollHeight: document.documentElement.scrollHeight, viewportHeight: window.innerHeight }, deadline);
+                settleThenReply(id, scrollExtra, deadline);
               }, 450);
             }, deadline);
             return;

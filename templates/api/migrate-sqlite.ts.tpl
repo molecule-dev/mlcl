@@ -53,13 +53,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // A dev ledger can hide a broken edited seed. Never reset or touch that database to check it.
   const verifyFresh = process.argv.includes('--verify-fresh')
   const temporary = verifyFresh ? mkdtempSync(join(tmpdir(), 'molecule-migrations-')) : null
-  const previousPath = process.env.SQLITE_PATH
+  const previousPath = process.env.SQLITE_PATH ?? null
   if (temporary) process.env.SQLITE_PATH = join(temporary, 'verify.db')
   try {
     await runMigrations()
   } finally {
     if (temporary) {
-      if (previousPath === undefined) delete process.env.SQLITE_PATH
+      if (previousPath === null) delete process.env.SQLITE_PATH
       else process.env.SQLITE_PATH = previousPath
       rmSync(temporary, { recursive: true, force: true })
     }

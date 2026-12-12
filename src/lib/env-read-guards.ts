@@ -119,6 +119,12 @@ export function readIsGuarded(
   rest: string,
   before = '',
 ): { guarded: boolean; defaultValue?: string } {
+  // Writing (`process.env.X = ...`, `??=`, `||=`, `&&=`) or deleting
+  // (`delete process.env.X`) sets or clears the variable rather than demanding
+  // the user supply a value.
+  if (/\bdelete\s+$/.test(before) || /^\s*(?:[?|&]{2})?=(?!=)/.test(rest)) {
+    return { guarded: true }
+  }
   if (/\bif\s*\(\s*!?\s*$/.test(before) && /^\s*\)/.test(rest)) return { guarded: true }
   // Peel property/call chains, TypeScript wrappers and closing parentheses until
   // neither applies, so the operator after `(X as string) || '/api'` is seen.
