@@ -262,19 +262,6 @@ function oclifMessages(stream: string, prefix: string): string[] {
   return warnings.map((warning) => warning.replace(/\s+/g, ' ').trim())
 }
 
-function withGoBackendFlag<T extends Interfaces.FlagInput>(
-  flags: T,
-): T & { backend: Interfaces.OptionFlag<string | undefined> } {
-  const backend =
-    flags.backend?.type === 'option'
-      ? flags.backend
-      : Flags.string({
-          description: 'API backend runtime (defaults to Node).',
-          options: ['node'],
-        })
-  return { ...flags, backend: { ...backend, options: [...(backend.options ?? []), 'go'] } }
-}
-
 export default class Create extends Command {
   static override description = t('commands.create.description')
 
@@ -283,6 +270,7 @@ export default class Create extends Command {
     '<%= config.bin %> <%= command.id %> my-app --skip-install',
     '<%= config.bin %> <%= command.id %> my-api --type api --packages @molecule/api-database-postgresql,@molecule/api-resource-user --no-interactive',
     '<%= config.bin %> <%= command.id %> my-app --type app --framework react --packages @molecule/app-state-zustand --no-interactive',
+    '<%= config.bin %> <%= command.id %> my-app --type app --framework nextjs --no-interactive',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --packages @molecule/api-database-postgresql,@molecule/app-auth --no-interactive',
     '<%= config.bin %> <%= command.id %> my-api --type api --language go',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --backend go',
@@ -296,7 +284,7 @@ export default class Create extends Command {
     }),
   }
 
-  static override flags = withGoBackendFlag({
+  static override flags = {
     runtime: apiRuntimeFlag,
     'skip-install': Flags.boolean({
       description: t('commands.create.flags.skipInstall'),
@@ -342,7 +330,7 @@ export default class Create extends Command {
     }),
     backend: Flags.string({
       description: 'API backend runtime (defaults to Node).',
-      options: ['node', 'python'],
+      options: ['node', 'python', 'go', 'rust'],
     }),
     framework: Flags.string({
       description: t('commands.create.flags.framework'),
@@ -385,22 +373,17 @@ export default class Create extends Command {
       description: 'API backend language (defaults to TypeScript).',
       options: ['typescript', 'go', 'rust'],
     }),
-  })
+  }
 
   public async run(): Promise<void> {
-    // Keep the Rust alias working alongside the Go/Python --backend flag.
-    const optionsEnd = this.argv.indexOf('--')
-    const argv = this.argv.map((arg, index) => {
-      if (optionsEnd !== -1 && index >= optionsEnd) return arg
-      if (arg === '--backend=rust') return '--language=rust'
-      return arg === '--backend' && this.argv[index + 1] === 'rust' ? '--language' : arg
-    })
-    const { args, flags: parsed } = await this.parse(Create, argv)
+    const { args, flags: parsed } = await this.parse(Create)
     const languageBackend = parsed.language === 'typescript' ? 'node' : parsed.language
     if (languageBackend && parsed.backend && languageBackend !== parsed.backend) {
       this.error('--backend and --language must select the same backend.')
     }
-    const useGo = (parsed.backend ?? languageBackend) === 'go'
+    const resolvedBackend = parsed.backend ?? languageBackend
+    const useGo = resolvedBackend === 'go'
+    const useRust = resolvedBackend === 'rust'
     if (useGo && parsed['api-contract']) {
       this.error('The Go scaffold configures its own API contract.')
     }
@@ -441,10 +424,10 @@ export default class Create extends Command {
       if (!flags.json) this.log(msg)
     }
 
-    if (flags.language === 'rust' && flags['api-contract']) {
+    if (useRust && flags['api-contract']) {
       this.error('The Rust scaffold uses Molecule’s built-in authentication routes.')
     }
-    if (flags.language === 'rust' && flags.runtime !== undefined) {
+    if (useRust && flags.runtime !== undefined) {
       this.error('--runtime selects a native Hono profile. Omit it for the Rust backend.')
     }
 
@@ -596,7 +579,7 @@ export default class Create extends Command {
     // packages the caller named are reported rather than silently dropped.
     const requestedFramework = flags.framework
     const requestedPackages = flags.packages
-    if (flags.language === 'rust') {
+    if (useRust) {
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (
         (flags.type && !['api', 'full-stack'].includes(flags.type)) ||
@@ -1389,7 +1372,7 @@ export default class Create extends Command {
     // package: a selection that names push gets it here, the peer walk below never does.
     const registryByName = new Map(allPackages.map((pkg) => [pkg.name, pkg]))
     const workerPackage =
-      framework === 'react-native'
+      framework === 'react-native' || appFramework?.bundler === 'next'
         ? undefined
         : serviceWorkerPackageFor(selectedPackageNames, registryByName)
     if (workerPackage && !selectedPackageNames.includes(workerPackage)) {
