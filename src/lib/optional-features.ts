@@ -30,6 +30,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { frameworksAcceptedBy } from './package-search.js'
+import { loadAppFrameworks } from './registry.js'
 import type { InferredPackage } from './schema.js'
 
 /**
@@ -265,6 +267,7 @@ export function templateFeaturePackages(
 ): string[] {
   const gated = frameworkTemplateFeatures(appTemplatesDir, framework)
   const specs = featureDefinitions()
+  const acceptedFrameworks = new Set(frameworksAcceptedBy(framework, loadAppFrameworks()))
   const names = new Set<string>()
   for (const feature of [...gated].sort()) {
     const provider =
@@ -272,7 +275,7 @@ export function templateFeaturePackages(
         .filter(
           (pkg) =>
             pkg.molecule?.optionalFeature === feature &&
-            (!pkg.molecule.framework || pkg.molecule.framework === framework),
+            (!pkg.molecule.framework || acceptedFrameworks.has(pkg.molecule.framework)),
         )
         .map((pkg) => pkg.name)
         .sort()[0] ?? specs[feature]?.selectedBy
