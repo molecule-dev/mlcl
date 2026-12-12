@@ -3519,6 +3519,7 @@ ALIASES
 - [Integrating into an existing app](docs/INTEGRATE-EXISTING-APP.md)
 - [Scaffolding APIs for Bun, Deno, and Cloudflare Workers](docs/API-RUNTIMES.md)
 - [Creating a standalone Rust API or a React app with a Rust backend](docs/RUST-BACKEND.md)
+- [Creating a Laravel API or a React app with a PHP backend](docs/PHP-BACKEND.md)
 - [Graduating from a vibe-coded prototype](docs/FROM-VIBECODING.md) — Lovable / v0 / bolt.new / Replit → production
 
 ## License

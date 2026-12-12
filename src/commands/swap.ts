@@ -29,6 +29,7 @@ import { syncMigrateRunner } from '../lib/migrate-runner.js'
 import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
 import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js'
+import { detectPhpProject, swapPhpProvider } from '../lib/php-project.js'
 import { withProjectLock } from '../lib/project-lock.js'
 import { changePythonProject, detectPythonProject } from '../lib/python-project.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
@@ -92,6 +93,14 @@ export default class Swap extends Command {
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
     assertProjectRuntime(process.cwd(), flags.runtime)
+    const php = detectPhpProject(process.cwd())
+    if (php && !args.molecule.startsWith('@molecule/app-')) {
+      if (flags.runtime !== undefined) this.error(t('commands.php.errors.runtime'))
+      if (!args.molecule.startsWith('@molecule/api-')) this.error(t('commands.php.errors.apiOnly'))
+      await swapPhpProvider(php, args.molecule, flags.replace)
+      this.log(t('commands.php.messages.updated', { root: php }))
+      return
+    }
     const pythonRoot = detectPythonProject(process.cwd())
     if (pythonRoot && !args.molecule?.startsWith('@molecule/app-')) {
       if (!args.molecule) this.error('Name the Python provider to swap in.')
