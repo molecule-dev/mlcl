@@ -1416,10 +1416,10 @@ export const AppFrameworkConfig = z.object({
       'Expression passed to `setFont(font, { basePath })` in a generated font bond. Defaults to the Vite document base `import.meta.env.BASE_URL`; null when the platform has no document base (React Native) so the bond calls `setFont(font)` alone.',
     ),
   bundler: z
-    .enum(['vite', 'metro', 'next', 'sveltekit'])
+    .enum(['vite', 'metro', 'next', 'astro', 'sveltekit'])
     .optional()
     .describe(
-      'The bundler that builds the app: `vite` (the default), `metro` (Expo), `next` (Next.js App Router), or `sveltekit` (SvelteKit SSR with @sveltejs/adapter-node). Generated code that loads files by name follows it: Vite and SvelteKit split a template-literal `import()` and have `import.meta.glob`; Metro and Next.js emit literal `import()` maps.',
+      'The bundler that builds the app: `vite` (the default), `metro` (Expo), `next` (Next.js App Router), `astro` (Astro Islands + SSR/Hybrid), or `sveltekit` (SvelteKit SSR with @sveltejs/adapter-node). Generated code that loads files by name follows it: Vite, Astro, and SvelteKit split a template-literal `import()` and have `import.meta.glob`; Metro and Next.js emit literal `import()` maps.',
     ),
   tsconfigOverride: z
     .record(z.string(), z.unknown())

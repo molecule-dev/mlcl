@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getRawRegistry } from '../registry.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
-const SOURCE = /\.(?:[cm]?[jt]sx?|vue|svelte)$/
+const SOURCE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/
 
 /** Every `@molecule/*` package a source file imports, re-exports or loads dynamically. */
 const moleculeImports = (source: string): string[] => {
@@ -62,6 +62,7 @@ describe.each([
   'angular',
   'react-native-web',
   'nextjs',
+  'astro',
 ])('a fresh %s scaffold', (framework) => {
   let scratch: string
   let project: string

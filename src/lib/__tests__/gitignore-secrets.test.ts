@@ -126,6 +126,7 @@ describe('SEC1 — .env* secrets protection in scaffolded .gitignore', () => {
       join(TEMPLATES, 'app', 'shared', 'gitignore.tpl'),
       join(TEMPLATES, 'app', 'shared', 'gitignore-svelte.tpl'),
       join(TEMPLATES, 'app', 'shared', 'gitignore-sveltekit.tpl'),
+      join(TEMPLATES, 'app', 'shared', 'gitignore-astro.tpl'),
     ]
     for (const src of tplSources) {
       it(`${src.slice(ROOT.length + 1)} protects the .env* family`, async () => {

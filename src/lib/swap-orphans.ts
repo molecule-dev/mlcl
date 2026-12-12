@@ -27,9 +27,18 @@ const SOURCE_EXTENSIONS = new Set([
   '.cjs',
   '.vue',
   '.svelte',
+  '.astro',
 ])
 /** Directories that hold no app source. */
-const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', '.svelte-kit', 'coverage', '.git'])
+const SKIPPED_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  '.svelte-kit',
+  '.astro',
+  'coverage',
+  '.git',
+])
 
 type Manifest = {
   dependencies?: Record<string, string>

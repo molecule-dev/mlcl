@@ -32,6 +32,7 @@ const IGNORED_DIRS = new Set([
   '.svelte-kit',
   '.vite',
   '.next',
+  '.astro',
   'coverage',
   '.git',
 ])

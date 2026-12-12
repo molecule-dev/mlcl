@@ -1,6 +1,7 @@
 dist/
 build/
 .svelte-kit/
+.astro/
 .next/
 out/
 node_modules/
