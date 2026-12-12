@@ -1,4 +1,5 @@
 dist/
+.astro/
 .next/
 out/
 node_modules/

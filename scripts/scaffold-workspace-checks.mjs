@@ -38,7 +38,7 @@ function checkLintCoverage(dir) {
   if (!result.ok) return { step, ok: false, output: result.output }
   const linted = new Set(JSON.parse(result.stdout).map((entry) => entry.filePath))
   const unread = readdirSync(join(dir, 'src'), { recursive: true })
-    .filter((file) => /\.(ts|tsx|vue|svelte)$/.test(file))
+    .filter((file) => /\.(ts|tsx|vue|svelte|astro)$/.test(file))
     .map((file) => join(dir, 'src', file))
     .filter((file) => !linted.has(file))
     .map((file) => relative(dir, file))

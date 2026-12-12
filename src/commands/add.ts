@@ -542,8 +542,12 @@ export default class Add extends Command {
     const declared = { ...packageJson.dependencies, ...packageJson.devDependencies }
     const projected = { ...declared, ...Object.fromEntries(names.map((name) => [name, ''])) }
     const framework = rendererFramework({ ...packageJson, dependencies: projected })
+    const appFramework = framework ? loadAppFrameworks()[framework] : undefined
     // Web push depends on a service worker when explicitly requested in a browser project.
-    const worker = framework === 'react-native' ? undefined : serviceWorkerPackageFor(names)
+    const worker =
+      framework === 'react-native' || appFramework?.bundler === 'astro'
+        ? undefined
+        : serviceWorkerPackageFor(names)
     const workerAdded = worker !== undefined && !(worker in projected)
     const roots = Object.keys(projected)
     if (workerAdded) roots.push(worker)
