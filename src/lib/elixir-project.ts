@@ -9,10 +9,15 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'f075334ac1f754ac962cad86aef3df5036ee6ec2'
+const runtime = 'c92de5ebe3c6982c89e044b7273c0e12dbec698d'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
+  'ai-decisions': new Set(
+    ['intern-decision', 'jeff', 'jev', 'kev', 'laya', 'liquid-d1', 'llm', 'molecule'].map(
+      (name) => '@molecule/api-ai-decisions-' + name,
+    ),
+  ),
   ai: new Set(
     ['openai', 'anthropic', 'deepseek', 'moonshot', 'xai', 'alibaba', 'zhipu'].map(
       (name) => '@molecule/api-ai-' + name,
@@ -27,8 +32,9 @@ const namedProviders = {
     ['github', 'gitlab', 'gitea', 'smolforge'].map((name) => '@molecule/api-git-provider-' + name),
   ),
 }
-const namedCategories = ['ai', 'git-provider', 'oauth'] as const
+const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions'] as const
 const optionalCategories = [
+  'agent-transcript',
   'config',
   'http',
   'activity',
@@ -45,6 +51,20 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  'agent-transcript': [
+    '@molecule/api-agent-transcript-aider',
+    '@molecule/api-agent-transcript-autodetect',
+    '@molecule/api-agent-transcript-claude-code',
+    '@molecule/api-agent-transcript-cline',
+    '@molecule/api-agent-transcript-codex',
+    '@molecule/api-agent-transcript-copilot-chat',
+    '@molecule/api-agent-transcript-cursor',
+    '@molecule/api-agent-transcript-gemini-cli',
+    '@molecule/api-agent-transcript-markdown-chat',
+    '@molecule/api-agent-transcript-molecule-ide',
+    '@molecule/api-agent-transcript-opencode',
+    '@molecule/api-agent-transcript-pi',
+  ],
   config: ['@molecule/api-config-env'],
   'rate-limit': ['@molecule/api-rate-limit-memory', '@molecule/api-rate-limit-redis'],
   http: ['@molecule/api-http-axios', '@molecule/api-http-fetch'],
@@ -132,6 +152,8 @@ const schema = z.object({
   password: z.string(),
   ai: z.array(z.string()),
   config: z.string().optional(),
+  'ai-decisions': z.array(z.string()).default([]),
+  'agent-transcript': z.string().optional(),
   oauth: z.array(z.string()).default([]),
   'git-provider': z.array(z.string()),
   search: z.string().optional(),
@@ -315,6 +337,18 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-agent-transcript-aider" => Molecule.AgentTranscript.Aider,
+  "@molecule/api-agent-transcript-autodetect" => Molecule.AgentTranscript.Autodetect,
+  "@molecule/api-agent-transcript-claude-code" => Molecule.AgentTranscript.ClaudeCode,
+  "@molecule/api-agent-transcript-cline" => Molecule.AgentTranscript.Cline,
+  "@molecule/api-agent-transcript-codex" => Molecule.AgentTranscript.Codex,
+  "@molecule/api-agent-transcript-copilot-chat" => Molecule.AgentTranscript.CopilotChat,
+  "@molecule/api-agent-transcript-cursor" => Molecule.AgentTranscript.Cursor,
+  "@molecule/api-agent-transcript-gemini-cli" => Molecule.AgentTranscript.GeminiCLI,
+  "@molecule/api-agent-transcript-markdown-chat" => Molecule.AgentTranscript.MarkdownChat,
+  "@molecule/api-agent-transcript-molecule-ide" => Molecule.AgentTranscript.MoleculeIDE,
+  "@molecule/api-agent-transcript-opencode" => Molecule.AgentTranscript.OpenCode,
+  "@molecule/api-agent-transcript-pi" => Molecule.AgentTranscript.Pi,
   "@molecule/api-sms-capture" => Molecule.Sms.Capture,
   "@molecule/api-channel-capture" => Molecule.Channel.Capture,
   "@molecule/api-push-capture" => Molecule.Push.Capture,
@@ -332,7 +366,8 @@ transports = %{
 }
 
 bonds =
-  for category <- ~w(email analytics secrets weather two-factor sms channel push-notifications),
+  for category <-
+        ~w(agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
       manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
@@ -456,6 +491,23 @@ named =
     end
   end
 
+decision_modules = %{
+  "intern-decision" => Molecule.AiDecisions.InternDecision,
+  "jeff" => Molecule.AiDecisions.Jeff,
+  "jev" => Molecule.AiDecisions.Jev,
+  "kev" => Molecule.AiDecisions.Kev,
+  "laya" => Molecule.AiDecisions.Laya,
+  "liquid-d1" => Molecule.AiDecisions.LiquidD1,
+  "llm" => Molecule.AiDecisions.LLM,
+  "molecule" => Molecule.AiDecisions.Hosted
+}
+
+decisions =
+  for package <- manifest["ai-decisions"] do
+    id = String.replace_prefix(package, "@molecule/api-ai-decisions-", "")
+    {"ai-decisions", id, {Map.fetch!(decision_modules, id), []}}
+  end
+
 oauth_modules = %{
   "github" => Molecule.OAuth.GitHub,
   "gitlab" => Molecule.OAuth.GitLab,
@@ -496,7 +548,7 @@ password =
 config :molecule_core,
   providers: providers,
   bonds: bonds,
-  named: named ++ git ++ oauth,
+  named: named ++ git ++ oauth ++ decisions,
   packages: manifest["packages"],
   password: password
 
@@ -707,6 +759,31 @@ config :molecule_web, MoleculeWeb.Endpoint,
   test "configured chat providers, credential declarations and password bond" do
     manifest = File.read!("molecule.elixir.json") |> :json.decode()
     assert Molecule.AI.has_provider?() == (length(manifest["ai"]) == 1)
+
+    for package <- manifest["ai-decisions"] do
+      id = String.replace_prefix(package, "@molecule/api-ai-decisions-", "")
+      assert {module, []} = Molecule.AiDecisions.by_name(id)
+      assert module.name() == id
+
+      if id in ["jeff", "kev", "liquid-d1"] do
+        assert_raise ArgumentError, "ai-decisions: decide() requires at least one question", fn ->
+          module.decide([], %{"state" => false})
+        end
+      end
+    end
+
+    if package = manifest["agent-transcript"] do
+      {reader, []} = Molecule.AgentTranscript.provider!()
+      assert package == "@molecule/api-agent-transcript-" <> reader.format()
+
+      if reader.format() in ["autodetect", "markdown-chat"] do
+        input = %{"text" => "User: hello\\nAssistant: hi"}
+        assert Molecule.AgentTranscript.can_read_transcript(input)
+
+        assert %{turns: [%{text: "hello"}, %{text: "hi"}]} =
+                 Molecule.AgentTranscript.read_transcript(input)
+      end
+    end
 
     for package <- manifest["oauth"] do
       id = String.replace_prefix(package, "@molecule/api-oauth-", "")

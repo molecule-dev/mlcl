@@ -83,6 +83,11 @@ async function exercise(root, full) {
     assert(
       lock.split('\n').some((line) => line.includes('"' + name + '":') && line.includes(runtime)),
     )
+  await mlcl(root, 'add', '@molecule/api-agent-transcript-autodetect', '--inject')
+  await mlcl(root, 'add', '@molecule/api-ai-decisions-jeff', '--inject')
+  assert.deepEqual((await config())['ai-decisions'], ['@molecule/api-ai-decisions-jeff'])
+  assert((await config()).packages.includes('@molecule/api-agent-transcript'))
+  assert((await config()).packages.includes('@molecule/api-ai-decisions'))
   await mlcl(root, 'add', '@molecule/api-oauth-github', '--inject')
   assert.deepEqual((await config()).oauth, ['@molecule/api-oauth-github'])
   assert((await config()).packages.includes('@molecule/api-oauth'))
@@ -158,6 +163,16 @@ async function exercise(root, full) {
   assert.deepEqual((await config()).oauth, ['@molecule/api-oauth-google'])
   assert(!(await config()).packages.includes('@molecule/api-oauth-github'))
   await swap('password', 'bcrypt', 'scrypt')
+  await swap('agent-transcript', 'autodetect', 'markdown-chat')
+  await mlcl(
+    root,
+    'swap',
+    '@molecule/api-ai-decisions-liquid-d1',
+    '--replace',
+    '@molecule/api-ai-decisions-jeff',
+  )
+  assert.deepEqual((await config())['ai-decisions'], ['@molecule/api-ai-decisions-liquid-d1'])
+  assert(!(await config()).packages.includes('@molecule/api-ai-decisions-jeff'))
   await swap('weather', 'open-meteo', 'openweather')
   await swap('rate-limit', 'memory', 'redis')
   await swap('jwt', 'jsonwebtoken', 'webcrypto')
@@ -173,6 +188,7 @@ async function exercise(root, full) {
   await swap('database', 'sqlite', 'postgresql')
   await run(api, 'mix', 'test')
   await swap('password', 'scrypt', 'bcrypt')
+  await swap('agent-transcript', 'markdown-chat', 'codex')
   await swap('weather', 'openweather', 'open-meteo')
   await swap('jwt', 'webcrypto', 'jsonwebtoken')
   await swap('http', 'axios', 'fetch')
@@ -198,6 +214,7 @@ async function exercise(root, full) {
 async function browser(root, runtime) {
   const api = join(root, 'api')
   const app = join(root, 'app')
+  await run(api, 'mix', 'compile', '--warnings-as-errors')
   const apiPort = await port()
   let vitePort = await port()
   while (vitePort === apiPort) vitePort = await port()
