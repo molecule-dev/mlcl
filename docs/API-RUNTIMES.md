@@ -1,20 +1,27 @@
 # Native Molecule API runtimes
 
-Use `mlcl create --runtime nestjs`, `--runtime node`, `--runtime bun`, `--runtime deno`, or
-`--runtime cloudflare` with `--type api` or `--type full-stack --framework react`. The latter
-creates an API workspace and an unchanged React app that talks to it through Vite's `/api` proxy.
+Use `mlcl create --runtime fastify`, `--runtime nestjs`, `--runtime node`, `--runtime bun`,
+`--runtime deno`, or `--runtime cloudflare` with `--type api` or `--type full-stack --framework react`.
+The latter creates an API workspace and an unchanged React app that talks to it through Vite's `/api` proxy.
 
 ```sh
-mlcl create catalog --type full-stack --framework react --runtime nestjs --no-interactive
+mlcl create catalog --type full-stack --framework react --runtime fastify --no-interactive
 cd catalog
 npm run dev
-mlcl check --runtime nestjs
+mlcl check --runtime fastify
 ```
 
 The generated API records its runtime in `package.json`. Commands such as
 `mlcl add @molecule/api-resource-address --inject`, `mlcl swap`, and
 `mlcl check` use the recorded runtime. Pass `--runtime` to verify you are
 working in the intended API.
+
+`--runtime fastify` runs the native Fastify 5 server (`@molecule/api-server-default-fastify`
+and `@molecule/api-bonds-default-fastify`) on Node.js with JSON, URL-encoded, raw, and multipart
+body parsing, HttpOnly and HMAC-signed cookies, credentialed CORS, error classification and
+tracking, realtime HTTP server attachment (Socket.IO / WebSocket / SSE), `/health`,
+`/health/live`, `/health/ready`, and graceful SIGTERM/SIGINT shutdown. It defaults to SQLite
+and supports swapping to PostgreSQL, MySQL, or PGlite.
 
 `--runtime nestjs` runs the native NestJS server (`@molecule/api-server-default-nestjs`
 and `@molecule/api-bonds-default-nestjs`) on Node.js with `MoleculeModule` bridging
@@ -48,5 +55,6 @@ selected, it also saves a profile change (verified after reload) and changes the
 frontend with `npm run dev`, install Chromium with `npx --no-install playwright install chromium`,
 and run `npm run test:e2e`.
 The [local browser receipt](./evidence/hono-browser.json) records the verified
-source revisions and results for the Hono runtimes, and `bash scripts/test-nestjs-browser.sh`
+source revisions and results for the Hono runtimes, `bash scripts/test-fastify-browser.sh`
+verifies the Fastify 5 runtime end-to-end in live Chromium, and `bash scripts/test-nestjs-browser.sh`
 verifies the NestJS runtime end-to-end in live Chromium.
