@@ -94,7 +94,7 @@ export const checkLogDir = (root: string): string =>
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
   /** Cargo-backed API or Tauri desktop projects select the native check commands. */
-  runtime?: 'rust'
+  runtime?: 'rust' | 'elixir'
   /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
   cargoLocked?: boolean
   /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
@@ -325,6 +325,18 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
 export function discoverPackages(root: string): CheckPackage[] {
   const out: CheckPackage[] = []
   const read = (dir: string, rel: string): CheckPackage | null =>
+    (existsSync(join(dir, 'molecule.elixir.json')) && existsSync(join(dir, 'mix.exs'))
+      ? {
+          dir,
+          rel,
+          runtime: 'elixir',
+          scripts: {},
+          workspaces: false,
+          hasTsconfig: false,
+          tsconfigReferences: false,
+          playwrightConfig: null,
+        }
+      : null) ??
     readRustCheckPackage(dir, rel) ??
     (isGoProject(dir)
       ? {
@@ -431,6 +443,18 @@ export function planCheckSteps(
   }
 
   for (const p of code) {
+    if (p.runtime === 'elixir') {
+      const commands = {
+        typecheck: 'mix compile --warnings-as-errors',
+        lint: 'mix format --check-formatted',
+        build: 'mix compile',
+        unit: 'mix test',
+      } as const
+      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+        if (wanted.has(kind)) add(kind, p, commands[kind])
+      }
+      continue
+    }
     if (p.python) {
       const commands = {
         typecheck: 'uv run --locked mypy --ignore-missing-imports app.py molecule_generated.py',
@@ -544,6 +568,10 @@ export function planCheckSteps(
     steps.push(step)
   }
 
+  if (root?.runtime === 'elixir') {
+    const serve = steps.find((step) => step.kind === 'serve')
+    if (serve) serve.command = 'mix phx.server'
+  }
   if (root?.runtime === 'rust') {
     const serve = steps.find((step) => step.kind === 'serve')
     if (serve) serve.command = 'cargo run --locked'

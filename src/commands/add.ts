@@ -24,6 +24,7 @@ import { AUTH_PRECONFIGURATION_GUIDANCE } from '../lib/auth-contract.js'
 import { manifestStack, resolveCapability } from '../lib/capability-add.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
+import { changeElixirProject, detectElixirProject } from '../lib/elixir-project.js'
 import { providerTemplateVars, writeAddedFeatureFiles } from '../lib/feature-files.js'
 import { changeGoProject, detectGoProject, isGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
@@ -238,6 +239,13 @@ export default class Add extends Command {
     }
 
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
+    const elixir = detectElixirProject(process.cwd())
+    if (elixir && named.some((name) => name.startsWith('@molecule/api-'))) {
+      if (flags.dev) this.error('Elixir API packages cannot be added as dev dependencies.')
+      await changeElixirProject(elixir, named, flags.inject ? 'inject' : 'add')
+      this.log(`Updated Elixir API packages in ${elixir}`)
+      return
+    }
     const rust = detectRustProject(process.cwd())
     const rustNames = named.map((argument) => parseAddArgument(argument).name)
     if (rust && rustNames.some((name) => name.startsWith('@molecule/api-'))) {
