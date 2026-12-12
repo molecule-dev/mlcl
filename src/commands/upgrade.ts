@@ -6,6 +6,14 @@ import chalk from 'chalk'
 
 import type { CheckStepKind } from '../lib/check.js'
 import { runRecordedCheck } from '../lib/check-stop-hook.js'
+import {
+  checkCliSelfUpgrade,
+  CLI_SELF_UPGRADED_ENV,
+  type CliSelfUpgradeInfo,
+  describeCliUpgradeAction,
+  reexecUpgradedMlcl,
+  runGlobalMlclUpgrade,
+} from '../lib/cli-self-upgrade.js'
 import { npmFailureDetail, npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
 import {
@@ -37,6 +45,9 @@ interface UpgradeCheckRun {
 export default class Upgrade extends Command {
   /** Injectable hooks for deterministic command-level unit tests. */
   static checkUpgrades = checkProjectUpgrades
+  static checkCliUpgrade = checkCliSelfUpgrade
+  static runGlobalCliUpgrade = runGlobalMlclUpgrade
+  static reexecCli = reexecUpgradedMlcl
   static runNpmInstall = npmInstall
   static runProjectCheck = runRecordedCheck
 
@@ -84,6 +95,12 @@ export default class Upgrade extends Command {
       default: true,
       allowNo: true,
     }),
+    self: Flags.boolean({
+      description:
+        'Upgrade the mlcl CLI itself when a newer version is published (pass --no-self to skip)',
+      default: true,
+      allowNo: true,
+    }),
     offline: Flags.boolean({
       description: 'Skip live npm lookups and use cached/bundled release metadata only',
       default: false,
@@ -106,10 +123,103 @@ export default class Upgrade extends Command {
       includeNpmLatest: !flags.offline,
     })
 
+    const cliInfo: CliSelfUpgradeInfo | null =
+      flags.self && !flags.filter
+        ? await (this.constructor as typeof Upgrade).checkCliUpgrade({
+            projectRoot: root,
+            manifests: report.manifests,
+            indexCliLatest: report.cliLatest ?? null,
+            includeNpmLatest: !flags.offline,
+          })
+        : null
+
+    const cliBumpIncluded =
+      cliInfo !== null && cliInfo.bump !== null && isBumpIncluded(cliInfo.bump, scope)
+    const cliHasUpdate = Boolean(cliInfo?.updateAvailable && cliBumpIncluded)
+    const cliPinUpgrade: ProjectPackageUpgrade | null =
+      cliInfo && cliInfo.pinLocations.length > 0 && cliBumpIncluded
+        ? {
+            name: 'mlcl',
+            current: cliInfo.pinLocations[0].current,
+            latest: cliInfo.latest,
+            bump: cliInfo.bump ?? 'patch',
+            security: false,
+            bugfix: false,
+            changes: [],
+            locations: cliInfo.pinLocations,
+          }
+        : null
+
+    // Self-upgrade the running CLI BEFORE modifying project files when invoked via
+    // `npx` or a global install, then re-exec `upgrade` under the refreshed CLI so
+    // the project immediately benefits from the latest upgrade logic.
+    let cliSelfWarning: string | null = null
+    let cliUpgraded = false
+    if (
+      !flags['dry-run'] &&
+      flags.self &&
+      !flags.offline &&
+      cliHasUpdate &&
+      cliInfo &&
+      process.env[CLI_SELF_UPGRADED_ENV] !== '1'
+    ) {
+      if (cliInfo.installMode === 'npx') {
+        process.stderr.write(
+          `Upgrading mlcl CLI: ${cliInfo.current} -> ${cliInfo.latest} (re-running via npx mlcl@${cliInfo.latest})...\n`,
+        )
+        const reexec = await (this.constructor as typeof Upgrade).reexecCli(
+          'npx',
+          cliInfo.latest,
+          this.argv,
+        )
+        if (reexec.spawned) {
+          if (reexec.exitCode !== 0) this.exit(reexec.exitCode)
+          return
+        }
+        cliSelfWarning = `Could not re-run via npx mlcl@${cliInfo.latest} (${reexec.error ?? 'spawn failed'}); continuing with mlcl@${cliInfo.current}.`
+        process.stderr.write(`${cliSelfWarning}\n`)
+      } else if (cliInfo.installMode === 'global') {
+        process.stderr.write(
+          `Upgrading mlcl CLI globally: ${cliInfo.current} -> ${cliInfo.latest}...\n`,
+        )
+        try {
+          await (this.constructor as typeof Upgrade).runGlobalCliUpgrade(cliInfo.latest)
+          cliUpgraded = true
+          const reexec = await (this.constructor as typeof Upgrade).reexecCli(
+            'global',
+            cliInfo.latest,
+            this.argv,
+          )
+          if (reexec.spawned) {
+            if (reexec.exitCode !== 0) this.exit(reexec.exitCode)
+            return
+          }
+        } catch (error) {
+          cliSelfWarning = `Could not upgrade global mlcl automatically (${npmFailureDetail(error)}). Run \`npm install -g mlcl@${cliInfo.latest}\` manually.`
+          process.stderr.write(`${cliSelfWarning}\n`)
+        }
+      }
+    }
+
     const selected = report.upgrades.filter((u) => isBumpIncluded(u.bump, scope))
     const heldBack = report.upgrades.filter((u) => !isBumpIncluded(u.bump, scope))
+    const toApply = cliPinUpgrade ? [...selected, cliPinUpgrade] : selected
 
-    if (flags['dry-run'] || selected.length === 0) {
+    const cliJson =
+      cliInfo && (cliInfo.updateAvailable || cliInfo.pinLocations.length > 0)
+        ? {
+            name: cliInfo.name,
+            current: cliInfo.current,
+            latest: cliInfo.latest,
+            bump: cliInfo.bump,
+            updateAvailable: cliInfo.updateAvailable,
+            installMode: cliInfo.installMode,
+            upgraded: cliUpgraded || Boolean(!flags['dry-run'] && cliPinUpgrade),
+            ...(cliSelfWarning ? { warning: cliSelfWarning } : {}),
+          }
+        : undefined
+
+    if (flags['dry-run'] || toApply.length === 0) {
       if (flags.json) {
         this.log(
           JSON.stringify(
@@ -119,6 +229,7 @@ export default class Upgrade extends Command {
               scannedRoot: report.scannedRoot,
               installedCount: report.installedCount,
               source: report.source,
+              ...(cliJson ? { cli: cliJson } : {}),
               upgrades: selected,
               heldBack,
               securityCount: selected.filter((u) => u.security).length,
@@ -140,11 +251,12 @@ export default class Upgrade extends Command {
         heldBack,
         scope,
         flags['dry-run'],
+        cliInfo,
       )
       return
     }
 
-    const applied = applyProjectUpgrades(selected)
+    const applied = applyProjectUpgrades(toApply)
 
     // Deduplicate npm install roots across all modified manifests.
     const installRoots = [
@@ -218,6 +330,7 @@ export default class Upgrade extends Command {
             scannedRoot: report.scannedRoot,
             installedCount: report.installedCount,
             source: report.source,
+            ...(cliJson ? { cli: cliJson } : {}),
             upgrades: selected,
             heldBack,
             applied,
@@ -233,7 +346,7 @@ export default class Upgrade extends Command {
       return
     }
 
-    this.printApplied(selected, heldBack, applied, scope)
+    this.printApplied(toApply, heldBack, applied, scope, cliInfo)
     if (installError) {
       this.error(`npm install failed after updating pins:\n${installError}`)
     }
@@ -257,17 +370,34 @@ export default class Upgrade extends Command {
     heldBack: readonly ProjectPackageUpgrade[],
     scope: UpgradeScope,
     dryRun: boolean,
+    cliInfo: CliSelfUpgradeInfo | null = null,
   ): void {
     this.log(`\n${ui.heading('Upgrade')} ${ui.dim(scannedRoot)}`)
-    if (installedCount === 0) {
+    const hasCliUpdate = Boolean(
+      cliInfo && (cliInfo.updateAvailable || cliInfo.pinLocations.length > 0),
+    )
+    if (hasCliUpdate && cliInfo) {
+      this.log(
+        `  ${chalk.cyan('mlcl')} ${cliInfo.current} -> ${chalk.green(cliInfo.latest)} ${chalk.dim(`[cli, ${describeCliUpgradeAction(cliInfo)}]`)}`,
+      )
+    }
+    if (installedCount === 0 && !hasCliUpdate) {
       this.log(ui.dim('No @molecule/* packages found in this project.'))
       return
     }
     if (selected.length === 0) {
-      this.log(
-        ui.check(`All ${installedCount} @molecule/* packages are up to date for --${scope}.`),
-      )
+      if (installedCount > 0) {
+        this.log(
+          ui.check(`All ${installedCount} @molecule/* packages are up to date for --${scope}.`),
+        )
+      }
       this.printHeldBack(heldBack)
+      if (dryRun && hasCliUpdate) {
+        const scopeArg = scope === 'all' ? ' --all' : scope === 'patch' ? ' --patch' : ''
+        this.log(
+          ui.dim(`\nDry run — no files changed. Apply with: ${CLI_COMMAND} upgrade${scopeArg}`),
+        )
+      }
       return
     }
 
@@ -288,12 +418,22 @@ export default class Upgrade extends Command {
     heldBack: readonly ProjectPackageUpgrade[],
     applied: readonly AppliedManifestUpgrade[],
     scope: UpgradeScope,
+    cliInfo: CliSelfUpgradeInfo | null = null,
   ): void {
     const fileCount = applied.length
     this.log(
-      `\n${ui.check(`Upgraded ${selected.length} @molecule/* package${selected.length === 1 ? '' : 's'} across ${fileCount} manifest${fileCount === 1 ? '' : 's'} (--${scope})`)}:`,
+      `\n${ui.check(`Upgraded ${selected.length} package${selected.length === 1 ? '' : 's'} across ${fileCount} manifest${fileCount === 1 ? '' : 's'} (--${scope})`)}:`,
     )
     this.printUpgradeList(selected)
+    if (
+      cliInfo?.updateAvailable &&
+      cliInfo.pinLocations.length === 0 &&
+      cliInfo.installMode !== 'dev'
+    ) {
+      this.log(
+        `  ${chalk.cyan('mlcl')} ${cliInfo.current} -> ${chalk.green(cliInfo.latest)} ${chalk.dim(`[cli, ${describeCliUpgradeAction(cliInfo)}]`)}`,
+      )
+    }
     this.printHeldBack(heldBack)
   }
 

@@ -16,10 +16,12 @@ import {
   STOP_HOOK_HARNESSES,
   type StopHookHarness,
 } from '../lib/check-stop-hook.js'
+import { checkCliSelfUpgrade, formatCliUpgradeNoticeLine } from '../lib/cli-self-upgrade.js'
 import { withHeartbeat } from '../lib/create-progress.js'
 import {
   checkProjectUpgrades,
   formatUpgradeNoticeLine,
+  isUpgradeCheckDisabled,
   type ProjectUpgradeReport,
 } from '../lib/project-upgrades.js'
 import { ui } from '../lib/ui.js'
@@ -35,6 +37,9 @@ import { ui } from '../lib/ui.js'
  * sees a silent command it might take for a hang.
  */
 export default class Check extends Command {
+  /** Injectable seam for CLI self-upgrade notices in unit tests. */
+  static checkCliUpgrade = checkCliSelfUpgrade
+
   static override description =
     'Run the project’s checks and print the first errors. Use --steps serve with --ready and --run to start the app, check its behavior and stop it. Use unit or e2e when an existing test script already manages the service.'
 
@@ -158,6 +163,17 @@ export default class Check extends Command {
     const testsSkipped = !flags.steps && !flags.e2e
     const upgradeReport = await upgradesPromise
     const upgradeNotice = upgradeReport ? formatUpgradeNoticeLine(upgradeReport, CLI_COMMAND) : null
+    const cliUpgrade =
+      !isUpgradeCheckDisabled() && upgradeReport?.cliLatest
+        ? await (this.constructor as typeof Check)
+            .checkCliUpgrade({
+              projectRoot: root,
+              indexCliLatest: upgradeReport.cliLatest,
+              includeNpmLatest: false,
+            })
+            .catch(() => null)
+        : null
+    const cliUpgradeNotice = cliUpgrade ? formatCliUpgradeNoticeLine(cliUpgrade) : null
 
     if ('error' in result) {
       this.error(result.error)
@@ -188,6 +204,16 @@ export default class Check extends Command {
                   },
                 }
               : {}),
+            ...(cliUpgradeNotice && cliUpgrade
+              ? {
+                  cliUpgrade: {
+                    name: cliUpgrade.name,
+                    current: cliUpgrade.current,
+                    latest: cliUpgrade.latest,
+                    bump: cliUpgrade.bump,
+                  },
+                }
+              : {}),
           },
           null,
           2,
@@ -201,6 +227,7 @@ export default class Check extends Command {
     this.log(result.report)
     if (testsSkipped) this.log(ui.dim(`Tests did not run: ${CLI_COMMAND} check --steps unit,e2e`))
     if (upgradeNotice) this.log(ui.warn(upgradeNotice))
+    if (cliUpgradeNotice) this.log(ui.warn(cliUpgradeNotice))
     if (exitCode !== undefined || !result.ok) this.exit(exitCode ?? 1)
   }
 

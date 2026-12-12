@@ -59,6 +59,13 @@ export interface RegistryReleasesIndex {
   schemaVersion: number
   generatedFrom: string
   packages: Record<string, RegistryReleasePackage>
+  /** Latest CLI release metadata (e.g. `mlcl`), used by `mlcl check` and `mlcl upgrade`. */
+  cli?: {
+    mlcl?: {
+      latest: string
+      date?: string
+    }
+  }
 }
 
 /** Where a `@molecule/*` dependency pin lives in the user's project. */
@@ -93,6 +100,8 @@ export interface ProjectUpgradeReport {
   majorCount: number
   minorCount: number
   patchCount: number
+  /** Latest published `mlcl` CLI version from the release index, when available. */
+  cliLatest?: string
 }
 
 /** Record of edits written to one project `package.json`. */
@@ -663,6 +672,11 @@ export async function checkProjectUpgrades(
     return a.name.localeCompare(b.name)
   })
 
+  const cliLatest =
+    typeof index?.cli?.mlcl?.latest === 'string' && parseSemverCore(index.cli.mlcl.latest)
+      ? normalizePinVersion(index.cli.mlcl.latest)
+      : undefined
+
   return {
     scannedRoot: absRoot,
     manifests,
@@ -674,6 +688,7 @@ export async function checkProjectUpgrades(
     majorCount: upgrades.filter((u) => u.bump === 'major').length,
     minorCount: upgrades.filter((u) => u.bump === 'minor').length,
     patchCount: upgrades.filter((u) => u.bump === 'patch').length,
+    ...(cliLatest ? { cliLatest } : {}),
   }
 }
 
