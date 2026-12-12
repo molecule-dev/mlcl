@@ -111,6 +111,42 @@ async function verifyEncryption(cwd, dir) {
   }
 }
 
+async function verifyUploads(cwd, dir) {
+  await run(cwd, 'add', prefix + 'uploads-filesystem', '--inject')
+  for (const [current, next, expected] of [
+    ['uploads-filesystem', 'uploads-encrypted', 'EncryptedUploads'],
+    ['uploads-encrypted', 'uploads-mirror', 'MirrorUploads'],
+    ['uploads-mirror', 'uploads-filesystem', 'FilesystemUploads'],
+  ]) {
+    await swap(cwd, dir, current, next)
+    const script = `
+      require 'securerandom'
+      require 'stringio'
+      ENV['ENCRYPTION_KEY'] = SecureRandom.hex(32)
+      require './config/environment'
+      store = Molecule::Bond.require(:uploads)
+      abort 'Unexpected storage provider' unless store.class == Molecule::Providers.const_get(ARGV.fetch(0), false)
+      content = SecureRandom.random_bytes(8193)
+      file = store.upload('file', StringIO.new(content), { mimeType: 'application/octet-stream', encoding: '7bit' })
+      begin
+        io = store.get_file(file.fetch(:id))
+        abort 'Upload round trip failed' unless io.read == content
+      ensure
+        io&.close
+        store.delete_file(file.fetch(:id))
+      end
+      abort 'Uploaded file survived deletion' if store.get_file(file.fetch(:id))
+    `
+    await execa('bundle', ['exec', 'ruby', '-e', script, expected], {
+      cwd: dir,
+      env: {
+        FILE_UPLOAD_PATH: join(dir, 'uploads'),
+        FILE_UPLOAD_MIRROR_PATH: join(dir, 'replica'),
+      },
+    })
+  }
+}
+
 async function exercise(cwd, dir) {
   for (const pkg of ['resource-comment', 'analytics-mixpanel']) {
     await run(cwd, 'add', prefix + pkg, '--inject')
@@ -276,6 +312,7 @@ try {
   )
   await exercise(standalone, standalone)
   await verifyEncryption(standalone, standalone)
+  await verifyUploads(standalone, standalone)
   await run(
     root,
     'create',

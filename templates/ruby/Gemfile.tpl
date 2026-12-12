@@ -2,6 +2,7 @@
 
 source 'https://rubygems.org'
 
+gem 'aws-sdk-s3', '~> 1.247'
 gem 'bcrypt', '~> 3.1'
 gem 'bunny', '~> 2.24'
 gem 'dalli', '~> 3.2'
