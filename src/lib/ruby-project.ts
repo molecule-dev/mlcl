@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = '9bb9846e6b04253c6a6f19288a8ba58bd5491299'
+const runtime = '42cadfab719f7cefe42b5239cb6844831a61692a'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: ['anthropic', 'openai', 'alibaba', 'deepseek', 'minimax', 'moonshot', 'xai', 'zhipu'],
@@ -22,7 +22,7 @@ const providers = {
   database: ['sqlite', 'postgresql'],
   'rate-limit': ['memory', 'redis'],
   'error-tracking': ['console'],
-  logger: ['console', 'loglevel'],
+  logger: ['console', 'loglevel', 'axiom'],
   notifications: ['slack', 'webhook'],
   activity: ['console', 'http'],
   sms: ['capture'],
@@ -69,6 +69,9 @@ const providers = {
   webhook: ['capture', 'http', 'queue'],
   'ai-decisions': ['jeff', 'jev', 'kev', 'laya', 'intern-decision', 'liquid-d1', 'molecule'],
   permissions: ['custom', 'casbin'],
+  'fx-rates': ['ecb', 'openexchange'],
+  'crypto-prices': ['coingecko', 'coinmarketcap'],
+  'equity-prices': ['alpha-vantage', 'iex', 'polygon'],
   weather: ['open-meteo', 'openweather'],
   cache: ['memory', 'redis', 'memcached'],
   emails: ['capture', 'mailgun', 'sendgrid', 'sendmail'],

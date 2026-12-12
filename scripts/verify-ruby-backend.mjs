@@ -11,6 +11,7 @@ import { execa } from 'execa'
 // Fixture device events must never be attributed to a developer analytics project.
 delete process.env.MIXPANEL_TOKEN
 delete process.env.POSTHOG_API_KEY
+delete process.env.AXIOM_TOKEN
 
 const cli = resolve(import.meta.dirname, '../bin/run.js')
 const root = await mkdtemp(join(tmpdir(), 'ruby-conformance-'))
@@ -106,6 +107,10 @@ async function verifyBonds(dir, expected) {
     abort 'Cross-scope grant' if custom && permissions.can('reader', 'edit', 'article', scope: 'other')
     permissions.revoke('reader', 'editor', scope)
     abort 'Grant retained' if permissions.can('reader', 'edit', 'article', scope: scope)
+    JSON.parse(ARGV.fetch(14)).each do |slot, name|
+      selected = Molecule::Bond.require(slot).class.name.split('::').last.downcase
+      abort "Wrong market data provider for #{slot}" unless selected == name.delete('-')
+    end
     weather = Molecule::Bond.require(:weather)
     abort 'Wrong weather provider' unless weather.class.name.split('::').last.downcase == ARGV.fetch(7).delete('-')
     hook = Molecule::Bond.require(:webhook)
@@ -181,6 +186,11 @@ async function verifyBonds(dir, expected) {
       selected('uptime'),
       selected('content-moderation'),
       selected('push'),
+      JSON.stringify(
+        Object.fromEntries(
+          ['fx-rates', 'equity-prices', 'crypto-prices'].map((slot) => [slot, selected(slot)]),
+        ),
+      ),
     ],
     {
       cwd: dir,
@@ -262,6 +272,9 @@ async function exercise(cwd, dir) {
     'ai-decisions-jeff',
     'resource-device',
     'weather-open-meteo',
+    'fx-rates-ecb',
+    'equity-prices-alpha-vantage',
+    'crypto-prices-coingecko',
     'webhook-http',
     'i18n-simple',
     'geolocation-photon',
@@ -284,6 +297,9 @@ async function exercise(cwd, dir) {
     ['permissions-custom', 'permissions-casbin'],
     ['ai-decisions-jeff', 'ai-decisions-intern-decision'],
     ['weather-open-meteo', 'weather-openweather'],
+    ['fx-rates-ecb', 'fx-rates-openexchange'],
+    ['equity-prices-alpha-vantage', 'equity-prices-polygon'],
+    ['crypto-prices-coingecko', 'crypto-prices-coinmarketcap'],
     ['webhook-http', 'webhook-queue'],
     ['geolocation-photon', 'geolocation-nominatim'],
     ['web-search-brave', 'web-search-molecule'],

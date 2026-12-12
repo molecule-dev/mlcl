@@ -12,6 +12,7 @@ gem 'jwt', '~> 3.1'
 gem 'molecule-api', git: 'https://github.com/molecule-dev/molecule.git',
                     ref: '__MOLECULE_SHA__', glob: 'ruby/molecule-api.gemspec'
 gem 'pg', '~> 1.6'
+gem 'posthog-ruby', '~> 3.46', require: false
 gem 'puma', '~> 7.0'
 gem 'rails', '~> 8.1.0'
 gem 'redis', '~> 5.4'
