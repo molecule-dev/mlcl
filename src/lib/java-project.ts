@@ -16,7 +16,7 @@ export function detectJavaProject(start: string): string | undefined {
   }
 }
 
-const revision = '6c2e72963c36df19df8700a2f5a510ca4a624296'
+const revision = '6efce2d6d9717a2b8881eae4641c42541db92b83'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */
@@ -54,7 +54,14 @@ class ApplicationTest {
     try (var context =
         SpringApplication.run(
             Application.class, "--server.port=0", "--SQLITE_PATH=target/test.db")) {
-      assertNotNull(context.getBean(BondRegistry.class));
+      var registry = context.getBean(BondRegistry.class);
+      assertNotNull(registry.require("database", Object.class));
+      for (String key :
+          new String[] {"cache", "queue", "secrets", "emails", "analytics", "search"}) {
+        if (context.getEnvironment().containsProperty("molecule." + key)) {
+          assertNotNull(registry.require(key, Object.class));
+        }
+      }
     }
   }
 }

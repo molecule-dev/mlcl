@@ -85,6 +85,17 @@ async function verify(type) {
   }
   await swap('database-sqlite', 'database-postgresql')
   if (full) await swap('database-postgresql', 'database-sqlite')
+  for (const [first, second] of [
+    ['cache-memcached', 'cache-redis'],
+    ['emails-resend', 'emails-sendgrid'],
+    ['analytics-mixpanel', 'analytics-posthog'],
+    ['secrets-env', 'secrets-doppler'],
+    ['queue-memory', 'queue-rabbitmq'],
+  ]) {
+    await run(dir, 'add', '@molecule/api-' + first, '--inject')
+    await swap(first, second)
+    if (full) await swap(second, first)
+  }
   const check = JSON.parse(
     await run(dir, 'check', '--steps', 'typecheck,lint,build,unit', '--json'),
   )

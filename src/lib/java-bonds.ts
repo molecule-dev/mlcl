@@ -18,6 +18,18 @@ const schema = z
 
 type Manifest = z.infer<typeof schema>
 const options: Record<string, [string, string]> = {
+  '@molecule/api-cache-memcached': ['cache', 'memcached'],
+  '@molecule/api-cache-redis': ['cache', 'redis'],
+  '@molecule/api-queue-memory': ['queue', 'memory'],
+  '@molecule/api-queue-rabbitmq': ['queue', 'rabbitmq'],
+  '@molecule/api-secrets-env': ['secrets', 'env'],
+  '@molecule/api-secrets-doppler': ['secrets', 'doppler'],
+  '@molecule/api-analytics-mixpanel': ['analytics', 'mixpanel'],
+  '@molecule/api-analytics-posthog': ['analytics', 'posthog'],
+  '@molecule/api-emails-resend': ['emails', 'resend'],
+  '@molecule/api-emails-sendgrid': ['emails', 'sendgrid'],
+  '@molecule/api-search-meilisearch': ['search', 'meilisearch'],
+  '@molecule/api-search-typesense': ['search', 'typesense'],
   '@molecule/api-bond': ['bond', 'true'],
   '@molecule/api-resource-user': ['users', 'true'],
   '@molecule/api-resource-comment': ['comments', 'true'],
