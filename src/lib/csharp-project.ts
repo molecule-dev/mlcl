@@ -10,14 +10,33 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'beaede2d59a0b5b9f947f3262c80c3235dca6254'
+const runtime = '307d6aaa3baef2d60bd2befe0715c3965958ec2b'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
+  ['rate-limit-memory', 'rate-limit-redis'],
   ['cache-memcached', 'cache-redis', 'cache-memory'],
   ['search-meilisearch', 'search-typesense'],
-  ['ai-vector-store-chroma'],
+  ['ai-vector-store-chroma', 'ai-vector-store-memory', 'ai-vector-store-pgvector'],
   ['uploads-s3'],
+  ['payments-capture'],
+  [
+    'ai-decisions-jev',
+    'ai-decisions-jeff',
+    'ai-decisions-kev',
+    'ai-decisions-laya',
+    'ai-decisions-liquid-d1',
+    'ai-decisions-intern-decision',
+    'ai-decisions-molecule',
+  ],
+  ['geolocation-molecule'],
+  ['ai-image-generation-molecule'],
+  ['ai-speech-molecule'],
+  ['web-search-molecule'],
+  ['channel-capture'],
+  ['sms-capture'],
+  ['push-capture'],
+  ['webhook-capture'],
   ['queue-memory', 'queue-rabbitmq'],
   ['password-bcrypt', 'password-scrypt'],
   ['emails-mailgun', 'emails-sendgrid', 'emails-capture'],
@@ -200,9 +219,12 @@ async function materialize(root: string, names: string[]): Promise<State> {
         .sort(),
     })
     const base = names.some((n) => database.includes(n)) ? defaults.slice(0, 2) : defaults
+    const throttle = names.some((n) => family(n)?.includes('@molecule/api-rate-limit-memory'))
+      ? []
+      : ['@molecule/api-rate-limit-memory']
     const state = select(
       { revision: runtime, injected: [], packages: [], DatabaseProvider: 'sqlite' },
-      [...base, ...names],
+      [...base, ...throttle, ...names],
       true,
       libraries.packages,
     )
