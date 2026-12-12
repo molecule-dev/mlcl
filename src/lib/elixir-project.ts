@@ -8,10 +8,16 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '56fa724cf40346ccb0ee5348163e34b267f181b3'
+const runtime = 'e7faa095d9d83d7489a9e9bfbbdc5ca97fe67c36'
 const manifest = 'molecule.elixir.json'
 
+const aiProviders = new Set(
+  ['openai', 'anthropic', 'deepseek', 'moonshot', 'xai', 'alibaba', 'zhipu'].map(
+    (name) => '@molecule/api-ai-' + name,
+  ),
+)
 const providers = {
+  password: ['@molecule/api-password-bcrypt', '@molecule/api-password-scrypt'],
   weather: ['@molecule/api-weather-open-meteo', '@molecule/api-weather-openweather'],
   permissions: ['@molecule/api-permissions-custom'],
   queue: ['@molecule/api-queue-memory', '@molecule/api-queue-rabbitmq'],
@@ -42,7 +48,7 @@ const defaults = [
   '@molecule/api-resource-user',
   '@molecule/api-resource-comment',
   '@molecule/api-realtime-ws',
-  '@molecule/api-password-bcrypt',
+  '@molecule/api-password',
 ]
 const optional = [
   '@molecule/api-permissions',
@@ -55,7 +61,12 @@ const optional = [
   '@molecule/api-breach-check',
   '@molecule/api-resource-ai-models',
 ]
-const supported = new Set([...optional, ...defaults, ...Object.values(providers).flat()])
+const supported = new Set([
+  ...aiProviders,
+  ...optional,
+  ...defaults,
+  ...Object.values(providers).flat(),
+])
 const schema = z.object({
   name: z.string(),
   runtime: z.literal(runtime),
@@ -67,6 +78,8 @@ const schema = z.object({
   cache: z.string(),
   database: z.string(),
   permissions: z.string().optional(),
+  password: z.string(),
+  ai: z.array(z.string()),
   weather: z.string().optional(),
 })
 
@@ -95,8 +108,20 @@ export async function changeElixirProject(
     const project = schema.parse(JSON.parse(await readFile(file, 'utf8')))
     const requested = selections(names)
     const selected = new Set([...project.packages, ...names])
-    if (mode === 'swap' && Object.keys(requested).length !== 1)
+    const ai = names.filter((name) => aiProviders.has(name))
+    if (mode === 'swap' && Object.keys(requested).length + ai.length !== 1)
       throw new Error('Select one Elixir provider to swap in.')
+    if (ai.length && mode !== 'add') {
+      if (mode === 'swap') {
+        const old = replace ?? (project.ai.length === 1 ? project.ai[0] : undefined)
+        if (!old || !project.ai.includes(old))
+          throw new Error('Select an active AI provider with --replace.')
+        project.ai = project.ai.filter((name) => name !== old)
+        if (!ai.includes(old)) selected.delete(old)
+      }
+      selected.add('@molecule/api-ai')
+      project.ai = [...new Set([...project.ai, ...ai])].sort()
+    }
     for (const category of categories) {
       const next = requested[category]
       if (!next || mode === 'add') continue
@@ -129,7 +154,9 @@ export async function createElixirProject(
   requested: string[],
   install: boolean,
 ): Promise<string[]> {
+  const ai = [...new Set(requested.filter((name) => aiProviders.has(name)))].sort()
   const choices = {
+    password: '@molecule/api-password-bcrypt',
     queue: '@molecule/api-queue-memory',
     secrets: '@molecule/api-secrets-env',
     analytics: '@molecule/api-analytics-mixpanel',
@@ -141,11 +168,12 @@ export async function createElixirProject(
   const cores = ['permissions', 'weather']
     .filter((name) => name in choices)
     .map((name) => '@molecule/api-' + name)
+  if (ai.length) cores.push('@molecule/api-ai')
   const packages = [
     ...new Set([...defaults, ...cores, ...Object.values(choices), ...requested]),
   ].sort()
   const files: Record<string, string> = {
-    [manifest]: JSON.stringify({ name, runtime, packages, ...choices }, null, 2) + '\n',
+    [manifest]: JSON.stringify({ name, runtime, packages, ai, ...choices }, null, 2) + '\n',
     '.gitignore': '/deps/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
     '.formatter.exs': '[inputs: ["mix.exs", "{config,lib,test}/**/*.{ex,exs}"]]\n',
     'mix.exs': `defmodule Api.MixProject do
@@ -233,7 +261,28 @@ providers =
       [{"permissions", Molecule.Permissions.Custom, [name: Api.Permissions]} | providers]
   end
 
-config :molecule_core, providers: providers, bonds: bonds
+named =
+  for package <- manifest["ai"] do
+    name = String.replace_prefix(package, "@molecule/api-ai-", "")
+
+    case name do
+      "anthropic" -> {"ai", name, {Molecule.AI.Anthropic, []}}
+      _ -> {"ai", name, {Molecule.AI.Compatible, [provider: name]}}
+    end
+  end
+
+password =
+  case manifest["password"] do
+    "@molecule/api-password-bcrypt" -> Molecule.Password.Bcrypt
+    "@molecule/api-password-scrypt" -> Molecule.Password.Scrypt
+  end
+
+config :molecule_core,
+  providers: providers,
+  bonds: bonds,
+  named: named,
+  packages: manifest["packages"],
+  password: password
 
 database =
   case manifest["database"] do
@@ -286,6 +335,30 @@ config :molecule_web, MoleculeWeb.Endpoint,
     for category <- ["email", "analytics", "secrets"] do
       {module, _} = Molecule.Bond.fetch!(category)
       assert Code.ensure_loaded?(module)
+    end
+  end
+
+  test "configured chat providers, credential declarations and password bond" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+    assert Molecule.AI.has_provider?() == (length(manifest["ai"]) == 1)
+
+    for package <- manifest["ai"] do
+      name = String.replace_prefix(package, "@molecule/api-ai-", "")
+      assert {module, _} = Molecule.AI.by_name(name)
+      assert Code.ensure_loaded?(module)
+      assert function_exported?(module, :chat, 2)
+
+      for declaration <- Molecule.Secrets.declarations(package) do
+        assert Enum.any?(Molecule.Secrets.definitions(), &(&1["key"] == declaration["key"]))
+      end
+    end
+
+    case manifest["password"] do
+      "@molecule/api-password-scrypt" ->
+        assert Molecule.Password.provider!() == Molecule.Password.Scrypt
+
+      "@molecule/api-password-bcrypt" ->
+        assert Molecule.Password.provider!() == Molecule.Password.Bcrypt
     end
   end
 
