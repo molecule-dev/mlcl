@@ -1,14 +1,16 @@
 /** Build clean JVM projects and keep only a receipt from a passing live Chromium run. */
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer as createHttpServer } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { text } from 'node:stream/consumers'
 import { setTimeout as delay } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URLSearchParams } from 'node:url'
 
 import { execa } from 'execa'
 
@@ -18,6 +20,79 @@ const root = await mkdtemp(join(tmpdir(), 'java-scaffolds-'))
 const children = []
 const jwtSecret = randomBytes(48).toString('hex')
 const encryptionKey = randomBytes(32).toString('hex')
+const fixtures = []
+async function oauthFixture(origin) {
+  const secret = randomBytes(32).toString('hex')
+  const token = randomBytes(32).toString('hex')
+  const codes = new Map()
+  const server = createHttpServer(async (req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1')
+    const params = url.searchParams
+    const reply = (status, data) => {
+      res.writeHead(status, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(data))
+    }
+    if (
+      req.method === 'GET' &&
+      url.pathname === '/authorize' &&
+      params.get('client_id') === 'java-browser' &&
+      params.get('redirect_uri') === origin + '/' &&
+      params.get('code_challenge_method') === 'S256' &&
+      params.get('code_challenge') &&
+      params.get('state')
+    ) {
+      const code = randomBytes(16).toString('hex')
+      codes.set(code, params.get('code_challenge'))
+      const target = new URL(origin)
+      target.searchParams.set('testCode', code)
+      target.searchParams.set('testState', params.get('state'))
+      res.writeHead(302, { location: target.href })
+      res.end()
+      return
+    }
+    if (req.method === 'POST' && url.pathname === '/token') {
+      const form = new URLSearchParams(await text(req))
+      const code = form.get('code')
+      const expected = codes.get(code)
+      codes.delete(code)
+      if (
+        form.get('client_secret') === secret &&
+        form.get('client_id') === 'java-browser' &&
+        form.get('redirect_uri') === origin + '/' &&
+        expected &&
+        createHash('sha256')
+          .update(form.get('code_verifier') ?? '')
+          .digest('base64url') === expected
+      )
+        return reply(200, { access_token: token })
+    }
+    if (
+      req.method === 'GET' &&
+      url.pathname === '/user' &&
+      req.headers.authorization === 'Bearer ' + token
+    )
+      return reply(200, {
+        id: 4123,
+        name: 'OAuth Visitor',
+        username: 'visitor',
+        email: 'oauth@example.invalid',
+        confirmed_at: '2025-01-03T00:00:00Z',
+      })
+    return reply(400, { error: 'invalid_request' })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  fixtures.push(server)
+  const base = 'http://127.0.0.1:' + server.address().port
+  return {
+    APP_ORIGIN: origin,
+    OAUTH_GITLAB_CLIENT_ID: 'java-browser',
+    OAUTH_GITLAB_CLIENT_SECRET: secret,
+    OAUTH_GITLAB_AUTHORIZE_URL: base + '/authorize',
+    OAUTH_GITLAB_TOKEN_URL: base + '/token',
+    OAUTH_GITLAB_USER_URL: base + '/user',
+  }
+}
 async function port() {
   const listener = createServer()
   listener.listen(0, '127.0.0.1')
@@ -94,6 +169,8 @@ async function verify(type, database) {
     'queue',
     'emails',
     'payments',
+    'oauth',
+    'uploads',
     'audit',
     'permissions',
     'encryption',
@@ -127,6 +204,8 @@ async function verify(type, database) {
     ...[
       'feature-flags-database',
       'audit-file',
+      'oauth-gitlab',
+      'uploads-filesystem',
       'permissions-custom',
       'error-tracking-console',
       'notifications-webhook',
@@ -202,7 +281,10 @@ async function verify(type, database) {
   const config = JSON.parse(await readFile(join(api, 'molecule.java.json'), 'utf8'))
   assert.match(config.revision, /^[0-9a-f]{40}$/)
   assert.ok(config.injected.includes('@molecule/api-database-' + database))
+  const vite = await port()
+  const origin = `http://127.0.0.1:${vite}`
   const session = {
+    ...(full ? await oauthFixture(origin) : {}),
     JWT_EXPIRES_TIME: database === 'sqlite' ? '900' : '1200',
     JWT_REFRESH_TIME: '2500',
   }
@@ -233,8 +315,6 @@ async function verify(type, database) {
   }
   if (!full) return receipt
   const app = join(dir, 'app')
-  const vite = await port()
-  const origin = `http://127.0.0.1:${vite}`
   const env = {
     MOLECULE_LISTEN_ADDR: address,
     VITE_API_URL: '',
@@ -246,6 +326,7 @@ async function verify(type, database) {
     MOL_JAVA_E2E_ALGORITHM: database === 'sqlite' ? 'RS256' : 'HS256',
     MOL_JAVA_E2E_SESSION_RENEWAL: '1',
     MOL_JAVA_E2E_COMMENTS: '1',
+    MOL_JAVA_E2E_OAUTH: '1',
     MOL_JAVA_E2E_REALTIME: '1',
   }
   await boot(
@@ -294,6 +375,7 @@ async function verify(type, database) {
     'Require sign-in after browsing to private routes',
     'Reject an incorrect password on the login page',
     'Sign in with the updated password',
+    'Exchange an OAuth code through a local PKCE provider',
   ])
     assert.ok(steps.includes(title), title)
   const { version: playwrightVersion } = JSON.parse(
@@ -318,6 +400,7 @@ async function verify(type, database) {
       failed: parsed.stats.unexpected,
       ...errors,
       authJourney: 'passed',
+      oauthFixture: 'passed',
       sessionRenewal: 'passed',
       realtimePresence: 'passed',
       commentCrud: 'passed',
@@ -361,6 +444,7 @@ try {
     ) + '\n',
   )
 } finally {
+  for (const server of fixtures) server.close()
   for (const child of children.reverse()) {
     if (child.exitCode !== null || child.signalCode) continue
     const stopped = once(child, 'exit')

@@ -33,6 +33,18 @@ const options: Record<string, [string, string]> = {
   '@molecule/api-activity-console': ['activity', 'console'],
   '@molecule/api-notifications-webhook': ['notifications.webhook', 'true'],
   '@molecule/api-notifications-slack': ['notifications.slack', 'true'],
+  '@molecule/api-oauth-apple': ['oauth.apple', 'true'],
+  '@molecule/api-oauth-discord': ['oauth.discord', 'true'],
+  '@molecule/api-oauth-facebook': ['oauth.facebook', 'true'],
+  '@molecule/api-oauth-github': ['oauth.github', 'true'],
+  '@molecule/api-oauth-gitlab': ['oauth.gitlab', 'true'],
+  '@molecule/api-oauth-google': ['oauth.google', 'true'],
+  '@molecule/api-oauth-linkedin': ['oauth.linkedin', 'true'],
+  '@molecule/api-oauth-microsoft': ['oauth.microsoft', 'true'],
+  '@molecule/api-oauth-slack': ['oauth.slack', 'true'],
+  '@molecule/api-oauth-twitter': ['oauth.twitter', 'true'],
+  '@molecule/api-uploads-filesystem': ['uploads', 'filesystem'],
+  '@molecule/api-uploads-s3': ['uploads', 's3'],
   '@molecule/api-jwt-jsonwebtoken': ['jwt', 'jsonwebtoken'],
   '@molecule/api-jwt-webcrypto': ['jwt', 'webcrypto'],
   '@molecule/api-ai-vector-store-memory': ['ai-vector-store', 'memory'],
@@ -108,6 +120,7 @@ function properties(data: Manifest, catalog: Set<string>): string {
     }
     if (!data.packages.includes(pkg) || selected.has(category))
       throw new Error(`Conflicting Java bond: ${category}. Use swap to change providers.`)
+    if (category.startsWith('oauth.')) selected.set('oauth.enabled', 'true')
     selected.set(category, value)
   }
   if (modules.size) selected.set('modules', [...modules].join(','))

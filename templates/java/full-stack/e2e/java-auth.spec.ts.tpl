@@ -376,6 +376,39 @@ test('Java auth and profile survive a browser reload', async ({
       await expect(homeHeading(changedName), 'Profile after correct password').toBeVisible()
       await expect.poll(hasSessionCookie, { message: 'Cookie after correct password' }).toBe(true)
     })
+    if (process.env.MOL_JAVA_E2E_OAUTH === '1') {
+      await test.step('Exchange an OAuth code through a local PKCE provider', async () => {
+        await page.goto('/api/users/oauth/gitlab?redirect_to=%2F')
+        const params = new URL(page.url()).searchParams
+        const state = params.get('testState')
+        const code = params.get('testCode')
+        expect(state).toMatch(/^[a-f0-9]{64}$/)
+        expect(code).toMatch(/^[a-f0-9]{32}$/)
+        const cookies = (await page.context().cookies(origin)).filter((c) =>
+          c.name.startsWith('oauth_'),
+        )
+        expect(cookies).toHaveLength(3)
+        expect(cookies.every((c) => c.httpOnly && c.sameSite === 'Lax')).toBe(true)
+        const login = await page.evaluate(
+          async (body) => {
+            const response = await fetch('/api/users/log-in/oauth', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            })
+            return { status: response.status, name: (await response.json()).props?.name }
+          },
+          { server: 'gitlab', state, code },
+        )
+        expect(login).toEqual({ status: 200, name: 'OAuth Visitor' })
+        expect(
+          (await page.context().cookies(origin)).some((c) => c.name.startsWith('oauth_')),
+        ).toBe(false)
+        await page.goto('/')
+        await expect(homeHeading('OAuth Visitor')).toBeVisible()
+        expect(await hasSessionCookie()).toBe(true)
+      })
+    }
   } finally {
     expect.soft(pageErrors, 'Uncaught browser errors').toBe(0)
     expect.soft(serverErrors, 'Unexpected API server errors').toEqual([])
