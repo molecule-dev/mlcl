@@ -35,7 +35,10 @@ const SKIPPED_DIRS = new Set([
   'dist',
   'build',
   '.svelte-kit',
+  '.next',
   '.astro',
+  '.nuxt',
+  '.output',
   'coverage',
   '.git',
 ])
