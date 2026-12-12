@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = '17674c14102267d7364ccee0c2d2a7881c5bc33e'
+const runtime = '0fa81c3451c06f24a58a4b80b9b20fc169ed2b6d'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: [
