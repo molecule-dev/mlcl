@@ -454,6 +454,81 @@ async function verifyJourney(context, origin) {
     })
   })
 
+  await step('Update inbox and per-topic notification preferences', async () => {
+    const state = await page.evaluate(async () => {
+      const put = async (path, body) =>
+        fetch('/api/' + path, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      const read = async (path) => (await fetch('/api/' + path)).json()
+      const inbox = 'notifications/preferences'
+      const topic = 'me/notification-preferences'
+      const initial = await read(inbox)
+      const saved = await put(inbox, { email: false, channels: { release: true } })
+      const updated = await read(inbox)
+      const perTopic = await put(topic, { release: { push: false } })
+      return [
+        initial,
+        saved.status,
+        updated,
+        perTopic.status,
+        await read(topic),
+        await read('notifications/unread-count'),
+      ]
+    })
+    assert.deepEqual(state, [
+      { email: true, push: true, sms: false, channels: {} },
+      204,
+      { email: false, push: true, sms: false, channels: { release: true } },
+      200,
+      { preferences: { release: { email: true, sms: true, push: false, inApp: true } } },
+      { count: 0 },
+    ])
+  })
+
+  await step('Create a feature flag, manage targeting and remove the flag', async () => {
+    const state = await page.evaluate(async (key) => {
+      const call = async (method, path, body) =>
+        fetch('/api/flags' + path, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      const create = await call('POST', '', { key, name: 'Checkout' })
+      const flag = await create.json()
+      const path = '/' + flag.id
+      const rule = await call('POST', path + '/rules', {
+        attribute: 'tier',
+        operator: 'eq',
+        value: 'pro',
+      })
+      const target = await rule.json()
+      const updated = await (
+        await call('PUT', path, { state: 'on', rollout_percentage: 40 })
+      ).json()
+      const list = await (await call('GET', path + '/rules')).json()
+      const removed = await call('DELETE', path + '/rules/' + target.id)
+      const deleted = await call('DELETE', path)
+      const missing = await call('GET', path)
+      return [
+        create.status,
+        flag.key,
+        flag.state,
+        rule.status,
+        updated.state,
+        updated.rollout_percentage,
+        list.length,
+        list[0].value,
+        removed.status,
+        deleted.status,
+        missing.status,
+      ]
+    }, fixture)
+    assert.deepEqual(state, [201, fixture, 'off', 201, 'on', 40, 1, 'pro', 204, 204, 404])
+  })
+
   await step('Sign out and clear the browser session', async () => {
     await accountMenu.click()
     const logout = responseFor('POST', '/api/users/logout')
@@ -571,7 +646,7 @@ async function inspectBindings(api, env, database) {
     $active['datastore'] = class_basename($app->make(Molecule\Core\DataStore::class));
     foreach ([
         'cache','queue','email','analytics','secrets','uploads','jwt','fx-rates','crypto-prices',
-        'two-factor','http-client','logger','error-tracking','ai-embeddings','sms','audit','geolocation','ai-translation','permissions','web-search','ocr','content-classifier',
+        'two-factor','http-client','logger','error-tracking','ai-embeddings','sms','audit','geolocation','ai-translation','permissions','web-search','ocr','content-classifier','search','feature-flags','notification-center','monitoring','upstream-balancer',
     ] as $name) {
         $binding = $app->make('molecule.'.$name);
         if ($binding !== $registry->get($name)) exit(1);
@@ -611,6 +686,11 @@ async function inspectBindings(api, env, database) {
     logger: sqlite ? 'ConsoleLogger' : 'Loglevel',
     'error-tracking': 'ConsoleTracker',
     permissions: sqlite ? 'CustomPermissions' : 'CasbinPermissions',
+    search: sqlite ? 'SqliteSearch' : 'PostgresSearch',
+    'feature-flags': 'DatabaseFlags',
+    'notification-center': 'DatabaseNotificationCenter',
+    monitoring: 'DefaultMonitoring',
+    'upstream-balancer': 'DefaultBalancer',
     ocr: sqlite ? 'TextractOcr' : 'HostedOcr',
     'content-classifier': sqlite ? 'OpenaiClassifier' : 'HostedClassifier',
     'web-search': sqlite ? 'BraveWebSearch' : 'HostedWebSearch',
@@ -652,6 +732,7 @@ async function verifyScaffold(root, shape) {
   assert.equal(database, '@molecule/api-database-sqlite')
   const pairs = [
     ['database-sqlite', 'database-postgresql'],
+    ['search-sqlite', 'search-postgres'],
     ['cache-memcached', 'cache-redis'],
     ['queue-memory', 'queue-redis'],
     ['emails-mailgun', 'emails-sendgrid'],
@@ -691,6 +772,13 @@ async function verifyScaffold(root, shape) {
     '@molecule/api-resource-bookmark',
     '@molecule/api-resource-follow',
     '@molecule/api-resource-reaction',
+    '@molecule/api-resource-notification',
+    '@molecule/api-notifications-preferences',
+    '@molecule/api-notification-center-database',
+    '@molecule/api-resource-feature-flag',
+    '@molecule/api-feature-flags-database',
+    '@molecule/api-monitoring-default',
+    '@molecule/api-upstream-balancer-default',
     '@molecule/api-oauth-microsoft',
     '@molecule/api-oauth-apple',
     '@molecule/api-error-tracking-console',
