@@ -72861,7 +72861,7 @@
         "browser attachment cache",
         "web worker blob store"
       ],
-      "quickStart": "import { openLocalBlobStore, setProvider } from '@molecule/app-local-blob-store'\nimport { createProvider } from '@molecule/app-local-blob-store-web'\n\nsetProvider(createProvider({ namespace: 'my-app' }))\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('att-1', new Uint8Array([1, 2, 3, 4]))\nconst blob = await blobs.get('att-1')\nawait blobs.close()"
+      "quickStart": "import { openLocalBlobStore, setProvider } from '@molecule/app-local-blob-store'\nimport { createProvider } from '@molecule/app-local-blob-store-web'\n\nsetProvider(createProvider({ namespace: 'my-app' })) // or createProvider() (defaults to 'molecule')\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('att-1', new Uint8Array([1, 2, 3, 4]))\nconst blob = await blobs.get('att-1')\nawait blobs.close()"
     },
     "@molecule/app-local-database": {
       "language": "typescript",
@@ -72974,7 +72974,7 @@
         "browser sqlite worker",
         "offline sqlite fts5"
       ],
-      "quickStart": "import { setProvider, openLocalDatabase } from '@molecule/app-local-database'\nimport { createProvider } from '@molecule/app-local-database-sqlite-wasm'\n\nconst provider = createProvider({ namespace: 'myapp' })\nsetProvider(provider)\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE items (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})"
+      "quickStart": "import { setProvider, openLocalDatabase } from '@molecule/app-local-database'\nimport { createProvider } from '@molecule/app-local-database-sqlite-wasm'\n\nconst provider = createProvider({ namespace: 'myapp' }) // or createProvider() (defaults to 'molecule')\nsetProvider(provider)\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE items (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})"
     },
     "@molecule/app-locales-achievement-card": {
       "language": "typescript",
@@ -126712,9 +126712,9 @@
       "@molecule/app-listing-card-vue@1.2.2": ">=20",
       "@molecule/app-live-preview-iframe@1.0.5": null,
       "@molecule/app-live-preview@1.0.3": null,
-      "@molecule/app-local-blob-store-web@1.0.0": null,
+      "@molecule/app-local-blob-store-web@1.0.1": null,
       "@molecule/app-local-blob-store@1.0.0": null,
-      "@molecule/app-local-database-sqlite-wasm@1.0.0": null,
+      "@molecule/app-local-database-sqlite-wasm@1.0.1": null,
       "@molecule/app-local-database@1.0.0": null,
       "@molecule/app-locales-achievement-card@1.2.0": null,
       "@molecule/app-locales-action-menu@1.2.0": null,
@@ -127436,7 +127436,7 @@
       "@molecule/app-video@2.0.1": null,
       "@molecule/app-virtual-scroll-tanstack@1.0.4": null,
       "@molecule/app-virtual-scroll@1.0.4": null,
-      "@molecule/app-vite-config-default@1.12.0": null,
+      "@molecule/app-vite-config-default@1.12.1": null,
       "@molecule/app-vote-cluster-angular@1.1.1": ">=20",
       "@molecule/app-vote-cluster-react@4.1.1": null,
       "@molecule/app-vote-cluster-solid@1.1.1": ">=20",
@@ -128680,7 +128680,7 @@
       "@molecule/app-video-player-react": "4.1.1",
       "@molecule/app-virtual-scroll": "1.0.4",
       "@molecule/app-virtual-scroll-tanstack": "1.0.4",
-      "@molecule/app-vite-config-default": "1.12.0",
+      "@molecule/app-vite-config-default": "1.12.1",
       "@molecule/app-vote-cluster-react": "4.1.1",
       "@molecule/app-vue": "4.0.2",
       "@molecule/app-weather-card-react": "4.1.2",
@@ -129682,10 +129682,8 @@
       "@molecule/app-local-database": "1.0.0",
       "@molecule/app-local-blob-store": "1.0.0",
       "@molecule/app-keyboard-capacitor": "1.0.0",
-      "@molecule/app-local-blob-store-web": "1.0.0",
       "@molecule/app-badge-capacitor": "1.0.0",
       "@molecule/app-status-bar-capacitor": "1.0.0",
-      "@molecule/app-local-database-sqlite-wasm": "1.0.0",
       "@molecule/app-storage-capacitor": "1.0.0",
       "@molecule/app-share-capacitor": "1.0.0",
       "@molecule/app-push-capacitor": "1.0.0"

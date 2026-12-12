@@ -366,7 +366,15 @@ export function discoverLocalMoleculeDeps(directory: string): Record<string, str
       scanNested(child, depth + 1)
     }
   }
-  scanNested(root, 1)
+  const isProjectRoot =
+    existsSync(rootManifest) ||
+    existsSync(join(root, '.git')) ||
+    existsSync(join(root, 'api')) ||
+    existsSync(join(root, 'app'))
+
+  if (isProjectRoot) {
+    scanNested(root, 1)
+  }
 
   const installed: Record<string, string> = {}
   for (const manifestPath of manifests) {
