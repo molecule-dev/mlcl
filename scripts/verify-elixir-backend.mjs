@@ -12,6 +12,13 @@ import { execa } from 'execa'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const workspace = await mkdtemp(join(tmpdir(), 'elixir-'))
 const env = {
+  MOLECULE_TEST_SEARCH: '1',
+  MEILISEARCH_URL: 'http://127.0.0.1:7700',
+  MEILISEARCH_API_KEY: '',
+  TYPESENSE_HOST: '127.0.0.1',
+  TYPESENSE_PORT: '8108',
+  TYPESENSE_PROTOCOL: 'http',
+  TYPESENSE_API_KEY: 'localtest',
   RABBITMQ_URL: 'amqp://guest:guest@127.0.0.1:5672',
   SALT_ROUNDS: '10',
   JWT_EXPIRES_TIME: '1200',
@@ -84,6 +91,8 @@ async function exercise(root, full) {
   assert.deepEqual((await config()).ai, [])
   await mlcl(root, 'add', '@molecule/api-ai-openai', '--inject')
   assert.deepEqual((await config()).ai, ['@molecule/api-ai-openai'])
+  await mlcl(root, 'add', '@molecule/api-search-meilisearch', '--inject')
+  assert((await config()).packages.includes('@molecule/api-search'))
   await mlcl(root, 'add', '@molecule/api-permissions-custom', '--inject')
   await mlcl(root, 'add', '@molecule/api-weather-open-meteo', '--inject')
   assert((await config()).packages.includes('@molecule/api-permissions'))
@@ -116,6 +125,7 @@ async function exercise(root, full) {
   ])
   await swap('password', 'bcrypt', 'scrypt')
   await swap('weather', 'open-meteo', 'openweather')
+  await swap('search', 'meilisearch', 'typesense')
   await swap('email', 'mailgun', 'sendgrid')
   await swap('analytics', 'mixpanel', 'posthog')
   await swap('secrets', 'env', 'doppler')
@@ -125,12 +135,15 @@ async function exercise(root, full) {
   await run(api, 'mix', 'test')
   await swap('password', 'scrypt', 'bcrypt')
   await swap('weather', 'openweather', 'open-meteo')
+  await swap('search', 'typesense', 'meilisearch')
+  await swap('email', 'sendgrid', 'capture')
+  await swap('analytics', 'posthog', 'http')
   await swap('database', 'postgresql', 'mysql')
   await run(api, 'mix', 'test')
   await swap('database', 'mysql', 'postgresql')
   await swap('database', 'postgresql', 'sqlite')
-  await swap('email', 'sendgrid', 'mailgun')
-  await swap('analytics', 'posthog', 'mixpanel')
+  await swap('email', 'capture', 'mailgun')
+  await swap('analytics', 'http', 'mixpanel')
   await swap('secrets', 'doppler', 'env')
   await swap('queue', 'rabbitmq', 'memory')
   await swap('cache', 'redis', 'memcached')

@@ -20,6 +20,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
+      meilisearch:
+        image: getmeili/meilisearch:v1.13
+        env:
+          MEILI_NO_ANALYTICS: 'true'
+        ports: ['7700:7700']
+      typesense:
+        image: typesense/typesense:28.0
+        env:
+          TYPESENSE_API_KEY: localtest
+          TYPESENSE_DATA_DIR: /tmp
+        ports: ['8108:8108']
       rabbitmq:
         image: rabbitmq:3-alpine
         ports: ['5672:5672']

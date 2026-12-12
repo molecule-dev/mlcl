@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'a7da6c371219c67f2a9c753b35515f9e1a4937b1'
+const runtime = '48e277cfdfc5ffe144eea946151cf22410d7285c'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -26,12 +26,21 @@ const namedCategories = ['ai', 'git-provider'] as const
 const providers = {
   'two-factor': ['@molecule/api-two-factor-otplib'],
   password: ['@molecule/api-password-bcrypt', '@molecule/api-password-scrypt'],
+  search: ['@molecule/api-search-meilisearch', '@molecule/api-search-typesense'],
   weather: ['@molecule/api-weather-open-meteo', '@molecule/api-weather-openweather'],
   permissions: ['@molecule/api-permissions-custom'],
   queue: ['@molecule/api-queue-memory', '@molecule/api-queue-rabbitmq'],
   secrets: ['@molecule/api-secrets-env', '@molecule/api-secrets-doppler'],
-  analytics: ['@molecule/api-analytics-mixpanel', '@molecule/api-analytics-posthog'],
-  email: ['@molecule/api-emails-mailgun', '@molecule/api-emails-sendgrid'],
+  analytics: [
+    '@molecule/api-analytics-http',
+    '@molecule/api-analytics-mixpanel',
+    '@molecule/api-analytics-posthog',
+  ],
+  email: [
+    '@molecule/api-emails-capture',
+    '@molecule/api-emails-mailgun',
+    '@molecule/api-emails-sendgrid',
+  ],
   cache: [
     '@molecule/api-cache-memory',
     '@molecule/api-cache-redis',
@@ -79,6 +88,7 @@ const schema = z.object({
   password: z.string(),
   ai: z.array(z.string()),
   'git-provider': z.array(z.string()),
+  search: z.string().optional(),
   weather: z.string().optional(),
 })
 
@@ -133,7 +143,7 @@ export async function changeElixirProject(
       if (replace && previous !== replace)
         throw new Error('The active ' + category + ' is ' + previous)
       if (previous && next !== previous) selected.delete(previous)
-      if (['permissions', 'weather', 'two-factor'].includes(category))
+      if (['permissions', 'weather', 'two-factor', 'search'].includes(category))
         selected.add('@molecule/api-' + category)
       project[category] = next
     }
@@ -174,7 +184,7 @@ export async function createElixirProject(
     database: '@molecule/api-database-sqlite',
     ...selections(requested),
   }
-  const cores = ['permissions', 'weather', 'two-factor']
+  const cores = ['permissions', 'weather', 'two-factor', 'search']
     .filter((name) => name in choices)
     .map((name) => '@molecule/api-' + name)
   for (const key of namedCategories) if (named[key]?.length) cores.push('@molecule/api-' + key)
@@ -243,6 +253,8 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-emails-capture" => Molecule.Email.Capture,
+  "@molecule/api-analytics-http" => Molecule.Analytics.HTTP,
   "@molecule/api-two-factor-otplib" => Molecule.TwoFactor.TOTP,
   "@molecule/api-secrets-env" => Molecule.Secrets.Env,
   "@molecule/api-secrets-doppler" => Molecule.Secrets.Doppler,
@@ -257,6 +269,13 @@ transports = %{
 bonds =
   for category <- ~w(email analytics secrets weather two-factor), manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
+  end
+
+bonds =
+  case manifest["search"] do
+    nil -> bonds
+    "@molecule/api-search-meilisearch" -> [{"search", Molecule.Search.Meilisearch.new()} | bonds]
+    "@molecule/api-search-typesense" -> [{"search", Molecule.Search.Typesense.new()} | bonds]
   end
 
 {module, opts} = cache
@@ -359,6 +378,43 @@ config :molecule_web, MoleculeWeb.Endpoint,
     for category <- ["email", "analytics", "secrets"] do
       {module, _} = Molecule.Bond.fetch!(category)
       assert Code.ensure_loaded?(module)
+    end
+  end
+
+  test "the selected search provider can round trip a document" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+
+    if package = manifest["search"] do
+      {module, _} = Molecule.Bond.fetch!("search")
+
+      expected =
+        case package do
+          "@molecule/api-search-meilisearch" -> Molecule.Search.Meilisearch
+          "@molecule/api-search-typesense" -> Molecule.Search.Typesense
+        end
+
+      assert module == expected
+
+      if System.get_env("MOLECULE_TEST_SEARCH") == "1" do
+        name = "scaffold-" <> Base.encode16(:crypto.strong_rand_bytes(12), case: :lower)
+        alias Molecule.Search
+
+        assert :ok =
+                 Search.create_index(name, %{
+                   "fields" => %{"title" => "text"},
+                   "searchableFields" => ["title"]
+                 })
+
+        try do
+          Search.index(name, "one", %{"title" => "umbrella"})
+          assert %{"title" => "umbrella"} = Search.get_document(name, "one")
+          assert %{hits: [_]} = Search.search(name, %{"text" => "umbrella"})
+        after
+          Search.delete_index(name)
+        end
+      end
+    else
+      refute Molecule.Bond.bonded?("search")
     end
   end
 
