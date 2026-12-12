@@ -1,4 +1,4 @@
-import { useMatch } from 'react-router'
+import { useLocation, useMatch } from 'react-router'
 
 import { AppHeader } from '@molecule/app-header-react'
 import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
@@ -9,6 +9,7 @@ import { UserMenu } from './UserMenu.js'
 
 export function Header() {
   const cm = getClassMap()
+  const { pathname } = useLocation()
   const { t } = useTranslation()
   const isAuthenticated = useIsAuthenticated()
   const isSettings = useMatch('/settings')
@@ -17,21 +18,25 @@ export function Header() {
     <AppHeader
       appName={APP_NAME}
       logoSize={LOGO_SIZE}
-      navigation={
-        isAuthenticated
-          ? {
-              label: t('nav.primaryNavigation'),
-              links: {
+      navigation={{
+        label: t('appShell.primaryNav'),
+        links: {
+          '/': {
+            children: t('nav.dashboard'),
+            'aria-current': pathname === '/' ? 'page' : undefined,
+          },
+          ...(isAuthenticated
+            ? {
                 '/settings': {
                   'aria-current': isSettings ? 'page' : undefined,
                   'data-mol-id': 'nav-account',
                   className: cm.link,
                   children: t('settings.account'),
                 },
-              },
-            }
-          : undefined
-      }
+              }
+            : {}),
+        },
+      }}
       userMenu={<UserMenu />}
     />
   )

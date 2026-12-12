@@ -57,8 +57,12 @@ it('shows Account navigation after sign-in and marks it current after clicking',
         </AuthProvider>
       </MemoryRouter>,
     )
+    const dashboard = () =>
+      mounted?.container.querySelector<HTMLAnchorElement>('a[href="/"]') ?? null
     const account = () =>
       mounted?.container.querySelector<HTMLAnchorElement>('a[href="/settings"]') ?? null
+    expect(dashboard()).not.toBeNull()
+    expect(dashboard()?.hasAttribute('aria-current')).toBe(false)
     expect(account()).toBeNull()
 
     await act(async () => {
@@ -78,6 +82,7 @@ it('shows Account navigation after sign-in and marks it current after clicking',
     await act(async () => {
       await client.logout()
     })
+    expect(dashboard()).not.toBeNull()
     expect(account()).toBeNull()
   } finally {
     await mounted?.unmount()
