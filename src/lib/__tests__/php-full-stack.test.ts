@@ -39,7 +39,7 @@ describe('PHP and React workspace', () => {
     expect(createPhpProject).toHaveBeenCalledWith(
       join(root, 'api'),
       'test-php-api',
-      [database],
+      [database, '@molecule/api-realtime-ws'],
       false,
       '127.0.0.1:4000',
     )
@@ -55,6 +55,7 @@ describe('PHP and React workspace', () => {
       workspaces: ['app'],
       molecule: { projectType: 'full-stack', backend: 'php', framework: 'react' },
       scripts: {
+        'dev:api': expect.stringContaining('php api/bin/migrate.php && concurrently'),
         'dev:http': expect.stringContaining('public/index.php'),
         'dev:realtime': expect.stringContaining('bin/realtime.php'),
         'dev:app': 'npm run dev --workspace=app',

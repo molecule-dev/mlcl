@@ -433,6 +433,80 @@ jobs:
           path: ${{ runner.temp }}/rust-browser-e2e.json
           if-no-files-found: error
 
+  php-scaffolds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: php_scaffolds
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d php_scaffolds"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211/tcp
+      rabbitmq:
+        image: rabbitmq:4.2-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: php-scaffold
+          RABBITMQ_DEFAULT_PASS: php-conformance
+        ports:
+          - 5672/tcp
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.29
+        ports:
+          - 1025/tcp
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, pdo_pgsql, pdo_mysql, redis, memcached, sockets, mbstring, curl, bcmath, xml, zip
+          tools: composer:v2
+          coverage: none
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify PHP API and full-stack scaffolds in Chromium
+        run: node scripts/verify-php-backend.mjs --scaffold --browser
+        env:
+          MOLECULE_TEST_POSTGRESQL_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/php_scaffolds
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
+          MOLECULE_TEST_MEMCACHED_SERVERS: 127.0.0.1:${{ job.services.memcached.ports['11211'] }}
+          MOLECULE_TEST_RABBITMQ_URL: amqp://php-scaffold:php-conformance@127.0.0.1:${{ job.services.rabbitmq.ports['5672'] }}/%2F
+          MOLECULE_TEST_SMTP_URL: smtp://127.0.0.1:${{ job.services.mailpit.ports['1025'] }}
+          MOLECULE_PHP_BROWSER_RECEIPT: ${{ runner.temp }}/php-browser-e2e.json
+      - name: Upload the PHP browser verification receipt
+        uses: actions/upload-artifact@v7
+        with:
+          name: php-browser-e2e-receipt
+          path: ${{ runner.temp }}/php-browser-e2e.json
+          if-no-files-found: error
+
   tauri-desktop:
     runs-on: ubuntu-latest
     timeout-minutes: 30

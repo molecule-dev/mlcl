@@ -11,7 +11,7 @@ import { withProjectLock } from './project-lock.js'
 import { findRegistryPackage } from './registry.js'
 
 const MANIFEST = 'molecule.php.json'
-const PHP_RUNTIME = '79b8e55f8324b98545b82cc93b791f44824b0c0f'
+const PHP_RUNTIME = '35e6ffd7b50a7c9f32dcb833e0c12f85bb772429'
 const DATABASE = '@molecule/api-database'
 const stateSchema = z
   .object({
@@ -144,7 +144,9 @@ async function checkoutRuntime(cwd: string): Promise<string> {
   await git(['init', '--quiet'])
   await git(['remote', 'add', 'origin', 'https://github.com/molecule-dev/molecule.git'])
   await git(['fetch', '--no-tags', '--depth=1', '--filter=blob:none', 'origin', PHP_RUNTIME])
-  await git(['checkout', PHP_RUNTIME, '--', 'php'])
+  // Sparse checkout batches missing blobs. A pathspec checkout fetches each file separately.
+  await git(['sparse-checkout', 'set', '--no-cone', '/php/'])
+  await git(['checkout', '--detach', PHP_RUNTIME])
   return join(cwd, 'php')
 }
 
@@ -181,6 +183,7 @@ async function copyRuntime(source: string, dest: string): Promise<void> {
     await cp(join(source, name), join(dest, name), {
       recursive: true,
       filter: (path) =>
+        path !== join(source, 'bootstrap', 'cache') &&
         !/^(?:\.env(?!\.example$)|vendor$|node_modules$|.*\.sqlite(?:3)?(?:-|$))/.test(
           basename(path),
         ),

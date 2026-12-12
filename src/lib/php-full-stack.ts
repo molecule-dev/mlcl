@@ -11,6 +11,7 @@ import { z } from 'zod'
 
 import { npmInstall } from './npm-install.js'
 import { createPhpProject } from './php-project.js'
+import { findRegistryPackage } from './registry.js'
 import {
   CONCURRENTLY_VERSION,
   ensureRootNpmrc,
@@ -66,6 +67,14 @@ export async function createPhpFullStack(options: PhpFullStackOptions): Promise<
     ...options.packages.filter((item) => item.startsWith('@molecule/app-')),
   ])
   const apiPackages = options.packages.filter((item) => !item.startsWith('@molecule/app-'))
+  // The full-stack development command launches the realtime listener alongside HTTP.
+  if (
+    !apiPackages.some(
+      (name) => findRegistryPackage(name)?.molecule?.implements === '@molecule/api-realtime',
+    )
+  ) {
+    apiPackages.push('@molecule/api-realtime-ws')
+  }
   await mkdir(root, { recursive: true })
   const reserved = ['api', 'app', 'package.json', 'package-lock.json', 'node_modules']
   const conflicts = (await readdir(root)).filter((entry) => reserved.includes(entry))
@@ -77,7 +86,8 @@ export async function createPhpFullStack(options: PhpFullStackOptions): Promise<
     workspaces: ['app'],
     scripts: {
       dev: FULL_STACK_DEV_SCRIPT,
-      'dev:api': 'concurrently -k -n http,realtime npm:dev:http npm:dev:realtime',
+      'dev:api':
+        'php api/bin/migrate.php && concurrently -k -n http,realtime npm:dev:http npm:dev:realtime',
       'dev:http': `cd api && php -S ${apiListenAddress} -t public public/index.php`,
       'dev:realtime': 'cd api && php bin/realtime.php',
       'dev:app': 'npm run dev --workspace=app',
