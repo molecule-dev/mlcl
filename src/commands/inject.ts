@@ -197,17 +197,87 @@ export default class Inject extends Command {
       this.log(`Wired Python packages in ${pythonRoot}`)
       return
     }
-    await withProjectLock(npmInstallRoot(target), () => this.injectWith(flags), {
-      onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
-    })
+    await withProjectLock(
+      npmInstallRoot(target),
+      async () => {
+        const targets = await this.resolveWorkspaceTargets(target, flags)
+        if (targets.length === 1) {
+          await this.injectWith(targets[0])
+          return
+        }
+        let allOk = true
+        for (const wsFlags of targets) {
+          const rel = relative(target, wsFlags.path) || '.'
+          this.log('')
+          this.log(chalk.bold(`[${rel}]`))
+          const ok = await this.injectWith(wsFlags, { exitOnError: false })
+          if (!ok) allOk = false
+        }
+        if (!allOk) this.exit(1)
+      },
+      {
+        onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
+      },
+    )
+  }
+
+  /**
+   * When invoked from a full-stack project root whose own manifest declares no
+   * `@molecule/*` dependencies (all packages live in `api/` and/or `app/`),
+   * route injection to the matching child workspace(s) instead of finding zero
+   * molecules at the root.
+   */
+  private async resolveWorkspaceTargets(
+    target: string,
+    flags: Interfaces.InferredFlags<typeof Inject.flags>,
+  ): Promise<Interfaces.InferredFlags<typeof Inject.flags>[]> {
+    const apiDir = existsSync(join(target, 'api', 'package.json')) ? join(target, 'api') : undefined
+    const appDir = existsSync(join(target, 'app', 'package.json')) ? join(target, 'app') : undefined
+    if (!apiDir && !appDir) return [flags]
+
+    const rootPending = await this.findPendingMolecules(target)
+    if (rootPending.length > 0) return [flags]
+
+    if (flags.molecule?.length) {
+      const unique = [...new Set(flags.molecule)]
+      const apiMolecules: string[] = []
+      const appMolecules: string[] = []
+      const otherMolecules: string[] = []
+      for (const name of unique) {
+        const stack = getPackageStack(name)
+        if (stack === 'api' && apiDir) apiMolecules.push(name)
+        else if (stack === 'app' && appDir) appMolecules.push(name)
+        else otherMolecules.push(name)
+      }
+      const routed: Interfaces.InferredFlags<typeof Inject.flags>[] = []
+      if (apiMolecules.length > 0 && apiDir)
+        routed.push({ ...flags, path: apiDir, molecule: apiMolecules })
+      if (appMolecules.length > 0 && appDir)
+        routed.push({ ...flags, path: appDir, molecule: appMolecules })
+      if (otherMolecules.length > 0) routed.push({ ...flags, molecule: otherMolecules })
+      return routed.length > 0 ? routed : [flags]
+    }
+
+    const routed: Interfaces.InferredFlags<typeof Inject.flags>[] = []
+    for (const dir of [apiDir, appDir]) {
+      if (!dir) continue
+      const pending = await this.findPendingMolecules(dir)
+      if (pending.length > 0) routed.push({ ...flags, path: dir })
+    }
+    return routed.length > 0 ? routed : [flags]
   }
 
   /**
    * Inject, under the project lock.
    *
    * @param flags - The command flags.
+   * @param options - Controls whether errors immediately exit the process.
+   * @returns `true` when injection completed without errors, `false` otherwise.
    */
-  private async injectWith(flags: Interfaces.InferredFlags<typeof Inject.flags>): Promise<void> {
+  private async injectWith(
+    flags: Interfaces.InferredFlags<typeof Inject.flags>,
+    options: { exitOnError?: boolean } = {},
+  ): Promise<boolean> {
     // AI code generation only on request: a key in the environment is usually the
     // calling agent's own, and each request is billed to it and slows the injection.
     const { disableAI, enableAI } = await import('../lib/ai.js')
@@ -237,7 +307,7 @@ export default class Inject extends Command {
           command: chalk.cyan(`${CLI_COMMAND} add @molecule/api-resource-user`),
         }),
       )
-      return
+      return true
     }
 
     // Step 2: Detect project type and framework
@@ -926,7 +996,7 @@ export default class Inject extends Command {
         this.warn(`Could not preview .env changes: ${error}`)
       }
       p.outro(chalk.blue(t('commands.inject.messages.dryRunComplete')))
-      return
+      return true
     }
 
     // Confirm. A confirm can never be answered when stdin isn't a TTY (agents,
@@ -1306,7 +1376,11 @@ export default class Inject extends Command {
 
     // The errors are printed above; the exit status has to say so too, or an agent or CI job
     // reading it takes a failed injection for a success.
-    if (errors.length > 0) this.exit(1)
+    if (errors.length > 0) {
+      if (options.exitOnError !== false) this.exit(1)
+      return false
+    }
+    return true
   }
 
   private async runTests(

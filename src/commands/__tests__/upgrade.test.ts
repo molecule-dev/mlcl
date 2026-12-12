@@ -199,10 +199,93 @@ describe('mlcl upgrade command & mlcl check upgrade notice', () => {
     expect(appPkg.dependencies['@molecule/app-routing']).toBe('1.5.0')
     expect(appPkg.dependencies['@molecule/app-ui']).toBe('1.19.0')
 
-    // Installed once at workspace root, then checked
+    // Installed once at workspace root, then checked with unit tests included
     expect(installSpy).toHaveBeenCalledTimes(1)
     expect(installSpy).toHaveBeenCalledWith(projectDir)
     expect(checkSpy).toHaveBeenCalledTimes(1)
+    expect(checkSpy).toHaveBeenCalledWith(projectDir, {
+      steps: ['typecheck', 'lint', 'build', 'unit'],
+    })
+  })
+
+  it('upgrades nested sub-projects, installs and checks each root with unit tests, and dedupes batch notes in text output', async () => {
+    const sharedSummary =
+      'Guard keyboard handlers against modified shortcuts and clean up listeners across app packages.'
+    const sharedReleases: RegistryReleasesIndex = {
+      schemaVersion: 1,
+      generatedFrom: '2026-12-11',
+      packages: {
+        '@molecule/app-routing': {
+          latest: '1.6.0',
+          date: '2026-12-11',
+          releases: [
+            { version: '1.6.0', date: '2026-12-11', kind: 'minor', summary: sharedSummary },
+          ],
+        },
+        '@molecule/app-i18n': {
+          latest: '1.4.2',
+          date: '2026-12-11',
+          releases: [
+            {
+              version: '1.4.2',
+              date: '2026-12-11',
+              kind: 'patch',
+              summary: sharedSummary,
+              bugfix: true,
+            },
+          ],
+        },
+      },
+    }
+    writeJson(releasesFile, sharedReleases)
+    writeJson(join(projectDir, 'app', 'package.json'), {
+      name: 'my-app-app',
+      dependencies: {
+        '@molecule/app-i18n': '1.4.1',
+        '@molecule/app-routing': '1.5.0',
+      },
+    })
+    const nestedSite = join(projectDir, 'sites', 'www')
+    writeJson(join(nestedSite, 'package.json'), {
+      name: 'my-app-www',
+      dependencies: {
+        '@molecule/app-routing': '1.5.0',
+      },
+    })
+
+    // Dry-run human output prints the shared note once and references the first package on duplicates
+    const dryRun = await runCommand(Upgrade, ['--dry-run'], config)
+    expect(dryRun.exitCode).toBeNull()
+    expect(dryRun.stdout.split(sharedSummary)).toHaveLength(2)
+    expect(dryRun.stdout).toContain('(same release note as @molecule/app-i18n)')
+    expect(dryRun.stdout).toContain('sites/www/package.json')
+
+    // --json preserves the full summary on every package
+    const dryJson = await runCommand(Upgrade, ['--dry-run', '--json'], config)
+    const parsedDry = JSON.parse(dryJson.stdout)
+    expect(parsedDry.upgrades).toHaveLength(2)
+    expect(parsedDry.upgrades[0].changes[0].summary).toBe(sharedSummary)
+    expect(parsedDry.upgrades[1].changes[0].summary).toBe(sharedSummary)
+
+    // Real upgrade installs and runs check (including unit tests) for BOTH root and sites/www
+    const installSpy = vi.fn(async () => {})
+    const checkSpy = vi.fn(async () => ({
+      ok: true,
+      report: 'all passed',
+      results: [],
+    }))
+    Upgrade.runNpmInstall = installSpy
+    Upgrade.runProjectCheck = checkSpy
+
+    const applied = await runCommand(Upgrade, [], config)
+    expect(applied.exitCode).toBeNull()
+    expect(installSpy.mock.calls.map((c) => c[0])).toEqual([projectDir, nestedSite])
+    expect(checkSpy.mock.calls).toEqual([
+      [projectDir, { steps: ['typecheck', 'lint', 'build', 'unit'] }],
+      [nestedSite, { steps: ['typecheck', 'lint', 'build', 'unit'] }],
+    ])
+    const wwwPkg = JSON.parse(readFileSync(join(nestedSite, 'package.json'), 'utf8'))
+    expect(wwwPkg.dependencies['@molecule/app-routing']).toBe('1.6.0')
   })
 
   it('--all applies major upgrades too and exits 1 if post-upgrade check fails', async () => {

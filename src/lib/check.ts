@@ -1313,17 +1313,14 @@ async function runStepCapture(
   const extracted = extractStepErrors(step.kind, cleanLog, root, step.dir, stepFailed)
   const combinedErrors =
     quality.errors.length > 0
-      ? [...extracted.errors, ...quality.errors.map((line) => clip(line))].slice(
-          0,
-          MAX_REPORTED_ERRORS,
-        )
+      ? [...extracted.errors, ...quality.errors].slice(0, MAX_REPORTED_ERRORS)
       : extracted.errors
   const errors = combinedErrors
   const total = extracted.total + quality.errors.length
   const summary = extracted.summary
   const manifest =
     step.kind === 'build' && !failed && step.outDirs ? buildManifest(step.dir, step.outDirs) : null
-  const buildWarnings =
+  const toolWarnings =
     step.kind === 'build' && !failed
       ? [
           ...new Set(
@@ -1334,21 +1331,35 @@ async function runStepCapture(
           ),
         ]
       : step.kind === 'lint' && !failed
-        ? [...extractEslintWarnings(cleanLog, root, step.dir), ...quality.warnings]
+        ? extractEslintWarnings(cleanLog, root, step.dir)
         : []
-  const warnings = buildWarnings.slice(0, MAX_REPORTED_ERRORS).map((line) => clip(line))
-  if (buildWarnings.length > warnings.length)
-    warnings.push(`${buildWarnings.length - warnings.length} more warnings in ${step.logPath}`)
+  const clippedToolWarnings = toolWarnings.slice(0, MAX_REPORTED_ERRORS).map((line) => clip(line))
+  if (toolWarnings.length > clippedToolWarnings.length)
+    clippedToolWarnings.push(
+      `${toolWarnings.length - clippedToolWarnings.length} more warnings in ${step.logPath}`,
+    )
+  // Static quality warnings (e.g. unused @molecule/* package lists, unbonded cores) are
+  // structured Molecule diagnostics, not raw tool output — keep every warning and its full
+  // package list untruncated in both human and `--json` output, and also write them into
+  // `step.logPath` so reading the log file always shows everything reported.
+  const qualityWarnings = step.kind === 'lint' && !failed ? quality.warnings : []
+  const warnings = [...clippedToolWarnings, ...qualityWarnings]
   if (
     step.kind === 'lint' &&
-    buildWarnings.some(
-      (line) => line.includes('Run autofix') || line.includes('simple-import-sort'),
-    )
+    toolWarnings.some((line) => line.includes('Run autofix') || line.includes('simple-import-sort'))
   ) {
     warnings.push(
       'Hint: run `npx eslint --fix src` in the workspace to auto-fix import sort warnings.',
     )
   }
+  const qualityLogLines = [
+    ...quality.errors.map((line) => `[molecule:quality:error] ${line}`),
+    ...quality.warnings.map((line) => `[molecule:quality:warning] ${line}`),
+  ]
+  const fullLog =
+    qualityLogLines.length > 0
+      ? `${log}${log && !log.endsWith('\n') ? '\n' : ''}${qualityLogLines.join('\n')}\n`
+      : log
   const result: CheckStepResult = {
     ...base,
     status: failed ? 'failed' : 'passed',
@@ -1365,7 +1376,7 @@ async function runStepCapture(
     ...(manifest ? { manifest: formatManifest(manifest) } : {}),
     ...(warnings.length ? { buildWarnings: warnings } : {}),
   }
-  return { result, log }
+  return { result, log: fullLog }
 }
 
 const CHECK_BUDGET_EXPIRED = new Error('The check budget expired.')

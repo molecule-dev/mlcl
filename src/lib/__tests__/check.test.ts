@@ -1078,4 +1078,53 @@ describe('formatCheckReport', () => {
     if ('error' in otherResult) throw new Error(otherResult.error)
     expect(otherResult.results[0].buildWarnings?.join('\n') ?? '').not.toContain('eslint --fix')
   })
+
+  it('keeps long static quality warnings untruncated in buildWarnings and persists them to step.logPath', async () => {
+    const unusedPackages = [
+      '@molecule/app-achievement-card-react',
+      '@molecule/app-action-menu-react',
+      '@molecule/app-activity-feed-react',
+      '@molecule/app-keyboard-shortcuts',
+      '@molecule/app-relative-time-react',
+      '@molecule/app-clipboard',
+      '@molecule/app-color-picker',
+      '@molecule/app-command-palette',
+      '@molecule/app-data-table',
+      '@molecule/app-date-range-picker',
+      '@molecule/app-file-upload',
+      '@molecule/app-markdown-editor',
+    ]
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        scripts: { lint: 'true' },
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          ...Object.fromEntries(unusedPackages.map((name) => [name, '1.0.0'])),
+        },
+      }),
+      'src/index.ts': "export * from '@molecule/app-ui'\n",
+    })
+    const result = await runCheckLocal(root, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in result) throw new Error(result.error)
+    const step = result.results[0]
+    expect(step.status).toBe('passed')
+    const unusedWarning = step.buildWarnings?.find((line) =>
+      line.includes('never imported in this workspace'),
+    )
+    expect(unusedWarning).toBeDefined()
+    expect(unusedWarning!.length).toBeGreaterThan(300)
+    expect(unusedWarning).not.toContain('…')
+    for (const pkg of [
+      '@molecule/app-achievement-card-react',
+      '@molecule/app-action-menu-react',
+      '@molecule/app-activity-feed-react',
+      '@molecule/app-keyboard-shortcuts',
+      '@molecule/app-relative-time-react',
+    ]) {
+      expect(unusedWarning).toContain(pkg)
+    }
+    const persistedLog = readFileSync(step.logPath, 'utf8')
+    expect(persistedLog).toContain('[molecule:quality:warning]')
+    expect(persistedLog).toContain(unusedWarning!)
+  })
 })

@@ -295,4 +295,50 @@ describe('project-upgrades', () => {
     })
     expect(passive.upgrades).toEqual([])
   })
+
+  it('discovers standalone nested Molecule sub-projects not listed in root workspaces', () => {
+    const root = makeTempDir()
+    writeJson(join(root, 'package.json'), {
+      name: 'monorepo',
+      private: true,
+      workspaces: ['api', 'app'],
+    })
+    writeJson(join(root, 'api', 'package.json'), {
+      dependencies: { '@molecule/api-two-factor-otplib': '1.0.4' },
+    })
+    writeJson(join(root, 'app', 'package.json'), {
+      dependencies: { '@molecule/app-ui': '1.19.0' },
+    })
+    // Standalone nested sites NOT listed in root workspaces
+    writeJson(join(root, 'sites', 'www', 'package.json'), {
+      name: 'www',
+      dependencies: { '@molecule/app-routing': '1.5.0' },
+    })
+    writeJson(join(root, 'sites', 'status', 'package.json'), {
+      name: 'status',
+      workspaces: ['api', 'app'],
+    })
+    writeJson(join(root, 'sites', 'status', 'api', 'package.json'), {
+      dependencies: { '@molecule/api-emails-inbound-mailgun': '1.0.5' },
+    })
+    writeJson(join(root, 'sites', 'status', 'app', 'package.json'), {
+      dependencies: { '@molecule/app-routing': '1.5.0' },
+    })
+    // Non-Molecule nested dir and ignored dirs must NOT be picked up
+    writeJson(join(root, 'tools', 'helper', 'package.json'), {
+      dependencies: { chalk: '5.0.0' },
+    })
+    writeJson(join(root, 'fixtures', 'sample', 'package.json'), {
+      dependencies: { '@molecule/app-ui': '1.0.0' },
+    })
+
+    const { manifests, deps } = discoverProjectMoleculeDeps(root)
+    expect(manifests).toContain(join(root, 'sites', 'www', 'package.json'))
+    expect(manifests).toContain(join(root, 'sites', 'status', 'api', 'package.json'))
+    expect(manifests).toContain(join(root, 'sites', 'status', 'app', 'package.json'))
+    expect(manifests).not.toContain(join(root, 'tools', 'helper', 'package.json'))
+    expect(manifests).not.toContain(join(root, 'fixtures', 'sample', 'package.json'))
+    expect(deps.get('@molecule/app-routing')).toHaveLength(2)
+    expect(deps.get('@molecule/api-emails-inbound-mailgun')).toHaveLength(1)
+  })
 })

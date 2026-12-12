@@ -112,7 +112,34 @@ export const PASSIVE_FETCH_TIMEOUT_MS = 1_500
 export const EXPLICIT_FETCH_TIMEOUT_MS = 8_000
 
 const SKIP_VERSION_RE = /^(?:file:|link:|workspace:|npm:|https?:|git\+|github:|[*]|latest$|next$)/i
-const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.vite', 'coverage'])
+const IGNORED_DIRS = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  'build',
+  '.vite',
+  'coverage',
+  '.next',
+  '.nuxt',
+  '.svelte-kit',
+  '.cache',
+  '.turbo',
+  '.experiments',
+  'tmp',
+  'templates',
+  'fixtures',
+  '__fixtures__',
+  '__tests__',
+  'e2e',
+  'test-results',
+  'playwright-report',
+  'out',
+  'public',
+  'src',
+  'target',
+  'vendor',
+])
+const MAX_NESTED_MANIFEST_DEPTH = 4
 const SEMVER_CORE_RE = /^[v^~>=<\s]*(\d+)\.(\d+)\.(\d+)/
 
 /** Remote URL for the compact release index. */
@@ -201,9 +228,36 @@ function expandWorkspacePattern(root: string, pattern: string): string[] {
   return found
 }
 
+/** True when a parsed `package.json` declares at least one `@molecule/*` dependency. */
+function hasMoleculeDeps(pkg: {
+  dependencies?: Record<string, unknown>
+  devDependencies?: Record<string, unknown>
+}): boolean {
+  for (const field of ['dependencies', 'devDependencies'] as const) {
+    const map = pkg[field]
+    if (!map || typeof map !== 'object') continue
+    if (Object.keys(map).some((name) => name.startsWith('@molecule/'))) return true
+  }
+  return false
+}
+
+/** Extract workspace glob patterns from a parsed `package.json`. */
+function workspacePatternsOf(pkg: { workspaces?: string[] | { packages?: string[] } }): string[] {
+  const list = Array.isArray(pkg.workspaces)
+    ? pkg.workspaces
+    : Array.isArray(pkg.workspaces?.packages)
+      ? pkg.workspaces.packages
+      : []
+  return list.filter((pattern): pattern is string => typeof pattern === 'string')
+}
+
 /**
- * Find all project `package.json` manifests under `root` (root, npm workspaces,
- * and conventional `api/` + `app/` directories).
+ * Find all project `package.json` manifests under `root`:
+ * - root `package.json` and any `workspaces` it declares
+ * - conventional `api/` + `app/` directories
+ * - standalone nested Molecule sub-projects (e.g. `sites/www`, `sites/status/{api,app}`)
+ *   up to {@link MAX_NESTED_MANIFEST_DEPTH} levels deep that declare `@molecule/*`
+ *   dependencies (or workspaces containing them).
  *
  * @param root - Project root directory.
  * @returns Deduplicated, sorted absolute manifest paths.
@@ -219,13 +273,7 @@ export function discoverProjectManifests(root: string): string[] {
       const pkg = JSON.parse(readFileSync(rootManifest, 'utf8')) as {
         workspaces?: string[] | { packages?: string[] }
       }
-      const list = Array.isArray(pkg.workspaces)
-        ? pkg.workspaces
-        : Array.isArray(pkg.workspaces?.packages)
-          ? pkg.workspaces.packages
-          : []
-      for (const pattern of list) {
-        if (typeof pattern !== 'string') continue
+      for (const pattern of workspacePatternsOf(pkg)) {
         for (const match of expandWorkspacePattern(absRoot, pattern)) seen.add(match)
       }
     } catch (_error) {
@@ -237,6 +285,42 @@ export function discoverProjectManifests(root: string): string[] {
     const manifest = join(absRoot, sub, 'package.json')
     if (existsSync(manifest)) seen.add(resolve(manifest))
   }
+
+  // Also discover standalone nested Molecule sub-projects (e.g. sites/www, sites/blog,
+  // sites/status/{api,app}) that are not listed in the root `workspaces` array.
+  const scanNested = (dir: string, depth: number): void => {
+    if (depth > MAX_NESTED_MANIFEST_DEPTH) return
+    let entries: Array<{ name: string; isDirectory: () => boolean }>
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch (_error) {
+      return
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      if (entry.name.startsWith('.') || IGNORED_DIRS.has(entry.name)) continue
+      const child = join(dir, entry.name)
+      const manifest = resolve(join(child, 'package.json'))
+      if (existsSync(manifest)) {
+        try {
+          const pkg = JSON.parse(readFileSync(manifest, 'utf8')) as {
+            workspaces?: string[] | { packages?: string[] }
+            dependencies?: Record<string, unknown>
+            devDependencies?: Record<string, unknown>
+          }
+          if (hasMoleculeDeps(pkg)) seen.add(manifest)
+          for (const pattern of workspacePatternsOf(pkg)) {
+            for (const match of expandWorkspacePattern(child, pattern)) seen.add(match)
+          }
+        } catch (_error) {
+          // Ignore malformed nested manifests during discovery.
+        }
+      }
+      scanNested(child, depth + 1)
+    }
+  }
+
+  scanNested(absRoot, 1)
 
   return [...seen].sort((a, b) => a.localeCompare(b))
 }

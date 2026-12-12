@@ -332,4 +332,31 @@ describe('MCP check_package_upgrades and passive upgrade hints', () => {
       await close()
     }
   })
+
+  it('discoverLocalMoleculeDeps finds nested standalone sub-projects outside root workspaces', async () => {
+    const { discoverLocalMoleculeDeps } = await import('../../../mcp/src/upgrade-hint.js')
+    const proj = makeDir('nested-mcp-')
+    writeJson(join(proj, 'package.json'), { name: 'root', workspaces: ['api', 'app'] })
+    writeJson(join(proj, 'api', 'package.json'), {
+      dependencies: { '@molecule/api-two-factor-otplib': '1.0.5' },
+    })
+    writeJson(join(proj, 'sites', 'status', 'package.json'), {
+      name: 'status',
+      workspaces: ['api'],
+    })
+    writeJson(join(proj, 'sites', 'status', 'api', 'package.json'), {
+      dependencies: {
+        '@molecule/api-two-factor-otplib': '1.0.4',
+        '@molecule/api-emails-inbound-mailgun': '1.0.5',
+      },
+    })
+    writeJson(join(proj, 'fixtures', 'ignored', 'package.json'), {
+      dependencies: { '@molecule/app-routing': '1.0.0' },
+    })
+
+    const deps = discoverLocalMoleculeDeps(proj)
+    expect(deps['@molecule/api-two-factor-otplib']).toBe('1.0.4')
+    expect(deps['@molecule/api-emails-inbound-mailgun']).toBe('1.0.5')
+    expect(deps['@molecule/app-routing']).toBeUndefined()
+  })
 })

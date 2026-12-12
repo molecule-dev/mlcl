@@ -4,6 +4,7 @@ import { Command, Flags } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
 
+import type { CheckStepKind } from '../lib/check.js'
 import { runRecordedCheck } from '../lib/check-stop-hook.js'
 import { npmFailureDetail, npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
@@ -16,6 +17,17 @@ import {
   type UpgradeScope,
 } from '../lib/project-upgrades.js'
 import { ui } from '../lib/ui.js'
+
+/** Check steps run automatically after `mlcl upgrade` installs updated pins. */
+const UPGRADE_CHECK_STEPS: readonly CheckStepKind[] = ['typecheck', 'lint', 'build', 'unit']
+
+interface UpgradeCheckRun {
+  root: string
+  ok: boolean
+  report?: string
+  results?: unknown[]
+  error?: string
+}
 
 /**
  * Upgrade installed `@molecule/*` packages in a project to newer exact pins,
@@ -154,15 +166,48 @@ export default class Upgrade extends Command {
       }
     }
 
-    let checkResult: { ok: boolean; report?: string; results?: unknown[]; error?: string } | null =
-      null
+    const checkRuns: UpgradeCheckRun[] = []
     if (flags.check && !installError) {
-      if (!flags.json) {
-        this.log(ui.dim(`Running ${CLI_COMMAND} check...`))
+      const checkRoots = installRoots.length > 0 ? installRoots : [root]
+      for (const dir of checkRoots) {
+        if (!flags.json) {
+          this.log(
+            ui.dim(`Running ${CLI_COMMAND} check (${UPGRADE_CHECK_STEPS.join(', ')}) in ${dir}...`),
+          )
+        }
+        const res = await (this.constructor as typeof Upgrade).runProjectCheck(dir, {
+          steps: [...UPGRADE_CHECK_STEPS],
+        })
+        checkRuns.push(
+          'error' in res ? { root: dir, ok: false, error: res.error } : { root: dir, ...res },
+        )
       }
-      const res = await (this.constructor as typeof Upgrade).runProjectCheck(root, {})
-      checkResult = 'error' in res ? { ok: false, error: res.error } : res
     }
+
+    const checkResult: {
+      ok: boolean
+      steps: CheckStepKind[]
+      report?: string
+      results?: unknown[]
+      error?: string
+      runs?: UpgradeCheckRun[]
+    } | null =
+      checkRuns.length === 0
+        ? null
+        : checkRuns.length === 1
+          ? {
+              ok: checkRuns[0].ok,
+              steps: [...UPGRADE_CHECK_STEPS],
+              ...(checkRuns[0].report !== undefined ? { report: checkRuns[0].report } : {}),
+              ...(checkRuns[0].results !== undefined ? { results: checkRuns[0].results } : {}),
+              ...(checkRuns[0].error !== undefined ? { error: checkRuns[0].error } : {}),
+            }
+          : {
+              ok: checkRuns.every((run) => run.ok),
+              steps: [...UPGRADE_CHECK_STEPS],
+              results: checkRuns.flatMap((run) => run.results ?? []),
+              runs: checkRuns,
+            }
 
     if (flags.json) {
       this.log(
@@ -192,14 +237,16 @@ export default class Upgrade extends Command {
     if (installError) {
       this.error(`npm install failed after updating pins:\n${installError}`)
     }
-    if (checkResult) {
-      if (checkResult.error) {
-        this.log(ui.warn(`Post-upgrade check skipped: ${checkResult.error}`))
-      } else {
-        this.log(`\n${ui.heading('Check')} ${ui.dim(root)}`)
-        if (checkResult.report) this.log(checkResult.report)
-        if (!checkResult.ok) this.exit(1)
+    if (checkRuns.length > 0) {
+      for (const run of checkRuns) {
+        if (run.error) {
+          this.log(ui.warn(`Post-upgrade check skipped (${run.root}): ${run.error}`))
+        } else {
+          this.log(`\n${ui.heading('Check')} ${ui.dim(run.root)}`)
+          if (run.report) this.log(run.report)
+        }
       }
+      if (checkResult && !checkResult.ok) this.exit(1)
     }
   }
 
@@ -251,6 +298,7 @@ export default class Upgrade extends Command {
   }
 
   private printUpgradeList(items: readonly ProjectPackageUpgrade[]): void {
+    const seenSummaries = new Map<string, string>()
     for (const item of items) {
       const badges: string[] = [item.bump]
       if (item.security) badges.push('security')
@@ -265,7 +313,14 @@ export default class Upgrade extends Command {
         `  ${chalk.cyan(item.name)} ${item.current} -> ${chalk.green(item.latest)} ${tag} ${chalk.dim(`(${files})`)}`,
       )
       for (const change of item.changes.slice(0, 3)) {
-        this.log(`    ${chalk.dim(`${change.version}:`)} ${change.summary}`)
+        const key = change.summary.trim()
+        const firstPkg = key ? seenSummaries.get(key) : undefined
+        if (firstPkg && firstPkg !== item.name) {
+          this.log(`    ${chalk.dim(`${change.version}: (same release note as ${firstPkg})`)}`)
+        } else {
+          if (key) seenSummaries.set(key, item.name)
+          this.log(`    ${chalk.dim(`${change.version}:`)} ${change.summary}`)
+        }
       }
       if (item.changes.length > 3) {
         this.log(chalk.dim(`    (+${item.changes.length - 3} earlier release entries)`))

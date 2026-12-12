@@ -85,7 +85,34 @@ const CACHE_TTL_MS = 24 * 60 * 60 * 1000
 const PASSIVE_TIMEOUT_MS = 1_500
 const SKIP_VERSION_RE = /^(?:file:|link:|workspace:|npm:|https?:|git\+|github:|[*]|latest$|next$)/i
 const SEMVER_CORE_RE = /^[v^~>=<\s]*(\d+)\.(\d+)\.(\d+)/
-const IGNORED_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.vite', 'coverage'])
+const IGNORED_DIRS = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  'build',
+  '.vite',
+  'coverage',
+  '.next',
+  '.nuxt',
+  '.svelte-kit',
+  '.cache',
+  '.turbo',
+  '.experiments',
+  'tmp',
+  'templates',
+  'fixtures',
+  '__fixtures__',
+  '__tests__',
+  'e2e',
+  'test-results',
+  'playwright-report',
+  'out',
+  'public',
+  'src',
+  'target',
+  'vendor',
+])
+const MAX_NESTED_MANIFEST_DEPTH = 4
 const BUMP_ORDER: Record<SemverBump, number> = { patch: 0, minor: 1, major: 2 }
 
 /** Directories that already received an upgrade notice in this MCP server session. */
@@ -254,6 +281,27 @@ function expandWorkspacePattern(root: string, pattern: string): string[] {
   return found
 }
 
+function hasMoleculeDeps(pkg: {
+  dependencies?: Record<string, unknown>
+  devDependencies?: Record<string, unknown>
+}): boolean {
+  for (const field of ['dependencies', 'devDependencies'] as const) {
+    const map = pkg[field]
+    if (!map || typeof map !== 'object') continue
+    if (Object.keys(map).some((name) => name.startsWith('@molecule/'))) return true
+  }
+  return false
+}
+
+function workspacePatternsOf(pkg: { workspaces?: string[] | { packages?: string[] } }): string[] {
+  const list = Array.isArray(pkg.workspaces)
+    ? pkg.workspaces
+    : Array.isArray(pkg.workspaces?.packages)
+      ? pkg.workspaces.packages
+      : []
+  return list.filter((pattern): pattern is string => typeof pattern === 'string')
+}
+
 /** Collect the lowest pinned version of each `@molecule/*` dep in a local project. */
 export function discoverLocalMoleculeDeps(directory: string): Record<string, string> {
   const root = resolve(directory)
@@ -265,15 +313,8 @@ export function discoverLocalMoleculeDeps(directory: string): Record<string, str
       const pkg = JSON.parse(readFileSync(rootManifest, 'utf8')) as {
         workspaces?: string[] | { packages?: string[] }
       }
-      const list = Array.isArray(pkg.workspaces)
-        ? pkg.workspaces
-        : Array.isArray(pkg.workspaces?.packages)
-          ? pkg.workspaces.packages
-          : []
-      for (const pattern of list) {
-        if (typeof pattern === 'string') {
-          for (const m of expandWorkspacePattern(root, pattern)) manifests.add(m)
-        }
+      for (const pattern of workspacePatternsOf(pkg)) {
+        for (const m of expandWorkspacePattern(root, pattern)) manifests.add(m)
       }
     } catch (_error) {
       // Ignore malformed root manifest.
@@ -283,6 +324,41 @@ export function discoverLocalMoleculeDeps(directory: string): Record<string, str
     const m = join(root, sub, 'package.json')
     if (existsSync(m)) manifests.add(resolve(m))
   }
+
+  // Also discover standalone nested Molecule sub-projects (e.g. sites/www, sites/status/{api,app})
+  // not listed in the root workspaces array.
+  const scanNested = (dir: string, depth: number): void => {
+    if (depth > MAX_NESTED_MANIFEST_DEPTH) return
+    let entries: Array<{ name: string; isDirectory: () => boolean }>
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch (_error) {
+      return
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      if (entry.name.startsWith('.') || IGNORED_DIRS.has(entry.name)) continue
+      const child = join(dir, entry.name)
+      const manifest = resolve(join(child, 'package.json'))
+      if (existsSync(manifest)) {
+        try {
+          const pkg = JSON.parse(readFileSync(manifest, 'utf8')) as {
+            workspaces?: string[] | { packages?: string[] }
+            dependencies?: Record<string, unknown>
+            devDependencies?: Record<string, unknown>
+          }
+          if (hasMoleculeDeps(pkg)) manifests.add(manifest)
+          for (const pattern of workspacePatternsOf(pkg)) {
+            for (const m of expandWorkspacePattern(child, pattern)) manifests.add(m)
+          }
+        } catch (_error) {
+          // Ignore malformed nested manifests.
+        }
+      }
+      scanNested(child, depth + 1)
+    }
+  }
+  scanNested(root, 1)
 
   const installed: Record<string, string> = {}
   for (const manifestPath of manifests) {
