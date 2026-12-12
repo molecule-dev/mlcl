@@ -50,12 +50,14 @@ const FRAMEWORKS = [
   'react',
   'vue',
   'svelte',
+  'sveltekit',
   'solid',
   'angular',
   'react-native-web',
   'nextjs',
   'flutter',
   'astro',
+  'nuxt',
 ]
 
 /** The package sources the checker follows imports into. */

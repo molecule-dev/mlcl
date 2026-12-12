@@ -271,8 +271,10 @@ export default class Create extends Command {
     '<%= config.bin %> <%= command.id %> my-app --skip-install',
     '<%= config.bin %> <%= command.id %> my-api --type api --packages @molecule/api-database-postgresql,@molecule/api-resource-user --no-interactive',
     '<%= config.bin %> <%= command.id %> my-app --type app --framework react --packages @molecule/app-state-zustand --no-interactive',
+    '<%= config.bin %> <%= command.id %> my-app --type app --framework sveltekit --no-interactive',
     '<%= config.bin %> <%= command.id %> my-app --type app --framework nextjs --no-interactive',
     '<%= config.bin %> <%= command.id %> my-app --type app --framework astro --no-interactive',
+    '<%= config.bin %> <%= command.id %> my-app --type app --framework nuxt --no-interactive',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --packages @molecule/api-database-postgresql,@molecule/app-auth --no-interactive',
     '<%= config.bin %> <%= command.id %> my-api --type api --language go',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --backend go',
@@ -1439,7 +1441,9 @@ export default class Create extends Command {
     const workerPackage =
       framework === 'react-native' ||
       appFramework?.bundler === 'next' ||
-      appFramework?.bundler === 'astro'
+      appFramework?.bundler === 'astro' ||
+      appFramework?.bundler === 'sveltekit' ||
+      appFramework?.bundler === 'nuxt'
         ? undefined
         : serviceWorkerPackageFor(selectedPackageNames, registryByName)
     if (workerPackage && !selectedPackageNames.includes(workerPackage)) {

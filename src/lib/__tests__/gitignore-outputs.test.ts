@@ -59,6 +59,7 @@ const TEMPLATES = join(ROOT, 'templates')
  */
 const OUTPUT_DIRECTORIES: ReadonlyArray<{ pattern: string; writer: string }> = [
   { pattern: 'dist/', writer: '`vite build` / `tsc -b` in the package' },
+  { pattern: 'build/', writer: '`@sveltejs/adapter-node` production server build in the package' },
   { pattern: 'coverage/', writer: '`vitest run --coverage` in the package' },
   { pattern: 'test-results/', writer: "Playwright's default `outputDir`, beside its config" },
   { pattern: 'playwright-report/', writer: "Playwright's default HTML report, beside its config" },
@@ -68,6 +69,8 @@ const OUTPUT_DIRECTORIES: ReadonlyArray<{ pattern: string; writer: string }> = [
   { pattern: '.astro/', writer: '`astro sync` / `astro build` in the package' },
   { pattern: '.next/', writer: '`next build` in the package' },
   { pattern: 'out/', writer: '`next build` static export in the package' },
+  { pattern: '.nuxt/', writer: '`nuxt prepare` in the package' },
+  { pattern: '.output/', writer: '`nuxt build` Nitro server output in the package' },
   { pattern: '.site-dev/', writer: "the static template's dev server build" },
   { pattern: '.expo/', writer: '`expo start` / `prebuild` at the project root' },
   { pattern: 'ios/', writer: '`expo prebuild` at the project root' },
@@ -324,6 +327,30 @@ describe('a scaffold ignore source ignores each output only where its command wr
     )
   })
 
+  it('the sveltekit app template ignore source is anchored', async () => {
+    const content = await readFile(
+      join(TEMPLATES, 'app', 'shared', 'gitignore-sveltekit.tpl'),
+      'utf-8',
+    )
+    await expectShape(
+      'sveltekit app package',
+      { 'app/.gitignore': content },
+      {
+        ignored: [
+          'app/.svelte-kit/output/server.js',
+          'app/build/index.js',
+          'app/dist/index.js',
+          'app/coverage/index.html',
+        ],
+        source: [
+          'app/src/.svelte-kit/kept.ts',
+          'app/src/routes/build/+page.svelte',
+          'app/src/routes/coverage/+page.svelte',
+        ],
+      },
+    )
+  })
+
   it('the astro app template ignore source is anchored', async () => {
     const content = await readFile(join(TEMPLATES, 'app', 'shared', 'gitignore-astro.tpl'), 'utf-8')
     await expectShape(
@@ -352,6 +379,23 @@ describe('a scaffold ignore source ignores each output only where its command wr
           'app/coverage/index.html',
         ],
         source: ['app/src/.next/kept.ts', 'app/src/app/out/page.tsx'],
+      },
+    )
+  })
+
+  it('the nuxt app template ignore source is anchored', async () => {
+    const content = await readFile(join(TEMPLATES, 'app', 'shared', 'gitignore-nuxt.tpl'), 'utf-8')
+    await expectShape(
+      'nuxt app package',
+      { 'app/.gitignore': content },
+      {
+        ignored: [
+          'app/.nuxt/nuxt.d.ts',
+          'app/.output/server/index.mjs',
+          'app/dist/index.js',
+          'app/coverage/index.html',
+        ],
+        source: ['app/src/.nuxt/kept.ts', 'app/src/.output/kept.ts'],
       },
     )
   })

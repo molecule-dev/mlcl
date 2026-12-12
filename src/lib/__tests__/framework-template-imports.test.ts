@@ -58,10 +58,12 @@ describe.each([
   'vue',
   'solid',
   'svelte',
+  'sveltekit',
   'angular',
   'react-native-web',
   'nextjs',
   'astro',
+  'nuxt',
 ])('a fresh %s scaffold', (framework) => {
   let scratch: string
   let project: string

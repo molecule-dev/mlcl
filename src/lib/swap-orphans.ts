@@ -30,7 +30,18 @@ const SOURCE_EXTENSIONS = new Set([
   '.astro',
 ])
 /** Directories that hold no app source. */
-const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', '.astro', 'coverage', '.git'])
+const SKIPPED_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  '.svelte-kit',
+  '.next',
+  '.astro',
+  '.nuxt',
+  '.output',
+  'coverage',
+  '.git',
+])
 
 type Manifest = {
   dependencies?: Record<string, string>
