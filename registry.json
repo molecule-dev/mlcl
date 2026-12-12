@@ -72861,7 +72861,7 @@
         "browser attachment cache",
         "web worker blob store"
       ],
-      "quickStart": "import { openLocalBlobStore, setProvider } from '@molecule/app-local-blob-store'\nimport { createProvider } from '@molecule/app-local-blob-store-web'\n\nsetProvider(createProvider({ namespace: 'my-app' }))\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('att-1', new Uint8Array([1, 2, 3, 4]))\nconst blob = await blobs.get('att-1')\nawait blobs.close()"
+      "quickStart": "import { openLocalBlobStore, setProvider } from '@molecule/app-local-blob-store'\nimport { createProvider } from '@molecule/app-local-blob-store-web'\n\nsetProvider(createProvider({ namespace: 'my-app' })) // or createProvider() (defaults to 'molecule')\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('att-1', new Uint8Array([1, 2, 3, 4]))\nconst blob = await blobs.get('att-1')\nawait blobs.close()"
     },
     "@molecule/app-local-database": {
       "language": "typescript",
@@ -72974,7 +72974,7 @@
         "browser sqlite worker",
         "offline sqlite fts5"
       ],
-      "quickStart": "import { setProvider, openLocalDatabase } from '@molecule/app-local-database'\nimport { createProvider } from '@molecule/app-local-database-sqlite-wasm'\n\nconst provider = createProvider({ namespace: 'myapp' })\nsetProvider(provider)\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE items (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})"
+      "quickStart": "import { setProvider, openLocalDatabase } from '@molecule/app-local-database'\nimport { createProvider } from '@molecule/app-local-database-sqlite-wasm'\n\nconst provider = createProvider({ namespace: 'myapp' }) // or createProvider() (defaults to 'molecule')\nsetProvider(provider)\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE items (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})"
     },
     "@molecule/app-locales-achievement-card": {
       "language": "typescript",
