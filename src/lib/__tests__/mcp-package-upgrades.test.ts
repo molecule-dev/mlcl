@@ -196,6 +196,7 @@ describe('MCP check_package_upgrades and passive upgrade hints', () => {
     const checkReport = {
       ok: true,
       results: [{ kind: 'typecheck', name: 'typecheck', status: 'passed', durationMs: 5 }],
+      cliUpgrade: { name: 'mlcl', current: '2.3.0', latest: '2.3.1', bump: 'patch' },
       upgrades: {
         total: 3,
         security: 1,
@@ -245,6 +246,7 @@ describe('MCP check_package_upgrades and passive upgrade hints', () => {
       expect(first).toContain(
         '@molecule/api-two-factor-otplib 1.0.4 -> 1.0.5 [bugfix]: Accept legacy 80-bit TOTP secrets when verifying codes.',
       )
+      expect(first).toContain('mlcl CLI update available: 2.3.0 -> 2.3.1')
       expect(first).not.toContain('@molecule/app-routing')
 
       // Second call on projA is throttled (no repeated hint)

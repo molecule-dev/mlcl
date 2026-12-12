@@ -59,6 +59,14 @@ export interface ComputedPackageUpgrade {
   changes: ReleaseEntry[]
 }
 
+/** Shape optionally attached to `mlcl check --json` when the `mlcl` CLI itself is behind. */
+export interface CheckJsonCliUpgrade {
+  name: string
+  current: string
+  latest: string
+  bump?: SemverBump | null
+}
+
 /** Shape optionally attached to `mlcl check --json` output when upgrades exist. */
 export interface CheckJsonUpgrades {
   total: number
@@ -516,15 +524,22 @@ function formatHintLines(
 export async function passiveUpgradeHintForDirectory(
   directory?: string,
   precomputed?: CheckJsonUpgrades,
+  cliUpgrade?: CheckJsonCliUpgrade,
 ): Promise<string | null> {
   if (process.env.MOLECULE_UPGRADE_CHECK === '0') return null
   const dir = resolve(directory ?? process.cwd())
   if (notifiedDirectories.has(dir)) return null
 
-  if (precomputed) {
-    const hint = formatHintLines(precomputed.packages)
-    if (hint) notifiedDirectories.add(dir)
-    return hint
+  const cliLine =
+    cliUpgrade?.current && cliUpgrade?.latest
+      ? `mlcl CLI update available: ${cliUpgrade.current} -> ${cliUpgrade.latest} — run \`${CLI_COMMAND} upgrade\`.`
+      : null
+
+  if (precomputed || cliLine) {
+    const pkgHint = precomputed ? formatHintLines(precomputed.packages) : null
+    const combined = [pkgHint, cliLine].filter(Boolean).join('\n') || null
+    if (combined) notifiedDirectories.add(dir)
+    return combined
   }
 
   const installed = discoverLocalMoleculeDeps(dir)

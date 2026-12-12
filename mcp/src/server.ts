@@ -64,6 +64,7 @@ import { serverVersion, trackCapabilityGap, tracked } from './telemetry.js'
 import { LOAD_UP_FRONT } from './tool-loading.js'
 import {
   appendUpgradeHint,
+  type CheckJsonCliUpgrade,
   type CheckJsonUpgrades,
   markDirectoryNotified,
   passiveUpgradeHintForDirectory,
@@ -1091,7 +1092,12 @@ server.registerTool(
     // the word "undefined". The `ok`/`results` pair is what the report IS; the
     // `parsed ? … : out` fallback below returns anything else verbatim, the
     // same refusal `readEnvList` applies to an answer that is not its list.
-    let parsed: { ok: boolean; results: unknown[]; upgrades?: CheckJsonUpgrades } | null = null
+    let parsed: {
+      ok: boolean
+      results: unknown[]
+      upgrades?: CheckJsonUpgrades
+      cliUpgrade?: CheckJsonCliUpgrade
+    } | null = null
     try {
       const candidate: unknown = parseJsonOut<unknown>(out)
       if (isCheckReport(candidate)) parsed = candidate
@@ -1120,7 +1126,11 @@ server.registerTool(
           }),
         )}`
       : out
-    const hint = await passiveUpgradeHintForDirectory(directory, parsed?.upgrades).catch(() => null)
+    const hint = await passiveUpgradeHintForDirectory(
+      directory,
+      parsed?.upgrades,
+      parsed?.cliUpgrade,
+    ).catch(() => null)
     return text(appendUpgradeHint(body, hint))
   }),
 )
