@@ -71,6 +71,8 @@ try {
       '@molecule/api-secrets-env',
       '@molecule/api-analytics-posthog',
       '@molecule/api-ai-openai',
+      '@molecule/api-password-bcrypt',
+      '@molecule/api-middleware-request-logging',
       '--inject',
     )
     const manifest = join(cwd, stack ? 'api' : '', 'molecule.csharp.json')
@@ -93,6 +95,7 @@ try {
       ['emails-mailgun', 'emails-sendgrid'],
       ['analytics-posthog', 'analytics-mixpanel'],
       ['ai-openai', 'ai-deepseek'],
+      ['password-bcrypt', 'password-scrypt'],
       ['secrets-env', 'secrets-doppler'],
     ]) {
       for (const [from, to] of [

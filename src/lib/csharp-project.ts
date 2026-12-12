@@ -10,12 +10,13 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '57bcf1e7131cabc4f9dd433aae602f065e09141c'
+const runtime = '5bf4e23b902cb2fd99f98e0cee92c46a87da67a3'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
   ['cache-memcached', 'cache-redis'],
   ['queue-memory', 'queue-rabbitmq'],
+  ['password-bcrypt', 'password-scrypt'],
   ['emails-mailgun', 'emails-sendgrid'],
   ['secrets-env', 'secrets-doppler'],
   ['analytics-posthog', 'analytics-mixpanel'],
@@ -72,7 +73,14 @@ function select(state: State, names: string[], inject: boolean, replace?: string
   for (const name of names) {
     if (
       !defaults.includes(name) &&
-      !['@molecule/api-resource-comment', '@molecule/api-realtime-ws'].includes(name) &&
+      ![
+        '@molecule/api-resource-comment',
+        '@molecule/api-realtime-ws',
+        '@molecule/api-middleware-analytics',
+        '@molecule/api-middleware-request-logging',
+        '@molecule/api-middleware-cors',
+        '@molecule/api-jwt-jsonwebtoken',
+      ].includes(name) &&
       !family(name)
     )
       throw new Error(`${name} is unavailable on the C# backend.`)
