@@ -105,7 +105,12 @@ async function run(cwd, ...args) {
   const result = await execa(process.execPath, [bin, ...args], {
     cwd,
     stderr: 'inherit',
-    env: { JWT_SECRET: jwtSecret, ENCRYPTION_KEY: encryptionKey },
+    env: {
+      JWT_SECRET: jwtSecret,
+      ENCRYPTION_KEY: encryptionKey,
+      OPENAI_BASE_URL: 'http://127.0.0.1:1',
+      OPENAI_API_KEY: 'fixture',
+    },
     reject: false,
   })
   if (result.failed) {
@@ -117,7 +122,14 @@ async function run(cwd, ...args) {
 async function boot(cwd, command, args, env, url) {
   const child = spawn(command, args, {
     cwd,
-    env: { ...process.env, JWT_SECRET: jwtSecret, ENCRYPTION_KEY: encryptionKey, ...env },
+    env: {
+      ...process.env,
+      JWT_SECRET: jwtSecret,
+      ENCRYPTION_KEY: encryptionKey,
+      OPENAI_BASE_URL: 'http://127.0.0.1:1',
+      OPENAI_API_KEY: 'fixture',
+      ...env,
+    },
     stdio: 'inherit',
   })
   children.push(child)
@@ -183,6 +195,10 @@ async function verify(type, database) {
     'ai-image-generation',
     'ai-speech',
     'ai-summarization',
+    'ai-classification',
+    'ai-rag',
+    'ai-translation',
+    'payroll-tax-us',
     'ai-embeddings',
     'agent-transcript',
     'entitlements',
@@ -260,6 +276,12 @@ async function verify(type, database) {
       'uptime-fetch',
       'agent-transcript-autodetect',
       'ai-decisions-jeff',
+      'ai-openai',
+      'ai-rag-llm',
+      'ai-summarization-llm',
+      'ai-decisions-llm',
+      'ai-classification-llm',
+      'ai-translation-llm',
       'oauth-gitlab',
       'uploads-filesystem',
       'permissions-custom',
@@ -302,7 +324,15 @@ async function verify(type, database) {
   await swap('payments-capture', 'payments-apple')
   await swap('payments-apple', 'payments-google')
   await swap('payments-google', 'payments-revenuecat')
-  if (database === 'sqlite') await swap('payments-revenuecat', 'payments-capture')
+  await swap('payments-revenuecat', 'payments-stripe')
+  await swap('ai-translation-llm', 'ai-translation-google')
+  if (database === 'sqlite') await swap('ai-translation-google', 'ai-translation-deepl')
+  if (database === 'sqlite') await swap('payments-stripe', 'payments-paypal')
+  await swap('geolocation-molecule', 'geolocation-google')
+  await swap('geolocation-google', 'geolocation-mapbox')
+  await swap('geolocation-mapbox', 'geolocation-nominatim')
+  if (database === 'sqlite') await swap('geolocation-nominatim', 'geolocation-photon')
+  if (database === 'sqlite') await swap('ocr-molecule', 'ocr-llm')
   await swap('database-sqlite', 'database-mysql')
   await swap('database-mysql', 'database-sqlite')
   await swap('database-sqlite', 'database-postgresql')

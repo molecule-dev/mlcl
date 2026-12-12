@@ -16,7 +16,7 @@ export function detectJavaProject(start: string): string | undefined {
   }
 }
 
-const revision = 'b6423d06addd05fe0deeea34b15d1f49eb633b68'
+const revision = 'b44829b37e9098d1b1fddb594980f5744901a4a5'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */
@@ -76,6 +76,12 @@ class ApplicationTest {
       if (context.getEnvironment().containsProperty("molecule.ai-decisions.molecule")) {
         assertNotNull(registry.require("ai-decisions", "molecule", Object.class));
       }
+      for (String type :
+          new String[] {"ai-summarization", "ai-classification", "ai-rag", "ai-decisions"}) {
+        if (context.getEnvironment().containsProperty("molecule." + type + ".llm")) {
+          assertNotNull(registry.require(type, "llm", Object.class));
+        }
+      }
       if (context.getEnvironment().containsProperty("molecule.payments")) {
         String name = context.getEnvironment().getRequiredProperty("molecule.payments");
         String id = name.equals("capture") ? "stripe" : name;
@@ -101,6 +107,7 @@ class ApplicationTest {
             "geolocation",
             "ai-image-generation",
             "ai-speech",
+            "ai-translation",
             "agent-transcript",
             "i18n",
             "uptime",
