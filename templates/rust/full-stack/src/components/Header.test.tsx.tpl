@@ -6,6 +6,7 @@ import { expect, it, vi } from 'vitest'
 
 import { createJWTAuthClient } from '@molecule/app-auth'
 import type { AppHeaderProps } from '@molecule/app-header-react'
+import type * as AppReact from '@molecule/app-react'
 import { AuthProvider } from '@molecule/app-react'
 import { MemoryRouter } from '@molecule/app-routing-react-router'
 
@@ -31,7 +32,7 @@ vi.mock('@molecule/app-header-react', async () => {
 })
 
 vi.mock('@molecule/app-react', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@molecule/app-react')>()),
+  ...(await importOriginal<typeof AppReact>()),
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 
