@@ -169,6 +169,15 @@ async function verify(type, database) {
     'queue',
     'emails',
     'payments',
+    'channel',
+    'webhook',
+    'geolocation',
+    'web-content',
+    'web-search',
+    'ai-image-generation',
+    'ai-speech',
+    'ai-summarization',
+    'ai-embeddings',
     'agent-transcript',
     'entitlements',
     'uptime',
@@ -204,11 +213,20 @@ async function verify(type, database) {
     'middleware-request-logging',
     'ai-image-generation-pipeline',
   ].map((name) => '@molecule/api-' + name)
-  for (const name of [
+  const additions = [
     ...modules,
     ...[
       'feature-flags-database',
       'audit-file',
+      'channel-capture',
+      'webhook-capture',
+      'web-search-molecule',
+      'web-content-molecule',
+      'geolocation-molecule',
+      'ai-decisions-molecule',
+      'ai-summarization-molecule',
+      'ai-speech-molecule',
+      'ai-image-generation-molecule',
       'i18n-simple',
       'uptime-fetch',
       'agent-transcript-autodetect',
@@ -227,11 +245,13 @@ async function verify(type, database) {
       'upstream-balancer-default',
       'activity-console',
     ].map((name) => '@molecule/api-' + name),
-  ])
-    await run(dir, 'add', name, '--inject')
+  ]
+  await run(dir, 'add', ...additions, '--inject')
   const manifest = join(api, 'molecule.java.json')
   const settings = join(api, 'spring-boot/src/main/resources/molecule.properties')
   const before = await Promise.all([manifest, settings].map((path) => readFile(path, 'utf8')))
+  const injected = JSON.parse(before[0]).injected
+  for (const name of additions) assert.ok(injected.includes(name), name)
   assert.ok(before[1].includes('molecule.modules=' + modules.join(',')))
   const rejected = await execa(
     process.execPath,
@@ -253,6 +273,8 @@ async function verify(type, database) {
   await swap('database-sqlite', 'database-postgresql')
   if (database === 'sqlite') await swap('database-postgresql', 'database-sqlite')
   for (const [first, second] of [
+    ['ai-embeddings-openai', 'ai-embeddings-molecule'],
+    ['push-capture', 'push-notifications-molecule'],
     ['jwt-jsonwebtoken', 'jwt-webcrypto'],
     [
       'ai-vector-store-memory',

@@ -18,6 +18,19 @@ const schema = z
 
 type Manifest = z.infer<typeof schema>
 const options: Record<string, [string, string]> = {
+  '@molecule/api-activity-capture': ['activity-capture', 'true'],
+  '@molecule/api-push-capture': ['push-notifications', 'capture'],
+  '@molecule/api-channel-capture': ['channel', 'capture'],
+  '@molecule/api-webhook-capture': ['webhook', 'capture'],
+  '@molecule/api-ai-embeddings-molecule': ['ai-embeddings', 'molecule'],
+  '@molecule/api-ai-image-generation-molecule': ['ai-image-generation', 'molecule'],
+  '@molecule/api-ai-speech-molecule': ['ai-speech', 'molecule'],
+  '@molecule/api-geolocation-molecule': ['geolocation', 'molecule'],
+  '@molecule/api-web-content-molecule': ['web-content', 'molecule'],
+  '@molecule/api-web-search-molecule': ['web-search', 'molecule'],
+  '@molecule/api-push-notifications-molecule': ['push-notifications', 'molecule'],
+  '@molecule/api-ai-summarization-molecule': ['ai-summarization.molecule', 'true'],
+  '@molecule/api-ai-decisions-molecule': ['ai-decisions.molecule', 'true'],
   '@molecule/api-audit-file': ['audit', 'file'],
   '@molecule/api-permissions-custom': ['permissions', 'custom'],
   '@molecule/api-error-tracking-console': ['error-tracking', 'console'],
