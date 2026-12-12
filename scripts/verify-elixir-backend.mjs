@@ -131,6 +131,7 @@ async function exercise(root, full) {
     'image-molecule',
     'pdf-molecule',
     'fx-rates-ecb',
+    'logger-pino',
     'equity-prices-alpha-vantage',
     'crypto-prices-coingecko',
     'uploads-filesystem',
@@ -244,6 +245,7 @@ async function exercise(root, full) {
   await swap('search', 'meilisearch', 'typesense')
   await swap('geolocation', 'molecule', 'photon')
   await swap('equity-prices', 'alpha-vantage', 'iex')
+  await swap('logger', 'pino', 'winston')
   await swap('email', 'mailgun', 'sendgrid')
   await swap('analytics', 'mixpanel', 'posthog')
   await swap('secrets', 'env', 'doppler')
@@ -281,6 +283,7 @@ async function exercise(root, full) {
   await swap('search', 'typesense', 'meilisearch')
   await swap('geolocation', 'photon', 'nominatim')
   await swap('equity-prices', 'iex', 'polygon')
+  await swap('logger', 'winston', 'axiom')
   await swap('email', 'sendgrid', 'capture')
   await swap('analytics', 'posthog', 'http')
   await swap('database', 'postgresql', 'mysql')
@@ -290,6 +293,7 @@ async function exercise(root, full) {
   await swap('database', 'postgresql', 'sqlite')
   await swap('geolocation', 'nominatim', 'google')
   await swap('email', 'capture', 'resend')
+  await swap('analytics', 'http', 'axiom')
   await swap('uploads', 'encrypted', 's3')
   await run(api, 'mix', 'test')
   await swap('uploads', 's3', 'filesystem')
@@ -301,7 +305,8 @@ async function exercise(root, full) {
   await swap('geolocation', 'mapbox', 'molecule')
   await swap('equity-prices', 'polygon', 'alpha-vantage')
   await swap('email', 'sendmail', 'mailgun')
-  await swap('analytics', 'http', 'mixpanel')
+  await swap('logger', 'axiom', 'pino')
+  await swap('analytics', 'axiom', 'mixpanel')
   await swap('secrets', 'molecule', 'env')
   await swap('queue', 'rabbitmq', 'memory')
   await swap('audit', 'database', 'file')

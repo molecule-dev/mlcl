@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'ef04b2724683ea91c45e56888e2f5dfed486efb2'
+const runtime = 'e03701a661ae5980c4a4da1179e94e843ec4dfd0'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -35,6 +35,7 @@ const namedProviders = {
 }
 const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions', 'ai-summarization'] as const
 const optionalCategories = [
+  'logger',
   'uploads',
   'equity-prices',
   'crypto-prices',
@@ -78,6 +79,11 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  logger: [
+    '@molecule/api-logger-pino',
+    '@molecule/api-logger-winston',
+    '@molecule/api-logger-axiom',
+  ],
   uploads: [
     '@molecule/api-uploads-s3',
     '@molecule/api-uploads-filesystem',
@@ -171,6 +177,7 @@ const providers = {
     '@molecule/api-secrets-molecule',
   ],
   analytics: [
+    '@molecule/api-analytics-axiom',
     '@molecule/api-analytics-http',
     '@molecule/api-analytics-mixpanel',
     '@molecule/api-analytics-posthog',
@@ -222,6 +229,7 @@ const schema = z.object({
   packages: z.array(z.string()),
   email: z.string(),
   analytics: z.string(),
+  logger: z.string().optional(),
   secrets: z.string(),
   queue: z.string(),
   jwt: z.string(),
@@ -517,6 +525,7 @@ bonds =
         ~w(equity-prices crypto-prices image pdf geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
       manifest[category],
       manifest[category] not in [
+        "@molecule/api-analytics-axiom",
         "@molecule/api-secrets-molecule",
         "@molecule/api-push-notifications-molecule"
       ] do
@@ -546,6 +555,36 @@ limit =
   end
 
 providers = [{"cache", module, opts}, queue, limit]
+
+axiom_options = if config_env() == :test, do: [token: "", dataset: ""], else: []
+
+providers =
+  if manifest["analytics"] == "@molecule/api-analytics-axiom",
+    do: [
+      {"analytics", Molecule.Analytics.Axiom, [name: Api.Analytics] ++ axiom_options} | providers
+    ],
+    else: providers
+
+{bonds, providers} =
+  case manifest["logger"] do
+    nil ->
+      {bonds, providers}
+
+    "@molecule/api-logger-pino" ->
+      {[{"logger", Molecule.Logger.Pino.create_logger()} | bonds], providers}
+
+    "@molecule/api-logger-winston" ->
+      {[{"logger", Molecule.Logger.Winston.create_logger()} | bonds], providers}
+
+    "@molecule/api-logger-axiom" ->
+      sink = fn level, args -> Molecule.Logger.Axiom.sink(Api.Log).(level, args) end
+
+      {[{"logger", sink} | bonds],
+       [
+         {"logger-ingester", Molecule.Analytics.Axiom, [name: Api.Log] ++ axiom_options}
+         | providers
+       ]}
+  end
 
 providers =
   if manifest["secrets"] == "@molecule/api-secrets-molecule",
@@ -1084,6 +1123,19 @@ config :molecule_web, MoleculeWeb.Endpoint,
   end
 
   test "the selected transports load without external network calls" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+
+    if manifest["logger"] do
+      assert Molecule.Logger.has_logger?()
+      assert :ok = Molecule.Logger.info(["Local transport check", %{active: true}])
+    end
+
+    if manifest["analytics"] == "@molecule/api-analytics-axiom" do
+      assert {Molecule.Analytics.Axiom, Api.Analytics} = Molecule.Analytics.get_provider()
+      refute Molecule.Analytics.Axiom.enabled?(Api.Analytics)
+      assert :ok = Molecule.Analytics.flush()
+    end
+
     for category <- ["email", "analytics", "secrets"] do
       {module, _} = Molecule.Bond.fetch!(category)
       assert Code.ensure_loaded?(module)
