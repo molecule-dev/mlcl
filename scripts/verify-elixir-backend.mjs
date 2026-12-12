@@ -109,6 +109,8 @@ async function exercise(root, full) {
   for (const name of [
     'resource-review',
     'resource-reaction',
+    'uptime-fetch',
+    'webhook-capture',
     'i18n-simple',
     'resource-address',
     'resource-bookmark',
@@ -188,6 +190,8 @@ async function exercise(root, full) {
   )
   assert.deepEqual((await config())['ai-decisions'], ['@molecule/api-ai-decisions-liquid-d1'])
   assert(!(await config()).packages.includes('@molecule/api-ai-decisions-jeff'))
+  await swap('webhook', 'capture', 'http')
+  await swap('uptime', 'fetch', 'molecule')
   await swap('weather', 'open-meteo', 'openweather')
   await swap('rate-limit', 'memory', 'redis')
   await swap('jwt', 'jsonwebtoken', 'webcrypto')
@@ -205,6 +209,8 @@ async function exercise(root, full) {
   await run(api, 'mix', 'test')
   await swap('password', 'scrypt', 'bcrypt')
   await swap('agent-transcript', 'markdown-chat', 'codex')
+  await swap('webhook', 'http', 'queue')
+  await swap('uptime', 'molecule', 'fetch')
   await swap('weather', 'openweather', 'open-meteo')
   await swap('jwt', 'webcrypto', 'jsonwebtoken')
   await swap('http', 'axios', 'fetch')
@@ -219,6 +225,7 @@ async function exercise(root, full) {
   await swap('ai-vector-store', 'pgvector', 'memory')
   await swap('database', 'mysql', 'postgresql')
   await swap('database', 'postgresql', 'sqlite')
+  await swap('webhook', 'queue', 'capture')
   await swap('email', 'capture', 'mailgun')
   await swap('analytics', 'http', 'mixpanel')
   await swap('secrets', 'doppler', 'env')

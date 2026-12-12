@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'f35b1ceb3ba56e6fe87316f879469f62376087d9'
+const runtime = 'b2f10d7fca82e346c737b6bcca309fe254701c98'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -34,6 +34,8 @@ const namedProviders = {
 }
 const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions'] as const
 const optionalCategories = [
+  'webhook',
+  'uptime',
   'i18n',
   'feature-flags',
   'import-export',
@@ -58,6 +60,12 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  webhook: [
+    '@molecule/api-webhook-capture',
+    '@molecule/api-webhook-http',
+    '@molecule/api-webhook-queue',
+  ],
+  uptime: ['@molecule/api-uptime-fetch', '@molecule/api-uptime-molecule'],
   i18n: ['@molecule/api-i18n-simple'],
   'feature-flags': ['@molecule/api-feature-flags-database'],
   'import-export': ['@molecule/api-import-export-csv'],
@@ -184,6 +192,8 @@ const schema = z.object({
   'import-export': z.string().optional(),
   'feature-flags': z.string().optional(),
   i18n: z.string().optional(),
+  uptime: z.string().optional(),
+  webhook: z.string().optional(),
   weather: z.string().optional(),
 })
 
@@ -357,6 +367,10 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-uptime-fetch" => Molecule.Uptime.Fetch,
+  "@molecule/api-uptime-molecule" => Molecule.Uptime.Hosted,
+  "@molecule/api-webhook-http" => Molecule.Webhook.HTTP,
+  "@molecule/api-webhook-queue" => Molecule.Webhook.Queue,
   "@molecule/api-feature-flags-database" => Molecule.FeatureFlags.Database,
   "@molecule/api-notification-center-database" => Molecule.NotificationCenter.Database,
   "@molecule/api-text-provenance-overlap" => Molecule.TextProvenance.Overlap,
@@ -390,7 +404,7 @@ transports = %{
 
 bonds =
   for category <-
-        ~w(feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
+        ~w(uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
       manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
@@ -418,6 +432,18 @@ limit =
   end
 
 providers = [{"cache", module, opts}, queue, limit]
+
+{bonds, providers} =
+  case manifest["webhook"] do
+    nil ->
+      {bonds, providers}
+
+    "@molecule/api-webhook-capture" ->
+      {[{"webhook", {Molecule.Webhook.Capture, []}} | bonds], providers}
+
+    package ->
+      {bonds, [{"webhook", Map.fetch!(transports, package), [name: Api.Webhook]} | providers]}
+  end
 
 providers =
   if manifest["i18n"] do
@@ -762,6 +788,41 @@ config :molecule_web, MoleculeWeb.Endpoint,
 
     if manifest["import-export"] do
       assert %{jobId: ^id, status: "pending"} = Molecule.ImportExport.get_job_status(id)
+    end
+  end
+
+  test "uptime and webhook registrations follow the manifest" do
+    manifest = Jason.decode!(File.read!("molecule.elixir.json"))
+    assert Molecule.Uptime.has_provider?() == is_binary(manifest["uptime"])
+    assert Molecule.Webhook.has_provider?() == is_binary(manifest["webhook"])
+    url = "http://127.0.0.1:1/test"
+
+    case manifest["uptime"] do
+      nil ->
+        :ok
+
+      "@molecule/api-uptime-fetch" ->
+        assert %{"status" => "down"} = Molecule.Uptime.probe(%{"url" => url})
+
+      "@molecule/api-uptime-molecule" ->
+        assert {Molecule.Uptime.Hosted, []} = Molecule.Uptime.provider!()
+    end
+
+    if manifest["webhook"] do
+      {provider, _} = Molecule.Webhook.provider!()
+      reg = Molecule.Webhook.register(url, ["change"], %{"retryCount" => 0})
+
+      case manifest["webhook"] do
+        "@molecule/api-webhook-capture" -> assert provider == Molecule.Webhook.Capture
+        "@molecule/api-webhook-http" -> assert provider == Molecule.Webhook.HTTP
+        "@molecule/api-webhook-queue" -> assert provider == Molecule.Webhook.Queue
+      end
+
+      unless provider == Molecule.Webhook.Capture,
+        do: assert(Enum.any?(Molecule.Webhook.list(), &(&1.id == reg.id)))
+
+      Molecule.Webhook.unregister(reg.id)
+      assert Molecule.Webhook.list() == []
     end
   end
 
