@@ -164,7 +164,11 @@ function scaffold(type) {
 }
 
 async function journey(browser, origin) {
-  const page = await browser.newPage({ baseURL: origin, viewport: { width: 1280, height: 1024 } })
+  const page = await browser.newPage({
+    baseURL: origin,
+    locale: 'en-US',
+    viewport: { width: 1280, height: 1024 },
+  })
   page.setDefaultTimeout(45000)
   const errors = { console: [], page: [], server: [] }
   const steps = []
@@ -178,6 +182,15 @@ async function journey(browser, origin) {
   })
   const field = (name) => page.getByLabel(name, { exact: true })
   const button = (name) => page.getByRole('button', { name, exact: true })
+  async function expectConfirmation(message) {
+    // Flutter may expose the live region as text or as a semantics label.
+    const confirmation = page
+      .getByText(message, { exact: true })
+      .or(page.getByLabel(message, { exact: true }))
+      .filter({ visible: true })
+      .first()
+    await expect(confirmation).toBeVisible({ timeout: 15000 })
+  }
   // Autofill groups switch Flutter's active text editor when focus changes.
   // Send native text input only after the labelled editor has taken focus.
   async function settleEditor(input) {
@@ -267,6 +280,7 @@ async function journey(browser, origin) {
     await action('Update profile', 'PATCH', `/api/users/${id}`, 200, () =>
       submit('Save changes', 'Name'),
     )
+    await expectConfirmation('Profile saved.')
     assert.equal((await restore('Reload saved profile')).name, updatedName)
     await field('Name').click()
     await expect(field('Name')).toHaveValue(updatedName, { timeout: 15000 })
@@ -275,6 +289,7 @@ async function journey(browser, origin) {
     await action('Change password', 'PATCH', `/api/users/${id}/password`, 200, () =>
       submit('Change password', 'New Password'),
     )
+    await expectConfirmation('Password updated.')
     await action('Sign out', 'POST', '/api/users/logout', 200, () => button('Sign out').click())
     await page.waitForURL('/#/login')
     assert.equal((await cookies()).length, 0)
@@ -351,14 +366,17 @@ async function verifyLive(project) {
   }
 }
 
+function currentRevision() {
+  return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+}
+
 try {
+  const mlclRevision = currentRevision()
   const scaffolds = [scaffold('app'), scaffold('full-stack')]
   const evidence = await verifyLive(join(scratch, 'flutter-full-stack'))
+  assert.equal(currentRevision(), mlclRevision, 'mlcl HEAD changed during Flutter verification')
   const report = {
-    mlclRevision: execFileSync('git', ['rev-parse', 'HEAD'], {
-      cwd: root,
-      encoding: 'utf8',
-    }).trim(),
+    mlclRevision,
     moleculeRevision: revision,
     scaffolds,
     ...evidence,
