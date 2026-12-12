@@ -396,6 +396,40 @@ async function verifyJourney(context, origin) {
   return steps
 }
 
+async function inspectBindings(api, env, database) {
+  const script = String.raw`
+    $app = require 'bootstrap/app.php';
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $registry = $app->make(Molecule\Bonds::class);
+    $active = ['database' => $app->make('db')->connection()->getDriverName()];
+    foreach (['cache','queue','email','analytics','secrets','uploads'] as $name) {
+        $binding = $app->make('molecule.'.$name);
+        if ($binding !== $registry->get($name)) exit(1);
+        $active[$name] = class_basename($binding);
+    }
+    echo json_encode($active, JSON_THROW_ON_ERROR);
+  `
+  const probe = await execa('php', ['-r', script], {
+    cwd: api,
+    env,
+    extendEnv: false,
+    reject: false,
+  })
+  assert.ok(!probe.failed, 'Laravel could not resolve the selected providers')
+  const bindings = JSON.parse(probe.stdout)
+  const sqlite = database === 'sqlite'
+  assert.deepEqual(bindings, {
+    database: sqlite ? 'sqlite' : 'pgsql',
+    cache: 'Cache',
+    queue: 'QueueProvider',
+    email: sqlite ? 'Mailgun' : 'SendGrid',
+    analytics: sqlite ? 'Axiom' : 'Mixpanel',
+    secrets: sqlite ? 'Environment' : 'Doppler',
+    uploads: sqlite ? 'FilesystemUploads' : 'S3Uploads',
+  })
+  return bindings
+}
+
 async function verifyScaffold(root, shape) {
   const fullStack = shape === 'full-stack'
   const project = join(root, `php-${shape}`)
@@ -422,6 +456,7 @@ async function verifyScaffold(root, shape) {
     ['emails-mailgun', 'emails-sendgrid'],
     ['analytics-axiom', 'analytics-mixpanel'],
     ['secrets-env', 'secrets-doppler'],
+    ['uploads-filesystem', 'uploads-s3'],
   ].map((pair) => pair.map((name) => `@molecule/api-${name}`))
   const comment = '@molecule/api-resource-comment'
   const realtime = '@molecule/api-realtime-ws'
@@ -459,6 +494,7 @@ async function verifyScaffold(root, shape) {
       reject: false,
     })
     assert.ok(!migration.failed, `Migration failed for ${provider}`)
+    const bindings = await inspectBindings(api, env, provider)
     const steps = ['typecheck', 'lint', 'unit']
     const check = JSON.parse(
       await run(project, ['check', '--steps', steps.join(','), '--json'], env),
@@ -475,7 +511,7 @@ async function verifyScaffold(root, shape) {
     }
     assert.equal(check.ok, true)
     const result = await verifyServers(project, api, env, provider)
-    if (fullStack) cases.push({ ...result, checks })
+    if (fullStack) cases.push({ ...result, checks, bindings })
   }
   for (const [from, to] of pairs) await swap(to, from)
   assert.deepEqual(await manifest(), initial, 'Provider round trip changed project state')

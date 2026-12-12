@@ -4,7 +4,7 @@
   "framework": "react",
   "appServer": "vite",
   "apiServer": "laravel",
-  "runtime": "a71c791d52380982dde8ef49d5c008add9f036f6",
+  "runtime": "e29e68be2288e35d9475b6caf20b2bb89f64adbd",
   "playwrightVersion": "1.64.1",
   "cases": [
     {
@@ -30,7 +30,16 @@
         "lint (app)",
         "unit (api)",
         "unit (app)"
-      ]
+      ],
+      "bindings": {
+        "database": "sqlite",
+        "cache": "Cache",
+        "queue": "QueueProvider",
+        "email": "Mailgun",
+        "analytics": "Axiom",
+        "secrets": "Environment",
+        "uploads": "FilesystemUploads"
+      }
     },
     {
       "database": "postgresql",
@@ -55,7 +64,16 @@
         "lint (app)",
         "unit (api)",
         "unit (app)"
-      ]
+      ],
+      "bindings": {
+        "database": "pgsql",
+        "cache": "Cache",
+        "queue": "QueueProvider",
+        "email": "SendGrid",
+        "analytics": "Mixpanel",
+        "secrets": "Doppler",
+        "uploads": "S3Uploads"
+      }
     }
   ]
 }
