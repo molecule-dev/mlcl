@@ -162,12 +162,27 @@ async function journey(browser, origin) {
   const button = (name) => page.getByRole('button', { name, exact: true })
   // Autofill groups switch Flutter's active text editor when focus changes.
   // Send native text input only after the labelled editor has taken focus.
+  async function settleEditor(input) {
+    await expect(input).toBeFocused()
+    // Flutter synchronizes its semantics input with the Dart controller at
+    // frame boundaries. Wait for that round trip before typing or submitting.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          globalThis.requestAnimationFrame(() =>
+            globalThis.requestAnimationFrame(() => resolve(true)),
+          ),
+        ),
+    )
+    await expect(input).toBeFocused()
+  }
   async function fill(name, value) {
     const input = field(name)
     await input.click()
-    await expect(input).toBeFocused()
+    await settleEditor(input)
     await page.keyboard.press('ControlOrMeta+a')
     await page.keyboard.insertText(value)
+    await settleEditor(input)
     // Keep credentials out of assertion failures while checking the active editor.
     await expect
       .poll(async () => (await input.inputValue()) === value, {
