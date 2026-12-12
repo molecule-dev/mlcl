@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { act } from 'react'
-import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 
 import { createJWTAuthClient } from '@molecule/app-auth'
@@ -11,6 +10,7 @@ import { AuthProvider } from '@molecule/app-react'
 import { MemoryRouter } from '@molecule/app-routing-react-router'
 
 import { setupAppUiTailwind } from '../bonds/app-ui-tailwind.js'
+import { mountApp } from '../test-utils/renderApp.js'
 import { Header } from './Header.js'
 
 vi.mock('@molecule/app-header-react', async () => {
@@ -46,22 +46,19 @@ it('shows Account navigation after sign-in and marks it current after clicking',
     autoRefresh: false,
     logoutEndpoint: null,
   })
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  const account = () => container.querySelector<HTMLAnchorElement>('a[href="/settings"]')
+  let mounted: Awaited<ReturnType<typeof mountApp>> | undefined
 
   try {
     await client.initialize()
-    await act(async () => {
-      root.render(
-        <MemoryRouter initialEntries={['/login']} signInPath={false}>
-          <AuthProvider client={client}>
-            <Header />
-          </AuthProvider>
-        </MemoryRouter>,
-      )
-    })
+    mounted = await mountApp(
+      <MemoryRouter initialEntries={['/login']} signInPath={false}>
+        <AuthProvider client={client}>
+          <Header />
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    const account = () =>
+      mounted?.container.querySelector<HTMLAnchorElement>('a[href="/settings"]') ?? null
     expect(account()).toBeNull()
 
     await act(async () => {
@@ -83,10 +80,7 @@ it('shows Account navigation after sign-in and marks it current after clicking',
     })
     expect(account()).toBeNull()
   } finally {
-    await act(async () => {
-      root.unmount()
-    })
-    container.remove()
+    await mounted?.unmount()
     client.destroy()
     vi.unstubAllGlobals()
   }

@@ -132,9 +132,11 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     await writeFile(viteConfig, viteSource.replace(viteExport, `${rustProxy}\n${viteExport}`))
     const templates = join(getTemplatesDir(), 'rust/full-stack')
     await mkdir(join(app, 'src', '__tests__'), { recursive: true })
+    await mkdir(join(app, 'src', 'test-utils'), { recursive: true })
     for (const path of [
       'e2e/rust-auth.spec.ts',
       'src/__tests__/Home.test.tsx',
+      'src/test-utils/renderApp.tsx',
       'vitest.config.ts',
     ]) {
       await writeFile(join(app, path), await readFile(join(templates, `${path}.tpl`)), {

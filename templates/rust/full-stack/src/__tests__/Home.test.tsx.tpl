@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { act } from 'react'
-import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 
 import { createJWTAuthClient } from '@molecule/app-auth'
@@ -9,6 +8,7 @@ import { AuthProvider, I18nProvider } from '@molecule/app-react'
 import { setupAppUiTailwind } from '../bonds/app-ui-tailwind.js'
 import { i18nProvider } from '../bonds/i18n-default.js'
 import { Home } from '../pages/Home.js'
+import { mountApp } from '../test-utils/renderApp.js'
 
 it('updates the greeting as the active session and profile change', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -18,27 +18,23 @@ it('updates the greeting as the active session and profile change', async () => 
     autoRefresh: false,
     logoutEndpoint: null,
   })
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = createRoot(host)
-  const greeting = () => host.querySelector('h1')?.textContent
+  let mounted: Awaited<ReturnType<typeof mountApp>> | undefined
+  const greeting = () => mounted?.container.querySelector('h1')?.textContent
   const expectedGreeting = (name: string) => `${i18nProvider.t('home.greeting')}${name}!`
 
   try {
     await i18nProvider.setLocale(i18nProvider.getLocale())
     await client.initialize()
-    await act(async () => {
-      root.render(
-        <I18nProvider provider={i18nProvider}>
-          <AuthProvider client={client}>
-            <Home />
-            <button type="button" onClick={() => void client.logout()}>
-              End fixture session
-            </button>
-          </AuthProvider>
-        </I18nProvider>,
-      )
-    })
+    mounted = await mountApp(
+      <I18nProvider provider={i18nProvider}>
+        <AuthProvider client={client}>
+          <Home />
+          <button type="button" onClick={() => void client.logout()}>
+            End fixture session
+          </button>
+        </AuthProvider>
+      </I18nProvider>,
+    )
     const anonymous = expectedGreeting(i18nProvider.t('home.world'))
     await expect.poll(greeting, { message: 'Greeting before sign-in' }).toBe(anonymous)
 
@@ -58,14 +54,11 @@ it('updates the greeting as the active session and profile change', async () => 
       .toBe(expectedGreeting(user.email))
 
     await act(async () => {
-      host.querySelector('button')?.click()
+      mounted?.container.querySelector('button')?.click()
     })
     await expect.poll(greeting, { message: 'Greeting after sign-out' }).toBe(anonymous)
   } finally {
-    await act(async () => {
-      root.unmount()
-    })
-    host.remove()
+    await mounted?.unmount()
     client.destroy()
     vi.unstubAllGlobals()
   }
