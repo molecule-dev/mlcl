@@ -79,6 +79,23 @@ describe('mlcl Kotlin app commands', () => {
     expect(existsSync(join(app, 'package.json'))).toBe(false)
   })
 
+  it.each([
+    ['timeline', 'insertion-order'],
+    ['color-picker', 'rgb'],
+    ['date-range-picker', 'single'],
+    ['tree-view', 'expanded'],
+  ])('changes and restores the %s profile', async (category, variant) => {
+    const key = category.replaceAll('-', '_').toUpperCase()
+    const active = `@molecule/app-${category}-default`
+    const other = `@molecule/app-${category}-${variant}`
+    const source = original + `const val ${key}_PROVIDER = "${active}"\r\n`
+    writeFileSync(bonds, source)
+    await run(Add, [other, '--inject'])
+    expect(readFileSync(bonds, 'utf8')).toBe(source.replace(active, other))
+    await run(Swap, [active, '--replace', other])
+    expect(readFileSync(bonds, 'utf8')).toBe(source)
+  })
+
   it('leaves bundled alternatives inactive without --inject', async () => {
     await run(Add, [compose, '--no-install'])
     expect(readFileSync(bonds, 'utf8')).toBe(original)

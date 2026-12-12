@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kotlinApp": {
-    "revision": "171aa48b0f71ecea1bdfb2b8b6a9abccc7391da4",
+    "revision": "3c78bb5c7d871bf124b5f6bbb74e480cca8f1be1",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -19,6 +19,22 @@
       "theme": [
         "@molecule/app-theme-material",
         "@molecule/app-theme-glass"
+      ],
+      "timeline": [
+        "@molecule/app-timeline-default",
+        "@molecule/app-timeline-insertion-order"
+      ],
+      "color-picker": [
+        "@molecule/app-color-picker-default",
+        "@molecule/app-color-picker-rgb"
+      ],
+      "date-range-picker": [
+        "@molecule/app-date-range-picker-default",
+        "@molecule/app-date-range-picker-single"
+      ],
+      "tree-view": [
+        "@molecule/app-tree-view-default",
+        "@molecule/app-tree-view-expanded"
       ]
     }
   },

@@ -195,6 +195,20 @@ npx mlcl check
 npm run dev
 ```
 
+Kotlin provider names select implementations bundled in the pinned workspace.
+Use `--inject` to update `app/src/commonMain/kotlin/Bonds.kt`. Use `--replace`
+with the active provider name to protect against stale swaps.
+
+| Category | Default | Alternative |
+| --- | --- | --- |
+| State | `@molecule/app-state-flow` | `@molecule/app-state-compose` |
+| Storage | `@molecule/app-storage-preferences` | `@molecule/app-storage-memory` |
+| Theme | `@molecule/app-theme-material` | `@molecule/app-theme-glass` |
+| Timeline | `@molecule/app-timeline-default` | `@molecule/app-timeline-insertion-order` |
+| Color picker | `@molecule/app-color-picker-default` | `@molecule/app-color-picker-rgb` |
+| Date range | `@molecule/app-date-range-picker-default` | `@molecule/app-date-range-picker-single` |
+| Tree view | `@molecule/app-tree-view-default` | `@molecule/app-tree-view-expanded` |
+
 Use `npm run desktop` for the JVM app. The web development server forwards
 `/api` to `http://localhost:4000` by default. Set `MOLECULE_API_URL` to change
 that target. Deploy `app/build/dist/wasmJs/productionExecutable/` with

@@ -69,11 +69,10 @@ export async function changeKotlinBonds(
       const [category, choices] = match
       if (selections.has(category)) throw new Error(`Specify only one Kotlin ${category} provider.`)
       selections.add(category)
-      const current = declarations.get(category.toUpperCase())
+      const selection = category.replaceAll('-', '_').toUpperCase()
+      const current = declarations.get(selection)
       if (!current || !choices.includes(current.name)) {
-        throw new Error(
-          `Expected a known ${category.toUpperCase()}_PROVIDER selection in ${bindings}.`,
-        )
+        throw new Error(`Expected a known ${selection}_PROVIDER selection in ${bindings}.`)
       }
       if (options.replace !== undefined && options.replace !== current.name) {
         throw new Error(
