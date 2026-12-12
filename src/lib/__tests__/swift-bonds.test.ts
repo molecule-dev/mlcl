@@ -100,7 +100,7 @@ describe('Swift app wiring', () => {
     }
     await changeSwiftBonds(app, ['@molecule/app-auth'], { inject: true })
     const result = await readFile(source, 'utf8')
-    expect(result).toContain('HistoryStore<String>')
+    expect(result).toContain('ReduxStore<String>')
     expect(result).toContain('MoleculeTheme.glass')
     expect(result).toContain('FileStorage(directory:')
     expect(result).toContain(
@@ -123,7 +123,7 @@ describe('Swift app wiring', () => {
     expect(wired).toContain(
       'Translations(locale: locale).packs.filter { packages.contains($0.key) }',
     )
-    expect(wired).toContain('HistoryStore<String>')
+    expect(wired).toContain('ReduxStore<String>')
     expect(swiftPackages([name, name], app)).toEqual([...swiftPackages([]), name])
     for (const invalid of ['@molecule/app-locales-missing', name + '")', name + '/../secret']) {
       await expect(changeSwiftBonds(app, [invalid], { inject: true })).rejects.toThrow(
@@ -131,6 +131,43 @@ describe('Swift app wiring', () => {
       )
     }
     expect(await readFile(source, 'utf8')).toBe(wired)
+  })
+  it('wires application services and shared account features only once', async () => {
+    const packages = [
+      'bonds-default',
+      'bonds-default-react',
+      'auth-shell-solid',
+      'auth-shell-react',
+      'settings-panel-svelte',
+      'auth-ui-vue',
+      'ide-angular',
+      'query-tanstack',
+      'i18n-i18next',
+      'icons-molecule',
+      'realtime-socketio',
+      'file-upload-filepond',
+      'routing-next',
+      'ai-voice-parakeet',
+    ].map((name) => '@molecule/app-' + name)
+    await changeSwiftBonds(app, packages, { inject: true })
+    const generated = await readFile(source, 'utf8')
+    for (const name of packages) expect(generated).toContain(JSON.stringify(name))
+    for (const model of [
+      'AppRuntime',
+      'AuthShellState',
+      'AccountPanelState',
+      'OAuthExchange',
+      'IDEWorkspaceSession',
+      'DocumentCache<Value>',
+      'TranslationProvider',
+      'MoleculeIcons',
+      'SocketIOProvider',
+      'FilePondUploader',
+      'NextNavigator',
+      'ParakeetVoiceProvider',
+    ]) {
+      expect(generated.split(' = ' + model + '\n'), model).toHaveLength(2)
+    }
   })
   it('injects typed cache, routing, events, realtime and native device contracts', async () => {
     const requested = [
@@ -140,6 +177,7 @@ describe('Swift app wiring', () => {
       'logger',
       'analytics',
       'realtime',
+      'realtime-socketio',
       'network',
       'badge',
       'clipboard',
@@ -161,6 +199,7 @@ describe('Swift app wiring', () => {
       'Logger = EventClient',
       'AnalyticsClient = EventClient',
       'WebSocketClient()',
+      'SocketIOClient = SocketIOProvider',
       'Notifications = Inbox',
       'Share = MoleculeShare',
       'DeviceBonds.network',
@@ -171,7 +210,9 @@ describe('Swift app wiring', () => {
       'DeviceBonds.recorder',
     ])
       expect(content).toContain(token)
-    expect(() => swiftPackages(['@molecule/app-realtime-socketio'])).toThrow('No native Swift')
+    expect(() => swiftPackages(['@molecule/app-realtime-socketio-unknown'])).toThrow(
+      'No native Swift',
+    )
   })
   it('resolves supported renderer aliases to one Swift declaration per feature', async () => {
     const names = [

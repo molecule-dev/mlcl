@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { swiftBindingNames } from '../dist/lib/swift-bonds.js'
+import { swiftBindingNames, swiftPackages } from '../dist/lib/swift-bonds.js'
 
 const cli = resolve(import.meta.dirname, '../bin/run.js')
 const contracts = process.argv[2] === '--contracts'
@@ -55,7 +55,27 @@ function scaffold(type) {
   const wiring = () => readFileSync(join(app, 'Sources/AppModel/Bonds.swift'), 'utf8')
   mlcl(root, 'add', '@molecule/app-auth', '--inject')
   assert.ok(wiring().includes('"@molecule/app-auth"'))
-  const bindings = type === 'app' ? swiftBindingNames() : []
+  const bindings =
+    type === 'app' ? swiftBindingNames().filter((name) => name !== '@molecule/app-auth') : []
+  if (type === 'app') {
+    const english = join(app, 'Vendor/Molecule/Sources/MoleculeCore/Resources/locales/en.json')
+    const locales = Object.keys(JSON.parse(readFileSync(english, 'utf8')))
+    assert.ok(locales.length > 0)
+    for (const locale of locales) assert.match(locale, /^@molecule\/app-locales-[a-z0-9-]+$/)
+    bindings.push(...locales)
+    assert.equal(new Set(bindings).size, bindings.length)
+    const inventory = JSON.parse(readFileSync(join(app, 'Vendor/Molecule/parity.json'), 'utf8'))
+    const packages = Object.keys(inventory.packages)
+    const supported = new Set([...bindings, '@molecule/app-auth'])
+    for (const name of packages) {
+      if (!supported.has(name)) {
+        assert.ok(swiftPackages([name], app).includes(name), name)
+        supported.add(name)
+      }
+    }
+    assert.deepEqual([...supported].sort(), packages.sort())
+    receipt.inventorySize = packages.length
+  }
   if (bindings.length) {
     mlcl(root, 'add', ...bindings, '--inject')
     const generated = wiring()

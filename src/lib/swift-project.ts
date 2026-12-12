@@ -13,7 +13,7 @@ import { ensureRootNpmrc, ENV_SECRETS_GITIGNORE } from './scaffold.js'
 import { swiftPackages, writeSwiftBonds } from './swift-bonds.js'
 
 // SwiftPM cannot resolve a package in a Git repository subdirectory.
-export const SWIFT_REVISION = '42b1ddab6ce25e9b79a1ba53fafc70b41a13a147'
+export const SWIFT_REVISION = 'f1057a17e90ec38c582de2d24d461a955be43262'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 const template = fileURLToPath(new URL('../../templates/swift', import.meta.url))
 const cli = fileURLToPath(new URL('../../bin/run.js', import.meta.url))
@@ -37,6 +37,7 @@ async function copyPackage(app: string, localSource?: string): Promise<void> {
         'set',
         '--no-cone',
         '/swift/Package.swift',
+        '/swift/parity.json',
         '/swift/Sources',
         '/swift/Tests',
         '/LICENSE',
@@ -48,7 +49,7 @@ async function copyPackage(app: string, localSource?: string): Promise<void> {
     const vendor = join(app, 'Vendor', 'Molecule')
     await mkdir(vendor, { recursive: true })
     for (const file of ['LICENSE', 'NOTICE']) await cp(join(root, file), join(vendor, file))
-    for (const file of ['Package.swift', 'Sources', 'Tests']) {
+    for (const file of ['Package.swift', 'parity.json', 'Sources', 'Tests']) {
       await cp(join(root, 'swift', file), join(vendor, file), { recursive: true })
     }
     // Exercise the generated app entry point with the exact lifecycle assertions of the SDK.

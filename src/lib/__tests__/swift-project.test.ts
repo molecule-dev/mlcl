@@ -57,6 +57,7 @@ describe('SwiftPM project generator', () => {
     await writeFile(join(source, 'swift/Tests/MoleculeTests/AuthLiveTests.swift'), contract)
     for (const path of [
       'swift/Package.swift',
+      'swift/parity.json',
       'swift/Sources/Client.swift',
       'swift/.env',
       'LICENSE',
@@ -68,6 +69,7 @@ describe('SwiftPM project generator', () => {
     expect(result.packages).toContain('@molecule/app-state-redux')
     expect(result.packages).not.toContain('@molecule/app-state-zustand')
     const vendor = join(root, 'app/Vendor/Molecule')
+    expect(await readFile(join(vendor, 'parity.json'), 'utf8')).toBe('swift/parity.json')
     expect(existsSync(join(vendor, '.env'))).toBe(false)
     expect(await readFile(join(vendor, 'NOTICE'), 'utf8')).toBe('NOTICE')
     expect(await readFile(join(vendor, 'Sources/Client.swift'), 'utf8')).toBe(
@@ -77,7 +79,7 @@ describe('SwiftPM project generator', () => {
       'import AppModel\n' + contract.replace('AuthViewModel(', 'Account.model('),
     )
     expect(await readFile(join(root, 'app/Sources/AppModel/Bonds.swift'), 'utf8')).toContain(
-      'HistoryStore',
+      'ReduxStore<String>',
     )
     expect(
       JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).molecule.swift.revision,

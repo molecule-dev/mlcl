@@ -5,6 +5,31 @@ import MoleculeCore
 import XCTest
 
 final class AppModelTests: XCTestCase {
+  #if os(Linux)
+    @MainActor func testCredentialProtection() async throws {
+      let endpoint = try Account.endpoint(environment: [:])
+      let name = UUID().uuidString
+      let value = Data(UUID().uuidString.utf8)
+      for environment in [[:], ["MOLECULE_STORAGE_KEY": "invalid"]] {
+        let session = AppBonds.credentials(baseURL: endpoint, environment: environment)
+        try await session.write(value, for: name)
+        let disk = try await AppBonds.storage.read(name)
+        XCTAssertNil(disk)
+      }
+      let key = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
+      let config = ["MOLECULE_STORAGE_KEY": key.base64EncodedString()]
+      let first = AppBonds.credentials(baseURL: endpoint, environment: config)
+      try await first.write(value, for: name)
+      let encrypted = try await AppBonds.storage.read(name)
+      XCTAssertNotNil(encrypted)
+      XCTAssertNotEqual(encrypted, value)
+      let next = AppBonds.credentials(baseURL: endpoint, environment: config)
+      let restored = try await next.read(name)
+      XCTAssertEqual(restored, value)
+      try await next.write(nil, for: name)
+    }
+  #endif
+
   func testEndpoint() throws {
     XCTAssertEqual(
       try Account.endpoint(environment: [:]).absoluteString, "http://127.0.0.1:4000/api")

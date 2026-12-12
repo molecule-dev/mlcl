@@ -13,7 +13,7 @@ const providers = {
   state: {
     '@molecule/app-state-zustand': 'StateStore<String>("")',
     '@molecule/app-state-jotai': 'AtomBinding<String>("")',
-    '@molecule/app-state-redux': 'HistoryStore<String>("")',
+    '@molecule/app-state-redux': 'ReduxStore<String>("")',
   },
   theme: {
     '@molecule/app-theme-css-variables': 'MoleculeTheme()',
@@ -312,32 +312,248 @@ const bindings: Record<string, [string, string]> = {
     'public typealias IframePreview = WebPreview',
   ],
   '@molecule/app-http-axios': ['MoleculeAuth', 'public typealias RequestClient = APIClient'],
+  '@molecule/app-calendar-fullcalendar': [
+    'MoleculeFeatures',
+    'public typealias CalendarFullCalendar = FullCalendarAdapter',
+  ],
+  '@molecule/app-data-table-tanstack': [
+    'MoleculeFeatures',
+    'public typealias DataTableTanStack = TanStackAdapter',
+  ],
+  '@molecule/app-kanban-default': [
+    'MoleculeFeatures',
+    'public typealias KanbanDefault = DefaultKanbanAdapter',
+  ],
+  '@molecule/app-charts-chartjs': [
+    'MoleculeFeatures',
+    'public typealias ChartsChartJS = ChartJSAdapter',
+  ],
+  '@molecule/app-maps-leaflet': [
+    'MoleculeFeatures',
+    'public typealias MapsLeaflet = LeafletAdapter',
+  ],
+  '@molecule/app-audio-expo': [
+    'MoleculeFeatures',
+    'public typealias AudioExpo = ExpoAudioProvider',
+  ],
+  '@molecule/app-audio-howler': [
+    'MoleculeFeatures',
+    'public typealias AudioHowler = HowlerAudioProvider',
+  ],
+  '@molecule/app-audio-recording-expo': [
+    'MoleculeFeatures',
+    'public typealias RecordingExpo = ExpoRecordingCapture',
+  ],
+  '@molecule/app-audio-recording-media-recorder': [
+    'MoleculeFeatures',
+    'public typealias RecordingMediaRecorder = MediaRecorderCapture',
+  ],
+  '@molecule/app-video-expo': [
+    'MoleculeFeatures',
+    'public typealias VideoExpo = ExpoVideoProvider',
+  ],
+  '@molecule/app-video-hls': ['MoleculeFeatures', 'public typealias VideoHLS = HLSVideoProvider'],
+  '@molecule/app-file-upload-filepond': [
+    'MoleculeFeatures',
+    'public typealias FileUploadFilePond = FilePondUploader',
+  ],
+  '@molecule/app-routing-angular-router': [
+    'MoleculeCore',
+    'public typealias AngularRouter = AngularNavigator',
+  ],
+  '@molecule/app-routing-next': ['MoleculeCore', 'public typealias NextRouter = NextNavigator'],
+  '@molecule/app-routing-react-navigation': [
+    'MoleculeCore',
+    'public typealias ReactNavigation = ScreenNavigator',
+  ],
+  '@molecule/app-routing-react-router': [
+    'MoleculeCore',
+    'public typealias ReactRouter = ReactNavigator',
+  ],
+  '@molecule/app-routing-solid-router': [
+    'MoleculeCore',
+    'public typealias SolidRouter = SolidNavigator',
+  ],
+  '@molecule/app-routing-sveltekit': [
+    'MoleculeCore',
+    'public typealias SvelteKitRouter = KitNavigator',
+  ],
+  '@molecule/app-routing-vue-router': ['MoleculeCore', 'public typealias VueRouter = VueNavigator'],
+  '@molecule/app-bonds-default': [
+    'MoleculeFeatures',
+    'public typealias ApplicationRuntime = AppRuntime',
+  ],
+  '@molecule/app-badge-capacitor': [
+    'MoleculeFeatures',
+    'public typealias BadgeBridge = CapacitorBadge',
+  ],
+  '@molecule/app-clipboard-react-native': [
+    'MoleculeFeatures',
+    'public typealias ClipboardRN = ReactNativeClipboard',
+  ],
+  '@molecule/app-clipboard-web': [
+    'MoleculeFeatures',
+    'public typealias ClipboardBrowser = WebClipboard',
+  ],
+  '@molecule/app-network-react-native': [
+    'MoleculeFeatures',
+    'public typealias NetInfoBridge = ReactNativeNetwork',
+  ],
+  '@molecule/app-share-capacitor': [
+    'MoleculeFeatures',
+    'public typealias ShareBridge = CapacitorShare',
+  ],
+  '@molecule/app-platform': ['MoleculeFeatures', 'public typealias RuntimePlatform = HostPlatform'],
+  '@molecule/app-icons': ['MoleculeUI', 'public typealias Icons = IconLibrary'],
+  '@molecule/app-icons-molecule': ['MoleculeUI', 'public typealias IconsMolecule = MoleculeIcons'],
+  '@molecule/app-ui-showcase': ['MoleculeUI', 'public typealias UIShowcase = ComponentShowcase'],
+  '@molecule/app-inline-style-dom': [
+    'MoleculeFeatures',
+    'public typealias InlineStyleDOM = WebInlineStyle',
+  ],
+  '@molecule/app-overlay-dom': [
+    'MoleculeFeatures',
+    'public typealias OverlayDOM = WebOverlayStack',
+  ],
+  '@molecule/app-pointer-events-dom': [
+    'MoleculeFeatures',
+    'public typealias PointerEventsDOM = WebPointerStream',
+  ],
+  '@molecule/app-pwa-default': [
+    'MoleculeFeatures',
+    'public typealias PWADefault = ProgressiveWebApp',
+  ],
+  '@molecule/app-service-worker-default': [
+    'MoleculeFeatures',
+    'public typealias ServiceWorkerDefault = WebWorkerPolicy',
+  ],
+  '@molecule/app-version': [
+    'MoleculeFeatures',
+    'public typealias VersionClient = WebVersionMonitor',
+  ],
+  '@molecule/app-vite-config-default': [
+    'MoleculeFeatures',
+    'public typealias ViteConfigDefault = WebBuildConfig',
+  ],
+  '@molecule/app-ide': ['MoleculeFeatures', 'public typealias IDEWorkspace = WorkspaceLayout'],
+  '@molecule/app-ide-default': [
+    'MoleculeFeatures',
+    'public typealias IDEDefault = DefaultWorkspaceProvider',
+  ],
+  '@molecule/app-e2e': ['MoleculeFeatures', 'public typealias E2E = E2ERunner'],
+  '@molecule/app-e2e-fixtures-default': [
+    'MoleculeFeatures',
+    'public typealias E2EFixturesDefault = E2EFixtures',
+  ],
+  '@molecule/app-e2e-playwright': [
+    'MoleculeFeatures',
+    'public typealias E2EPlaywright = PlaywrightProvider',
+  ],
+  '@molecule/app-e2e-preview': [
+    'MoleculeFeatures',
+    'public typealias E2EPreview = PreviewProvider',
+  ],
+  '@molecule/app-i18n-i18next': ['MoleculeCore', 'public typealias I18next = TranslationProvider'],
+  '@molecule/app-i18n-react-i18next': [
+    'MoleculeCore',
+    'public typealias TranslationObserver = TranslationProvider',
+  ],
+  '@molecule/app-realtime-socketio': [
+    'MoleculeCore',
+    'public typealias SocketIOClient = SocketIOProvider',
+  ],
+  '@molecule/app-utilities': ['MoleculeCore', 'public typealias AppUtilities = MoleculeUtilities'],
+  '@molecule/app-react': ['MoleculeFeatures', 'public typealias ReactHooks = ReactBindings'],
+  '@molecule/app-react-native': [
+    'MoleculeFeatures',
+    'public typealias NativeHooks = ReactNativeBindings',
+  ],
+  '@molecule/app-angular': [
+    'MoleculeFeatures',
+    'public typealias AngularServices = AngularBindings',
+  ],
+  '@molecule/app-vue': ['MoleculeFeatures', 'public typealias VueComposables = VueBindings'],
+  '@molecule/app-solid': ['MoleculeFeatures', 'public typealias SolidSignals = SolidBindings'],
+  '@molecule/app-svelte': ['MoleculeFeatures', 'public typealias SvelteStores = SvelteBindings'],
+  '@molecule/app-framework-conformance': [
+    'MoleculeFeatures',
+    'public typealias BindingTrace = FrameworkConformance<Int>',
+  ],
+  '@molecule/app-ai-voice-parakeet': [
+    'MoleculeFeatures',
+    'public typealias ParakeetVoice = ParakeetVoiceProvider',
+  ],
+  '@molecule/app-ai-voice-whisper': [
+    'MoleculeFeatures',
+    'public typealias WhisperVoice = WhisperVoiceProvider',
+  ],
+  '@molecule/app-ai-voice-whistle': [
+    'MoleculeFeatures',
+    'public typealias WhistleVoice = WhistleVoiceProvider',
+  ],
+  '@molecule/app-styling': ['MoleculeUI', 'public typealias Styling = StyleRules'],
+  '@molecule/app-theme-nativewind': [
+    'MoleculeUI',
+    'public typealias ThemeNativewind = NativeThemeController',
+  ],
+  '@molecule/app-ui-tailwind-glass': [
+    'MoleculeUI',
+    'public typealias UITailwindGlass = GlassClassMap',
+  ],
+  '@molecule/app-styling-tailwind': [
+    'MoleculeUI',
+    'public typealias StylingTailwind = TailwindStyles',
+  ],
+  '@molecule/app-ui-nativewind': ['MoleculeUI', 'public typealias UINativewind = NativeClassMap'],
+  '@molecule/app-ui-tailwind': ['MoleculeUI', 'public typealias UITailwind = TailwindPalette'],
+  '@molecule/app-react-ui-kit-components': [
+    'MoleculeUI',
+    'public typealias ReactUIKITComponents = SharedKit',
+  ],
+  '@molecule/app-ui-angular': ['MoleculeUI', 'public typealias UIAngular = NativeForm'],
+  '@molecule/app-ui-react': ['MoleculeUI', 'public typealias UIReact = NativeForm'],
+  '@molecule/app-ui-react-native': ['MoleculeUI', 'public typealias UIReactNative = NativeForm'],
+  '@molecule/app-ui-solid': ['MoleculeUI', 'public typealias UISolid = NativeForm'],
+  '@molecule/app-ui-svelte': ['MoleculeUI', 'public typealias UISvelte = NativeForm'],
+  '@molecule/app-ui-vue': ['MoleculeUI', 'public typealias UIVue = NativeForm'],
   '@molecule/app-bond': ['MoleculeCore', 'public static let registry = BondRegistry()'],
-  '@molecule/app-routing': ['MoleculeCore', 'public typealias Router = Navigation'],
+  '@molecule/app-routing': [
+    'MoleculeCore',
+    'public typealias Router = Navigation\n  public typealias AppRouter = NativeRouter',
+  ],
   '@molecule/app-query': [
     'MoleculeCore',
-    'public typealias Query<Value: Sendable> = QueryCache<Value>',
+    'public typealias Query<Value: Sendable> = QueryCache<Value>\n  public typealias QueryResources = QueryResource',
   ],
-  '@molecule/app-query-memory': ['MoleculeCore', 'public static let cache = QueryCache<Data>()'],
+  '@molecule/app-query-memory': [
+    'MoleculeCore',
+    'public static let cache = QueryCache<Data>()\n  public typealias MemoryQueries = MemoryQueryClient',
+  ],
   '@molecule/app-analytics': ['MoleculeCore', 'public typealias AnalyticsClient = EventClient'],
   '@molecule/app-logger': ['MoleculeCore', 'public typealias Logger = EventClient'],
   '@molecule/app-realtime': [
     'MoleculeCore',
-    'public static let realtime: any Realtime = WebSocketClient()',
+    'public static let realtime: any Realtime = WebSocketClient()\n  public typealias RealtimeAPI = RealtimeBinding',
   ],
-  '@molecule/app-notification-center': ['MoleculeCore', 'public typealias Notifications = Inbox'],
+  '@molecule/app-notification-center': [
+    'MoleculeCore',
+    'public typealias Notifications = Inbox\n  public typealias FeedOptions = NotificationCenterOptions',
+  ],
   '@molecule/app-notification-center-default': [
     'MoleculeCore',
-    'public static func inbox() -> Inbox { Inbox() }',
+    'public static func inbox() -> Inbox { Inbox() }\n  public typealias FeedProvider = DefaultNotificationProvider',
   ],
   '@molecule/app-i18n-default': [
     'MoleculeCore',
     'public static func translations(_ tag: String) throws -> Translations {\n    try Translations(locale: tag)\n  }',
   ],
-  '@molecule/app-audio': ['MoleculeFeatures', 'public typealias Audio = Playback'],
+  '@molecule/app-audio': [
+    'MoleculeFeatures',
+    'public typealias Audio = Playback\n  public typealias AudioSessionModel = MediaSession',
+  ],
   '@molecule/app-audio-recording': [
     'MoleculeFeatures',
-    'public typealias Recorder = RecordingSession\n  public static let microphone = DeviceBonds.recorder',
+    'public typealias Recorder = RecordingSession\n  public typealias AudioRecording = AudioRecordingService\n  public static let microphone = DeviceBonds.recorder',
   ],
   '@molecule/app-network': ['MoleculeFeatures', 'public static let network = DeviceBonds.network'],
   '@molecule/app-device-calendar': [
@@ -368,17 +584,29 @@ const bindings: Record<string, [string, string]> = {
     'MoleculeCore',
     'public typealias State<Value: Sendable> = StateStore<Value>',
   ],
-  '@molecule/app-i18n': ['MoleculeCore', 'public typealias LocalePack = Translations'],
-  '@molecule/app-forms': ['MoleculeUI', 'public typealias Form = AccountForm'],
+  '@molecule/app-i18n': [
+    'MoleculeCore',
+    'public typealias LocalePack = Translations\n  public typealias LocaleProvider = TranslationProvider',
+  ],
+  '@molecule/app-forms': [
+    'MoleculeUI',
+    'public typealias Form = AccountForm\n  public typealias FormControl = FormController',
+  ],
   '@molecule/app-ui': ['MoleculeUI', 'public typealias Column<Row> = MoleculeColumn<Row>'],
   '@molecule/app-calendar': ['MoleculeFeatures', 'public typealias Calendar = Schedule'],
   '@molecule/app-charts': ['MoleculeFeatures', 'public typealias Chart = ChartModel'],
   '@molecule/app-maps': ['MoleculeFeatures', 'public typealias Map = MapModel'],
-  '@molecule/app-video': ['MoleculeFeatures', 'public typealias Video = Playback'],
+  '@molecule/app-video': [
+    'MoleculeFeatures',
+    'public typealias Video = Playback\n  public typealias VideoPlayerModel = VideoPlaybackController',
+  ],
   '@molecule/app-markdown': ['MoleculeFeatures', 'public typealias Markdown = MarkdownDocument'],
   '@molecule/app-code-editor': ['MoleculeFeatures', 'public typealias Editor = CodeWorkspace'],
   '@molecule/app-rich-text': ['MoleculeFeatures', 'public typealias RichText = TextDocument'],
-  '@molecule/app-file-upload': ['MoleculeFeatures', 'public typealias Uploads = UploadQueue'],
+  '@molecule/app-file-upload': [
+    'MoleculeFeatures',
+    'public typealias Uploads = UploadQueue\n  public typealias UploadInstance = FileUploadInstance',
+  ],
   '@molecule/app-kanban': [
     'MoleculeFeatures',
     'public typealias Board<Card: Identifiable & Sendable> = KanbanBoard<Card> where Card.ID: Sendable',
@@ -387,6 +615,23 @@ const bindings: Record<string, [string, string]> = {
     'MoleculeFeatures',
     'public typealias Table<Row: Identifiable & Sendable> = TableModel<Row> where Row.ID: Sendable',
   ],
+}
+
+bindings['@molecule/app-query-tanstack'] = [
+  'MoleculeCore',
+  'public typealias ObservableCache<Value: Sendable> = DocumentCache<Value>',
+]
+const appBindings: Record<string, [string, string]> = {
+  'auth-shell': ['MoleculeUI', 'public typealias AuthShell = AuthShellState'],
+  'auth-ui': ['MoleculeUI', 'public typealias AuthUI = OAuthExchange'],
+  'settings-panel': ['MoleculeUI', 'public typealias AccountSettings = AccountPanelState'],
+  ide: ['MoleculeFeatures', 'public typealias WorkspaceEditor = IDEWorkspaceSession'],
+  'bonds-default': bindings['@molecule/app-bonds-default'],
+}
+for (const [feature, binding] of Object.entries(appBindings)) {
+  for (const renderer of ['angular', 'react', 'solid', 'svelte', 'vue']) {
+    bindings[`@molecule/app-${feature}-${renderer}`] = binding
+  }
 }
 
 // These web packages share a native model across all five renderers. Reuse
@@ -741,11 +986,19 @@ ${extras.map(([, declaration]) => '  ' + declaration + '\n').join('')}  public s
   )[0].appendingPathComponent("Molecule")
   public static let storage: any Storage = ${storage}
 
-  public static func credentials(baseURL: URL) -> any Storage {
+  public static func credentials(
+    baseURL: URL, environment: [String: String] = ProcessInfo.processInfo.environment
+  ) -> any Storage {
     #if canImport(Security)
       KeychainStorage(service: baseURL.absoluteString)
+    #elseif os(Linux)
+      guard let encoded = environment["MOLECULE_STORAGE_KEY"],
+        let key = Data(base64Encoded: encoded),
+        let secure = try? SecureStorage(base: storage, key: key)
+      else { return MemoryStorage() }
+      return secure
     #else
-      storage
+      MemoryStorage()
     #endif
   }
 ${

@@ -4,7 +4,7 @@ Open `Package.swift` in Xcode and run the NativeApp scheme on macOS 14 or newer.
 
 Linux also needs the OpenSSL and SQLite development headers (`libssl-dev` and `libsqlite3-dev` on Debian or Ubuntu).
 
-The app defaults to `http://127.0.0.1:4000/api`. To connect to a different API, set `MOLECULE_API_URL` in the Xcode scheme or shell. Include the `/api` path. Remote endpoints require HTTPS. Apple builds store credentials in Keychain.
+The app defaults to `http://127.0.0.1:4000/api`. To connect to a different API, set `MOLECULE_API_URL` in the Xcode scheme or shell. Include the `/api` path. Remote endpoints require HTTPS. Apple builds store credentials in Keychain. Linux keeps credentials in memory unless you supply a base64-encoded random 32-byte key through `MOLECULE_STORAGE_KEY`. Supply the same key from a secret manager on every launch to restore encrypted sessions. Keep the key outside the project and the storage directory.
 
 For a full-stack project, follow the database setup instructions in `../api/README.md`, configure `../api/.env`, then run `npm run dev` from the project root. With a standalone project, supply an existing Molecule API.
 
