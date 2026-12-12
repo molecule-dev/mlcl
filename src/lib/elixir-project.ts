@@ -6,9 +6,10 @@ import { dirname, join } from 'node:path'
 import { execa } from 'execa'
 import { z } from 'zod'
 
+import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'e7faa095d9d83d7489a9e9bfbbdc5ca97fe67c36'
+const runtime = '1316aaa3da76a563c5e21c53d7b7cffd21b5f548'
 const manifest = 'molecule.elixir.json'
 
 const aiProviders = new Set(
@@ -17,6 +18,7 @@ const aiProviders = new Set(
   ),
 )
 const providers = {
+  'two-factor': ['@molecule/api-two-factor-otplib'],
   password: ['@molecule/api-password-bcrypt', '@molecule/api-password-scrypt'],
   weather: ['@molecule/api-weather-open-meteo', '@molecule/api-weather-openweather'],
   permissions: ['@molecule/api-permissions-custom'],
@@ -50,20 +52,9 @@ const defaults = [
   '@molecule/api-realtime-ws',
   '@molecule/api-password',
 ]
-const optional = [
-  '@molecule/api-permissions',
-  '@molecule/api-weather',
-  '@molecule/api-slug',
-  '@molecule/api-quiz-grading',
-  '@molecule/api-spaced-repetition',
-  '@molecule/api-rank-score',
-  '@molecule/api-stack-fingerprint',
-  '@molecule/api-breach-check',
-  '@molecule/api-resource-ai-models',
-]
 const supported = new Set([
   ...aiProviders,
-  ...optional,
+  ...elixirModules,
   ...defaults,
   ...Object.values(providers).flat(),
 ])
@@ -77,6 +68,7 @@ const schema = z.object({
   queue: z.string(),
   cache: z.string(),
   database: z.string(),
+  'two-factor': z.string().optional(),
   permissions: z.string().optional(),
   password: z.string(),
   ai: z.array(z.string()),
@@ -129,7 +121,7 @@ export async function changeElixirProject(
       if (replace && previous !== replace)
         throw new Error('The active ' + category + ' is ' + previous)
       if (previous && next !== previous) selected.delete(previous)
-      if (category === 'permissions' || category === 'weather')
+      if (['permissions', 'weather', 'two-factor'].includes(category))
         selected.add('@molecule/api-' + category)
       project[category] = next
     }
@@ -165,7 +157,7 @@ export async function createElixirProject(
     database: '@molecule/api-database-sqlite',
     ...selections(requested),
   }
-  const cores = ['permissions', 'weather']
+  const cores = ['permissions', 'weather', 'two-factor']
     .filter((name) => name in choices)
     .map((name) => '@molecule/api-' + name)
   if (ai.length) cores.push('@molecule/api-ai')
@@ -234,6 +226,7 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-two-factor-otplib" => Molecule.TwoFactor.TOTP,
   "@molecule/api-secrets-env" => Molecule.Secrets.Env,
   "@molecule/api-secrets-doppler" => Molecule.Secrets.Doppler,
   "@molecule/api-emails-mailgun" => Molecule.Email.Mailgun,
@@ -245,7 +238,7 @@ transports = %{
 }
 
 bonds =
-  for category <- ~w(email analytics secrets weather), manifest[category] do
+  for category <- ~w(email analytics secrets weather two-factor), manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
 
@@ -366,6 +359,18 @@ config :molecule_web, MoleculeWeb.Endpoint,
     manifest = File.read!("molecule.elixir.json") |> :json.decode()
     assert Molecule.Weather.has_provider?() == is_binary(manifest["weather"])
     assert Molecule.Permissions.has_provider?() == is_binary(manifest["permissions"])
+
+    if manifest["two-factor"] do
+      secret = Molecule.TwoFactor.generate_secret()
+      assert byte_size(Base.decode32!(secret)) == 20
+
+      assert %{valid: false, reason: "format"} =
+               Molecule.TwoFactor.verify(%{secret: secret, token: ""})
+    end
+
+    for "@molecule/api-locales-" <> package <- manifest["packages"] do
+      assert map_size(Molecule.Locales.messages!(package, "en")) > 0
+    end
 
     if manifest["weather"] do
       expected =

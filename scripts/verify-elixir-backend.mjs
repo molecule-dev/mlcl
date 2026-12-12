@@ -59,11 +59,19 @@ async function exercise(root, full) {
   const config = async () => JSON.parse(await readFile(join(api, 'molecule.elixir.json'), 'utf8'))
   const { runtime } = await config()
   assert.match(runtime, /^[a-f0-9]{40}$/)
+  await execa(
+    process.execPath,
+    [fileURLToPath(new URL('./sync-elixir-catalog.mjs', import.meta.url)), '--check'],
+    { env: { MOLECULE_CHECKOUT: join(api, 'deps', 'molecule_core') } },
+  )
   const lock = await readFile(join(api, 'mix.lock'), 'utf8')
   for (const name of ['molecule_web', 'molecule_core'])
     assert(
       lock.split('\n').some((line) => line.includes('"' + name + '":') && line.includes(runtime)),
     )
+  await mlcl(root, 'add', '@molecule/api-locales-user', '--inject')
+  await mlcl(root, 'add', '@molecule/api-two-factor-otplib', '--inject')
+  assert((await config()).packages.includes('@molecule/api-two-factor'))
   await mlcl(root, 'add', '@molecule/api-cache-memcached', '--inject')
   assert.equal((await config()).cache, '@molecule/api-cache-memcached')
   await mlcl(root, 'add', '@molecule/api-ai-openai')
