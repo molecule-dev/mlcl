@@ -115,6 +115,7 @@ async function exercise(root, full) {
   assert.deepEqual((await config()).ai, ['@molecule/api-ai-openai'])
   for (const name of [
     'resource-review',
+    'resource-tag',
     'resource-reaction',
     'geolocation-molecule',
     'web-search-molecule',
@@ -125,6 +126,8 @@ async function exercise(root, full) {
     'ai-embeddings-molecule',
     'ai-image-generation-molecule',
     'ai-speech-molecule',
+    'ai-rag-llm',
+    'ai-document-extraction',
     'ai-summarization-molecule',
     'ai-translation-molecule',
     'content-moderation-molecule',
@@ -169,7 +172,7 @@ async function exercise(root, full) {
   assert((await config()).packages.includes('@molecule/api-weather'))
   await mlcl(root, 'add', '@molecule/api-config-env', '--inject')
   assert.equal((await config()).config, '@molecule/api-config-env')
-  for (const resource of ['address', 'bookmark', 'follow', 'reaction', 'review']) {
+  for (const resource of ['address', 'bookmark', 'follow', 'reaction', 'review', 'tag']) {
     assert((await config()).packages.includes('@molecule/api-resource-' + resource))
   }
   // Build native dependencies separately so the check budget covers the generated project.
@@ -246,6 +249,7 @@ async function exercise(root, full) {
   await swap('geolocation', 'molecule', 'photon')
   await swap('equity-prices', 'alpha-vantage', 'iex')
   await swap('logger', 'pino', 'winston')
+  await swap('ai-translation', 'molecule', 'google')
   await swap('email', 'mailgun', 'sendgrid')
   await swap('analytics', 'mixpanel', 'posthog')
   await swap('secrets', 'env', 'doppler')
@@ -284,6 +288,7 @@ async function exercise(root, full) {
   await swap('geolocation', 'photon', 'nominatim')
   await swap('equity-prices', 'iex', 'polygon')
   await swap('logger', 'winston', 'axiom')
+  await swap('ai-translation', 'google', 'deepl')
   await swap('email', 'sendgrid', 'capture')
   await swap('analytics', 'posthog', 'http')
   await swap('database', 'postgresql', 'mysql')
@@ -306,6 +311,7 @@ async function exercise(root, full) {
   await swap('equity-prices', 'polygon', 'alpha-vantage')
   await swap('email', 'sendmail', 'mailgun')
   await swap('logger', 'axiom', 'pino')
+  await swap('ai-translation', 'deepl', 'molecule')
   await swap('analytics', 'axiom', 'mixpanel')
   await swap('secrets', 'molecule', 'env')
   await swap('queue', 'rabbitmq', 'memory')

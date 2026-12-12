@@ -9,10 +9,11 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'e03701a661ae5980c4a4da1179e94e843ec4dfd0'
+const runtime = '4a117f0046acce4c5c084e06fc3038c29f41d521'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
+  'ai-rag': new Set(['@molecule/api-ai-rag-llm']),
   'ai-summarization': new Set(['@molecule/api-ai-summarization-molecule']),
   'ai-decisions': new Set(
     ['intern-decision', 'jeff', 'jev', 'kev', 'laya', 'liquid-d1', 'llm', 'molecule'].map(
@@ -33,7 +34,14 @@ const namedProviders = {
     ['github', 'gitlab', 'gitea', 'smolforge'].map((name) => '@molecule/api-git-provider-' + name),
   ),
 }
-const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions', 'ai-summarization'] as const
+const namedCategories = [
+  'ai',
+  'git-provider',
+  'oauth',
+  'ai-decisions',
+  'ai-summarization',
+  'ai-rag',
+] as const
 const optionalCategories = [
   'logger',
   'uploads',
@@ -101,7 +109,11 @@ const providers = {
     '@molecule/api-content-moderation-molecule',
     '@molecule/api-content-moderation-openai',
   ],
-  'ai-translation': ['@molecule/api-ai-translation-molecule'],
+  'ai-translation': [
+    '@molecule/api-ai-translation-molecule',
+    '@molecule/api-ai-translation-google',
+    '@molecule/api-ai-translation-deepl',
+  ],
   'ai-speech': ['@molecule/api-ai-speech-molecule'],
   'ai-image-generation': ['@molecule/api-ai-image-generation-molecule'],
   'ai-embeddings': ['@molecule/api-ai-embeddings-molecule', '@molecule/api-ai-embeddings-openai'],
@@ -220,6 +232,9 @@ const defaults = [
 const supported = new Set([
   ...Object.values(namedProviders).flatMap((values) => [...values]),
   ...elixirModules,
+  // Keep the existing modules available while their new npm versions await publication.
+  '@molecule/api-resource',
+  '@molecule/api-utilities-validation',
   ...defaults,
   ...Object.values(providers).flat(),
 ])
@@ -246,6 +261,7 @@ const schema = z.object({
   config: z.string().optional(),
   'ai-decisions': z.array(z.string()).default([]),
   'ai-summarization': z.array(z.string()).default([]),
+  'ai-rag': z.array(z.string()).default([]),
   'agent-transcript': z.string().optional(),
   oauth: z.array(z.string()).default([]),
   'git-provider': z.array(z.string()),
@@ -597,9 +613,28 @@ providers =
     else: providers
 
 providers =
-  if manifest["ai-translation"],
-    do: [{"ai-translation", Molecule.AiTranslation.Hosted, [name: Api.Translation]} | providers],
-    else: providers
+  case manifest["ai-translation"] do
+    nil ->
+      providers
+
+    "@molecule/api-ai-translation-molecule" ->
+      [{"ai-translation", Molecule.AiTranslation.Hosted, [name: Api.Translation]} | providers]
+
+    package ->
+      kind =
+        Map.fetch!(
+          %{
+            "@molecule/api-ai-translation-google" => :google,
+            "@molecule/api-ai-translation-deepl" => :deepl
+          },
+          package
+        )
+
+      [
+        {"ai-translation", Molecule.AiTranslation.Remote, [name: Api.Translation, kind: kind]}
+        | providers
+      ]
+  end
 
 bonds =
   if package = manifest["content-moderation"],
@@ -871,6 +906,10 @@ config :molecule_core,
       oauth ++
       decisions ++
       for(
+        "@molecule/api-ai-rag-llm" <- manifest["ai-rag"] || [],
+        do: {"ai-rag", "llm", {Molecule.AiRag.LLM, []}}
+      ) ++
+      for(
         "@molecule/api-ai-summarization-molecule" <- manifest["ai-summarization"] || [],
         do: {"ai-summarization", "molecule", {Molecule.AiSummarization.Hosted, []}}
       ),
@@ -1048,9 +1087,20 @@ config :molecule_web, MoleculeWeb.Endpoint,
 
     if manifest["ai-translation"] do
       {module, ref} = Molecule.AiTranslation.provider!()
-      assert module == Molecule.AiTranslation.Hosted
-      assert %{"characterCount" => 0} = module.get_usage(ref)
-      assert Enum.any?(module.get_supported_languages(ref, "target"), &(&1["language"] == "en"))
+
+      if manifest["ai-translation"] == "@molecule/api-ai-translation-molecule" do
+        assert module == Molecule.AiTranslation.Hosted
+        assert %{"characterCount" => 0} = module.get_usage(ref)
+        assert Enum.any?(module.get_supported_languages(ref, "target"), &(&1["language"] == "en"))
+      else
+        assert module == Molecule.AiTranslation.Remote
+
+        assert manifest["ai-translation"] ==
+                 "@molecule/api-ai-translation-" <> to_string(module.kind(ref))
+
+        assert %{"translations" => []} =
+                 module.translate(ref, %{"text" => [], "targetLang" => "fr"})
+      end
     end
 
     if manifest["secrets"] == "@molecule/api-secrets-molecule" do
@@ -1061,6 +1111,11 @@ config :molecule_web, MoleculeWeb.Endpoint,
     if manifest["geolocation"] do
       assert Molecule.Geolocation.distance(%{"lat" => 0, "lng" => 0}, %{"lat" => 0, "lng" => 0}) ==
                0
+    end
+
+    if manifest["ai-rag"] != [] do
+      assert {Molecule.AiRag.LLM, []} = Molecule.AiRag.by_name("llm")
+      assert %{indexed: 0, dimension: 0} = Molecule.AiRag.LLM.ingest([], %{documents: []})
     end
 
     if manifest["ai-summarization"] != [] do
