@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'f8bccec196d961cddd84930cc462a28050cc52b7'
+const runtime = 'beaede2d59a0b5b9f947f3262c80c3235dca6254'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
@@ -24,7 +24,11 @@ const families = [
   ['secrets-env', 'secrets-doppler'],
   ['analytics-posthog', 'analytics-mixpanel', 'analytics-http'],
   ['activity-console', 'activity-http'],
-  ['logger-console'],
+  ['logger-console', 'logger-loglevel'],
+  ['error-tracking-console'],
+  ['content-markdown'],
+  ['upstream-balancer-default'],
+  ['process-lifecycle-express'],
   [
     'ai-alibaba',
     'ai-anthropic',
@@ -95,6 +99,15 @@ function select(
       !libraries.includes(name) &&
       ![
         '@molecule/api-resource-comment',
+        '@molecule/api-resource-bookmark',
+        '@molecule/api-resource-follow',
+        '@molecule/api-resource-reaction',
+        '@molecule/api-git-provider-github',
+        '@molecule/api-git-provider-gitlab',
+        '@molecule/api-git-provider-gitea',
+        '@molecule/api-git-provider-smolforge',
+        '@molecule/api-notifications-slack',
+        '@molecule/api-notifications-webhook',
         '@molecule/api-realtime-ws',
         '@molecule/api-middleware-analytics',
         '@molecule/api-middleware-request-logging',

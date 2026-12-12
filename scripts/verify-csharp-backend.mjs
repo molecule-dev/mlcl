@@ -34,6 +34,7 @@ const env = {
   MOLECULE_REALTIME_ORIGIN: origin,
   MOL_CSHARP_E2E_REALTIME: '1',
   MOL_CSHARP_E2E_COMMENTS: '1',
+  MOL_CSHARP_E2E_LINKS: '1',
 }
 const children = []
 async function ready(path) {
@@ -70,6 +71,14 @@ try {
       cwd,
       'add',
       '@molecule/api-resource-comment',
+      '@molecule/api-resource-bookmark',
+      '@molecule/api-resource-follow',
+      '@molecule/api-resource-reaction',
+      '@molecule/api-process-lifecycle-express',
+      '@molecule/api-git-provider-github',
+      '@molecule/api-error-tracking-console',
+      '@molecule/api-content-markdown',
+      '@molecule/api-upstream-balancer-default',
       '@molecule/api-activity',
       '@molecule/api-activity-console',
       '@molecule/api-logger-console',
@@ -114,6 +123,7 @@ try {
       ['analytics-posthog', 'analytics-mixpanel'],
       ['analytics-posthog', 'analytics-http'],
       ['activity-console', 'activity-http'],
+      ['logger-console', 'logger-loglevel'],
       ['ai-openai', 'ai-deepseek'],
       ['password-bcrypt', 'password-scrypt'],
       ['secrets-env', 'secrets-doppler'],
@@ -218,6 +228,7 @@ try {
   }
   assert.ok(receipt.steps.some((title) => title.includes('realtime presence')))
   assert.ok(receipt.steps.some((title) => title.includes('comment CRUD')))
+  assert.ok(receipt.steps.some((title) => title.includes('Save bookmarks')))
   await writeFile(output, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' })
   console.log('Passed Chromium journey on ASP.NET Core', revision)
 } finally {

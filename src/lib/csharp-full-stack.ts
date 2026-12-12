@@ -138,7 +138,16 @@ export async function createCSharpFullStack(options: CSharpFullStackOptions): Pr
       'src/test-utils/renderApp.tsx',
       'vitest.config.ts',
     ]) {
-      const template = await readFile(join(templates, `${path}.tpl`), 'utf8')
+      let template = await readFile(join(templates, `${path}.tpl`), 'utf8')
+      if (path.startsWith('e2e/')) {
+        const signOut = "    await test.step('Sign out and clear the browser session'"
+        if (!template.includes(signOut)) throw new Error('The browser session template changed.')
+        const links = await readFile(
+          join(getTemplatesDir(), 'csharp/resource-links.ts.tpl'),
+          'utf8',
+        )
+        template = template.replace(signOut, () => links + '\n' + signOut)
+      }
       await writeFile(
         join(app, path.replace('rust-auth', 'csharp-auth')),
         path.startsWith('e2e/')
