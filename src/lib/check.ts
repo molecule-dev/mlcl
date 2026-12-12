@@ -98,6 +98,10 @@ export interface CheckPackage {
   runtime?: 'rust' | 'flutter'
   /** A Flutter starter keeps the app outside npm workspaces. */
   flutterRoot?: boolean
+  /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
+  cargoLocked?: boolean
+  /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
+  tauri?: boolean
   /** Absolute path. */
   dir: string
   /** Path relative to the check root (`.` for the root itself). */
@@ -137,6 +141,8 @@ interface ScriptCheckStep extends CheckStepCommand {
   cargo?: true
   /** Flutter pub, analyze, test and build share generated files. */
   flutter?: true
+  /** Tauri desktop Cargo steps wait for the frontend build so `frontendDist` exists. */
+  tauri?: true
   /** Build output dirs to list on success (build steps only). */
   outDirs?: string[]
 }
@@ -429,15 +435,19 @@ export function planCheckSteps(
     skipped.push({ kind, name, reason })
   }
 
-  const cargo = {
-    typecheck: 'cargo check --locked',
-    lint: 'cargo clippy --locked --all-targets -- -D warnings',
-    build: 'cargo build --locked',
-    unit: 'cargo test --locked',
-  } as const
   for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
+    const locked = pkg.cargoLocked === false ? '' : ' --locked'
+    const cargo = {
+      typecheck: `cargo check${locked}`,
+      lint: `cargo clippy${locked} --all-targets -- -D warnings`,
+      build: `cargo build${locked}`,
+      unit: `cargo test${locked}`,
+    } as const
+    const extra = pkg.tauri
+      ? { cargo: true as const, tauri: true as const }
+      : { cargo: true as const }
     for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
-      if (wanted.has(kind)) add(kind, pkg, cargo[kind], { cargo: true })
+      if (wanted.has(kind)) add(kind, pkg, cargo[kind], extra)
     }
   }
 
@@ -1749,14 +1759,19 @@ async function executePlannedCheck(
   // that are gone a second later.
   const usesSharedBuildDir = (step: PlannedCheckStep): boolean =>
     step.kind !== 'serve' && (step.cargo === true || step.flutter === true)
+  const other = plan.steps.filter((step) => !usesSharedBuildDir(step))
+  const builds = other.filter((step) => step.kind === 'build').map(runScript)
+  const jsBuildsDone = Promise.allSettled(builds)
   let previousBuildStep: Promise<void> = Promise.resolve()
   const serialized = plan.steps.filter(usesSharedBuildDir).map((step) => {
-    const done = previousBuildStep.then(() => run(step))
+    const waitFrontend =
+      step.kind !== 'serve' && step.tauri === true && builds.length > 0
+        ? jsBuildsDone.then(() => undefined)
+        : Promise.resolve()
+    const done = previousBuildStep.then(() => waitFrontend).then(() => run(step))
     previousBuildStep = done.catch(() => undefined)
     return { step, done }
   })
-  const other = plan.steps.filter((step) => !usesSharedBuildDir(step))
-  const builds = other.filter((step) => step.kind === 'build').map(runScript)
   const buildsDone = Promise.allSettled([
     ...builds,
     ...serialized.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
