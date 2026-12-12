@@ -20,6 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211/tcp
       postgres:
         image: pgvector/pgvector:pg16
         env:
@@ -45,6 +53,8 @@ jobs:
       - name: Check standalone and full-stack Rails projects in Chromium
         env:
           DATABASE_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/ruby_test
+          REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
+          MEMCACHED_SERVERS: 127.0.0.1:${{ job.services.memcached.ports[11211] }}
           MOLECULE_RUBY_BROWSER_RECEIPT: ${{ runner.temp }}/ruby-browser-e2e.json
         run: node scripts/verify-ruby-backend.mjs
       - uses: actions/upload-artifact@v7

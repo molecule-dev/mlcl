@@ -51,6 +51,27 @@ async function swap(cwd, dir, previous, next) {
   assert(!injected.includes(prefix + previous))
 }
 
+async function verifyBonds(dir, expected) {
+  const script = `
+    require './config/environment'
+    JSON.parse(ARGV.fetch(0)).each do |slot, expected|
+      provider = Molecule::Bond.require(slot)
+      abort "Wrong provider for #{slot}" unless provider.class.name == "Molecule::Providers::#{expected}"
+    end
+    cache = Molecule::Bond.require(:cache)
+    key = SecureRandom.uuid
+    cache.set(key, false, ttl: 30)
+    abort 'Cache round trip failed' unless cache.get(key) == false && cache.delete(key)
+    queue = Molecule::Bond.require(:queue)
+    id = queue.send_message(key, body: 'test')
+    abort 'Queue round trip failed' unless queue.receive(key).fetch('id') == id
+  `
+  await execa('bundle', ['exec', 'ruby', '-e', script, JSON.stringify(expected)], {
+    cwd: dir,
+    env: { RAILS_ENV: 'test' },
+  })
+}
+
 async function exercise(cwd, dir) {
   for (const pkg of ['resource-comment', 'analytics-mixpanel']) {
     await run(cwd, 'add', prefix + pkg, '--inject')
@@ -65,9 +86,26 @@ async function exercise(cwd, dir) {
     ['secrets-env', 'secrets-doppler'],
     ['queue-memory', 'queue-redis'],
   ]
-  for (const [oldName, newName] of swaps) await swap(cwd, dir, oldName, newName)
+  for (const [oldName, newName] of swaps) {
+    await swap(cwd, dir, oldName, newName)
+    if (newName === 'cache-memcached') await verifyBonds(dir, { cache: 'MemcachedCache' })
+  }
+  await verifyBonds(dir, {
+    cache: 'RedisCache',
+    email: 'SendGrid',
+    queue: 'RedisQueue',
+    analytics: 'PostHog',
+    secrets: 'Doppler',
+  })
   await execa('bundle', ['exec', 'rspec'], { cwd: dir, stdout: 'inherit', stderr: 'inherit' })
   for (const [oldName, newName] of swaps.reverse()) await swap(cwd, dir, newName, oldName)
+  await verifyBonds(dir, {
+    cache: 'MemoryCache',
+    email: 'Capture',
+    queue: 'MemoryQueue',
+    analytics: 'Mixpanel',
+    secrets: 'Environment',
+  })
   await run(cwd, 'check', '--steps', 'typecheck,lint,build,unit')
 }
 
