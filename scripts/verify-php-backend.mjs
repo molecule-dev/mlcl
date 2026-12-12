@@ -529,6 +529,94 @@ async function verifyJourney(context, origin) {
     assert.deepEqual(state, [201, fixture, 'off', 201, 'on', 40, 1, 'pro', 204, 204, 404])
   })
 
+  await step('Manage an owned project and reject a non-admin catalog write', async () => {
+    const state = await page.evaluate(async (name) => {
+      const call = async (method, path, body) =>
+        fetch('/api/' + path, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      const created = await call('POST', 'projects', { name, projectType: 'full-stack' })
+      const project = await created.json()
+      const path = 'projects/' + project.id
+      const updated = await (await call('PATCH', path, { settings: { theme: 'warm' } })).json()
+      const denied = await call('POST', 'products', { name, price: 250, isAdmin: true })
+      const deleted = await call('DELETE', path)
+      const after = await call('GET', path)
+      return [
+        created.status,
+        project.name,
+        project.projectType,
+        JSON.parse(updated.settings),
+        denied.status,
+        (await denied.json()).errorKey,
+        deleted.status,
+        after.status,
+      ]
+    }, fixture)
+    assert.deepEqual(state, [
+      201,
+      fixture,
+      'full-stack',
+      { theme: 'warm' },
+      403,
+      'product.error.forbidden',
+      204,
+      403,
+    ])
+  })
+
+  await step('Publish a property and select a default shipping address', async () => {
+    const state = await page.evaluate(async (name) => {
+      const call = async (method, path, body) =>
+        fetch('/api/' + path, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      const home = await (
+        await call('POST', 'properties', {
+          name,
+          addressLine1: '1 Plaza',
+          city: 'Porto',
+          countryCode: 'pt',
+        })
+      ).json()
+      const path = 'properties/' + home.id
+      const unit = await call('POST', path + '/units', { name: 'Unit A', maxOccupancy: 2 })
+      const published = await (await call('PATCH', path, { status: 'active' })).json()
+      const guest = await fetch('/api/' + path, { credentials: 'omit' })
+      const address = await (
+        await call('POST', 'addresses', {
+          recipientName: 'Sample',
+          line1: '1 Plaza',
+          city: 'Porto',
+          countryIso: 'pt',
+          postalCode: '4000',
+        })
+      ).json()
+      const target = 'addresses/' + address.id
+      const selected = await call('POST', target + '/default', { kind: 'shipping' })
+      const saved = await (await call('GET', target)).json()
+      const a = await call('DELETE', target)
+      const p = await call('DELETE', path)
+      return [
+        home.status,
+        unit.status,
+        published.unitCount,
+        guest.status,
+        selected.status,
+        saved.countryIso,
+        saved.isDefaultShipping,
+        saved.isDefaultBilling,
+        a.status,
+        p.status,
+      ]
+    }, fixture)
+    assert.deepEqual(state, ['draft', 201, 1, 200, 204, 'PT', true, false, 204, 204])
+  })
+
   await step('Sign out and clear the browser session', async () => {
     await accountMenu.click()
     const logout = responseFor('POST', '/api/users/logout')
@@ -646,7 +734,7 @@ async function inspectBindings(api, env, database) {
     $active['datastore'] = class_basename($app->make(Molecule\Core\DataStore::class));
     foreach ([
         'cache','queue','email','analytics','secrets','uploads','jwt','fx-rates','crypto-prices',
-        'two-factor','http-client','logger','error-tracking','ai-embeddings','sms','audit','geolocation','ai-translation','permissions','web-search','ocr','content-classifier','search','feature-flags','notification-center','monitoring','upstream-balancer',
+        'two-factor','http-client','logger','error-tracking','ai-embeddings','sms','audit','geolocation','ai-translation','permissions','web-search','ocr','content-classifier','search','feature-flags','notification-center','monitoring','upstream-balancer','scheduler','instance-leadership','pdf','image','templating',
     ] as $name) {
         $binding = $app->make('molecule.'.$name);
         if ($binding !== $registry->get($name)) exit(1);
@@ -686,6 +774,11 @@ async function inspectBindings(api, env, database) {
     logger: sqlite ? 'ConsoleLogger' : 'Loglevel',
     'error-tracking': 'ConsoleTracker',
     permissions: sqlite ? 'CustomPermissions' : 'CasbinPermissions',
+    scheduler: sqlite ? 'DefaultScheduler' : 'PostgresScheduler',
+    'instance-leadership': 'PostgresLeadership',
+    pdf: 'HostedPdf',
+    image: 'HostedImage',
+    templating: 'Handlebars',
     search: sqlite ? 'SqliteSearch' : 'PostgresSearch',
     'feature-flags': 'DatabaseFlags',
     'notification-center': 'DatabaseNotificationCenter',
@@ -732,6 +825,7 @@ async function verifyScaffold(root, shape) {
   assert.equal(database, '@molecule/api-database-sqlite')
   const pairs = [
     ['database-sqlite', 'database-postgresql'],
+    ['scheduler-default', 'scheduler-postgresql'],
     ['search-sqlite', 'search-postgres'],
     ['cache-memcached', 'cache-redis'],
     ['queue-memory', 'queue-redis'],
@@ -776,6 +870,14 @@ async function verifyScaffold(root, shape) {
     '@molecule/api-notifications-preferences',
     '@molecule/api-notification-center-database',
     '@molecule/api-resource-feature-flag',
+    '@molecule/api-resource-project',
+    '@molecule/api-resource-product',
+    '@molecule/api-resource-property',
+    '@molecule/api-resource-address',
+    '@molecule/api-instance-leadership-postgresql',
+    '@molecule/api-pdf-molecule',
+    '@molecule/api-image-molecule',
+    '@molecule/api-templating-handlebars',
     '@molecule/api-feature-flags-database',
     '@molecule/api-monitoring-default',
     '@molecule/api-upstream-balancer-default',
