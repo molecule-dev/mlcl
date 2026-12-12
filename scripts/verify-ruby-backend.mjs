@@ -112,6 +112,13 @@ async function verifyBonds(dir, expected) {
       selected = Molecule::Bond.require(slot).class.name.split('::').last.downcase
       abort "Wrong market data provider for #{slot}" unless selected == name.delete('-')
     end
+    JSON.parse(ARGV.fetch(15)).each do |slot, name|
+      abort "Wrong media provider for #{slot}" unless Molecule::Bond.require(slot).name == name
+    end
+    group = [{host: 'example.test', port: 80}, {host: 'example.test', port: 81}]
+    balancer = Molecule::Bond.require('upstream-balancer')
+    first = balancer.pick('site', group)
+    abort 'Upstream retry selected the failed endpoint' if balancer.pick_retry('site', first, group) == first
     weather = Molecule::Bond.require(:weather)
     abort 'Wrong weather provider' unless weather.class.name.split('::').last.downcase == ARGV.fetch(7).delete('-')
     hook = Molecule::Bond.require(:webhook)
@@ -192,6 +199,9 @@ async function verifyBonds(dir, expected) {
           ['fx-rates', 'equity-prices', 'crypto-prices'].map((slot) => [slot, selected(slot)]),
         ),
       ),
+      JSON.stringify(
+        Object.fromEntries(['ai-embeddings', 'ai-speech'].map((slot) => [slot, selected(slot)])),
+      ),
     ],
     {
       cwd: dir,
@@ -262,8 +272,16 @@ async function exercise(cwd, dir) {
   assert(project.packages.includes(prefix + 'resource-device'))
   assert(!project.injected.includes(prefix + 'resource-device'))
   await execa('bundle', ['exec', 'rspec'], { cwd: dir, stdout: 'inherit', stderr: 'inherit' })
-  for (const pkg of [
+  await run(cwd, 'add', prefix + 'resource-comment', '--inject')
+  const additions = [
     'resource-comment',
+    'resource-wiki-page',
+    'reputation',
+    'notifications-preferences',
+    'streak',
+    'upstream-balancer-default',
+    'ai-embeddings-molecule',
+    'ai-speech-molecule',
     'resource-article',
     'resource-tag',
     'resource-address',
@@ -290,11 +308,15 @@ async function exercise(cwd, dir) {
     'git-provider-github',
     'oauth-github',
     'agent-transcript-autodetect',
-  ]) {
-    await run(cwd, 'add', prefix + pkg, '--inject')
-    assert((await manifest(dir)).injected.includes(prefix + pkg))
-  }
+  ].map((name) => prefix + name)
+  await run(cwd, 'add', ...additions, '--inject')
+  const updated = await manifest(dir)
+  for (const name of additions) assert(updated.injected.includes(name))
   const swaps = [
+    ['ai-embeddings-molecule', 'ai-embeddings-openai'],
+    ['ai-embeddings-openai', 'ai-embeddings-gemini'],
+    ['ai-speech-molecule', 'ai-speech-openai'],
+    ['ai-speech-openai', 'ai-speech-elevenlabs'],
     ['uptime-fetch', 'uptime-molecule'],
     ['content-moderation-molecule', 'content-moderation-openai'],
     ['push-capture', 'push-notifications-molecule'],
@@ -331,6 +353,8 @@ async function exercise(cwd, dir) {
   ]
   for (const [oldName, newName] of swaps) {
     await swap(cwd, dir, oldName, newName)
+    if (newName === 'ai-embeddings-openai' || newName === 'ai-speech-openai')
+      await verifyBonds(dir, {})
     if (newName === 'secrets-molecule') await verifyBonds(dir, { secrets: 'Vault' })
     if (newName === 'emails-sendgrid') await verifyBonds(dir, { email: 'SendGrid' })
     if (newName === 'emails-mailgun') await verifyBonds(dir, { email: 'Mailgun' })

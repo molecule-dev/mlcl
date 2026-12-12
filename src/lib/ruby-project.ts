@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = '94b1b9f266f7ea7ad51eb8b3a180e1dd8b2a38b0'
+const runtime = '036e8865134fc1fecac18d8d55021cd17ad61d04'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: ['anthropic', 'openai', 'alibaba', 'deepseek', 'minimax', 'moonshot', 'xai', 'zhipu'],
@@ -54,11 +54,12 @@ const providers = {
   'git-provider': ['github', 'gitlab', 'gitea', 'smolforge'],
   push: ['capture', 'notifications-molecule'],
   uptime: ['fetch', 'molecule'],
+  'upstream-balancer': ['default'],
   'content-moderation': ['molecule', 'openai'],
   'ai-translation': ['molecule'],
   'ai-summarization': ['molecule'],
-  'ai-embeddings': ['molecule'],
-  'ai-speech': ['molecule'],
+  'ai-embeddings': ['molecule', 'openai', 'gemini'],
+  'ai-speech': ['molecule', 'openai', 'elevenlabs'],
   'ai-image-generation': ['molecule'],
   'web-content': ['molecule'],
   screenshots: ['molecule'],
@@ -97,8 +98,11 @@ const resources = new Set(
     'tag',
     'task',
     'address',
+    'wiki-page',
   ].map((name) => '@molecule/api-resource-' + name),
 )
+for (const name of ['reputation', 'notifications-preferences', 'streak'])
+  resources.add('@molecule/api-' + name)
 const schema = z
   .object({
     name: z.string().min(1),
