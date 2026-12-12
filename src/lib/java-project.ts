@@ -16,7 +16,7 @@ export function detectJavaProject(start: string): string | undefined {
   }
 }
 
-const revision = '26e44449bdab6b96a2700838b10dd7ab562deef1'
+const revision = 'd5ee2770d904329946612bda866aefcc370a5df7'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */

@@ -436,6 +436,18 @@ export function planCheckSteps(
     if (wanted.has('unit') || options.swiftDefaults) add('unit', pkg, 'swift test')
   }
 
+  for (const pkg of selected.filter((item) => item.runtime === 'java')) {
+    const goals = {
+      typecheck: 'compile',
+      lint: 'spotless:check',
+      build: 'package -DskipTests',
+      unit: 'test',
+    } as const
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, './mvnw -B ' + goals[kind])
+    }
+  }
+
   for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
     const locked = pkg.cargoLocked === false ? '' : ' --locked'
     const cargo = {
@@ -458,17 +470,6 @@ export function planCheckSteps(
   }
 
   for (const p of code) {
-    if (p.runtime === 'java') {
-      const goals = {
-        typecheck: 'compile',
-        lint: 'spotless:check',
-        build: 'package -DskipTests',
-        unit: 'test',
-      }
-      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const)
-        if (wanted.has(kind)) add(kind, p, './mvnw -B ' + goals[kind])
-      continue
-    }
     if (p.python) {
       const commands = {
         typecheck: 'uv run --locked mypy --ignore-missing-imports app.py molecule_generated.py',
