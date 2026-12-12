@@ -1,5 +1,6 @@
 /** Run the generated Mix projects and the real Vite/Chromium application. */
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -12,6 +13,10 @@ import { execa } from 'execa'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const workspace = await mkdtemp(join(tmpdir(), 'elixir-'))
 const env = {
+  ENCRYPTION_KEY: randomBytes(32).toString('hex'),
+  MOLECULE_TEST_VECTOR: '1',
+  CHROMA_URL: 'http://127.0.0.1:8100',
+  CHROMA_API_KEY: '',
   MOLECULE_TEST_SEARCH: '1',
   MEILISEARCH_URL: 'http://127.0.0.1:7700',
   MEILISEARCH_API_KEY: '',
@@ -91,6 +96,15 @@ async function exercise(root, full) {
   assert.deepEqual((await config()).ai, [])
   await mlcl(root, 'add', '@molecule/api-ai-openai', '--inject')
   assert.deepEqual((await config()).ai, ['@molecule/api-ai-openai'])
+  for (const name of [
+    'encryption-aes',
+    'ai-vector-store-memory',
+    'monitoring-default',
+    'sms-capture',
+    'channel-capture',
+    'push-capture',
+  ])
+    await mlcl(root, 'add', '@molecule/api-' + name, '--inject')
   await mlcl(root, 'add', '@molecule/api-search-meilisearch', '--inject')
   assert((await config()).packages.includes('@molecule/api-search'))
   await mlcl(root, 'add', '@molecule/api-permissions-custom', '--inject')
@@ -125,6 +139,8 @@ async function exercise(root, full) {
   ])
   await swap('password', 'bcrypt', 'scrypt')
   await swap('weather', 'open-meteo', 'openweather')
+  await swap('encryption', 'aes', 'webcrypto')
+  await swap('ai-vector-store', 'memory', 'chroma')
   await swap('search', 'meilisearch', 'typesense')
   await swap('email', 'mailgun', 'sendgrid')
   await swap('analytics', 'mixpanel', 'posthog')
@@ -135,6 +151,8 @@ async function exercise(root, full) {
   await run(api, 'mix', 'test')
   await swap('password', 'scrypt', 'bcrypt')
   await swap('weather', 'openweather', 'open-meteo')
+  await swap('encryption', 'webcrypto', 'aes')
+  await swap('ai-vector-store', 'chroma', 'memory')
   await swap('search', 'typesense', 'meilisearch')
   await swap('email', 'sendgrid', 'capture')
   await swap('analytics', 'posthog', 'http')

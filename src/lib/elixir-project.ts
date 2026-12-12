@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '48e277cfdfc5ffe144eea946151cf22410d7285c'
+const runtime = '0f9f271e4191101c73b7188dda4253750a3b4e5a'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -23,7 +23,28 @@ const namedProviders = {
   ),
 }
 const namedCategories = ['ai', 'git-provider'] as const
+const optionalCategories = [
+  'permissions',
+  'weather',
+  'two-factor',
+  'search',
+  'encryption',
+  'monitoring',
+  'ai-vector-store',
+  'sms',
+  'channel',
+  'push-notifications',
+]
 const providers = {
+  encryption: ['@molecule/api-encryption-aes', '@molecule/api-encryption-webcrypto'],
+  monitoring: ['@molecule/api-monitoring-default'],
+  'ai-vector-store': [
+    '@molecule/api-ai-vector-store-memory',
+    '@molecule/api-ai-vector-store-chroma',
+  ],
+  sms: ['@molecule/api-sms-capture'],
+  channel: ['@molecule/api-channel-capture'],
+  'push-notifications': ['@molecule/api-push-capture'],
   'two-factor': ['@molecule/api-two-factor-otplib'],
   password: ['@molecule/api-password-bcrypt', '@molecule/api-password-scrypt'],
   search: ['@molecule/api-search-meilisearch', '@molecule/api-search-typesense'],
@@ -89,6 +110,12 @@ const schema = z.object({
   ai: z.array(z.string()),
   'git-provider': z.array(z.string()),
   search: z.string().optional(),
+  monitoring: z.string().optional(),
+  encryption: z.string().optional(),
+  'ai-vector-store': z.string().optional(),
+  sms: z.string().optional(),
+  channel: z.string().optional(),
+  'push-notifications': z.string().optional(),
   weather: z.string().optional(),
 })
 
@@ -143,8 +170,7 @@ export async function changeElixirProject(
       if (replace && previous !== replace)
         throw new Error('The active ' + category + ' is ' + previous)
       if (previous && next !== previous) selected.delete(previous)
-      if (['permissions', 'weather', 'two-factor', 'search'].includes(category))
-        selected.add('@molecule/api-' + category)
+      if (optionalCategories.includes(category)) selected.add('@molecule/api-' + category)
       project[category] = next
     }
     project.packages = [...selected].sort()
@@ -184,7 +210,7 @@ export async function createElixirProject(
     database: '@molecule/api-database-sqlite',
     ...selections(requested),
   }
-  const cores = ['permissions', 'weather', 'two-factor', 'search']
+  const cores = optionalCategories
     .filter((name) => name in choices)
     .map((name) => '@molecule/api-' + name)
   for (const key of namedCategories) if (named[key]?.length) cores.push('@molecule/api-' + key)
@@ -253,6 +279,9 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-sms-capture" => Molecule.Sms.Capture,
+  "@molecule/api-channel-capture" => Molecule.Channel.Capture,
+  "@molecule/api-push-capture" => Molecule.Push.Capture,
   "@molecule/api-emails-capture" => Molecule.Email.Capture,
   "@molecule/api-analytics-http" => Molecule.Analytics.HTTP,
   "@molecule/api-two-factor-otplib" => Molecule.TwoFactor.TOTP,
@@ -267,7 +296,8 @@ transports = %{
 }
 
 bonds =
-  for category <- ~w(email analytics secrets weather two-factor), manifest[category] do
+  for category <- ~w(email analytics secrets weather two-factor sms channel push-notifications),
+      manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
 
@@ -288,6 +318,50 @@ providers =
 
     "@molecule/api-permissions-custom" ->
       [{"permissions", Molecule.Permissions.Custom, [name: Api.Permissions]} | providers]
+  end
+
+providers =
+  if manifest["monitoring"],
+    do: [{"monitoring", Molecule.Monitoring.Default, [name: Api.Monitoring]} | providers],
+    else: providers
+
+providers =
+  if package = manifest["encryption"] do
+    module =
+      case package do
+        "@molecule/api-encryption-aes" -> Molecule.Encryption.AES
+        "@molecule/api-encryption-webcrypto" -> Molecule.Encryption.WebCrypto
+      end
+
+    key =
+      System.get_env("ENCRYPTION_KEY") ||
+        if(config_env() == :test,
+          do: Base.encode16(:crypto.strong_rand_bytes(32)),
+          else: System.fetch_env!("ENCRYPTION_KEY")
+        )
+
+    [{"encryption", module, [name: Api.Encryption, key: key]} | providers]
+  else
+    providers
+  end
+
+{providers, bonds} =
+  case manifest["ai-vector-store"] do
+    nil ->
+      {providers, bonds}
+
+    "@molecule/api-ai-vector-store-memory" ->
+      {[{"ai-vector-store", Molecule.Vector.Memory, [name: Api.Vector]} | providers], bonds}
+
+    "@molecule/api-ai-vector-store-chroma" ->
+      url = System.get_env("CHROMA_URL", "http://127.0.0.1:8000")
+
+      {providers,
+       [
+         {"ai-vector-store",
+          {Molecule.Vector.Chroma, [url: url, api_key: System.get_env("CHROMA_API_KEY")]}}
+         | bonds
+       ]}
   end
 
 named =
@@ -378,6 +452,62 @@ config :molecule_web, MoleculeWeb.Endpoint,
     for category <- ["email", "analytics", "secrets"] do
       {module, _} = Molecule.Bond.fetch!(category)
       assert Code.ensure_loaded?(module)
+    end
+  end
+
+  test "encryption, monitoring and activity capture providers" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+
+    if manifest["encryption"] do
+      alias Molecule.Encryption
+      cipher = Encryption.encrypt("roundtrip", "test")
+      assert Encryption.decrypt(cipher, "test") == "roundtrip"
+      assert_raise ArgumentError, fn -> Encryption.decrypt(cipher, "wrong") end
+
+      assert Encryption.stream_encryption?(Encryption.provider!()) ==
+               (manifest["encryption"] == "@molecule/api-encryption-aes")
+    end
+
+    if manifest["monitoring"] do
+      alias Molecule.Monitoring
+      {mod, pid} = Monitoring.provider!()
+      mod.register(pid, Monitoring.create_database_check())
+      assert Monitoring.run_all().status == "operational"
+    end
+
+    if manifest["sms"], do: assert(match?({Molecule.Sms.Capture, []}, Molecule.Sms.provider!()))
+
+    if manifest["channel"],
+      do: assert(match?({Molecule.Channel.Capture, []}, Molecule.Channel.provider!()))
+
+    if manifest["push-notifications"],
+      do: assert(match?({Molecule.Push.Capture, []}, Molecule.Push.provider!()))
+  end
+
+  test "vector store round trip" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+
+    if package = manifest["ai-vector-store"] do
+      {mod, config} = Molecule.AiVectorStore.provider!()
+      assert package == "@molecule/api-ai-vector-store-" <> mod.name()
+
+      if mod == Molecule.Vector.Memory or System.get_env("MOLECULE_TEST_VECTOR") == "1" do
+        name = "scaffold-" <> Base.encode16(:crypto.strong_rand_bytes(10), case: :lower)
+        assert :ok = mod.create_collection(config, %{name: name, dimension: 2})
+
+        try do
+          assert :ok =
+                   mod.upsert(config, %{
+                     collection: name,
+                     records: [%{id: "one", embedding: [1, 0], content: "test"}]
+                   })
+
+          [row] = mod.query(config, %{collection: name, embedding: [1, 0], topK: 1})
+          assert (row.record[:id] || row.record["id"]) == "one"
+        after
+          mod.delete_collection(config, name)
+        end
+      end
     end
   end
 
