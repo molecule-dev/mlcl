@@ -62,6 +62,17 @@ async function verifyBonds(dir, expected) {
     http_class = ARGV.fetch(2) == 'http-axios' ? Molecule::Providers::HttpAxios : Molecule::Providers::HttpFetch
     abort 'HTTP selection failed' unless Molecule::HTTP.client.is_a?(http_class)
     abort 'Missing factor provider' unless Molecule::Bond.require('two-factor').is_a?(Molecule::Providers::Totp)
+    oauth = ARGV.fetch(3)
+    adapter = Molecule::Bond.require(:oauth, oauth)
+    abort 'Wrong OAuth provider' unless adapter.server_name == oauth
+    ENV["OAUTH_#{oauth.upcase}_CLIENT_ID"] = 'scaffold-test'
+    uri = URI(Molecule::OAuth.authorize(oauth, state: 'scaffold state', code_challenge: 'fixture'))
+    query = URI.decode_www_form(uri.query).to_h
+    abort 'Invalid OAuth URL' unless uri.host == "#{oauth}.com" && query['state'] == 'scaffold state' && query['code_challenge_method'] == 'S256'
+    reader = Molecule::Bond.require('agent-transcript')
+    abort 'Wrong transcript provider' unless reader.format == ARGV.fetch(4)
+    parsed = reader.read(text: "## User\\nQuestion\\n## Assistant\\nAnswer")
+    abort 'Failed transcript' unless parsed[:turns].map { |turn| turn[:text] } == %w[Question Answer]
     payments = Molecule::Bond.require(:payments)
     abort 'Expected simulator' unless payments.is_a?(Molecule::Providers::PaymentsCapture)
     payments.update_subscription(userId: 'sample', newProductId: 'monthly')
@@ -103,10 +114,28 @@ async function verifyBonds(dir, expected) {
   const git = injected
     .find((name) => name.startsWith(prefix + 'git-provider-'))
     .slice((prefix + 'git-provider-').length)
-  await execa('bundle', ['exec', 'ruby', '-e', script, JSON.stringify(expected), git, http], {
-    cwd: dir,
-    env: { RAILS_ENV: 'test' },
-  })
+  const selected = (slot) =>
+    injected
+      .find((name) => name.startsWith(prefix + slot + '-'))
+      .slice((prefix + slot + '-').length)
+  await execa(
+    'bundle',
+    [
+      'exec',
+      'ruby',
+      '-e',
+      script,
+      JSON.stringify(expected),
+      git,
+      http,
+      selected('oauth'),
+      selected('agent-transcript'),
+    ],
+    {
+      cwd: dir,
+      env: { RAILS_ENV: 'test' },
+    },
+  )
 }
 
 async function verifyEncryption(cwd, dir) {
@@ -173,6 +202,8 @@ async function exercise(cwd, dir) {
     'http-fetch',
     'two-factor-otplib',
     'git-provider-github',
+    'oauth-github',
+    'agent-transcript-autodetect',
   ]) {
     await run(cwd, 'add', prefix + pkg, '--inject')
     assert((await manifest(dir)).injected.includes(prefix + pkg))
@@ -187,6 +218,8 @@ async function exercise(cwd, dir) {
     ['emails-sendmail', 'emails-sendgrid'],
     ['git-provider-github', 'git-provider-gitlab'],
     ['http-fetch', 'http-axios'],
+    ['oauth-github', 'oauth-gitlab'],
+    ['agent-transcript-autodetect', 'agent-transcript-markdown-chat'],
     ['analytics-mixpanel', 'analytics-posthog'],
     ['secrets-env', 'secrets-doppler'],
     ['queue-memory', 'queue-redis'],
