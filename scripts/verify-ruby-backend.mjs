@@ -85,6 +85,14 @@ async function verifyBonds(dir, expected) {
     i18n = Molecule::Bond.require(:i18n)
     i18n.add_translations('en', { 'greeting' => 'Hello' })
     abort 'Translation failed' unless i18n.t('greeting') == 'Hello'
+    uptime = Molecule::Bond.require(:uptime)
+    expected_uptime = ARGV.fetch(11) == 'fetch' ? Molecule::Providers::UptimeFetch : Molecule::Providers::Hosted::Monitor
+    abort 'Wrong uptime transport' unless uptime.instance_of?(expected_uptime)
+    classifier = Molecule::Bond.require('content-classifier')
+    abort 'Wrong classifier' unless classifier.name == ARGV.fetch(12)
+    push = Molecule::Bond.require('push-notifications')
+    expected_push = ARGV.fetch(13) == 'capture' ? Molecule::Providers::PushCapture : Molecule::Providers::Hosted::Push
+    abort 'Wrong push transport' unless push.instance_of?(expected_push)
     decisions = Molecule::Bond.require('ai-decisions')
     abort 'Wrong decision model' unless decisions.name == ARGV.fetch(9)
     permissions = Molecule::Bond.require(:permissions)
@@ -170,6 +178,9 @@ async function verifyBonds(dir, expected) {
       selected('webhook'),
       selected('ai-decisions'),
       selected('permissions'),
+      selected('uptime'),
+      selected('content-moderation'),
+      selected('push'),
     ],
     {
       cwd: dir,
@@ -244,6 +255,9 @@ async function exercise(cwd, dir) {
     'resource-comment',
     'resource-article',
     'resource-tag',
+    'content-moderation-molecule',
+    'uptime-fetch',
+    'push-capture',
     'permissions-custom',
     'ai-decisions-jeff',
     'resource-device',
@@ -264,6 +278,9 @@ async function exercise(cwd, dir) {
     assert((await manifest(dir)).injected.includes(prefix + pkg))
   }
   const swaps = [
+    ['uptime-fetch', 'uptime-molecule'],
+    ['content-moderation-molecule', 'content-moderation-openai'],
+    ['push-capture', 'push-notifications-molecule'],
     ['permissions-custom', 'permissions-casbin'],
     ['ai-decisions-jeff', 'ai-decisions-intern-decision'],
     ['weather-open-meteo', 'weather-openweather'],

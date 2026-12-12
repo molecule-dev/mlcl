@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = 'e81d8d13387dbfb6ec91301b6afcb9da771fc51b'
+const runtime = '9bb9846e6b04253c6a6f19288a8ba58bd5491299'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: ['anthropic', 'openai', 'alibaba', 'deepseek', 'minimax', 'moonshot', 'xai', 'zhipu'],
@@ -52,10 +52,22 @@ const providers = {
   'web-search': ['brave', 'molecule'],
   'two-factor': ['otplib'],
   'git-provider': ['github', 'gitlab', 'gitea', 'smolforge'],
-  push: ['capture'],
+  push: ['capture', 'notifications-molecule'],
+  uptime: ['fetch', 'molecule'],
+  'content-moderation': ['molecule', 'openai'],
+  'ai-translation': ['molecule'],
+  'ai-summarization': ['molecule'],
+  'ai-embeddings': ['molecule'],
+  'ai-speech': ['molecule'],
+  'ai-image-generation': ['molecule'],
+  'web-content': ['molecule'],
+  screenshots: ['molecule'],
+  'document-text': ['molecule'],
+  ocr: ['molecule'],
+  image: ['molecule'],
   channel: ['capture'],
   webhook: ['capture', 'http', 'queue'],
-  'ai-decisions': ['jeff', 'jev', 'kev', 'laya', 'intern-decision'],
+  'ai-decisions': ['jeff', 'jev', 'kev', 'laya', 'intern-decision', 'liquid-d1', 'molecule'],
   permissions: ['custom', 'casbin'],
   weather: ['open-meteo', 'openweather'],
   cache: ['memory', 'redis', 'memcached'],
