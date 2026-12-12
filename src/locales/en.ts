@@ -126,6 +126,9 @@ export const messages: LocaleMessages = {
   'commands.create.prompts.projectTypeAppHint': 'Frontend application',
   'commands.create.prompts.projectTypeFullStack': 'Full-Stack',
   'commands.create.prompts.projectTypeFullStackHint': 'API + App monorepo',
+  'commands.create.prompts.projectTypeDesktop': 'Desktop (Tauri v2)',
+  'commands.create.prompts.projectTypeDesktopHint':
+    'Embedded Rust API + Web frontend in a native Tauri v2 desktop app',
   'commands.create.prompts.projectTypeStatic': 'Static site',
   'commands.create.prompts.projectTypeStaticHint':
     'Prerendered React site — no API, no database; deploy dist/ anywhere',
