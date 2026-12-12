@@ -48,6 +48,7 @@ import { runServeCheck } from './check-serve.js'
 import { isGoProject } from './go-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
 import { isPythonProject, preparePythonRuntime } from './python-project.js'
+import { isRubyProject } from './ruby-project.js'
 
 const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as const
 type ScriptCheckStepKind = (typeof SCRIPT_CHECK_STEPS)[number]
@@ -94,7 +95,7 @@ export const checkLogDir = (root: string): string =>
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
   /** Cargo-backed API or Tauri desktop projects select the native check commands. */
-  runtime?: 'rust'
+  runtime?: 'rust' | 'ruby'
   /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
   cargoLocked?: boolean
   /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
@@ -271,7 +272,8 @@ export function buildStepCommand(
  * @returns The package info, or null when there is no readable package.json.
  */
 function readPackage(root: string, dir: string, rel: string): CheckPackage | null {
-  if (isPythonProject(dir)) {
+  const ruby = isRubyProject(dir)
+  if (ruby || isPythonProject(dir)) {
     return {
       dir,
       rel,
@@ -280,7 +282,7 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
       hasTsconfig: false,
       tsconfigReferences: false,
       playwrightConfig: null,
-      python: true,
+      ...(ruby ? { runtime: 'ruby' as const } : { python: true }),
     }
   }
   let pkg: { scripts?: unknown; workspaces?: unknown }
@@ -431,6 +433,18 @@ export function planCheckSteps(
   }
 
   for (const p of code) {
+    if (p.runtime === 'ruby') {
+      const commands = {
+        typecheck: 'bundle exec ruby -c config.ru',
+        lint: 'bundle exec rubocop',
+        build: 'bundle exec ruby -r ./config/environment -e "Rails.application.eager_load!"',
+        unit: 'bundle exec rspec',
+      } as const
+      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+        if (wanted.has(kind)) add(kind, p, commands[kind])
+      }
+      continue
+    }
     if (p.python) {
       const commands = {
         typecheck: 'uv run --locked mypy --ignore-missing-imports app.py molecule_generated.py',
@@ -533,7 +547,10 @@ export function planCheckSteps(
       run,
     }
     const port = ready.port || '80'
-    if (root.go) {
+    if (root.runtime === 'ruby') {
+      step.command = `bundle exec puma -b tcp://127.0.0.1:${Number(port)} config.ru`
+      step.requireOk = true
+    } else if (root.go) {
       step.command = `PORT=${port} GOWORK=off go run -buildvcs=false .`
       step.requireOk = true
     } else if (members.some((member) => member.go)) {
