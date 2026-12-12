@@ -385,6 +385,131 @@ test('Java auth and profile survive a browser reload', async ({
         })
       })
     }
+    if (process.env.MOL_JAVA_E2E_PERSONAL === '1') {
+      await test.step('Persist address defaults and completed tasks across a reload', async () => {
+        const created = await page.evaluate(async () => {
+          async function send(path: string, method: string, body: Record<string, unknown>) {
+            const response = await fetch('/api/' + path, {
+              method,
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            })
+            return {
+              status: response.status,
+              data: response.status === 204 ? null : await response.json(),
+            }
+          }
+          const address = {
+            recipientName: 'Ada',
+            line1: 'Example Road',
+            city: 'London',
+            countryIso: 'gb',
+            postalCode: 'SW1A 1AA',
+            isDefaultShipping: true,
+          }
+          const first = await send('addresses', 'POST', address)
+          const second = await send('addresses', 'POST', { ...address, label: 'Work' })
+          const billing = await send('addresses/' + first.data.id + '/default', 'POST', {
+            kind: 'billing',
+          })
+          const task = await send('tasks', 'POST', {
+            title: 'Review addresses',
+            priority: 2,
+            recurrence_rule: 'every 1 week',
+          })
+          const done = await send('tasks/' + task.data.id, 'PUT', { is_completed: true })
+          return {
+            statuses: [first.status, second.status, billing.status, task.status, done.status],
+            first: first.data.id,
+            second: second.data.id,
+            task: task.data.id,
+            completedAt: done.data.completed_at,
+          }
+        })
+        expect(created.statuses).toEqual([201, 201, 204, 201, 200])
+        expect(created.completedAt).toMatch(/^\d{4}-\d\d-\d\dT/)
+        await page.reload()
+        await expect(accountMenu).toBeVisible()
+        const result = await page.evaluate(async (ids) => {
+          const addresses = await (await fetch('/api/addresses')).json()
+          const tasks = await (await fetch('/api/tasks?completed=true')).json()
+          const statuses = []
+          for (const path of [
+            'tasks/' + ids.task,
+            'addresses/' + ids.second,
+            'addresses/' + ids.first,
+          ])
+            statuses.push((await fetch('/api/' + path, { method: 'DELETE' })).status)
+          return { addresses: addresses.data, tasks, statuses }
+        }, created)
+        expect(result.addresses).toMatchObject([
+          {
+            id: created.second,
+            countryIso: 'GB',
+            isDefaultShipping: true,
+            isDefaultBilling: false,
+          },
+          { id: created.first, isDefaultShipping: false, isDefaultBilling: true },
+        ])
+        expect(result.tasks).toMatchObject([
+          {
+            id: created.task,
+            completed: true,
+            completed_at: created.completedAt,
+            recurring: 'weekly',
+          },
+        ])
+        expect(result.statuses).toEqual([204, 204, 204])
+      })
+    }
+    if (process.env.MOL_JAVA_E2E_PERSONAL === '1') {
+      await test.step('Read and export an encrypted journal after reload', async () => {
+        const created = await page.evaluate(async () => {
+          const response = await fetch('/api/journal/entries', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              title: 'Weekly record',
+              body: 'Today I reviewed my tasks.',
+              tags: ['review'],
+              mood: 'good',
+            }),
+          })
+          return { status: response.status, entry: await response.json() }
+        })
+        expect(created.status).toBe(201)
+        expect(created.entry).toMatchObject({
+          title: 'Weekly record',
+          body: 'Today I reviewed my tasks.',
+          tags: ['review'],
+          mood: 'good',
+          word_count: 5,
+        })
+        await page.reload()
+        await expect(accountMenu).toBeVisible()
+        const result = await page.evaluate(async (id) => {
+          const path = '/api/journal/entries/' + id
+          const entry = await (await fetch(path)).json()
+          const snapshot = await fetch('/api/journal/export/json')
+          const exported = await snapshot.json()
+          const status = (await fetch(path, { method: 'DELETE' })).status
+          const missing = (await fetch(path)).status
+          return {
+            entry,
+            exported,
+            status,
+            missing,
+            disposition: snapshot.headers.get('content-disposition'),
+          }
+        }, created.entry.id)
+        expect(result.entry).toEqual(created.entry)
+        expect(result.exported.records).toMatchObject([
+          { id: created.entry.id, body: created.entry.body, word_count: 5 },
+        ])
+        expect(result.disposition).toMatch(/^attachment; filename="journal-\d{4}-\d\d-\d\d\.json"$/)
+        expect([result.status, result.missing]).toEqual([204, 404])
+      })
+    }
     await test.step('Sign out and clear the browser session', async () => {
       await accountMenu.click()
       const logout = responseFor('POST', '/api/users/logout')

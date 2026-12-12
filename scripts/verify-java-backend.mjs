@@ -110,6 +110,8 @@ async function run(cwd, ...args) {
       ENCRYPTION_KEY: encryptionKey,
       OPENAI_BASE_URL: 'https://127.0.0.1:1',
       OPENAI_API_KEY: 'fixture',
+      AXIOM_TOKEN: '',
+      MOLECULE_ANALYTICS_URL: '',
     },
     reject: false,
   })
@@ -128,6 +130,8 @@ async function boot(cwd, command, args, env, url) {
       ENCRYPTION_KEY: encryptionKey,
       OPENAI_BASE_URL: 'https://127.0.0.1:1',
       OPENAI_API_KEY: 'fixture',
+      AXIOM_TOKEN: '',
+      MOLECULE_ANALYTICS_URL: '',
       ...env,
     },
     stdio: 'inherit',
@@ -188,8 +192,12 @@ async function verify(type, database) {
     'image',
     'screenshots',
     'channel',
+    'text-provenance',
     'webhook',
     'geolocation',
+    'flights',
+    'hotels',
+    'travel',
     'web-content',
     'web-search',
     'ai-image-generation',
@@ -252,6 +260,9 @@ async function verify(type, database) {
       'streak',
       'payments-capture',
       'reputation',
+      'resource-address',
+      'resource-task',
+      'resource-journal-entry',
       'resource-follow',
       'resource-bookmark',
       'resource-reaction',
@@ -264,10 +275,17 @@ async function verify(type, database) {
       'image-molecule',
       'screenshots-molecule',
       'channel-capture',
+      'link-preview',
+      'oembed',
+      'text-provenance-overlap',
       'webhook-capture',
       'web-search-molecule',
       'web-content-molecule',
       'geolocation-molecule',
+      'flights-amadeus',
+      'hotels-amadeus',
+      'travel-amadeus',
+      'search-sqlite',
       'ai-decisions-molecule',
       'ai-summarization-molecule',
       'ai-speech-molecule',
@@ -323,9 +341,18 @@ async function verify(type, database) {
   }
   await swap('payments-capture', 'payments-apple')
   await swap('payments-apple', 'payments-google')
+  await swap('channel-capture', 'channel-discord')
+  await swap('channel-discord', 'channel-slack')
+  await swap('channel-slack', 'channel-telegram')
+  await swap('channel-telegram', 'channel-messenger')
+  await swap('channel-messenger', 'channel-whatsapp')
+  await swap('channel-whatsapp', 'channel-capture')
   await swap('payments-google', 'payments-revenuecat')
   await swap('payments-revenuecat', 'payments-stripe')
-  await swap('ai-translation-llm', 'ai-translation-google')
+  await swap('ai-translation-llm', 'ai-translation-molecule')
+  await swap('ai-translation-molecule', 'ai-translation-google')
+  await swap('search-sqlite', 'search-postgres')
+  if (database === 'sqlite') await swap('search-postgres', 'search-sqlite')
   if (database === 'sqlite') await swap('ai-translation-google', 'ai-translation-deepl')
   if (database === 'sqlite') await swap('payments-stripe', 'payments-paypal')
   await swap('geolocation-molecule', 'geolocation-google')
@@ -367,8 +394,13 @@ async function verify(type, database) {
     await swap(first, second)
     if (database === 'sqlite') await swap(second, first)
   }
-  if (database === 'postgresql')
+  if (database === 'postgresql') {
     await run(dir, 'add', '@molecule/api-instance-leadership-postgresql', '--inject')
+    await swap('analytics-posthog', 'analytics-http')
+  } else {
+    await swap('analytics-mixpanel', 'analytics-axiom')
+    await swap('logger-console', 'logger-axiom')
+  }
   const check = JSON.parse(
     await run(dir, 'check', '--steps', 'typecheck,lint,build,unit', '--json'),
   )
@@ -433,6 +465,7 @@ async function verify(type, database) {
     MOL_JAVA_E2E_ALGORITHM: database === 'sqlite' ? 'RS256' : 'HS256',
     MOL_JAVA_E2E_SESSION_RENEWAL: '1',
     MOL_JAVA_E2E_SOCIAL: '1',
+    MOL_JAVA_E2E_PERSONAL: '1',
     MOL_JAVA_E2E_COMMENTS: '1',
     MOL_JAVA_E2E_TOTP: '1',
     MOL_JAVA_E2E_OAUTH: '1',
@@ -480,7 +513,9 @@ async function verify(type, database) {
     'Change the password and keep the active browser session',
     'Observe shared realtime presence through the Vite WebSocket',
     'Exercise injected comment CRUD and rate limiting from Chromium',
+    'Read and export an encrypted journal after reload',
     'Persist bookmarks and reactions through a reload',
+    'Persist address defaults and completed tasks across a reload',
     'Sign out and clear the browser session',
     'Require sign-in after browsing to private routes',
     'Reject an incorrect password on the login page',
@@ -516,6 +551,8 @@ async function verify(type, database) {
       sessionRenewal: 'passed',
       realtimePresence: 'passed',
       bookmarkAndReaction: 'passed',
+      encryptedJournal: 'passed',
+      addressAndTask: 'passed',
       commentCrud: 'passed',
     },
   }
