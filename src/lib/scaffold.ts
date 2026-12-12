@@ -5142,19 +5142,26 @@ export async function createAppProject(
     }),
   )
 
-  // Copy generate-icons script (regenerates all 11 SVGs from logo.svg)
+  const isNext = fwConfig.bundler === 'next'
   const isSvelteKit = fwConfig.bundler === 'sveltekit'
+  // Copy generate-icons script (regenerates all 11 SVGs from logo.svg)
   await mkdir(join(projectPath, 'scripts'), { recursive: true })
   await writeFile(
     join(projectPath, 'scripts', 'generate-icons.mjs'),
     await loadTemplate('app/shared/generate-icons.mjs.tpl', {
       BRANDING_PATH: brandingPath,
       PUBLIC_DIR: publicDir,
-      HTML_PATH: htmlFile === 'app.html' ? `src/${htmlFile}` : htmlFile,
+      HTML_PATH:
+        htmlFile === 'app.html' || htmlFile === 'app/layout.tsx' ? `src/${htmlFile}` : htmlFile,
     }),
   )
 
   // (ext, formatGlob, fwConfig, toolchain defined above)
+  const buildToolingDevDeps = Object.fromEntries(
+    Object.entries(buildTooling?.devDependencies ?? {}).filter(
+      ([dep]) => !isNext || dep !== '@tailwindcss/vite',
+    ),
+  )
 
   const packageJson = {
     name: projectName,
@@ -5162,29 +5169,43 @@ export async function createAppProject(
     private: true,
     type: 'module',
     ...(fwConfig.packageImports ? { imports: fwConfig.packageImports } : {}),
-    scripts: {
-      dev: 'vite',
-      prebuild: 'npm run lint',
-      build: fwConfig.buildScript ?? 'tsc --noEmit && vite build',
-      preview: 'vite preview',
-      ...(isSvelteKit ? { start: 'node build/index.js' } : {}),
-      'generate-icons': 'node scripts/generate-icons.mjs',
-      test: 'vitest run',
-      typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
-      lint: 'eslint src/',
-      'lint:fix': 'eslint src/ --fix',
-      format: `prettier --write ${formatGlob}`,
-      'format:check': `prettier --check ${formatGlob}`,
-    },
+    scripts: isNext
+      ? {
+          dev: 'next dev --webpack',
+          prebuild: 'npm run lint',
+          build: fwConfig.buildScript ?? 'tsc --noEmit && next build --webpack',
+          start: 'next start',
+          'generate-icons': 'node scripts/generate-icons.mjs',
+          test: 'vitest run',
+          typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
+          lint: 'eslint src/',
+          'lint:fix': 'eslint src/ --fix',
+          format: `prettier --write ${formatGlob}`,
+          'format:check': `prettier --check ${formatGlob}`,
+        }
+      : {
+          dev: 'vite',
+          prebuild: 'npm run lint',
+          build: fwConfig.buildScript ?? 'tsc --noEmit && vite build',
+          preview: 'vite preview',
+          ...(isSvelteKit ? { start: 'node build/index.js' } : {}),
+          'generate-icons': 'node scripts/generate-icons.mjs',
+          test: 'vitest run',
+          typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
+          lint: 'eslint src/',
+          'lint:fix': 'eslint src/ --fix',
+          format: `prettier --write ${formatGlob}`,
+          'format:check': `prettier --check ${formatGlob}`,
+        },
     dependencies: {
       ...(fwConfig.dependencies ?? {}),
     },
     devDependencies: {
-      ...(buildTooling?.devDependencies ?? {}),
+      ...buildToolingDevDeps,
       ...toolchain.shared,
       ...appToolchainFor(selectedPackages, toolchain.app),
       ...(fwConfig.devDependencies ?? {}),
-      ...(isSvelteKit
+      ...(isNext || isSvelteKit
         ? {}
         : {
             [requirePackageByRole('app', 'feature', 'vite-config-default')]: getMoleculeVersion(
@@ -5236,8 +5257,10 @@ export async function createAppProject(
   // otherwise merge base compilerOptions with framework-specific tsconfig overrides.
   const tsconfig = fwConfig.tsconfigOverride ?? {
     compilerOptions: { ...tsconfigBase, ...(fwConfig.tsconfig ?? {}) },
-    include: ['src/**/*'],
-    exclude: ['node_modules', 'dist'],
+    include: isNext
+      ? ['next-env.d.ts', 'src/**/*', '.next/types/**/*.ts', '.next/dev/types/**/*.ts']
+      : ['src/**/*'],
+    exclude: isNext ? ['node_modules', 'dist', '.next'] : ['node_modules', 'dist'],
   }
 
   await writeFile(
@@ -5252,89 +5275,109 @@ export async function createAppProject(
     ),
   )
 
-  // vite.config.ts (framework-specific, from registry)
-  if (isSvelteKit) {
-    // SvelteKit 3 removed svelte.config.js (config_file_unsupported) and reads Kit
-    // config directly from the `sveltekit({ adapter: adapter(...), ... })` Vite plugin.
-    mlclDebug(`[scaffold] Generating vite.config.ts + package.json`)
-    const hasTailwindVite = Boolean(buildTooling?.devDependencies?.['@tailwindcss/vite'])
-    const viteConfig = join(projectPath, 'vite.config.ts')
+  if (isNext) {
+    mlclDebug(`[scaffold] Generating next.config.ts, vitest.config.ts + package.json`)
     await writeFile(
-      viteConfig,
-      await formatGeneratedSource(
-        await loadTemplate('app/shared/vite.sveltekit.config.ts.tpl', {
-          TAILWIND_IMPORT: hasTailwindVite ? "import tailwindcss from '@tailwindcss/vite'\n" : '',
-          TAILWIND_PLUGIN: hasTailwindVite ? ', tailwindcss()' : '',
-        }),
-        viteConfig,
-      ),
+      join(projectPath, 'next.config.ts'),
+      await loadTemplate('app/shared/next.config.ts.tpl'),
     )
+    await writeFile(
+      join(projectPath, 'vitest.config.ts'),
+      await loadTemplate('app/shared/vitest.nextjs.config.ts.tpl'),
+    )
+    await writeFile(
+      join(projectPath, 'next-env.d.ts'),
+      await loadTemplate('app/shared/next-env.d.ts.tpl'),
+    )
+    if (buildTooling?.cssTemplate) {
+      await writeFile(
+        join(projectPath, 'postcss.config.mjs'),
+        await loadTemplate('app/shared/postcss.config.mjs.tpl'),
+      )
+    }
   } else {
+    // vite.config.ts (framework-specific, from registry)
     mlclDebug(`[scaffold] Generating vite.config.ts + package.json`)
     const viteConfig = join(projectPath, 'vite.config.ts')
-    await writeFile(
-      viteConfig,
-      await formatGeneratedSource(
-        await loadTemplate(
-          'app/shared/vite.config.ts.tpl',
-          appViteConfigTemplateVars({
-            // The framework's plugin and the styling's build plugin;
-            // createFrameworkViteConfig adds the rest.
-            plugins: [fwConfig.vitePlugin, buildTooling?.vitePlugin].flatMap(
-              (plugin): ViteConfigPlugin[] => (plugin?.usage ? [plugin] : []),
-            ),
-            svelteKit: htmlFile === 'app.html',
-            extraConfig: fwConfig.viteExtraConfig,
-            brandingImport: brandingImportPath,
-            warmupClientFiles: viteWarmupClientFiles(
-              htmlFile === 'app.html' ? undefined : mainEntry,
-              sharedSubdir ? `src/${sharedSubdir}/bonds` : 'src/bonds',
-            ),
+    if (isSvelteKit) {
+      // SvelteKit 3 removed svelte.config.js (config_file_unsupported) and reads Kit
+      // config directly from the `sveltekit({ adapter: adapter(...), ... })` Vite plugin.
+      const hasTailwindVite = Boolean(buildTooling?.devDependencies?.['@tailwindcss/vite'])
+      await writeFile(
+        viteConfig,
+        await formatGeneratedSource(
+          await loadTemplate('app/shared/vite.sveltekit.config.ts.tpl', {
+            TAILWIND_IMPORT: hasTailwindVite ? "import tailwindcss from '@tailwindcss/vite'\n" : '',
+            TAILWIND_PLUGIN: hasTailwindVite ? ', tailwindcss()' : '',
+          }),
+          viteConfig,
+        ),
+      )
+    } else {
+      await writeFile(
+        viteConfig,
+        await formatGeneratedSource(
+          await loadTemplate(
+            'app/shared/vite.config.ts.tpl',
+            appViteConfigTemplateVars({
+              // The framework's plugin and the styling's build plugin;
+              // createFrameworkViteConfig adds the rest.
+              plugins: [fwConfig.vitePlugin, buildTooling?.vitePlugin].flatMap(
+                (plugin): ViteConfigPlugin[] => (plugin?.usage ? [plugin] : []),
+              ),
+              svelteKit: htmlFile === 'app.html',
+              extraConfig: fwConfig.viteExtraConfig,
+              brandingImport: brandingImportPath,
+              warmupClientFiles: viteWarmupClientFiles(
+                htmlFile === 'app.html' ? undefined : mainEntry,
+                sharedSubdir ? `src/${sharedSubdir}/bonds` : 'src/bonds',
+              ),
+            }),
+          ),
+          viteConfig,
+        ),
+      )
+    }
+
+    // index.html / app.html
+    const brandName = displayBrandName(projectName)
+    const htmlVars = {
+      PROJECT_NAME: brandName,
+      FONT_LINKS: entryDocumentFontLinks(fontLinks),
+      APP_DESCRIPTION: brandName,
+      BRAND_COLOR: '#4070e0',
+    }
+    if (htmlFile === 'app.html') {
+      // SvelteKit: app.html in src/. Kit's own config is the `sveltekit({ … })` call in
+      // vite.config.ts (the registry's `appFrameworks.svelte.vitePlugin`): SvelteKit 3
+      // reads no svelte.config.js.
+      await writeFile(
+        join(projectPath, 'src', htmlFile),
+        dropEmptyFontLinksLine(await loadTemplate('app/shared/app.html.tpl', htmlVars)),
+      )
+    } else {
+      // Standard Vite: index.html at project root
+      await writeFile(
+        join(projectPath, htmlFile),
+        dropEmptyFontLinksLine(
+          await loadTemplate('app/shared/index.html.tpl', {
+            ...htmlVars,
+            MAIN_ENTRY: `/${mainEntry}`,
+            ROOT_ELEMENT: fwConfig.htmlRootElement ?? '<div id="root"></div>',
           }),
         ),
-        viteConfig,
-      ),
-    )
-  }
+      )
+    }
 
-  // index.html / app.html
-  const brandName = displayBrandName(projectName)
-  const htmlVars = {
-    PROJECT_NAME: brandName,
-    FONT_LINKS: entryDocumentFontLinks(fontLinks),
-    APP_DESCRIPTION: brandName,
-    BRAND_COLOR: '#4070e0',
+    // Inject the molecule:navigate sender (PV2 URL bar + PV3 Back/Forward) into the
+    // freshly written HTML entry. SvelteKit's app.html lives under src/; everything
+    // else is index.html at the project root. Idempotent — see injectPreviewNavBridge.
+    const htmlEntryPath =
+      htmlFile === 'app.html' ? join(projectPath, 'src', htmlFile) : join(projectPath, htmlFile)
+    // `create` passes the host's --ide-preview choice through the template variables, beside
+    // AUTH_CONTRACT_JSON. Idempotent — see applyPreviewBridges.
+    await applyPreviewBridges(htmlEntryPath, publicDirPath, extraVars.IDE_PREVIEW === '1')
   }
-  if (htmlFile === 'app.html') {
-    // SvelteKit: app.html in src/. Kit's own config is the `sveltekit({ … })` call in
-    // vite.config.ts (the registry's `appFrameworks.svelte.vitePlugin`): SvelteKit 3
-    // reads no svelte.config.js.
-    await writeFile(
-      join(projectPath, 'src', htmlFile),
-      dropEmptyFontLinksLine(await loadTemplate('app/shared/app.html.tpl', htmlVars)),
-    )
-  } else {
-    // Standard Vite: index.html at project root
-    await writeFile(
-      join(projectPath, htmlFile),
-      dropEmptyFontLinksLine(
-        await loadTemplate('app/shared/index.html.tpl', {
-          ...htmlVars,
-          MAIN_ENTRY: `/${mainEntry}`,
-          ROOT_ELEMENT: fwConfig.htmlRootElement ?? '<div id="root"></div>',
-        }),
-      ),
-    )
-  }
-
-  // Inject the molecule:navigate sender (PV2 URL bar + PV3 Back/Forward) into the
-  // freshly written HTML entry. SvelteKit's app.html lives under src/; everything
-  // else is index.html at the project root. Idempotent — see injectPreviewNavBridge.
-  const htmlEntryPath =
-    htmlFile === 'app.html' ? join(projectPath, 'src', htmlFile) : join(projectPath, htmlFile)
-  // `create` passes the host's --ide-preview choice through the template variables, beside
-  // AUTH_CONTRACT_JSON. Idempotent — see applyPreviewBridges.
-  await applyPreviewBridges(htmlEntryPath, publicDirPath, extraVars.IDE_PREVIEW === '1')
 
   // Contract-derived source must see the project's rules on its first format.
   await writeFile(
@@ -5377,24 +5420,26 @@ export async function createAppProject(
     await loadTemplate('app/shared/bonds-index.ts.tpl'),
   )
 
-  // Vite + PWA type declarations + framework-specific module declarations (from registry). The
-  // PWA client types come from vite-plugin-pwa, which only a project with the PWA package installs.
-  // An empty declaration list must not leave the template's trailing blank line: the
-  // file has to be exactly what the project's own prettier keeps.
-  const extraDecl = fwConfig.typeDeclarations ? '\n' + fwConfig.typeDeclarations : ''
-  await writeFile(
-    join(projectPath, 'src', 'vite-env.d.ts'),
-    (
-      await loadTemplate('app/shared/vite-env.d.ts.tpl', {
-        PWA_CLIENT_TYPES: selectedPackages.includes(
-          requirePackageByRole('app', 'feature', 'pwa-default'),
-        )
-          ? '/// <reference types="vite-plugin-pwa/client" />\n'
-          : '',
-        EXTRA_TYPE_DECLARATIONS: extraDecl,
-      })
-    ).replace(/\n+$/, '\n'),
-  )
+  if (!isNext) {
+    // Vite + PWA type declarations + framework-specific module declarations (from registry). The
+    // PWA client types come from vite-plugin-pwa, which only a project with the PWA package installs.
+    // An empty declaration list must not leave the template's trailing blank line: the
+    // file has to be exactly what the project's own prettier keeps.
+    const extraDecl = fwConfig.typeDeclarations ? '\n' + fwConfig.typeDeclarations : ''
+    await writeFile(
+      join(projectPath, 'src', 'vite-env.d.ts'),
+      (
+        await loadTemplate('app/shared/vite-env.d.ts.tpl', {
+          PWA_CLIENT_TYPES: selectedPackages.includes(
+            requirePackageByRole('app', 'feature', 'pwa-default'),
+          )
+            ? '/// <reference types="vite-plugin-pwa/client" />\n'
+            : '',
+          EXTRA_TYPE_DECLARATIONS: extraDecl,
+        })
+      ).replace(/\n+$/, '\n'),
+    )
+  }
   await writeFile(
     join(projectPath, 'src', 'app-colors.d.ts'),
     await loadTemplate('app/shared/app-colors.d.ts.tpl'),
@@ -5457,9 +5502,10 @@ const DEFAULT_API_BASE_URL_EXPR = "import.meta.env?.VITE_API_URL || '/api'"
  * this one, so a Metro app asks `require.context` (Expo's Metro config enables it): it bundles
  * the directory, and a file runs only when it is asked for.
  */
-const LOCALE_CONTENT_MODULE: Record<'vite' | 'metro' | 'sveltekit', string> = {
+const LOCALE_CONTENT_MODULE: Record<'vite' | 'metro' | 'next' | 'sveltekit', string> = {
   vite: 'await import(`./locales/${loc}/${module}.ts`)',
   metro: "require.context('./locales', true, /\\.ts$/)(`./${loc}/${module}.ts`)",
+  next: 'await import(`./locales/${loc}/${module}.ts`)',
   sveltekit: 'await import(`./locales/${loc}/${module}.ts`)',
 }
 

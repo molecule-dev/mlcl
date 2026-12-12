@@ -482,6 +482,7 @@ const SKIP_DIRS = new Set([
   'dist',
   'build',
   '.svelte-kit',
+  '.next',
   '.git',
   'icons',
   'fonts',

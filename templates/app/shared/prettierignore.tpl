@@ -1,6 +1,8 @@
 dist/
 build/
 .svelte-kit/
+.next/
+out/
 node_modules/
 *.md
 coverage/

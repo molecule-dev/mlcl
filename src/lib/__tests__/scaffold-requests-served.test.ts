@@ -30,9 +30,11 @@ import {
 } from './helpers/request-routes.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
-const MOLECULE = process.env.MOLECULE_PACKAGES_DIR
-  ? join(process.env.MOLECULE_PACKAGES_DIR, '..')
-  : join(ROOT, '..', 'molecule')
+const MOLECULE =
+  process.env.MOLECULE_ROOT ||
+  (process.env.MOLECULE_PACKAGES_DIR
+    ? join(process.env.MOLECULE_PACKAGES_DIR, '..')
+    : join(ROOT, '..', 'molecule'))
 
 /** A provider for every optional feature; a payments provider brings the billing routes. */
 const EVERY_FEATURE = [
@@ -44,7 +46,16 @@ const EVERY_FEATURE = [
   '@molecule/api-two-factor-otplib',
 ]
 
-const FRAMEWORKS = ['react', 'vue', 'svelte', 'sveltekit', 'solid', 'angular', 'react-native-web']
+const FRAMEWORKS = [
+  'react',
+  'vue',
+  'svelte',
+  'sveltekit',
+  'solid',
+  'angular',
+  'react-native-web',
+  'nextjs',
+]
 
 /** The package sources the checker follows imports into. */
 function packageSources(): PackageSources {
