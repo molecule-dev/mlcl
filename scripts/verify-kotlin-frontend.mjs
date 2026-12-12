@@ -18,6 +18,10 @@ import { preview } from 'vite'
 
 const web = 'build/dist/wasmJs/productionExecutable'
 const root = join(import.meta.dirname, '..')
+const mlclRevision = execFileSync('git', ['rev-parse', 'HEAD'], {
+  cwd: root,
+  encoding: 'utf8',
+}).trim()
 const read = (path) => readFileSync(path, 'utf8')
 const { revision, providers } = JSON.parse(read(join(root, 'registry.json'))).kotlinApp
 assert.match(revision, /^[0-9a-f]{40}$/)
@@ -347,10 +351,7 @@ try {
   const evidence = await verifyLive(join(scratch, 'kotlin-full-stack'))
   assert.deepEqual(evidence.loadedWasm, Object.keys(scaffolds[1].wasm))
   const report = {
-    mlclRevision: execFileSync('git', ['rev-parse', 'HEAD'], {
-      cwd: root,
-      encoding: 'utf8',
-    }).trim(),
+    mlclRevision,
     moleculeRevision: env.MLCL_KOTLIN_SOURCE ? null : revision,
     scaffolds,
     ...evidence,
