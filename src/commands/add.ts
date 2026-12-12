@@ -55,6 +55,7 @@ import {
   loadAppFrameworks,
   loadRegistry,
 } from '../lib/registry.js'
+import { changeRubyProject, detectRubyProject } from '../lib/ruby-project.js'
 import { addRustPackages, detectRustProject } from '../lib/rust-project.js'
 import { getTemplatesDir } from '../lib/scaffold.js'
 import { scaffoldOnlyNames } from '../lib/scaffold-only.js'
@@ -260,6 +261,14 @@ export default class Add extends Command {
       })
       await addPhpPackages(php, packages, flags.inject)
       this.log(t('commands.php.messages.updated', { root: php }))
+      return
+    }
+    const ruby = detectRubyProject(process.cwd())
+    if (ruby && named.some((item) => item.startsWith('@molecule/api-'))) {
+      if (flags.dev || named.some((item) => !item.startsWith('@molecule/api-')))
+        this.error('Add Ruby API dependencies separately.')
+      await changeRubyProject(ruby, named, Boolean(flags.inject))
+      this.log(`Updated Ruby API packages in ${ruby}`)
       return
     }
     const rust = detectRustProject(process.cwd())
@@ -580,8 +589,11 @@ export default class Add extends Command {
         : serviceWorkerPackageFor(names)
     const workerAdded = worker !== undefined && !(worker in projected)
     const roots = Object.keys(projected)
+    const addedSeeds = workerAdded ? [...names, worker] : names
     if (workerAdded) roots.push(worker)
-    const { missing, refused } = inspectMoleculePeers(roots, undefined, framework, names)
+    const { missing, refused } = inspectMoleculePeers(roots, undefined, framework, addedSeeds, [], {
+      scopeToRequested: true,
+    })
     if (refused.length > 0) {
       p.cancel(t('commands.add.errors.webOnly', { list: describeWebOnlyChains(refused) }))
       this.exit(1)

@@ -49,6 +49,7 @@ import { isGoProject } from './go-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
 import { isPhpProject, validatePhpProject } from './php-project.js'
 import { isPythonProject, preparePythonRuntime } from './python-project.js'
+import { isRubyProject } from './ruby-project.js'
 import { isSwiftApp } from './swift-bonds.js'
 
 const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as const
@@ -97,8 +98,8 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
-  /** Native projects (Rust/Tauri, PHP/Laravel, Swift) use native check commands. */
-  runtime?: 'rust' | 'php' | 'swift'
+  /** Native projects (Rust/Tauri, PHP/Laravel, Ruby/Rails, Swift) use native check commands. */
+  runtime?: 'rust' | 'php' | 'ruby' | 'swift'
   /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
   cargoLocked?: boolean
   /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
@@ -278,8 +279,9 @@ export function buildStepCommand(
  */
 function readPackage(root: string, dir: string, rel: string): CheckPackage | null {
   const php = isPhpProject(dir)
+  const ruby = isRubyProject(dir)
   const swift = isSwiftApp(dir)
-  if (php || swift || isPythonProject(dir)) {
+  if (php || ruby || swift || isPythonProject(dir)) {
     return {
       dir,
       rel,
@@ -288,7 +290,13 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
       hasTsconfig: false,
       tsconfigReferences: false,
       playwrightConfig: null,
-      ...(php ? { runtime: 'php' as const } : swift ? { runtime: 'swift' as const } : { python: true }),
+      ...(php
+        ? { runtime: 'php' as const }
+        : ruby
+          ? { runtime: 'ruby' as const }
+          : swift
+            ? { runtime: 'swift' as const }
+            : { python: true }),
     }
   }
   let pkg: { scripts?: unknown; workspaces?: unknown }
@@ -420,6 +428,18 @@ export function planCheckSteps(
   }
   const skip = (kind: CheckStepKind, name: string, reason: string): void => {
     skipped.push({ kind, name, reason })
+  }
+
+  for (const pkg of selected.filter((item) => item.runtime === 'ruby')) {
+    const commands = {
+      typecheck: 'bundle exec ruby -c config.ru',
+      lint: 'bundle exec rubocop',
+      build: 'bundle exec ruby -r ./config/environment -e "Rails.application.eager_load!"',
+      unit: 'bundle exec rspec',
+    } as const
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, commands[kind])
+    }
   }
 
   for (const pkg of selected.filter((item) => item.runtime === 'swift')) {
@@ -567,6 +587,9 @@ export function planCheckSteps(
     const port = ready.port || '80'
     if (root.runtime === 'php') {
       step.command = `php -S 127.0.0.1:${Number(port)} -t public public/index.php`
+      step.requireOk = true
+    } else if (root.runtime === 'ruby') {
+      step.command = `bundle exec puma -b tcp://127.0.0.1:${Number(port)} config.ru`
       step.requireOk = true
     } else if (root.go) {
       step.command = `PORT=${port} GOWORK=off go run -buildvcs=false .`
