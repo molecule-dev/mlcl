@@ -59,6 +59,10 @@ function scaffold(type) {
   assert.equal(created.injectFailure, undefined)
   assert.equal(created.installSkipped, false)
   assert.equal(created.installFailure, undefined)
+  assert.equal(created.checkReport, undefined)
+  for (const kind of ['lint', 'typecheck', 'unit', 'build']) {
+    assert.equal(created.verified?.[kind], 'passed', `Missing create verification for ${kind}`)
+  }
   const app = join(project, 'app')
   const selections = {}
   for (const category of ['state', 'storage', 'theme']) {
