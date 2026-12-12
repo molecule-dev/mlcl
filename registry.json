@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kotlinApp": {
-    "revision": "cba385c85801144db14d8d63496f86f9efa99907",
+    "revision": "ea9e6169954a771f34e2e2dfc6fab1b6c76b6c25",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -125,6 +125,15 @@
       ],
       "realtime": [
         "@molecule/app-realtime-ktor"
+      ],
+      "calendar": [
+        "@molecule/app-calendar-compose"
+      ],
+      "forms": [
+        "@molecule/app-forms-compose"
+      ],
+      "file-upload": [
+        "@molecule/app-file-upload-ktor"
       ]
     }
   },

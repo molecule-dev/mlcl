@@ -212,6 +212,9 @@ npx mlcl swap @molecule/app-stepper-default --replace @molecule/app-stepper-line
 | --- | --- | --- |
 | `@molecule/app-fonts` | `@molecule/app-fonts-system` | `@molecule/app-fonts-inter` and 24 other bundled fonts |
 | `@molecule/app-charts` | `@molecule/app-charts-compose` | — |
+| `@molecule/app-calendar` | `@molecule/app-calendar-compose` | — |
+| `@molecule/app-forms` | `@molecule/app-forms-compose` | — |
+| `@molecule/app-file-upload` | `@molecule/app-file-upload-ktor` | — |
 | `@molecule/app-query` | `@molecule/app-query-memory` | — |
 | `@molecule/app-logger` | `@molecule/app-logger-compose` | — |
 | `@molecule/app-markdown` | `@molecule/app-markdown-compose` | — |
