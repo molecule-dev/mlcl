@@ -164,8 +164,9 @@ export default class Upgrade extends Command {
       process.env[CLI_SELF_UPGRADED_ENV] !== '1'
     ) {
       if (cliInfo.installMode === 'npx') {
+        const npxCmd = `${CLI_COMMAND.replace(/^npx\s+/, 'npx --yes ')}@${cliInfo.latest}`
         process.stderr.write(
-          `Upgrading mlcl CLI: ${cliInfo.current} -> ${cliInfo.latest} (re-running via ${CLI_COMMAND}@${cliInfo.latest})...\n`,
+          `Upgrading mlcl CLI: ${cliInfo.current} -> ${cliInfo.latest} (re-running via ${npxCmd})...\n`,
         )
         const reexec = await (this.constructor as typeof Upgrade).reexecCli(
           'npx',
@@ -176,7 +177,7 @@ export default class Upgrade extends Command {
           if (reexec.exitCode !== 0) this.exit(reexec.exitCode)
           return
         }
-        cliSelfWarning = `Could not re-run via ${CLI_COMMAND}@${cliInfo.latest} (${reexec.error ?? 'spawn failed'}); continuing with mlcl@${cliInfo.current}.`
+        cliSelfWarning = `Could not re-run via ${npxCmd} (${reexec.error ?? 'spawn failed'}); continuing with mlcl@${cliInfo.current}.`
         process.stderr.write(`${cliSelfWarning}\n`)
       } else if (cliInfo.installMode === 'global') {
         process.stderr.write(

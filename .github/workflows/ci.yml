@@ -81,6 +81,13 @@ jobs:
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: '0.13.9'
+      - name: Cache uv packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/uv
+          key: mlcl-uv-${{ runner.os }}-${{ hashFiles('scripts/verify-python-backend.mjs', 'registry.json', 'src/**') }}
+          restore-keys: |
+            mlcl-uv-${{ runner.os }}-
       - run: npm ci
       - run: npm run build
       - run: npx --no-install playwright install chromium
@@ -185,24 +192,6 @@ jobs:
           DOCS_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
       - uses: ./mlcl/.github/actions/check-react-native-providers
 
-      # `npm test` includes the toolchain-drift test, which fails if registry.json
-      # toolchain versions diverge from the pinned deps — a dep-consistency gate.
-      # With the molecule sibling present it now enforces the fleet↔molecule half
-      # too, instead of skipping it for want of a checkout.
-      # The molecule-mcp suites drive the real server through the MCP SDK, which
-      # lives in mcp/'s own node_modules (mcp/ is a separate package, not a
-      # workspace member). Without it those suites skip, and a skip passes.
-      # `npm install`, as mcp/Dockerfile does: mcp/ keeps no lockfile (its .gitignore)
-      # and pins every dependency exactly instead.
-      - run: npm install --no-audit --no-fund
-        working-directory: mlcl/mcp
-      # The native browser feedback tests need Chromium; the shared step keeps CI and Release alike.
-      - name: Install Chromium for the native browser feedback tests
-        uses: ./mlcl/.github/actions/test-browser
-        timeout-minutes: 10
-      - run: npm test
-        working-directory: mlcl
-
       # IDE⇄CLI parity gate: every platform route must have a decision in
       # docs/PARITY.md (parity | local-equivalent | ide-only | gap). Fails
       # when the IDE adds a route without a manifest row — the drift catcher.
@@ -211,6 +200,46 @@ jobs:
         run: node scripts/check-parity-coverage.mjs
         working-directory: mlcl
         continue-on-error: true # TODO: flip to hard when molecule-dev is a CI sibling
+
+  # Runs in parallel with `build` across 4 Vitest shards (~3.5m instead of ~12m sequentially).
+  # Checks out the `molecule` sibling so toolchain.test.ts enforces the fleet↔molecule half too.
+  test:
+    name: Test (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Check out mlcl
+        uses: actions/checkout@v7
+        with:
+          path: mlcl
+      - name: Check out molecule (for fleet↔molecule toolchain-drift checks)
+        uses: actions/checkout@v7
+        with:
+          repository: molecule-dev/molecule
+          path: molecule
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+          cache-dependency-path: mlcl/package-lock.json
+      - run: npm ci
+        working-directory: mlcl
+      - run: npm run build
+        working-directory: mlcl
+      # The molecule-mcp suites drive the real server through the MCP SDK, which
+      # lives in mcp/'s own node_modules (mcp/ is a separate package, not a
+      # workspace member). Without it those suites skip, and a skip passes.
+      - run: npm install --no-audit --no-fund
+        working-directory: mlcl/mcp
+      # The native browser feedback tests need Chromium; the shared step keeps CI and Release alike.
+      - name: Install Chromium for the native browser feedback tests
+        uses: ./mlcl/.github/actions/test-browser
+        timeout-minutes: 10
+      - run: npm test -- --shard=${{ matrix.shard }}/4
+        working-directory: mlcl
 
   hono-backends:
     name: Hono Chromium / ${{ matrix.runtime }}
@@ -368,6 +397,17 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: rustup toolchain install stable --profile minimal --component clippy
+      - name: Cache Cargo registry and Rust scaffold build artifacts
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ runner.temp }}/rust-scaffold-target
+          key: mlcl-rust-scaffolds-${{ runner.os }}-${{ hashFiles('scripts/verify-rust-backend.mjs', 'registry.json', 'src/**') }}
+          restore-keys: |
+            mlcl-rust-scaffolds-${{ runner.os }}-
       - name: Install Chromium for the Rust browser tests
         run: npx --no-install playwright install chromium
       - name: Install Tesseract and English traineddata
@@ -541,6 +581,16 @@ jobs:
         with:
           go-version: '1.26.11'
           cache: false
+      - name: Cache Go modules and build cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: mlcl-go-1.26.11-${{ runner.os }}-backend-${{ hashFiles('scripts/verify-go-*.mjs', 'registry.json', 'src/**') }}
+          restore-keys: |
+            mlcl-go-1.26.11-${{ runner.os }}-backend-
+            mlcl-go-1.26.11-${{ runner.os }}-
       - run: npm ci
       - run: npm run build
       - run: npx --no-install playwright install chromium
@@ -561,6 +611,44 @@ jobs:
         run: node scripts/verify-go-storage-search.mjs
         env:
           MOLECULE_TEST_POSTGRESQL_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
+      - name: Verify Go cron providers
+        run: node scripts/verify-go-cron.mjs
+        env:
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
+      - name: Verify Go vector stores
+        run: node scripts/verify-go-vector-store.mjs
+        env:
+          MOLECULE_TEST_PGVECTOR_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
+      - name: Verify Go Redis queue scaffolds and BullMQ leases
+        run: node scripts/verify-go-queue.mjs --redis-only
+        env:
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+
+  go-backend-providers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Cache Go modules and build cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: mlcl-go-1.26.11-${{ runner.os }}-providers-${{ hashFiles('scripts/verify-go-*.mjs', 'registry.json', 'src/**') }}
+          restore-keys: |
+            mlcl-go-1.26.11-${{ runner.os }}-providers-
+            mlcl-go-1.26.11-${{ runner.os }}-
+      - run: npm ci
+      - run: npm run build
       - name: Verify Go speech scaffolds
         run: node scripts/verify-go-speech.mjs
       - name: Install native Tesseract for Go OCR
@@ -589,10 +677,6 @@ jobs:
         run: node scripts/verify-go-image.mjs
       - name: Verify Go template providers
         run: node scripts/verify-go-templating.mjs
-      - name: Verify Go cron providers
-        run: node scripts/verify-go-cron.mjs
-        env:
-          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports['6379'] }}/0
       - name: Verify Go geolocation providers
         run: node scripts/verify-go-geolocation.mjs
       - name: Verify Go analytics providers
@@ -601,6 +685,32 @@ jobs:
         run: node scripts/verify-go-email-transports.mjs
       - name: Verify Go hosted email transport scaffolds
         run: node scripts/verify-go-hosted-email-transports.mjs
+
+  go-backend-integrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Cache Go modules and build cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: mlcl-go-1.26.11-${{ runner.os }}-integrations-${{ hashFiles('scripts/verify-go-*.mjs', 'registry.json', 'src/**') }}
+          restore-keys: |
+            mlcl-go-1.26.11-${{ runner.os }}-integrations-
+            mlcl-go-1.26.11-${{ runner.os }}-
+      - run: npm ci
+      - run: npm run build
       - name: Verify Go payment provider scaffolds
         run: node scripts/verify-go-payments.mjs
       - name: Verify Go shipping provider scaffolds
@@ -617,16 +727,8 @@ jobs:
         run: node scripts/verify-go-hosted-image-generation.mjs
       - name: Verify Go local embeddings worker ownership
         run: node scripts/verify-go-local-embeddings.mjs
-      - name: Verify Go vector stores
-        run: node scripts/verify-go-vector-store.mjs
-        env:
-          MOLECULE_TEST_PGVECTOR_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
       - name: Verify Go PGlite scaffolds and swaps
         run: node scripts/verify-go-pglite.mjs
-      - name: Verify Go Redis queue scaffolds and BullMQ leases
-        run: node scripts/verify-go-queue.mjs --redis-only
-        env:
-          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
       - name: Verify Go Amazon SQS scaffolds
         run: node scripts/verify-go-sqs.mjs
       - name: Verify Go process lifecycle
@@ -660,6 +762,16 @@ jobs:
         with:
           go-version: '1.26.11'
           cache: false
+      - name: Cache Go modules and build cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: mlcl-go-1.26.11-${{ runner.os }}-mysql-${{ hashFiles('scripts/verify-go-*.mjs', 'registry.json', 'src/**') }}
+          restore-keys: |
+            mlcl-go-1.26.11-${{ runner.os }}-mysql-
+            mlcl-go-1.26.11-${{ runner.os }}-
       - run: npm ci
       - run: npm run build
       - name: Verify Go MySQL scaffolds and swaps

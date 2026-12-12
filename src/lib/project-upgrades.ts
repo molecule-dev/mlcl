@@ -329,7 +329,18 @@ export function discoverProjectManifests(root: string): string[] {
     }
   }
 
-  scanNested(absRoot, 1)
+  // Only walk nested sub-projects when `absRoot` actually looks like a project
+  // root (has package.json, .git, api/, or app/). Scanning unrelated directories
+  // like `/tmp` would wander into arbitrary temp folders from other processes.
+  const isProjectRoot =
+    existsSync(rootManifest) ||
+    existsSync(join(absRoot, '.git')) ||
+    existsSync(join(absRoot, 'api')) ||
+    existsSync(join(absRoot, 'app'))
+
+  if (isProjectRoot) {
+    scanNested(absRoot, 1)
+  }
 
   return [...seen].sort((a, b) => a.localeCompare(b))
 }

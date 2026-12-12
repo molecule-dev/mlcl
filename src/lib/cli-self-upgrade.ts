@@ -255,7 +255,9 @@ export async function checkCliSelfUpgrade(
 export function formatCliUpgradeNoticeLine(info: CliSelfUpgradeInfo): string | null {
   if (!info.updateAvailable || info.installMode === 'dev') return null
   const cmd =
-    info.installMode === 'npx' ? 'npx --yes mlcl@latest upgrade' : `${CLI_COMMAND} upgrade`
+    info.installMode === 'npx'
+      ? `${CLI_COMMAND.replace(/^npx\s+/, 'npx --yes ')}@latest upgrade`
+      : `${CLI_COMMAND} upgrade`
   return `mlcl CLI update available: ${info.current} -> ${info.latest} — run ${cmd}`
 }
 
@@ -265,7 +267,8 @@ export function describeCliUpgradeAction(info: CliSelfUpgradeInfo): string {
     if (info.pinLocations.length > 0) return 'update project package.json pin'
     return 'local source checkout — self-upgrade skipped'
   }
-  if (info.installMode === 'npx') return `re-run with npx --yes mlcl@${info.latest} upgrade`
+  if (info.installMode === 'npx')
+    return `re-run with ${CLI_COMMAND.replace(/^npx\s+/, 'npx --yes ')}@${info.latest} upgrade`
   if (info.installMode === 'global') return `npm install -g mlcl@${info.latest}`
   return info.pinLocations.length > 0
     ? 'update project package.json pin + npm install'
