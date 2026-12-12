@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kotlinApp": {
-    "revision": "ce4fbba3bd6f0c2ff4359c5aea25705c1aa8a724",
+    "revision": "61aa33911922111af8d02b4b00ea89261735437a",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"

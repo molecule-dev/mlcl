@@ -185,19 +185,40 @@ async function journey(browser, origin) {
     assert.ok(row >= 0, 'Unknown control ' + name)
     await canvas.click({ position: { x: 640, y: 112 + 80 * row } })
   }
-  async function fill(name, value) {
+  // Focus and selection are propagated through Compose's render loop.
+  async function paint() {
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
+        ),
+    )
+  }
+  async function selectField(name) {
     await click(name)
+    await paint()
     await page.keyboard.press('ControlOrMeta+a')
+    await paint()
+  }
+  async function fill(name, value) {
+    await selectField(name)
     await page.keyboard.type(value, { delay: 20 })
   }
   async function verifyName() {
     // Check the restored field's text independently of the GET response.
     await page.evaluate(() => globalThis.navigator.clipboard.writeText(''))
-    await click('Name')
-    await page.keyboard.press('ControlOrMeta+a')
-    await page.keyboard.press('ControlOrMeta+c')
+    // A copy sent before focus settles leaves the clipboard unchanged.
+    // Retry the interaction itself, with no writes of the expected value.
     await expect
-      .poll(() => page.evaluate(() => globalThis.navigator.clipboard.readText()))
+      .poll(
+        async () => {
+          await selectField('Name')
+          await page.keyboard.press('ControlOrMeta+c')
+          await paint()
+          return page.evaluate(() => globalThis.navigator.clipboard.readText())
+        },
+        { timeout: 45000 },
+      )
       .toBe(updatedName)
   }
   const email = `kotlin-${randomUUID()}@example.test`
