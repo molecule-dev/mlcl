@@ -5,6 +5,7 @@ require 'molecule/providers'
 manifest = JSON.parse(File.read(Application.root.join('molecule.ruby.json')))
 packages = manifest.fetch('injected')
 Molecule::Providers.install(packages)
+Molecule::Bond.bond('resource-routes', Molecule::RoutePolicy.new(packages))
 connection = if packages.include?('@molecule/api-database-postgresql')
                ENV.fetch('DATABASE_URL')
              else

@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = 'c9a60bd6444624c1dc399eaa742ad5eeae32cc95'
+const runtime = '82f427ccb627d17ce8532d43321a855762f907fb'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: ['anthropic', 'openai', 'alibaba', 'deepseek', 'minimax', 'moonshot', 'xai', 'zhipu'],
@@ -54,11 +54,12 @@ const providers = {
   'git-provider': ['github', 'gitlab', 'gitea', 'smolforge'],
   push: ['capture'],
   channel: ['capture'],
-  webhook: ['capture'],
+  webhook: ['capture', 'http', 'queue'],
+  weather: ['open-meteo', 'openweather'],
   cache: ['memory', 'redis', 'memcached'],
   emails: ['capture', 'mailgun', 'sendgrid', 'sendmail'],
   analytics: ['http', 'mixpanel', 'posthog', 'axiom'],
-  secrets: ['env', 'doppler'],
+  secrets: ['env', 'doppler', 'molecule'],
   queue: ['memory', 'redis', 'rabbitmq'],
   realtime: ['ws'],
 }

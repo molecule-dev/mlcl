@@ -85,6 +85,15 @@ async function verifyBonds(dir, expected) {
     i18n = Molecule::Bond.require(:i18n)
     i18n.add_translations('en', { 'greeting' => 'Hello' })
     abort 'Translation failed' unless i18n.t('greeting') == 'Hello'
+    weather = Molecule::Bond.require(:weather)
+    abort 'Wrong weather provider' unless weather.class.name.split('::').last.downcase == ARGV.fetch(7).delete('-')
+    hook = Molecule::Bond.require(:webhook)
+    expected_hook = ARGV.fetch(8) == 'http' ? Molecule::Providers::Hooks::Provider : Molecule::Providers::Hooks::Queued
+    abort 'Wrong webhook provider' unless hook.instance_of?(expected_hook)
+    registration = hook.register('https://hooks.example.org/orders', ['order.created'])
+    abort 'Webhook registration failed' unless hook.list == [registration]
+    hook.unregister(registration[:id])
+    abort 'Webhook removal failed' unless hook.list.empty?
     payments = Molecule::Bond.require(:payments)
     abort 'Expected simulator' unless payments.is_a?(Molecule::Providers::PaymentsCapture)
     payments.update_subscription(userId: 'sample', newProductId: 'monthly')
@@ -144,6 +153,8 @@ async function verifyBonds(dir, expected) {
       selected('agent-transcript'),
       selected('geolocation'),
       selected('web-search'),
+      selected('weather'),
+      selected('webhook'),
     ],
     {
       cwd: dir,
@@ -209,10 +220,17 @@ async function verifyUploads(cwd, dir) {
 }
 
 async function exercise(cwd, dir) {
+  await run(cwd, 'add', prefix + 'resource-device')
+  const project = await manifest(dir)
+  assert(project.packages.includes(prefix + 'resource-device'))
+  assert(!project.injected.includes(prefix + 'resource-device'))
+  await execa('bundle', ['exec', 'rspec'], { cwd: dir, stdout: 'inherit', stderr: 'inherit' })
   for (const pkg of [
     'resource-comment',
     'resource-article',
     'resource-device',
+    'weather-open-meteo',
+    'webhook-http',
     'i18n-simple',
     'geolocation-photon',
     'web-search-brave',
@@ -228,6 +246,8 @@ async function exercise(cwd, dir) {
     assert((await manifest(dir)).injected.includes(prefix + pkg))
   }
   const swaps = [
+    ['weather-open-meteo', 'weather-openweather'],
+    ['webhook-http', 'webhook-queue'],
     ['geolocation-photon', 'geolocation-nominatim'],
     ['web-search-brave', 'web-search-molecule'],
     ['password-bcrypt', 'password-scrypt'],
@@ -242,12 +262,14 @@ async function exercise(cwd, dir) {
     ['oauth-github', 'oauth-gitlab'],
     ['agent-transcript-autodetect', 'agent-transcript-markdown-chat'],
     ['analytics-mixpanel', 'analytics-posthog'],
-    ['secrets-env', 'secrets-doppler'],
+    ['secrets-env', 'secrets-molecule'],
+    ['secrets-molecule', 'secrets-doppler'],
     ['queue-memory', 'queue-redis'],
     ['queue-redis', 'queue-rabbitmq'],
   ]
   for (const [oldName, newName] of swaps) {
     await swap(cwd, dir, oldName, newName)
+    if (newName === 'secrets-molecule') await verifyBonds(dir, { secrets: 'Vault' })
     if (newName === 'emails-sendmail') await verifyBonds(dir, { email: 'Sendmail' })
     if (newName === 'queue-redis') await verifyBonds(dir, { queue: 'RedisQueue' })
     if (newName === 'cache-memcached') await verifyBonds(dir, { cache: 'MemcachedCache' })
