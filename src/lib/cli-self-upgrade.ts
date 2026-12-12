@@ -17,9 +17,10 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { CLI_COMMAND } from '#cli-command'
 import { execa } from 'execa'
 
-import { npmFailureDetail } from './npm-install.js'
+import { npmFailureDetail, npmInstallArgs } from './npm-install.js'
 import { npmInstallRoot } from './npm-install-root.js'
 import { compareVersions, isNewerVersion } from './package-upgrades.js'
 import {
@@ -253,7 +254,10 @@ export async function checkCliSelfUpgrade(
  */
 export function formatCliUpgradeNoticeLine(info: CliSelfUpgradeInfo): string | null {
   if (!info.updateAvailable || info.installMode === 'dev') return null
-  const cmd = info.installMode === 'npx' ? 'npx --yes mlcl@latest upgrade' : 'mlcl upgrade'
+  const cmd =
+    info.installMode === 'npx'
+      ? `${CLI_COMMAND.replace(/^npx\s+/, 'npx --yes ')}@latest upgrade`
+      : `${CLI_COMMAND} upgrade`
   return `mlcl CLI update available: ${info.current} -> ${info.latest} — run ${cmd}`
 }
 
@@ -263,7 +267,8 @@ export function describeCliUpgradeAction(info: CliSelfUpgradeInfo): string {
     if (info.pinLocations.length > 0) return 'update project package.json pin'
     return 'local source checkout — self-upgrade skipped'
   }
-  if (info.installMode === 'npx') return `re-run with npx --yes mlcl@${info.latest} upgrade`
+  if (info.installMode === 'npx')
+    return `re-run with ${CLI_COMMAND.replace(/^npx\s+/, 'npx --yes ')}@${info.latest} upgrade`
   if (info.installMode === 'global') return `npm install -g mlcl@${info.latest}`
   return info.pinLocations.length > 0
     ? 'update project package.json pin + npm install'
@@ -272,7 +277,7 @@ export function describeCliUpgradeAction(info: CliSelfUpgradeInfo): string {
 
 /** Install a specific `mlcl` version globally via `npm install -g`. */
 export async function runGlobalMlclUpgrade(version: string): Promise<void> {
-  await execa('npm', ['install', '-g', `mlcl@${version}`], {
+  await execa('npm', [...npmInstallArgs(), '-g', `mlcl@${version}`], {
     stdio: ['inherit', 'pipe', 'pipe'],
   })
 }
