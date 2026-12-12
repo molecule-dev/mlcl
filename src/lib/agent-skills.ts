@@ -86,6 +86,7 @@ export const PROJECT_SKILL_SCOPE: Readonly<Record<string, ProjectSkillScope>> = 
 function projectSides(projectType: string): Array<'api' | 'app'> {
   switch (projectType) {
     case 'full-stack':
+    case 'desktop':
       return ['api', 'app']
     case 'api':
       return ['api']
