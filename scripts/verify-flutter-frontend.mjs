@@ -172,6 +172,15 @@ async function journey(browser, origin) {
       })
       .toBe(true)
   }
+  // The CanvasKit accessibility tree and the rendered frame can move
+  // independently as an autofill editor loses focus. Submit through the
+  // focused editor, and check that the corresponding control is usable.
+  async function submit(label, editor) {
+    await expect(button(label)).toBeVisible()
+    await expect(button(label)).toBeEnabled()
+    await expect(field(editor)).toBeFocused()
+    await field(editor).press('Enter')
+  }
   const email = `flutter-${randomUUID()}@example.test`
   const password = `Aa1!${randomUUID()}`
   const changed = `Bb2!${randomUUID()}`
@@ -213,14 +222,14 @@ async function journey(browser, origin) {
     await fill('Username', 'flutter' + Date.now())
     await fill('Email', email)
     await fill('Password', password)
-    await action('Sign up', 'POST', '/api/users', 201, () => button('Create account').click())
+    await action('Sign up', 'POST', '/api/users', 201, () => submit('Create account', 'Password'))
     await page.waitForURL('/#/settings')
     assert.ok((await cookies()).some((cookie) => cookie.httpOnly))
     const { id } = await restore('Reload using HTTP-only session')
     assert.ok(id)
     await fill('Name', updatedName)
     await action('Update profile', 'PATCH', `/api/users/${id}`, 200, () =>
-      button('Save changes').click(),
+      submit('Save changes', 'Name'),
     )
     assert.equal((await restore('Reload saved profile')).name, updatedName)
     await field('Name').click()
@@ -228,7 +237,7 @@ async function journey(browser, origin) {
     await fill('Current Password', password)
     await fill('New Password', changed)
     await action('Change password', 'PATCH', `/api/users/${id}/password`, 200, () =>
-      button('Change password').click(),
+      submit('Change password', 'New Password'),
     )
     await action('Sign out', 'POST', '/api/users/logout', 200, () => button('Sign out').click())
     await page.waitForURL('/#/login')
@@ -242,7 +251,7 @@ async function journey(browser, origin) {
     await fill('Email', email)
     await fill('Password', changed)
     await action('Log in with the changed password', 'POST', '/api/users/log-in', 200, () =>
-      field('Password').press('Enter'),
+      submit('Log in', 'Password'),
     )
     await page.waitForURL('/#/settings')
     await field('Name').click()
