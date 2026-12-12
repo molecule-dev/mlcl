@@ -1,0 +1,215 @@
+/** Build fresh CLI projects and exercise the generated React browser journey. */
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+
+import { execa } from 'execa'
+
+const root = await mkdtemp(join(tmpdir(), 'mlcl-dotnet-'))
+const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
+const output = resolve(process.env.CSHARP_RECEIPT ?? 'csharp-browser-e2e-receipt.json')
+const command = async (cwd, ...args) =>
+  (await execa(process.execPath, [cli, ...args], { cwd, stderr: 'inherit' })).stdout
+const projects = ['api', 'full-stack']
+const origin = 'http://127.0.0.1:5187'
+const env = {
+  MOLECULE_LISTEN_ADDR: '127.0.0.1:4217',
+  VITE_HOST: '127.0.0.1',
+  VITE_PORT: '5187',
+  VITE_API_URL: '',
+  VITE_OPEN: 'false',
+  BROWSER: 'none',
+  APP_BASE: origin,
+  MOL_E2E_PROVIDER: 'playwright',
+  MOLECULE_REALTIME_PUBLIC_ROOMS: '1',
+  MOLECULE_REALTIME_ORIGIN: origin,
+  MOL_CSHARP_E2E_REALTIME: '1',
+  MOL_CSHARP_E2E_COMMENTS: '1',
+}
+const children = []
+async function ready(path) {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const response = await fetch(origin + path, { signal: AbortSignal.timeout(2000) }).catch(
+      () => null,
+    )
+    if (response?.ok && (path === '/' || (await response.json()).status === 'ok')) return
+    await delay(500)
+  }
+  throw new Error('Vite or ASP.NET Core did not start')
+}
+try {
+  for (const type of projects) {
+    const cwd = join(root, type)
+    const stack = type === 'full-stack'
+    const flags = stack ? ['--language', 'csharp', '--framework', 'react'] : ['--backend', 'csharp']
+    const created = JSON.parse(
+      await command(
+        root,
+        'create',
+        cwd,
+        '--type',
+        type,
+        ...flags,
+        '--no-interactive',
+        '--no-verify',
+        '--json',
+      ),
+    )
+    assert.equal(created.backend, 'csharp')
+    assert.deepEqual(created.pendingSetup, [])
+    await command(
+      cwd,
+      'add',
+      '@molecule/api-resource-comment',
+      '@molecule/api-activity',
+      '@molecule/api-locales-ai',
+      '@molecule/api-slug',
+      '@molecule/api-realtime-ws',
+      '@molecule/api-cache-memcached',
+      '@molecule/api-search-meilisearch',
+      '@molecule/api-ai-vector-store-chroma',
+      '@molecule/api-queue-memory',
+      '@molecule/api-emails-mailgun',
+      '@molecule/api-secrets-env',
+      '@molecule/api-analytics-posthog',
+      '@molecule/api-ai-openai',
+      '@molecule/api-password-bcrypt',
+      '@molecule/api-middleware-request-logging',
+      '--inject',
+    )
+    const manifest = join(cwd, stack ? 'api' : '', 'molecule.csharp.json')
+    for (const [to, from] of [
+      ['postgresql', 'sqlite'],
+      ['sqlite', 'postgresql'],
+    ]) {
+      await command(
+        cwd,
+        'swap',
+        '@molecule/api-database-' + to,
+        '--replace',
+        '@molecule/api-database-' + from,
+      )
+      assert.equal(JSON.parse(await readFile(manifest, 'utf8')).DatabaseProvider, to)
+    }
+    for (const [first, second] of [
+      ['cache-memcached', 'cache-redis'],
+      ['cache-memcached', 'cache-memory'],
+      ['search-meilisearch', 'search-typesense'],
+      ['queue-memory', 'queue-rabbitmq'],
+      ['emails-mailgun', 'emails-sendgrid'],
+      ['emails-mailgun', 'emails-capture'],
+      ['analytics-posthog', 'analytics-mixpanel'],
+      ['ai-openai', 'ai-deepseek'],
+      ['password-bcrypt', 'password-scrypt'],
+      ['secrets-env', 'secrets-doppler'],
+    ]) {
+      for (const [from, to] of [
+        [first, second],
+        [second, first],
+      ]) {
+        const previous = '@molecule/api-' + from
+        const current = '@molecule/api-' + to
+        await command(cwd, 'swap', current, '--replace', previous)
+        const state = JSON.parse(await readFile(manifest, 'utf8'))
+        assert.ok(state.injected.includes(current) && !state.injected.includes(previous))
+        assert.ok(state.packages.includes(current) && !state.packages.includes(previous))
+      }
+    }
+    const checked = JSON.parse(await command(cwd, 'check', '--steps', 'lint,build,unit', '--json'))
+    assert.equal(
+      checked.ok,
+      true,
+      JSON.stringify(checked.results.map(({ name, status, errors }) => ({ name, status, errors }))),
+    )
+    for (const step of ['lint', 'build', 'unit']) {
+      const names = stack ? [`${step} (api)`, `${step} (app)`] : [step]
+      for (const name of names)
+        assert.ok(
+          checked.results.some((item) => item.name === name && item.status === 'passed'),
+          name,
+        )
+    }
+  }
+  const cwd = join(root, 'full-stack')
+  const app = join(cwd, 'app')
+  const api = join(cwd, 'api')
+  const server = execa(
+    'dotnet',
+    [
+      'Molecule.Api/bin/Release/net10.0/Molecule.Api.dll',
+      '--contentRoot',
+      join(api, 'Molecule.Api'),
+    ],
+    { cwd: api, env: { ...env, ASPNETCORE_ENVIRONMENT: 'Development' }, reject: false },
+  )
+  const vite = execa(
+    process.execPath,
+    [join(cwd, 'node_modules/vite/bin/vite.js'), '--strictPort'],
+    { cwd: app, env, reject: false },
+  )
+  children.push(server, vite)
+  await ready('/')
+  await ready('/health')
+  const report = join(root, 'report.json')
+  await execa(
+    'npm',
+    [
+      'run',
+      'test:e2e',
+      '--',
+      '--project=chromium',
+      '--workers=1',
+      '--retries=0',
+      '--reporter=json',
+    ],
+    {
+      cwd: app,
+      env: { ...env, PLAYWRIGHT_JSON_OUTPUT_FILE: report },
+      stdout: 'inherit',
+      stderr: 'inherit',
+    },
+  )
+  const { suites, stats } = JSON.parse(await readFile(report, 'utf8'))
+  const spec = suites
+    .find((s) => s.file === 'csharp-auth.spec.ts')
+    ?.specs.find((s) => s.title === 'C# auth and profile survive a browser reload')
+  const test = spec?.tests.find((t) => t.projectName === 'chromium')
+  assert.equal(test?.status, 'expected')
+  const result = test.results[0]
+  assert.equal(result.status, 'passed')
+  assert.equal(stats.unexpected, 0)
+  const version = Buffer.from(
+    result.attachments.find((a) => a.name === 'chromium-version').body,
+    'base64',
+  ).toString()
+  assert.match(version, /^\d+(?:\.\d+){1,3}$/)
+  const { revision, injected } = JSON.parse(
+    await readFile(join(api, 'molecule.csharp.json'), 'utf8'),
+  )
+  assert.ok(
+    injected.includes('@molecule/api-resource-comment') &&
+      injected.includes('@molecule/api-realtime-ws'),
+  )
+  const receipt = {
+    runtime: revision,
+    mlcl: (await execa('git', ['rev-parse', 'HEAD'])).stdout,
+    chromium: version,
+    project: test.projectName,
+    journey: spec.title,
+    status: result.status,
+    durationMs: result.duration,
+    steps: result.steps.map((step) => step.title),
+    injected,
+  }
+  assert.ok(receipt.steps.some((title) => title.includes('realtime presence')))
+  assert.ok(receipt.steps.some((title) => title.includes('comment CRUD')))
+  await writeFile(output, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' })
+  console.log('Passed Chromium journey on ASP.NET Core', revision)
+} finally {
+  for (const child of children) child.kill('SIGTERM')
+  await Promise.allSettled(children)
+  await rm(root, { recursive: true, force: true })
+}

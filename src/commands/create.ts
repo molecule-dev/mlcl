@@ -24,6 +24,8 @@ import {
 } from '../lib/create-next.js'
 import { readCreatePackages } from '../lib/create-packages.js'
 import { withHeartbeat } from '../lib/create-progress.js'
+import { createCSharpFullStack } from '../lib/csharp-full-stack.js'
+import { createCSharpProject } from '../lib/csharp-project.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { DDL_INCOMPATIBLE_EXIT, isDdlCompatibilityFailure } from '../lib/ddl-exit.js'
 import { defaultProviderEntries } from '../lib/default-provider.js'
@@ -342,7 +344,7 @@ export default class Create extends Command {
     }),
     backend: Flags.string({
       description: 'API backend runtime (defaults to Node).',
-      options: ['node', 'python'],
+      options: ['node', 'python', 'csharp'],
     }),
     framework: Flags.string({
       description: t('commands.create.flags.framework'),
@@ -383,7 +385,7 @@ export default class Create extends Command {
     }),
     language: Flags.string({
       description: 'API backend language (defaults to TypeScript).',
-      options: ['typescript', 'go', 'rust'],
+      options: ['typescript', 'go', 'rust', 'csharp'],
     }),
   })
 
@@ -596,6 +598,66 @@ export default class Create extends Command {
     // packages the caller named are reported rather than silently dropped.
     const requestedFramework = flags.framework
     const requestedPackages = flags.packages
+    if ((flags.backend ?? flags.language) === 'csharp') {
+      if (!args.name) this.error(t('commands.create.errors.nameRequired'))
+      if (
+        (flags.type && !['api', 'full-stack'].includes(flags.type)) ||
+        flags.runtime ||
+        flags.template ||
+        flags['api-contract'] ||
+        flags['activity-capture']
+      ) {
+        this.error('C# supports a custom API or React full-stack scaffold.')
+      }
+      const fullStack = flags.type === 'full-stack'
+      if (flags.framework && (!fullStack || flags.framework !== 'react')) {
+        this.error('Use the React framework with the C# full-stack scaffold.')
+      }
+      const root = isAbsolute(args.name) ? args.name : join(process.cwd(), args.name)
+      const name = flags['project-name']?.trim() || basename(root)
+      const install = !flags['skip-install']
+      const requested = named?.packages ?? []
+      const result = fullStack
+        ? await createCSharpFullStack({
+            root,
+            name,
+            packages: requested,
+            install,
+            requireInject: flags['require-inject'],
+            locales: flags.locales,
+            theme: flags.theme,
+            idePreview: flags['ide-preview'],
+          })
+        : {
+            packages: await createCSharpProject(root, name, requested, install),
+            pendingSetup: install ? [] : ['dotnet restore Api.slnx'],
+          }
+      const verification =
+        flags.verify && install
+          ? await runRecordedCheck(root, { steps: 'typecheck,lint,build,unit' })
+          : undefined
+      if (flags.json) {
+        this.log(
+          JSON.stringify({
+            ok: verification === undefined || ('ok' in verification && verification.ok),
+            path: root,
+            type: fullStack ? 'full-stack' : 'api',
+            backend: 'csharp',
+            ...(fullStack ? { framework: 'react' } : {}),
+            ...result,
+            verification,
+          }),
+        )
+      } else {
+        this.log(`Created the C# project at ${root}`)
+        if (result.pendingSetup.length) this.log(result.pendingSetup.join('\n'))
+        if (verification)
+          this.log('report' in verification ? verification.report : verification.error)
+      }
+      if (verification && ('error' in verification || !verification.ok)) this.exit(1)
+      return
+    }
+
     if (flags.language === 'rust') {
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (
