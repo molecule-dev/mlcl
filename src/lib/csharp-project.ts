@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '14e9456139cc8017febc85c779d99f20bce08c25'
+const runtime = '0acbe4f13555650c94c5d476c095240a192158c3'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
@@ -40,6 +40,25 @@ const families = [
   ['ocr-molecule'],
   ['ai-embeddings-molecule'],
   ['ai-summarization-molecule'],
+  ['content-moderation-openai', 'content-moderation-molecule'],
+  ['emails-inbound-mailgun'],
+  ['monitoring-default'],
+  ['notification-center-database'],
+  ['uptime-molecule'],
+  [
+    'agent-transcript-cursor',
+    'agent-transcript-markdown-chat',
+    'agent-transcript-molecule-ide',
+    'agent-transcript-aider',
+    'agent-transcript-codex',
+    'agent-transcript-claude-code',
+    'agent-transcript-cline',
+    'agent-transcript-copilot-chat',
+    'agent-transcript-gemini-cli',
+    'agent-transcript-opencode',
+    'agent-transcript-pi',
+    'agent-transcript-autodetect',
+  ],
   ['two-factor-otplib'],
   ['oauth-client-generic'],
   ['channel-capture'],
