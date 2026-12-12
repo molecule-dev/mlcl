@@ -12,6 +12,7 @@ const prefix = '// mlcl packages: '
 const providers = {
   state: {
     '@molecule/app-state-zustand': 'StateStore<String>("")',
+    '@molecule/app-state-jotai': 'AtomBinding<String>("")',
     '@molecule/app-state-redux': 'HistoryStore<String>("")',
   },
   theme: {
@@ -20,6 +21,8 @@ const providers = {
   },
   storage: {
     '@molecule/app-storage-localstorage': 'DefaultsStorage()',
+    '@molecule/app-storage-capacitor':
+      'PreferenceStorage(DefaultsStorage(), prefix: "CapacitorStorage.")',
     '@molecule/app-storage-async-storage': 'FileStorage(directory: directory)',
   },
 } as const
@@ -79,6 +82,236 @@ const bindings: Record<string, [string, string]> = {
     'MoleculeFeatures',
     'public typealias EmbeddableChatWidget = EmbeddedChat',
   ],
+  '@molecule/app-battery': ['MoleculeFeatures', 'public typealias Battery = BatteryStatus'],
+  '@molecule/app-brightness': ['MoleculeFeatures', 'public typealias Brightness = BrightnessState'],
+  '@molecule/app-motion': ['MoleculeFeatures', 'public typealias Motion = MotionSample'],
+  '@molecule/app-haptics': ['MoleculeFeatures', 'public typealias Haptics = HapticPattern'],
+  '@molecule/app-screen-orientation': [
+    'MoleculeFeatures',
+    'public typealias ScreenOrientation = OrientationState',
+  ],
+  '@molecule/app-haptics-capacitor': [
+    'MoleculeFeatures',
+    'public typealias HapticsCapacitor = CapacitorFeedback',
+  ],
+  '@molecule/app-keyboard': ['MoleculeFeatures', 'public typealias Keyboard = KeyboardSession'],
+  '@molecule/app-keyboard-capacitor': [
+    'MoleculeFeatures',
+    'public typealias KeyboardCapacitor = CapacitorKeyboard',
+  ],
+  '@molecule/app-keyboard-react-native': [
+    'MoleculeFeatures',
+    'public typealias KeyboardReactNative = ReactNativeKeyboard',
+  ],
+  '@molecule/app-status-bar': ['MoleculeFeatures', 'public typealias StatusBar = StatusBarSession'],
+  '@molecule/app-status-bar-capacitor': [
+    'MoleculeFeatures',
+    'public typealias StatusBarCapacitor = CapacitorStatusBar',
+  ],
+  '@molecule/app-status-bar-react-native': [
+    'MoleculeFeatures',
+    'public typealias StatusBarReactNative = ReactNativeStatusBar',
+  ],
+  '@molecule/app-splash-screen': [
+    'MoleculeFeatures',
+    'public typealias SplashScreen = SplashController',
+  ],
+  '@molecule/app-splash-screen-capacitor': [
+    'MoleculeFeatures',
+    'public typealias SplashScreenCapacitor = CapacitorSplash',
+  ],
+  '@molecule/app-splash-screen-react-native': [
+    'MoleculeFeatures',
+    'public typealias SplashScreenReactNative = ReactNativeSplash',
+  ],
+  '@molecule/app-lifecycle': ['MoleculeFeatures', 'public typealias Lifecycle = LifecycleSession'],
+  '@molecule/app-lifecycle-capacitor': [
+    'MoleculeFeatures',
+    'public typealias LifecycleCapacitor = CapacitorLifecycle',
+  ],
+  '@molecule/app-lifecycle-react-native': [
+    'MoleculeFeatures',
+    'public typealias LifecycleReactNative = ReactNativeLifecycle',
+  ],
+  '@molecule/app-canvas-logic': [
+    'MoleculeFeatures',
+    'public typealias CanvasLogic = DrawingViewport',
+  ],
+  '@molecule/app-margin-notes-html': [
+    'MoleculeFeatures',
+    'public typealias MarginNotesHTML = MarginDocument',
+  ],
+  '@molecule/app-contacts': [
+    'MoleculeFeatures',
+    'public static let contacts = DeviceBonds.contacts',
+  ],
+  '@molecule/app-camera': ['MoleculeFeatures', 'public static let camera = DeviceBonds.camera'],
+  '@molecule/app-geolocation': [
+    'MoleculeFeatures',
+    'public static let geolocation = DeviceBonds.geolocation',
+  ],
+  '@molecule/app-push': ['MoleculeFeatures', 'public static let push = DeviceBonds.push'],
+  '@molecule/app-push-capacitor': [
+    'MoleculeFeatures',
+    'public typealias PushCapacitor = CapacitorPush',
+  ],
+  '@molecule/app-push-react-native': [
+    'MoleculeFeatures',
+    'public typealias PushReactNative = ReactNativePush',
+  ],
+  '@molecule/app-status-dashboard': [
+    'MoleculeFeatures',
+    'public typealias StatusDashboardModel = ServiceHealth',
+  ],
+  '@molecule/app-status-dashboard-http': [
+    'MoleculeFeatures',
+    'public typealias StatusDashboardHTTP = HTTPDashboard',
+  ],
+  '@molecule/app-iap': ['MoleculeFeatures', 'public typealias IAP = PurchaseCenter'],
+  '@molecule/app-iap-revenuecat': [
+    'MoleculeFeatures',
+    'public typealias IAPRevenueCat = RevenueCatAdapter',
+  ],
+  '@molecule/app-gallery': ['MoleculeFeatures', 'public typealias GallerySession = AssetGallery'],
+  '@molecule/app-gallery-photoswipe': [
+    'MoleculeFeatures',
+    'public typealias GalleryPhotoSwipe = PhotoSwipeGallery',
+  ],
+  '@molecule/app-image-crop': ['MoleculeFeatures', 'public typealias ImageCrop = CropSession'],
+  '@molecule/app-image-crop-cropperjs': [
+    'MoleculeFeatures',
+    'public typealias ImageCropCropperJS = RasterCropper',
+  ],
+  '@molecule/app-file-picker': [
+    'MoleculeFeatures',
+    'public typealias FilePicker = FilePickerOptions',
+  ],
+  '@molecule/app-file-picker-expo': [
+    'MoleculeFeatures',
+    'public typealias FilePickerExpo = ExpoDocumentPicker',
+  ],
+  '@molecule/app-color-picker': [
+    'MoleculeFeatures',
+    'public typealias ColorPickerSession = PaletteSession',
+  ],
+  '@molecule/app-color-picker-default': [
+    'MoleculeFeatures',
+    'public typealias ColorPickerDefault = DefaultPalette',
+  ],
+  '@molecule/app-ai-assistant': [
+    'MoleculeFeatures',
+    'public typealias AIAssistant = AssistantPanel',
+  ],
+  '@molecule/app-ai-assistant-default': [
+    'MoleculeFeatures',
+    'public typealias AIAssistantDefault = AssistantClient',
+  ],
+  '@molecule/app-ai-chat': ['MoleculeFeatures', 'public typealias AIChat = Conversation'],
+  '@molecule/app-ai-chat-http': [
+    'MoleculeFeatures',
+    'public typealias AIChatHTTP = ConversationClient',
+  ],
+  '@molecule/app-ai-copilot': [
+    'MoleculeFeatures',
+    'public typealias AICopilot = CompletionRequest',
+  ],
+  '@molecule/app-ai-copilot-default': [
+    'MoleculeFeatures',
+    'public typealias AICopilotDefault = CompletionClient',
+  ],
+  '@molecule/app-ai-image-generator': [
+    'MoleculeFeatures',
+    'public typealias AIImageGenerator = ImagePrompt',
+  ],
+  '@molecule/app-ai-image-generator-default': [
+    'MoleculeFeatures',
+    'public typealias AIImageGeneratorDefault = GeneratedImageClient',
+  ],
+  '@molecule/app-ai-models': ['MoleculeFeatures', 'public typealias AIModels = ModelCatalog'],
+  '@molecule/app-ai-voice': ['MoleculeFeatures', 'public typealias AIVoice = VoiceSession'],
+  '@molecule/app-ai-voice-default': [
+    'MoleculeFeatures',
+    'public typealias AIVoiceDefault = VoiceController',
+  ],
+  '@molecule/app-device': ['MoleculeFeatures', 'public typealias NativeDevice = SystemDevice'],
+  '@molecule/app-health': ['MoleculeFeatures', 'public typealias HealthData = HealthSample'],
+  '@molecule/app-nfc': ['MoleculeFeatures', 'public typealias NFCTags = NDEFMessage'],
+  '@molecule/app-bluetooth': [
+    'MoleculeFeatures',
+    'public typealias BluetoothRadio = BluetoothSnapshot',
+  ],
+  '@molecule/app-local-database': [
+    'MoleculeCore',
+    'public static let database = LocalDatabaseBond.key',
+  ],
+  '@molecule/app-local-database-sqlite-wasm': [
+    'MoleculeCore',
+    'public static let sqlite = SQLiteDatabaseProvider()',
+  ],
+  '@molecule/app-analytics-mixpanel': [
+    'MoleculeCore',
+    'public static func mixpanel(_ send: @escaping AnalyticsAdapter.Transport) -> AnalyticsAdapter { AnalyticsAdapter(.mixpanel, send: send) }',
+  ],
+  '@molecule/app-analytics-posthog': [
+    'MoleculeCore',
+    'public static func posthog(_ send: @escaping AnalyticsAdapter.Transport) -> AnalyticsAdapter { AnalyticsAdapter(.posthog, send: send) }',
+  ],
+  '@molecule/app-command-palette': [
+    'MoleculeFeatures',
+    'public typealias CommandPalette = CommandPaletteModel',
+  ],
+  '@molecule/app-command-palette-cmdk': [
+    'MoleculeFeatures',
+    'public typealias CommandPaletteCmdk = CmdkProvider',
+  ],
+  '@molecule/app-tour': ['MoleculeFeatures', 'public typealias Tour = GuidedTour'],
+  '@molecule/app-tour-shepherd': [
+    'MoleculeFeatures',
+    'public typealias TourShepherd = ShepherdProvider',
+  ],
+  '@molecule/app-tree-view': ['MoleculeFeatures', 'public typealias TreeView = TextTree'],
+  '@molecule/app-tree-view-default': [
+    'MoleculeFeatures',
+    'public typealias TreeViewDefault = DefaultTreeProvider',
+  ],
+  '@molecule/app-virtual-scroll': [
+    'MoleculeFeatures',
+    'public typealias VirtualScroll = VirtualViewport',
+  ],
+  '@molecule/app-virtual-scroll-tanstack': [
+    'MoleculeFeatures',
+    'public typealias VirtualScrollTanstack = TanStackProvider',
+  ],
+  '@molecule/app-drag-drop': ['MoleculeFeatures', 'public typealias DragDrop = DragSession'],
+  '@molecule/app-drag-drop-dndkit': [
+    'MoleculeFeatures',
+    'public typealias DragDropDndKit = DndKitProvider',
+  ],
+  '@molecule/app-markdown-marked': [
+    'MoleculeFeatures',
+    'public typealias MarkedMarkdown = MarkedRenderer',
+  ],
+  '@molecule/app-markdown-react-markdown': [
+    'MoleculeFeatures',
+    'public typealias ComponentMarkdown = ComponentRenderer',
+  ],
+  '@molecule/app-rich-text-quill': [
+    'MoleculeFeatures',
+    'public typealias QuillEditor = DeltaEditor',
+  ],
+  '@molecule/app-code-editor-monaco': [
+    'MoleculeFeatures',
+    'public typealias MonacoEditor = SourceWorkspace',
+  ],
+  '@molecule/app-live-preview': [
+    'MoleculeFeatures',
+    'public typealias LivePreview = PreviewSession',
+  ],
+  '@molecule/app-live-preview-iframe': [
+    'MoleculeFeatures',
+    'public typealias IframePreview = WebPreview',
+  ],
+  '@molecule/app-http-axios': ['MoleculeAuth', 'public typealias RequestClient = APIClient'],
   '@molecule/app-bond': ['MoleculeCore', 'public static let registry = BondRegistry()'],
   '@molecule/app-routing': ['MoleculeCore', 'public typealias Router = Navigation'],
   '@molecule/app-query': [
@@ -316,6 +549,17 @@ for (const [feature, declaration] of Object.entries({
   'home-page': 'public typealias HomePage = HomeGreeting',
   billing: 'public typealias Billing = AccountBilling',
   'chatbot-tester': 'public typealias ChatbotTester = BotSandbox',
+  'feature-canvas': 'public typealias CanvasSurface = DrawingScene',
+  'feature-image-canvas': 'public typealias ImageCanvas = ImageWorkspace',
+  'whiteboard-canvas': 'public typealias WhiteboardCanvas = SketchBoard',
+  'feature-animation-canvas': 'public typealias AnimationCanvas = MotionTimeline',
+  'canvas-engine': 'public typealias CanvasEngine = VectorWorkspace',
+  'flow-canvas': 'public typealias FlowCanvas = FlowDiagram',
+  'mind-map-canvas': 'public typealias MindMapCanvas = MindTree',
+  'map-drawing': 'public typealias MapDrawing = DrawingSurface',
+  'feature-graph-view': 'public typealias FeatureGraphView = FeatureGraph',
+  'three-viewer': 'public typealias ThreeViewer = ModelScene',
+  'drag-drop-dndkit': 'public typealias SortableList = SortableListModel',
   'achievement-card': 'public typealias AchievementCard = Achievement',
   'currency-display': 'public typealias CurrencyDisplay = Price',
   'amount-input': 'public typealias AmountInput = AmountDraft',

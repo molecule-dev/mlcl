@@ -49,6 +49,44 @@ describe('Swift app wiring', () => {
     expect(content).toContain('typealias Events = Chronology')
     expect(content).toContain('typealias Dates = DateSelection')
   })
+  it('selects atom state and scoped preferences and injects native database and device contracts', async () => {
+    await changeSwiftBonds(app, ['@molecule/app-state-jotai'], {
+      replace: '@molecule/app-state-zustand',
+    })
+    await changeSwiftBonds(app, ['@molecule/app-storage-capacitor'], {
+      replace: '@molecule/app-storage-localstorage',
+    })
+    await changeSwiftBonds(
+      app,
+      [
+        'local-database',
+        'local-database-sqlite-wasm',
+        'push',
+        'contacts',
+        'geolocation',
+        'camera',
+        'status-dashboard-http',
+        'motion',
+        'haptics',
+      ].map((name) => '@molecule/app-' + name),
+      { inject: true },
+    )
+    const content = await readFile(source, 'utf8')
+    for (const pattern of [
+      'state = AtomBinding<String>',
+      'PreferenceStorage(DefaultsStorage()',
+      'LocalDatabaseBond.key',
+      'SQLiteDatabaseProvider()',
+      'DeviceBonds.push',
+      'DeviceBonds.contacts',
+      'DeviceBonds.geolocation',
+      'DeviceBonds.camera',
+      'StatusDashboardHTTP = HTTPDashboard',
+      'Motion = MotionSample',
+      'Haptics = HapticPattern',
+    ])
+      expect(content).toContain(pattern)
+  })
   it('selects one provider per category and injects an auth factory without losing swaps', async () => {
     expect(swiftAppDirectory(root)).toBe(app)
     expect(swiftAppDirectory(app)).toBe(app)
@@ -162,6 +200,17 @@ describe('Swift app wiring', () => {
       'vote-cluster',
       'nps-distribution',
       'emoji-reactions',
+      'drag-drop-dndkit',
+      'feature-canvas',
+      'feature-image-canvas',
+      'whiteboard-canvas',
+      'feature-animation-canvas',
+      'canvas-engine',
+      'flow-canvas',
+      'mind-map-canvas',
+      'map-drawing',
+      'feature-graph-view',
+      'three-viewer',
       'home-page',
       'billing',
       'chatbot-tester',
@@ -353,6 +402,17 @@ describe('Swift app wiring', () => {
       'VoteCluster = VoteState',
       'NpsDistribution = NetPromoterDistribution',
       'EmojiReactions = ReactionList',
+      'SortableList = SortableListModel',
+      'CanvasSurface = DrawingScene',
+      'ImageCanvas = ImageWorkspace',
+      'WhiteboardCanvas = SketchBoard',
+      'AnimationCanvas = MotionTimeline',
+      'CanvasEngine = VectorWorkspace',
+      'FlowCanvas = FlowDiagram',
+      'MindMapCanvas = MindTree',
+      'MapDrawing = DrawingSurface',
+      'FeatureGraphView = FeatureGraph',
+      'ThreeViewer = ModelScene',
       'HomePage = HomeGreeting',
       'Billing = AccountBilling',
       'ChatbotTester = BotSandbox',
