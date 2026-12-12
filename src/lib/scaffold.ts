@@ -4901,10 +4901,15 @@ export default ${framework.routerCreate}
   // conflict, and every request it does not handle falls through to the
   // built-ins as before. It goes after the router-wide middleware
   // (`router.use(…verifyMiddleware())`) so handlers still see the session.
+  const mountCall = !framework
+    ? `router.use(handlers)\n`
+    : framework.name === 'hono'
+      ? `router.app.route('/', handlers.app)\n`
+      : `router.route('/', handlers)\n`
   const mount =
     `// The app's own routes come first: the router answers with the first match, so a route\n` +
     `// in ../handlers takes precedence over a built-in route below at the same path.\n` +
-    (framework ? `router.app.route('/', handlers.app)\n` : `router.use(handlers)\n`)
+    mountCall
   const routeLines = routerContent.split('\n')
   const firstRoute = routeLines.findIndex(isResourceRouteMount)
   if (firstRoute >= 0) {
