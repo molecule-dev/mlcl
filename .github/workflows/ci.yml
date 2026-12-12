@@ -20,6 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
+      rabbitmq:
+        image: rabbitmq:3-alpine
+        ports: ['5672:5672']
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 5s
+          --health-timeout 5s --health-retries 12
       postgres:
         image: pgvector/pgvector:pg16
         env:

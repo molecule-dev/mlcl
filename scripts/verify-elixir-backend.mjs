@@ -11,7 +11,12 @@ import { execa } from 'execa'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const workspace = await mkdtemp(join(tmpdir(), 'elixir-'))
-const env = { SALT_ROUNDS: '10', JWT_EXPIRES_TIME: '1200', JWT_REFRESH_TIME: '1500' }
+const env = {
+  RABBITMQ_URL: 'amqp://guest:guest@127.0.0.1:5672',
+  SALT_ROUNDS: '10',
+  JWT_EXPIRES_TIME: '1200',
+  JWT_REFRESH_TIME: '1500',
+}
 const run = (cwd, command, ...args) =>
   execa(command, args, { cwd, env, stdout: 'inherit', stderr: 'inherit' })
 const mlcl = (cwd, ...args) => run(cwd, process.execPath, cli, ...args)
@@ -63,19 +68,28 @@ async function exercise(root, full) {
   assert.equal((await config()).cache, '@molecule/api-cache-memcached')
   await mlcl(root, 'check', '--steps', 'lint,unit')
   async function swap(category, from, to) {
+    const prefix = category === 'email' ? 'emails' : category
     await mlcl(
       root,
       'swap',
-      '@molecule/api-' + category + '-' + to,
+      '@molecule/api-' + prefix + '-' + to,
       '--replace',
-      '@molecule/api-' + category + '-' + from,
+      '@molecule/api-' + prefix + '-' + from,
     )
-    assert.equal((await config())[category], '@molecule/api-' + category + '-' + to)
+    assert.equal((await config())[category], '@molecule/api-' + prefix + '-' + to)
   }
+  await swap('email', 'mailgun', 'sendgrid')
+  await swap('analytics', 'mixpanel', 'posthog')
+  await swap('secrets', 'env', 'doppler')
+  await swap('queue', 'memory', 'rabbitmq')
   await swap('cache', 'memcached', 'redis')
   await swap('database', 'sqlite', 'postgresql')
   await run(api, 'mix', 'test')
   await swap('database', 'postgresql', 'sqlite')
+  await swap('email', 'sendgrid', 'mailgun')
+  await swap('analytics', 'posthog', 'mixpanel')
+  await swap('secrets', 'doppler', 'env')
+  await swap('queue', 'rabbitmq', 'memory')
   await swap('cache', 'redis', 'memcached')
   await run(api, 'mix', 'test')
   return runtime

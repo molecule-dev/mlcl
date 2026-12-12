@@ -8,10 +8,14 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'd80ff837bfafdcaa2787e1376931a6f999cf9c81'
+const runtime = '5b480b496389ca653521a67d25652b4556e69dbb'
 const manifest = 'molecule.elixir.json'
 
 const providers = {
+  queue: ['@molecule/api-queue-memory', '@molecule/api-queue-rabbitmq'],
+  secrets: ['@molecule/api-secrets-env', '@molecule/api-secrets-doppler'],
+  analytics: ['@molecule/api-analytics-mixpanel', '@molecule/api-analytics-posthog'],
+  email: ['@molecule/api-emails-mailgun', '@molecule/api-emails-sendgrid'],
   cache: [
     '@molecule/api-cache-memory',
     '@molecule/api-cache-redis',
@@ -22,6 +26,10 @@ const providers = {
 type Category = keyof typeof providers
 const categories = Object.keys(providers) as Category[]
 const defaults = [
+  '@molecule/api-queue',
+  '@molecule/api-secrets',
+  '@molecule/api-analytics',
+  '@molecule/api-emails',
   '@molecule/api-bond',
   '@molecule/api-cache',
   '@molecule/api-database',
@@ -35,6 +43,10 @@ const schema = z.object({
   name: z.string(),
   runtime: z.literal(runtime),
   packages: z.array(z.string()),
+  email: z.string(),
+  analytics: z.string(),
+  secrets: z.string(),
+  queue: z.string(),
   cache: z.string(),
   database: z.string(),
 })
@@ -97,6 +109,10 @@ export async function createElixirProject(
   install: boolean,
 ): Promise<string[]> {
   const choices = {
+    queue: '@molecule/api-queue-memory',
+    secrets: '@molecule/api-secrets-env',
+    analytics: '@molecule/api-analytics-mixpanel',
+    email: '@molecule/api-emails-mailgun',
     cache: '@molecule/api-cache-memory',
     database: '@molecule/api-database-sqlite',
     ...selections(requested),
@@ -153,8 +169,32 @@ cache =
       {Molecule.Cache.Memcached, [name: Api.Cache, host: host, port: port]}
   end
 
+queue =
+  case manifest["queue"] do
+    "@molecule/api-queue-memory" ->
+      {"queue", Molecule.Queue.Memory, [name: Api.Queue]}
+
+    "@molecule/api-queue-rabbitmq" ->
+      url = System.get_env("RABBITMQ_URL", "amqp://guest:guest@127.0.0.1:5672")
+      {"queue", Molecule.Queue.RabbitMQ, [name: Api.Queue, url: url]}
+  end
+
+transports = %{
+  "@molecule/api-secrets-env" => Molecule.Secrets.Env,
+  "@molecule/api-secrets-doppler" => Molecule.Secrets.Doppler,
+  "@molecule/api-emails-mailgun" => Molecule.Email.Mailgun,
+  "@molecule/api-emails-sendgrid" => Molecule.Email.SendGrid,
+  "@molecule/api-analytics-posthog" => Molecule.Analytics.PostHog,
+  "@molecule/api-analytics-mixpanel" => Molecule.Analytics.Mixpanel
+}
+
+bonds =
+  for category <- ["email", "analytics", "secrets"] do
+    {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
+  end
+
 {module, opts} = cache
-config :molecule_core, providers: [{"cache", module, opts}]
+config :molecule_core, providers: [{"cache", module, opts}, queue], bonds: bonds
 
 database =
   case manifest["database"] do
@@ -196,6 +236,25 @@ secret =
 config :molecule_web, MoleculeWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT", "4000"))],
   secret_key_base: secret
+`,
+    'test/transport_test.exs': `defmodule Api.TransportTest do
+  use ExUnit.Case, async: true
+
+  test "the selected transports load without external network calls" do
+    for category <- ["email", "analytics", "secrets"] do
+      {module, _} = Molecule.Bond.fetch!(category)
+      assert Code.ensure_loaded?(module)
+    end
+  end
+
+  test "the queue accepts, delivers and acknowledges a message" do
+    queue = "mlcl-" <> Ecto.UUID.generate()
+    assert {:ok, _} = Molecule.Queue.send_message(queue, %{"value" => 1})
+    assert {:ok, %{"value" => 1}, receipt} = Molecule.Queue.receive_message(queue)
+    assert :ok = Molecule.Queue.ack(receipt)
+    assert :empty = Molecule.Queue.receive_message(queue)
+  end
+end
 `,
     'test/test_helper.exs': 'ExUnit.start()\n',
     'test/api_test.exs': `defmodule ApiTest do
