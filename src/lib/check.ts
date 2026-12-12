@@ -451,24 +451,24 @@ export function planCheckSteps(
     }
   }
 
+  for (const pkg of selected.filter((item) => item.runtime === 'elixir')) {
+    const commands = {
+      typecheck: 'mix compile --warnings-as-errors',
+      lint: 'mix format --check-formatted',
+      build: 'mix compile',
+      unit: 'mix test',
+    } as const
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, commands[kind])
+    }
+  }
+
   if (selected.length === 0) {
     for (const kind of wanted) skip(kind, kind, 'no package.json found in the project')
     return { steps, skipped }
   }
 
   for (const p of code) {
-    if (p.runtime === 'elixir') {
-      const commands = {
-        typecheck: 'mix compile --warnings-as-errors',
-        lint: 'mix format --check-formatted',
-        build: 'mix compile',
-        unit: 'mix test',
-      } as const
-      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
-        if (wanted.has(kind)) add(kind, p, commands[kind])
-      }
-      continue
-    }
     if (p.python) {
       const commands = {
         typecheck: 'uv run --locked mypy --ignore-missing-imports app.py molecule_generated.py',

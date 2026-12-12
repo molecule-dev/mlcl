@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'd4dcf65701b6e9c9d25c91e37499732311620471'
+const runtime = 'fa62be22c3b56a3d02ba23008d340b690f01e138'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -242,9 +242,6 @@ const defaults = [
 const supported = new Set([
   ...Object.values(namedProviders).flatMap((values) => [...values]),
   ...elixirModules,
-  // Keep the existing modules available while their new npm versions await publication.
-  '@molecule/api-resource',
-  '@molecule/api-utilities-validation',
   ...defaults,
   ...Object.values(providers).flat(),
 ])
