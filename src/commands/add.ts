@@ -55,6 +55,7 @@ import {
   loadAppFrameworks,
   loadRegistry,
 } from '../lib/registry.js'
+import { changeRubyProject, detectRubyProject } from '../lib/ruby-project.js'
 import { addRustPackages, detectRustProject } from '../lib/rust-project.js'
 import { getTemplatesDir } from '../lib/scaffold.js'
 import { scaffoldOnlyNames } from '../lib/scaffold-only.js'
@@ -253,6 +254,14 @@ export default class Add extends Command {
       if (flags.dev) this.error('Elixir API packages cannot be added as dev dependencies.')
       await changeElixirProject(elixir, named, flags.inject ? 'inject' : 'add')
       this.log(`Updated Elixir API packages in ${elixir}`)
+      return
+    }
+    const ruby = detectRubyProject(process.cwd())
+    if (ruby && named.some((item) => item.startsWith('@molecule/api-'))) {
+      if (flags.dev || named.some((item) => !item.startsWith('@molecule/api-')))
+        this.error('Add Ruby API dependencies separately.')
+      await changeRubyProject(ruby, named, Boolean(flags.inject))
+      this.log(`Updated Ruby API packages in ${ruby}`)
       return
     }
     const rust = detectRustProject(process.cwd())

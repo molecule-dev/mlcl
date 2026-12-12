@@ -33,6 +33,7 @@ import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js
 import { withProjectLock } from '../lib/project-lock.js'
 import { changePythonProject, detectPythonProject } from '../lib/python-project.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
+import { changeRubyProject, detectRubyProject } from '../lib/ruby-project.js'
 import { detectRustProject, swapRustProvider } from '../lib/rust-project.js'
 import { syncProjectAssets } from '../lib/scaffold.js'
 import type { InferredPackage } from '../lib/schema.js'
@@ -114,6 +115,13 @@ export default class Swap extends Command {
     if (elixir && args.molecule?.startsWith('@molecule/api-')) {
       await changeElixirProject(elixir, [args.molecule], 'swap', flags.replace)
       this.log(`Selected ${args.molecule} in ${elixir}`)
+      return
+    }
+    const ruby = detectRubyProject(process.cwd())
+    if (ruby && args.molecule.startsWith('@molecule/api-')) {
+      if (!flags.replace) this.error('Name the Ruby provider to replace with --replace.')
+      await changeRubyProject(ruby, [args.molecule], true, flags.replace)
+      this.log(`Selected ${args.molecule} in ${ruby}`)
       return
     }
     const target = await this.resolveTarget(args, flags)

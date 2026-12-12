@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'fa62be22c3b56a3d02ba23008d340b690f01e138'
+const runtime = '50af8b1c005a17b740584eac8b178151b777e2e2'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
