@@ -26,8 +26,7 @@ commands as tools) you can:
 - **Start a new app**, from the packages you choose or from a template:
   `mlcl create`.
 
-Everything is Apache-2.0, and the code it writes is plain TypeScript (or
-JavaScript) you can read, edit and run anywhere.
+The CLI is Apache-2.0. You can read and edit the generated source in your project.
 
 ## Install
 
@@ -179,6 +178,25 @@ npx mlcl create my-app \
 ```
 
 Types: `api` · `app` · `full-stack` · `static` · `status-page` · `status-page-edge`.
+
+### Native Swift apps
+
+Use Swift 6 with SwiftPM. The app runs SwiftUI on macOS 14 or newer. Linux
+builds the same account model, providers and HTTP client without the window.
+The full-stack option adds the standard Node API with PostgreSQL.
+
+```bash
+mlcl create native-client --type app --framework swift --no-interactive
+mlcl create native-service --type full-stack --framework swift --no-interactive
+cd native-service
+mlcl add @molecule/app-auth --inject
+mlcl swap @molecule/app-state-redux --replace @molecule/app-state-zustand
+mlcl check
+```
+
+Open `app/Package.swift` in Xcode. The CLI records the SDK revision in
+`package.json` and copies the Swift package into `app/Vendor/Molecule`.
+See [the native app guide](templates/swift/README.md) for API setup and live tests.
 
 **From a template**, when one covers the core of what you are building.
 There are 152+ flagship templates (blog, CRM, team chat, online store, …),

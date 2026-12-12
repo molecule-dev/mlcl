@@ -38,6 +38,7 @@ import { syncProjectAssets } from '../lib/scaffold.js'
 import type { InferredPackage } from '../lib/schema.js'
 import { createSpinner } from '../lib/spinner.js'
 import { dropReplacedProviderDependencies } from '../lib/swap-orphans.js'
+import { changeSwiftBonds, swiftAppDirectory } from '../lib/swift-bonds.js'
 import { setTelemetryContext } from '../lib/telemetry.js'
 import { describeWebOnlyChains, rendererFramework, webOnlyChains } from '../lib/web-only.js'
 
@@ -99,6 +100,12 @@ export default class Swap extends Command {
       if (!args.molecule.startsWith('@molecule/api-')) this.error(t('commands.php.errors.apiOnly'))
       await swapPhpProvider(php, args.molecule, flags.replace)
       this.log(t('commands.php.messages.updated', { root: php }))
+      return
+    }
+    const swift = swiftAppDirectory(process.cwd())
+    if (swift && args.molecule.startsWith('@molecule/app-')) {
+      await changeSwiftBonds(swift, [args.molecule], { replace: flags.replace })
+      this.log(`Wired ${args.molecule} in ${swift}`)
       return
     }
     const pythonRoot = detectPythonProject(process.cwd())
