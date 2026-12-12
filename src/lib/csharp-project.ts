@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '80a62344cc58b634db36cd25d4e9315900a55ea1'
+const runtime = 'a416555bbeac841798f32b75a91e84f733b0b78e'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
@@ -38,26 +38,47 @@ const families = [
     'ai-decisions-intern-decision',
     'ai-decisions-molecule',
   ],
-  ['geolocation-molecule'],
-  ['ai-image-generation-molecule'],
+  [
+    'geolocation-molecule',
+    'geolocation-photon',
+    'geolocation-nominatim',
+    'geolocation-google',
+    'geolocation-mapbox',
+  ],
+  [
+    'ai-image-generation-molecule',
+    'ai-image-generation-openai',
+    'ai-image-generation-stability',
+    'ai-image-generation-minimax',
+  ],
   ['ai-speech-molecule', 'ai-speech-llm'],
-  ['web-search-molecule'],
+  ['web-search-molecule', 'web-search-brave'],
   ['web-content-molecule'],
   ['screenshots-molecule'],
   ['image-molecule'],
   ['document-text-molecule'],
-  ['ocr-molecule', 'ocr-llm'],
+  ['ocr-molecule', 'ocr-llm', 'ocr-tesseract', 'ocr-textract'],
   ['http-fetch', 'http-axios'],
   ['ai-embeddings-molecule', 'ai-embeddings-openai', 'ai-embeddings-gemini'],
   ['ai-summarization-molecule', 'ai-summarization-llm'],
   ['ai-classification-llm'],
-  ['ai-translation-llm', 'ai-translation-molecule'],
+  [
+    'ai-translation-llm',
+    'ai-translation-molecule',
+    'ai-translation-google',
+    'ai-translation-deepl',
+    'ai-translation-amazon',
+  ],
   ['ai-rag-llm'],
   ['content-moderation-openai', 'content-moderation-molecule'],
   ['emails-inbound-mailgun'],
   ['monitoring-default'],
   ['notification-center-database'],
   ['uptime-molecule'],
+  ['audit-file', 'audit-database'],
+  ['feature-flags-database'],
+  ['multi-tenancy-schema'],
+  ['text-provenance-overlap'],
   [
     'agent-transcript-cursor',
     'agent-transcript-markdown-chat',
@@ -75,13 +96,13 @@ const families = [
   ['two-factor-otplib'],
   ['oauth-client-generic'],
   ['channel-capture'],
-  ['sms-capture'],
+  ['sms-capture', 'sms-twilio', 'sms-vonage'],
   ['push-capture'],
   ['webhook-capture', 'webhook-http', 'webhook-queue'],
   ['sitemap-xml'],
   ['queue-memory', 'queue-rabbitmq', 'queue-redis'],
   ['password-bcrypt', 'password-scrypt'],
-  ['emails-mailgun', 'emails-sendgrid', 'emails-capture'],
+  ['emails-mailgun', 'emails-sendgrid', 'emails-capture', 'emails-sendmail', 'emails-ses'],
   ['secrets-env', 'secrets-doppler'],
   ['analytics-posthog', 'analytics-mixpanel', 'analytics-http'],
   ['activity-console', 'activity-http'],
@@ -132,6 +153,7 @@ const inventory = z.object({
 })
 const librariesFile = 'molecule.csharp.libraries.json'
 const librariesSchema = z.object({
+  providers: z.array(z.string()).optional(),
   revision: schema.shape.revision,
   packages: z.array(z.string().regex(/^@molecule\/api-[a-z0-9-]+$/)),
 })
@@ -219,6 +241,10 @@ export async function changeCSharpProject(
       : { revision: state.revision, packages: [] }
     if (libraries.revision !== state.revision)
       throw new Error('The C# package catalog does not match the project revision.')
+    for (const name of names) {
+      if (family(name) && libraries.providers && !libraries.providers.includes(name))
+        throw new Error(`${name} is unavailable in this C# runtime revision.`)
+    }
     const next = select(state, names, inject, libraries.packages, replace)
     const temp = path + '.' + randomUUID() + '.tmp'
     try {
@@ -255,15 +281,21 @@ async function materialize(root: string, names: string[]): Promise<State> {
       '/rust/crates/catalogs/data',
       '/rust/crates/i18n/src/number_symbols.json',
       '/rust/crates/ci-github-actions/data/workflows.json',
-      '/rust/crates/utilities/data/contract.json',
       '/rust/crates/molecule-api/src/model_translation_languages.json',
     )
     await git('checkout', '--detach', runtime)
     const parity = join(temp, 'csharp/parity.json')
     const { packages } = inventory.parse(JSON.parse(await readFile(parity, 'utf8')))
+    const providers = families.flat().sort()
+    for (const name of providers) {
+      const entry = packages[name]
+      if (!entry || !['partial', 'verified'].includes(entry.status))
+        throw new Error(`${name} is unavailable in the pinned C# runtime.`)
+    }
     // These libraries ship in the runtime and need no provider-specific configuration.
     const libraries = librariesSchema.parse({
       revision: runtime,
+      providers,
       packages: Object.entries(packages)
         .filter(
           ([, entry]) =>

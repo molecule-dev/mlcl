@@ -69,3 +69,37 @@ it('only adds runtime libraries from a catalog matching the scaffold commit', as
     await rm(root, { force: true, recursive: true })
   }
 })
+
+it('rejects swaps into providers absent from the pinned runtime without changing the app', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'mlcl-csharp-versions-'))
+  try {
+    const path = join(root, 'molecule.csharp.json')
+    const catalog = join(root, 'molecule.csharp.libraries.json')
+    const revision = 'e'.repeat(40)
+    const capture = '@molecule/api-sms-capture'
+    const twilio = '@molecule/api-sms-twilio'
+    const original = JSON.stringify({
+      revision,
+      packages: [capture],
+      injected: [capture],
+      DatabaseProvider: 'sqlite',
+    })
+    await writeFile(path, original)
+    await writeFile(catalog, JSON.stringify({ revision, packages: [], providers: [capture] }))
+    await expect(changeCSharpProject(root, [twilio], true, capture)).rejects.toThrow(
+      'runtime revision',
+    )
+    expect(await readFile(path, 'utf8')).toBe(original)
+    await writeFile(
+      catalog,
+      JSON.stringify({ revision, packages: [], providers: [capture, twilio] }),
+    )
+    await changeCSharpProject(root, [twilio], true, capture)
+    expect(JSON.parse(await readFile(path, 'utf8'))).toMatchObject({
+      packages: [twilio],
+      injected: [twilio],
+    })
+  } finally {
+    await rm(root, { force: true, recursive: true })
+  }
+})
