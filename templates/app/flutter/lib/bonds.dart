@@ -82,6 +82,14 @@ void configureBonds({Set<String> enabled = optionalProviders}) {
         bond(device.shareBond, device.NativeShare());
       case '@molecule/app-haptics':
         bond(device.hapticsBond, device.NativeHaptics());
+      case '@molecule/app-badge':
+        bond(device.badgeBond, device.NativeBadge());
+      case '@molecule/app-brightness':
+        bond(device.brightnessBond, device.NativeBrightness());
+      case '@molecule/app-biometrics':
+        bond(device.biometricsBond, device.NativeBiometrics());
+      case '@molecule/app-motion':
+        bond(device.motionBond, device.NativeMotion());
       case '@molecule/app-calendar':
         bond(features.calendarBond, const features.FlutterCalendarProvider());
       case '@molecule/app-charts':

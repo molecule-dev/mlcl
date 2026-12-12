@@ -79,6 +79,22 @@ void main() {
       optionalProviders.contains('@molecule/app-haptics'),
     );
     expect(
+      isBonded(device.badgeBond),
+      optionalProviders.contains('@molecule/app-badge'),
+    );
+    expect(
+      isBonded(device.brightnessBond),
+      optionalProviders.contains('@molecule/app-brightness'),
+    );
+    expect(
+      isBonded(device.biometricsBond),
+      optionalProviders.contains('@molecule/app-biometrics'),
+    );
+    expect(
+      isBonded(device.motionBond),
+      optionalProviders.contains('@molecule/app-motion'),
+    );
+    expect(
       isBonded(features.calendarBond),
       optionalProviders.contains('@molecule/app-calendar'),
     );
@@ -256,6 +272,33 @@ void main() {
       await expectLater(video.load([]), throwsArgumentError);
     },
   );
+
+  test('device controls validate requests before native access', () async {
+    addTearDown(reset);
+    configureBonds(
+      enabled: const {
+        '@molecule/app-badge',
+        '@molecule/app-brightness',
+        '@molecule/app-biometrics',
+        '@molecule/app-motion',
+      },
+    );
+    final badge = getProvider(device.badgeBond);
+    expect(badge, isA<device.NativeBadge>());
+    expect(await badge.get(), 0);
+    final brightness = getProvider(device.brightnessBond);
+    expect(brightness, isA<device.NativeBrightness>());
+    await expectLater(
+      brightness.setBrightness(double.nan),
+      throwsArgumentError,
+    );
+    final biometrics = getProvider(device.biometricsBond);
+    expect(biometrics, isA<device.NativeBiometrics>());
+    await expectLater(biometrics.authenticate('  '), throwsArgumentError);
+    final motion = getProvider(device.motionBond);
+    expect(motion, isA<device.NativeMotion>());
+    expect(() => motion.accelerometer(frequency: 0), throwsRangeError);
+  });
 
   test(
     'device bonds use the selected transport without performing native actions',

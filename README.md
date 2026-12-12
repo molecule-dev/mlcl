@@ -220,6 +220,17 @@ microphone access when recording starts. Configure the target platform's
 microphone permissions before using it. Browsers require a secure context
 such as HTTPS or localhost.
 
+For app badges, display brightness, biometric prompts and motion sensors, run
+
+```bash
+npx mlcl add @molecule/app-badge @molecule/app-brightness @molecule/app-biometrics @molecule/app-motion --inject
+```
+
+Check device support before prompting. On Android, biometric prompts require
+a Flutter fragment activity and the biometric permission. On iOS, describe
+Face ID use in `NSFaceIDUsageDescription`. Brightness changes apply to the
+current app by default. Badge counts track successful writes in this process.
+
 For calendars, charts and maps, run
 
 ```bash

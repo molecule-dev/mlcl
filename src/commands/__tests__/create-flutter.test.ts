@@ -96,6 +96,16 @@ describe('mlcl create --framework flutter', () => {
         for (const choice of choices) expect(bonds).toContain(choice)
       }
       const compact = bonds.replace(/\s+/g, ' ')
+      for (const [category, provider] of [
+        ['badge', 'NativeBadge'],
+        ['brightness', 'NativeBrightness'],
+        ['biometrics', 'NativeBiometrics'],
+        ['motion', 'NativeMotion'],
+      ]) {
+        expect(compact).toContain(
+          `case '@molecule/app-${category}': bond(device.${category}Bond, device.${provider}());`,
+        )
+      }
       for (const [category, key, provider] of [
         ['calendar', 'calendarBond', 'FlutterCalendarProvider'],
         ['charts', 'chartBond', 'FlutterCharts'],
