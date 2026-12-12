@@ -49,6 +49,7 @@ import { goPGliteSetup } from '../lib/go-pglite.js'
 import { createGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
 import { writeInstallScriptEntries } from '../lib/install-scripts.js'
+import { createJavaProject } from '../lib/java-project.js'
 import { declaredDependencies, newDeclarations } from '../lib/manifest-declarations.js'
 import { NPM_DIAGNOSTICS } from '../lib/npm-diagnostics.js'
 import { npmFailureDetail, npmInstall } from '../lib/npm-install.js'
@@ -383,7 +384,7 @@ export default class Create extends Command {
     }),
     language: Flags.string({
       description: 'API backend language (defaults to TypeScript).',
-      options: ['typescript', 'go', 'rust'],
+      options: ['typescript', 'go', 'rust', 'java'],
     }),
   })
 
@@ -392,8 +393,11 @@ export default class Create extends Command {
     const optionsEnd = this.argv.indexOf('--')
     const argv = this.argv.map((arg, index) => {
       if (optionsEnd !== -1 && index >= optionsEnd) return arg
+      if (arg === '--backend=java') return '--language=java'
       if (arg === '--backend=rust') return '--language=rust'
-      return arg === '--backend' && this.argv[index + 1] === 'rust' ? '--language' : arg
+      return arg === '--backend' && ['rust', 'java'].includes(this.argv[index + 1] ?? '')
+        ? '--language'
+        : arg
     })
     const { args, flags: parsed } = await this.parse(Create, argv)
     const languageBackend = parsed.language === 'typescript' ? 'node' : parsed.language
@@ -596,7 +600,9 @@ export default class Create extends Command {
     // packages the caller named are reported rather than silently dropped.
     const requestedFramework = flags.framework
     const requestedPackages = flags.packages
-    if (flags.language === 'rust') {
+    if (flags.language === 'rust' || flags.language === 'java') {
+      const java = flags.language === 'java'
+      if (java && flags.runtime !== undefined) this.error('--runtime does not apply to Java.')
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (
         (flags.type && !['api', 'full-stack'].includes(flags.type)) ||
@@ -604,11 +610,11 @@ export default class Create extends Command {
         flags['api-contract'] ||
         flags['activity-capture']
       ) {
-        this.error('Rust supports a custom API or React full-stack scaffold.')
+        this.error('This backend supports a custom API or React full-stack scaffold.')
       }
       const fullStack = flags.type === 'full-stack'
       if (flags.framework && (!fullStack || flags.framework !== 'react')) {
-        this.error('Use the React framework with the Rust full-stack scaffold.')
+        this.error('Use the React framework with the full-stack scaffold.')
       }
       const root = isAbsolute(args.name) ? args.name : join(process.cwd(), args.name)
       const name = flags['project-name']?.trim() || basename(root)
@@ -616,6 +622,7 @@ export default class Create extends Command {
       const requested = named?.packages ?? []
       const result = fullStack
         ? await createRustFullStack({
+            backend: flags.language,
             root,
             name,
             packages: requested,
@@ -626,8 +633,13 @@ export default class Create extends Command {
             idePreview: flags['ide-preview'],
           })
         : {
-            packages: await createRustProject(root, name, requested, install),
-            pendingSetup: install ? [] : ['cargo generate-lockfile'],
+            packages: await (java ? createJavaProject : createRustProject)(
+              root,
+              name,
+              requested,
+              install,
+            ),
+            pendingSetup: install ? [] : [java ? './mvnw verify' : 'cargo generate-lockfile'],
           }
       const verification =
         flags.verify && install
@@ -639,14 +651,14 @@ export default class Create extends Command {
             ok: verification === undefined || ('ok' in verification && verification.ok),
             path: root,
             type: fullStack ? 'full-stack' : 'api',
-            backend: 'rust',
+            backend: flags.language,
             ...(fullStack ? { framework: 'react' } : {}),
             ...result,
             verification,
           }),
         )
       } else {
-        this.log(`Created the Rust project at ${root}`)
+        this.log(`Created the ${java ? 'Java' : 'Rust'} project at ${root}`)
         if (result.pendingSetup.length) this.log(result.pendingSetup.join('\n'))
         if (verification)
           this.log('report' in verification ? verification.report : verification.error)
