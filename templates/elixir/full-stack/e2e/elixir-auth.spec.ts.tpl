@@ -296,6 +296,79 @@ test('Elixir auth and profile survive a browser reload', async ({
       })
     }
 
+    if (process.env.MOL_ELIXIR_E2E_RESOURCES === '1') {
+      const request = async (
+        path: string,
+        method = 'GET',
+        body?: Record<string, unknown>,
+        status = 200,
+      ) => {
+        const response = await page.evaluate(
+          async ({ path, method, body }) => {
+            const r = await fetch('/api' + path, {
+              method,
+              headers: body ? { 'content-type': 'application/json' } : {},
+              body: body ? JSON.stringify(body) : undefined,
+            })
+            return { status: r.status, body: r.status === 204 ? null : await r.json() }
+          },
+          { path, method, body },
+        )
+        expect(response.status, method + ' ' + path).toBe(status)
+        return response.body
+      }
+      await test.step('Read threaded replies and stable comment numbers', async () => {
+        const path = '/project/' + fixture + '/comments'
+        const parent = await request(path, 'POST', { body: ' parent ' }, 201)
+        const child = await request(path, 'POST', { body: 'reply', parentId: parent.id }, 201)
+        expect(parent.body).toBe('parent')
+        expect(parent.number).toBeGreaterThan(0)
+        expect(child.number).toBeGreaterThan(parent.number)
+        const parentPath = '/comments/' + parent.id
+        const replies = await request(parentPath + '/replies')
+        expect(replies.data).toEqual([
+          expect.objectContaining({ id: child.id, number: child.number, parentId: parent.id }),
+        ])
+        expect((await request(path)).total).toBe(1)
+        expect((await request(path + '/count')).count).toBe(2)
+        await request('/comments/' + child.id, 'DELETE', undefined, 204)
+        await request(parentPath, 'DELETE', undefined, 204)
+      })
+      await test.step('Verify bookmarks and follows with the session cookie', async () => {
+        const target = '/project/' + fixture
+        const data = { resourceType: 'project', resourceId: fixture, folder: 'Saved' }
+        const saved = await request('/bookmarks', 'POST', data, 201)
+        expect((await request('/bookmarks', 'POST', data, 201)).id).toBe(saved.id)
+        expect((await request('/bookmarks/folders')).folders).toContain('Saved')
+        expect((await request('/bookmarks/check' + target)).bookmarked).toBe(true)
+        await request('/bookmarks' + target, 'DELETE', undefined, 204)
+        expect((await request('/bookmarks/check' + target)).bookmarked).toBe(false)
+        const edge = await request('/follow' + target, 'POST', {}, 201)
+        expect((await request('/follow/check' + target)).following).toBe(true)
+        expect((await request(target + '/followers')).data[0].id).toBe(edge.id)
+        await request('/follow' + target, 'DELETE', undefined, 204)
+        expect((await request('/follow/check' + target)).following).toBe(false)
+      })
+      await test.step('Verify address defaults and validation', async () => {
+        const data = {
+          recipientName: fixture,
+          line1: '1 Example',
+          city: 'Example',
+          countryIso: 'us',
+          postalCode: '00000',
+        }
+        const invalid = await request('/addresses', 'POST', { ...data, countryIso: 'XX1' }, 400)
+        expect(invalid.errorKey).toBe('address.error.validationFailed')
+        const address = await request('/addresses', 'POST', data, 201)
+        expect(address.countryIso).toBe('US')
+        const path = '/addresses/' + address.id
+        await request(path + '/default', 'POST', { kind: 'shipping' }, 204)
+        expect((await request(path)).isDefaultShipping).toBe(true)
+        await request(path, 'DELETE', undefined, 204)
+        expect((await request(path, 'GET', undefined, 404)).errorKey).toBe('address.error.notFound')
+      })
+    }
+
     await test.step('Sign out and clear the browser session', async () => {
       await accountMenu.click()
       const logout = responseFor('POST', '/api/users/logout')

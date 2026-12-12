@@ -107,6 +107,9 @@ async function exercise(root, full) {
   await mlcl(root, 'add', '@molecule/api-ai-openai', '--inject')
   assert.deepEqual((await config()).ai, ['@molecule/api-ai-openai'])
   for (const name of [
+    'resource-address',
+    'resource-bookmark',
+    'resource-follow',
     'import-export-csv',
     'feature-flags-database',
     'notification-center-database',
@@ -132,6 +135,9 @@ async function exercise(root, full) {
   assert((await config()).packages.includes('@molecule/api-weather'))
   await mlcl(root, 'add', '@molecule/api-config-env', '--inject')
   assert.equal((await config()).config, '@molecule/api-config-env')
+  for (const resource of ['address', 'bookmark', 'follow']) {
+    assert((await config()).packages.includes('@molecule/api-resource-' + resource))
+  }
   // Build native dependencies separately so the check budget covers the generated project.
   await execa('mix', ['deps.compile'], {
     cwd: api,
@@ -284,6 +290,7 @@ export default defineConfig({testDir:'./e2e',workers:1,retries:0,use:{baseURL:pr
           MOL_ELIXIR_E2E_SESSION_RENEWAL: '1',
           MOL_ELIXIR_E2E_REALTIME: '1',
           MOL_ELIXIR_E2E_COMMENTS: '1',
+          MOL_ELIXIR_E2E_RESOURCES: '1',
         },
       },
     )
@@ -306,6 +313,9 @@ export default defineConfig({testDir:'./e2e',workers:1,retries:0,use:{baseURL:pr
       /password/,
       /realtime/,
       /CRUD/,
+      /threaded replies/,
+      /bookmarks and follows/,
+      /address defaults/,
       /Sign out/,
       /private routes/,
     ])
