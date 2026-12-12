@@ -243,8 +243,12 @@ describe('discoverPackages', () => {
     const { steps } = planCheckSteps(found, { budgetMs: BUDGET, steps: ['build', 'unit'] })
     expect(steps).toMatchObject([
       { name: 'build', dir: root, command: 'composer validate --strict --no-check-publish' },
-      { name: 'unit', dir: root, command: 'composer test' },
+      { name: 'unit', dir: root, command: 'composer test', timeoutMs: Math.min(BUDGET, 600_000) },
     ])
+    for (const budgetMs of [45_000, 900_000]) {
+      const unit = planCheckSteps(found, { budgetMs, steps: ['unit'] }).steps[0]
+      expect(unit?.timeoutMs).toBe(Math.min(budgetMs, 600_000))
+    }
   })
 
   it('runs PHP and React checks in their own workspaces', () => {

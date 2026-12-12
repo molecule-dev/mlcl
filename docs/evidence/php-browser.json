@@ -4,7 +4,7 @@
   "framework": "react",
   "appServer": "vite",
   "apiServer": "laravel",
-  "runtime": "1f3c5eeb6382b814f445741b4acd1f0bcc734022",
+  "runtime": "2b6581bdefbe016a5de7ba86adc284212f619e29",
   "playwrightVersion": "1.64.1",
   "cases": [
     {
@@ -19,6 +19,7 @@
         "Observe shared realtime presence through the Vite WebSocket",
         "Create, update, read and delete a comment from the React origin",
         "Reorder and complete an owned task through the React origin",
+        "Bookmark, follow and react to an article through the React origin",
         "Sign out and clear the browser session",
         "Require sign-in after browsing to private routes",
         "Reject an incorrect password on the login page",
@@ -56,6 +57,8 @@
         "ai-translation": "GoogleTranslation",
         "permissions": "CustomPermissions",
         "web-search": "BraveWebSearch",
+        "ocr": "TextractOcr",
+        "content-classifier": "OpenaiClassifier",
         "oauth": {
           "google": "GoogleOAuth",
           "microsoft": "MicrosoftOAuth",
@@ -82,6 +85,7 @@
         "Observe shared realtime presence through the Vite WebSocket",
         "Create, update, read and delete a comment from the React origin",
         "Reorder and complete an owned task through the React origin",
+        "Bookmark, follow and react to an article through the React origin",
         "Sign out and clear the browser session",
         "Require sign-in after browsing to private routes",
         "Reject an incorrect password on the login page",
@@ -119,6 +123,8 @@
         "ai-translation": "DeepLTranslation",
         "permissions": "CasbinPermissions",
         "web-search": "HostedWebSearch",
+        "ocr": "HostedOcr",
+        "content-classifier": "HostedClassifier",
         "oauth": {
           "google": "GoogleOAuth",
           "microsoft": "MicrosoftOAuth",

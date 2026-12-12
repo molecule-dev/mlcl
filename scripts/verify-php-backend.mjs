@@ -401,6 +401,59 @@ async function verifyJourney(context, origin) {
     })
   })
 
+  await step('Bookmark, follow and react to an article through the React origin', async () => {
+    const result = await page.evaluate(async (id) => {
+      const post = (path, data) =>
+        fetch('/api/' + path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(data),
+        })
+      const read = async (path) => {
+        const response = await fetch('/api/' + path)
+        if (!response.ok) throw new Error('Read failed for ' + path)
+        return response.json()
+      }
+      const target = 'article/' + id
+      const bookmark = { resourceType: 'article', resourceId: id, folder: 'Later' }
+      const first = await post('bookmarks', bookmark)
+      const duplicate = await post('bookmarks', bookmark)
+      const followed = await post('follow/' + target, {})
+      const reacted = await post(target + '/reactions', { type: 'star' })
+      const reaction = await read(target + '/reactions')
+      const active = [
+        (await read('bookmarks/check/' + target)).bookmarked,
+        (await read('follow/check/' + target)).following,
+        (await read(target + '/followers')).total,
+      ]
+      const removed = []
+      for (const path of ['bookmarks/' + target, 'follow/' + target, target + '/reactions']) {
+        const response = await fetch('/api/' + path, { method: 'DELETE' })
+        removed.push(response.status)
+      }
+      return {
+        created: [first.status, duplicate.status, followed.status, reacted.status],
+        same: first.ok && duplicate.ok && (await first.json()).id === (await duplicate.json()).id,
+        reaction,
+        active,
+        removed,
+        cleared: [
+          (await read('bookmarks/check/' + target)).bookmarked,
+          (await read('follow/check/' + target)).following,
+          (await read(target + '/reactions')).total,
+        ],
+      }
+    }, randomUUID())
+    assert.deepEqual(result, {
+      created: [201, 201, 201, 201],
+      same: true,
+      reaction: { total: 1, counts: { star: 1 }, userReactions: ['star'] },
+      active: [true, true, 1],
+      removed: [204, 204, 204],
+      cleared: [false, false, 0],
+    })
+  })
+
   await step('Sign out and clear the browser session', async () => {
     await accountMenu.click()
     const logout = responseFor('POST', '/api/users/logout')
@@ -518,7 +571,7 @@ async function inspectBindings(api, env, database) {
     $active['datastore'] = class_basename($app->make(Molecule\Core\DataStore::class));
     foreach ([
         'cache','queue','email','analytics','secrets','uploads','jwt','fx-rates','crypto-prices',
-        'two-factor','http-client','logger','error-tracking','ai-embeddings','sms','audit','geolocation','ai-translation','permissions','web-search',
+        'two-factor','http-client','logger','error-tracking','ai-embeddings','sms','audit','geolocation','ai-translation','permissions','web-search','ocr','content-classifier',
     ] as $name) {
         $binding = $app->make('molecule.'.$name);
         if ($binding !== $registry->get($name)) exit(1);
@@ -558,6 +611,8 @@ async function inspectBindings(api, env, database) {
     logger: sqlite ? 'ConsoleLogger' : 'Loglevel',
     'error-tracking': 'ConsoleTracker',
     permissions: sqlite ? 'CustomPermissions' : 'CasbinPermissions',
+    ocr: sqlite ? 'TextractOcr' : 'HostedOcr',
+    'content-classifier': sqlite ? 'OpenaiClassifier' : 'HostedClassifier',
     'web-search': sqlite ? 'BraveWebSearch' : 'HostedWebSearch',
     sms: sqlite ? 'Twilio' : 'Vonage',
     audit: sqlite ? 'FileAudit' : 'DatabaseAudit',
@@ -609,6 +664,8 @@ async function verifyScaffold(root, shape) {
     ['crypto-prices-coingecko', 'crypto-prices-coinmarketcap'],
     ['http-fetch', 'http-axios'],
     ['logger-console', 'logger-loglevel'],
+    ['ocr-textract', 'ocr-molecule'],
+    ['content-moderation-openai', 'content-moderation-molecule'],
     ['permissions-custom', 'permissions-casbin'],
     ['web-search-brave', 'web-search-molecule'],
     ['audit-file', 'audit-database'],
@@ -631,6 +688,9 @@ async function verifyScaffold(root, shape) {
     '@molecule/api-oauth-google',
     '@molecule/api-two-factor-otplib',
     '@molecule/api-resource-task',
+    '@molecule/api-resource-bookmark',
+    '@molecule/api-resource-follow',
+    '@molecule/api-resource-reaction',
     '@molecule/api-oauth-microsoft',
     '@molecule/api-oauth-apple',
     '@molecule/api-error-tracking-console',

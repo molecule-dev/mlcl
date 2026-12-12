@@ -75,6 +75,8 @@ export const CHECK_STEP_TIMEOUT_MS: Readonly<Record<ScriptCheckStepKind, number>
   e2e: 270_000,
 }
 
+// Without ext-scrypt the portable PHP password contract runs three memory-hard derivations.
+const PHP_UNIT_TIMEOUT_MS = 600_000
 const RUST_CHECK_STEP_TIMEOUT_MS = 600_000
 /** The first Go command may compile the entire dependency graph from an empty cache. */
 const GO_CHECK_STEP_TIMEOUT_MS = 300_000
@@ -398,9 +400,11 @@ export function planCheckSteps(
       timeoutMs: Math.min(
         p.runtime === 'rust'
           ? RUST_CHECK_STEP_TIMEOUT_MS
-          : p.go
-            ? GO_CHECK_STEP_TIMEOUT_MS
-            : CHECK_STEP_TIMEOUT_MS[kind],
+          : p.runtime === 'php' && kind === 'unit'
+            ? PHP_UNIT_TIMEOUT_MS
+            : p.go
+              ? GO_CHECK_STEP_TIMEOUT_MS
+              : CHECK_STEP_TIMEOUT_MS[kind],
         options.budgetMs,
       ),
       logPath: logDir(name),
