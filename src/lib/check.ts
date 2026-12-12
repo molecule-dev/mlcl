@@ -74,7 +74,7 @@ export const CHECK_STEP_TIMEOUT_MS: Readonly<Record<ScriptCheckStepKind, number>
   e2e: 270_000,
 }
 
-const RUST_CHECK_STEP_TIMEOUT_MS = 600_000
+const NATIVE_CHECK_STEP_TIMEOUT_MS = 600_000
 /** The first Go command may compile the entire dependency graph from an empty cache. */
 const GO_CHECK_STEP_TIMEOUT_MS = 300_000
 
@@ -94,7 +94,7 @@ export const checkLogDir = (root: string): string =>
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
   /** Cargo-backed API projects select the native check commands. */
-  runtime?: 'rust'
+  runtime?: 'rust' | 'csharp'
   /** Absolute path. */
   dir: string
   /** Path relative to the check root (`.` for the root itself). */
@@ -132,6 +132,7 @@ interface ScriptCheckStep extends CheckStepCommand {
   kind: ScriptCheckStepKind
   /** Cargo steps share the build directory lock and run in sequence. */
   cargo?: true
+  dotnet?: true
   /** Build output dirs to list on success (build steps only). */
   outDirs?: string[]
 }
@@ -319,7 +320,18 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
 export function discoverPackages(root: string): CheckPackage[] {
   const out: CheckPackage[] = []
   const read = (dir: string, rel: string): CheckPackage | null =>
-    readRustCheckPackage(dir, rel) ??
+    (existsSync(join(dir, 'molecule.csharp.json')) && existsSync(join(dir, 'Api.slnx'))
+      ? {
+          dir,
+          rel,
+          scripts: {},
+          workspaces: false,
+          hasTsconfig: false,
+          tsconfigReferences: false,
+          playwrightConfig: null,
+          runtime: 'csharp' as const,
+        }
+      : readRustCheckPackage(dir, rel)) ??
     (isGoProject(dir)
       ? {
           dir,
@@ -367,7 +379,7 @@ export function planCheckSteps(
   // each workspace"), so the members are what gets checked. A plain root is
   // the project.
   const selected = root && (!root.workspaces || members.length === 0) ? [root] : members
-  const code = selected.filter((pkg) => pkg.runtime !== 'rust')
+  const code = selected.filter((pkg) => !pkg.runtime)
   const label = (kind: CheckStepKind, p: CheckPackage): string =>
     p.rel === '.' ? kind : `${kind} (${p.rel})`
   const rootDir = root?.dir ?? process.cwd()
@@ -388,8 +400,8 @@ export function planCheckSteps(
       dir: p.dir,
       command,
       timeoutMs: Math.min(
-        p.runtime === 'rust'
-          ? RUST_CHECK_STEP_TIMEOUT_MS
+        p.runtime !== undefined
+          ? NATIVE_CHECK_STEP_TIMEOUT_MS
           : p.go
             ? GO_CHECK_STEP_TIMEOUT_MS
             : CHECK_STEP_TIMEOUT_MS[kind],
@@ -401,6 +413,18 @@ export function planCheckSteps(
   }
   const skip = (kind: CheckStepKind, name: string, reason: string): void => {
     skipped.push({ kind, name, reason })
+  }
+
+  const dotnet = {
+    typecheck: 'dotnet build Api.slnx -warnaserror',
+    lint: 'dotnet format Api.slnx --verify-no-changes',
+    build: 'dotnet build Api.slnx -c Release -warnaserror',
+    unit: 'dotnet test Api.slnx',
+  } as const
+  for (const pkg of selected.filter((item) => item.runtime === 'csharp')) {
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, dotnet[kind], { dotnet: true })
+    }
   }
 
   const cargo = {
@@ -1698,19 +1722,19 @@ async function executePlannedCheck(
   // e2e and serve wait for the build: specs that read dist/ (or a server that serves
   // it) otherwise run while the build is rewriting it, and report failures
   // that are gone a second later.
-  const usesCargo = (step: PlannedCheckStep): boolean =>
-    step.kind !== 'serve' && step.cargo === true
-  let previousCargo: Promise<void> = Promise.resolve()
-  const cargo = plan.steps.filter(usesCargo).map((step) => {
-    const done = previousCargo.then(() => run(step))
-    previousCargo = done.catch(() => undefined)
+  const usesSharedBuildDirectory = (step: PlannedCheckStep): boolean =>
+    step.kind !== 'serve' && (step.cargo === true || step.dotnet === true)
+  let previousBuildStep: Promise<void> = Promise.resolve()
+  const serialized = plan.steps.filter(usesSharedBuildDirectory).map((step) => {
+    const done = previousBuildStep.then(() => run(step))
+    previousBuildStep = done.catch(() => undefined)
     return { step, done }
   })
-  const other = plan.steps.filter((step) => !usesCargo(step))
+  const other = plan.steps.filter((step) => !usesSharedBuildDirectory(step))
   const builds = other.filter((step) => step.kind === 'build').map(runScript)
   const buildsDone = Promise.allSettled([
     ...builds,
-    ...cargo.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
+    ...serialized.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
   ])
   const goUnits = other.filter((step) => step.kind === 'unit' && goDirs.has(step.dir))
   // Go smoke tests apply the database schema. Let those tests finish before a
@@ -1718,7 +1742,7 @@ async function executePlannedCheck(
   const serveReady = Promise.allSettled([buildsDone, ...goUnits.map(runScript)])
   const running = [
     serveReady,
-    ...cargo.map(({ done }) => done),
+    ...serialized.map(({ done }) => done),
     ...other
       .filter((step) => step.kind !== 'build' && !goUnits.includes(step))
       .map((step) => {
