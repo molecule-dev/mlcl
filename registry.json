@@ -1,7 +1,7 @@
 {
   "version": 1,
   "flutterApp": {
-    "revision": "30e7ba758f564cf06e5e6dbd548d608fcf5d2b2e",
+    "revision": "c644eb0cf9c126861501ee6d309d0be24dfdff0a",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -109,6 +109,36 @@
       ],
       "maps": [
         "@molecule/app-maps"
+      ],
+      "dataTable": [
+        "@molecule/app-data-table"
+      ],
+      "dragDrop": [
+        "@molecule/app-drag-drop"
+      ],
+      "kanban": [
+        "@molecule/app-kanban"
+      ],
+      "treeView": [
+        "@molecule/app-tree-view"
+      ],
+      "virtualScroll": [
+        "@molecule/app-virtual-scroll"
+      ],
+      "gallery": [
+        "@molecule/app-gallery"
+      ],
+      "markdown": [
+        "@molecule/app-markdown"
+      ],
+      "richText": [
+        "@molecule/app-rich-text"
+      ],
+      "codeEditor": [
+        "@molecule/app-code-editor"
+      ],
+      "filePicker": [
+        "@molecule/app-file-picker"
       ]
     }
   },

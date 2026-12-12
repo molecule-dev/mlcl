@@ -106,14 +106,29 @@ describe('mlcl create --framework flutter', () => {
           `case '@molecule/app-${category}': bond(device.${category}Bond, device.${provider}());`,
         )
       }
-      for (const [category, key, provider] of [
-        ['calendar', 'calendarBond', 'FlutterCalendarProvider'],
-        ['charts', 'chartBond', 'FlutterCharts'],
-        ['maps', 'mapsBond', 'FlutterMaps'],
+      for (const [category, suffix, key, provider] of [
+        ['calendar', 'calendar', 'calendarBond', 'const features.FlutterCalendarProvider()'],
+        ['charts', 'charts', 'chartBond', 'const features.FlutterCharts()'],
+        ['maps', 'maps', 'mapsBond', 'const features.FlutterMaps()'],
+        ['dataTable', 'data-table', 'dataTable', 'const features.MemoryTables()'],
+        ['dragDrop', 'drag-drop', 'dragDrop', 'const features.NativeDragDrop()'],
+        ['kanban', 'kanban', 'kanban', 'const features.MemoryKanban()'],
+        ['treeView', 'tree-view', 'treeViewBond', 'const features.DefaultTreeView()'],
+        [
+          'virtualScroll',
+          'virtual-scroll',
+          'virtualScrollBond',
+          'const features.FlutterVirtualScroll()',
+        ],
+        ['gallery', 'gallery', 'galleryBond', 'const features.FlutterGallery()'],
+        ['markdown', 'markdown', 'markdownBond', 'const features.DartMarkdown()'],
+        ['richText', 'rich-text', 'richTextBond', 'const features.QuillProvider()'],
+        ['codeEditor', 'code-editor', 'codeEditorBond', 'features.FlutterCodeEditor()'],
+        ['filePicker', 'file-picker', 'filePicker', 'features.NativeFileSelection()'],
       ]) {
-        expect(compact).toContain(
-          `case '@molecule/app-${category}': bond(features.${key}, const features.${provider}());`,
-        )
+        const name = `@molecule/app-${suffix}`
+        expect(getRawRegistry().flutterApp!.providers[category]).toEqual([name])
+        expect(compact).toContain(`case '${name}': bond(features.${key}, ${provider});`)
       }
       if (type === 'full-stack') {
         expect(manifest.workspaces).toEqual(['api'])

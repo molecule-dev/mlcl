@@ -241,6 +241,20 @@ The calendar supports editable events. Read the chart provider’s `supportedTyp
 before choosing a renderer. Map tiles require a style, attribution and the
 app package name. Without tiles the map can still display local overlays.
 
+For data tables, drag and drop, Kanban boards, tree views and virtual scrolling, run
+
+```bash
+npx mlcl add @molecule/app-data-table @molecule/app-drag-drop @molecule/app-kanban \
+  @molecule/app-tree-view @molecule/app-virtual-scroll --inject
+```
+
+For galleries, Markdown, rich text, code editing and file selection, run
+
+```bash
+npx mlcl add @molecule/app-gallery @molecule/app-markdown @molecule/app-rich-text \
+  @molecule/app-code-editor @molecule/app-file-picker --inject
+```
+
 Use `mlcl swap` to switch state, storage or theme providers.
 
 For app-only development, point the proxy in `app/web_dev_config.yaml` at a

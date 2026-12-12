@@ -92,7 +92,7 @@ function scaffold(type) {
   const optional = Object.values(providers)
     .filter((choices) => choices.length === 1)
     .flat()
-  assert.ok(optional.length >= 30)
+  assert.ok(optional.length >= 40)
   assert.equal(new Set(optional).size, optional.length)
   for (const name of [
     '@molecule/app-icons-molecule',
@@ -105,15 +105,29 @@ function scaffold(type) {
     '@molecule/app-network',
     '@molecule/app-share',
     '@molecule/app-haptics',
-    '@molecule/app-calendar',
-    '@molecule/app-charts',
-    '@molecule/app-maps',
     '@molecule/app-badge',
     '@molecule/app-brightness',
     '@molecule/app-biometrics',
     '@molecule/app-motion',
+    '@molecule/app-calendar',
+    '@molecule/app-charts',
+    '@molecule/app-maps',
   ]) {
     assert.ok(optional.includes(name), `Missing Flutter injection for ${name}`)
+  }
+  for (const [category, name] of Object.entries({
+    dataTable: '@molecule/app-data-table',
+    dragDrop: '@molecule/app-drag-drop',
+    kanban: '@molecule/app-kanban',
+    treeView: '@molecule/app-tree-view',
+    virtualScroll: '@molecule/app-virtual-scroll',
+    gallery: '@molecule/app-gallery',
+    markdown: '@molecule/app-markdown',
+    richText: '@molecule/app-rich-text',
+    codeEditor: '@molecule/app-code-editor',
+    filePicker: '@molecule/app-file-picker',
+  })) {
+    assert.deepEqual(providers[category], [name], `Expected ${name} for Flutter ${category}`)
   }
   cli(project, 'add', ...optional, '--inject')
   const declaration = read(join(app, 'lib/bonds.dart')).match(

@@ -96,6 +96,26 @@ void configureBonds({Set<String> enabled = optionalProviders}) {
         bond(features.chartBond, const features.FlutterCharts());
       case '@molecule/app-maps':
         bond(features.mapsBond, const features.FlutterMaps());
+      case '@molecule/app-data-table':
+        bond(features.dataTable, const features.MemoryTables());
+      case '@molecule/app-drag-drop':
+        bond(features.dragDrop, const features.NativeDragDrop());
+      case '@molecule/app-kanban':
+        bond(features.kanban, const features.MemoryKanban());
+      case '@molecule/app-tree-view':
+        bond(features.treeViewBond, const features.DefaultTreeView());
+      case '@molecule/app-virtual-scroll':
+        bond(features.virtualScrollBond, const features.FlutterVirtualScroll());
+      case '@molecule/app-gallery':
+        bond(features.galleryBond, const features.FlutterGallery());
+      case '@molecule/app-markdown':
+        bond(features.markdownBond, const features.DartMarkdown());
+      case '@molecule/app-rich-text':
+        bond(features.richTextBond, const features.QuillProvider());
+      case '@molecule/app-code-editor':
+        bond(features.codeEditorBond, features.FlutterCodeEditor());
+      case '@molecule/app-file-picker':
+        bond(features.filePicker, features.NativeFileSelection());
       default:
         throw UnsupportedError(name);
     }

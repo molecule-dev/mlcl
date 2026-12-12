@@ -26,6 +26,7 @@ dependencies:
       ref: {{MOLECULE_SHA}}
       path: flutter/packages/molecule_ui
 dev_dependencies:
+  file_picker_platform_interface: 4.5.0
   flutter_test:
     sdk: flutter
 flutter:

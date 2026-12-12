@@ -1,3 +1,6 @@
+import 'package:file_picker_platform_interface/file_picker_platform_interface.dart'
+    as picker;
+import 'package:flutter/widgets.dart' show AssetImage, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:molecule_core/molecule_core.dart';
 import 'package:molecule_device/molecule_device.dart' as device;
@@ -105,6 +108,46 @@ void main() {
     expect(
       isBonded(features.mapsBond),
       optionalProviders.contains('@molecule/app-maps'),
+    );
+    expect(
+      isBonded(features.dataTable),
+      optionalProviders.contains('@molecule/app-data-table'),
+    );
+    expect(
+      isBonded(features.dragDrop),
+      optionalProviders.contains('@molecule/app-drag-drop'),
+    );
+    expect(
+      isBonded(features.kanban),
+      optionalProviders.contains('@molecule/app-kanban'),
+    );
+    expect(
+      isBonded(features.treeViewBond),
+      optionalProviders.contains('@molecule/app-tree-view'),
+    );
+    expect(
+      isBonded(features.virtualScrollBond),
+      optionalProviders.contains('@molecule/app-virtual-scroll'),
+    );
+    expect(
+      isBonded(features.galleryBond),
+      optionalProviders.contains('@molecule/app-gallery'),
+    );
+    expect(
+      isBonded(features.markdownBond),
+      optionalProviders.contains('@molecule/app-markdown'),
+    );
+    expect(
+      isBonded(features.richTextBond),
+      optionalProviders.contains('@molecule/app-rich-text'),
+    );
+    expect(
+      isBonded(features.codeEditorBond),
+      optionalProviders.contains('@molecule/app-code-editor'),
+    );
+    expect(
+      isBonded(features.filePicker),
+      optionalProviders.contains('@molecule/app-file-picker'),
     );
     final store = getProvider(stateBond).createStore(10);
     addTearDown(store.dispose);
@@ -237,6 +280,179 @@ void main() {
     },
   );
 
+  test('injected task providers sort, reorder, move and select records', () {
+    addTearDown(reset);
+    configureBonds(
+      enabled: const {
+        '@molecule/app-data-table',
+        '@molecule/app-drag-drop',
+        '@molecule/app-kanban',
+        '@molecule/app-tree-view',
+        '@molecule/app-virtual-scroll',
+      },
+    );
+    final tables = getProvider(features.dataTable);
+    expect(tables, isA<features.MemoryTables>());
+    final table = tables.createTable(
+      features.TableOptions<String>(
+        data: const ['Review', 'Draft'],
+        columns: [
+          features.ColumnDef<String>(
+            id: 'task',
+            header: 'Task',
+            accessor: (task) => task,
+            sortable: true,
+          ),
+        ],
+      ),
+    );
+    addTearDown(table.destroy);
+    table.setSort('task', features.SortDirection.asc);
+    expect(table.getRows(), ['Draft', 'Review']);
+
+    final drag = getProvider(features.dragDrop);
+    expect(drag, isA<features.NativeDragDrop>());
+    final order = <String>[];
+    final sortable = drag.createSortable(
+      table.getRows(),
+      id: (task) => task,
+      onReorder: order.addAll,
+    );
+    addTearDown(sortable.dispose);
+    sortable.start('Draft');
+    sortable.hover('Review');
+    sortable.finish(features.DropReason.drop);
+    expect(order, ['Review', 'Draft']);
+    expect(table.getRows(), ['Draft', 'Review']);
+
+    final boards = getProvider(features.kanban);
+    expect(boards, isA<features.MemoryKanban>());
+    final moves = <(String, String, String, int)>[];
+    final board = boards.createBoard<String>([
+      features.Lane(
+        'todo',
+        'To do',
+        cards: [for (final task in order) (id: task, data: task)],
+      ),
+      features.Lane('done', 'Done'),
+    ], onCardMove: (id, from, to, index) => moves.add((id, from, to, index)));
+    addTearDown(board.destroy);
+    board.moveCard('Review', 'done', 0);
+    expect(moves, [('Review', 'todo', 'done', 0)]);
+    expect(board.getColumns().last.cards.single.data, 'Review');
+
+    final trees = getProvider(features.treeViewBond);
+    expect(trees, isA<features.DefaultTreeView>());
+    final tree = trees.createTree(
+      features.TreeOptions<String>([
+        for (final lane in board.getColumns())
+          features.TreeNode(
+            lane.id,
+            lane.title,
+            children: [
+              for (final card in lane.cards)
+                features.TreeNode(card.id, card.data, data: card.data),
+            ],
+          ),
+      ]),
+    );
+    addTearDown(tree.destroy);
+    tree.expandNode('done');
+    tree.selectNode('Review');
+    expect(tree.getSelectedNodes().single.data, 'Review');
+
+    final scrolling = getProvider(features.virtualScrollBond);
+    expect(scrolling, isA<features.FlutterVirtualScroll>());
+    final virtual = scrolling.createVirtualizer(
+      features.VirtualOptions(count: order.length, estimateSize: (_) => 20),
+    );
+    addTearDown(virtual.destroy);
+    expect(virtual.getTotalSize(), 40);
+    virtual.resizeItem(0, 35);
+    expect(virtual.getTotalSize(), 55);
+  });
+
+  testWidgets('injected gallery and editors navigate and transform content', (
+    tester,
+  ) async {
+    addTearDown(reset);
+    configureBonds(
+      enabled: const {
+        '@molecule/app-gallery',
+        '@molecule/app-markdown',
+        '@molecule/app-rich-text',
+        '@molecule/app-code-editor',
+        '@molecule/app-file-picker',
+      },
+    );
+    await tester.pumpWidget(const SizedBox());
+    final galleries = getProvider(features.galleryBond);
+    expect(galleries, isA<features.FlutterGallery>());
+    final indices = <int>[];
+    final gallery = galleries.createGallery(
+      tester.element(find.byType(SizedBox)),
+      features.GalleryOptions(
+        items: const [
+          features.GalleryItem(
+            src: AssetImage('first.png'),
+            width: 20,
+            height: 30,
+          ),
+          features.GalleryItem(
+            src: AssetImage('second.png'),
+            width: 30,
+            height: 20,
+          ),
+        ],
+        onIndexChange: indices.add,
+      ),
+    );
+    gallery.next();
+    gallery.next();
+    expect(gallery.getCurrentIndex(), 1);
+    gallery.previous();
+    expect(indices, [1, 0]);
+
+    final markdown = getProvider(features.markdownBond);
+    expect(markdown, isA<features.DartMarkdown>());
+    final rendered = markdown.render('# Field notes');
+    expect(rendered.toc.single.id, 'field-notes');
+    final rich = getProvider(features.richTextBond);
+    expect(rich, isA<features.QuillProvider>());
+    final value = rich.textToValue('A & B');
+    expect(value.html, '<p>A &amp; B</p>');
+    expect(rich.htmlToValue(value.html).text, 'A & B');
+
+    final editor = getProvider(features.codeEditorBond);
+    expect(editor, isA<features.FlutterCodeEditor>());
+    addTearDown(editor.dispose);
+    editor.openFile(
+      const features.EditorFile(
+        path: 'lib/notes.dart',
+        content: 'const count = 1;',
+      ),
+    );
+    editor.setContent('lib/notes.dart', 'const count = 2;');
+    expect(editor.getContent(), 'const count = 2;');
+    expect(editor.getTabs().single.isDirty, isTrue);
+    editor.markSaved('lib/notes.dart');
+    expect(editor.getTabs().single.isDirty, isFalse);
+
+    final files = getProvider(features.filePicker);
+    expect(files, isA<features.NativeFileSelection>());
+    final original = picker.FilePickerPlatform.instance;
+    addTearDown(() => picker.FilePickerPlatform.instance = original);
+    final dialog = _SelectionDialog();
+    picker.FilePickerPlatform.instance = dialog;
+    expect(await files.pick(extensions: ['dart']), isEmpty);
+    expect(await files.pick(), isEmpty);
+    expect(dialog.types, [picker.FileType.custom, picker.FileType.any]);
+    expect(dialog.filters, [
+      ['dart'],
+      null,
+    ]);
+  });
+
   test(
     'media bonds validate sources and cancel before requesting a microphone',
     () async {
@@ -344,5 +560,29 @@ class _TransportDevice extends device.PlatformDevice {
   Future<Set<device.Transport>> network() async {
     reads++;
     return transports;
+  }
+}
+
+class _SelectionDialog extends picker.FilePickerPlatform {
+  final types = <picker.FileType>[];
+  final filters = <List<String>?>[];
+
+  @override
+  Future<List<picker.PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    picker.FileType type = picker.FileType.any,
+    List<String>? allowedExtensions,
+    Function(picker.FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    picker.AndroidOptions androidOptions = const picker.AndroidOptions(),
+    picker.DarwinOptions darwinOptions = const picker.DarwinOptions(),
+    picker.WindowsOptions windowsOptions = const picker.WindowsOptions(),
+    picker.LinuxOptions linuxOptions = const picker.LinuxOptions(),
+    picker.WebOptions webOptions = const picker.WebOptions(),
+  }) async {
+    types.add(type);
+    filters.add(allowedExtensions);
+    return [];
   }
 }

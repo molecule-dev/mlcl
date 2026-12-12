@@ -101,6 +101,16 @@ describe('mlcl Flutter app commands', () => {
       '@molecule/app-calendar',
       '@molecule/app-charts',
       '@molecule/app-maps',
+      '@molecule/app-data-table',
+      '@molecule/app-drag-drop',
+      '@molecule/app-kanban',
+      '@molecule/app-tree-view',
+      '@molecule/app-virtual-scroll',
+      '@molecule/app-gallery',
+      '@molecule/app-markdown',
+      '@molecule/app-rich-text',
+      '@molecule/app-code-editor',
+      '@molecule/app-file-picker',
     ]
     await run(Add, [...optional])
     expect(readFileSync(bonds, 'utf8')).toBe(original)
@@ -131,6 +141,16 @@ describe('mlcl Flutter app commands', () => {
     ['calendar', '@molecule/app-calendar'],
     ['charts', '@molecule/app-charts'],
     ['maps', '@molecule/app-maps'],
+    ['dataTable', '@molecule/app-data-table'],
+    ['dragDrop', '@molecule/app-drag-drop'],
+    ['kanban', '@molecule/app-kanban'],
+    ['treeView', '@molecule/app-tree-view'],
+    ['virtualScroll', '@molecule/app-virtual-scroll'],
+    ['gallery', '@molecule/app-gallery'],
+    ['markdown', '@molecule/app-markdown'],
+    ['richText', '@molecule/app-rich-text'],
+    ['codeEditor', '@molecule/app-code-editor'],
+    ['filePicker', '@molecule/app-file-picker'],
   ])('keeps the optional %s binding intact when a swap is requested', async (category, name) => {
     await run(Add, [name, '--inject'])
     const enabled = original.replace('\n};', `\n  '${name}',\n};`)
