@@ -96,6 +96,7 @@ export default class Swap extends Command {
     const app = detectFlutterApp(process.cwd())
     if (app && args.molecule.startsWith('@molecule/app-')) {
       await changeFlutterBonds(app, [args.molecule], {
+        operation: 'swap',
         inject: true,
         install: flags.install,
         replace: flags.replace,

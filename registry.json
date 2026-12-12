@@ -1,7 +1,7 @@
 {
   "version": 1,
   "flutterApp": {
-    "revision": "a90745fc879d7d0953035e48271b880c40488a82",
+    "revision": "042e90d203c52d465ab2f92f66db02a443971d03",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -19,6 +19,27 @@
       "theme": [
         "@molecule/app-theme-material",
         "@molecule/app-theme-glass"
+      ],
+      "query": [
+        "@molecule/app-query-memory"
+      ],
+      "forms": [
+        "@molecule/app-forms"
+      ],
+      "notificationCenter": [
+        "@molecule/app-notification-center-default"
+      ],
+      "realtime": [
+        "@molecule/app-realtime-socketio"
+      ],
+      "documentDatabase": [
+        "@molecule/app-local-database"
+      ],
+      "localBlobStore": [
+        "@molecule/app-local-blob-store"
+      ],
+      "logger": [
+        "@molecule/app-logger"
       ]
     }
   },

@@ -5,7 +5,11 @@ const stateProvider = '@molecule/app-state-value-notifier';
 const storageProvider = '@molecule/app-storage-preferences';
 const themeProvider = '@molecule/app-theme-material';
 
-void configureBonds() {
+const optionalProviders = <String>{
+  // Selected by mlcl add --inject.
+};
+
+void configureBonds({Set<String> enabled = optionalProviders}) {
   bond(stateBond, switch (stateProvider) {
     '@molecule/app-state-value-notifier' => const ValueNotifierStateProvider(),
     '@molecule/app-state-riverpod' => const RiverpodStateProvider(),
@@ -22,4 +26,24 @@ void configureBonds() {
     _ => throw UnsupportedError(themeProvider),
   });
   bond(routingBond, const GoRouterProvider());
+  for (final name in enabled) {
+    switch (name) {
+      case '@molecule/app-forms':
+        bond(formsBond, const ReactiveFormsProvider());
+      case '@molecule/app-query-memory':
+        bond(queryBond, QueryCache());
+      case '@molecule/app-notification-center-default':
+        bond(notificationCenterBond, const InboxProvider());
+      case '@molecule/app-realtime-socketio':
+        bond(realtimeBond, const SocketIoProvider());
+      case '@molecule/app-local-database':
+        bond(documentDatabaseBond, const DocumentDatabaseProvider());
+      case '@molecule/app-local-blob-store':
+        bond(localBlobStoreBond, const DocumentBlobStoreProvider());
+      case '@molecule/app-logger':
+        bond(loggerBond, Telemetry.console());
+      default:
+        throw UnsupportedError(name);
+    }
+  }
 }

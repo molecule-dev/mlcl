@@ -20,9 +20,38 @@ export function detectFlutterApp(dir: string): string | undefined {
 }
 
 interface FlutterChange {
+  operation?: 'add' | 'swap'
   inject: boolean
   install: boolean
   replace?: string
+}
+
+/**
+ * Only edit the scaffold's literal set. Reject ambiguous declarations, user
+ * expressions and older templates that cannot wire the requested package.
+ */
+function addOptional(source: string, name: string): string {
+  const newline = source.includes('\r\n') ? '\r\n' : '\n'
+  const lines = source.split(newline)
+  const start = lines.indexOf('const optionalProviders = <String>{')
+  const end = lines.indexOf('};', start + 1)
+  const entries = lines.slice(start + 1, end)
+  if (
+    start < 0 ||
+    end < 0 ||
+    lines.lastIndexOf(lines[start]) !== start ||
+    !lines.some((line) => line.trim() === `case '${name}':`) ||
+    !entries.every(
+      (line) => line.trim().startsWith('//') || /^'@molecule\/app-[a-z0-9-]+',$/.test(line.trim()),
+    )
+  ) {
+    throw new Error(
+      `The app's lib/bonds.dart does not have the expected optional binding for ${name}.`,
+    )
+  }
+  if (entries.some((line) => line.trim() === `'${name}',`)) return source
+  lines.splice(end, 0, `  '${name}',`)
+  return lines.join(newline)
 }
 
 /**
@@ -55,6 +84,16 @@ export async function changeFlutterBonds(
       if (selections.has(category))
         throw new Error(`Specify only one Flutter ${category} provider.`)
       selections.add(category)
+      // A category with one choice can be installed but has no swap target.
+      if (choices.length === 1) {
+        if (options.operation === 'swap' || options.replace !== undefined) {
+          throw new Error(
+            `No alternative Flutter ${category} provider is available. Use add --inject to enable ${name}.`,
+          )
+        }
+        if (options.inject) updated = addOptional(updated, name)
+        continue
+      }
 
       const binding = new RegExp(
         `^const (?:String )?${category}Provider\\s*=\\s*(['"])(@molecule/app-[a-z0-9-]+)\\1;`,

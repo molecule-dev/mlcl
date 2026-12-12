@@ -194,6 +194,12 @@ npx mlcl check
 npm run dev
 ```
 
+Use `mlcl add @molecule/app-forms @molecule/app-query-memory --inject` to
+enable forms and caching. You can also inject `@molecule/app-logger`,
+`@molecule/app-notification-center-default`, `@molecule/app-realtime-socketio`,
+`@molecule/app-local-database` and `@molecule/app-local-blob-store`.
+Use `mlcl swap` to switch state, storage or theme providers.
+
 For app-only development, point the proxy in `app/web_dev_config.yaml` at a
 running Molecule API. Deploy `app/build/web/` with `/api/` routed to the API
 on the same origin.

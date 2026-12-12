@@ -14,7 +14,6 @@ Future<void> main() async {
   // Keep the accessibility tree available to keyboard and assistive clients.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   configureBonds();
-  await setLocale(binding.platformDispatcher.locale.toLanguageTag());
   const api = String.fromEnvironment('MOLECULE_API_URL');
   bond(
     authBond,
@@ -27,6 +26,11 @@ Future<void> main() async {
   final storage = getProvider(storageBond);
   var mode = ThemeMode.system;
   String? warning;
+  try {
+    await restoreLocale(binding.platformDispatcher.locale);
+  } catch (error) {
+    warning = errorLabel(error);
+  }
   try {
     final preference = await storage.read('theme');
     mode =
@@ -41,6 +45,25 @@ Future<void> main() async {
     warning = errorLabel(error);
   }
   runApp(AccountApp(auth: auth, initialMode: mode, warning: warning));
+}
+
+/// The saved language wins over device detection. The translation provider
+/// resolves regional variants and falls back to English for unknown tags.
+Future<void> restoreLocale(Locale device) async {
+  try {
+    final saved = await getProvider(storageBond).read('locale');
+    await setLocale(saved ?? device.toLanguageTag());
+  } catch (_) {
+    await setLocale('en');
+    rethrow;
+  }
+}
+
+Locale _materialLocale(String code) {
+  final parts = code.split('-');
+  return kMaterialSupportedLanguages.contains(parts.first)
+      ? Locale(parts.first, parts.length > 1 ? parts.last : null)
+      : const Locale('en');
 }
 
 String errorLabel(Object error) {
@@ -71,6 +94,21 @@ class AccountApp extends StatefulWidget {
 class _AccountAppState extends State<AccountApp> {
   AuthProvider get auth => widget.auth;
   late final _mode = getProvider(stateBond).createStore(widget.initialMode);
+  late final _appearance = Listenable.merge([_mode, translations]);
+  bool _changingLocale = false;
+
+  // Keep the router and form state alive when a locale or dictionary changes.
+  GoRoute _route({
+    required String path,
+    required Widget Function(BuildContext, GoRouterState) builder,
+  }) => GoRoute(
+    path: path,
+    builder: (_, state) => ListenableBuilder(
+      listenable: translations,
+      builder: (context, _) => builder(context, state),
+    ),
+  );
+
   late final _router = getProvider(routingBond).createRouter(
     refreshListenable: auth,
     redirect: (context, state) {
@@ -82,7 +120,7 @@ class _AccountAppState extends State<AccountApp> {
     },
     routes: [
       GoRoute(path: '/', redirect: (_, _) => '/login'),
-      GoRoute(
+      _route(
         path: '/login',
         builder: (context, _) => _page(
           context,
@@ -109,7 +147,7 @@ class _AccountAppState extends State<AccountApp> {
           ],
         ),
       ),
-      GoRoute(
+      _route(
         path: '/signup',
         builder: (context, _) => _page(
           context,
@@ -128,7 +166,7 @@ class _AccountAppState extends State<AccountApp> {
           [_loginLink(context)],
         ),
       ),
-      GoRoute(
+      _route(
         path: '/forgot-password',
         builder: (context, _) => _page(
           context,
@@ -150,7 +188,7 @@ class _AccountAppState extends State<AccountApp> {
           ],
         ),
       ),
-      GoRoute(
+      _route(
         path: '/reset-password',
         builder: (context, state) => _page(
           context,
@@ -164,7 +202,7 @@ class _AccountAppState extends State<AccountApp> {
           [_loginLink(context)],
         ),
       ),
-      GoRoute(path: '/settings', builder: (context, _) => _settings(context)),
+      _route(path: '/settings', builder: (context, _) => _settings(context)),
     ],
   );
 
@@ -214,6 +252,19 @@ class _AccountAppState extends State<AccountApp> {
     );
   }
 
+  Future<void> _changeLocale(BuildContext context, String code) async {
+    if (_changingLocale) return;
+    _changingLocale = true;
+    try {
+      await setLocale(code);
+      await getProvider(storageBond).write('locale', translations.locale);
+    } catch (error) {
+      if (context.mounted) ui.Toast.show(context, errorLabel(error));
+    } finally {
+      _changingLocale = false;
+    }
+  }
+
   Future<void> _toggleTheme(BuildContext context) async {
     final next = Theme.of(context).brightness == Brightness.dark
         ? ThemeMode.light
@@ -240,6 +291,21 @@ class _AccountAppState extends State<AccountApp> {
       appBar: ui.AppHeader(
         title: appTitle,
         actions: [
+          PopupMenuButton<String>(
+            tooltip: t('footer.language', defaultValue: 'Language'),
+            icon: const Icon(Icons.language),
+            initialValue: translations.locale,
+            onSelected: (code) => _changeLocale(context, code),
+            itemBuilder: (_) => [
+              for (final locale in translations.locales)
+                CheckedPopupMenuItem<String>(
+                  key: ValueKey('locale-${locale.code}'),
+                  value: locale.code,
+                  checked: locale.code == translations.locale,
+                  child: Text(locale.name ?? locale.code),
+                ),
+            ],
+          ),
           IconButton(
             tooltip: t('theme.toggle', defaultValue: 'Toggle theme'),
             onPressed: () => _toggleTheme(context),
@@ -285,20 +351,25 @@ class _AccountAppState extends State<AccountApp> {
   @override
   Widget build(BuildContext context) {
     final theme = getProvider(themeBond);
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: _mode,
-      builder: (context, mode, _) => MaterialApp.router(
+    return ListenableBuilder(
+      listenable: _appearance,
+      builder: (context, _) => MaterialApp.router(
         title: appTitle,
         debugShowCheckedModeBanner: false,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: [
+        locale: _materialLocale(translations.locale),
+        supportedLocales: {
           const Locale('en'),
-          for (final code in kMaterialSupportedLanguages)
-            if (code != 'en' && supportedLocales.contains(code)) Locale(code),
-        ],
+          for (final locale in translations.locales)
+            _materialLocale(locale.code),
+        },
+        builder: (_, child) => Directionality(
+          textDirection: translations.direction,
+          child: child!,
+        ),
         theme: theme.build(Brightness.light),
         darkTheme: theme.build(Brightness.dark),
-        themeMode: mode,
+        themeMode: _mode.value,
         routerConfig: _router,
       ),
     );

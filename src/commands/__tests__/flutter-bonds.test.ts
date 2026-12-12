@@ -69,6 +69,42 @@ describe('mlcl Flutter app commands', () => {
     expect(existsSync(join(app, 'package.json'))).toBe(false)
   })
 
+  it('enables optional providers exactly once alongside a state selection', async () => {
+    const optional = [
+      '@molecule/app-query-memory',
+      '@molecule/app-forms',
+      '@molecule/app-notification-center-default',
+      '@molecule/app-realtime-socketio',
+      '@molecule/app-local-database',
+      '@molecule/app-local-blob-store',
+      '@molecule/app-logger',
+    ]
+    await run(Add, [...optional])
+    expect(readFileSync(bonds, 'utf8')).toBe(original)
+    await run(Add, [...optional, riverpod, '--inject'])
+    const changed = original
+      .replace(notifier, riverpod)
+      .replace('\n};', '\n' + optional.map((name) => `  '${name}',`).join('\n') + '\n};')
+    expect(readFileSync(bonds, 'utf8')).toBe(changed)
+    await run(Add, [...optional, '--inject'])
+    expect(readFileSync(bonds, 'utf8')).toBe(changed)
+  })
+
+  it('rejects optional provider swaps and an incompatible template before any write', async () => {
+    const query = '@molecule/app-query-memory'
+    await expect(run(Swap, [query])).rejects.toThrow('No alternative Flutter')
+    await expect(run(Swap, [query, '--replace', notifier])).rejects.toThrow(
+      'No alternative Flutter',
+    )
+    expect(readFileSync(bonds, 'utf8')).toBe(original)
+    const edited = original.replace("case '@molecule/app-forms':", "case 'custom':")
+    writeFileSync(bonds, edited)
+    await expect(run(Add, [query, '@molecule/app-forms', '--inject'])).rejects.toThrow(
+      'optional binding',
+    )
+    expect(readFileSync(bonds, 'utf8')).toBe(edited)
+  })
+
   it('leaves the selected provider alone without --inject', async () => {
     await run(Add, [riverpod])
     expect(readFileSync(bonds, 'utf8')).toBe(original)

@@ -89,6 +89,17 @@ function scaffold(type) {
     }
     selections[category] = current()
   }
+  const optional = Object.values(providers)
+    .filter((choices) => choices.length === 1)
+    .flat()
+  assert.ok(optional.length >= 7)
+  cli(project, 'add', ...optional, '--inject')
+  const declaration = read(join(app, 'lib/bonds.dart')).match(
+    /const optionalProviders = <String>\{([^}]*)\};/,
+  )
+  assert.ok(declaration)
+  selections.optional = Array.from(declaration[1].matchAll(/'([^']+)'/g), (match) => match[1])
+  assert.deepEqual([...selections.optional].sort(), [...optional].sort())
   const check = cli(project, 'check')
   assert.equal(check.ok, true, JSON.stringify(check.results))
   const passed = check.results.filter((step) => step.status === 'passed').map((step) => step.name)

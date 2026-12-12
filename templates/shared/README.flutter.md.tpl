@@ -16,6 +16,12 @@ Open the Flutter web server URL printed in your terminal. It proxies `/api/` to 
 
 Use `mlcl check` to check formatting, analyze the Dart code, run tests and build for the web. Provider choices live in `app/lib/bonds.dart`.
 
+Use `mlcl add @molecule/app-forms @molecule/app-query-memory --inject` to
+enable forms and caching. You can also inject `@molecule/app-logger`,
+`@molecule/app-notification-center-default`, `@molecule/app-realtime-socketio`,
+`@molecule/app-local-database` and `@molecule/app-local-blob-store`.
+Use `mlcl swap` to switch state, storage or theme providers.
+
 ## Android and iOS
 
 Generate platform shells once from `app/`. Flutter uses the existing pubspec and entry point. The empty template avoids adding a counter demo test.
