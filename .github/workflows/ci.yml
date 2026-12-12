@@ -340,7 +340,9 @@ jobs:
         with:
           repository: molecule-dev/molecule
           path: molecule
-          ref: main
+          # Only the five local NestJS packs use this checkout. Keep their source
+          # aligned with registry.json (1.0.0) until the CLI moves to 1.1.0.
+          ref: e3fe3696f0f7ba38d59d7f4b555f7148d5fdebca
       - uses: actions/setup-node@v7
         with:
           node-version: '22.23.4'
