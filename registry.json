@@ -101907,7 +101907,8 @@
       "path": "packages/app/features/query-react",
       "decisionGuide": {
         "sourceFiles": [
-          "src/App.tsx"
+          "src/App.tsx",
+          "src/app/providers.tsx"
         ],
         "configuration": [
           "API lists and detail reads: import { useQuery } from \"@molecule/app-query-react\"; const query = useQuery({ key: [http.baseURL, path, viewer, params], fetch: async (signal) => (await http.get(path, { signal, params })).data }); render query.data directly; outside the item list, render a role=\"status\" line while its status is 'idle' or 'loading', a role=\"alert\" line when it is 'error', and the empty state when the list is empty. Use the already bonded query provider in src/bonds/.",
@@ -105178,6 +105179,10 @@
         }
       },
       "framework": "react",
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "routing"
+      },
       "path": "packages/app/bonds/routing/next",
       "intentHints": [
         "nextjs app routing",
@@ -125346,6 +125351,58 @@
       ],
       "viteExtraConfig": "resolve: {\n    alias: [{ find: /^react-native$/, replacement: import.meta.dirname + '/src/react-native-web.js' }],\n  },",
       "tailwindCssImports": "/* Load the utilities after React Native Web's unlayered component defaults. */\n@layer theme, base, components;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/preflight.css' layer(base);\n@import 'tailwindcss/utilities.css';"
+    },
+    "nextjs": {
+      "label": "Next.js",
+      "hint": "App Router (React)",
+      "dependencies": {
+        "next": "16.5.1",
+        "react": "19.3.1",
+        "react-dom": "19.3.1"
+      },
+      "devDependencies": {
+        "@tailwindcss/postcss": "4.3.3",
+        "@types/react": "19.3.0",
+        "@types/react-dom": "19.3.0",
+        "@vitejs/plugin-react": "6.1.2"
+      },
+      "tsconfig": {
+        "allowJs": true,
+        "esModuleInterop": true,
+        "incremental": true,
+        "jsx": "react-jsx",
+        "types": [
+          "node"
+        ],
+        "plugins": [
+          {
+            "name": "next"
+          }
+        ]
+      },
+      "apiBaseUrlExpr": "process.env.NEXT_PUBLIC_API_URL || '/api'",
+      "apiUrlEnvKey": "NEXT_PUBLIC_API_URL",
+      "fontBasePathExpr": "process.env.NEXT_PUBLIC_BASE_PATH || '/'",
+      "bundler": "next",
+      "buildScript": "tsc --noEmit && next build --webpack",
+      "typecheckScript": "tsc --noEmit",
+      "htmlTemplate": "app/layout.tsx",
+      "gitignoreTemplate": "app/shared/gitignore-nextjs.tpl",
+      "skipCustomServiceWorker": true,
+      "uiFramework": "react",
+      "templateRequires": [
+        "@molecule/app-react",
+        "@molecule/app-i18n",
+        "@molecule/app-i18n-default",
+        "@molecule/app-theme",
+        "@molecule/app-ui",
+        "@molecule/app-styling",
+        "@molecule/app-ui-react",
+        "@molecule/app-routing-next",
+        "@molecule/app-header-react",
+        "@molecule/app-shell-layout-react",
+        "@molecule/app-query-react"
+      ]
     }
   },
   "stagingDrivers": {
@@ -127431,6 +127488,7 @@
       "@sveltejs/adapter-static@4.0.1": null,
       "@sveltejs/kit@3.2.0": ">=22.17",
       "@sveltejs/vite-plugin-svelte@7.1.2": "^20.19 || ^22.12 || >=24",
+      "@tailwindcss/postcss@4.3.3": null,
       "@tailwindcss/typography@0.5.20": null,
       "@tailwindcss/vite@4.3.3": null,
       "@tanstack/query-core@5.104.5": null,
@@ -127521,6 +127579,7 @@
       "monaco-editor@0.56.0": null,
       "mysql2@3.24.6": ">= 8.0",
       "nativewind@4.2.7": ">=16",
+      "next@16.5.1": ">=20.9.0",
       "node-cron@4.6.0": ">=20",
       "node-forge@1.4.3": ">= 6.13.0",
       "nodemailer-mailgun-transport@2.1.5": null,
