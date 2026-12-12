@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = '82f427ccb627d17ce8532d43321a855762f907fb'
+const runtime = 'e81d8d13387dbfb6ec91301b6afcb9da771fc51b'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: ['anthropic', 'openai', 'alibaba', 'deepseek', 'minimax', 'moonshot', 'xai', 'zhipu'],
@@ -55,6 +55,8 @@ const providers = {
   push: ['capture'],
   channel: ['capture'],
   webhook: ['capture', 'http', 'queue'],
+  'ai-decisions': ['jeff', 'jev', 'kev', 'laya', 'intern-decision'],
+  permissions: ['custom', 'casbin'],
   weather: ['open-meteo', 'openweather'],
   cache: ['memory', 'redis', 'memcached'],
   emails: ['capture', 'mailgun', 'sendgrid', 'sendmail'],
@@ -69,7 +71,7 @@ const slots = new Map(
   ),
 )
 const resources = new Set(
-  ['user', 'comment', 'article', 'device', 'follow', 'reaction', 'bookmark'].map(
+  ['user', 'comment', 'article', 'device', 'follow', 'reaction', 'bookmark', 'tag'].map(
     (name) => '@molecule/api-resource-' + name,
   ),
 )

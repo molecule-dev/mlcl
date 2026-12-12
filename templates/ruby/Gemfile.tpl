@@ -5,6 +5,7 @@ source 'https://rubygems.org'
 gem 'aws-sdk-s3', '~> 1.247'
 gem 'bcrypt', '~> 3.1'
 gem 'bunny', '~> 2.24'
+gem 'casbin-ruby', '~> 1.1', require: false
 gem 'dalli', '~> 3.2'
 gem 'faye-websocket', '~> 0.12'
 gem 'jwt', '~> 3.1'

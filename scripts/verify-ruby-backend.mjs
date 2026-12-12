@@ -85,6 +85,19 @@ async function verifyBonds(dir, expected) {
     i18n = Molecule::Bond.require(:i18n)
     i18n.add_translations('en', { 'greeting' => 'Hello' })
     abort 'Translation failed' unless i18n.t('greeting') == 'Hello'
+    decisions = Molecule::Bond.require('ai-decisions')
+    abort 'Wrong decision model' unless decisions.name == ARGV.fetch(9)
+    permissions = Molecule::Bond.require(:permissions)
+    custom = ARGV.fetch(10) == 'custom'
+    expected_permissions = custom ? Molecule::Providers::Permissions::Custom : Molecule::Providers::Permissions::CasbinProvider
+    abort 'Wrong permission engine' unless permissions.instance_of?(expected_permissions)
+    permissions.create_role(name: 'editor', permissions: [{action: 'edit', resource: 'article'}])
+    scope = 'news' if custom
+    permissions.assign('reader', 'editor', scope)
+    abort 'Missing grant' unless permissions.can('reader', 'edit', 'article', scope: scope)
+    abort 'Cross-scope grant' if custom && permissions.can('reader', 'edit', 'article', scope: 'other')
+    permissions.revoke('reader', 'editor', scope)
+    abort 'Grant retained' if permissions.can('reader', 'edit', 'article', scope: scope)
     weather = Molecule::Bond.require(:weather)
     abort 'Wrong weather provider' unless weather.class.name.split('::').last.downcase == ARGV.fetch(7).delete('-')
     hook = Molecule::Bond.require(:webhook)
@@ -155,6 +168,8 @@ async function verifyBonds(dir, expected) {
       selected('web-search'),
       selected('weather'),
       selected('webhook'),
+      selected('ai-decisions'),
+      selected('permissions'),
     ],
     {
       cwd: dir,
@@ -228,6 +243,9 @@ async function exercise(cwd, dir) {
   for (const pkg of [
     'resource-comment',
     'resource-article',
+    'resource-tag',
+    'permissions-custom',
+    'ai-decisions-jeff',
     'resource-device',
     'weather-open-meteo',
     'webhook-http',
@@ -246,6 +264,8 @@ async function exercise(cwd, dir) {
     assert((await manifest(dir)).injected.includes(prefix + pkg))
   }
   const swaps = [
+    ['permissions-custom', 'permissions-casbin'],
+    ['ai-decisions-jeff', 'ai-decisions-intern-decision'],
     ['weather-open-meteo', 'weather-openweather'],
     ['webhook-http', 'webhook-queue'],
     ['geolocation-photon', 'geolocation-nominatim'],
