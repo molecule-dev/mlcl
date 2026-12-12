@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kotlinApp": {
-    "revision": "bbca2a1e4451b8a34e37d34203005ee2a2f1025a",
+    "revision": "25242cfc296695e6a81912e269f505af0eda915a",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -64,6 +64,43 @@
       ],
       "data-table": [
         "@molecule/app-data-table-compose"
+      ],
+      "fonts": [
+        "@molecule/app-fonts-system",
+        "@molecule/app-fonts-inter",
+        "@molecule/app-fonts-arimo",
+        "@molecule/app-fonts-caveat",
+        "@molecule/app-fonts-dm-mono",
+        "@molecule/app-fonts-dm-sans",
+        "@molecule/app-fonts-dm-serif-display",
+        "@molecule/app-fonts-eb-garamond",
+        "@molecule/app-fonts-ibm-plex-mono",
+        "@molecule/app-fonts-ibm-plex-sans",
+        "@molecule/app-fonts-inter-tight",
+        "@molecule/app-fonts-jetbrains-mono",
+        "@molecule/app-fonts-lato",
+        "@molecule/app-fonts-lora",
+        "@molecule/app-fonts-manrope",
+        "@molecule/app-fonts-merriweather",
+        "@molecule/app-fonts-newsreader",
+        "@molecule/app-fonts-noto-serif",
+        "@molecule/app-fonts-playfair-display",
+        "@molecule/app-fonts-plus-jakarta-sans",
+        "@molecule/app-fonts-public-sans",
+        "@molecule/app-fonts-sora",
+        "@molecule/app-fonts-source-sans-3",
+        "@molecule/app-fonts-source-serif-4",
+        "@molecule/app-fonts-space-grotesk",
+        "@molecule/app-fonts-space-mono"
+      ],
+      "kanban": [
+        "@molecule/app-kanban-default"
+      ],
+      "virtual-scroll": [
+        "@molecule/app-virtual-scroll-compose"
+      ],
+      "charts": [
+        "@molecule/app-charts-compose"
       ]
     }
   },

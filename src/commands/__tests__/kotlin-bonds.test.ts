@@ -99,6 +99,21 @@ describe('mlcl Kotlin app commands', () => {
     expect(readFileSync(bonds, 'utf8')).toBe(source)
   })
 
+  it('injects each bundled font and restores the system selection', async () => {
+    const system = '@molecule/app-fonts-system'
+    const choices = getRawRegistry().kotlinApp!.providers.fonts
+    expect(choices[0]).toBe(system)
+    expect(new Set(choices).size).toBe(26)
+    const source = original + `const val FONTS_PROVIDER = "${system}"\r\n`
+    writeFileSync(bonds, source)
+    for (const font of choices.slice(1)) {
+      await run(Add, ['@molecule/app-fonts', font, '--inject'])
+      expect(readFileSync(bonds, 'utf8')).toBe(source.replace(system, font))
+      await run(Swap, [system, '--replace', font])
+      expect(readFileSync(bonds, 'utf8')).toBe(source)
+    }
+  })
+
   it('keeps every upstream core on its active provider, including non-default selections', async () => {
     const registry = getRawRegistry()
     const providers = Object.entries(registry.kotlinApp!.providers)
@@ -107,7 +122,11 @@ describe('mlcl Kotlin app commands', () => {
     const lines: string[] = []
     for (const [category, choices] of providers) {
       const core = `@molecule/app-${category}`
-      expect(registry.packages[core]).toMatchObject({ type: 'core', stack: 'app', category })
+      expect(registry.packages[core]).toMatchObject({
+        type: category === 'charts' ? 'feature' : 'core',
+        stack: 'app',
+        category,
+      })
       cores.push(core)
       const name = choices.at(-1)!
       active.push(name)

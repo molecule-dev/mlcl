@@ -59,7 +59,7 @@ export async function changeKotlinBonds(
     const selections = new Set<string>()
     for (const name of names) {
       const entry = registry.packages[name]
-      const core = entry?.stack === 'app' && entry.type === 'core'
+      const core = entry?.stack === 'app' && (entry.type === 'core' || entry.type === 'feature')
       const match = catalog.find(([category, choices]) =>
         core
           ? entry.category === category && name === `@molecule/app-${category}`

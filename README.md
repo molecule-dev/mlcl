@@ -210,6 +210,10 @@ npx mlcl swap @molecule/app-stepper-default --replace @molecule/app-stepper-line
 
 | Core | Default provider | Alternative |
 | --- | --- | --- |
+| `@molecule/app-fonts` | `@molecule/app-fonts-system` | `@molecule/app-fonts-inter` and 24 other bundled fonts |
+| `@molecule/app-charts` | `@molecule/app-charts-compose` | — |
+| `@molecule/app-virtual-scroll` | `@molecule/app-virtual-scroll-compose` | — |
+| `@molecule/app-kanban` | `@molecule/app-kanban-default` | — |
 | `@molecule/app-state` | `@molecule/app-state-flow` | `@molecule/app-state-compose` |
 | `@molecule/app-storage` | `@molecule/app-storage-preferences` | `@molecule/app-storage-memory` |
 | `@molecule/app-theme` | `@molecule/app-theme-material` | `@molecule/app-theme-glass` |

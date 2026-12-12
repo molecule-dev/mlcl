@@ -90,7 +90,7 @@ function scaffold(type) {
   }
   const app = join(project, 'app')
   const selections = {}
-  for (const category of ['state', 'storage', 'theme', 'stepper', 'notification-center']) {
+  for (const category of ['state', 'storage', 'theme', 'stepper', 'notification-center', 'fonts']) {
     const slot = category.replaceAll('-', '_').toUpperCase()
     const current = () => {
       const library = read(join(app, 'src/commonMain/kotlin/Bonds.kt'))
