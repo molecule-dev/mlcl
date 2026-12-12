@@ -155,6 +155,8 @@ function select(
       ![
         '@molecule/api-resource-comment',
         '@molecule/api-resource-device',
+        '@molecule/api-resource-notification',
+        '@molecule/api-notifications-preferences',
         '@molecule/api-resource-bookmark',
         '@molecule/api-resource-follow',
         '@molecule/api-resource-reaction',

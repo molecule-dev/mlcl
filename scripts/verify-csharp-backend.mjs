@@ -38,6 +38,7 @@ const env = {
   MOL_CSHARP_E2E_FACTORS: '1',
   MOL_CSHARP_E2E_PAYMENTS: '1',
   MOL_CSHARP_E2E_DEVICE: '1',
+  MOL_CSHARP_E2E_NOTIFICATIONS: '1',
   PaymentPlans__0__PlanKey: '',
   PaymentPlans__1__PlanKey: 'pro',
   PaymentPlans__1__PlatformKey: 'stripe',
@@ -83,6 +84,8 @@ try {
       'add',
       '@molecule/api-resource-comment',
       '@molecule/api-resource-device',
+      '@molecule/api-resource-notification',
+      '@molecule/api-notifications-preferences',
       '@molecule/api-resource-bookmark',
       '@molecule/api-resource-follow',
       '@molecule/api-resource-reaction',
@@ -293,6 +296,7 @@ try {
   assert.ok(receipt.steps.some((title) => title.includes('Check OAuth state')))
   assert.ok(receipt.steps.some((title) => title.includes('Verify captured checkout')))
   assert.ok(receipt.steps.some((title) => title.includes('Rename the active device')))
+  assert.ok(receipt.steps.some((title) => title.includes('Persist notification preferences')))
   await writeFile(output, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' })
   console.log('Passed Chromium journey on ASP.NET Core', revision)
 } finally {

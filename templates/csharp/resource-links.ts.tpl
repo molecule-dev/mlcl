@@ -176,3 +176,25 @@
         expect(observed).toEqual([200, 'Chromium'])
       })
     }
+    if (process.env.MOL_CSHARP_E2E_NOTIFICATIONS === '1') {
+      await test.step('Persist notification preferences and check unread count', async () => {
+        const observed = await page.evaluate(async () => {
+          const path = '/api/me/notification-preferences'
+          const changed = await fetch(path, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ comment: { sms: false } }),
+          })
+          const preferences: unknown = await (await fetch(path)).json()
+          const unread: unknown = await (await fetch('/api/notifications/unread-count')).json()
+          return { status: changed.status, preferences, unread }
+        })
+        expect(observed).toEqual({
+          status: 200,
+          preferences: {
+            preferences: { comment: { email: true, push: true, sms: false, inApp: true } },
+          },
+          unread: { count: 0 },
+        })
+      })
+    }
