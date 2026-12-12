@@ -485,6 +485,8 @@ const SKIP_DIRS = new Set([
   '.svelte-kit',
   '.next',
   '.astro',
+  '.nuxt',
+  '.output',
   '.git',
   'icons',
   'fonts',
