@@ -40702,6 +40702,7 @@
         "@molecule/app-bond",
         "@molecule/app-i18n"
       ],
+      "bondSetter": "setProvider",
       "path": "packages/app/native/badge",
       "intentHints": [
         "app icon badge count",
@@ -60052,6 +60053,7 @@
         "@molecule/app-bond",
         "@molecule/app-i18n"
       ],
+      "bondSetter": "setProvider",
       "path": "packages/app/native/haptics",
       "intentHints": [
         "haptic feedback",
@@ -61939,6 +61941,7 @@
       "ui": {
         "order": 51
       },
+      "bondSetter": "setProvider",
       "path": "packages/app/features/iap",
       "intentHints": [
         "in-app purchase",
@@ -103144,6 +103147,7 @@
         "@molecule/app-bond",
         "@molecule/app-i18n"
       ],
+      "bondSetter": "setProvider",
       "path": "packages/app/native/share",
       "intentHints": [
         "native share sheet",
