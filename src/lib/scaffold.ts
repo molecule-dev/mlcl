@@ -5148,6 +5148,7 @@ export async function createAppProject(
 
   const isAstro = fwConfig.bundler === 'astro'
   const isNext = fwConfig.bundler === 'next'
+  const isSvelteKit = fwConfig.bundler === 'sveltekit'
   // Copy generate-icons script (regenerates all 11 SVGs from logo.svg)
   await mkdir(join(projectPath, 'scripts'), { recursive: true })
   await writeFile(
@@ -5216,6 +5217,7 @@ export async function createAppProject(
             prebuild: 'npm run lint',
             build: fwConfig.buildScript ?? 'tsc --noEmit && vite build',
             preview: 'vite preview',
+            ...(isSvelteKit ? { start: 'node build/index.js' } : {}),
             'generate-icons': 'node scripts/generate-icons.mjs',
             test: 'vitest run',
             typecheck: fwConfig.typecheckScript ?? 'tsc --noEmit',
@@ -5232,7 +5234,7 @@ export async function createAppProject(
       ...toolchain.shared,
       ...appToolchainDevDeps,
       ...(fwConfig.devDependencies ?? {}),
-      ...(isAstro || isNext
+      ...(isAstro || isNext || isSvelteKit
         ? {}
         : {
             [requirePackageByRole('app', 'feature', 'vite-config-default')]: getMoleculeVersion(
@@ -5342,29 +5344,45 @@ export async function createAppProject(
     // vite.config.ts (framework-specific, from registry)
     mlclDebug(`[scaffold] Generating vite.config.ts + package.json`)
     const viteConfig = join(projectPath, 'vite.config.ts')
-    await writeFile(
-      viteConfig,
-      await formatGeneratedSource(
-        await loadTemplate(
-          'app/shared/vite.config.ts.tpl',
-          appViteConfigTemplateVars({
-            // The framework's plugin and the styling's build plugin;
-            // createFrameworkViteConfig adds the rest.
-            plugins: [fwConfig.vitePlugin, buildTooling?.vitePlugin].flatMap(
-              (plugin): ViteConfigPlugin[] => (plugin?.usage ? [plugin] : []),
-            ),
-            svelteKit: htmlFile === 'app.html',
-            extraConfig: fwConfig.viteExtraConfig,
-            brandingImport: brandingImportPath,
-            warmupClientFiles: viteWarmupClientFiles(
-              htmlFile === 'app.html' ? undefined : mainEntry,
-              sharedSubdir ? `src/${sharedSubdir}/bonds` : 'src/bonds',
-            ),
-          }),
-        ),
+    if (isSvelteKit) {
+      // SvelteKit 3 removed svelte.config.js (config_file_unsupported) and reads Kit
+      // config directly from the `sveltekit({ adapter: adapter(...), ... })` Vite plugin.
+      const hasTailwindVite = Boolean(buildTooling?.devDependencies?.['@tailwindcss/vite'])
+      await writeFile(
         viteConfig,
-      ),
-    )
+        await formatGeneratedSource(
+          await loadTemplate('app/shared/vite.sveltekit.config.ts.tpl', {
+            TAILWIND_IMPORT: hasTailwindVite ? "import tailwindcss from '@tailwindcss/vite'\n" : '',
+            TAILWIND_PLUGIN: hasTailwindVite ? ', tailwindcss()' : '',
+          }),
+          viteConfig,
+        ),
+      )
+    } else {
+      await writeFile(
+        viteConfig,
+        await formatGeneratedSource(
+          await loadTemplate(
+            'app/shared/vite.config.ts.tpl',
+            appViteConfigTemplateVars({
+              // The framework's plugin and the styling's build plugin;
+              // createFrameworkViteConfig adds the rest.
+              plugins: [fwConfig.vitePlugin, buildTooling?.vitePlugin].flatMap(
+                (plugin): ViteConfigPlugin[] => (plugin?.usage ? [plugin] : []),
+              ),
+              svelteKit: htmlFile === 'app.html',
+              extraConfig: fwConfig.viteExtraConfig,
+              brandingImport: brandingImportPath,
+              warmupClientFiles: viteWarmupClientFiles(
+                htmlFile === 'app.html' ? undefined : mainEntry,
+                sharedSubdir ? `src/${sharedSubdir}/bonds` : 'src/bonds',
+              ),
+            }),
+          ),
+          viteConfig,
+        ),
+      )
+    }
 
     // index.html / app.html
     const brandName = displayBrandName(projectName)
@@ -5533,11 +5551,12 @@ const DEFAULT_API_BASE_URL_EXPR = "import.meta.env?.VITE_API_URL || '/api'"
  * this one, so a Metro app asks `require.context` (Expo's Metro config enables it): it bundles
  * the directory, and a file runs only when it is asked for.
  */
-const LOCALE_CONTENT_MODULE: Record<'vite' | 'metro' | 'next' | 'astro', string> = {
+const LOCALE_CONTENT_MODULE: Record<'vite' | 'metro' | 'next' | 'astro' | 'sveltekit', string> = {
   vite: 'await import(`./locales/${loc}/${module}.ts`)',
   metro: "require.context('./locales', true, /\\.ts$/)(`./${loc}/${module}.ts`)",
   next: 'await import(`./locales/${loc}/${module}.ts`)',
   astro: 'await import(`./locales/${loc}/${module}.ts`)',
+  sveltekit: 'await import(`./locales/${loc}/${module}.ts`)',
 }
 
 /**
