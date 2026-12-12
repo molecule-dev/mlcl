@@ -59,6 +59,17 @@ async function verifyBonds(dir, expected) {
       namespace = slot == 'password' ? Molecule : Molecule::Providers
       abort "Wrong provider for #{slot}" unless provider.class == namespace.const_get(expected, false)
     end
+    abort 'HTTP selection failed' unless Molecule::HTTP.client.is_a?(Molecule::Providers::HttpFetch)
+    payments = Molecule::Bond.require(:payments)
+    abort 'Expected simulator' unless payments.is_a?(Molecule::Providers::PaymentsCapture)
+    payments.update_subscription(userId: 'sample', newProductId: 'monthly')
+    session = payments.captured.fetch(:checkoutSessions).first
+    sub = payments.verify_subscription(session.fetch(:id))
+    abort 'Invalid payment' unless sub.fetch(:productId) == 'monthly'
+    hook = payments.build_webhook_request(type: 'customer.subscription.created', subscriptionId: sub.fetch(:transactionId))
+    abort 'Event verification failed' unless payments.handle_webhook_event(hook).fetch(:type) == 'created'
+    git = ARGV.fetch(1)
+    abort 'Git provider mismatch' unless Molecule::GitProvider.providers.map(&:id) == [git]
     cache = Molecule::Bond.require(:cache)
     key = SecureRandom.uuid
     cache.set(key, false, ttl: 30)
@@ -85,7 +96,10 @@ async function verifyBonds(dir, expected) {
       queue.close
     end
   `
-  await execa('bundle', ['exec', 'ruby', '-e', script, JSON.stringify(expected)], {
+  const git = (await manifest(dir)).injected
+    .find((name) => name.startsWith(prefix + 'git-provider-'))
+    .slice((prefix + 'git-provider-').length)
+  await execa('bundle', ['exec', 'ruby', '-e', script, JSON.stringify(expected), git], {
     cwd: dir,
     env: { RAILS_ENV: 'test' },
   })
@@ -148,7 +162,13 @@ async function verifyUploads(cwd, dir) {
 }
 
 async function exercise(cwd, dir) {
-  for (const pkg of ['resource-comment', 'analytics-mixpanel']) {
+  for (const pkg of [
+    'resource-comment',
+    'analytics-mixpanel',
+    'payments-capture',
+    'http-fetch',
+    'git-provider-github',
+  ]) {
     await run(cwd, 'add', prefix + pkg, '--inject')
     assert((await manifest(dir)).injected.includes(prefix + pkg))
   }
@@ -158,7 +178,9 @@ async function exercise(cwd, dir) {
     ['rate-limit-memory', 'rate-limit-redis'],
     ['cache-memory', 'cache-memcached'],
     ['cache-memcached', 'cache-redis'],
-    ['emails-capture', 'emails-sendgrid'],
+    ['emails-capture', 'emails-sendmail'],
+    ['emails-sendmail', 'emails-sendgrid'],
+    ['git-provider-github', 'git-provider-gitlab'],
     ['analytics-mixpanel', 'analytics-posthog'],
     ['secrets-env', 'secrets-doppler'],
     ['queue-memory', 'queue-redis'],
@@ -166,6 +188,7 @@ async function exercise(cwd, dir) {
   ]
   for (const [oldName, newName] of swaps) {
     await swap(cwd, dir, oldName, newName)
+    if (newName === 'emails-sendmail') await verifyBonds(dir, { email: 'Sendmail' })
     if (newName === 'queue-redis') await verifyBonds(dir, { queue: 'RedisQueue' })
     if (newName === 'cache-memcached') await verifyBonds(dir, { cache: 'MemcachedCache' })
   }
