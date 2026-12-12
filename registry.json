@@ -45159,6 +45159,7 @@
       "label": "Capacitor App Badge",
       "description": "Capacitor app icon badge provider for @molecule/app-badge",
       "stack": "app",
+      "webOnlyReason": "bridges @capawesome/capacitor-badge inside a Capacitor WebView (with Web Badging API fallback)",
       "implements": "@molecule/app-badge",
       "exports": [
         "createCapacitorBadgeProvider",
@@ -64538,6 +64539,7 @@
       "label": "Capacitor Haptics",
       "description": "Capacitor haptics provider for @molecule/app-haptics",
       "stack": "app",
+      "webOnlyReason": "bridges @capacitor/haptics inside a Capacitor WebView (with navigator.vibrate fallback on web)",
       "implements": "@molecule/app-haptics",
       "exports": [
         "createCapacitorHapticsProvider",
@@ -66455,6 +66457,7 @@
       "label": "RevenueCat In-App Purchases",
       "description": "RevenueCat in-app purchase provider for @molecule/app-iap (App Store StoreKit 2 and Google Play Billing via Capacitor)",
       "stack": "app",
+      "webOnlyReason": "bridges @revenuecat/purchases-capacitor inside a Capacitor WebView",
       "implements": "@molecule/app-iap",
       "exports": [
         "createRevenueCatIAPProvider",
@@ -70670,6 +70673,7 @@
       "label": "Capacitor Keyboard",
       "description": "Capacitor virtual keyboard provider for @molecule/app-keyboard",
       "stack": "app",
+      "webOnlyReason": "bridges @capacitor/keyboard inside a Capacitor WebView",
       "implements": "@molecule/app-keyboard",
       "exports": [
         "createCapacitorKeyboardProvider",
@@ -72198,6 +72202,7 @@
       "label": "Capacitor Lifecycle",
       "description": "Capacitor app lifecycle, deep link, and network provider for @molecule/app-lifecycle",
       "stack": "app",
+      "webOnlyReason": "bridges @capacitor/app and @capacitor/network inside a Capacitor WebView (with browser lifecycle fallbacks)",
       "implements": "@molecule/app-lifecycle",
       "exports": [
         "createCapacitorLifecycleProvider",
@@ -101306,6 +101311,7 @@
       "label": "Capacitor Push Notifications",
       "description": "Capacitor native push notifications provider for @molecule/app-push (FCM and APNs)",
       "stack": "app",
+      "webOnlyReason": "bridges @capacitor/push-notifications inside a Capacitor WebView",
       "implements": "@molecule/app-push",
       "exports": [
         "createCapacitorPushProvider",
@@ -108005,6 +108011,7 @@
       "label": "Capacitor Share Sheet",
       "description": "Capacitor native share sheet provider for @molecule/app-share",
       "stack": "app",
+      "webOnlyReason": "bridges @capacitor/share inside a Capacitor WebView (with Web Share API fallback)",
       "implements": "@molecule/app-share",
       "exports": [
         "createCapacitorShareProvider",
@@ -109894,6 +109901,7 @@
       "label": "Capacitor Splash Screen",
       "description": "Capacitor splash screen provider for @molecule/app-splash-screen",
       "stack": "app",
+      "webOnlyReason": "bridges @capacitor/splash-screen inside a Capacitor WebView",
       "implements": "@molecule/app-splash-screen",
       "exports": [
         "createCapacitorSplashScreenProvider",
@@ -111049,6 +111057,7 @@
       "label": "Capacitor Status Bar",
       "description": "Capacitor status bar provider for @molecule/app-status-bar",
       "stack": "app",
+      "webOnlyReason": "bridges @capacitor/status-bar inside a Capacitor WebView",
       "implements": "@molecule/app-status-bar",
       "exports": [
         "createCapacitorStatusBarProvider",
@@ -111969,6 +111978,7 @@
       "label": "Capacitor Preferences Storage",
       "description": "Capacitor Preferences storage provider for @molecule/app-storage",
       "stack": "app",
+      "webOnlyReason": "bridges @capacitor/preferences inside a Capacitor WebView (with localStorage fallback on web)",
       "implements": "@molecule/app-storage",
       "exports": [
         "createCapacitorStorageProvider",
