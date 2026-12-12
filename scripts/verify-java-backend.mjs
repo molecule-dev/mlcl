@@ -103,6 +103,13 @@ async function verify(type, database) {
     'secrets',
     'error-tracking',
     'weather',
+    'shipping',
+    'scheduler',
+    'middleware-cors',
+    'middleware-cookie-parser',
+    'middleware-body-parser',
+    'middleware-request-logging',
+    'ai-image-generation-pipeline',
   ].map((name) => '@molecule/api-' + name)
   for (const name of [
     ...modules,
@@ -277,6 +284,7 @@ async function verify(type, database) {
     playwrightVersion,
     journey: {
       database,
+      jwtAlgorithm: env.MOL_JAVA_E2E_ALGORITHM,
       browser: test.projectName,
       browserVersion: version,
       passed: parsed.stats.expected,

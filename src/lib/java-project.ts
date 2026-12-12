@@ -16,7 +16,7 @@ export function detectJavaProject(start: string): string | undefined {
   }
 }
 
-const revision = 'c1a63eed765f885fb9b86ec6e672471791df027d'
+const revision = 'd0348775b5a868a6734f00c2190ed31261ffa896'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */
@@ -79,6 +79,9 @@ class ApplicationTest {
             "audit",
             "error-tracking",
             "encryption",
+            "jwt",
+            "ai-vector-store",
+            "ai-embeddings",
             "sitemap"
           }) {
         if (context.getEnvironment().containsProperty("molecule." + key)) {
@@ -108,9 +111,9 @@ export async function createJavaProject(
     await git('remote', 'add', 'origin', repository)
     await git('fetch', '--depth=1', '--no-tags', '--filter=blob:none', 'origin', revision)
     await git(
-      'checkout',
-      revision,
-      '--',
+      'sparse-checkout',
+      'set',
+      '--no-cone',
       ...[
         'pom.xml',
         'mvnw',
@@ -120,8 +123,9 @@ export async function createJavaProject(
         'core/src/main',
         'spring-boot/pom.xml',
         'spring-boot/src/main',
-      ].map((path) => 'java/' + path),
+      ].map((path) => '/java/' + path),
     )
+    await git('checkout', '--detach', revision)
     const api = join(stage, 'java')
     const pom = join(api, 'spring-boot/pom.xml')
     const source = await readFile(pom, 'utf8')
