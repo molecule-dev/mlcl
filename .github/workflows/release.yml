@@ -40,8 +40,88 @@ jobs:
   framework-scaffolds:
     uses: ./.github/workflows/framework-scaffolds.yml
 
+  react-native-providers:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify publication commit
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ || "$GITHUB_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "::error::The release ref does not match the authorized publication commit."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          path: mlcl
+      - name: Check out molecule (DATA for the sibling-dependent test gates)
+        uses: actions/checkout@v7
+        with:
+          repository: molecule-dev/molecule
+          path: molecule
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+          cache-dependency-path: mlcl/package-lock.json
+      - run: npm ci
+        working-directory: mlcl
+      - uses: ./mlcl/.github/actions/check-react-native-providers
+
+  test:
+    name: Test (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Verify publication commit
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ || "$GITHUB_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "::error::The release ref does not match the authorized publication commit."
+            exit 1
+          fi
+      # ci.yml's layout: mlcl in its own dir + the molecule SIBLING beside it —
+      # DATA for the sibling-dependent gates (scanner, egressHosts coverage,
+      # external-state coverage, toolchain drift), which run FOR REAL here, not
+      # skipped. molecule is public; nothing installs or compiles it.
+      - uses: actions/checkout@v7
+        with:
+          path: mlcl
+      - name: Check out molecule (DATA for the sibling-dependent test gates)
+        uses: actions/checkout@v7
+        with:
+          repository: molecule-dev/molecule
+          path: molecule
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+          cache-dependency-path: mlcl/package-lock.json
+      - run: npm ci
+        working-directory: mlcl
+      - name: Build mlcl
+        run: npm run build
+        working-directory: mlcl
+      # The molecule-mcp suites need mcp/'s own node_modules (not a workspace
+      # member); without them they skip and the gate passes untested — same
+      # install as ci.yml.
+      - name: Install molecule-mcp deps
+        run: npm install --no-audit --no-fund
+        working-directory: mlcl/mcp
+      # The native browser feedback tests need Chromium; the shared step keeps CI and Release alike.
+      - name: Install Chromium for the native browser feedback tests
+        uses: ./mlcl/.github/actions/test-browser
+        timeout-minutes: 10
+      - name: Run test suite shard ${{ matrix.shard }}/4
+        run: npm test -- --shard=${{ matrix.shard }}/4
+        working-directory: mlcl
+
   release:
-    needs: framework-scaffolds
+    needs: [framework-scaffolds, react-native-providers, test]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -67,18 +147,9 @@ jobs:
           fi
           echo "auth path: $([ "$OIDC_ON" = "true" ] && echo OIDC || echo token)"
 
-      # ci.yml's layout: mlcl in its own dir + the molecule SIBLING beside it —
-      # DATA for the sibling-dependent gates (scanner, egressHosts coverage,
-      # external-state coverage, toolchain drift), which run FOR REAL here, not
-      # skipped. molecule is public; nothing installs or compiles it.
       - uses: actions/checkout@v7
         with:
           path: mlcl
-      - name: Check out molecule (DATA for the sibling-dependent test gates)
-        uses: actions/checkout@v7
-        with:
-          repository: molecule-dev/molecule
-          path: molecule
       - uses: actions/setup-node@v7
         with:
           node-version: '22.23.4'
@@ -98,24 +169,7 @@ jobs:
         run: npm run build
         working-directory: mlcl
 
-      - uses: ./mlcl/.github/actions/check-react-native-providers
-
-      # ---- GATE 2: Test suite ------------------------------------------------
-      # The molecule-mcp suites need mcp/'s own node_modules (not a workspace
-      # member); without them they skip and the gate passes untested — same
-      # install as ci.yml.
-      - name: Install molecule-mcp deps
-        run: npm install --no-audit --no-fund
-        working-directory: mlcl/mcp
-      # The native browser feedback tests need Chromium; the shared step keeps CI and Release alike.
-      - name: Install Chromium for the native browser feedback tests
-        uses: ./mlcl/.github/actions/test-browser
-        timeout-minutes: 10
-      - name: Run full test suite
-        run: npm test
-        working-directory: mlcl
-
-      # ---- GATE 3: Prepublish verification (tarball hygiene) ----------------
+      # ---- GATE 2: Prepublish verification (tarball hygiene) ----------------
       - name: Prepublish gate
         id: package-artifact
         run: |
@@ -184,6 +238,7 @@ jobs:
           if npm view molecule-mcp@"$VERSION" version >/dev/null 2>&1; then
             echo "molecule-mcp@$VERSION is already on npm — nothing to publish"
           else
+            npm install --no-audit --no-fund
             npm run build
             npm publish --provenance --access public
           fi
