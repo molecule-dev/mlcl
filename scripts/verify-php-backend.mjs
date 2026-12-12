@@ -359,6 +359,48 @@ async function verifyJourney(context, origin) {
     })
   })
 
+  await step('Reorder and complete an owned task through the React origin', async () => {
+    const result = await page.evaluate(async (title) => {
+      const write = (path, method, data) =>
+        fetch(path, {
+          method,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(data),
+        })
+      const created = await write('/api/tasks', 'POST', { title, recurrence_rule: 'every 2 weeks' })
+      if (created.status !== 201) return { created: created.status }
+      const task = await created.json()
+      const path = `/api/tasks/${encodeURIComponent(task.id)}`
+      const reorder = await write('/api/tasks/reorder', 'POST', {
+        tasks: [{ id: task.id, position: 2.5 }],
+      })
+      const update = await write(path, 'PUT', { is_completed: true })
+      const list = await fetch('/api/tasks?completed=true')
+      const row = list.ok && (await list.json()).find((item) => item.id === task.id)
+      const deleted = await fetch(path, { method: 'DELETE' })
+      return {
+        created: created.status,
+        recurring: task.recurring,
+        updated: update.status,
+        moved: reorder.ok && (await reorder.json()).updated,
+        completed: Boolean(row?.completed && row.completed_at && row.title === title),
+        position: row?.position,
+        deleted: deleted.status,
+        missing: (await fetch(path)).status,
+      }
+    }, fixture)
+    assert.deepEqual(result, {
+      created: 201,
+      recurring: 'weekly',
+      updated: 200,
+      moved: 1,
+      completed: true,
+      position: 2.5,
+      deleted: 204,
+      missing: 404,
+    })
+  })
+
   await step('Sign out and clear the browser session', async () => {
     await accountMenu.click()
     const logout = responseFor('POST', '/api/users/logout')
@@ -476,7 +518,7 @@ async function inspectBindings(api, env, database) {
     $active['datastore'] = class_basename($app->make(Molecule\Core\DataStore::class));
     foreach ([
         'cache','queue','email','analytics','secrets','uploads','jwt','fx-rates','crypto-prices',
-        'two-factor','http-client','logger','error-tracking','ai-embeddings','sms','audit','geolocation','ai-translation',
+        'two-factor','http-client','logger','error-tracking','ai-embeddings','sms','audit','geolocation','ai-translation','permissions','web-search',
     ] as $name) {
         $binding = $app->make('molecule.'.$name);
         if ($binding !== $registry->get($name)) exit(1);
@@ -515,6 +557,8 @@ async function inspectBindings(api, env, database) {
     'http-client': sqlite ? 'FetchClient' : 'AxiosClient',
     logger: sqlite ? 'ConsoleLogger' : 'Loglevel',
     'error-tracking': 'ConsoleTracker',
+    permissions: sqlite ? 'CustomPermissions' : 'CasbinPermissions',
+    'web-search': sqlite ? 'BraveWebSearch' : 'HostedWebSearch',
     sms: sqlite ? 'Twilio' : 'Vonage',
     audit: sqlite ? 'FileAudit' : 'DatabaseAudit',
     geolocation: sqlite ? 'Photon' : 'Nominatim',
@@ -565,6 +609,8 @@ async function verifyScaffold(root, shape) {
     ['crypto-prices-coingecko', 'crypto-prices-coinmarketcap'],
     ['http-fetch', 'http-axios'],
     ['logger-console', 'logger-loglevel'],
+    ['permissions-custom', 'permissions-casbin'],
+    ['web-search-brave', 'web-search-molecule'],
     ['audit-file', 'audit-database'],
     ['sms-twilio', 'sms-vonage'],
     ['geolocation-photon', 'geolocation-nominatim'],
@@ -584,6 +630,7 @@ async function verifyScaffold(root, shape) {
     realtime,
     '@molecule/api-oauth-google',
     '@molecule/api-two-factor-otplib',
+    '@molecule/api-resource-task',
     '@molecule/api-oauth-microsoft',
     '@molecule/api-oauth-apple',
     '@molecule/api-error-tracking-console',
