@@ -8,10 +8,12 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'bcaf755cfceaa8b2c649ee25dce0bae566a8abdd'
+const runtime = '56fa724cf40346ccb0ee5348163e34b267f181b3'
 const manifest = 'molecule.elixir.json'
 
 const providers = {
+  weather: ['@molecule/api-weather-open-meteo', '@molecule/api-weather-openweather'],
+  permissions: ['@molecule/api-permissions-custom'],
   queue: ['@molecule/api-queue-memory', '@molecule/api-queue-rabbitmq'],
   secrets: ['@molecule/api-secrets-env', '@molecule/api-secrets-doppler'],
   analytics: ['@molecule/api-analytics-mixpanel', '@molecule/api-analytics-posthog'],
@@ -21,7 +23,11 @@ const providers = {
     '@molecule/api-cache-redis',
     '@molecule/api-cache-memcached',
   ],
-  database: ['@molecule/api-database-sqlite', '@molecule/api-database-postgresql'],
+  database: [
+    '@molecule/api-database-sqlite',
+    '@molecule/api-database-postgresql',
+    '@molecule/api-database-mysql',
+  ],
 }
 type Category = keyof typeof providers
 const categories = Object.keys(providers) as Category[]
@@ -38,7 +44,18 @@ const defaults = [
   '@molecule/api-realtime-ws',
   '@molecule/api-password-bcrypt',
 ]
-const supported = new Set([...defaults, ...Object.values(providers).flat()])
+const optional = [
+  '@molecule/api-permissions',
+  '@molecule/api-weather',
+  '@molecule/api-slug',
+  '@molecule/api-quiz-grading',
+  '@molecule/api-spaced-repetition',
+  '@molecule/api-rank-score',
+  '@molecule/api-stack-fingerprint',
+  '@molecule/api-breach-check',
+  '@molecule/api-resource-ai-models',
+]
+const supported = new Set([...optional, ...defaults, ...Object.values(providers).flat()])
 const schema = z.object({
   name: z.string(),
   runtime: z.literal(runtime),
@@ -49,6 +66,8 @@ const schema = z.object({
   queue: z.string(),
   cache: z.string(),
   database: z.string(),
+  permissions: z.string().optional(),
+  weather: z.string().optional(),
 })
 
 function selections(names: string[]): Partial<Record<Category, string>> {
@@ -84,7 +103,9 @@ export async function changeElixirProject(
       const previous = project[category]
       if (replace && previous !== replace)
         throw new Error('The active ' + category + ' is ' + previous)
-      if (next !== previous) selected.delete(previous)
+      if (previous && next !== previous) selected.delete(previous)
+      if (category === 'permissions' || category === 'weather')
+        selected.add('@molecule/api-' + category)
       project[category] = next
     }
     project.packages = [...selected].sort()
@@ -117,7 +138,12 @@ export async function createElixirProject(
     database: '@molecule/api-database-sqlite',
     ...selections(requested),
   }
-  const packages = [...new Set([...defaults, ...Object.values(choices), ...requested])].sort()
+  const cores = ['permissions', 'weather']
+    .filter((name) => name in choices)
+    .map((name) => '@molecule/api-' + name)
+  const packages = [
+    ...new Set([...defaults, ...cores, ...Object.values(choices), ...requested]),
+  ].sort()
   const files: Record<string, string> = {
     [manifest]: JSON.stringify({ name, runtime, packages, ...choices }, null, 2) + '\n',
     '.gitignore': '/deps/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
@@ -185,16 +211,29 @@ transports = %{
   "@molecule/api-emails-mailgun" => Molecule.Email.Mailgun,
   "@molecule/api-emails-sendgrid" => Molecule.Email.SendGrid,
   "@molecule/api-analytics-posthog" => Molecule.Analytics.PostHog,
-  "@molecule/api-analytics-mixpanel" => Molecule.Analytics.Mixpanel
+  "@molecule/api-analytics-mixpanel" => Molecule.Analytics.Mixpanel,
+  "@molecule/api-weather-open-meteo" => Molecule.Weather.OpenMeteo,
+  "@molecule/api-weather-openweather" => Molecule.Weather.OpenWeather
 }
 
 bonds =
-  for category <- ["email", "analytics", "secrets"] do
+  for category <- ~w(email analytics secrets weather), manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
 
 {module, opts} = cache
-config :molecule_core, providers: [{"cache", module, opts}, queue], bonds: bonds
+providers = [{"cache", module, opts}, queue]
+
+providers =
+  case manifest["permissions"] do
+    nil ->
+      providers
+
+    "@molecule/api-permissions-custom" ->
+      [{"permissions", Molecule.Permissions.Custom, [name: Api.Permissions]} | providers]
+  end
+
+config :molecule_core, providers: providers, bonds: bonds
 
 database =
   case manifest["database"] do
@@ -206,6 +245,9 @@ database =
 
       {Molecule.Database.SQLite,
        [database: filename, pool_size: 2, journal_mode: :delete, busy_timeout: 5000, log: false]}
+
+    "@molecule/api-database-mysql" ->
+      {Molecule.Database.MySQL, [url: System.fetch_env!("MYSQL_URL"), log: false]}
 
     "@molecule/api-database-postgresql" ->
       {Molecule.Database.PostgreSQL, [url: System.fetch_env!("DATABASE_URL"), log: false]}
@@ -244,6 +286,31 @@ config :molecule_web, MoleculeWeb.Endpoint,
     for category <- ["email", "analytics", "secrets"] do
       {module, _} = Molecule.Bond.fetch!(category)
       assert Code.ensure_loaded?(module)
+    end
+  end
+
+  test "optional providers agree with the manifest" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+    assert Molecule.Weather.has_provider?() == is_binary(manifest["weather"])
+    assert Molecule.Permissions.has_provider?() == is_binary(manifest["permissions"])
+
+    if manifest["weather"] do
+      expected =
+        case manifest["weather"] do
+          "@molecule/api-weather-openweather" -> Molecule.Weather.OpenWeather
+          "@molecule/api-weather-open-meteo" -> Molecule.Weather.OpenMeteo
+        end
+
+      assert {^expected, _} = Molecule.Weather.provider!()
+    end
+
+    if manifest["permissions"] do
+      role = Ecto.UUID.generate()
+      permission = %{"action" => "read", "resource" => "note"}
+      Molecule.Permissions.create_role(%{"name" => role, "permissions" => [permission]})
+      Molecule.Permissions.assign("reader", role)
+      assert Molecule.Permissions.can("reader", "read", "note")
+      refute Molecule.Permissions.can("reader", "delete", "note")
     end
   end
 

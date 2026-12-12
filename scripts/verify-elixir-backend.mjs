@@ -66,6 +66,10 @@ async function exercise(root, full) {
     )
   await mlcl(root, 'add', '@molecule/api-cache-memcached', '--inject')
   assert.equal((await config()).cache, '@molecule/api-cache-memcached')
+  await mlcl(root, 'add', '@molecule/api-permissions-custom', '--inject')
+  await mlcl(root, 'add', '@molecule/api-weather-open-meteo', '--inject')
+  assert((await config()).packages.includes('@molecule/api-permissions'))
+  assert((await config()).packages.includes('@molecule/api-weather'))
   await mlcl(root, 'check', '--steps', 'lint,unit')
   async function swap(category, from, to) {
     const prefix = category === 'email' ? 'emails' : category
@@ -78,6 +82,7 @@ async function exercise(root, full) {
     )
     assert.equal((await config())[category], '@molecule/api-' + prefix + '-' + to)
   }
+  await swap('weather', 'open-meteo', 'openweather')
   await swap('email', 'mailgun', 'sendgrid')
   await swap('analytics', 'mixpanel', 'posthog')
   await swap('secrets', 'env', 'doppler')
@@ -85,6 +90,10 @@ async function exercise(root, full) {
   await swap('cache', 'memcached', 'redis')
   await swap('database', 'sqlite', 'postgresql')
   await run(api, 'mix', 'test')
+  await swap('weather', 'openweather', 'open-meteo')
+  await swap('database', 'postgresql', 'mysql')
+  await run(api, 'mix', 'test')
+  await swap('database', 'mysql', 'postgresql')
   await swap('database', 'postgresql', 'sqlite')
   await swap('email', 'sendgrid', 'mailgun')
   await swap('analytics', 'posthog', 'mixpanel')

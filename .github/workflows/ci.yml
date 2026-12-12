@@ -26,6 +26,15 @@ jobs:
         options: >-
           --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 5s
           --health-timeout 5s --health-retries 12
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: mysql
+          MYSQL_DATABASE: elixir_contracts
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -pmysql" --health-interval 5s
+          --health-timeout 5s --health-retries 24
       postgres:
         image: pgvector/pgvector:pg16
         env:
@@ -55,6 +64,7 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium
       - run: node scripts/verify-elixir-backend.mjs
         env:
+          MYSQL_URL: mysql://root:mysql@127.0.0.1:3306/elixir_contracts
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
           REDIS_URL: redis://127.0.0.1:6379
       - uses: actions/upload-artifact@v7
