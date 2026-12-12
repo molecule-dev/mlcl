@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'aa39e50fe61bc09fc326706a2d84563b786c9739'
+const runtime = 'b68329490ae75dd3745a56488dc7e4577bd487ed'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -34,6 +34,9 @@ const namedProviders = {
 }
 const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions'] as const
 const optionalCategories = [
+  'feature-flags',
+  'import-export',
+  'notification-center',
   'audit',
   'sitemap',
   'text-provenance',
@@ -54,6 +57,9 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  'feature-flags': ['@molecule/api-feature-flags-database'],
+  'import-export': ['@molecule/api-import-export-csv'],
+  'notification-center': ['@molecule/api-notification-center-database'],
   audit: ['@molecule/api-audit-file', '@molecule/api-audit-database'],
   sitemap: ['@molecule/api-sitemap-xml'],
   'text-provenance': ['@molecule/api-text-provenance-overlap'],
@@ -172,6 +178,9 @@ const schema = z.object({
   audit: z.string().optional(),
   sitemap: z.string().optional(),
   'text-provenance': z.string().optional(),
+  'notification-center': z.string().optional(),
+  'import-export': z.string().optional(),
+  'feature-flags': z.string().optional(),
   weather: z.string().optional(),
 })
 
@@ -343,6 +352,8 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-feature-flags-database" => Molecule.FeatureFlags.Database,
+  "@molecule/api-notification-center-database" => Molecule.NotificationCenter.Database,
   "@molecule/api-text-provenance-overlap" => Molecule.TextProvenance.Overlap,
   "@molecule/api-agent-transcript-aider" => Molecule.AgentTranscript.Aider,
   "@molecule/api-agent-transcript-autodetect" => Molecule.AgentTranscript.Autodetect,
@@ -374,7 +385,7 @@ transports = %{
 
 bonds =
   for category <-
-        ~w(text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
+        ~w(feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
       manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
@@ -402,6 +413,11 @@ limit =
   end
 
 providers = [{"cache", module, opts}, queue, limit]
+
+providers =
+  if manifest["import-export"],
+    do: [{"import-export", Molecule.ImportExport.CSV, [name: Api.CSV]} | providers],
+    else: providers
 
 providers =
   if manifest["sitemap"],
@@ -685,6 +701,36 @@ config :molecule_web, MoleculeWeb.Endpoint,
                Molecule.Lifecycle.ready().checks,
                &match?(%{name: "cache", ok: true, critical: false}, &1)
              )
+    end
+  end
+
+  test "database flags, inbox delivery and CSV jobs follow the manifest" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+    id = Base.url_encode64(:crypto.strong_rand_bytes(16))
+
+    if manifest["feature-flags"] do
+      Molecule.FeatureFlags.set_flag(%{"name" => id, "enabled" => true})
+      assert Molecule.FeatureFlags.is_enabled(id, %{})
+      Molecule.FeatureFlags.delete_flag(id)
+      refute Molecule.FeatureFlags.is_enabled(id, %{})
+    end
+
+    if manifest["notification-center"] do
+      %{"id" => key} =
+        Molecule.NotificationCenter.send(id, %{
+          "title" => "Test",
+          "type" => "system",
+          "body" => "Hello"
+        })
+
+      assert Molecule.NotificationCenter.get_unread_count(id) == 1
+      Molecule.NotificationCenter.mark_read(id, key)
+      assert Molecule.NotificationCenter.get_unread_count(id) == 0
+      Molecule.NotificationCenter.delete_notification(id, key)
+    end
+
+    if manifest["import-export"] do
+      assert %{jobId: ^id, status: "pending"} = Molecule.ImportExport.get_job_status(id)
     end
   end
 

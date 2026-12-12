@@ -107,6 +107,9 @@ async function exercise(root, full) {
   await mlcl(root, 'add', '@molecule/api-ai-openai', '--inject')
   assert.deepEqual((await config()).ai, ['@molecule/api-ai-openai'])
   for (const name of [
+    'import-export-csv',
+    'feature-flags-database',
+    'notification-center-database',
     'sitemap-xml',
     'audit-file',
     'text-provenance-overlap',
