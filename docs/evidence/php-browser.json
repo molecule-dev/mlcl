@@ -4,7 +4,7 @@
   "framework": "react",
   "appServer": "vite",
   "apiServer": "laravel",
-  "runtime": "d50de06d401abd41f2ce42ca261798f7af27eb00",
+  "runtime": "4013d854cf6195116280b71a9e49ed9d34f48807",
   "playwrightVersion": "1.64.1",
   "cases": [
     {
