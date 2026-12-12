@@ -50,6 +50,7 @@
     "/docs/INTEGRATE-EXISTING-APP.md",
     "/docs/FROM-VIBECODING.md",
     "/docs/API-RUNTIMES.md",
+    "/docs/PHP-BACKEND.md",
     "/docs/RUST-BACKEND.md"
   ],
   "oclif": {
