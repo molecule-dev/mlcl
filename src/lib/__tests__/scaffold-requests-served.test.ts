@@ -56,6 +56,7 @@ const FRAMEWORKS = [
   'react-native-web',
   'nextjs',
   'astro',
+  'nuxt',
 ]
 
 /** The package sources the checker follows imports into. */
