@@ -26089,6 +26089,79 @@
       ],
       "quickStart": "import { configure, fetchPublicKey, sendMany } from '@molecule/api-push-notifications'\nconfigure({ email: 'ops@app.com', publicKey: VAPID_PUBLIC, privateKey: VAPID_PRIVATE })\n\n// Browser subscribes with the PUBLIC key only; the API stores the subscription per user.\nrouter.get('/push/public-key', async (_req, res) => {\n  res.json({ publicKey: await fetchPublicKey() })\n})\nrouter.post('/push/subscribe', async (req, res) => {\n  await saveSubscription(getUserId(res), req.body.subscription) // scoped to the user\n  res.json({ ok: true })\n})\n\n// Server sends, then prunes subscriptions the push service reports as gone.\n// A dead endpoint REJECTS (it lands in r.error with a statusCode), it does not\n// resolve into r.result — checking r.result for 404/410 would never prune anything.\nconst rows = await subscriptionsFor(userId)\nconst results = await sendMany(\n  rows.map((r) => r.subscription),\n  { title: 'Hi', options: { body: '…' } },\n)\nresults.forEach((r, i) => {\n  const gone = (r.error as { statusCode?: number } | undefined)?.statusCode\n  if (gone === 404 || gone === 410) deleteSubscription(rows[i].id)\n})"
     },
+    "@molecule/api-push-notifications-fcm": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "push-notifications",
+      "label": "Firebase Cloud Messaging (FCM HTTP v1)",
+      "description": "Firebase Cloud Messaging (FCM HTTP v1) native push notification provider for molecule.dev",
+      "stack": "api",
+      "implements": "@molecule/api-push-notifications",
+      "exports": [
+        "buildServiceAccountJwt",
+        "buildFcmMessage",
+        "createProvider",
+        "provider",
+        "pushNotificationsFcmSecretDefinitions",
+        "FcmServiceAccount",
+        "FcmConfig",
+        "FcmPushError",
+        "FcmPushNotificationProvider"
+      ],
+      "secrets": [
+        {
+          "name": "FCM_SERVICE_ACCOUNT_JSON",
+          "required": false,
+          "label": "Firebase service account JSON",
+          "instructions": "Full JSON string of a Firebase Admin service account key (alternative to setting FCM_PROJECT_ID, FCM_CLIENT_EMAIL, and FCM_PRIVATE_KEY separately)."
+        },
+        {
+          "name": "FCM_PROJECT_ID",
+          "required": false,
+          "label": "Firebase project ID",
+          "instructions": "Project ID from Firebase Console (used with FCM_CLIENT_EMAIL and FCM_PRIVATE_KEY)."
+        },
+        {
+          "name": "FCM_CLIENT_EMAIL",
+          "required": false,
+          "label": "Firebase service account email",
+          "instructions": "Client email from the Firebase service account key.",
+          "example": "firebase-adminsdk@your-project.iam.gserviceaccount.com"
+        },
+        {
+          "name": "FCM_PRIVATE_KEY",
+          "required": false,
+          "label": "Firebase service account private key",
+          "instructions": "PEM-encoded RSA private key from the Firebase service account JSON (literal \\n escapes are supported)."
+        }
+      ],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-push-notifications",
+        "@molecule/api-secrets"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-push-notifications",
+        "@molecule/api-secrets"
+      ],
+      "optionalFeature": "push",
+      "path": "packages/api/bonds/push-notifications/fcm",
+      "intentHints": [
+        "firebase cloud messaging",
+        "fcm push notifications",
+        "android native push",
+        "ios fcm push",
+        "mobile push server"
+      ],
+      "quickStart": "import { setNativeProvider, sendToDevices } from '@molecule/api-push-notifications'\nimport { provider as fcmProvider } from '@molecule/api-push-notifications-fcm'\n\n// Bond for Android (and optionally for iOS when Firebase delivers to APNs)\nsetNativeProvider('fcm', fcmProvider)\n\n// Fan out across mixed Web + Android + iOS device rows from @molecule/api-resource-device\nconst results = await sendToDevices(devices, {\n  title: 'New message',\n  options: { body: 'You have 1 unread email' },\n})",
+      "egressHosts": [
+        "fcm.googleapis.com",
+        "oauth2.googleapis.com"
+      ]
+    },
     "@molecule/api-push-notifications-molecule": {
       "language": "typescript",
       "runtime": "node",
@@ -45070,6 +45143,35 @@
         "home screen badge indicator"
       ],
       "quickStart": "import type { BadgeProvider } from '@molecule/app-badge'\nimport { setProvider, setWithPermission, clear, isSupported } from '@molecule/app-badge'\n\n// No prebuilt provider bond ships yet — supply your platform implementation\n// (web: navigator.setAppBadge/clearAppBadge; RN/Capacitor: the platform badge API).\nconst myBadgeProvider = {} as BadgeProvider // stand-in for your implementation\nsetProvider(myBadgeProvider)\n\nif (await isSupported()) {\n  await setWithPermission(3) // requests permission if needed, then sets\n  await clear()\n}"
+    },
+    "@molecule/app-badge-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "badge",
+      "label": "Capacitor App Badge",
+      "description": "Capacitor app icon badge provider for @molecule/app-badge",
+      "stack": "app",
+      "implements": "@molecule/app-badge",
+      "exports": [
+        "createCapacitorBadgeProvider",
+        "provider",
+        "CapacitorBadgePlugin",
+        "CapacitorBadgeConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capawesome/capacitor-badge",
+        "@molecule/app-badge"
+      ],
+      "moleculePeers": [],
+      "path": "packages/app/bonds/native/badge/capacitor",
+      "intentHints": [
+        "capacitor badge count",
+        "capawesome capacitor badge",
+        "ios android app icon badge"
+      ],
+      "quickStart": "import { setProvider, set } from '@molecule/app-badge'\nimport { provider } from '@molecule/app-badge-capacitor'\n\nsetProvider(provider)\nawait set(5)"
     },
     "@molecule/app-battery": {
       "language": "typescript",
@@ -64421,6 +64523,35 @@
       ],
       "quickStart": "import { impact, isSupported, notification, selection } from '@molecule/app-haptics'\n\nasync function onAddToCart(): Promise<void> {\n  if (!(await isSupported())) return // safe: false when nothing is wired\n  await impact('medium')\n}\n\nasync function onSaveSuccess(): Promise<void> {\n  if (await isSupported()) await notification('success')\n}\n\nasync function onPickerTick(): Promise<void> {\n  if (await isSupported()) await selection()\n}"
     },
+    "@molecule/app-haptics-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "haptics",
+      "label": "Capacitor Haptics",
+      "description": "Capacitor haptics provider for @molecule/app-haptics",
+      "stack": "app",
+      "implements": "@molecule/app-haptics",
+      "exports": [
+        "createCapacitorHapticsProvider",
+        "provider",
+        "CapacitorHapticsPlugin",
+        "CapacitorHapticsConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/haptics",
+        "@molecule/app-haptics"
+      ],
+      "moleculePeers": [],
+      "path": "packages/app/bonds/native/haptics/capacitor",
+      "intentHints": [
+        "capacitor haptics",
+        "taptic engine capacitor",
+        "native vibration capacitor"
+      ],
+      "quickStart": "import { setProvider, impact } from '@molecule/app-haptics'\nimport { provider } from '@molecule/app-haptics-capacitor'\n\nsetProvider(provider)\nawait impact('medium')"
+    },
     "@molecule/app-header-angular": {
       "language": "typescript",
       "runtime": "node",
@@ -66308,6 +66439,43 @@
         "purchase flow"
       ],
       "quickStart": "import {\n  createNoopIAPProvider,\n  initialize,\n  order,\n  finish,\n  register,\n  refresh,\n  setProvider,\n  verify,\n} from '@molecule/app-iap'\n\n// Wire the provider at app startup (swap for an iOS/Android bond in production)\nsetProvider(createNoopIAPProvider())\nawait initialize()\nregister([{ id: 'com.example.pro_monthly', alias: 'pro_monthly', type: 'subscription' }])\nawait refresh()\n\nconst result = await order('pro_monthly')\nif (result.success && result.product) {\n  await verify(result.product, '/api/iap/verify')\n  finish(result.product)\n}"
+    },
+    "@molecule/app-iap-revenuecat": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "iap",
+      "label": "RevenueCat In-App Purchases",
+      "description": "RevenueCat in-app purchase provider for @molecule/app-iap (App Store StoreKit 2 and Google Play Billing via Capacitor)",
+      "stack": "app",
+      "implements": "@molecule/app-iap",
+      "exports": [
+        "createRevenueCatIAPProvider",
+        "RevenueCatStoreProduct",
+        "RevenueCatCustomerInfo",
+        "RevenueCatPurchasesPlugin",
+        "RevenueCatIAPConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/core",
+        "@molecule/app-i18n",
+        "@molecule/app-iap",
+        "@molecule/app-logger",
+        "@revenuecat/purchases-capacitor"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n",
+        "@molecule/app-logger"
+      ],
+      "path": "packages/app/bonds/iap/revenuecat",
+      "intentHints": [
+        "revenuecat capacitor iap",
+        "app store storekit subscriptions",
+        "google play billing capacitor",
+        "mobile in-app purchases"
+      ],
+      "quickStart": "import { setProvider, initialize, register, refresh, order } from '@molecule/app-iap'\nimport { createRevenueCatIAPProvider } from '@molecule/app-iap-revenuecat'\n\nsetProvider(\n  createRevenueCatIAPProvider({\n    iosApiKey: import.meta.env.VITE_REVENUECAT_IOS_KEY,\n    androidApiKey: import.meta.env.VITE_REVENUECAT_ANDROID_KEY,\n  }),\n)\n\nregister([{ id: 'pro_monthly', alias: 'pro', type: 'subscription' }])\nawait initialize()\nawait refresh()\nawait order('pro')"
     },
     "@molecule/app-icons": {
       "language": "typescript",
@@ -70487,6 +70655,40 @@
       ],
       "quickStart": "import { getCapabilities, hasProvider, hide, onShow, onHide } from '@molecule/app-keyboard'\n\nfunction wireKeyboardAwareFooter(setPadding: (px: number) => void): () => void {\n  if (!hasProvider()) return () => {} // web/desktop: no soft keyboard\n  const offShow = onShow((e) => setPadding(e.keyboardHeight))\n  const offHide = onHide(() => setPadding(0))\n  return () => {\n    offShow()\n    offHide()\n  }\n}\n\nasync function submitAndDismiss(): Promise<void> {\n  if (hasProvider()) await hide()\n}"
     },
+    "@molecule/app-keyboard-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "keyboard",
+      "label": "Capacitor Keyboard",
+      "description": "Capacitor virtual keyboard provider for @molecule/app-keyboard",
+      "stack": "app",
+      "implements": "@molecule/app-keyboard",
+      "exports": [
+        "createCapacitorKeyboardProvider",
+        "provider",
+        "CapacitorListenerHandle",
+        "CapacitorKeyboardPlugin",
+        "CapacitorKeyboardConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/core",
+        "@capacitor/keyboard",
+        "@molecule/app-i18n",
+        "@molecule/app-keyboard"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n"
+      ],
+      "path": "packages/app/bonds/native/keyboard/capacitor",
+      "intentHints": [
+        "capacitor keyboard",
+        "capacitor keyboard height",
+        "ios keyboard accessory bar capacitor"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-keyboard'\nimport { provider } from '@molecule/app-keyboard-capacitor'\n\nsetProvider(provider)"
+    },
     "@molecule/app-keyboard-react-native": {
       "language": "typescript",
       "runtime": "node",
@@ -71981,6 +72183,42 @@
       ],
       "quickStart": "import { getAppState, onAppStateChange, onNetworkChange } from '@molecule/app-lifecycle'\n\nfunction pauseWhenHidden(pause: () => void, resume: () => void): () => void {\n  if (getAppState() === 'active') resume()\n  const offState = onAppStateChange((change) => {\n    if (change.current === 'active') resume()\n    else pause()\n  })\n  const offNet = onNetworkChange((net) => {\n    if (!net.connected) pause()\n  })\n  return () => {\n    offState()\n    offNet()\n  }\n}"
     },
+    "@molecule/app-lifecycle-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "lifecycle",
+      "label": "Capacitor Lifecycle",
+      "description": "Capacitor app lifecycle, deep link, and network provider for @molecule/app-lifecycle",
+      "stack": "app",
+      "implements": "@molecule/app-lifecycle",
+      "exports": [
+        "createCapacitorLifecycleProvider",
+        "provider",
+        "CapacitorListenerHandle",
+        "CapacitorAppPlugin",
+        "CapacitorNetworkPlugin",
+        "CapacitorLifecycleConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/app",
+        "@capacitor/network",
+        "@molecule/app-lifecycle",
+        "@molecule/app-logger"
+      ],
+      "moleculePeers": [
+        "@molecule/app-logger"
+      ],
+      "path": "packages/app/bonds/native/lifecycle/capacitor",
+      "intentHints": [
+        "capacitor app lifecycle",
+        "capacitor deep links",
+        "universal links capacitor",
+        "capacitor network status"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-lifecycle'\nimport { provider } from '@molecule/app-lifecycle-capacitor'\n\nsetProvider(provider)"
+    },
     "@molecule/app-lifecycle-react-native": {
       "language": "typescript",
       "runtime": "node",
@@ -72531,6 +72769,200 @@
         "rerendering preview"
       ],
       "quickStart": "import { setProvider } from '@molecule/app-live-preview'\nimport { provider } from '@molecule/app-live-preview-iframe'\n\nsetProvider(provider) // once, at app startup (bonds.ts)"
+    },
+    "@molecule/app-local-blob-store": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "core",
+      "category": "local-blob-store",
+      "label": "Local Blob Store",
+      "description": "Provider-neutral client-side binary blob store interface, typed errors, and bond accessors",
+      "stack": "app",
+      "defaultProvider": "@molecule/app-local-blob-store-web",
+      "exports": [
+        "LocalBlobAttempt",
+        "LocalBlobBackend",
+        "LocalBlobError",
+        "LocalBlobErrorCode",
+        "LocalBlobSource",
+        "LocalBlobStore",
+        "LocalBlobStoreInfo",
+        "LocalBlobStoreProvider",
+        "LocalBlobUsage",
+        "OpenLocalBlobStoreOptions",
+        "WireBlobError",
+        "describeBlobError",
+        "destroyLocalBlobStore",
+        "fromBlobWire",
+        "getProvider",
+        "hasProvider",
+        "isBlobQuotaError",
+        "openLocalBlobStore",
+        "setProvider",
+        "toBlobWire",
+        "toLocalBlobError"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-bond"
+      ],
+      "moleculePeers": [
+        "@molecule/app-bond"
+      ],
+      "bondSetter": "setProvider",
+      "path": "packages/app/core/local-blob-store",
+      "intentHints": [
+        "local blob store",
+        "on-device attachment storage",
+        "offline binary cache",
+        "client binary files",
+        "local file bytes"
+      ],
+      "quickStart": "import { openLocalBlobStore } from '@molecule/app-local-blob-store'\n\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('sha256-abc', new Uint8Array([1, 2, 3]))\nconst file = await blobs.get('sha256-abc')\nawait blobs.close()"
+    },
+    "@molecule/app-local-blob-store-web": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "local-blob-store",
+      "label": "Web Blob Store (OPFS / IndexedDB)",
+      "description": "Web OPFS and IndexedDB binary blob store provider for @molecule/app-local-blob-store",
+      "stack": "app",
+      "webOnlyReason": "stores binary blobs in browser OPFS or IndexedDB via a Web Worker",
+      "implements": "@molecule/app-local-blob-store",
+      "exports": [
+        "WebBlobBackendName",
+        "WebBlobStoreProviderOptions",
+        "createProvider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-local-blob-store"
+      ],
+      "moleculePeers": [
+        "@molecule/app-local-blob-store"
+      ],
+      "path": "packages/app/bonds/local-blob-store/web",
+      "intentHints": [
+        "opfs blob storage",
+        "indexeddb blob cache",
+        "browser attachment cache",
+        "web worker blob store"
+      ],
+      "quickStart": "import { openLocalBlobStore, setProvider } from '@molecule/app-local-blob-store'\nimport { createProvider } from '@molecule/app-local-blob-store-web'\n\nsetProvider(createProvider({ namespace: 'my-app' }))\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('att-1', new Uint8Array([1, 2, 3, 4]))\nconst blob = await blobs.get('att-1')\nawait blobs.close()"
+    },
+    "@molecule/app-local-database": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "core",
+      "category": "local-database",
+      "label": "Local Database",
+      "description": "Provider-neutral client-side SQL database interface, typed errors, migration runner, and bond accessors",
+      "stack": "app",
+      "defaultProvider": "@molecule/app-local-database-sqlite-wasm",
+      "exports": [
+        "BackendAttempt",
+        "LocalDatabase",
+        "LocalDatabaseBackend",
+        "LocalDatabaseEvent",
+        "LocalDatabaseInfo",
+        "LocalDatabaseProvider",
+        "LocalDbError",
+        "LocalDbErrorCode",
+        "LocalDbMigration",
+        "LocalStorageEstimate",
+        "MigrationResult",
+        "MigrationTarget",
+        "OpenLocalDatabaseOptions",
+        "SqlExecutor",
+        "SqlParams",
+        "SqlRow",
+        "SqlRunResult",
+        "SqlValue",
+        "WireError",
+        "describeError",
+        "destroyLocalDatabase",
+        "estimateLocalStorage",
+        "fromWire",
+        "getProvider",
+        "hasProvider",
+        "isQuotaError",
+        "openLocalDatabase",
+        "orderMigrations",
+        "requestLocalPersistence",
+        "runMigrations",
+        "setProvider",
+        "toLocalDbError",
+        "toWire"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-bond"
+      ],
+      "moleculePeers": [
+        "@molecule/app-bond"
+      ],
+      "bondSetter": "setProvider",
+      "path": "packages/app/core/local-database",
+      "intentHints": [
+        "local sql database",
+        "on-device sql database",
+        "offline sql cache",
+        "client sqlite interface",
+        "offline fts5 search",
+        "local database migrations"
+      ],
+      "quickStart": "import { openLocalDatabase } from '@molecule/app-local-database'\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})\nawait db.exec('INSERT INTO notes (id, body) VALUES (?, ?)', ['n1', 'Hello offline'])\nconst rows = await db.query<{ id: string; body: string }>('SELECT id, body FROM notes')\nawait db.close()"
+    },
+    "@molecule/app-local-database-sqlite-wasm": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "local-database",
+      "label": "SQLite WebAssembly (OPFS / IndexedDB)",
+      "description": "SQLite WebAssembly on-device database provider (OPFS, IndexedDB, memory) for @molecule/app-local-database",
+      "stack": "app",
+      "webOnlyReason": "runs SQLite WebAssembly in a browser Web Worker on OPFS or IndexedDB",
+      "implements": "@molecule/app-local-database",
+      "exports": [
+        "DatabaseNames",
+        "SqliteWasmDatabaseProvider",
+        "SqliteWasmProviderOptions",
+        "StorageFeatures",
+        "StorageProbe",
+        "WebDatabaseBackend",
+        "createProvider",
+        "databaseNamesFor",
+        "requestPersistence",
+        "storageEstimate",
+        "storageKey",
+        "validateNamespace"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@journeyapps/wa-sqlite",
+        "@molecule/app-local-database",
+        "@sqlite.org/sqlite-wasm"
+      ],
+      "moleculePeers": [
+        "@molecule/app-local-database"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "@journeyapps/wa-sqlite": "2.0.11",
+          "@sqlite.org/sqlite-wasm": "3.55.0-build1"
+        },
+        "peerDependencies": {}
+      },
+      "path": "packages/app/bonds/local-database/sqlite-wasm",
+      "intentHints": [
+        "sqlite wasm browser",
+        "opfs sqlite database",
+        "wa-sqlite indexeddb",
+        "browser sqlite worker",
+        "offline sqlite fts5"
+      ],
+      "quickStart": "import { setProvider, openLocalDatabase } from '@molecule/app-local-database'\nimport { createProvider } from '@molecule/app-local-database-sqlite-wasm'\n\nconst provider = createProvider({ namespace: 'myapp' })\nsetProvider(provider)\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE items (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})"
     },
     "@molecule/app-locales-achievement-card": {
       "language": "typescript",
@@ -100859,6 +101291,49 @@
       ],
       "quickStart": "import { getToken, onNotificationAction, register, requestPermission } from '@molecule/app-push'\n\nasync function enablePush(vapidPublicKey: string): Promise<string | null> {\n  const permission = await requestPermission() // from a user gesture\n  if (permission !== 'granted') return null\n  const token = await register({ vapidPublicKey })\n  // POST token.value to your API so api-push-notifications can target it\n  return token.value\n}\n\nfunction handleTaps(open: (data: unknown) => void): () => void {\n  return onNotificationAction((event) => open(event.notification.data))\n}"
     },
+    "@molecule/app-push-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "push",
+      "label": "Capacitor Push Notifications",
+      "description": "Capacitor native push notifications provider for @molecule/app-push (FCM and APNs)",
+      "stack": "app",
+      "implements": "@molecule/app-push",
+      "exports": [
+        "createCapacitorPushProvider",
+        "provider",
+        "CapacitorListenerHandle",
+        "CapacitorPushNotificationSchema",
+        "CapacitorPushActionPerformed",
+        "CapacitorPushNotificationsPlugin",
+        "CapacitorLocalNotificationsPlugin",
+        "CapacitorBadgePlugin",
+        "CapacitorPushConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capawesome/capacitor-badge",
+        "@capacitor/core",
+        "@capacitor/local-notifications",
+        "@capacitor/push-notifications",
+        "@molecule/app-i18n",
+        "@molecule/app-logger",
+        "@molecule/app-push"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n",
+        "@molecule/app-logger"
+      ],
+      "path": "packages/app/bonds/native/push/capacitor",
+      "intentHints": [
+        "capacitor push notifications",
+        "capacitor fcm apns",
+        "native push token capacitor",
+        "mobile push capacitor"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-push'\nimport { createCapacitorPushProvider } from '@molecule/app-push-capacitor'\n\nsetProvider(\n  createCapacitorPushProvider({\n    androidChannelId: 'default',\n    androidChannelName: 'Notifications',\n  }),\n)"
+    },
     "@molecule/app-push-react-native": {
       "language": "typescript",
       "runtime": "node",
@@ -107515,6 +107990,35 @@
       ],
       "quickStart": "import { canShare, hasProvider, shareUrl, socialUrls } from '@molecule/app-share'\n\nasync function shareArticle(url: string, title: string): Promise<void> {\n  if (hasProvider() && (await canShare())) {\n    const result = await shareUrl(url, title)\n    if (result.completed) return\n  }\n  // Fallback that needs no provider: open a share-intent URL\n  window.open(socialUrls.twitter(title, url), '_blank')\n}"
     },
+    "@molecule/app-share-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "share",
+      "label": "Capacitor Share Sheet",
+      "description": "Capacitor native share sheet provider for @molecule/app-share",
+      "stack": "app",
+      "implements": "@molecule/app-share",
+      "exports": [
+        "createCapacitorShareProvider",
+        "provider",
+        "CapacitorSharePlugin",
+        "CapacitorShareConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/share",
+        "@molecule/app-share"
+      ],
+      "moleculePeers": [],
+      "path": "packages/app/bonds/native/share/capacitor",
+      "intentHints": [
+        "capacitor share sheet",
+        "native share capacitor",
+        "share files mobile capacitor"
+      ],
+      "quickStart": "import { setProvider, shareUrl } from '@molecule/app-share'\nimport { provider } from '@molecule/app-share-capacitor'\n\nsetProvider(provider)\nawait shareUrl('https://molecule.dev', 'Molecule')"
+    },
     "@molecule/app-share-link-card-angular": {
       "language": "typescript",
       "runtime": "node",
@@ -109375,6 +109879,38 @@
       ],
       "quickStart": "import { getLogger } from '@molecule/app-logger'\nimport { hasProvider, hide } from '@molecule/app-splash-screen'\n\nconst logger = getLogger('boot')\n\nasync function bootApp(loadInitialData: () => Promise<void>): Promise<void> {\n  try {\n    await loadInitialData()\n  } finally {\n    // Hide ONLY after the first real frame is renderable — and ALWAYS hide,\n    // even on error, or the app hangs on the splash forever.\n    if (hasProvider()) {\n      await hide({ fadeOutDuration: 200 }).catch((error: unknown) => {\n        logger.warn('Splash fade-out failed; hiding without it', { error })\n        return hide()\n      })\n    }\n  }\n}"
     },
+    "@molecule/app-splash-screen-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "splash-screen",
+      "label": "Capacitor Splash Screen",
+      "description": "Capacitor splash screen provider for @molecule/app-splash-screen",
+      "stack": "app",
+      "implements": "@molecule/app-splash-screen",
+      "exports": [
+        "createCapacitorSplashScreenProvider",
+        "provider",
+        "CapacitorSplashScreenPlugin",
+        "CapacitorSplashScreenConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/splash-screen",
+        "@molecule/app-i18n",
+        "@molecule/app-splash-screen"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n"
+      ],
+      "path": "packages/app/bonds/native/splash-screen/capacitor",
+      "intentHints": [
+        "capacitor splash screen",
+        "hide capacitor launch screen",
+        "mobile splash fade capacitor"
+      ],
+      "quickStart": "import { setProvider, hide } from '@molecule/app-splash-screen'\nimport { provider } from '@molecule/app-splash-screen-capacitor'\n\nsetProvider(provider)\nawait hide({ fadeOutDuration: 250 })"
+    },
     "@molecule/app-splash-screen-react-native": {
       "language": "typescript",
       "runtime": "node",
@@ -110498,6 +111034,39 @@
       ],
       "quickStart": "import {\n  getCapabilities,\n  hasProvider,\n  setBackgroundColor,\n  setStyle,\n} from '@molecule/app-status-bar'\n\nasync function matchStatusBarToTheme(dark: boolean): Promise<void> {\n  if (!hasProvider()) return // web/desktop: browsers have no status bar\n  await setStyle(dark ? 'light' : 'dark') // icon color over your header\n  const caps = await getCapabilities()\n  if (caps.canSetBackgroundColor) {\n    await setBackgroundColor(dark ? '#0f172a' : '#ffffff')\n  }\n}"
     },
+    "@molecule/app-status-bar-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "status-bar",
+      "label": "Capacitor Status Bar",
+      "description": "Capacitor status bar provider for @molecule/app-status-bar",
+      "stack": "app",
+      "implements": "@molecule/app-status-bar",
+      "exports": [
+        "createCapacitorStatusBarProvider",
+        "provider",
+        "CapacitorStatusBarPlugin",
+        "CapacitorStatusBarConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/core",
+        "@capacitor/status-bar",
+        "@molecule/app-i18n",
+        "@molecule/app-status-bar"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n"
+      ],
+      "path": "packages/app/bonds/native/status-bar/capacitor",
+      "intentHints": [
+        "capacitor status bar",
+        "ios status bar capacitor",
+        "android status bar color capacitor"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-status-bar'\nimport { provider } from '@molecule/app-status-bar-capacitor'\n\nsetProvider(provider)"
+    },
     "@molecule/app-status-bar-react-native": {
       "language": "typescript",
       "runtime": "node",
@@ -111384,6 +111953,41 @@
         "local device storage rn"
       ],
       "quickStart": "import { createAsyncStorageProvider } from '@molecule/app-storage-async-storage'\nimport { setProvider } from '@molecule/app-storage'\n\nconst storage = createAsyncStorageProvider({\n  prefix: 'myapp_',\n})\n\nsetProvider(storage)\n\n// Use via `@molecule/app-storage`\nimport { get, set, remove } from '@molecule/app-storage'\n\nawait set('user', { name: 'John' })\nconst user = await get<User>('user')\nawait remove('user')"
+    },
+    "@molecule/app-storage-capacitor": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "storage",
+      "label": "Capacitor Preferences Storage",
+      "description": "Capacitor Preferences storage provider for @molecule/app-storage",
+      "stack": "app",
+      "implements": "@molecule/app-storage",
+      "exports": [
+        "createCapacitorStorageProvider",
+        "provider",
+        "CapacitorPreferencesPlugin",
+        "CapacitorStorageConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@capacitor/preferences",
+        "@molecule/app-i18n",
+        "@molecule/app-logger",
+        "@molecule/app-storage"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n",
+        "@molecule/app-logger"
+      ],
+      "path": "packages/app/bonds/storage/capacitor",
+      "intentHints": [
+        "capacitor storage",
+        "capacitor preferences",
+        "ios userdefaults storage",
+        "android sharedpreferences storage"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/app-storage'\nimport { createCapacitorStorageProvider } from '@molecule/app-storage-capacitor'\n\nsetProvider(createCapacitorStorageProvider({ prefix: 'myapp_' }))"
     },
     "@molecule/app-storage-localstorage": {
       "language": "typescript",
@@ -124818,6 +125422,7 @@
       "@fly/sprites@0.2.4": ">=24.0.0",
       "@googleapis/androidpublisher@42.3.1": ">=22.0.0",
       "@huggingface/transformers@4.3.1": null,
+      "@journeyapps/wa-sqlite@2.0.11": null,
       "@jridgewell/trace-mapping@0.3.31": null,
       "@molecule/api-activity-capture@1.1.2": null,
       "@molecule/api-activity-console@1.0.3": null,
@@ -125191,6 +125796,7 @@
       "@molecule/api-project-archive@1.0.3": null,
       "@molecule/api-proxy-agent@1.1.2": null,
       "@molecule/api-push-capture@1.2.1": null,
+      "@molecule/api-push-notifications-fcm@1.0.0": null,
       "@molecule/api-push-notifications-molecule@1.2.1": null,
       "@molecule/api-push-notifications-web-push@1.1.0": null,
       "@molecule/api-push-notifications@1.3.0": null,
@@ -125472,6 +126078,7 @@
       "@molecule/app-avatar-stack-solid@1.2.3": ">=20",
       "@molecule/app-avatar-stack-svelte@1.2.4": ">=20",
       "@molecule/app-avatar-stack-vue@1.2.3": ">=20",
+      "@molecule/app-badge-capacitor@1.0.0": null,
       "@molecule/app-badge@1.0.4": null,
       "@molecule/app-battery@1.0.6": null,
       "@molecule/app-bias-indicator-angular@1.1.2": ">=20",
@@ -125879,6 +126486,7 @@
       "@molecule/app-habit-streak-card-solid@1.1.2": ">=20",
       "@molecule/app-habit-streak-card-svelte@1.1.3": ">=20",
       "@molecule/app-habit-streak-card-vue@1.1.2": ">=20",
+      "@molecule/app-haptics-capacitor@1.0.0": null,
       "@molecule/app-haptics@1.0.4": null,
       "@molecule/app-header-angular@1.2.3": ">=20",
       "@molecule/app-header-react@4.3.3": null,
@@ -125918,6 +126526,7 @@
       "@molecule/app-i18n-i18next@1.0.9": null,
       "@molecule/app-i18n-react-i18next@1.0.10": null,
       "@molecule/app-i18n@1.4.1": null,
+      "@molecule/app-iap-revenuecat@1.0.0": null,
       "@molecule/app-iap@1.0.6": null,
       "@molecule/app-icons-molecule@1.0.3": null,
       "@molecule/app-icons@1.0.5": null,
@@ -125979,6 +126588,7 @@
       "@molecule/app-kanban-board-vue@1.1.1": ">=20",
       "@molecule/app-kanban-default@1.0.4": null,
       "@molecule/app-kanban@1.0.4": null,
+      "@molecule/app-keyboard-capacitor@1.0.0": null,
       "@molecule/app-keyboard-react-native@1.0.5": null,
       "@molecule/app-keyboard-shortcuts-angular@1.1.1": ">=20",
       "@molecule/app-keyboard-shortcuts-hotkeys@1.0.4": null,
@@ -126013,6 +126623,7 @@
       "@molecule/app-legal-pages-solid@1.1.2": ">=20",
       "@molecule/app-legal-pages-svelte@1.1.3": ">=20",
       "@molecule/app-legal-pages-vue@1.1.2": ">=20",
+      "@molecule/app-lifecycle-capacitor@1.0.0": null,
       "@molecule/app-lifecycle-react-native@1.0.5": null,
       "@molecule/app-lifecycle@1.0.3": null,
       "@molecule/app-list-item-row-angular@1.2.2": ">=20",
@@ -126027,6 +126638,10 @@
       "@molecule/app-listing-card-vue@1.2.2": ">=20",
       "@molecule/app-live-preview-iframe@1.0.5": null,
       "@molecule/app-live-preview@1.0.3": null,
+      "@molecule/app-local-blob-store-web@1.0.0": null,
+      "@molecule/app-local-blob-store@1.0.0": null,
+      "@molecule/app-local-database-sqlite-wasm@1.0.0": null,
+      "@molecule/app-local-database@1.0.0": null,
       "@molecule/app-locales-achievement-card@1.2.0": null,
       "@molecule/app-locales-action-menu@1.2.0": null,
       "@molecule/app-locales-adjustment-slider@1.1.0": null,
@@ -126421,6 +127036,7 @@
       "@molecule/app-progress-rings-solid@1.1.1": ">=20",
       "@molecule/app-progress-rings-svelte@1.1.1": ">=20",
       "@molecule/app-progress-rings-vue@1.1.1": ">=20",
+      "@molecule/app-push-capacitor@1.0.0": null,
       "@molecule/app-push-react-native@1.0.8": null,
       "@molecule/app-push@1.3.0": null,
       "@molecule/app-pwa-default@1.1.4": null,
@@ -126544,6 +127160,7 @@
       "@molecule/app-settings-panel-solid@3.0.0": ">=20",
       "@molecule/app-settings-panel-svelte@3.0.0": ">=20",
       "@molecule/app-settings-panel-vue@3.0.0": ">=20",
+      "@molecule/app-share-capacitor@1.0.0": null,
       "@molecule/app-share-link-card-angular@1.2.3": ">=20",
       "@molecule/app-share-link-card-react@4.2.1": null,
       "@molecule/app-share-link-card-solid@1.2.4": ">=20",
@@ -126581,6 +127198,7 @@
       "@molecule/app-sparkline-solid@1.1.2": ">=20",
       "@molecule/app-sparkline-svelte@1.1.2": ">=20",
       "@molecule/app-sparkline-vue@1.1.2": ">=20",
+      "@molecule/app-splash-screen-capacitor@1.0.0": null,
       "@molecule/app-splash-screen-react-native@1.0.5": null,
       "@molecule/app-splash-screen@1.0.6": null,
       "@molecule/app-spreadsheet-grid-angular@1.1.1": ">=20",
@@ -126602,6 +127220,7 @@
       "@molecule/app-status-badge-solid@1.1.3": ">=20",
       "@molecule/app-status-badge-svelte@1.1.4": ">=20",
       "@molecule/app-status-badge-vue@1.1.3": ">=20",
+      "@molecule/app-status-bar-capacitor@1.0.0": null,
       "@molecule/app-status-bar-react-native@1.0.6": null,
       "@molecule/app-status-bar@1.0.4": null,
       "@molecule/app-status-dashboard-http@1.0.4": null,
@@ -126624,6 +127243,7 @@
       "@molecule/app-stepper-vue@1.1.1": ">=20",
       "@molecule/app-stepper@1.0.3": null,
       "@molecule/app-storage-async-storage@1.0.8": null,
+      "@molecule/app-storage-capacitor@1.0.0": null,
       "@molecule/app-storage-localstorage@1.1.2": ">=20",
       "@molecule/app-storage@1.1.1": null,
       "@molecule/app-storefront-chrome-angular@1.1.3": ">=20",
@@ -126789,6 +127409,7 @@
       "@sentry/node@10.69.0": ">=18",
       "@slack/web-api@8.2.0": ">= 20",
       "@solidjs/router@0.16.1": null,
+      "@sqlite.org/sqlite-wasm@3.55.0-build1": ">=22",
       "@supabase/supabase-js@2.118.0": ">=22.0.0",
       "@sveltejs/adapter-static@4.0.1": null,
       "@sveltejs/kit@3.2.0": ">=22.17",
@@ -128978,613 +129599,22 @@
       "@molecule/api-password-scrypt": "1.0.0",
       "@molecule/api-encryption-webcrypto": "1.0.0",
       "@molecule/api-bonds-default-hono": "1.0.0",
-      "@molecule/api-search-sqlite": "1.0.2"
-    }
-  },
-  "pendingPackages": {
-    "@molecule/api-push-notifications-fcm": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "push-notifications",
-      "label": "Firebase Cloud Messaging (FCM HTTP v1)",
-      "description": "Firebase Cloud Messaging (FCM HTTP v1) native push notification provider for molecule.dev",
-      "stack": "api",
-      "implements": "@molecule/api-push-notifications",
-      "exports": [
-        "buildServiceAccountJwt",
-        "buildFcmMessage",
-        "createProvider",
-        "provider",
-        "pushNotificationsFcmSecretDefinitions",
-        "FcmServiceAccount",
-        "FcmConfig",
-        "FcmPushError",
-        "FcmPushNotificationProvider"
-      ],
-      "secrets": [
-        {
-          "name": "FCM_SERVICE_ACCOUNT_JSON",
-          "required": false,
-          "label": "Firebase service account JSON",
-          "instructions": "Full JSON string of a Firebase Admin service account key (alternative to setting FCM_PROJECT_ID, FCM_CLIENT_EMAIL, and FCM_PRIVATE_KEY separately)."
-        },
-        {
-          "name": "FCM_PROJECT_ID",
-          "required": false,
-          "label": "Firebase project ID",
-          "instructions": "Project ID from Firebase Console (used with FCM_CLIENT_EMAIL and FCM_PRIVATE_KEY)."
-        },
-        {
-          "name": "FCM_CLIENT_EMAIL",
-          "required": false,
-          "label": "Firebase service account email",
-          "instructions": "Client email from the Firebase service account key.",
-          "example": "firebase-adminsdk@your-project.iam.gserviceaccount.com"
-        },
-        {
-          "name": "FCM_PRIVATE_KEY",
-          "required": false,
-          "label": "Firebase service account private key",
-          "instructions": "PEM-encoded RSA private key from the Firebase service account JSON (literal \\n escapes are supported)."
-        }
-      ],
-      "runtimeDependencies": [
-        "@molecule/api-analytics",
-        "@molecule/api-bond",
-        "@molecule/api-push-notifications",
-        "@molecule/api-secrets"
-      ],
-      "moleculePeers": [
-        "@molecule/api-bond",
-        "@molecule/api-push-notifications",
-        "@molecule/api-secrets"
-      ],
-      "optionalFeature": "push",
-      "path": "packages/api/bonds/push-notifications/fcm",
-      "intentHints": [
-        "firebase cloud messaging",
-        "fcm push notifications",
-        "android native push",
-        "ios fcm push",
-        "mobile push server"
-      ],
-      "quickStart": "import { setNativeProvider, sendToDevices } from '@molecule/api-push-notifications'\nimport { provider as fcmProvider } from '@molecule/api-push-notifications-fcm'\n\n// Bond for Android (and optionally for iOS when Firebase delivers to APNs)\nsetNativeProvider('fcm', fcmProvider)\n\n// Fan out across mixed Web + Android + iOS device rows from @molecule/api-resource-device\nconst results = await sendToDevices(devices, {\n  title: 'New message',\n  options: { body: 'You have 1 unread email' },\n})",
-      "egressHosts": [
-        "fcm.googleapis.com",
-        "oauth2.googleapis.com"
-      ]
-    },
-    "@molecule/app-storage-capacitor": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "storage",
-      "label": "Capacitor Preferences Storage",
-      "description": "Capacitor Preferences storage provider for @molecule/app-storage",
-      "stack": "app",
-      "implements": "@molecule/app-storage",
-      "exports": [
-        "createCapacitorStorageProvider",
-        "provider",
-        "CapacitorPreferencesPlugin",
-        "CapacitorStorageConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capacitor/preferences",
-        "@molecule/app-i18n",
-        "@molecule/app-logger",
-        "@molecule/app-storage"
-      ],
-      "moleculePeers": [
-        "@molecule/app-i18n",
-        "@molecule/app-logger"
-      ],
-      "path": "packages/app/bonds/storage/capacitor",
-      "intentHints": [
-        "capacitor storage",
-        "capacitor preferences",
-        "ios userdefaults storage",
-        "android sharedpreferences storage"
-      ],
-      "quickStart": "import { setProvider } from '@molecule/app-storage'\nimport { createCapacitorStorageProvider } from '@molecule/app-storage-capacitor'\n\nsetProvider(createCapacitorStorageProvider({ prefix: 'myapp_' }))"
-    },
-    "@molecule/app-push-capacitor": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "push",
-      "label": "Capacitor Push Notifications",
-      "description": "Capacitor native push notifications provider for @molecule/app-push (FCM and APNs)",
-      "stack": "app",
-      "implements": "@molecule/app-push",
-      "exports": [
-        "createCapacitorPushProvider",
-        "provider",
-        "CapacitorListenerHandle",
-        "CapacitorPushNotificationSchema",
-        "CapacitorPushActionPerformed",
-        "CapacitorPushNotificationsPlugin",
-        "CapacitorLocalNotificationsPlugin",
-        "CapacitorBadgePlugin",
-        "CapacitorPushConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capawesome/capacitor-badge",
-        "@capacitor/core",
-        "@capacitor/local-notifications",
-        "@capacitor/push-notifications",
-        "@molecule/app-i18n",
-        "@molecule/app-logger",
-        "@molecule/app-push"
-      ],
-      "moleculePeers": [
-        "@molecule/app-i18n",
-        "@molecule/app-logger"
-      ],
-      "path": "packages/app/bonds/native/push/capacitor",
-      "intentHints": [
-        "capacitor push notifications",
-        "capacitor fcm apns",
-        "native push token capacitor",
-        "mobile push capacitor"
-      ],
-      "quickStart": "import { setProvider } from '@molecule/app-push'\nimport { createCapacitorPushProvider } from '@molecule/app-push-capacitor'\n\nsetProvider(\n  createCapacitorPushProvider({\n    androidChannelId: 'default',\n    androidChannelName: 'Notifications',\n  }),\n)"
-    },
-    "@molecule/app-lifecycle-capacitor": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "lifecycle",
-      "label": "Capacitor Lifecycle",
-      "description": "Capacitor app lifecycle, deep link, and network provider for @molecule/app-lifecycle",
-      "stack": "app",
-      "implements": "@molecule/app-lifecycle",
-      "exports": [
-        "createCapacitorLifecycleProvider",
-        "provider",
-        "CapacitorListenerHandle",
-        "CapacitorAppPlugin",
-        "CapacitorNetworkPlugin",
-        "CapacitorLifecycleConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capacitor/app",
-        "@capacitor/network",
-        "@molecule/app-lifecycle",
-        "@molecule/app-logger"
-      ],
-      "moleculePeers": [
-        "@molecule/app-logger"
-      ],
-      "path": "packages/app/bonds/native/lifecycle/capacitor",
-      "intentHints": [
-        "capacitor app lifecycle",
-        "capacitor deep links",
-        "universal links capacitor",
-        "capacitor network status"
-      ],
-      "quickStart": "import { setProvider } from '@molecule/app-lifecycle'\nimport { provider } from '@molecule/app-lifecycle-capacitor'\n\nsetProvider(provider)"
-    },
-    "@molecule/app-status-bar-capacitor": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "status-bar",
-      "label": "Capacitor Status Bar",
-      "description": "Capacitor status bar provider for @molecule/app-status-bar",
-      "stack": "app",
-      "implements": "@molecule/app-status-bar",
-      "exports": [
-        "createCapacitorStatusBarProvider",
-        "provider",
-        "CapacitorStatusBarPlugin",
-        "CapacitorStatusBarConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capacitor/core",
-        "@capacitor/status-bar",
-        "@molecule/app-i18n",
-        "@molecule/app-status-bar"
-      ],
-      "moleculePeers": [
-        "@molecule/app-i18n"
-      ],
-      "path": "packages/app/bonds/native/status-bar/capacitor",
-      "intentHints": [
-        "capacitor status bar",
-        "ios status bar capacitor",
-        "android status bar color capacitor"
-      ],
-      "quickStart": "import { setProvider } from '@molecule/app-status-bar'\nimport { provider } from '@molecule/app-status-bar-capacitor'\n\nsetProvider(provider)"
-    },
-    "@molecule/app-splash-screen-capacitor": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "splash-screen",
-      "label": "Capacitor Splash Screen",
-      "description": "Capacitor splash screen provider for @molecule/app-splash-screen",
-      "stack": "app",
-      "implements": "@molecule/app-splash-screen",
-      "exports": [
-        "createCapacitorSplashScreenProvider",
-        "provider",
-        "CapacitorSplashScreenPlugin",
-        "CapacitorSplashScreenConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capacitor/splash-screen",
-        "@molecule/app-i18n",
-        "@molecule/app-splash-screen"
-      ],
-      "moleculePeers": [
-        "@molecule/app-i18n"
-      ],
-      "path": "packages/app/bonds/native/splash-screen/capacitor",
-      "intentHints": [
-        "capacitor splash screen",
-        "hide capacitor launch screen",
-        "mobile splash fade capacitor"
-      ],
-      "quickStart": "import { setProvider, hide } from '@molecule/app-splash-screen'\nimport { provider } from '@molecule/app-splash-screen-capacitor'\n\nsetProvider(provider)\nawait hide({ fadeOutDuration: 250 })"
-    },
-    "@molecule/app-keyboard-capacitor": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "keyboard",
-      "label": "Capacitor Keyboard",
-      "description": "Capacitor virtual keyboard provider for @molecule/app-keyboard",
-      "stack": "app",
-      "implements": "@molecule/app-keyboard",
-      "exports": [
-        "createCapacitorKeyboardProvider",
-        "provider",
-        "CapacitorListenerHandle",
-        "CapacitorKeyboardPlugin",
-        "CapacitorKeyboardConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capacitor/core",
-        "@capacitor/keyboard",
-        "@molecule/app-i18n",
-        "@molecule/app-keyboard"
-      ],
-      "moleculePeers": [
-        "@molecule/app-i18n"
-      ],
-      "path": "packages/app/bonds/native/keyboard/capacitor",
-      "intentHints": [
-        "capacitor keyboard",
-        "capacitor keyboard height",
-        "ios keyboard accessory bar capacitor"
-      ],
-      "quickStart": "import { setProvider } from '@molecule/app-keyboard'\nimport { provider } from '@molecule/app-keyboard-capacitor'\n\nsetProvider(provider)"
-    },
-    "@molecule/app-haptics-capacitor": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "haptics",
-      "label": "Capacitor Haptics",
-      "description": "Capacitor haptics provider for @molecule/app-haptics",
-      "stack": "app",
-      "implements": "@molecule/app-haptics",
-      "exports": [
-        "createCapacitorHapticsProvider",
-        "provider",
-        "CapacitorHapticsPlugin",
-        "CapacitorHapticsConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capacitor/haptics",
-        "@molecule/app-haptics"
-      ],
-      "moleculePeers": [],
-      "path": "packages/app/bonds/native/haptics/capacitor",
-      "intentHints": [
-        "capacitor haptics",
-        "taptic engine capacitor",
-        "native vibration capacitor"
-      ],
-      "quickStart": "import { setProvider, impact } from '@molecule/app-haptics'\nimport { provider } from '@molecule/app-haptics-capacitor'\n\nsetProvider(provider)\nawait impact('medium')"
-    },
-    "@molecule/app-share-capacitor": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "share",
-      "label": "Capacitor Share Sheet",
-      "description": "Capacitor native share sheet provider for @molecule/app-share",
-      "stack": "app",
-      "implements": "@molecule/app-share",
-      "exports": [
-        "createCapacitorShareProvider",
-        "provider",
-        "CapacitorSharePlugin",
-        "CapacitorShareConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capacitor/share",
-        "@molecule/app-share"
-      ],
-      "moleculePeers": [],
-      "path": "packages/app/bonds/native/share/capacitor",
-      "intentHints": [
-        "capacitor share sheet",
-        "native share capacitor",
-        "share files mobile capacitor"
-      ],
-      "quickStart": "import { setProvider, shareUrl } from '@molecule/app-share'\nimport { provider } from '@molecule/app-share-capacitor'\n\nsetProvider(provider)\nawait shareUrl('https://molecule.dev', 'Molecule')"
-    },
-    "@molecule/app-badge-capacitor": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "badge",
-      "label": "Capacitor App Badge",
-      "description": "Capacitor app icon badge provider for @molecule/app-badge",
-      "stack": "app",
-      "implements": "@molecule/app-badge",
-      "exports": [
-        "createCapacitorBadgeProvider",
-        "provider",
-        "CapacitorBadgePlugin",
-        "CapacitorBadgeConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capawesome/capacitor-badge",
-        "@molecule/app-badge"
-      ],
-      "moleculePeers": [],
-      "path": "packages/app/bonds/native/badge/capacitor",
-      "intentHints": [
-        "capacitor badge count",
-        "capawesome capacitor badge",
-        "ios android app icon badge"
-      ],
-      "quickStart": "import { setProvider, set } from '@molecule/app-badge'\nimport { provider } from '@molecule/app-badge-capacitor'\n\nsetProvider(provider)\nawait set(5)"
-    },
-    "@molecule/app-iap-revenuecat": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "iap",
-      "label": "RevenueCat In-App Purchases",
-      "description": "RevenueCat in-app purchase provider for @molecule/app-iap (App Store StoreKit 2 and Google Play Billing via Capacitor)",
-      "stack": "app",
-      "implements": "@molecule/app-iap",
-      "exports": [
-        "createRevenueCatIAPProvider",
-        "RevenueCatStoreProduct",
-        "RevenueCatCustomerInfo",
-        "RevenueCatPurchasesPlugin",
-        "RevenueCatIAPConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@capacitor/core",
-        "@molecule/app-i18n",
-        "@molecule/app-iap",
-        "@molecule/app-logger",
-        "@revenuecat/purchases-capacitor"
-      ],
-      "moleculePeers": [
-        "@molecule/app-i18n",
-        "@molecule/app-logger"
-      ],
-      "path": "packages/app/bonds/iap/revenuecat",
-      "intentHints": [
-        "revenuecat capacitor iap",
-        "app store storekit subscriptions",
-        "google play billing capacitor",
-        "mobile in-app purchases"
-      ],
-      "quickStart": "import { setProvider, initialize, register, refresh, order } from '@molecule/app-iap'\nimport { createRevenueCatIAPProvider } from '@molecule/app-iap-revenuecat'\n\nsetProvider(\n  createRevenueCatIAPProvider({\n    iosApiKey: import.meta.env.VITE_REVENUECAT_IOS_KEY,\n    androidApiKey: import.meta.env.VITE_REVENUECAT_ANDROID_KEY,\n  }),\n)\n\nregister([{ id: 'pro_monthly', alias: 'pro', type: 'subscription' }])\nawait initialize()\nawait refresh()\nawait order('pro')"
-    },
-    "@molecule/app-local-database": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "core",
-      "category": "local-database",
-      "label": "Local Database",
-      "description": "Provider-neutral client-side SQL database interface, typed errors, migration runner, and bond accessors",
-      "stack": "app",
-      "defaultProvider": "@molecule/app-local-database-sqlite-wasm",
-      "exports": [
-        "BackendAttempt",
-        "LocalDatabase",
-        "LocalDatabaseBackend",
-        "LocalDatabaseEvent",
-        "LocalDatabaseInfo",
-        "LocalDatabaseProvider",
-        "LocalDbError",
-        "LocalDbErrorCode",
-        "LocalDbMigration",
-        "LocalStorageEstimate",
-        "MigrationResult",
-        "MigrationTarget",
-        "OpenLocalDatabaseOptions",
-        "SqlExecutor",
-        "SqlParams",
-        "SqlRow",
-        "SqlRunResult",
-        "SqlValue",
-        "WireError",
-        "describeError",
-        "destroyLocalDatabase",
-        "estimateLocalStorage",
-        "fromWire",
-        "getProvider",
-        "hasProvider",
-        "isQuotaError",
-        "openLocalDatabase",
-        "orderMigrations",
-        "requestLocalPersistence",
-        "runMigrations",
-        "setProvider",
-        "toLocalDbError",
-        "toWire"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/app-bond"
-      ],
-      "moleculePeers": [
-        "@molecule/app-bond"
-      ],
-      "bondSetter": "setProvider",
-      "path": "packages/app/core/local-database",
-      "intentHints": [
-        "local sql database",
-        "on-device sql database",
-        "offline sql cache",
-        "client sqlite interface",
-        "offline fts5 search",
-        "local database migrations"
-      ],
-      "quickStart": "import { openLocalDatabase } from '@molecule/app-local-database'\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})\nawait db.exec('INSERT INTO notes (id, body) VALUES (?, ?)', ['n1', 'Hello offline'])\nconst rows = await db.query<{ id: string; body: string }>('SELECT id, body FROM notes')\nawait db.close()"
-    },
-    "@molecule/app-local-database-sqlite-wasm": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "local-database",
-      "label": "SQLite WebAssembly (OPFS / IndexedDB)",
-      "description": "SQLite WebAssembly on-device database provider (OPFS, IndexedDB, memory) for @molecule/app-local-database",
-      "stack": "app",
-      "webOnlyReason": "runs SQLite WebAssembly in a browser Web Worker on OPFS or IndexedDB",
-      "implements": "@molecule/app-local-database",
-      "exports": [
-        "DatabaseNames",
-        "SqliteWasmDatabaseProvider",
-        "SqliteWasmProviderOptions",
-        "StorageFeatures",
-        "StorageProbe",
-        "WebDatabaseBackend",
-        "createProvider",
-        "databaseNamesFor",
-        "requestPersistence",
-        "storageEstimate",
-        "storageKey",
-        "validateNamespace"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@journeyapps/wa-sqlite",
-        "@molecule/app-local-database",
-        "@sqlite.org/sqlite-wasm"
-      ],
-      "moleculePeers": [
-        "@molecule/app-local-database"
-      ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "@journeyapps/wa-sqlite": "2.0.11",
-          "@sqlite.org/sqlite-wasm": "3.55.0-build1"
-        },
-        "peerDependencies": {}
-      },
-      "path": "packages/app/bonds/local-database/sqlite-wasm",
-      "intentHints": [
-        "sqlite wasm browser",
-        "opfs sqlite database",
-        "wa-sqlite indexeddb",
-        "browser sqlite worker",
-        "offline sqlite fts5"
-      ],
-      "quickStart": "import { setProvider, openLocalDatabase } from '@molecule/app-local-database'\nimport { createProvider } from '@molecule/app-local-database-sqlite-wasm'\n\nconst provider = createProvider({ namespace: 'myapp' })\nsetProvider(provider)\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE items (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})"
-    },
-    "@molecule/app-local-blob-store": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "core",
-      "category": "local-blob-store",
-      "label": "Local Blob Store",
-      "description": "Provider-neutral client-side binary blob store interface, typed errors, and bond accessors",
-      "stack": "app",
-      "defaultProvider": "@molecule/app-local-blob-store-web",
-      "exports": [
-        "LocalBlobAttempt",
-        "LocalBlobBackend",
-        "LocalBlobError",
-        "LocalBlobErrorCode",
-        "LocalBlobSource",
-        "LocalBlobStore",
-        "LocalBlobStoreInfo",
-        "LocalBlobStoreProvider",
-        "LocalBlobUsage",
-        "OpenLocalBlobStoreOptions",
-        "WireBlobError",
-        "describeBlobError",
-        "destroyLocalBlobStore",
-        "fromBlobWire",
-        "getProvider",
-        "hasProvider",
-        "isBlobQuotaError",
-        "openLocalBlobStore",
-        "setProvider",
-        "toBlobWire",
-        "toLocalBlobError"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/app-bond"
-      ],
-      "moleculePeers": [
-        "@molecule/app-bond"
-      ],
-      "bondSetter": "setProvider",
-      "path": "packages/app/core/local-blob-store",
-      "intentHints": [
-        "local blob store",
-        "on-device attachment storage",
-        "offline binary cache",
-        "client binary files",
-        "local file bytes"
-      ],
-      "quickStart": "import { openLocalBlobStore } from '@molecule/app-local-blob-store'\n\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('sha256-abc', new Uint8Array([1, 2, 3]))\nconst file = await blobs.get('sha256-abc')\nawait blobs.close()"
-    },
-    "@molecule/app-local-blob-store-web": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "local-blob-store",
-      "label": "Web Blob Store (OPFS / IndexedDB)",
-      "description": "Web OPFS and IndexedDB binary blob store provider for @molecule/app-local-blob-store",
-      "stack": "app",
-      "webOnlyReason": "stores binary blobs in browser OPFS or IndexedDB via a Web Worker",
-      "implements": "@molecule/app-local-blob-store",
-      "exports": [
-        "WebBlobBackendName",
-        "WebBlobStoreProviderOptions",
-        "createProvider"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/app-local-blob-store"
-      ],
-      "moleculePeers": [
-        "@molecule/app-local-blob-store"
-      ],
-      "path": "packages/app/bonds/local-blob-store/web",
-      "intentHints": [
-        "opfs blob storage",
-        "indexeddb blob cache",
-        "browser attachment cache",
-        "web worker blob store"
-      ],
-      "quickStart": "import { openLocalBlobStore, setProvider } from '@molecule/app-local-blob-store'\nimport { createProvider } from '@molecule/app-local-blob-store-web'\n\nsetProvider(createProvider({ namespace: 'my-app' }))\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('att-1', new Uint8Array([1, 2, 3, 4]))\nconst blob = await blobs.get('att-1')\nawait blobs.close()"
+      "@molecule/api-search-sqlite": "1.0.2",
+      "@molecule/api-push-notifications-fcm": "1.0.0",
+      "@molecule/app-iap-revenuecat": "1.0.0",
+      "@molecule/app-lifecycle-capacitor": "1.0.0",
+      "@molecule/app-haptics-capacitor": "1.0.0",
+      "@molecule/app-splash-screen-capacitor": "1.0.0",
+      "@molecule/app-local-database": "1.0.0",
+      "@molecule/app-local-blob-store": "1.0.0",
+      "@molecule/app-keyboard-capacitor": "1.0.0",
+      "@molecule/app-local-blob-store-web": "1.0.0",
+      "@molecule/app-badge-capacitor": "1.0.0",
+      "@molecule/app-status-bar-capacitor": "1.0.0",
+      "@molecule/app-local-database-sqlite-wasm": "1.0.0",
+      "@molecule/app-storage-capacitor": "1.0.0",
+      "@molecule/app-share-capacitor": "1.0.0",
+      "@molecule/app-push-capacitor": "1.0.0"
     }
   }
 }
