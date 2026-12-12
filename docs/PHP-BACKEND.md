@@ -92,3 +92,7 @@ node scripts/verify-php-backend.mjs --scaffold --browser
 The verifier creates both project types and runs provider swaps and CLI checks with SQLite and PostgreSQL. Chromium exercises signup, an HttpOnly session across reload, profile and password changes, WebSocket presence, comment CRUD, sign-out, private route redirects and login with the new password. The script checks email, analytics and secrets selection through the manifest. Vendor delivery and MySQL require separate testing.
 
 A successful run prints the JSON receipt and writes it to the requested new file. In GitHub Actions, download `php-browser-e2e-receipt` from the `php-scaffolds` job. For local runtime development, point `MOLECULE_PHP_PATH` at a trusted checkout’s `php/` directory. Unset it to verify the pinned Git revision.
+
+## Local browser evidence
+
+The [Codex Cloud receipt](evidence/php-browser.json) records the remote runtime checkout at `d50de06d401abd41f2ce42ca261798f7af27eb00`. It includes the Playwright and Chromium versions, the six checks and the ten browser steps for each database. The `php-scaffolds` workflow publishes its own receipt after a successful GitHub Actions run.

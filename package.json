@@ -51,6 +51,7 @@
     "/docs/FROM-VIBECODING.md",
     "/docs/API-RUNTIMES.md",
     "/docs/PHP-BACKEND.md",
+    "/docs/evidence/php-browser.json",
     "/docs/RUST-BACKEND.md"
   ],
   "oclif": {
