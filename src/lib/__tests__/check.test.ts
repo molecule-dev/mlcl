@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -213,6 +213,22 @@ describe('planCheckSteps', () => {
       steps: ['build'],
     })
     expect(steps[0].timeoutMs).toBe(5_000)
+  })
+
+  it.each([
+    [BUDGET, 600_000],
+    [5_000, 5_000],
+  ])('gives Cargo steps up to ten minutes within a %i ms check budget', (budgetMs, timeoutMs) => {
+    const { steps } = planCheckSteps([pkg({ runtime: 'rust' })], {
+      budgetMs,
+      steps: ['typecheck', 'lint', 'build', 'unit'],
+    })
+    expect(steps).toMatchObject([
+      { kind: 'typecheck', cargo: true, timeoutMs },
+      { kind: 'lint', cargo: true, timeoutMs },
+      { kind: 'build', cargo: true, timeoutMs },
+      { kind: 'unit', cargo: true, timeoutMs },
+    ])
   })
 })
 
@@ -441,6 +457,61 @@ describe('runCheckLocal', () => {
     if ('error' in tests) throw new Error(tests.error)
     expect(tests.results.map((r) => r.kind)).toEqual(['unit'])
     expect(readFileSync(join(root, 'unit-ran'), 'utf8')).toBe('')
+  })
+
+  it('serializes Rust Cargo steps while JavaScript steps still start concurrently', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({ private: true, workspaces: ['api', 'app'] }),
+      'api/Cargo.toml': '[workspace]\n',
+      'api/molecule.rust.json': '{}',
+      'app/package.json': JSON.stringify({
+        scripts: { typecheck: 'true', lint: 'true', build: 'true', test: 'true' },
+      }),
+      'bin/cargo': '#!/bin/bash\nprintf "cargo %s\\n" "$*"\n',
+    })
+    chmodSync(join(root, 'bin', 'cargo'), 0o755)
+    vi.stubEnv('PATH', [join(root, 'bin'), process.env.PATH].join(delimiter))
+    const events: string[] = []
+    try {
+      const result = await runCheckLocal(
+        root,
+        { steps: ['typecheck', 'lint', 'build', 'unit'] },
+        {
+          budgetMs: 15_000,
+          onProgress: ({ type, step }) => {
+            if (type !== 'note') events.push(`${type} ${step.name}`)
+          },
+        },
+      )
+      if ('error' in result) throw new Error(result.error)
+      expect(result.ok, result.report).toBe(true)
+      const cargo = result.results.filter(({ name }) => name.endsWith(' (api)'))
+      expect(cargo.map(({ logPath }) => readFileSync(logPath, 'utf8').trim())).toEqual([
+        'cargo check --locked',
+        'cargo clippy --locked --all-targets -- -D warnings',
+        'cargo build --locked',
+        'cargo test --locked',
+      ])
+      expect(events.filter((event) => event.endsWith(' (api)'))).toEqual([
+        'start typecheck (api)',
+        'finish typecheck (api)',
+        'start lint (api)',
+        'finish lint (api)',
+        'start build (api)',
+        'finish build (api)',
+        'start unit (api)',
+        'finish unit (api)',
+      ])
+      const frontend = events.filter((event) => event.endsWith(' (app)'))
+      expect(frontend.slice(0, 4).sort()).toEqual([
+        'start build (app)',
+        'start lint (app)',
+        'start typecheck (app)',
+        'start unit (app)',
+      ])
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('runs e2e too when an e2e filter is given without steps', async () => {

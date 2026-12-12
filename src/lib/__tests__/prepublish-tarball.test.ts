@@ -33,6 +33,8 @@ function fixture(oldHistory = false): {
   fs.mkdirSync(path.join(dir, 'scripts'))
   fs.mkdirSync(path.join(dir, 'bin'))
   fs.mkdirSync(path.join(dir, 'dist'))
+  fs.mkdirSync(path.join(dir, 'docs'))
+  fs.copyFileSync(path.join(ROOT, 'docs/RUST-BACKEND.md'), path.join(dir, 'docs/RUST-BACKEND.md'))
   fs.mkdirSync(path.join(dir, 'build-inputs'))
   fs.mkdirSync(path.join(dir, 'templates/apps'), { recursive: true })
   fs.writeFileSync(path.join(dir, 'templates/apps/registry.json'), '{"templates":{}}')
@@ -75,7 +77,7 @@ if (hook === 'postpack') fs.rmSync('oclif.manifest.json');
       name: 'mlcl',
       version: '0.0.0',
       type: 'module',
-      files: ['bin', 'dist', 'oclif.manifest.json', 'templates'],
+      files: ['bin', 'dist', 'docs/RUST-BACKEND.md', 'oclif.manifest.json', 'templates'],
       scripts: {
         prepack: 'node hooks.cjs prepack',
         postpack: 'node hooks.cjs postpack',
@@ -218,6 +220,17 @@ describe('the exact prepared npm tarball', () => {
     expect(fs.existsSync(path.join(f.dir, 'dist/lib/template-locales.js'))).toBe(false)
     const checked = f.run([process.execPath, 'scripts/prepublish-verify.mjs'])
     expect(checked.status, String(checked.stdout) + String(checked.stderr)).toBe(0)
+  })
+
+  it('rejects a packed CLI missing the Rust guide even when the checkout has it', () => {
+    const f = fixture()
+    const guide = path.join(f.dir, 'docs/RUST-BACKEND.md')
+    fs.rmSync(guide)
+    const tarball = pack(f)
+    fs.copyFileSync(path.join(ROOT, 'docs/RUST-BACKEND.md'), guide)
+    const checked = verify(f, tarball)
+    expect(checked.status).toBe(1)
+    expect(checked.stderr).toContain('docs/RUST-BACKEND.md missing')
   })
 
   it('verifies postpack-removed files and sends the same bytes through real npm publication without repeating lifecycle hooks', async () => {

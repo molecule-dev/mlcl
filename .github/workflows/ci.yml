@@ -179,9 +179,10 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: molecule
       - run: npm run docs:check:ci
+          -- --base="$DOCS_BASE_SHA"
         working-directory: mlcl
         env:
-          MOLECULE_DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DOCS_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
       - uses: ./mlcl/.github/actions/check-react-native-providers
 
       # `npm test` includes the toolchain-drift test, which fails if registry.json
@@ -268,6 +269,129 @@ jobs:
   # installed from npm at the registry's pins (visual-parity.yml).
   visual-parity:
     uses: ./.github/workflows/visual-parity.yml
+
+  rust-scaffolds:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211/tcp
+        options: >-
+          --health-cmd "printf 'version\r\nquit\r\n' | nc -w 2 127.0.0.1 11211 | grep -q '^VERSION '"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      memcached-secondary:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211/tcp
+        options: >-
+          --health-cmd "printf 'version\r\nquit\r\n' | nc -w 2 127.0.0.1 11211 | grep -q '^VERSION '"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      rabbitmq:
+        image: rabbitmq:3-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: rust-scaffold
+          RABBITMQ_DEFAULT_PASS: rust-browser-conformance
+        ports:
+          - 5672/tcp
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+      meilisearch:
+        image: getmeili/meilisearch:v1.13
+        env:
+          MEILI_MASTER_KEY: rust-browser-conformance
+          MEILI_NO_ANALYTICS: 'true'
+        ports:
+          - 7700/tcp
+      typesense:
+        image: typesense/typesense:28.0
+        env:
+          TYPESENSE_API_KEY: rust-browser-conformance
+          TYPESENSE_DATA_DIR: /tmp
+        ports:
+          - 8108/tcp
+      chroma:
+        image: chromadb/chroma:1.0.20
+        ports:
+          - 8000/tcp
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: rust-conformance
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: rustup toolchain install stable --profile minimal --component clippy
+      - name: Install Chromium for the Rust browser tests
+        run: npx --no-install playwright install chromium
+      - name: Install Tesseract and English traineddata
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+          printf 'MOLECULE_TEST_TESSERACT=%s\n' "$(command -v tesseract)" >> "$GITHUB_ENV"
+      - name: Prepare FFmpeg for the Rust video worker
+        timeout-minutes: 5
+        run: |
+          if ! ffmpeg_path="$(command -v ffmpeg)"; then
+            archive="$RUNNER_TEMP/molecule-ffmpeg.tar.xz"
+            curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+              --output "$archive" \
+              https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-2/jellyfin-ffmpeg_8.1.3-2_portable_linux64-gpl.tar.xz
+            printf '%s  %s\n' 1df84d04c4322902dba81c290508cdf3d89524d210b9fe03154bea6c4e3bfbb6 "$archive" | sha256sum --check --status
+            tar -xJf "$archive" -C "$RUNNER_TEMP" ffmpeg
+            ffmpeg_path="$RUNNER_TEMP/ffmpeg"
+          fi
+          "$ffmpeg_path" -version | sed -n '1p'
+          printf 'MOLECULE_TEST_FFMPEG=%s\n' "$ffmpeg_path" >> "$GITHUB_ENV"
+      - name: Check the isolated search and vector services
+        env:
+          MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
+          MOLECULE_TEST_TYPESENSE_URL: http://127.0.0.1:${{ job.services.typesense.ports[8108] }}
+          MOLECULE_TEST_CHROMA_URL: http://127.0.0.1:${{ job.services.chroma.ports[8000] }}
+        run: |
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$MOLECULE_TEST_MEILISEARCH_URL/health" > /dev/null
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$MOLECULE_TEST_TYPESENSE_URL/health" > /dev/null
+          curl --silent --show-error --fail --retry 30 --retry-connrefused --retry-delay 1 "$MOLECULE_TEST_CHROMA_URL/api/v2/heartbeat" > /dev/null
+      - name: Verify the Rust scaffold matrix and Chromium journeys
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/rust-scaffold-target
+          MOLECULE_TEST_POSTGRESQL_URL: postgres://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/rust-conformance?sslmode=disable
+          MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
+          MOLECULE_TEST_MEMCACHED_SERVERS: 127.0.0.1:${{ job.services.memcached.ports[11211] }},127.0.0.1:${{ job.services.memcached-secondary.ports[11211] }}
+          MOLECULE_TEST_RABBITMQ_URL: amqp://rust-scaffold:rust-browser-conformance@127.0.0.1:${{ job.services.rabbitmq.ports[5672] }}/%2F
+          MOLECULE_TEST_MEILISEARCH_URL: http://127.0.0.1:${{ job.services.meilisearch.ports[7700] }}
+          MOLECULE_TEST_MEILISEARCH_API_KEY: rust-browser-conformance
+          MOLECULE_TEST_TYPESENSE_URL: http://127.0.0.1:${{ job.services.typesense.ports[8108] }}
+          MOLECULE_TEST_TYPESENSE_API_KEY: rust-browser-conformance
+          MOLECULE_TEST_CHROMA_URL: http://127.0.0.1:${{ job.services.chroma.ports[8000] }}
+          MOLECULE_RUST_BROWSER_RECEIPT: ${{ runner.temp }}/rust-browser-e2e.json
+        run: node scripts/verify-rust-backend.mjs --scaffold --browser
+      - name: Upload the Rust browser verification receipt
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: rust-browser-e2e-receipt
+          path: ${{ runner.temp }}/rust-browser-e2e.json
+          if-no-files-found: error
 
   lint:
     runs-on: ubuntu-latest

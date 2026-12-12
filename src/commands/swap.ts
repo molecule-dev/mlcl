@@ -32,6 +32,7 @@ import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js
 import { withProjectLock } from '../lib/project-lock.js'
 import { changePythonProject, detectPythonProject } from '../lib/python-project.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
+import { detectRustProject, swapRustProvider } from '../lib/rust-project.js'
 import { syncProjectAssets } from '../lib/scaffold.js'
 import type { InferredPackage } from '../lib/schema.js'
 import { createSpinner } from '../lib/spinner.js'
@@ -102,6 +103,11 @@ export default class Swap extends Command {
       return
     }
     const target = await this.resolveTarget(args, flags)
+    if ('rustPath' in target) {
+      await swapRustProvider(target.rustPath, args.molecule, flags.replace)
+      this.log(`Selected ${args.molecule} in ${target.rustPath}`)
+      return
+    }
     if ('goRoot' in target) {
       if (flags.runtime !== undefined) this.error('Omit --runtime when wiring a Go API.')
       await changeGoProject(target.goRoot, [args.molecule], 'swap', {
@@ -128,15 +134,16 @@ export default class Swap extends Command {
   private async resolveTarget(
     args: Interfaces.InferredArgs<typeof Swap.args>,
     flags: Interfaces.InferredFlags<typeof Swap.flags>,
-  ): Promise<SwapTarget | { goRoot: string }> {
+  ): Promise<SwapTarget | { goRoot: string } | { rustPath: string }> {
     const goRoot = detectGoProject(process.cwd())
     if (goRoot && !args.molecule.startsWith('@molecule/app-')) return { goRoot }
-
     setTelemetryContext({
       swapTo: args.molecule?.slice(0, 80),
       swapFrom: flags.replace?.slice(0, 80),
     })
     const newName = args.molecule
+    const rustPath = detectRustProject(process.cwd())
+    if (rustPath && newName.startsWith('@molecule/api-')) return { rustPath }
 
     p.intro(chalk.bgCyan(` ${t('commands.swap.labels.intro')} `))
 

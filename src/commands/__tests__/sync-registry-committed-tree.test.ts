@@ -14,11 +14,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { Config } from '@oclif/core'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { clearRegistryCache } from '../../lib/registry.js'
 import { Registry } from '../../lib/schema.js'
 import SyncRegistry from '../sync-registry.js'
+
+// Exercise the real registry sync while the dedicated metadata tests cover npm responses.
+vi.mock('../../lib/scaffold-node-metadata.js', () => ({
+  scaffoldNodePinMetadata: vi.fn().mockResolvedValue({}),
+}))
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
 const A = 'packages/api/utilities/probe-a'

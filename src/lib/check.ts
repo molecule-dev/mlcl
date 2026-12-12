@@ -43,6 +43,7 @@ import { CLI_COMMAND } from '#cli-command'
 import { acquireCheckLock } from './check-lock.js'
 import { spawnCheckCommand } from './check-process.js'
 import { runStaticQualityChecks } from './check-quality.js'
+import { readRustCheckPackage } from './check-rust.js'
 import { runServeCheck } from './check-serve.js'
 import { isGoProject } from './go-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
@@ -73,6 +74,7 @@ export const CHECK_STEP_TIMEOUT_MS: Readonly<Record<ScriptCheckStepKind, number>
   e2e: 270_000,
 }
 
+const RUST_CHECK_STEP_TIMEOUT_MS = 600_000
 /** The first Go command may compile the entire dependency graph from an empty cache. */
 const GO_CHECK_STEP_TIMEOUT_MS = 300_000
 
@@ -91,6 +93,8 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
+  /** Cargo-backed API projects select the native check commands. */
+  runtime?: 'rust'
   /** Absolute path. */
   dir: string
   /** Path relative to the check root (`.` for the root itself). */
@@ -126,6 +130,8 @@ interface CheckStepCommand {
 
 interface ScriptCheckStep extends CheckStepCommand {
   kind: ScriptCheckStepKind
+  /** Cargo steps share the build directory lock and run in sequence. */
+  cargo?: true
   /** Build output dirs to list on success (build steps only). */
   outDirs?: string[]
 }
@@ -313,7 +319,8 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
 export function discoverPackages(root: string): CheckPackage[] {
   const out: CheckPackage[] = []
   const read = (dir: string, rel: string): CheckPackage | null =>
-    isGoProject(dir)
+    readRustCheckPackage(dir, rel) ??
+    (isGoProject(dir)
       ? {
           dir,
           rel,
@@ -324,7 +331,7 @@ export function discoverPackages(root: string): CheckPackage[] {
           tsconfigReferences: false,
           playwrightConfig: null,
         }
-      : readPackage(root, dir, rel)
+      : readPackage(root, dir, rel))
   const top = read(root, '.')
   if (top) out.push(top)
   let entries: Dirent[] = []
@@ -359,7 +366,8 @@ export function planCheckSteps(
   // A workspaces root only orchestrates its members (its `build` is "build
   // each workspace"), so the members are what gets checked. A plain root is
   // the project.
-  const code = root && (!root.workspaces || members.length === 0) ? [root] : members
+  const selected = root && (!root.workspaces || members.length === 0) ? [root] : members
+  const code = selected.filter((pkg) => pkg.runtime !== 'rust')
   const label = (kind: CheckStepKind, p: CheckPackage): string =>
     p.rel === '.' ? kind : `${kind} (${p.rel})`
   const rootDir = root?.dir ?? process.cwd()
@@ -380,7 +388,11 @@ export function planCheckSteps(
       dir: p.dir,
       command,
       timeoutMs: Math.min(
-        p.go ? GO_CHECK_STEP_TIMEOUT_MS : CHECK_STEP_TIMEOUT_MS[kind],
+        p.runtime === 'rust'
+          ? RUST_CHECK_STEP_TIMEOUT_MS
+          : p.go
+            ? GO_CHECK_STEP_TIMEOUT_MS
+            : CHECK_STEP_TIMEOUT_MS[kind],
         options.budgetMs,
       ),
       logPath: logDir(name),
@@ -391,7 +403,19 @@ export function planCheckSteps(
     skipped.push({ kind, name, reason })
   }
 
-  if (code.length === 0) {
+  const cargo = {
+    typecheck: 'cargo check --locked',
+    lint: 'cargo clippy --locked --all-targets -- -D warnings',
+    build: 'cargo build --locked',
+    unit: 'cargo test --locked',
+  } as const
+  for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, cargo[kind], { cargo: true })
+    }
+  }
+
+  if (selected.length === 0) {
     for (const kind of wanted) skip(kind, kind, 'no package.json found in the project')
     return { steps, skipped }
   }
@@ -508,6 +532,11 @@ export function planCheckSteps(
       step.requireOk = true
     }
     steps.push(step)
+  }
+
+  if (root?.runtime === 'rust') {
+    const serve = steps.find((step) => step.kind === 'serve')
+    if (serve) serve.command = 'cargo run --locked'
   }
 
   return { steps, skipped }
@@ -1658,15 +1687,28 @@ async function executePlannedCheck(
   // e2e and serve wait for the build: specs that read dist/ (or a server that serves
   // it) otherwise run while the build is rewriting it, and report failures
   // that are gone a second later.
-  const builds = plan.steps.filter((s) => s.kind === 'build').map(runScript)
-  const buildsDone = Promise.allSettled(builds)
-  const goUnits = plan.steps.filter((step) => step.kind === 'unit' && goDirs.has(step.dir))
+  const usesCargo = (step: PlannedCheckStep): boolean =>
+    step.kind !== 'serve' && step.cargo === true
+  let previousCargo: Promise<void> = Promise.resolve()
+  const cargo = plan.steps.filter(usesCargo).map((step) => {
+    const done = previousCargo.then(() => run(step))
+    previousCargo = done.catch(() => undefined)
+    return { step, done }
+  })
+  const other = plan.steps.filter((step) => !usesCargo(step))
+  const builds = other.filter((step) => step.kind === 'build').map(runScript)
+  const buildsDone = Promise.allSettled([
+    ...builds,
+    ...cargo.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
+  ])
+  const goUnits = other.filter((step) => step.kind === 'unit' && goDirs.has(step.dir))
   // Go smoke tests apply the database schema. Let those tests finish before a
   // server starts and applies the same schema against a shared test database.
-  const serveReady = Promise.allSettled([...builds, ...goUnits.map(runScript)])
+  const serveReady = Promise.allSettled([buildsDone, ...goUnits.map(runScript)])
   const running = [
     serveReady,
-    ...plan.steps
+    ...cargo.map(({ done }) => done),
+    ...other
       .filter((step) => step.kind !== 'build' && !goUnits.includes(step))
       .map((step) => {
         if (step.kind === 'serve') return serveReady.then(() => run(step))

@@ -64,6 +64,8 @@ import {
   packagesByStack,
   requirePackageByRole,
 } from '../lib/registry.js'
+import { createRustFullStack } from '../lib/rust-full-stack.js'
+import { createRustProject } from '../lib/rust-project.js'
 import {
   addPackages,
   collectNpmOverrides,
@@ -375,12 +377,19 @@ export default class Create extends Command {
     }),
     language: Flags.string({
       description: 'API backend language (defaults to TypeScript).',
-      options: ['typescript', 'go'],
+      options: ['typescript', 'go', 'rust'],
     }),
   })
 
   public async run(): Promise<void> {
-    const { args, flags: parsed } = await this.parse(Create)
+    // Keep the Rust alias working alongside the Go/Python --backend flag.
+    const optionsEnd = this.argv.indexOf('--')
+    const argv = this.argv.map((arg, index) => {
+      if (optionsEnd !== -1 && index >= optionsEnd) return arg
+      if (arg === '--backend=rust') return '--language=rust'
+      return arg === '--backend' && this.argv[index + 1] === 'rust' ? '--language' : arg
+    })
+    const { args, flags: parsed } = await this.parse(Create, argv)
     const languageBackend = parsed.language === 'typescript' ? 'node' : parsed.language
     if (languageBackend && parsed.backend && languageBackend !== parsed.backend) {
       this.error('--backend and --language must select the same backend.')
@@ -424,6 +433,13 @@ export default class Create extends Command {
     // the only thing on stdout (agents parse it; humans read the steps).
     const say = (msg: string): void => {
       if (!flags.json) this.log(msg)
+    }
+
+    if (flags.language === 'rust' && flags['api-contract']) {
+      this.error('The Rust scaffold uses Molecule’s built-in authentication routes.')
+    }
+    if (flags.language === 'rust' && flags.runtime !== undefined) {
+      this.error('--runtime selects a native Hono profile. Omit it for the Rust backend.')
     }
 
     // Validate the name argument BEFORE any path is derived from it. The name
@@ -569,6 +585,65 @@ export default class Create extends Command {
     // packages the caller named are reported rather than silently dropped.
     const requestedFramework = flags.framework
     const requestedPackages = flags.packages
+    if (flags.language === 'rust') {
+      if (!args.name) this.error(t('commands.create.errors.nameRequired'))
+      if (
+        (flags.type && !['api', 'full-stack'].includes(flags.type)) ||
+        flags.template ||
+        flags['api-contract'] ||
+        flags['activity-capture']
+      ) {
+        this.error('Rust supports a custom API or React full-stack scaffold.')
+      }
+      const fullStack = flags.type === 'full-stack'
+      if (flags.framework && (!fullStack || flags.framework !== 'react')) {
+        this.error('Use the React framework with the Rust full-stack scaffold.')
+      }
+      const root = isAbsolute(args.name) ? args.name : join(process.cwd(), args.name)
+      const name = flags['project-name']?.trim() || basename(root)
+      const install = !flags['skip-install']
+      const requested = named?.packages ?? []
+      const result = fullStack
+        ? await createRustFullStack({
+            root,
+            name,
+            packages: requested,
+            install,
+            requireInject: flags['require-inject'],
+            locales: flags.locales,
+            theme: flags.theme,
+            idePreview: flags['ide-preview'],
+          })
+        : {
+            packages: await createRustProject(root, name, requested, install),
+            pendingSetup: install ? [] : ['cargo generate-lockfile'],
+          }
+      const verification =
+        flags.verify && install
+          ? await runRecordedCheck(root, { steps: 'typecheck,lint,build,unit' })
+          : undefined
+      if (flags.json) {
+        this.log(
+          JSON.stringify({
+            ok: verification === undefined || ('ok' in verification && verification.ok),
+            path: root,
+            type: fullStack ? 'full-stack' : 'api',
+            backend: 'rust',
+            ...(fullStack ? { framework: 'react' } : {}),
+            ...result,
+            verification,
+          }),
+        )
+      } else {
+        this.log(`Created the Rust project at ${root}`)
+        if (result.pendingSetup.length) this.log(result.pendingSetup.join('\n'))
+        if (verification)
+          this.log('report' in verification ? verification.report : verification.error)
+      }
+      if (verification && ('error' in verification || !verification.ok)) this.exit(1)
+      return
+    }
+
     let templateFramework: string | undefined
 
     // Template resolution: --template populates --type, --packages, and --no-interactive.
