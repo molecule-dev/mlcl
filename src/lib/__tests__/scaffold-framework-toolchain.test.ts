@@ -208,10 +208,14 @@ describe.each(FRAMEWORKS)('a fresh %s app', (framework) => {
       expect(config).toContain("environment: 'node'")
       return
     }
+    const config = await readFile(join(roots[framework], 'vite.config.ts'), 'utf8')
+    if (bundler === 'sveltekit') {
+      expect(config).toContain("environment: 'node'")
+      return
+    }
     // createFrameworkViteConfig sets test.environment: 'node' in the app's own config,
     // which a framework plugin's preference (vite-plugin-solid's jsdom) does not
     // override; nothing the scaffold adds may set another one.
-    const config = await readFile(join(roots[framework], 'vite.config.ts'), 'utf8')
     expect(config).toContain('createFrameworkViteConfig(branding, {')
     expect(config).not.toMatch(/environment:/)
   })
@@ -238,7 +242,7 @@ describe.each(FRAMEWORKS)('a fresh %s app', (framework) => {
   // does not (a SvelteKit app did, with React's entry names).
   it('warms up only files it wrote', async () => {
     const bundler = loadAppFrameworks()[framework]?.bundler
-    if (bundler === 'astro' || bundler === 'next') return
+    if (bundler === 'astro' || bundler === 'next' || bundler === 'sveltekit') return
     const config = await readFile(join(roots[framework], 'vite.config.ts'), 'utf8')
     // `warmup` is the server.warmup.clientFiles list createFrameworkViteConfig sets.
     const list = /\bwarmup:\s*\[([^\]]*)\]/.exec(config)?.[1]

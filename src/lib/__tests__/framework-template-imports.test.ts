@@ -58,6 +58,7 @@ describe.each([
   'vue',
   'solid',
   'svelte',
+  'sveltekit',
   'angular',
   'react-native-web',
   'nextjs',
