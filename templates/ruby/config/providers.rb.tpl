@@ -17,5 +17,4 @@ secret = ENV.fetch('JWT_SECRET') { Application.config.secret_key_base }
 tokens = Molecule::Tokens.new(secret:, private_key: ENV.fetch('JWT_PRIVATE_KEY', nil),
                               lifetime: ENV.fetch('JWT_EXPIRES_TIME', 604_800))
 Molecule::Bond.bond(:jwt, tokens)
-Molecule::Bond.bond(:limiter, ActiveSupport::Cache::MemoryStore.new)
 Molecule::Bond.bond(:realtime, Molecule::Presence.new) if packages.include?('@molecule/api-realtime-ws')

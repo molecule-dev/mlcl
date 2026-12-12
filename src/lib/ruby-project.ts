@@ -10,16 +10,25 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = 'f512901761e49961603a06eef387426158efcbd3'
+const runtime = 'd90e2a06c6ca94351e89c0228ec5960cc7654cbc'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: ['anthropic', 'openai', 'alibaba', 'deepseek', 'minimax', 'moonshot', 'xai', 'zhipu'],
   password: ['bcrypt', 'scrypt'],
   encryption: ['aes', 'webcrypto'],
   database: ['sqlite', 'postgresql'],
+  'rate-limit': ['memory', 'redis'],
+  'error-tracking': ['console'],
+  logger: ['console', 'loglevel'],
+  notifications: ['slack', 'webhook'],
+  activity: ['console', 'http'],
+  sms: ['capture'],
+  push: ['capture'],
+  channel: ['capture'],
+  webhook: ['capture'],
   cache: ['memory', 'redis', 'memcached'],
   emails: ['capture', 'mailgun', 'sendgrid'],
-  analytics: ['mixpanel', 'posthog', 'axiom'],
+  analytics: ['http', 'mixpanel', 'posthog', 'axiom'],
   secrets: ['env', 'doppler'],
   queue: ['memory', 'redis', 'rabbitmq'],
   realtime: ['ws'],
@@ -107,6 +116,7 @@ export async function createRubyProject(
   const defaults = [
     'database-sqlite',
     'password-bcrypt',
+    'rate-limit-memory',
     'cache-memory',
     'queue-memory',
     'emails-capture',

@@ -63,6 +63,15 @@ async function verifyBonds(dir, expected) {
     key = SecureRandom.uuid
     cache.set(key, false, ttl: 30)
     abort 'Cache round trip failed' unless cache.get(key) == false && cache.delete(key)
+    limiter = Molecule::Bond.require('rate-limit')
+    begin
+      abort 'Rate limit failed to admit' unless limiter.consume(key, 1, { max: 1 })[:allowed]
+      abort 'Rate limit overrun' if limiter.consume(key, 1, { max: 1 })[:allowed]
+      limiter.refund(key)
+      abort 'Rate limit refund failed' unless limiter.consume(key, 1, { max: 1 })[:allowed]
+    ensure
+      limiter.reset(key)
+    end
     queue = Molecule::Bond.require(:queue)
     begin
       channel = queue.queue(key)
@@ -110,6 +119,7 @@ async function exercise(cwd, dir) {
   const swaps = [
     ['password-bcrypt', 'password-scrypt'],
     ['database-sqlite', 'database-postgresql'],
+    ['rate-limit-memory', 'rate-limit-redis'],
     ['cache-memory', 'cache-memcached'],
     ['cache-memcached', 'cache-redis'],
     ['emails-capture', 'emails-sendgrid'],
@@ -125,6 +135,7 @@ async function exercise(cwd, dir) {
   }
   await verifyBonds(dir, {
     password: 'Scrypt',
+    'rate-limit': 'RedisRateLimit',
     cache: 'RedisCache',
     email: 'SendGrid',
     queue: 'RabbitQueue',
@@ -135,6 +146,7 @@ async function exercise(cwd, dir) {
   for (const [oldName, newName] of swaps.reverse()) await swap(cwd, dir, newName, oldName)
   await verifyBonds(dir, {
     password: 'Passwords',
+    'rate-limit': 'MemoryRateLimit',
     cache: 'MemoryCache',
     email: 'Capture',
     queue: 'MemoryQueue',
