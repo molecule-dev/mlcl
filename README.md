@@ -2830,12 +2830,13 @@ Deploy a staging environment for the current branch
 
 ```
 USAGE
-  $ mlcl stage up [-b <value>] [-d <value>] [--skip-build] [-p <value>]
+  $ mlcl stage up [-b <value>] [-d <value>] [--skip-build] [--check] [-p <value>]
 
 FLAGS
   -b, --branch=<value>        Branch name (defaults to current git branch)
   -d, --driver=<value>        Staging driver to use (defaults to first available)
   -p, --project-path=<value>  [default: .] Path to the project root
+      --check                 Validate Go Docker Compose configuration without deploying
       --skip-build            Skip building before deploying
 
 DESCRIPTION
@@ -2847,6 +2848,8 @@ EXAMPLES
   $ mlcl stage up --branch feature/login
 
   $ mlcl stage up --skip-build
+
+  $ mlcl stage up --check
 ```
 
 _See code: [src/commands/stage/up.ts](https://github.com/molecule-dev/mlcl/blob/v2.1.83/src/commands/stage/up.ts)_
@@ -3515,6 +3518,7 @@ ALIASES
 - [AI agents guide](docs/AGENTS-AND-HARNESSES.md) — every harness, every method
 - [Integrating into an existing app](docs/INTEGRATE-EXISTING-APP.md)
 - [Scaffolding APIs for Bun, Deno, and Cloudflare Workers](docs/API-RUNTIMES.md)
+- [Creating a standalone Rust API or a React app with a Rust backend](docs/RUST-BACKEND.md)
 - [Graduating from a vibe-coded prototype](docs/FROM-VIBECODING.md) — Lovable / v0 / bolt.new / Replit → production
 
 ## License

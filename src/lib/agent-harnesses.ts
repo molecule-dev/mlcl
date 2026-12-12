@@ -136,6 +136,8 @@ export const MCP_SERVER_ENV_VARS = [
   'MOLECULE_RELEASES_URL',
   'MOLECULE_RELEASES_FILE',
   'MOLECULE_UPGRADE_CHECK',
+  // The configured API port when checking a Go full-stack project.
+  'PORT',
   // The network: a proxy and its CA, which npm, Playwright and Node's fetch read.
   'HTTPS_PROXY',
   'HTTP_PROXY',

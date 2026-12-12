@@ -14,11 +14,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { Config } from '@oclif/core'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { clearRegistryCache } from '../../lib/registry.js'
 import { Registry } from '../../lib/schema.js'
 import SyncRegistry from '../sync-registry.js'
+
+// Exercise the real registry sync while the dedicated metadata tests cover npm responses.
+vi.mock('../../lib/scaffold-node-metadata.js', () => ({
+  scaffoldNodePinMetadata: vi.fn().mockResolvedValue({}),
+}))
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
 const A = 'packages/api/utilities/probe-a'
@@ -48,6 +53,7 @@ describe('sync-registry reads molecule HEAD unless package directories are named
   let tmp: string
   let molecule: string
   let registryPath: string
+  let scaffoldPins: Registry['toolchainEngines']
   const origRegistryEnv = process.env.MLCL_REGISTRY_PATH
   const origPackagesEnv = process.env.MOLECULE_PACKAGES_DIR
 
@@ -64,6 +70,8 @@ describe('sync-registry reads molecule HEAD unless package directories are named
 
   beforeAll(async () => {
     config = await Config.load({ root: MLCL_ROOT })
+    const checkedInRegistry = JSON.parse(await readFile(join(MLCL_ROOT, 'registry.json'), 'utf8'))
+    scaffoldPins = checkedInRegistry.toolchainEngines
   }, 30_000)
 
   beforeEach(async () => {
@@ -86,6 +94,9 @@ describe('sync-registry reads molecule HEAD unless package directories are named
     registryPath = join(tmp, 'registry.json')
     const fixture = {
       version: 1,
+      // The command also scans the CLI's shared app templates. Their checked-in
+      // pin metadata lets this fixture exercise the Git behavior without npm requests.
+      toolchainEngines: scaffoldPins,
       packages: {
         '@molecule/api-probe-a': entry(A, 'Probe A'),
         '@molecule/api-probe-b': entry(B, 'Probe B'),

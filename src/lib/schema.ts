@@ -1533,6 +1533,739 @@ export const AppFrameworkConfig = z.object({
 
 export type AppFrameworkConfig = z.infer<typeof AppFrameworkConfig>
 
+const GoModuleVersion = z.string().regex(/^v\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/)
+const GoProviderPath = z.string().regex(/^[a-z][a-z0-9/]+$/)
+const GoEnvironmentName = z.string().regex(/^[A-Z_][A-Z_0-9]*$/)
+const GoRemoteSearchConfig = z.object({
+  path: GoProviderPath,
+  apiKeyEnv: GoEnvironmentName,
+  prefixEnv: GoEnvironmentName,
+})
+
+/** Runtime coordinates and typed scaffold wiring for packages implemented in Go. */
+export const GoApiRegistry = z.object({
+  module: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9./_-]+$/),
+  version: GoModuleVersion,
+  goVersion: z.string().regex(/^\d+\.\d+(?:\.\d+)?$/),
+  defaultDatabase: z.string(),
+  defaultPackages: z.array(z.string()),
+  packages: z.record(
+    z.string(),
+    z.object({
+      requires: z.array(z.string()).optional(),
+      minimumRuntime: GoModuleVersion.optional(),
+      passwordHash: z.enum(['bcrypt', 'scrypt']).optional(),
+      localeCatalog: z
+        .string()
+        .regex(/^[a-z][a-z0-9-]*$/)
+        .optional(),
+      library: z
+        .object({
+          path: GoProviderPath,
+          entryPoint: z.string().regex(/^[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)?$/),
+        })
+        .optional(),
+      realtime: z
+        .object({
+          path: GoProviderPath,
+          route: z.enum(['/sse', '/ws', '/socket.io']),
+        })
+        .optional(),
+      externalAuth: z.object({ kind: z.literal('supabase'), path: GoProviderPath }).optional(),
+      esign: z.object({ kind: z.literal('hellosign'), path: GoProviderPath }).optional(),
+      kyc: z.object({ kind: z.literal('stripe-identity'), path: GoProviderPath }).optional(),
+      shipping: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('easypost'),
+            path: z.literal('bonds/shipping/easypost'),
+            apiKeyEnv: z.literal('EASYPOST_API_KEY'),
+            endpoint: z.literal('https://api.easypost.com/v2'),
+          }),
+          z.object({
+            kind: z.literal('shippo'),
+            path: z.literal('bonds/shipping/shippo'),
+            apiKeyEnv: z.literal('SHIPPO_API_KEY'),
+            endpoint: z.literal('https://api.goshippo.com'),
+          }),
+        ])
+        .optional(),
+      moderationClassifier: z
+        .object({ kind: z.enum(['molecule', 'openai']), path: GoProviderPath })
+        .optional(),
+      chat: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('compatible'),
+            profile: z.enum([
+              'openai',
+              'deepseek',
+              'moonshot',
+              'alibaba',
+              'xai',
+              'zhipu',
+              'minimax',
+              'local',
+            ]),
+            settings: z.array(GoEnvironmentName),
+          }),
+          z.object({
+            kind: z.literal('anthropic'),
+            apiKeyEnv: GoEnvironmentName,
+            baseUrlEnv: GoEnvironmentName,
+            modelEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('google'),
+            apiKeyEnv: GoEnvironmentName,
+            baseUrlEnv: GoEnvironmentName,
+            modelEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      stagingDriver: z
+        .object({
+          path: GoProviderPath,
+          offlineEmbeddingsMinimumRuntime: GoModuleVersion.optional(),
+        })
+        .optional(),
+      database: z
+        .object({
+          path: z.string().regex(/^[a-z][a-z0-9/]+$/),
+          env: z.string().regex(/^[A-Z_][A-Z_0-9]*$/),
+          testEnv: z
+            .string()
+            .regex(/^[A-Z_][A-Z_0-9]*$/)
+            .optional(),
+          fallback: z.string().optional(),
+          int8AsStringEnv: GoEnvironmentName.optional(),
+        })
+        .optional(),
+      resource: z
+        .string()
+        .regex(/^Resource[A-Z][A-Za-z0-9]+$/)
+        .optional(),
+      featureFlags: z.object({ path: z.string().regex(/^[a-z][a-z0-9/]+$/) }).optional(),
+      notificationCenter: z.object({ path: z.string().regex(/^[a-z][a-z0-9/]+$/) }).optional(),
+      accessConfig: z.literal(true).optional(),
+      permissionsProvider: z
+        .object({
+          path: z.string().regex(/^[a-z][a-z0-9/]+$/),
+          kind: z.enum(['custom', 'casbin']),
+        })
+        .optional(),
+      rateLimiter: z
+        .object({
+          path: z.string().regex(/^[a-z][a-z0-9/]+$/),
+          kind: z.enum(['memory', 'redis']),
+        })
+        .optional(),
+      cache: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('memory'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('redis'),
+            path: GoProviderPath,
+            namespaceEnv: GoEnvironmentName,
+            urlEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('memcached'),
+            path: GoProviderPath,
+            namespaceEnv: GoEnvironmentName,
+            serversEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      defaultHTTPProvider: z.string().optional(),
+      http: z
+        .object({
+          kind: z.enum(['fetch', 'axios']),
+          path: GoProviderPath,
+          baseUrlEnv: GoEnvironmentName,
+        })
+        .optional(),
+      defaultLoggerProvider: z.string().optional(),
+      logger: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.enum(['console', 'pino', 'winston']),
+            path: GoProviderPath,
+            levelEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('axiom'),
+            path: GoProviderPath,
+            levelEnv: GoEnvironmentName,
+            httpPath: GoProviderPath,
+            tokenEnv: GoEnvironmentName,
+            datasetEnv: GoEnvironmentName,
+            organizationEnv: GoEnvironmentName,
+            edgeUrlEnv: GoEnvironmentName,
+            defaultOrigin: z.string().regex(/^https:\/\/[a-z0-9]+(?:[.-][a-z0-9]+)+$/),
+            edgeHostSuffix: z.string().regex(/^\.[a-z0-9]+(?:\.[a-z0-9]+)+$/),
+          }),
+        ])
+        .optional(),
+      defaultProcessLifecycleProvider: z.string().optional(),
+      processLifecycle: z.object({ kind: z.literal('nethttp'), path: GoProviderPath }).optional(),
+      defaultQueueProvider: z.string().optional(),
+      defaultCronProvider: z.string().optional(),
+      defaultTemplatingProvider: z.string().optional(),
+      templating: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('handlebars'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('mjml'),
+            path: GoProviderPath,
+            nodeDirEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      cron: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('inprocess'),
+            path: GoProviderPath,
+            timezoneEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('bullmq'),
+            path: GoProviderPath,
+            timezoneEnv: GoEnvironmentName,
+            redisEnv: GoEnvironmentName,
+            queueEnv: GoEnvironmentName,
+            nodeDirEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      queue: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('memory'), path: GoProviderPath }),
+          z.object({
+            kind: z.enum(['redis', 'rabbitmq']),
+            path: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+            scopeEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('sqs'),
+            path: GoProviderPath,
+            regionEnv: GoEnvironmentName,
+            accountEnv: GoEnvironmentName,
+            scopeEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      defaultUptimeProvider: z.string().optional(),
+      vectorStore: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('memory'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('pgvector'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+            namespaceEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('chroma'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+            namespaceEnv: GoEnvironmentName,
+            apiKeyEnv: GoEnvironmentName,
+            tenantEnv: GoEnvironmentName,
+            databaseEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('pinecone'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            prefixEnv: GoEnvironmentName,
+            cloudEnv: GoEnvironmentName,
+            regionEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      embeddings: z
+        .union([
+          z.object({
+            kind: z.enum(['gemini', 'molecule', 'openai']),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            fallbackKeyEnv: GoEnvironmentName.optional(),
+            baseUrlEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.enum(['local', 'embeddinggemma']),
+            path: GoProviderPath,
+            modelPathEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      imageGeneration: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('molecule'),
+            path: z.literal('bonds/aiimage/molecule'),
+            apiKeyEnv: z.literal('MOLECULE_API_KEY'),
+            servicesURL: z.literal('https://api.molecule.dev/api/v1/services'),
+          }),
+          z.object({
+            kind: z.literal('minimax'),
+            path: z.literal('bonds/aiimage/minimax'),
+            apiKeyEnv: z.literal('MINIMAX_API_KEY'),
+            baseURL: z.literal('https://api.minimax.io'),
+          }),
+          z.object({
+            kind: z.literal('openai'),
+            path: z.literal('bonds/aiimage/openai'),
+            apiKeyEnv: z.literal('OPENAI_API_KEY'),
+            baseURL: z.literal('https://api.openai.com'),
+          }),
+          z.object({
+            kind: z.literal('stability'),
+            path: z.literal('bonds/aiimage/stability'),
+            apiKeyEnv: z.literal('STABILITY_API_KEY'),
+            baseURL: z.literal('https://api.stability.ai'),
+          }),
+        ])
+        .optional(),
+      translation: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('amazon'),
+            path: GoProviderPath,
+            regionEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('bergamot'),
+            path: GoProviderPath,
+            cacheDirEnv: GoEnvironmentName,
+            wasmPathEnv: GoEnvironmentName,
+            gluePathEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('molecule'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('cloud'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            endpoint: z.string().regex(/^https:\/\/[a-z0-9]+(?:[.-][a-z0-9]+)+$/),
+            freeTier: z
+              .object({
+                keySuffix: z.string().regex(/^:[a-z0-9]{1,12}$/),
+                endpoint: z.string().regex(/^https:\/\/[a-z0-9]+(?:[.-][a-z0-9]+)+$/),
+              })
+              .optional(),
+          }),
+        ])
+        .optional(),
+      paymentProvider: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('capture'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            enabledEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            webhookSecretEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('stripe'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            httpPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            webhookSecretEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('revenuecat'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            webhookAuthEnv: GoEnvironmentName,
+            webhookSecretEnv: GoEnvironmentName,
+            sandboxEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      analytics: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('axiom'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            tokenEnv: GoEnvironmentName,
+            datasetEnv: GoEnvironmentName,
+            organizationEnv: GoEnvironmentName,
+            edgeUrlEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('http'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('mixpanel'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            tokenEnv: GoEnvironmentName,
+            hostEnv: GoEnvironmentName,
+            groupTypeEnv: GoEnvironmentName,
+            defaultHost: z.url(),
+            cloudOrigins: z.array(z.url()).nonempty(),
+          }),
+          z.object({
+            kind: z.literal('posthog'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            hostEnv: GoEnvironmentName,
+            groupTypeEnv: GoEnvironmentName,
+            defaultHost: z.url(),
+            cloudOrigins: z.array(z.url()).nonempty(),
+          }),
+        ])
+        .optional(),
+      geolocation: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('mapbox'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('nominatim'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            baseUrlEnv: GoEnvironmentName,
+            userAgentEnv: GoEnvironmentName,
+            emailEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('photon'),
+            path: GoProviderPath,
+            httpPath: GoProviderPath,
+            baseUrlEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      webContent: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('readability'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('molecule'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            servicesUrlEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      image: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('jimp'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('sharp'),
+            path: GoProviderPath,
+            imageMagickEnv: GoEnvironmentName,
+            ffmpegEnv: GoEnvironmentName,
+            avifEncoderEnv: GoEnvironmentName.optional(),
+          }),
+          z.object({
+            kind: z.literal('molecule'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            servicesUrlEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      webSearch: z
+        .object({
+          kind: z.enum(['brave', 'molecule']),
+          path: GoProviderPath,
+          apiKeyEnv: GoEnvironmentName,
+        })
+        .optional(),
+      webhookCapture: z.object({ path: GoProviderPath, sinkPath: GoProviderPath }).optional(),
+      webhookHTTP: z.object({ path: GoProviderPath }).optional(),
+      webhookQueue: z.object({ path: GoProviderPath }).optional(),
+      channelCapture: z.object({ path: GoProviderPath, sinkPath: GoProviderPath }).optional(),
+      uptime: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('fetch'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('molecule'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            servicesUrlEnv: GoEnvironmentName,
+            keyPattern: z.string().min(1),
+          }),
+        ])
+        .optional(),
+      speech: z
+        .union([
+          z.object({
+            kind: z.enum(['molecule', 'openai']),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('whistle'),
+            path: GoProviderPath,
+            nodeDirEnv: GoEnvironmentName,
+            enginePathEnv: GoEnvironmentName,
+            wasmPathEnv: GoEnvironmentName,
+            weightsPathEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      ocr: z
+        .object({
+          kind: z.enum(['tesseract', 'textract', 'molecule', 'llm', 'teleocr']),
+          path: GoProviderPath,
+        })
+        .optional(),
+      summarization: z
+        .object({
+          path: GoProviderPath,
+          apiKeyEnv: GoEnvironmentName,
+        })
+        .optional(),
+      videoGeneration: z
+        .object({
+          path: GoProviderPath,
+          apiKeyEnv: GoEnvironmentName,
+        })
+        .optional(),
+      modelHosting: z
+        .object({
+          kind: z.enum(['docker', 'cloud-run', 'koyeb', 'modal', 'runpod']),
+          path: GoProviderPath,
+        })
+        .optional(),
+      codeSandbox: z
+        .object({
+          kind: z.enum(['docker', 'e2b', 'flyio', 'sprites']),
+          path: GoProviderPath,
+        })
+        .optional(),
+      videoRooms: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('daily'),
+            path: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('livekit'),
+            path: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+            apiKeyEnv: GoEnvironmentName,
+            apiSecretEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
+      uploads: z
+        .union([
+          z.object({
+            kind: z.literal('s3'),
+            path: GoProviderPath,
+            bucketEnv: GoEnvironmentName,
+            prefixEnv: GoEnvironmentName,
+            regionEnv: GoEnvironmentName,
+            endpointEnv: GoEnvironmentName,
+            pathStyleEnv: GoEnvironmentName,
+            accessKeyEnv: GoEnvironmentName,
+            secretKeyEnv: GoEnvironmentName,
+            sessionTokenEnv: GoEnvironmentName,
+          }),
+          z.object({
+            path: GoProviderPath,
+            directoryEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('mirror'),
+            path: GoProviderPath,
+            filesystem: z.string().min(1),
+            s3: z.string().min(1),
+          }),
+        ])
+        .optional(),
+      search: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.enum(['sqlite', 'postgres']),
+            path: GoProviderPath,
+            database: z.string(),
+          }),
+          GoRemoteSearchConfig.extend({
+            kind: z.literal('elasticsearch'),
+            urlEnv: GoEnvironmentName,
+            defaultURL: z.url(),
+            usernameEnv: GoEnvironmentName,
+            passwordEnv: GoEnvironmentName,
+          }),
+          GoRemoteSearchConfig.extend({
+            kind: z.literal('meilisearch'),
+            urlEnv: GoEnvironmentName,
+            defaultURL: z.url(),
+          }),
+          GoRemoteSearchConfig.extend({
+            kind: z.literal('typesense'),
+            hostEnv: GoEnvironmentName,
+            portEnv: GoEnvironmentName,
+            protocolEnv: GoEnvironmentName,
+            defaultHost: z.string().min(1),
+            defaultPort: z.number().int().min(1).max(65535),
+            defaultProtocol: z.enum(['http', 'https']),
+          }),
+        ])
+        .optional(),
+      smtp: z
+        .object({
+          path: GoProviderPath,
+          hostEnv: GoEnvironmentName,
+          portEnv: GoEnvironmentName,
+          tlsEnv: GoEnvironmentName,
+          userEnv: GoEnvironmentName,
+          passwordEnv: GoEnvironmentName,
+          accessTokenEnv: GoEnvironmentName,
+          fromEnv: GoEnvironmentName,
+          originEnv: GoEnvironmentName,
+        })
+        .optional(),
+      emailTransport: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('capture'),
+            path: GoProviderPath,
+            sinkPath: GoProviderPath,
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('sendmail'),
+            path: GoProviderPath,
+            executableEnv: GoEnvironmentName,
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('mailgun'),
+            path: z.literal('bonds/emails/mailgun'),
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            apiKeyEnv: z.literal('MAILGUN_API_KEY'),
+            domainEnv: z.literal('MAILGUN_DOMAIN'),
+            apiHostEnv: z.literal('MAILGUN_API_HOST'),
+            sandboxEnv: z.literal('MAILGUN_TEST_MODE'),
+            apiOrigin: z.literal('https://api.mailgun.net'),
+            euApiOrigin: z.literal('https://api.eu.mailgun.net'),
+          }),
+          z.object({
+            kind: z.literal('resend'),
+            path: z.literal('bonds/emails/resend'),
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            apiKeyEnv: z.literal('RESEND_API_KEY'),
+            apiOrigin: z.literal('https://api.resend.com'),
+          }),
+          z.object({
+            kind: z.literal('ses'),
+            path: z.literal('bonds/emails/ses'),
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            regionEnv: z.literal('AWS_SES_REGION'),
+            endpointEnv: z.literal('AWS_SES_ENDPOINT'),
+          }),
+          z.object({
+            kind: z.literal('sendgrid'),
+            path: z.literal('bonds/emails/sendgrid'),
+            fromEnv: GoEnvironmentName,
+            originEnv: GoEnvironmentName,
+            apiKeyEnv: z.literal('SENDGRID_API_KEY'),
+            apiOrigin: z.literal('https://api.sendgrid.com'),
+          }),
+        ])
+        .optional(),
+      webPush: z
+        .object({
+          path: GoProviderPath,
+          subjectEnv: GoEnvironmentName,
+          publicKeyEnv: GoEnvironmentName,
+          privateKeyEnv: GoEnvironmentName,
+        })
+        .optional(),
+      sms: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('twilio'),
+            path: z.literal('bonds/sms/twilio'),
+            accountSIDEnv: z.literal('TWILIO_ACCOUNT_SID'),
+            authTokenEnv: z.literal('TWILIO_AUTH_TOKEN'),
+            fromEnv: z.literal('TWILIO_FROM_NUMBER'),
+            messagingServiceSIDEnv: z.literal('TWILIO_MESSAGING_SERVICE_SID'),
+            apiOrigin: z.literal('https://api.twilio.com'),
+          }),
+          z.object({
+            kind: z.literal('vonage'),
+            path: z.literal('bonds/sms/vonage'),
+            apiKeyEnv: z.literal('VONAGE_API_KEY'),
+            apiSecretEnv: z.literal('VONAGE_API_SECRET'),
+            fromEnv: z.literal('VONAGE_FROM_NUMBER'),
+            apiOrigin: z.literal('https://rest.nexmo.com'),
+          }),
+        ])
+        .optional(),
+      errorTracking: z
+        .discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('console'),
+            path: z.literal('bonds/errortracking/console'),
+          }),
+          z.object({
+            kind: z.literal('sentry'),
+            path: z.literal('bonds/errortracking/sentry'),
+            dsnEnv: z.literal('SENTRY_DSN'),
+            environmentEnv: z.literal('SENTRY_ENVIRONMENT'),
+            tracesSampleRateEnv: z.literal('SENTRY_TRACES_SAMPLE_RATE'),
+          }),
+        ])
+        .optional(),
+      oauth: z
+        .object({
+          name: z.string().regex(/^[a-z][a-z0-9]*$/),
+          path: z.string().regex(/^[a-z][a-z0-9/]+$/),
+          clientIdEnv: z.string().regex(/^[A-Z_][A-Z_0-9]*$/),
+          clientSecretEnv: z.string().regex(/^[A-Z_][A-Z_0-9]*$/),
+          appleSigning: z
+            .object({
+              teamIdEnv: z.literal('OAUTH_APPLE_TEAM_ID'),
+              keyIdEnv: z.literal('OAUTH_APPLE_KEY_ID'),
+              privateKeyEnv: z.literal('OAUTH_APPLE_PRIVATE_KEY'),
+            })
+            .optional(),
+        })
+        .refine(({ name, appleSigning }) => (name === 'apple') === Boolean(appleSigning))
+        .optional(),
+    }),
+  ),
+})
+
+/** Go scaffold configuration selected from the central registry. */
+export type GoApiRegistry = z.infer<typeof GoApiRegistry>
+
 /**
  * Staging driver configuration for ephemeral branch-per-feature environments.
  * Each entry describes a deployment driver (e.g. Docker Compose, Fly.io)
@@ -1642,6 +2375,7 @@ export type PythonApiRegistry = z.infer<typeof PythonApiRegistry>
 export const Registry = z
   .object({
     version: z.literal(1),
+    goApi: GoApiRegistry.optional(),
     packages: z.record(z.string(), RegistryEntry),
     pythonApi: PythonApiRegistry.optional(),
     typeDefaults: z

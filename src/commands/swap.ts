@@ -16,6 +16,7 @@ import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { appendSecretsToEnvFile, type EnvAppendResult } from '../lib/env-file.js'
 import { collectSecrets } from '../lib/features.js'
 import { formatGeneratedFiles } from '../lib/format.js'
+import { changeGoProject, detectGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
 import {
   applyBondSwap,
@@ -31,6 +32,7 @@ import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js
 import { withProjectLock } from '../lib/project-lock.js'
 import { changePythonProject, detectPythonProject } from '../lib/python-project.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
+import { detectRustProject, swapRustProvider } from '../lib/rust-project.js'
 import { syncProjectAssets } from '../lib/scaffold.js'
 import type { InferredPackage } from '../lib/schema.js'
 import { createSpinner } from '../lib/spinner.js'
@@ -101,6 +103,20 @@ export default class Swap extends Command {
       return
     }
     const target = await this.resolveTarget(args, flags)
+    if ('rustPath' in target) {
+      await swapRustProvider(target.rustPath, args.molecule, flags.replace)
+      this.log(`Selected ${args.molecule} in ${target.rustPath}`)
+      return
+    }
+    if ('goRoot' in target) {
+      if (flags.runtime !== undefined) this.error('Omit --runtime when wiring a Go API.')
+      await changeGoProject(target.goRoot, [args.molecule], 'swap', {
+        replace: flags.replace,
+        install: flags.install,
+      })
+      this.log(`Wired ${args.molecule} in ${target.goRoot}`)
+      return
+    }
     assertRuntimePackages(projectApiRuntimeConfig(target.projectPath), [target.newName])
     // Lock the directory npm installs into for the project the swap changes.
     await withProjectLock(npmInstallRoot(target.projectPath), () => this.swapWith(flags, target), {
@@ -113,18 +129,21 @@ export default class Swap extends Command {
    *
    * @param args - The command arguments.
    * @param flags - The command flags.
-   * @returns The provider, the interface it implements, its stack, the project directory and the
-   *   registry it was read from.
+   * @returns A Go API directory or the JavaScript provider and its project metadata.
    */
   private async resolveTarget(
     args: Interfaces.InferredArgs<typeof Swap.args>,
     flags: Interfaces.InferredFlags<typeof Swap.flags>,
-  ): Promise<SwapTarget> {
+  ): Promise<SwapTarget | { goRoot: string } | { rustPath: string }> {
+    const goRoot = detectGoProject(process.cwd())
+    if (goRoot && !args.molecule.startsWith('@molecule/app-')) return { goRoot }
     setTelemetryContext({
       swapTo: args.molecule?.slice(0, 80),
       swapFrom: flags.replace?.slice(0, 80),
     })
     const newName = args.molecule
+    const rustPath = detectRustProject(process.cwd())
+    if (rustPath && newName.startsWith('@molecule/api-')) return { rustPath }
 
     p.intro(chalk.bgCyan(` ${t('commands.swap.labels.intro')} `))
 

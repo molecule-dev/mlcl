@@ -24,7 +24,12 @@ function checkPort(host: string, port: number): Promise<void> {
 }
 
 /** A response's headers are enough. Keep polling even if a previous connection stalls. */
-function waitForAnswer(url: URL, hosts: readonly string[], signal: AbortSignal): Promise<void> {
+function waitForAnswer(
+  url: URL,
+  hosts: readonly string[],
+  signal: AbortSignal,
+  requireOk: boolean,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted()
     const requests = new Set<ClientRequest>()
@@ -43,11 +48,17 @@ function waitForAnswer(url: URL, hosts: readonly string[], signal: AbortSignal):
           // Pin localhost to loopback, preserve the Host header and stop at the response headers.
           const request = get(url, { hostname, headers: { host: url.host }, agent: false })
           requests.add(request)
-          request.once('response', () => finish())
-          request.once('information', () => finish())
+          request.once('response', (response) => {
+            const status = response.statusCode ?? 0
+            if (!requireOk || (status >= 200 && status < 300)) finish()
+            else response.destroy()
+          })
+          request.once('information', () => {
+            if (!requireOk) finish()
+          })
           request.once('upgrade', (_response, socket) => {
             socket.destroy()
-            finish()
+            if (!requireOk) finish()
           })
           request.once('close', () => requests.delete(request))
           request.once('error', (_error) => {
@@ -101,7 +112,7 @@ function outputOf(command: CheckCommand | undefined): string {
 
 /** Start one npm script and keep it alive while running the caller's assertion. */
 export async function runServeCheck(
-  step: { dir: string; command: string; ready: URL; run: string },
+  step: { dir: string; command: string; ready: URL; run: string; requireOk?: boolean },
   signal: AbortSignal,
 ): Promise<{ error?: Error; diagnostic: string; log: string }> {
   const hosts = step.ready.hostname === 'localhost' ? ['127.0.0.1', '::1'] : ['127.0.0.1']
@@ -122,7 +133,12 @@ export async function runServeCheck(
     void server.exited.then((exit) => {
       startup.abort(new Error(`The start script ${exitMessage(exit)} before the service answered.`))
     })
-    await waitForAnswer(step.ready, hosts, AbortSignal.any([running, startup.signal]))
+    await waitForAnswer(
+      step.ready,
+      hosts,
+      AbortSignal.any([running, startup.signal]),
+      step.requireOk ?? false,
+    )
 
     running.throwIfAborted()
     assertion = spawnCheckCommand(step.run, step.dir, onOverflow)

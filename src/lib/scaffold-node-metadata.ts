@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 
 import { z } from 'zod'
 
@@ -87,6 +88,18 @@ function sourceNodeEngine(
   return metadata.engines?.node ?? null
 }
 
+async function fetchPinMetadata(url: string): Promise<Response> {
+  const request = (): Promise<Response> => fetch(url, { signal: AbortSignal.timeout(15_000) })
+  let response = await request()
+  for (const wait of [200, 400]) {
+    if (![502, 503, 504].includes(response.status)) break
+    await response.body?.cancel().catch(() => {})
+    await delay(wait)
+    response = await request()
+  }
+  return response
+}
+
 /** Refresh pin-specific metadata for a standalone CLI that ships no lockfile. */
 export async function scaffoldNodePinMetadata(
   registry: Registry,
@@ -111,7 +124,7 @@ export async function scaffoldNodePinMetadata(
     await Promise.all(
       missing.slice(start, start + 16).map(async ([pin, [name, version]]) => {
         const url = remote + name.replace('/', '%2f') + '/' + encodeURIComponent(version)
-        const response = await fetch(url, { signal: AbortSignal.timeout(15_000) })
+        const response = await fetchPinMetadata(url)
         if (response.status === 404) {
           const source = sourceNodeEngine(registry, name, version, moleculeRoot)
           if (source !== undefined) {
