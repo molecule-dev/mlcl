@@ -545,7 +545,9 @@ export default class Add extends Command {
     const appFramework = framework ? loadAppFrameworks()[framework] : undefined
     // Web push depends on a service worker when explicitly requested in a browser project.
     const worker =
-      framework === 'react-native' || appFramework?.bundler === 'nuxt'
+      framework === 'react-native' ||
+      appFramework?.bundler === 'next' ||
+      appFramework?.bundler === 'nuxt'
         ? undefined
         : serviceWorkerPackageFor(names)
     const workerAdded = worker !== undefined && !(worker in projected)

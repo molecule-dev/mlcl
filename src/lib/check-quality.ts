@@ -29,6 +29,7 @@ const IGNORED_DIRS = new Set([
   'node_modules',
   'dist',
   '.vite',
+  '.next',
   '.nuxt',
   '.output',
   'coverage',

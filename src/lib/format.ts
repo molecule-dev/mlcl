@@ -480,6 +480,7 @@ const MAX_FORMAT_PASSES = 4
 const SKIP_DIRS = new Set([
   'node_modules',
   'dist',
+  '.next',
   '.nuxt',
   '.output',
   '.git',
