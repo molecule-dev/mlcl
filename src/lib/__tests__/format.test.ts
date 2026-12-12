@@ -73,6 +73,20 @@ describe('formatGeneratedSource', () => {
     await expect(result).resolves.toContain('<p>{title}</p>')
   })
 
+  it('resolves the Astro formatter before the generated directory exists', async () => {
+    const dir = await createTempDir('generated-astro')
+    await writeFile(
+      join(dir, '.prettierrc'),
+      JSON.stringify({ semi: false, singleQuote: true, plugins: ['prettier-plugin-astro'] }),
+    )
+    const result = formatGeneratedSource(
+      '---\nconst title = "Notes";\n---\n<p>{title}</p>',
+      join(dir, 'src', 'pages', 'index.astro'),
+    )
+    await expect(result).resolves.toContain("const title = 'Notes'\n")
+    await expect(result).resolves.toContain('<p>{title}</p>')
+  })
+
   it('sees a formatter config created after an earlier emission', async () => {
     const dir = await createTempDir('generated-late-config')
     const path = join(dir, 'generated.ts')
