@@ -32,7 +32,7 @@
     "@molecule/app-code-editor": "1.0.3",
     "@molecule/app-command-palette": "1.0.3",
     "@molecule/app-command-palette-cmdk": "1.0.3",
-    "@molecule/app-device": "1.0.3",
+    "@molecule/app-device": "1.1.0",
     "@molecule/app-drag-drop": "1.2.1",
     "@molecule/app-drag-drop-dndkit": "2.0.0",
     "@molecule/app-file-upload": "1.1.0",
