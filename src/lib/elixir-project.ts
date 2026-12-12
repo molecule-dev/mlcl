@@ -9,14 +9,20 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '1316aaa3da76a563c5e21c53d7b7cffd21b5f548'
+const runtime = 'a7da6c371219c67f2a9c753b35515f9e1a4937b1'
 const manifest = 'molecule.elixir.json'
 
-const aiProviders = new Set(
-  ['openai', 'anthropic', 'deepseek', 'moonshot', 'xai', 'alibaba', 'zhipu'].map(
-    (name) => '@molecule/api-ai-' + name,
+const namedProviders = {
+  ai: new Set(
+    ['openai', 'anthropic', 'deepseek', 'moonshot', 'xai', 'alibaba', 'zhipu'].map(
+      (name) => '@molecule/api-ai-' + name,
+    ),
   ),
-)
+  'git-provider': new Set(
+    ['github', 'gitlab', 'gitea', 'smolforge'].map((name) => '@molecule/api-git-provider-' + name),
+  ),
+}
+const namedCategories = ['ai', 'git-provider'] as const
 const providers = {
   'two-factor': ['@molecule/api-two-factor-otplib'],
   password: ['@molecule/api-password-bcrypt', '@molecule/api-password-scrypt'],
@@ -53,7 +59,7 @@ const defaults = [
   '@molecule/api-password',
 ]
 const supported = new Set([
-  ...aiProviders,
+  ...Object.values(namedProviders).flatMap((values) => [...values]),
   ...elixirModules,
   ...defaults,
   ...Object.values(providers).flat(),
@@ -72,6 +78,7 @@ const schema = z.object({
   permissions: z.string().optional(),
   password: z.string(),
   ai: z.array(z.string()),
+  'git-provider': z.array(z.string()),
   weather: z.string().optional(),
 })
 
@@ -100,19 +107,24 @@ export async function changeElixirProject(
     const project = schema.parse(JSON.parse(await readFile(file, 'utf8')))
     const requested = selections(names)
     const selected = new Set([...project.packages, ...names])
-    const ai = names.filter((name) => aiProviders.has(name))
-    if (mode === 'swap' && Object.keys(requested).length + ai.length !== 1)
+    const named = names.filter((name) =>
+      namedCategories.some((key) => namedProviders[key].has(name)),
+    )
+    if (mode === 'swap' && Object.keys(requested).length + named.length !== 1)
       throw new Error('Select one Elixir provider to swap in.')
-    if (ai.length && mode !== 'add') {
+    for (const category of namedCategories) {
+      const incoming = named.filter((name) => namedProviders[category].has(name))
+      if (!incoming.length || mode === 'add') continue
+      const active = project[category]
       if (mode === 'swap') {
-        const old = replace ?? (project.ai.length === 1 ? project.ai[0] : undefined)
-        if (!old || !project.ai.includes(old))
-          throw new Error('Select an active AI provider with --replace.')
-        project.ai = project.ai.filter((name) => name !== old)
-        if (!ai.includes(old)) selected.delete(old)
+        const old = replace ?? (active.length === 1 ? active[0] : undefined)
+        if (!old || !active.includes(old))
+          throw new Error('Select an active ' + category + ' provider with --replace.')
+        project[category] = active.filter((name) => name !== old)
+        if (!incoming.includes(old)) selected.delete(old)
       }
-      selected.add('@molecule/api-ai')
-      project.ai = [...new Set([...project.ai, ...ai])].sort()
+      selected.add('@molecule/api-' + category)
+      project[category] = [...new Set([...project[category], ...incoming])].sort()
     }
     for (const category of categories) {
       const next = requested[category]
@@ -146,7 +158,12 @@ export async function createElixirProject(
   requested: string[],
   install: boolean,
 ): Promise<string[]> {
-  const ai = [...new Set(requested.filter((name) => aiProviders.has(name)))].sort()
+  const named = Object.fromEntries(
+    namedCategories.map((category) => [
+      category,
+      [...new Set(requested.filter((name) => namedProviders[category].has(name)))].sort(),
+    ]),
+  )
   const choices = {
     password: '@molecule/api-password-bcrypt',
     queue: '@molecule/api-queue-memory',
@@ -160,12 +177,12 @@ export async function createElixirProject(
   const cores = ['permissions', 'weather', 'two-factor']
     .filter((name) => name in choices)
     .map((name) => '@molecule/api-' + name)
-  if (ai.length) cores.push('@molecule/api-ai')
+  for (const key of namedCategories) if (named[key]?.length) cores.push('@molecule/api-' + key)
   const packages = [
     ...new Set([...defaults, ...cores, ...Object.values(choices), ...requested]),
   ].sort()
   const files: Record<string, string> = {
-    [manifest]: JSON.stringify({ name, runtime, packages, ai, ...choices }, null, 2) + '\n',
+    [manifest]: JSON.stringify({ name, runtime, packages, ...named, ...choices }, null, 2) + '\n',
     '.gitignore': '/deps/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
     '.formatter.exs': '[inputs: ["mix.exs", "{config,lib,test}/**/*.{ex,exs}"]]\n',
     'mix.exs': `defmodule Api.MixProject do
@@ -264,6 +281,20 @@ named =
     end
   end
 
+git_modules = %{
+  "github" => Molecule.GitProvider.GitHub,
+  "gitlab" => Molecule.GitProvider.GitLab,
+  "gitea" => Molecule.GitProvider.Gitea,
+  "smolforge" => Molecule.GitProvider.SmolForge
+}
+
+git =
+  for package <- manifest["git-provider"] do
+    id = String.replace_prefix(package, "@molecule/api-git-provider-", "")
+    module = Map.fetch!(git_modules, id)
+    {"git-provider", id, Map.put(module.descriptor(), :module, module)}
+  end
+
 password =
   case manifest["password"] do
     "@molecule/api-password-bcrypt" -> Molecule.Password.Bcrypt
@@ -273,7 +304,7 @@ password =
 config :molecule_core,
   providers: providers,
   bonds: bonds,
-  named: named,
+  named: named ++ git,
   packages: manifest["packages"],
   password: password
 
@@ -334,6 +365,13 @@ config :molecule_web, MoleculeWeb.Endpoint,
   test "configured chat providers, credential declarations and password bond" do
     manifest = File.read!("molecule.elixir.json") |> :json.decode()
     assert Molecule.AI.has_provider?() == (length(manifest["ai"]) == 1)
+
+    for package <- manifest["git-provider"] do
+      id = String.replace_prefix(package, "@molecule/api-git-provider-", "")
+      descriptor = Molecule.GitProvider.require_provider(id)
+      assert descriptor.id == id
+      assert "https://" <> _ = descriptor.module.api_base_for_host(descriptor.defaultHost)
+    end
 
     for package <- manifest["ai"] do
       name = String.replace_prefix(package, "@molecule/api-ai-", "")

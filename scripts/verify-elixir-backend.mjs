@@ -69,6 +69,12 @@ async function exercise(root, full) {
     assert(
       lock.split('\n').some((line) => line.includes('"' + name + '":') && line.includes(runtime)),
     )
+  await mlcl(root, 'add', '@molecule/api-git-provider-github', '--inject')
+  await mlcl(root, 'add', '@molecule/api-git-provider-gitea', '--inject')
+  assert.deepEqual((await config())['git-provider'], [
+    '@molecule/api-git-provider-gitea',
+    '@molecule/api-git-provider-github',
+  ])
   await mlcl(root, 'add', '@molecule/api-locales-user', '--inject')
   await mlcl(root, 'add', '@molecule/api-two-factor-otplib', '--inject')
   assert((await config()).packages.includes('@molecule/api-two-factor'))
@@ -97,6 +103,17 @@ async function exercise(root, full) {
   await mlcl(root, 'add', '@molecule/api-ai-moonshot', '--inject')
   await mlcl(root, 'swap', '@molecule/api-ai-deepseek', '--replace', '@molecule/api-ai-moonshot')
   assert.deepEqual((await config()).ai, ['@molecule/api-ai-deepseek', '@molecule/api-ai-openai'])
+  await mlcl(
+    root,
+    'swap',
+    '@molecule/api-git-provider-gitlab',
+    '--replace',
+    '@molecule/api-git-provider-gitea',
+  )
+  assert.deepEqual((await config())['git-provider'], [
+    '@molecule/api-git-provider-github',
+    '@molecule/api-git-provider-gitlab',
+  ])
   await swap('password', 'bcrypt', 'scrypt')
   await swap('weather', 'open-meteo', 'openweather')
   await swap('email', 'mailgun', 'sendgrid')
