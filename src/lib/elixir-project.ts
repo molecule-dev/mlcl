@@ -8,29 +8,48 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'f3bb1bbbcf03c648dd0b9706e4cec708119ee89a'
+const runtime = 'd80ff837bfafdcaa2787e1376931a6f999cf9c81'
 const manifest = 'molecule.elixir.json'
 
-const cacheProviders = [
-  '@molecule/api-cache-memory',
-  '@molecule/api-cache-redis',
-  '@molecule/api-cache-memcached',
+const providers = {
+  cache: [
+    '@molecule/api-cache-memory',
+    '@molecule/api-cache-redis',
+    '@molecule/api-cache-memcached',
+  ],
+  database: ['@molecule/api-database-sqlite', '@molecule/api-database-postgresql'],
+}
+type Category = keyof typeof providers
+const categories = Object.keys(providers) as Category[]
+const defaults = [
+  '@molecule/api-bond',
+  '@molecule/api-cache',
+  '@molecule/api-database',
+  '@molecule/api-resource-user',
+  '@molecule/api-resource-comment',
+  '@molecule/api-realtime-ws',
+  '@molecule/api-password-bcrypt',
 ]
-const supported = new Set(['@molecule/api-bond', '@molecule/api-cache', ...cacheProviders])
+const supported = new Set([...defaults, ...Object.values(providers).flat()])
 const schema = z.object({
   name: z.string(),
   runtime: z.literal(runtime),
   packages: z.array(z.string()),
   cache: z.string(),
+  database: z.string(),
 })
 
-function selectCache(names: string[]): string | undefined {
+function selections(names: string[]): Partial<Record<Category, string>> {
   for (const name of names) {
     if (!supported.has(name)) throw new Error('Unsupported Elixir API package: ' + name)
   }
-  const matches = cacheProviders.filter((item) => names.includes(item))
-  if (matches.length > 1) throw new Error('Select one cache provider at a time.')
-  return matches[0]
+  const result: Partial<Record<Category, string>> = {}
+  for (const category of categories) {
+    const matches = providers[category].filter((item) => names.includes(item))
+    if (matches.length > 1) throw new Error('Select one ' + category + ' provider at a time.')
+    if (matches[0]) result[category] = matches[0]
+  }
+  return result
 }
 
 /** Replace the selected provider atomically. Mix reads the manifest on startup. */
@@ -43,16 +62,18 @@ export async function changeElixirProject(
   await withProjectLock(root, async () => {
     const file = join(root, manifest)
     const project = schema.parse(JSON.parse(await readFile(file, 'utf8')))
-    const cache = selectCache(names)
-    if (mode === 'swap') {
-      if (!cache) throw new Error('Name an Elixir cache provider to swap in.')
-      if (replace && replace !== project.cache)
-        throw new Error('The active cache is ' + project.cache)
-    }
+    const requested = selections(names)
     const selected = new Set([...project.packages, ...names])
-    if (cache && mode !== 'add') {
-      if (cache !== project.cache) selected.delete(project.cache)
-      project.cache = cache
+    if (mode === 'swap' && Object.keys(requested).length !== 1)
+      throw new Error('Select one Elixir provider to swap in.')
+    for (const category of categories) {
+      const next = requested[category]
+      if (!next || mode === 'add') continue
+      const previous = project[category]
+      if (replace && previous !== replace)
+        throw new Error('The active ' + category + ' is ' + previous)
+      if (next !== previous) selected.delete(previous)
+      project[category] = next
     }
     project.packages = [...selected].sort()
     const tmp = file + '.' + process.pid + '.tmp'
@@ -75,13 +96,15 @@ export async function createElixirProject(
   requested: string[],
   install: boolean,
 ): Promise<string[]> {
-  const cache = selectCache(requested) ?? '@molecule/api-cache-memory'
-  const packages = [
-    ...new Set(['@molecule/api-bond', '@molecule/api-cache', cache, ...requested]),
-  ].sort()
+  const choices = {
+    cache: '@molecule/api-cache-memory',
+    database: '@molecule/api-database-sqlite',
+    ...selections(requested),
+  }
+  const packages = [...new Set([...defaults, ...Object.values(choices), ...requested])].sort()
   const files: Record<string, string> = {
-    [manifest]: JSON.stringify({ name, runtime, packages, cache }, null, 2) + '\n',
-    '.gitignore': '/deps/\n/_build/\n.env\nerl_crash.dump\n',
+    [manifest]: JSON.stringify({ name, runtime, packages, ...choices }, null, 2) + '\n',
+    '.gitignore': '/deps/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
     '.formatter.exs': '[inputs: ["mix.exs", "{config,lib,test}/**/*.{ex,exs}"]]\n',
     'mix.exs': `defmodule Api.MixProject do
   use Mix.Project
@@ -103,6 +126,8 @@ export async function createElixirProject(
 end
 `,
     'config/config.exs': `import Config
+
+config :phoenix, :filter_parameters, ["password", "Password", "token", "Token", "secret"]
 
 config :molecule_web, MoleculeWeb.Endpoint,
   adapter: Bandit.PhoenixAdapter,
@@ -131,6 +156,36 @@ cache =
 {module, opts} = cache
 config :molecule_core, providers: [{"cache", module, opts}]
 
+database =
+  case manifest["database"] do
+    "@molecule/api-database-sqlite" ->
+      filename =
+        if config_env() == :test,
+          do: Path.join(System.tmp_dir!(), "molecule-#{System.pid()}.sqlite3"),
+          else: "molecule.sqlite3"
+
+      {Molecule.Database.SQLite,
+       [database: filename, pool_size: 2, journal_mode: :delete, busy_timeout: 5000, log: false]}
+
+    "@molecule/api-database-postgresql" ->
+      {Molecule.Database.PostgreSQL, [url: System.fetch_env!("DATABASE_URL"), log: false]}
+  end
+
+config :molecule_core, database: database
+
+algorithm = System.get_env("JWT_ALGORITHM", "RS256")
+
+private =
+  if config_env() == :prod,
+    do: System.fetch_env!("JWT_PRIVATE_KEY"),
+    else: System.get_env("JWT_PRIVATE_KEY")
+
+config :molecule_core,
+  jwt: [algorithm, private, System.get_env("JWT_PUBLIC_KEY")],
+  lifetime: String.to_integer(System.get_env("JWT_EXPIRES_TIME", "604800"))
+
+config :molecule_web, secure_cookies: config_env() == :prod
+
 secret =
   if config_env() == :prod do
     System.fetch_env!("SECRET_KEY_BASE")
@@ -151,6 +206,19 @@ config :molecule_web, MoleculeWeb.Endpoint,
     assert :ok = Molecule.Cache.set(key, "value", ttl: 30)
     assert {:ok, "value"} = Molecule.Cache.get(key)
     assert Molecule.Cache.delete(key)
+  end
+
+  test "account persistence uses the selected database" do
+    credentials = %{
+      "email" => Ecto.UUID.generate() <> "@example.test",
+      "password" => Ecto.UUID.generate()
+    }
+
+    assert {:ok, {user, token}} = Molecule.Accounts.register(credentials)
+    assert {:ok, account, device, _} = Molecule.Accounts.authenticate(token)
+    assert account.id == user.id
+    Molecule.Accounts.logout(device)
+    assert :error = Molecule.Accounts.authenticate(token)
   end
 
   test "the application serves health through Phoenix" do

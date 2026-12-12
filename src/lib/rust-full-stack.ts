@@ -141,14 +141,25 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     await mkdir(join(app, 'src', '__tests__'), { recursive: true })
     await mkdir(join(app, 'src', 'test-utils'), { recursive: true })
     for (const path of [
-      ...(elixir ? [] : ['e2e/rust-auth.spec.ts']),
+      'e2e/' + backend + '-auth.spec.ts',
       'src/__tests__/Home.test.tsx',
       'src/test-utils/renderApp.tsx',
       'vitest.config.ts',
     ]) {
-      await writeFile(join(app, path), await readFile(join(templates, `${path}.tpl`)), {
-        flag: 'wx',
-      })
+      await writeFile(
+        join(app, path),
+        await readFile(
+          join(
+            elixir && path.startsWith('e2e/')
+              ? join(getTemplatesDir(), 'elixir/full-stack')
+              : templates,
+            `${path}.tpl`,
+          ),
+        ),
+        {
+          flag: 'wx',
+        },
+      )
     }
     for (const path of ['src/components/Header.tsx', 'src/components/Header.test.tsx']) {
       await writeFile(join(app, path), await readFile(join(templates, `${path}.tpl`)))

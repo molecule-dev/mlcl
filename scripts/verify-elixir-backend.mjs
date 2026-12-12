@@ -1,0 +1,200 @@
+/** Run the generated Mix projects and the real Vite/Chromium application. */
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
+
+import { execa } from 'execa'
+
+const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
+const workspace = await mkdtemp(join(tmpdir(), 'elixir-'))
+const env = { SALT_ROUNDS: '10', JWT_EXPIRES_TIME: '1200', JWT_REFRESH_TIME: '1500' }
+const run = (cwd, command, ...args) =>
+  execa(command, args, { cwd, env, stdout: 'inherit', stderr: 'inherit' })
+const mlcl = (cwd, ...args) => run(cwd, process.execPath, cli, ...args)
+async function port() {
+  const listener = createServer()
+  await new Promise((resolve, reject) =>
+    listener.once('error', reject).listen(0, '127.0.0.1', resolve),
+  )
+  const value = listener.address().port
+  await new Promise((resolve) => listener.close(resolve))
+  return String(value)
+}
+async function ready(server, url) {
+  for (let n = 0; n < 360; n++) {
+    if (server.exitCode != null) throw new Error('Server stopped before ' + url)
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(2000) })
+      if (response.ok) return
+    } catch (_error) {
+      // Connection refused and timeouts are expected while the server starts.
+    }
+    await delay(500)
+  }
+  throw new Error('Timed out waiting for ' + url)
+}
+async function exercise(root, full) {
+  const api = full ? join(root, 'api') : root
+  await mlcl(
+    workspace,
+    'create',
+    root,
+    full ? '--backend' : '--language',
+    'elixir',
+    '--type',
+    full ? 'full-stack' : 'api',
+    '--no-interactive',
+    '--no-verify',
+    '--json',
+  )
+  const config = async () => JSON.parse(await readFile(join(api, 'molecule.elixir.json'), 'utf8'))
+  const { runtime } = await config()
+  assert.match(runtime, /^[a-f0-9]{40}$/)
+  const lock = await readFile(join(api, 'mix.lock'), 'utf8')
+  for (const name of ['molecule_web', 'molecule_core'])
+    assert(
+      lock.split('\n').some((line) => line.includes('"' + name + '":') && line.includes(runtime)),
+    )
+  await mlcl(root, 'add', '@molecule/api-cache-memcached', '--inject')
+  assert.equal((await config()).cache, '@molecule/api-cache-memcached')
+  await mlcl(root, 'check', '--steps', 'lint,unit')
+  async function swap(category, from, to) {
+    await mlcl(
+      root,
+      'swap',
+      '@molecule/api-' + category + '-' + to,
+      '--replace',
+      '@molecule/api-' + category + '-' + from,
+    )
+    assert.equal((await config())[category], '@molecule/api-' + category + '-' + to)
+  }
+  await swap('cache', 'memcached', 'redis')
+  await swap('database', 'sqlite', 'postgresql')
+  await run(api, 'mix', 'test')
+  await swap('database', 'postgresql', 'sqlite')
+  await swap('cache', 'redis', 'memcached')
+  await run(api, 'mix', 'test')
+  return runtime
+}
+async function browser(root, runtime) {
+  const api = join(root, 'api')
+  const app = join(root, 'app')
+  const apiPort = await port()
+  let vitePort = await port()
+  while (vitePort === apiPort) vitePort = await port()
+  const origin = 'http://127.0.0.1:' + vitePort
+  const address = '127.0.0.1:' + apiPort
+  const servers = []
+  const start = (cwd, command, args, extra) => {
+    const child = execa(command, args, {
+      cwd,
+      env: { ...env, ...extra },
+      stdout: 'inherit',
+      stderr: 'inherit',
+      reject: false,
+    })
+    servers.push(child)
+    return child
+  }
+  try {
+    await ready(
+      start(api, 'mix', ['phx.server'], { PORT: apiPort, MOLECULE_APP_ORIGIN: origin }),
+      'http://' + address + '/health',
+    )
+    await ready(
+      start(app, process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), '--strictPort'], {
+        VITE_PORT: vitePort,
+        VITE_HOST: '127.0.0.1',
+        VITE_OPEN: 'false',
+        VITE_API_URL: '',
+        MOLECULE_LISTEN_ADDR: address,
+      }),
+      origin + '/health',
+    )
+    const report = join(workspace, 'chromium.json')
+    const config = join(app, 'playwright.elixir.config.ts')
+    await writeFile(
+      config,
+      `import {defineConfig} from '@playwright/test'
+export default defineConfig({testDir:'./e2e',workers:1,retries:0,use:{baseURL:process.env.APP_BASE,launchOptions:{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}}})\n`,
+      { flag: 'wx' },
+    )
+    await execa(
+      process.execPath,
+      [
+        join(root, 'node_modules/@playwright/test/cli.js'),
+        'test',
+        '-c',
+        config,
+        'elixir-auth.spec.ts',
+        '--reporter=line,json',
+      ],
+      {
+        cwd: app,
+        stdout: 'inherit',
+        stderr: 'inherit',
+        env: {
+          ...env,
+          APP_BASE: origin,
+          PLAYWRIGHT_JSON_OUTPUT_FILE: report,
+          MOL_ELIXIR_E2E_SESSION_RENEWAL: '1',
+          MOL_ELIXIR_E2E_REALTIME: '1',
+          MOL_ELIXIR_E2E_COMMENTS: '1',
+        },
+      },
+    )
+    const result = JSON.parse(await readFile(report, 'utf8'))
+    assert.equal(result.stats.expected, 1)
+    assert.equal(result.stats.unexpected + result.stats.flaky + result.stats.skipped, 0)
+    const test = result.suites[0].specs[0].tests[0].results[0]
+    assert.equal(test.status, 'passed')
+    const version = Buffer.from(
+      test.attachments.find((item) => item.name === 'chromium-version').body,
+      'base64',
+    ).toString()
+    assert.match(version, /^\d+(\.\d+){1,3}$/)
+    const steps = test.steps.map((step) => step.title)
+    for (const pattern of [
+      /Register/,
+      /Restore/,
+      /Renew/,
+      /profile/,
+      /password/,
+      /realtime/,
+      /CRUD/,
+      /Sign out/,
+      /private routes/,
+    ])
+      assert(
+        steps.some((title) => pattern.test(title)),
+        pattern.source,
+      )
+    const receipt = {
+      runtime,
+      commit: process.env.GITHUB_SHA,
+      run: process.env.GITHUB_RUN_ID,
+      browser: 'chromium',
+      version,
+      status: test.status,
+      durationMs: test.duration,
+      steps,
+    }
+    await writeFile('elixir-browser-e2e-receipt.json', JSON.stringify(receipt, null, 2) + '\n')
+  } finally {
+    for (const child of servers) child.kill('SIGTERM')
+    await Promise.allSettled(servers)
+  }
+}
+try {
+  const api = await exercise(join(workspace, 'standalone'), false)
+  const full = join(workspace, 'full')
+  const runtime = await exercise(full, true)
+  assert.equal(runtime, api)
+  await browser(full, runtime)
+} finally {
+  await rm(workspace, { recursive: true, force: true })
+}
