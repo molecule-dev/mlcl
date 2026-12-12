@@ -62,6 +62,7 @@ async function verifyBonds(dir, expected) {
     JSON.parse(ARGV.fetch(0)).each do |slot, expected|
       provider = Molecule::Bond.require(slot)
       namespace = slot == 'password' ? Molecule : Molecule::Providers
+      namespace = Molecule::Providers::Sms if slot == 'sms' && expected != 'SmsCapture'
       abort "Wrong provider for #{slot}" unless provider.class == namespace.const_get(expected, false)
     end
     http_class = ARGV.fetch(2) == 'http-axios' ? Molecule::Providers::HttpAxios : Molecule::Providers::HttpFetch
@@ -265,6 +266,9 @@ async function exercise(cwd, dir) {
     'resource-comment',
     'resource-article',
     'resource-tag',
+    'resource-address',
+    'resource-task',
+    'sms-capture',
     'content-moderation-molecule',
     'uptime-fetch',
     'push-capture',
@@ -310,6 +314,11 @@ async function exercise(cwd, dir) {
     ['cache-memcached', 'cache-redis'],
     ['emails-capture', 'emails-sendmail'],
     ['emails-sendmail', 'emails-sendgrid'],
+    ['emails-sendgrid', 'emails-mailgun'],
+    ['emails-mailgun', 'emails-resend'],
+    ['emails-resend', 'emails-ses'],
+    ['sms-capture', 'sms-twilio'],
+    ['sms-twilio', 'sms-vonage'],
     ['git-provider-github', 'git-provider-gitlab'],
     ['http-fetch', 'http-axios'],
     ['oauth-github', 'oauth-gitlab'],
@@ -323,6 +332,10 @@ async function exercise(cwd, dir) {
   for (const [oldName, newName] of swaps) {
     await swap(cwd, dir, oldName, newName)
     if (newName === 'secrets-molecule') await verifyBonds(dir, { secrets: 'Vault' })
+    if (newName === 'emails-sendgrid') await verifyBonds(dir, { email: 'SendGrid' })
+    if (newName === 'emails-mailgun') await verifyBonds(dir, { email: 'Mailgun' })
+    if (newName === 'emails-resend') await verifyBonds(dir, { email: 'Resend' })
+    if (newName === 'sms-twilio') await verifyBonds(dir, { sms: 'Twilio' })
     if (newName === 'emails-sendmail') await verifyBonds(dir, { email: 'Sendmail' })
     if (newName === 'queue-redis') await verifyBonds(dir, { queue: 'RedisQueue' })
     if (newName === 'cache-memcached') await verifyBonds(dir, { cache: 'MemcachedCache' })
@@ -331,7 +344,8 @@ async function exercise(cwd, dir) {
     password: 'Scrypt',
     'rate-limit': 'RedisRateLimit',
     cache: 'RedisCache',
-    email: 'SendGrid',
+    email: 'Ses',
+    sms: 'Vonage',
     queue: 'RabbitQueue',
     analytics: 'PostHog',
     secrets: 'Doppler',
@@ -343,6 +357,7 @@ async function exercise(cwd, dir) {
     'rate-limit': 'MemoryRateLimit',
     cache: 'MemoryCache',
     email: 'Capture',
+    sms: 'SmsCapture',
     queue: 'MemoryQueue',
     analytics: 'Mixpanel',
     secrets: 'Environment',

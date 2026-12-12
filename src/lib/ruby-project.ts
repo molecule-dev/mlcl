@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = '42cadfab719f7cefe42b5239cb6844831a61692a'
+const runtime = '94b1b9f266f7ea7ad51eb8b3a180e1dd8b2a38b0'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: ['anthropic', 'openai', 'alibaba', 'deepseek', 'minimax', 'moonshot', 'xai', 'zhipu'],
@@ -25,7 +25,7 @@ const providers = {
   logger: ['console', 'loglevel', 'axiom'],
   notifications: ['slack', 'webhook'],
   activity: ['console', 'http'],
-  sms: ['capture'],
+  sms: ['capture', 'twilio', 'vonage'],
   payments: ['capture'],
   http: ['fetch', 'axios'],
   oauth: ['github', 'gitlab', 'discord', 'linkedin', 'slack', 'facebook', 'twitter'],
@@ -74,7 +74,7 @@ const providers = {
   'equity-prices': ['alpha-vantage', 'iex', 'polygon'],
   weather: ['open-meteo', 'openweather'],
   cache: ['memory', 'redis', 'memcached'],
-  emails: ['capture', 'mailgun', 'sendgrid', 'sendmail'],
+  emails: ['capture', 'mailgun', 'sendgrid', 'sendmail', 'resend', 'ses'],
   analytics: ['http', 'mixpanel', 'posthog', 'axiom'],
   secrets: ['env', 'doppler', 'molecule'],
   queue: ['memory', 'redis', 'rabbitmq'],
@@ -86,9 +86,18 @@ const slots = new Map(
   ),
 )
 const resources = new Set(
-  ['user', 'comment', 'article', 'device', 'follow', 'reaction', 'bookmark', 'tag'].map(
-    (name) => '@molecule/api-resource-' + name,
-  ),
+  [
+    'user',
+    'comment',
+    'article',
+    'device',
+    'follow',
+    'reaction',
+    'bookmark',
+    'tag',
+    'task',
+    'address',
+  ].map((name) => '@molecule/api-resource-' + name),
 )
 const schema = z
   .object({
