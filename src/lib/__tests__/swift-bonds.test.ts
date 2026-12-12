@@ -110,6 +110,35 @@ describe('Swift app wiring', () => {
     await changeSwiftBonds(app, ['@molecule/app-auth'], { inject: true })
     expect(await readFile(source, 'utf8')).toBe(result)
   })
+  it('imports both modules for the standalone Axios transport and keeps typed bindings after add', async () => {
+    await changeSwiftBonds(app, ['@molecule/app-http-axios'], { inject: true })
+    const http = await readFile(source, 'utf8')
+    expect(http).toContain('import MoleculeAuth')
+    expect(http).toContain('import MoleculeFeatures')
+    expect(http).toContain('public typealias AxiosTransport = NativeAxiosTransport')
+    await changeSwiftBonds(
+      app,
+      [
+        '@molecule/app-auth',
+        '@molecule/app-ui',
+        '@molecule/app-charts',
+        '@molecule/app-ai-chat',
+        '@molecule/app-file-upload',
+      ],
+      { inject: true },
+    )
+    const generated = await readFile(source, 'utf8')
+    expect(generated.match(/^import MoleculeFeatures$/gm)).toHaveLength(1)
+    for (const binding of [
+      'TokenClient<Profile: Codable & Sendable> = JWTClient<Profile>',
+      'StyleCatalog = ClassCatalog',
+      'AdvancedChart = RichChart',
+      'ConversationController = ChatSession',
+      'UploadController = UploadSession',
+      'AxiosTransport = NativeAxiosTransport',
+    ])
+      expect(generated).toContain('public typealias ' + binding)
+  })
   it('validates locale packages against the installed SDK and keeps selections through swaps', async () => {
     const dir = join(app, 'Vendor/Molecule/Sources/MoleculeCore/Resources/locales')
     const name = '@molecule/app-locales-auth'

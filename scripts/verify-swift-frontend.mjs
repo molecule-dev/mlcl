@@ -87,7 +87,13 @@ function scaffold(type) {
     assert.ok(wiring().includes('"@molecule/app-' + to + '"'), to)
     assert.ok(!wiring().includes('"@molecule/app-' + from + '"'), from)
   }
-  mlcl(root, 'check')
+  try {
+    mlcl(root, 'check')
+  } catch (failure) {
+    // Keep full Swift diagnostics when the CLI shows only the final lines.
+    run(app, 'swift', 'test')
+    throw failure
+  }
   if (apple) {
     const output = execFileSync('swift', ['test', '--filter', 'AppModelTests.testAccountScene'], {
       cwd: app,
