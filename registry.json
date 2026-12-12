@@ -1,5 +1,75 @@
 {
   "version": 1,
+  "flutterApp": {
+    "revision": "f9251fcd40c9e7bcc9ae5c24b1d7ad6f1ece9145",
+    "apiPackages": [
+      "@molecule/api-resource-user",
+      "@molecule/api-resource-device"
+    ],
+    "defaultDatabase": "@molecule/api-database-sqlite",
+    "providers": {
+      "state": [
+        "@molecule/app-state-value-notifier",
+        "@molecule/app-state-riverpod"
+      ],
+      "storage": [
+        "@molecule/app-storage-preferences",
+        "@molecule/app-storage-secure"
+      ],
+      "theme": [
+        "@molecule/app-theme-material",
+        "@molecule/app-theme-glass"
+      ],
+      "query": [
+        "@molecule/app-query-memory"
+      ],
+      "forms": [
+        "@molecule/app-forms"
+      ],
+      "notificationCenter": [
+        "@molecule/app-notification-center-default"
+      ],
+      "realtime": [
+        "@molecule/app-realtime-socketio"
+      ],
+      "documentDatabase": [
+        "@molecule/app-local-database"
+      ],
+      "localBlobStore": [
+        "@molecule/app-local-blob-store"
+      ],
+      "logger": [
+        "@molecule/app-logger"
+      ],
+      "clientSearch": [
+        "@molecule/app-client-search"
+      ],
+      "keyboardShortcuts": [
+        "@molecule/app-keyboard-shortcuts-hotkeys"
+      ],
+      "stepper": [
+        "@molecule/app-stepper-default"
+      ],
+      "timeline": [
+        "@molecule/app-timeline-default"
+      ],
+      "colorPicker": [
+        "@molecule/app-color-picker-default"
+      ],
+      "dateRangePicker": [
+        "@molecule/app-date-range-picker-default"
+      ],
+      "icons": [
+        "@molecule/app-icons-molecule"
+      ],
+      "countryFlags": [
+        "@molecule/app-country-flags-country-flag-icons"
+      ],
+      "commandPalette": [
+        "@molecule/app-command-palette-cmdk"
+      ]
+    }
+  },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
     "version": "v0.0.0-20261211190602-6a08064b0c18",

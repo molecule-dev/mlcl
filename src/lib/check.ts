@@ -45,6 +45,7 @@ import { spawnCheckCommand } from './check-process.js'
 import { runStaticQualityChecks } from './check-quality.js'
 import { readRustCheckPackage } from './check-rust.js'
 import { runServeCheck } from './check-serve.js'
+import { isFlutterApp } from './flutter-bonds.js'
 import { isGoProject } from './go-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
 import { isPythonProject, preparePythonRuntime } from './python-project.js'
@@ -93,8 +94,10 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
-  /** Cargo-backed API or Tauri desktop projects select the native check commands. */
-  runtime?: 'rust'
+  /** Native projects select their own toolchain instead of npm scripts. */
+  runtime?: 'rust' | 'flutter'
+  /** A Flutter starter keeps the app outside npm workspaces. */
+  flutterRoot?: boolean
   /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
   cargoLocked?: boolean
   /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
@@ -136,6 +139,8 @@ interface ScriptCheckStep extends CheckStepCommand {
   kind: ScriptCheckStepKind
   /** Cargo steps share the build directory lock and run in sequence. */
   cargo?: true
+  /** Flutter pub, analyze, test and build share generated files. */
+  flutter?: true
   /** Tauri desktop Cargo steps wait for the frontend build so `frontendDist` exists. */
   tauri?: true
   /** Build output dirs to list on success (build steps only). */
@@ -182,6 +187,8 @@ export interface CheckStepResult {
 
 /** Options for {@link planCheckSteps}. */
 export interface PlanCheckOptions {
+  /** A Flutter app always includes its tests on the default pass. */
+  flutterUnit?: boolean
   /** Only these kinds (default: all script checks). */
   steps?: readonly CheckStepKind[]
   /** Extra arguments for the e2e run (spec files, `--grep …`). */
@@ -271,6 +278,18 @@ export function buildStepCommand(
  * @returns The package info, or null when there is no readable package.json.
  */
 function readPackage(root: string, dir: string, rel: string): CheckPackage | null {
+  if (isFlutterApp(dir)) {
+    return {
+      dir,
+      rel,
+      runtime: 'flutter',
+      scripts: {},
+      workspaces: false,
+      hasTsconfig: false,
+      tsconfigReferences: false,
+      playwrightConfig: null,
+    }
+  }
   if (isPythonProject(dir)) {
     return {
       dir,
@@ -283,7 +302,7 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
       python: true,
     }
   }
-  let pkg: { scripts?: unknown; workspaces?: unknown }
+  let pkg: { scripts?: unknown; workspaces?: unknown; molecule?: { framework?: string } }
   try {
     pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
   } catch (_error) {
@@ -309,6 +328,7 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
     scripts:
       pkg.scripts && typeof pkg.scripts === 'object' ? (pkg.scripts as Record<string, string>) : {},
     workspaces: Boolean(pkg.workspaces),
+    ...(pkg.molecule?.framework === 'flutter' ? { flutterRoot: true } : {}),
     hasTsconfig: ts !== null,
     tsconfigReferences: ts !== null && /"references"\s*:/.test(ts),
     playwrightConfig: pw ?? null,
@@ -372,7 +392,11 @@ export function planCheckSteps(
   // A workspaces root only orchestrates its members (its `build` is "build
   // each workspace"), so the members are what gets checked. A plain root is
   // the project.
-  const selected = root && (!root.workspaces || members.length === 0) ? [root] : members
+  const selected = root?.flutterRoot
+    ? members.filter((pkg) => pkg.rel === 'app' || pkg.rel === 'api')
+    : root && (!root.workspaces || members.length === 0)
+      ? [root]
+      : members
   const code = selected.filter((pkg) => pkg.runtime !== 'rust')
   const label = (kind: CheckStepKind, p: CheckPackage): string =>
     p.rel === '.' ? kind : `${kind} (${p.rel})`
@@ -394,11 +418,13 @@ export function planCheckSteps(
       dir: p.dir,
       command,
       timeoutMs: Math.min(
-        p.runtime === 'rust'
-          ? RUST_CHECK_STEP_TIMEOUT_MS
-          : p.go
-            ? GO_CHECK_STEP_TIMEOUT_MS
-            : CHECK_STEP_TIMEOUT_MS[kind],
+        p.runtime === 'flutter'
+          ? 600_000
+          : p.runtime === 'rust'
+            ? RUST_CHECK_STEP_TIMEOUT_MS
+            : p.go
+              ? GO_CHECK_STEP_TIMEOUT_MS
+              : CHECK_STEP_TIMEOUT_MS[kind],
         options.budgetMs,
       ),
       logPath: logDir(name),
@@ -431,6 +457,22 @@ export function planCheckSteps(
   }
 
   for (const p of code) {
+    if (p.runtime === 'flutter') {
+      if (wanted.has('lint'))
+        add('lint', p, 'dart format --output=none --set-exit-if-changed lib test', {
+          flutter: true,
+        })
+      if (wanted.has('typecheck'))
+        add('typecheck', p, 'flutter analyze --fatal-infos', { flutter: true })
+      if (wanted.has('unit') || options.flutterUnit)
+        add('unit', p, 'flutter test', { flutter: true })
+      if (wanted.has('build'))
+        add('build', p, 'flutter build web --no-web-resources-cdn', {
+          flutter: true,
+          outDirs: ['build/web'],
+        })
+      continue
+    }
     if (p.python) {
       const commands = {
         typecheck: 'uv run --locked mypy --ignore-missing-imports app.py molecule_generated.py',
@@ -1617,6 +1659,12 @@ export async function runCheckLocal(
   }
 
   const packages = discoverPackages(root)
+  if (
+    packages.some((pkg) => pkg.rel === '.' && pkg.flutterRoot) &&
+    !packages.some((pkg) => pkg.rel === 'app' && pkg.runtime === 'flutter')
+  ) {
+    return { error: 'Flutter project is missing app/pubspec.yaml or app/lib/bonds.dart.' }
+  }
   if (packages.length === 0) {
     return { error: `check could not read a package.json under ${root}.` }
   }
@@ -1644,7 +1692,7 @@ export async function runCheckLocal(
     return await runPlannedCheck(
       root,
       packages,
-      { steps, e2e, serve, budgetMs: remaining },
+      { steps, e2e, serve, budgetMs: remaining, flutterUnit: input.steps === undefined },
       options,
     )
   } finally {
@@ -1666,6 +1714,7 @@ async function executePlannedCheck(
   packages: CheckPackage[],
   selection: {
     steps: CheckStepKind[]
+    flutterUnit: boolean
     e2e: string | undefined
     serve: Exclude<ReturnType<typeof serveOptions>, { error: string }> | undefined
     budgetMs: number
@@ -1673,8 +1722,8 @@ async function executePlannedCheck(
   options: { signal?: AbortSignal; onProgress?: (event: CheckProgress) => void },
 ): Promise<{ ok: boolean; report: string; results: CheckStepResult[] }> {
   const started = Date.now()
-  const { steps, e2e, serve, budgetMs } = selection
-  const plan = planCheckSteps(packages, { steps, e2e, serve, budgetMs })
+  const { budgetMs } = selection
+  const plan = planCheckSteps(packages, selection)
   const controller = new AbortController()
   const cancel = (): void => controller.abort(new Error('The check was cancelled.'))
   if (options.signal?.aborted) cancel()
@@ -1708,24 +1757,24 @@ async function executePlannedCheck(
   // e2e and serve wait for the build: specs that read dist/ (or a server that serves
   // it) otherwise run while the build is rewriting it, and report failures
   // that are gone a second later.
-  const usesCargo = (step: PlannedCheckStep): boolean =>
-    step.kind !== 'serve' && step.cargo === true
-  const other = plan.steps.filter((step) => !usesCargo(step))
+  const usesSharedBuildDir = (step: PlannedCheckStep): boolean =>
+    step.kind !== 'serve' && (step.cargo === true || step.flutter === true)
+  const other = plan.steps.filter((step) => !usesSharedBuildDir(step))
   const builds = other.filter((step) => step.kind === 'build').map(runScript)
   const jsBuildsDone = Promise.allSettled(builds)
-  let previousCargo: Promise<void> = Promise.resolve()
-  const cargo = plan.steps.filter(usesCargo).map((step) => {
+  let previousBuildStep: Promise<void> = Promise.resolve()
+  const serialized = plan.steps.filter(usesSharedBuildDir).map((step) => {
     const waitFrontend =
       step.kind !== 'serve' && step.tauri === true && builds.length > 0
         ? jsBuildsDone.then(() => undefined)
         : Promise.resolve()
-    const done = previousCargo.then(() => waitFrontend).then(() => run(step))
-    previousCargo = done.catch(() => undefined)
+    const done = previousBuildStep.then(() => waitFrontend).then(() => run(step))
+    previousBuildStep = done.catch(() => undefined)
     return { step, done }
   })
   const buildsDone = Promise.allSettled([
     ...builds,
-    ...cargo.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
+    ...serialized.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
   ])
   const goUnits = other.filter((step) => step.kind === 'unit' && goDirs.has(step.dir))
   // Go smoke tests apply the database schema. Let those tests finish before a
@@ -1733,7 +1782,7 @@ async function executePlannedCheck(
   const serveReady = Promise.allSettled([buildsDone, ...goUnits.map(runScript)])
   const running = [
     serveReady,
-    ...cargo.map(({ done }) => done),
+    ...serialized.map(({ done }) => done),
     ...other
       .filter((step) => step.kind !== 'build' && !goUnits.includes(step))
       .map((step) => {

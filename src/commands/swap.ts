@@ -15,6 +15,7 @@ import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { appendSecretsToEnvFile, type EnvAppendResult } from '../lib/env-file.js'
 import { collectSecrets } from '../lib/features.js'
+import { changeFlutterBonds, detectFlutterApp } from '../lib/flutter-bonds.js'
 import { formatGeneratedFiles } from '../lib/format.js'
 import { changeGoProject, detectGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
@@ -92,6 +93,17 @@ export default class Swap extends Command {
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
     assertProjectRuntime(process.cwd(), flags.runtime)
+    const app = detectFlutterApp(process.cwd())
+    if (app && args.molecule.startsWith('@molecule/app-')) {
+      await changeFlutterBonds(app, [args.molecule], {
+        operation: 'swap',
+        inject: true,
+        install: flags.install,
+        replace: flags.replace,
+      })
+      this.log(`Wired ${args.molecule} in ${app}`)
+      return
+    }
     const pythonRoot = detectPythonProject(process.cwd())
     if (pythonRoot && !args.molecule?.startsWith('@molecule/app-')) {
       if (!args.molecule) this.error('Name the Python provider to swap in.')

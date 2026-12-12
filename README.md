@@ -180,6 +180,40 @@ npx mlcl create my-app \
 
 Types: `api` · `app` · `full-stack` · `static` · `status-page` · `status-page-edge`.
 
+**Flutter** uses the stable Flutter SDK with web support. Both project types
+put Dart sources and a pinned pubspec in `app/`. The full-stack command adds
+the standard Molecule Express API in `api/` with SQLite by default.
+
+```bash
+npx mlcl create mobile-client --type app --framework flutter --no-interactive
+npx mlcl create mobile-stack --type full-stack --framework flutter --no-interactive
+cd mobile-stack
+npx mlcl add @molecule/app-state-riverpod --inject
+npx mlcl swap @molecule/app-state-value-notifier --replace @molecule/app-state-riverpod
+npx mlcl check
+npm run dev
+```
+
+Use `mlcl add @molecule/app-forms @molecule/app-query-memory --inject` to
+enable forms and caching. You can also inject `@molecule/app-logger`,
+`@molecule/app-notification-center-default`, `@molecule/app-realtime-socketio`,
+`@molecule/app-local-database` and `@molecule/app-local-blob-store`.
+The same command wires `@molecule/app-client-search`,
+`@molecule/app-keyboard-shortcuts-hotkeys`, `@molecule/app-stepper-default`,
+`@molecule/app-timeline-default`, `@molecule/app-color-picker-default` and
+`@molecule/app-date-range-picker-default` when requested.
+To enable icons, country flags and the command palette together, run
+
+```bash
+npx mlcl add @molecule/app-icons-molecule @molecule/app-country-flags-country-flag-icons @molecule/app-command-palette-cmdk --inject
+```
+
+Use `mlcl swap` to switch state, storage or theme providers.
+
+For app-only development, point the proxy in `app/web_dev_config.yaml` at a
+running Molecule API. Deploy `app/build/web/` with `/api/` routed to the API
+on the same origin.
+
 **From a template**, when one covers the core of what you are building.
 There are 152+ flagship templates (blog, CRM, team chat, online store, …),
 each with its own data model, API handlers, screens, framework and package

@@ -230,6 +230,19 @@ describe('registryChangeAffectsDocs — version pins are not doc inputs', () => 
     expect(registryChangeAffectsDocs(registry(), registry({ goApi, packages: {} }))).toBe(true)
   })
 
+  it('tracks package changes independently of Flutter scaffold pins and providers', () => {
+    const flutterApp = {
+      revision: 'a'.repeat(40),
+      providers: { state: ['@molecule/app-state-riverpod'] },
+    }
+    const before = registry({ flutterApp: { revision: 'b'.repeat(40), providers: {} } })
+    expect(registryChangedPackages(registry(), registry({ flutterApp }))).toEqual([])
+    expect(registryChangeAffectsDocs(before, registry({ flutterApp }))).toBe(false)
+    const changed = registry({ flutterApp, packages: {} })
+    expect(registryChangedPackages(before, changed)).toEqual(['@molecule/api-ai'])
+    expect(registryChangeAffectsDocs(before, changed)).toBe(true)
+  })
+
   it('ignores a formatting-only registry edit', () => {
     expect(registryChangeAffectsDocs(registry(), JSON.stringify(JSON.parse(registry())))).toBe(
       false,
