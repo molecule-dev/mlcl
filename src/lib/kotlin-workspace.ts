@@ -1,9 +1,20 @@
+import { existsSync } from 'node:fs'
 import { chmod, cp, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 import { execa } from 'execa'
 
+const optional = ['kotlin-js-store', 'webpack.config.d', 'android']
+const excluded = new Set([
+  'build',
+  '.gradle',
+  '.kotlin',
+  'local.properties',
+  '.git',
+  '.idea',
+  'node_modules',
+])
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /**
@@ -39,19 +50,14 @@ export async function copyKotlinWorkspace(app: string, revision: string): Promis
       'src',
       '.gitignore',
       '.editorconfig',
-      'kotlin-js-store',
-      'webpack.config.d',
+      ...optional,
     ]) {
-      try {
-        await cp(join(source, name), join(app, name), { recursive: true })
-      } catch (error) {
-        if (
-          ['kotlin-js-store', 'webpack.config.d'].includes(name) &&
-          (error as NodeJS.ErrnoException).code === 'ENOENT'
-        )
-          continue
-        throw error
-      }
+      const input = join(source, name)
+      if (optional.includes(name) && !existsSync(input)) continue
+      await cp(input, join(app, name), {
+        recursive: true,
+        filter: (path) => !excluded.has(basename(path)),
+      })
     }
     await chmod(join(app, 'gradlew'), 0o755)
   } finally {

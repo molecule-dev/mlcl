@@ -2214,6 +2214,10 @@ export async function ensureReadmeMd(
     PROJECT_NAME: projectName,
     FRAMEWORK: framework ?? 'React',
     ENV_STEP: readmeEnvStep(envToSet),
+    KOTLIN_ANDROID:
+      framework === 'kotlin' && existsSync(join(projectRoot, 'app', 'android', 'build.gradle.kts'))
+        ? (await loadTemplate('shared/README.kotlin-android.md.tpl')) + '\n'
+        : '',
     KOTLIN_API:
       projectType === 'full-stack'
         ? 'This starts the API from `api/` as well. After a build, `npm start` starts the API alone.'

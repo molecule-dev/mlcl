@@ -23,6 +23,10 @@ describe('mlcl create --framework kotlin', () => {
     for (const dir of [
       'src/commonMain/kotlin',
       'gradle/wrapper',
+      'android/src/androidMain',
+      'android/build',
+      'android/.gradle',
+      'android/.kotlin',
       'build',
       'kotlin-js-store/wasm',
     ]) {
@@ -38,6 +42,12 @@ describe('mlcl create --framework kotlin', () => {
       'gradlew.bat',
       'gradle/wrapper/gradle-wrapper.jar',
       'build/old',
+      'android/build.gradle.kts',
+      'android/src/androidMain/AndroidManifest.xml',
+      'android/local.properties',
+      'android/.gradle/cache',
+      'android/.kotlin/session',
+      'android/build/old',
       'kotlin-js-store/wasm/package-lock.json',
       'src/commonMain/kotlin/Bonds.kt',
     ]) {
@@ -96,6 +106,15 @@ describe('mlcl create --framework kotlin', () => {
         'kotlin-js-store/wasm/package-lock.json',
       )
       expect(existsSync(join(root, 'app/build'))).toBe(false)
+      expect(read('app/android/src/androidMain/AndroidManifest.xml')).toBe(
+        'android/src/androidMain/AndroidManifest.xml',
+      )
+      for (const name of ['build', '.gradle', '.kotlin', 'local.properties']) {
+        expect(existsSync(join(root, 'app/android', name))).toBe(false)
+      }
+      expect(read('README.md')).toContain(
+        './gradlew -p android assembleDebug -PapiBase=https://example.com/api',
+      )
       expect(read('AGENTS.md')).toContain('app/src/commonMain/kotlin/Bonds.kt')
       expect(read('README.md')).toContain('app/build/dist/wasmJs/productionExecutable/')
       expect(read('app/webpack.config.d/api.js')).toContain('/api')
@@ -121,6 +140,13 @@ describe('mlcl create --framework kotlin', () => {
     },
     90000,
   )
+
+  it('accepts a pinned workspace that predates the separate Android build', async () => {
+    await rm(join(scratch, 'workspace/kotlin/android'), { recursive: true })
+    await copyKotlinWorkspace(join(root, 'app'), 'a'.repeat(40))
+    expect(read('app/build.gradle.kts')).toBe('build.gradle.kts')
+    expect(existsSync(join(root, 'app/android'))).toBe(false)
+  })
 
   it('checks out the requested revision even after the repository tip has changed', async () => {
     const repo = join(scratch, 'workspace')

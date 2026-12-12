@@ -10,9 +10,9 @@ Run `npm install` if you skipped installation. Launch the WebAssembly developmen
 
 {{KOTLIN_API}} The development server forwards `/api` to `http://localhost:4000`. Set `MOLECULE_API_URL` to change the proxy target. For the desktop application, run `npm run desktop`.
 
-The Gradle project is under `app/`. Run `mlcl check` at the project root to compile both targets, run JVM and Compose tests, and build the desktop JAR and web distribution. Serve `app/build/dist/wasmJs/productionExecutable/` with `/api/` forwarded to the Molecule API on the same origin.
+The Gradle project is under `app/`. Run `mlcl check` at the project root to compile the desktop and web targets, run JVM and Compose tests, and build the desktop JAR and web distribution. Serve `app/build/dist/wasmJs/productionExecutable/` with `/api/` forwarded to the Molecule API on the same origin.
 
-Provider selections live in `app/src/commonMain/kotlin/Bonds.kt`. For example, run the following from the project root.
+{{KOTLIN_ANDROID}}Provider selections live in `app/src/commonMain/kotlin/Bonds.kt`. For example, run the following from the project root.
 
 ```bash
 mlcl add @molecule/app-state-compose --inject
