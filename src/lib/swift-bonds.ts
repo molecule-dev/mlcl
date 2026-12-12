@@ -65,6 +65,20 @@ const bindings: Record<string, [string, string]> = {
     'MoleculeFeatures',
     'public typealias Dates = DateSelection',
   ],
+  '@molecule/app-filesystem': ['MoleculeCore', 'public typealias Files = AppFiles'],
+  '@molecule/app-local-blob-store': ['MoleculeCore', 'public static let blobs = BlobStore.bond'],
+  '@molecule/app-local-blob-store-web': [
+    'MoleculeCore',
+    'public typealias BinaryStore = BlobStore',
+  ],
+  '@molecule/app-ide-panel-logic': [
+    'MoleculeFeatures',
+    'public typealias PanelState = IDEPanelState',
+  ],
+  '@molecule/app-embeddable-chat-widget': [
+    'MoleculeFeatures',
+    'public typealias EmbeddableChatWidget = EmbeddedChat',
+  ],
   '@molecule/app-bond': ['MoleculeCore', 'public static let registry = BondRegistry()'],
   '@molecule/app-routing': ['MoleculeCore', 'public typealias Router = Navigation'],
   '@molecule/app-query': [
@@ -254,6 +268,54 @@ for (const [feature, declaration] of Object.entries({
   'color-swatch-picker': 'public typealias SwatchPicker = SwatchPalette',
   'bias-indicator': 'public typealias BiasIndicator = BiasScore',
   'weather-card': 'public typealias WeatherCard = WeatherReport',
+  'moderation-queue': 'public typealias ModerationQueue = ModerationReview',
+  'integration-card': 'public typealias IntegrationCard = IntegrationStatus',
+  'legal-pages': 'public typealias LegalPages = LegalDocument',
+  'plan-updated-page': 'public typealias PlanUpdatedPage = PaymentReturn',
+  'pricing-page': 'public typealias PricingPage = PlanCatalog',
+  'medication-row': 'public typealias MedicationRow = MedicationRecord',
+  'muscle-group-badge': 'public typealias MuscleGroupBadge = MuscleGroup',
+  'video-call-controls': 'public typealias VideoCallControls = CallControls',
+  'editor-layout': 'public typealias EditorLayout = CanvasLayout',
+  'editor-toolbar': 'public typealias EditorToolbar = EditorActions',
+  'drawing-toolbar': 'public typealias DrawingToolbar = DrawingPalette',
+  'layer-panel': 'public typealias LayerPanel = LayerStack',
+  'annotation-pin': 'public typealias AnnotationPin = PinBoard',
+  'margin-notes': 'public typealias MarginNotes = AnnotatedDocument',
+  'wiki-page-header': 'public typealias WikiPageHeader = WikiHeading',
+  'node-editor-panel': 'public typealias NodeEditorPanel = NodeInspector',
+  carousel: 'public typealias Carousel = SlideDeck',
+  'image-gallery': 'public typealias ImageGallery = GallerySelection',
+  'image-gallery-editor': 'public typealias ImageGalleryEditor = GalleryEditor',
+  'photo-lightbox': 'public typealias PhotoLightbox = PhotoViewer',
+  'file-card': 'public typealias FileCard = FileSummary',
+  'file-dropzone': 'public typealias FileDropzone = FileSelection',
+  'slide-thumbnail': 'public typealias SlideThumbnail = SlidePreview',
+  'reorderable-list': 'public typealias ReorderableList = ListOrder',
+  'feature-audio-effects-rack': 'public typealias AudioEffectsRack = EffectChain',
+  'feature-audio-mixer': 'public typealias AudioMixer = MixerConsole',
+  'feature-audio-waveform': 'public typealias AudioWaveform = WaveformData',
+  'feature-piano-roll': 'public typealias PianoRoll = MidiGrid',
+  'feature-track-lane': 'public typealias TrackLane = ClipTrack',
+  'feature-transport-bar': 'public typealias TransportBar = TransportState',
+  'feature-chapter-list': 'public typealias ChapterList = ChapterTimeline',
+  'audio-player': 'public typealias AudioPlayer = AudioTrack',
+  'audio-recorder': 'public typealias AudioRecorder = RecorderController',
+  'now-playing-bar': 'public typealias NowPlayingBar = PlaybackQueue',
+  'video-player': 'public typealias VideoPlayer = VideoTrack',
+  'feature-video-scrubber': 'public typealias VideoScrubber = Filmstrip',
+  'feature-video-timeline': 'public typealias VideoTimeline = TimelineEditor',
+  'feature-barcode-scanner': 'public typealias BarcodeScanner = BarcodeReader',
+  'admin-table': 'public typealias AdminTable = AdminGrid',
+  'data-table-ui': 'public typealias DataTableUI = TableCard',
+  'spreadsheet-grid': 'public typealias SpreadsheetGrid = Spreadsheet',
+  'kanban-board': 'public typealias KanbanBoardUI = TaskBoard',
+  'rule-builder': 'public typealias RuleBuilder = RuleEditor',
+  'feature-thread-tree': 'public typealias ThreadTree = CommentTree',
+  'search-ui': 'public typealias SearchUI = QuickSearch',
+  'home-page': 'public typealias HomePage = HomeGreeting',
+  billing: 'public typealias Billing = AccountBilling',
+  'chatbot-tester': 'public typealias ChatbotTester = BotSandbox',
   'achievement-card': 'public typealias AchievementCard = Achievement',
   'currency-display': 'public typealias CurrencyDisplay = Price',
   'amount-input': 'public typealias AmountInput = AmountDraft',
@@ -284,6 +346,24 @@ for (const [feature, declaration] of Object.entries({
   for (const renderer of ['angular', 'react', 'solid', 'svelte', 'vue']) {
     bindings[`@molecule/app-${feature}-${renderer}`] = binding
   }
+}
+
+for (const [feature, declaration] of Object.entries({
+  analytics: 'public typealias PageListener = PageVisits',
+  'client-search': 'public typealias SearchController = SearchSession',
+  'keyboard-shortcuts': 'public typealias ShortcutController = ShortcutBinding',
+  query: 'public typealias QueryModel<Value: Sendable> = QueryController<Value>',
+})) {
+  const binding: [string, string] = ['MoleculeCore', declaration]
+  for (const renderer of ['angular', 'react', 'solid', 'svelte', 'vue']) {
+    bindings[`@molecule/app-${feature}-${renderer}`] = binding
+  }
+}
+bindings['@molecule/app-i18n-default-react'] = bindings['@molecule/app-i18n-default']
+
+for (const renderer of ['angular', 'solid', 'svelte', 'vue']) {
+  bindings['@molecule/app-embeddable-chat-widget-' + renderer] =
+    bindings['@molecule/app-embeddable-chat-widget']
 }
 
 // Font providers are bundled in the pinned SDK. Only interpolate catalog IDs.
