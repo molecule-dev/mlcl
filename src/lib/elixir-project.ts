@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'e8fbb744caf455c564d129953af999fecba2a798'
+const runtime = '742c4310c62395d90043304928ec9f7a275e1e28'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -35,6 +35,9 @@ const namedProviders = {
 }
 const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions', 'ai-summarization'] as const
 const optionalCategories = [
+  'uploads',
+  'crypto-prices',
+  'fx-rates',
   'image',
   'pdf',
   'content-moderation',
@@ -74,6 +77,16 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  uploads: [
+    '@molecule/api-uploads-filesystem',
+    '@molecule/api-uploads-mirror',
+    '@molecule/api-uploads-encrypted',
+  ],
+  'crypto-prices': [
+    '@molecule/api-crypto-prices-coingecko',
+    '@molecule/api-crypto-prices-coinmarketcap',
+  ],
+  'fx-rates': ['@molecule/api-fx-rates-ecb', '@molecule/api-fx-rates-openexchange'],
   image: ['@molecule/api-image-molecule'],
   pdf: ['@molecule/api-pdf-molecule'],
   'content-moderation': [
@@ -130,7 +143,7 @@ const providers = {
     '@molecule/api-ai-vector-store-chroma',
     '@molecule/api-ai-vector-store-pgvector',
   ],
-  sms: ['@molecule/api-sms-capture'],
+  sms: ['@molecule/api-sms-capture', '@molecule/api-sms-twilio', '@molecule/api-sms-vonage'],
   channel: ['@molecule/api-channel-capture'],
   'push-notifications': ['@molecule/api-push-capture', '@molecule/api-push-notifications-molecule'],
   'two-factor': ['@molecule/api-two-factor-otplib'],
@@ -242,6 +255,9 @@ const schema = z.object({
   'content-moderation': z.string().optional(),
   pdf: z.string().optional(),
   image: z.string().optional(),
+  'fx-rates': z.string().optional(),
+  'crypto-prices': z.string().optional(),
+  uploads: z.string().optional(),
   weather: z.string().optional(),
 })
 
@@ -350,7 +366,7 @@ export async function createElixirProject(
     '.gitignore': '/deps/\n/.keys/\n/audit-logs/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
     '.formatter.exs': '[inputs: ["mix.exs", "{config,lib,test}/**/*.{ex,exs}"]]\n',
     'README-elixir.md':
-      '# Phoenix API\n\nUse Erlang/OTP 27, Elixir 1.18, Hex, Rebar, Make, a C++17 compiler, pkg-config and ICU 67+ development files. On Ubuntu install build-essential, pkg-config and libicu-dev. Install poppler-utils for local PDF metadata reads.\n\nRun `mix deps.get`, `mix test` and `mix phx.server` from this directory. The active runtime and providers are recorded in `molecule.elixir.json`.\n',
+      '# Phoenix API\n\nUse Erlang/OTP 27, Elixir 1.18, Hex, Rebar, Make, a C++17 compiler, pkg-config and ICU 67+ development files. On Ubuntu install build-essential, pkg-config and libicu-dev. Install poppler-utils for local PDF metadata reads.\n\nRun `mix deps.get`, `mix test` and `mix phx.server` from this directory. Encrypted uploads need the AES provider and ENCRYPTION_KEY. File uploads use FILE_UPLOAD_PATH. The mirror also uses FILE_UPLOAD_MIRROR_PATH, defaulting to a sibling directory with a .backup suffix. The active runtime and providers are recorded in `molecule.elixir.json`.\n',
     'mix.exs': `defmodule Api.MixProject do
   use Mix.Project
 
@@ -415,6 +431,12 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-sms-twilio" => Molecule.Sms.Twilio,
+  "@molecule/api-sms-vonage" => Molecule.Sms.Vonage,
+  "@molecule/api-crypto-prices-coingecko" => Molecule.CryptoPrices.CoinGecko,
+  "@molecule/api-crypto-prices-coinmarketcap" => Molecule.CryptoPrices.CoinMarketCap,
+  "@molecule/api-fx-rates-ecb" => Molecule.FxRates.ECB,
+  "@molecule/api-fx-rates-openexchange" => Molecule.FxRates.OpenExchange,
   "@molecule/api-image-molecule" => Molecule.Image.Hosted,
   "@molecule/api-pdf-molecule" => Molecule.Pdf.Hosted,
   "@molecule/api-ai-embeddings-openai" => Molecule.AiEmbeddings.OpenAI,
@@ -467,7 +489,7 @@ transports = %{
 
 bonds =
   for category <-
-        ~w(image pdf geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
+        ~w(crypto-prices image pdf geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
       manifest[category],
       manifest[category] not in [
         "@molecule/api-secrets-molecule",
@@ -729,6 +751,48 @@ password =
   case manifest["password"] do
     "@molecule/api-password-bcrypt" -> Molecule.Password.Bcrypt
     "@molecule/api-password-scrypt" -> Molecule.Password.Scrypt
+  end
+
+providers =
+  if package = manifest["fx-rates"],
+    do: [{"fx-rates", Map.fetch!(transports, package), [name: Api.Fx]} | providers],
+    else: providers
+
+bonds =
+  if package = manifest["uploads"] do
+    path =
+      if config_env() == :test,
+        do: Path.join(System.tmp_dir!(), "uploads-#{System.pid()}"),
+        else: System.get_env("FILE_UPLOAD_PATH", "uploads")
+
+    storage = {Molecule.Uploads.Filesystem, [path: path]}
+
+    provider =
+      case package do
+        "@molecule/api-uploads-filesystem" ->
+          storage
+
+        "@molecule/api-uploads-mirror" ->
+          backup =
+            if config_env() == :test,
+              do: path <> ".backup",
+              else: System.get_env("FILE_UPLOAD_MIRROR_PATH", path <> ".backup")
+
+          {Molecule.Uploads.Mirror,
+           Molecule.Uploads.Mirror.new(
+             targets: [
+               %{name: "primary", provider: storage},
+               %{name: "secondary", provider: {Molecule.Uploads.Filesystem, [path: backup]}}
+             ]
+           )}
+
+        "@molecule/api-uploads-encrypted" ->
+          {Molecule.Uploads.Encrypted, [inner: storage]}
+      end
+
+    [{"uploads", provider} | bonds]
+  else
+    bonds
   end
 
 config :molecule_core,
@@ -1041,7 +1105,19 @@ config :molecule_web, MoleculeWeb.Endpoint,
       assert Monitoring.run_all().status == "operational"
     end
 
-    if manifest["sms"], do: assert(match?({Molecule.Sms.Capture, []}, Molecule.Sms.provider!()))
+    if package = manifest["sms"] do
+      {sms, []} = Molecule.Sms.provider!()
+
+      assert sms ==
+               Map.fetch!(
+                 %{
+                   "@molecule/api-sms-capture" => Molecule.Sms.Capture,
+                   "@molecule/api-sms-twilio" => Molecule.Sms.Twilio,
+                   "@molecule/api-sms-vonage" => Molecule.Sms.Vonage
+                 },
+                 package
+               )
+    end
 
     if manifest["channel"],
       do: assert(match?({Molecule.Channel.Capture, []}, Molecule.Channel.provider!()))
@@ -1055,6 +1131,39 @@ config :molecule_web, MoleculeWeb.Endpoint,
 
       "@molecule/api-push-notifications-molecule" ->
         assert {Molecule.Push.Hosted, Api.Push} = Molecule.Push.provider!()
+    end
+  end
+
+  test "exchange data providers and uploaded objects follow the manifest" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+
+    for {k, registry} <- [
+          {"fx-rates", Molecule.FxRates},
+          {"crypto-prices", Molecule.CryptoPrices}
+        ] do
+      assert registry.has_provider?() == is_binary(manifest[k])
+
+      if package = manifest[k] do
+        {module, _} = registry.provider!()
+        assert package == "@molecule/api-" <> k <> "-" <> module.name()
+      end
+    end
+
+    if package = manifest["uploads"] do
+      {mod, config} = Molecule.Uploads.get_provider()
+      assert package == "@molecule/api-uploads-" <> mod.name()
+      info = %{filename: "test.txt", encoding: "7bit", mime_type: "text/plain"}
+      result = mod.store(config, "documents", ["abc", "def"], info)
+
+      if mod == Molecule.Uploads.Encrypted and
+           manifest["encryption"] != "@molecule/api-encryption-aes" do
+        assert {:error, %{name: "EncryptionUnavailableError"}} = result
+      else
+        assert {:ok, file} = result
+        assert Enum.join(Molecule.Uploads.get_file(file.id)) == "abcdef"
+        assert :ok = mod.delete(config, file)
+        assert is_nil(Molecule.Uploads.get_file(file.id))
+      end
     end
   end
 

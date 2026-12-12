@@ -123,6 +123,9 @@ async function exercise(root, full) {
     'content-moderation-molecule',
     'image-molecule',
     'pdf-molecule',
+    'fx-rates-ecb',
+    'crypto-prices-coingecko',
+    'uploads-filesystem',
     'uptime-fetch',
     'webhook-capture',
     'i18n-simple',
@@ -214,6 +217,10 @@ async function exercise(root, full) {
     '@molecule/api-push-capture',
   )
   assert.equal((await config())['push-notifications'], '@molecule/api-push-notifications-molecule')
+  await swap('sms', 'capture', 'twilio')
+  await swap('fx-rates', 'ecb', 'openexchange')
+  await swap('crypto-prices', 'coingecko', 'coinmarketcap')
+  await swap('uploads', 'filesystem', 'mirror')
   await swap('webhook', 'capture', 'http')
   await swap('web-search', 'molecule', 'brave')
   await swap('uptime', 'fetch', 'molecule')
@@ -245,6 +252,10 @@ async function exercise(root, full) {
     '@molecule/api-push-notifications-molecule',
   )
   assert.equal((await config())['push-notifications'], '@molecule/api-push-capture')
+  await swap('sms', 'twilio', 'vonage')
+  await swap('fx-rates', 'openexchange', 'ecb')
+  await swap('crypto-prices', 'coinmarketcap', 'coingecko')
+  await swap('uploads', 'mirror', 'encrypted')
   await swap('webhook', 'http', 'queue')
   await swap('web-search', 'brave', 'molecule')
   await swap('uptime', 'molecule', 'fetch')
@@ -262,6 +273,8 @@ async function exercise(root, full) {
   await swap('ai-vector-store', 'pgvector', 'memory')
   await swap('database', 'mysql', 'postgresql')
   await swap('database', 'postgresql', 'sqlite')
+  await swap('uploads', 'encrypted', 'filesystem')
+  await swap('sms', 'vonage', 'capture')
   await swap('webhook', 'queue', 'capture')
   await swap('email', 'capture', 'mailgun')
   await swap('analytics', 'http', 'mixpanel')
