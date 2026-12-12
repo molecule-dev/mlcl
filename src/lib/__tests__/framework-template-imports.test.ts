@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getRawRegistry } from '../registry.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
-const SOURCE = /\.(?:[cm]?[jt]sx?|vue|svelte)$/
+const SOURCE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/
 
 /** Every `@molecule/*` package a source file imports, re-exports or loads dynamically. */
 const moleculeImports = (source: string): string[] => {
@@ -53,7 +53,7 @@ const PRETTIER_MODULES = dirname(
 // own formatter rejects, compiles nowhere here but fails the user's first build or
 // `format:check` (2026-11-13: the Vue, Solid, Svelte and Angular entry points wired their
 // routing bond, which only React listed, and two Svelte imports exceeded the print width).
-describe.each(['react', 'vue', 'solid', 'svelte', 'angular', 'react-native-web'])(
+describe.each(['react', 'vue', 'solid', 'svelte', 'angular', 'react-native-web', 'astro'])(
   'a fresh %s scaffold',
   (framework) => {
     let scratch: string

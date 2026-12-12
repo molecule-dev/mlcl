@@ -233,6 +233,7 @@ describe('installed packages summary and unbonded core detection', () => {
         '@molecule/app-virtual-scroll',
         '@molecule/app-http',
         '@molecule/app-auth',
+        '@molecule/app-routing',
         '@molecule/app-state',
         '@molecule/api-i18n',
         '@molecule/api-logger',

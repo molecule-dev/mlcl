@@ -101907,7 +101907,8 @@
       "path": "packages/app/features/query-react",
       "decisionGuide": {
         "sourceFiles": [
-          "src/App.tsx"
+          "src/App.tsx",
+          "src/components/Providers.tsx"
         ],
         "configuration": [
           "API lists and detail reads: import { useQuery } from \"@molecule/app-query-react\"; const query = useQuery({ key: [http.baseURL, path, viewer, params], fetch: async (signal) => (await http.get(path, { signal, params })).data }); render query.data directly; outside the item list, render a role=\"status\" line while its status is 'idle' or 'loading', a role=\"alert\" line when it is 'error', and the empty state when the list is empty. Use the already bonded query provider in src/bonds/.",
@@ -125346,6 +125347,59 @@
       ],
       "viteExtraConfig": "resolve: {\n    alias: [{ find: /^react-native$/, replacement: import.meta.dirname + '/src/react-native-web.js' }],\n  },",
       "tailwindCssImports": "/* Load the utilities after React Native Web's unlayered component defaults. */\n@layer theme, base, components;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/preflight.css' layer(base);\n@import 'tailwindcss/utilities.css';"
+    },
+    "astro": {
+      "label": "Astro",
+      "hint": "Islands + SSR/Hybrid (React)",
+      "dependencies": {
+        "@astrojs/node": "11.2.0",
+        "@astrojs/react": "7.1.10",
+        "astro": "7.5.1",
+        "react": "19.3.1",
+        "react-dom": "19.3.1"
+      },
+      "devDependencies": {
+        "@astrojs/check": "0.9.12",
+        "@types/react": "19.3.0",
+        "@types/react-dom": "19.3.0",
+        "@vitejs/plugin-react": "6.1.2",
+        "eslint-plugin-astro": "3.2.3",
+        "prettier-plugin-astro": "1.1.2"
+      },
+      "tsconfig": {
+        "jsx": "react-jsx",
+        "jsxImportSource": "react",
+        "types": [
+          "node",
+          "vite/client"
+        ]
+      },
+      "apiBaseUrlExpr": "import.meta.env?.PUBLIC_API_URL || '/api'",
+      "apiUrlEnvKey": "PUBLIC_API_URL",
+      "fontBasePathExpr": "import.meta.env?.BASE_URL || '/'",
+      "bundler": "astro",
+      "buildScript": "astro sync && astro check && astro build",
+      "typecheckScript": "astro sync && astro check",
+      "htmlTemplate": "layouts/Layout.astro",
+      "gitignoreTemplate": "app/shared/gitignore-astro.tpl",
+      "prettierPlugins": [
+        "prettier-plugin-astro"
+      ],
+      "skipCustomServiceWorker": true,
+      "uiFramework": "react",
+      "templateRequires": [
+        "@molecule/app-react",
+        "@molecule/app-i18n",
+        "@molecule/app-i18n-default",
+        "@molecule/app-theme",
+        "@molecule/app-ui",
+        "@molecule/app-styling",
+        "@molecule/app-ui-react",
+        "@molecule/app-routing",
+        "@molecule/app-header-react",
+        "@molecule/app-shell-layout-react",
+        "@molecule/app-query-react"
+      ]
     }
   },
   "stagingDrivers": {
@@ -125415,6 +125469,9 @@
       "@angular/core@22.2.3": "^22.22.3 || ^24.15.0 || >=26.0.0",
       "@angular/platform-browser@22.2.3": "^22.22.3 || ^24.15.0 || >=26.0.0",
       "@angular/router@22.2.3": "^22.22.3 || ^24.15.0 || >=26.0.0",
+      "@astrojs/check@0.9.12": null,
+      "@astrojs/node@11.2.0": null,
+      "@astrojs/react@7.1.10": ">=22.23.4",
       "@aws-sdk/client-s3@3.1156.0": ">=20.0.0",
       "@aws-sdk/client-sesv2@3.1156.0": ">=20.0.0",
       "@aws-sdk/client-sqs@3.1156.0": ">=20.0.0",
@@ -127450,6 +127507,7 @@
       "@vonage/server-sdk@3.30.1": ">=22",
       "@zxing/library@0.23.0": ">= 24.0.0",
       "amqplib@2.2.0": ">=18",
+      "astro@7.5.1": ">=22.23.4",
       "axios@1.20.0": null,
       "babel-preset-expo@13.2.5": null,
       "base64-js@1.5.1": null,
@@ -127472,6 +127530,7 @@
       "e2b@2.64.0": ">=22.19.0",
       "engine.io@6.6.13": ">=10.2.0",
       "eslint-config-prettier@10.1.8": null,
+      "eslint-plugin-astro@3.2.3": "^22.22.3 || ^24.16.0 || >=26.3.0",
       "eslint-plugin-jsx-a11y@6.10.2": ">=4.0",
       "eslint-plugin-react-hooks@7.1.1": ">=18",
       "eslint-plugin-simple-import-sort@14.0.0": null,
@@ -127538,6 +127597,7 @@
       "posthog-js@1.438.21": null,
       "posthog-node@5.57.1": "^20.20.0 || >=22.22.0",
       "pptxgenjs@4.0.1": null,
+      "prettier-plugin-astro@1.1.2": ">=22.12.0",
       "prettier-plugin-svelte@4.1.1": ">=20",
       "prettier@3.9.10": ">=14",
       "proxy-from-env@2.1.0": ">=10",
