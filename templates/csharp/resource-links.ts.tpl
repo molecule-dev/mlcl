@@ -49,3 +49,66 @@
         ])
       })
     }
+    if (process.env.MOL_CSHARP_E2E_FACTORS === '1') {
+      await test.step('Enroll a TOTP factor and reject code reuse', async () => {
+        const observed = await page.evaluate(async () => {
+          const session = await fetch('/api/users/me')
+          const { user } = (await session.json()) as { user: { id: string } }
+          const path = '/api/users/' + user.id + '/verify-two-factor'
+          const submitFactor = (action: string, token?: string) =>
+            fetch(path, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action, token }),
+            })
+          const setup = await submitFactor('setup')
+          if (!setup.ok) throw new Error('Factor enrollment failed')
+          const enrollment = (await setup.json()) as { secret: string; QRImageUrl: string }
+          const bits = Array.from(enrollment.secret, (character) =>
+            'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(character).toString(2).padStart(5, '0'),
+          ).join('')
+          const bytes = Uint8Array.from(bits.match(/.{8}/g) ?? [], (octet) => parseInt(octet, 2))
+          const key = await crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign'])
+          async function code(step: number): Promise<string> {
+            const counter = new DataView(new ArrayBuffer(8))
+            counter.setBigUint64(0, BigInt(step))
+            const digest = new DataView(await crypto.subtle.sign('HMAC', key, counter))
+            const offset = digest.getUint8(19) & 15
+            return String((digest.getUint32(offset) & 0x7fffffff) % 1000000).padStart(6, '0')
+          }
+          const step = Math.floor(Date.now() / 30000)
+          const first = await code(step - 1)
+          const enabled = await submitFactor('enable', first)
+          const replay = await submitFactor('disable', first)
+          const disabled = await submitFactor('disable', await code(step))
+          return {
+            qr: enrollment.QRImageUrl.startsWith('data:image/png;base64,'),
+            status: [enabled.status, replay.status, disabled.status],
+            enabled: (await enabled.json()) as unknown,
+            disabled: (await disabled.json()) as unknown,
+          }
+        })
+        expect(observed).toEqual({
+          qr: true,
+          status: [200, 403, 200],
+          enabled: { twoFactorEnabled: true },
+          disabled: { twoFactorEnabled: false },
+        })
+      })
+      await test.step('Check OAuth state and reject mismatched callbacks', async () => {
+        const start = await context.request.get('/api/users/oauth/google?redirect_to=/login', {
+          maxRedirects: 0,
+        })
+        expect(start.status()).toBe(302)
+        const cookies = await context.cookies(origin)
+        for (const key of ['oauth_state', 'oauth_verifier', 'oauth_redirect']) {
+          expect(cookies.find((cookie) => cookie.name === key)?.httpOnly).toBe(true)
+        }
+        const callback = await context.request.post('/api/users/log-in/oauth', {
+          data: { server: 'google', code: 'fixture', state: 'not-the-issued-state' },
+        })
+        expect(callback.status()).toBe(403)
+        expect(await callback.json()).toMatchObject({ errorKey: 'user.error.oauthStateMismatch' })
+        expect((await context.cookies(origin)).some((c) => c.name === 'oauth_state')).toBe(false)
+      })
+    }

@@ -35,6 +35,11 @@ const env = {
   MOL_CSHARP_E2E_REALTIME: '1',
   MOL_CSHARP_E2E_COMMENTS: '1',
   MOL_CSHARP_E2E_LINKS: '1',
+  MOL_CSHARP_E2E_FACTORS: '1',
+  OAUTH_GOOGLE_CLIENT_ID: 'chromium-fixture',
+  OAUTH_GOOGLE_AUTHORIZE_URL: 'https://oauth.example.invalid/authorize',
+  OAUTH_GOOGLE_TOKEN_URL: 'https://oauth.example.invalid/token',
+  OAUTH_REQUIRE_STATE: 'true',
 }
 const children = []
 async function ready(path) {
@@ -89,6 +94,13 @@ try {
       '@molecule/api-quiz-grading',
       '@molecule/api-ai-decisions-laya',
       '@molecule/api-web-search-molecule',
+      '@molecule/api-web-content-molecule',
+      '@molecule/api-image-molecule',
+      '@molecule/api-ai-embeddings-molecule',
+      '@molecule/api-two-factor-otplib',
+      '@molecule/api-oauth-client-generic',
+      '@molecule/api-oauth-google',
+      '@molecule/api-oauth-github',
       '@molecule/api-channel-capture',
       '@molecule/api-sms-capture',
       '@molecule/api-push-capture',
@@ -244,6 +256,8 @@ try {
   assert.ok(receipt.steps.some((title) => title.includes('realtime presence')))
   assert.ok(receipt.steps.some((title) => title.includes('comment CRUD')))
   assert.ok(receipt.steps.some((title) => title.includes('Save bookmarks')))
+  assert.ok(receipt.steps.some((title) => title.includes('Enroll a TOTP factor')))
+  assert.ok(receipt.steps.some((title) => title.includes('Check OAuth state')))
   await writeFile(output, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' })
   console.log('Passed Chromium journey on ASP.NET Core', revision)
 } finally {

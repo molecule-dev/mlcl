@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '307d6aaa3baef2d60bd2befe0715c3965958ec2b'
+const runtime = '14e9456139cc8017febc85c779d99f20bce08c25'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
@@ -33,6 +33,15 @@ const families = [
   ['ai-image-generation-molecule'],
   ['ai-speech-molecule'],
   ['web-search-molecule'],
+  ['web-content-molecule'],
+  ['screenshots-molecule'],
+  ['image-molecule'],
+  ['document-text-molecule'],
+  ['ocr-molecule'],
+  ['ai-embeddings-molecule'],
+  ['ai-summarization-molecule'],
+  ['two-factor-otplib'],
+  ['oauth-client-generic'],
   ['channel-capture'],
   ['sms-capture'],
   ['push-capture'],
@@ -125,6 +134,14 @@ function select(
         '@molecule/api-git-provider-gitlab',
         '@molecule/api-git-provider-gitea',
         '@molecule/api-git-provider-smolforge',
+        '@molecule/api-oauth-discord',
+        '@molecule/api-oauth-google',
+        '@molecule/api-oauth-facebook',
+        '@molecule/api-oauth-github',
+        '@molecule/api-oauth-gitlab',
+        '@molecule/api-oauth-slack',
+        '@molecule/api-oauth-twitter',
+        '@molecule/api-oauth-linkedin',
         '@molecule/api-notifications-slack',
         '@molecule/api-notifications-webhook',
         '@molecule/api-realtime-ws',
