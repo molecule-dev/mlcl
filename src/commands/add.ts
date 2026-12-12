@@ -45,6 +45,7 @@ import {
   moleculesToInject,
   serviceWorkerPackageFor,
 } from '../lib/peer-closure.js'
+import { addPhpPackages, detectPhpProject, isPhpProject } from '../lib/php-project.js'
 import { withProjectLocks } from '../lib/project-lock.js'
 import { changePythonProject, detectPythonProject, isPythonProject } from '../lib/python-project.js'
 import {
@@ -238,6 +239,20 @@ export default class Add extends Command {
     }
 
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
+    const php = detectPhpProject(process.cwd())
+    if (php && named.some((name) => !name.startsWith('@molecule/app-'))) {
+      if (flags.runtime !== undefined) this.error(t('commands.php.errors.runtime'))
+      const packages = named.map((argument) => {
+        const { name, requestedVersion } = parseAddArgument(argument)
+        if (flags.dev || !name.startsWith('@molecule/api-'))
+          this.error(t('commands.php.errors.apiOnly'))
+        if (requestedVersion) this.error(t('commands.php.errors.version'))
+        return name
+      })
+      await addPhpPackages(php, packages, flags.inject)
+      this.log(t('commands.php.messages.updated', { root: php }))
+      return
+    }
     const rust = detectRustProject(process.cwd())
     const rustNames = named.map((argument) => parseAddArgument(argument).name)
     if (rust && rustNames.some((name) => name.startsWith('@molecule/api-'))) {
@@ -509,7 +524,9 @@ export default class Add extends Command {
       return join(root, 'app')
     }
     const isFullStackRoot =
-      (existsSync(join(root, 'api', 'package.json')) || isPythonProject(join(root, 'api'))) &&
+      (existsSync(join(root, 'api', 'package.json')) ||
+        isPythonProject(join(root, 'api')) ||
+        isPhpProject(join(root, 'api'))) &&
       existsSync(join(root, 'app', 'package.json'))
     if (!isFullStackRoot) return root
     if (stack === 'tooling') {

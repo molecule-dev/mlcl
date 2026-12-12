@@ -103,6 +103,20 @@ export const messages: LocaleMessages = {
     'Run without interactive prompts (requires --type and name arg)',
   'commands.create.args.name': 'Project name',
   'commands.create.labels.intro': `${CLI_COMMAND} create`,
+  'commands.php.errors.apiOnly':
+    'Specify PHP API packages separately from app or dev dependencies.',
+  'commands.php.errors.version': 'PHP packages use the Molecule runtime pinned by Composer.',
+  'commands.php.errors.runtime': 'Omit --runtime when wiring a PHP API.',
+  'commands.php.messages.updated': 'Updated PHP API packages in {root}',
+  'commands.create.errors.nativeAuth':
+    'The {backend} scaffold uses Molecule’s built-in authentication routes.',
+  'commands.create.errors.nativeRuntime':
+    '--runtime selects a native Hono profile. Omit it for the {backend} backend.',
+  'commands.create.errors.nativeType':
+    '{backend} supports a custom API or React full-stack scaffold.',
+  'commands.create.errors.nativeReact':
+    'Use the React framework with the {backend} full-stack scaffold.',
+  'commands.create.messages.nativeCreated': 'Created the {backend} project at {root}',
   'commands.create.errors.nameRequired': 'Project name is required in non-interactive mode',
   'commands.create.errors.packagesUnknown': `Not @molecule packages: {names}. Nothing was created. Check the spelling (\`${CLI_COMMAND} search <words>\` lists real packages).`,
   'commands.create.errors.packagesScaffoldOnly':

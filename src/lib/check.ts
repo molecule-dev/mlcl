@@ -47,6 +47,7 @@ import { readRustCheckPackage } from './check-rust.js'
 import { runServeCheck } from './check-serve.js'
 import { isGoProject } from './go-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
+import { isPhpProject, validatePhpProject } from './php-project.js'
 import { isPythonProject, preparePythonRuntime } from './python-project.js'
 
 const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as const
@@ -93,8 +94,8 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
-  /** Cargo-backed API or Tauri desktop projects select the native check commands. */
-  runtime?: 'rust'
+  /** Native projects select checks from their backend toolchain. */
+  runtime?: 'rust' | 'php'
   /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
   cargoLocked?: boolean
   /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
@@ -271,7 +272,8 @@ export function buildStepCommand(
  * @returns The package info, or null when there is no readable package.json.
  */
 function readPackage(root: string, dir: string, rel: string): CheckPackage | null {
-  if (isPythonProject(dir)) {
+  const php = isPhpProject(dir)
+  if (php || isPythonProject(dir)) {
     return {
       dir,
       rel,
@@ -280,7 +282,7 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
       hasTsconfig: false,
       tsconfigReferences: false,
       playwrightConfig: null,
-      python: true,
+      ...(php ? { runtime: 'php' as const } : { python: true }),
     }
   }
   let pkg: { scripts?: unknown; workspaces?: unknown }
@@ -431,6 +433,18 @@ export function planCheckSteps(
   }
 
   for (const p of code) {
+    if (p.runtime === 'php') {
+      const commands = {
+        typecheck: 'composer typecheck',
+        lint: 'composer lint',
+        build: 'composer validate --strict --no-check-publish',
+        unit: 'composer test',
+      } as const
+      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+        if (wanted.has(kind)) add(kind, p, commands[kind])
+      }
+      continue
+    }
     if (p.python) {
       const commands = {
         typecheck: 'uv run --locked mypy --ignore-missing-imports app.py molecule_generated.py',
@@ -533,7 +547,10 @@ export function planCheckSteps(
       run,
     }
     const port = ready.port || '80'
-    if (root.go) {
+    if (root.runtime === 'php') {
+      step.command = `php -S 127.0.0.1:${Number(port)} -t public public/index.php`
+      step.requireOk = true
+    } else if (root.go) {
       step.command = `PORT=${port} GOWORK=off go run -buildvcs=false .`
       step.requireOk = true
     } else if (members.some((member) => member.go)) {
@@ -1635,6 +1652,7 @@ export async function runCheckLocal(
       const signal = AbortSignal.timeout(budgetMs)
       const runtimeSignal = options.signal ? AbortSignal.any([signal, options.signal]) : signal
       for (const pkg of packages) {
+        if (pkg.runtime === 'php') await validatePhpProject(pkg.dir)
         if (pkg.python) await preparePythonRuntime(pkg.dir, runtimeSignal)
       }
     } catch (error) {
