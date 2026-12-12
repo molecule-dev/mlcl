@@ -131,6 +131,7 @@ async function exercise(root, full) {
     'image-molecule',
     'pdf-molecule',
     'fx-rates-ecb',
+    'equity-prices-alpha-vantage',
     'crypto-prices-coingecko',
     'uploads-filesystem',
     'feed-podcast',
@@ -241,6 +242,8 @@ async function exercise(root, full) {
   await swap('encryption', 'aes', 'webcrypto')
   await swap('ai-vector-store', 'memory', 'chroma')
   await swap('search', 'meilisearch', 'typesense')
+  await swap('geolocation', 'molecule', 'photon')
+  await swap('equity-prices', 'alpha-vantage', 'iex')
   await swap('email', 'mailgun', 'sendgrid')
   await swap('analytics', 'mixpanel', 'posthog')
   await swap('secrets', 'env', 'doppler')
@@ -276,6 +279,8 @@ async function exercise(root, full) {
   await swap('encryption', 'webcrypto', 'aes')
   await swap('ai-vector-store', 'chroma', 'pgvector')
   await swap('search', 'typesense', 'meilisearch')
+  await swap('geolocation', 'photon', 'nominatim')
+  await swap('equity-prices', 'iex', 'polygon')
   await swap('email', 'sendgrid', 'capture')
   await swap('analytics', 'posthog', 'http')
   await swap('database', 'postgresql', 'mysql')
@@ -283,12 +288,19 @@ async function exercise(root, full) {
   await swap('ai-vector-store', 'pgvector', 'memory')
   await swap('database', 'mysql', 'postgresql')
   await swap('database', 'postgresql', 'sqlite')
+  await swap('geolocation', 'nominatim', 'google')
+  await swap('email', 'capture', 'resend')
   await swap('uploads', 'encrypted', 's3')
   await run(api, 'mix', 'test')
   await swap('uploads', 's3', 'filesystem')
   await swap('sms', 'vonage', 'capture')
   await swap('webhook', 'queue', 'capture')
-  await swap('email', 'capture', 'mailgun')
+  await swap('geolocation', 'google', 'mapbox')
+  await swap('email', 'resend', 'sendmail')
+  await run(api, 'mix', 'test')
+  await swap('geolocation', 'mapbox', 'molecule')
+  await swap('equity-prices', 'polygon', 'alpha-vantage')
+  await swap('email', 'sendmail', 'mailgun')
   await swap('analytics', 'http', 'mixpanel')
   await swap('secrets', 'molecule', 'env')
   await swap('queue', 'rabbitmq', 'memory')

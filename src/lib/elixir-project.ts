@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'bfd5aea869a12dadd99923ab72375188c2ff72c5'
+const runtime = 'ef04b2724683ea91c45e56888e2f5dfed486efb2'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -36,6 +36,7 @@ const namedProviders = {
 const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions', 'ai-summarization'] as const
 const optionalCategories = [
   'uploads',
+  'equity-prices',
   'crypto-prices',
   'fx-rates',
   'image',
@@ -103,7 +104,18 @@ const providers = {
   'document-text': ['@molecule/api-document-text-molecule'],
   'web-content': ['@molecule/api-web-content-molecule'],
   'web-search': ['@molecule/api-web-search-molecule', '@molecule/api-web-search-brave'],
-  geolocation: ['@molecule/api-geolocation-molecule'],
+  geolocation: [
+    '@molecule/api-geolocation-molecule',
+    '@molecule/api-geolocation-nominatim',
+    '@molecule/api-geolocation-photon',
+    '@molecule/api-geolocation-google',
+    '@molecule/api-geolocation-mapbox',
+  ],
+  'equity-prices': [
+    '@molecule/api-equity-prices-alpha-vantage',
+    '@molecule/api-equity-prices-iex',
+    '@molecule/api-equity-prices-polygon',
+  ],
   webhook: [
     '@molecule/api-webhook-capture',
     '@molecule/api-webhook-http',
@@ -167,6 +179,8 @@ const providers = {
     '@molecule/api-emails-capture',
     '@molecule/api-emails-mailgun',
     '@molecule/api-emails-sendgrid',
+    '@molecule/api-emails-resend',
+    '@molecule/api-emails-sendmail',
   ],
   cache: [
     '@molecule/api-cache-memory',
@@ -257,6 +271,7 @@ const schema = z.object({
   pdf: z.string().optional(),
   image: z.string().optional(),
   'fx-rates': z.string().optional(),
+  'equity-prices': z.string().optional(),
   'crypto-prices': z.string().optional(),
   uploads: z.string().optional(),
   weather: z.string().optional(),
@@ -432,6 +447,15 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-emails-resend" => Molecule.Email.Resend,
+  "@molecule/api-emails-sendmail" => Molecule.Email.Sendmail,
+  "@molecule/api-geolocation-nominatim" => Molecule.Geolocation.Nominatim,
+  "@molecule/api-geolocation-photon" => Molecule.Geolocation.Photon,
+  "@molecule/api-geolocation-google" => Molecule.Geolocation.Google,
+  "@molecule/api-geolocation-mapbox" => Molecule.Geolocation.Mapbox,
+  "@molecule/api-equity-prices-alpha-vantage" => Molecule.EquityPrices.AlphaVantage,
+  "@molecule/api-equity-prices-iex" => Molecule.EquityPrices.IEX,
+  "@molecule/api-equity-prices-polygon" => Molecule.EquityPrices.Polygon,
   "@molecule/api-sms-twilio" => Molecule.Sms.Twilio,
   "@molecule/api-sms-vonage" => Molecule.Sms.Vonage,
   "@molecule/api-crypto-prices-coingecko" => Molecule.CryptoPrices.CoinGecko,
@@ -490,7 +514,7 @@ transports = %{
 
 bonds =
   for category <-
-        ~w(crypto-prices image pdf geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
+        ~w(equity-prices crypto-prices image pdf geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
       manifest[category],
       manifest[category] not in [
         "@molecule/api-secrets-molecule",
@@ -1143,6 +1167,7 @@ config :molecule_web, MoleculeWeb.Endpoint,
 
     for {k, registry} <- [
           {"fx-rates", Molecule.FxRates},
+          {"equity-prices", Molecule.EquityPrices},
           {"crypto-prices", Molecule.CryptoPrices}
         ] do
       assert registry.has_provider?() == is_binary(manifest[k])
@@ -1151,6 +1176,11 @@ config :molecule_web, MoleculeWeb.Endpoint,
         {module, _} = registry.provider!()
         assert package == "@molecule/api-" <> k <> "-" <> module.name()
       end
+    end
+
+    if manifest["email"] in ["@molecule/api-emails-resend", "@molecule/api-emails-sendmail"] do
+      {mod, []} = Molecule.Email.get_transport()
+      assert manifest["email"] == "@molecule/api-emails-" <> mod.name()
     end
 
     if package = manifest["uploads"] do
