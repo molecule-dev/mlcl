@@ -11,6 +11,7 @@ import * as hooks from '../check-stop-hook.js'
 import {
   changeSwiftBonds,
   swiftAppDirectory,
+  swiftBindingNames,
   swiftPackages,
   writeSwiftBonds,
 } from '../swift-bonds.js'
@@ -26,6 +27,19 @@ describe('Swift app wiring', () => {
   })
   afterEach(async () => {
     await rm(root, { force: true, recursive: true })
+  })
+  it('keeps generated provider names unique when all Swift bindings are injected together', async () => {
+    await writeSwiftBonds(app, ['@molecule/app-auth', ...swiftBindingNames()])
+    const generated = await readFile(source, 'utf8')
+    const names = Array.from(
+      generated.matchAll(/^ {2}public typealias (\w+)/gm),
+      (match) => match[1],
+    )
+    expect(names).toContain('Notifications')
+    expect(names).toContain('ToastNotifications')
+    expect(names).toContain('LiveCodeEditor')
+    expect(names).toContain('OfflineWorker')
+    expect(new Set(names).size).toBe(names.length)
   })
   it('injects bundled fonts, icon fonts and sequence providers', async () => {
     await changeSwiftBonds(

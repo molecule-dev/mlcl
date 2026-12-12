@@ -650,16 +650,23 @@ for (const [feature, alias] of Object.entries({
   'video-hls': 'AdaptiveVideo = HLSMaster',
   'image-crop-cropperjs': 'CropperController = CropController',
   'canvas-logic': 'CanvasInput = CanvasSurfaceInput',
-  'ide-panel-logic': 'IDEPanelController = IDEWorkbench',
+  'ide-panel-logic':
+    'IDEPanelController = IDEWorkbench\n  public typealias ModelControls = IDEModelControls',
   'ai-voice': 'VoiceEngines = VoiceEngineRegistry',
-  'code-editor-monaco': 'MonacoController = MonacoSession',
-  'rich-text-quill': 'QuillController = QuillSession',
-  'markdown-react-markdown': 'ComponentPipeline = MarkdownPipeline',
-  'markdown-marked': 'MarkedPipeline = MarkdownPipeline',
+  'code-editor-monaco':
+    'MonacoController = MonacoSession\n  public typealias LiveCodeEditor = MonacoBrowser',
+  'rich-text-quill':
+    'QuillController = QuillSession\n  public typealias LiveRichText = QuillBrowser',
+  'markdown-react-markdown':
+    'ComponentPipeline = MarkdownPipeline\n  public typealias LiveComponentMarkdown = ReactMarkdownBrowser',
+  'markdown-marked':
+    'MarkedPipeline = MarkdownPipeline\n  public typealias LiveMarkdown = MarkedBrowser',
   'pwa-default': 'PageUpdates = WebPageUpdates',
-  'service-worker-default': 'WorkerCache = WebWorkerCache',
+  'service-worker-default':
+    'WorkerCache = WebWorkerCache\n  public typealias OfflineWorker = OfflineProject',
   version: 'ReleaseBuild = ReleaseAssets',
-  'vite-config-default': 'ViteFramework = FrameworkViteConfig',
+  'vite-config-default':
+    'ViteFramework = FrameworkViteConfig\n  public typealias OfflineBuild = OfflineProject',
   'framework-conformance':
     'ConformanceCase = FrameworkBindingCase\n  public typealias ReferenceCatalog = FrameworkReference',
   'local-blob-store-web': 'LiveBlobStore = BrowserBlobStore',
@@ -724,7 +731,7 @@ for (const [feature, alias] of Object.entries({
   'device-calendar':
     'EventStore = DeviceEventStore\n  public typealias DeviceCalendarService = DeviceCalendarClient',
   biometrics: 'DeviceAuthentication = BiometricService',
-  ui: 'SwiftKit = KitProvider\n  public typealias StyleCatalog = ClassCatalog',
+  ui: 'SwiftKit = KitProvider\n  public typealias ToastNotifications = ToastQueue\n  public typealias StyleCatalog = ClassCatalog',
 })) {
   bindings['@molecule/app-' + feature][1] += '\n  public typealias ' + alias
 }
