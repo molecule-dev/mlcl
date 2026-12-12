@@ -121,6 +121,7 @@ async function exercise(root, full) {
   for (const name of [
     'resource-review',
     'resource-tag',
+    'streak',
     'resource-notification',
     'resource-device',
     'notifications-preferences',
@@ -148,6 +149,8 @@ async function exercise(root, full) {
     'pdf-molecule',
     'fx-rates-ecb',
     'logger-pino',
+    'drug-database-rxnorm',
+    'nutrition-database-open-food-facts',
     'equity-prices-alpha-vantage',
     'crypto-prices-coingecko',
     'uploads-filesystem',
@@ -448,6 +451,7 @@ export default defineConfig({testDir:'./e2e',workers:1,retries:0,use:{baseURL:pr
       /notification preferences/,
       /inbox defaults/,
       /current device/,
+      /activity streaks/,
       /Sign out/,
       /private routes/,
     ])

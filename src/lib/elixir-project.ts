@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '35f4f8bc3f394fa5eab8702bf329970215c54182'
+const runtime = 'd4dcf65701b6e9c9d25c91e37499732311620471'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -51,6 +51,8 @@ const optionalCategories = [
   'logger',
   'uploads',
   'equity-prices',
+  'drug-database',
+  'nutrition-database',
   'crypto-prices',
   'fx-rates',
   'image',
@@ -135,6 +137,8 @@ const providers = {
     '@molecule/api-geolocation-google',
     '@molecule/api-geolocation-mapbox',
   ],
+  'drug-database': ['@molecule/api-drug-database-rxnorm'],
+  'nutrition-database': ['@molecule/api-nutrition-database-open-food-facts'],
   'equity-prices': [
     '@molecule/api-equity-prices-alpha-vantage',
     '@molecule/api-equity-prices-iex',
@@ -303,6 +307,8 @@ const schema = z.object({
   image: z.string().optional(),
   'fx-rates': z.string().optional(),
   'equity-prices': z.string().optional(),
+  'drug-database': z.string().optional(),
+  'nutrition-database': z.string().optional(),
   'crypto-prices': z.string().optional(),
   uploads: z.string().optional(),
   weather: z.string().optional(),
@@ -534,10 +540,10 @@ transports = %{
   "@molecule/api-analytics-http" => Molecule.Analytics.HTTP,
   "@molecule/api-two-factor-otplib" => Molecule.TwoFactor.TOTP,
   "@molecule/api-secrets-env" => Molecule.Secrets.Env,
-  "@molecule/api-secrets-doppler" => Molecule.Secrets.Doppler,
+  "@molecule/api-drug-database-rxnorm" => Molecule.DrugDatabase.RxNorm,
+  "@molecule/api-nutrition-database-open-food-facts" => Molecule.NutritionDatabase.OpenFoodFacts,
   "@molecule/api-emails-mailgun" => Molecule.Email.Mailgun,
   "@molecule/api-emails-sendgrid" => Molecule.Email.SendGrid,
-  "@molecule/api-analytics-posthog" => Molecule.Analytics.PostHog,
   "@molecule/api-analytics-mixpanel" => Molecule.Analytics.Mixpanel,
   "@molecule/api-weather-open-meteo" => Molecule.Weather.OpenMeteo,
   "@molecule/api-weather-openweather" => Molecule.Weather.OpenWeather
@@ -545,10 +551,12 @@ transports = %{
 
 bonds =
   for category <-
-        ~w(equity-prices crypto-prices image pdf geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
+        ~w(nutrition-database drug-database equity-prices crypto-prices image pdf geolocation web-search web-content document-text screenshots ocr ai-embeddings ai-image-generation ai-speech uptime feature-flags notification-center text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
       manifest[category],
       manifest[category] not in [
         "@molecule/api-analytics-axiom",
+        "@molecule/api-secrets-doppler",
+        "@molecule/api-analytics-posthog",
         "@molecule/api-secrets-molecule",
         "@molecule/api-push-notifications-molecule"
       ] do
@@ -608,6 +616,16 @@ providers =
          | providers
        ]}
   end
+
+providers =
+  if manifest["analytics"] == "@molecule/api-analytics-posthog",
+    do: [{"analytics", Molecule.Analytics.PostHog, [name: Api.Analytics]} | providers],
+    else: providers
+
+providers =
+  if manifest["secrets"] == "@molecule/api-secrets-doppler",
+    do: [{"secrets", Molecule.Secrets.Doppler, [name: Api.Doppler]} | providers],
+    else: providers
 
 providers =
   if manifest["secrets"] == "@molecule/api-secrets-molecule",
@@ -1230,6 +1248,16 @@ config :molecule_web, MoleculeWeb.Endpoint,
       assert :ok = Molecule.Analytics.flush()
     end
 
+    if manifest["analytics"] == "@molecule/api-analytics-posthog" do
+      assert {Molecule.Analytics.PostHog, Api.Analytics} = Molecule.Analytics.get_provider()
+      assert :ok = Molecule.Analytics.flush()
+    end
+
+    if manifest["secrets"] == "@molecule/api-secrets-doppler" do
+      assert {Molecule.Secrets.Doppler, Api.Doppler} = Molecule.Secrets.provider()
+      assert Process.whereis(Api.Doppler)
+    end
+
     for category <- ["email", "analytics", "secrets"] do
       {module, _} = Molecule.Bond.fetch!(category)
       assert Code.ensure_loaded?(module)
@@ -1313,6 +1341,8 @@ config :molecule_web, MoleculeWeb.Endpoint,
 
     for {k, registry} <- [
           {"fx-rates", Molecule.FxRates},
+          {"drug-database", Molecule.DrugDatabase},
+          {"nutrition-database", Molecule.NutritionDatabase},
           {"equity-prices", Molecule.EquityPrices},
           {"crypto-prices", Molecule.CryptoPrices}
         ] do

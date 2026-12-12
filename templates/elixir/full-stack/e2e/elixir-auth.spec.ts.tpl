@@ -417,6 +417,16 @@ test('Elixir auth and profile survive a browser reload', async ({
         await request(path, 'PATCH', { name: 'Chromium' })
         expect((await request(path)).props.name).toBe('Chromium')
       })
+      await test.step('Protect activity streaks from client-supplied counts and freezes', async () => {
+        const path = '/streaks/reading'
+        expect((await request(path)).current_streak).toBe(0)
+        const malicious = { current_streak: 900, freezes_per_period: 99, reset_after_hours: 0 }
+        const result = await request(path, 'POST', malicious)
+        expect(result.state.current_streak).toBe(1)
+        expect((await request(path, 'POST', malicious)).state.longest_streak).toBe(1)
+        expect((await request(path + '/freeze', 'POST', malicious)).freezeConsumed).toBe(false)
+        expect((await request(path)).freezes_used).toBe(0)
+      })
       await test.step('Verify address defaults and validation', async () => {
         const data = {
           recipientName: fixture,
