@@ -143,6 +143,17 @@ async function journey(browser, origin) {
     if (response.status() >= 500)
       errors.server.push([new URL(response.url()).pathname, response.status()])
   })
+  // Ktor closes its reader immediately after parsing the JSON, so a late
+  // requestfinished listener can miss completion. Chromium records the body
+  // size and end time independently of Playwright's request events.
+  const timings = (url) =>
+    page.evaluate(
+      (url) =>
+        globalThis.performance
+          .getEntriesByName(url, 'resource')
+          .map((entry) => ({ bytes: entry.decodedBodySize, end: entry.responseEnd })),
+      url,
+    )
   // Compose renders its controls into a WebAssembly-backed Skia canvas. Drive
   // Chromium's actual pointer and keyboard at the fixed desktop viewport.
   const canvas = page.locator('canvas:visible')
@@ -191,7 +202,8 @@ async function journey(browser, origin) {
   const updatedName = 'Updated Kotlin Profile'
   const cookies = async () =>
     (await page.context().cookies(origin)).filter((cookie) => cookie.name === 'token')
-  async function action(step, method, path, status, perform) {
+  async function action(step, method, path, status, perform, reload = false) {
+    const before = reload ? 0 : (await timings(origin + path)).length
     const [response] = await Promise.all([
       page.waitForResponse((response) => {
         const url = new URL(response.url())
@@ -201,13 +213,20 @@ async function journey(browser, origin) {
       }),
       perform(),
     ])
-    assert.equal(await response.finished(), null)
     assert.equal(response.status(), status, `${method} ${path} returned ${response.status()}`)
-    steps.push({ step, method, path, status })
+    await expect
+      .poll(async () => (await timings(response.url())).length, { timeout: 45000 })
+      .toBe(before + 1)
+    const timing = (await timings(response.url())).at(-1)
+    assert.ok(timing.end > 0 && timing.bytes > 0, `${method} ${path} did not finish`)
+    const length = response.headers()['content-length']
+    if (length && !response.headers()['content-encoding'])
+      assert.equal(timing.bytes, Number(length))
+    steps.push({ step, method, path, status, bytes: timing.bytes })
     return response
   }
   async function restore(step) {
-    const response = await action(step, 'GET', '/api/users/me', 200, () => page.reload())
+    const response = await action(step, 'GET', '/api/users/me', 200, () => page.reload(), true)
     const headers = await response.request().allHeaders()
     assert.ok(!headers.authorization, 'Restoration must not use a stored bearer token')
     assert.ok(/(?:^|;\s*)token=/.test(headers.cookie ?? ''), 'Missing request session cookie')
@@ -235,7 +254,11 @@ async function journey(browser, origin) {
     const { id } = await restore('Reload using HTTP-only session')
     assert.ok(id)
     await fill('Name', updatedName)
-    await action('Update profile', 'PATCH', `/api/users/${id}`, 200, () => click('Save changes'))
+    // The client fetches the updated account after PATCH. Finish that request
+    // before navigation so it cannot satisfy the reload assertion.
+    await action('Refresh profile after save', 'GET', '/api/users/me', 200, () =>
+      action('Update profile', 'PATCH', `/api/users/${id}`, 200, () => click('Save changes')),
+    )
     assert.equal((await restore('Reload saved profile')).name, updatedName)
     await verifyName()
     await fill('Current Password', password)
