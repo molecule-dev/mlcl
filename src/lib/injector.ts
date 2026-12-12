@@ -3114,7 +3114,7 @@ function generateAppI18nBondSetup(
       'i18nProvider',
       pascal,
       bindings,
-      'vite',
+      loadAppFrameworks()[getProjectAppFramework(projectPath) ?? '']?.bundler ?? 'vite',
       {
         primary: locales[0],
         factory: { package: pkg.name, name: createFn },
@@ -4667,7 +4667,7 @@ export function generateI18nDefaultSetupBond(
   exportName: string,
   pascal: string,
   bindings: readonly string[],
-  bundler: 'vite' | 'metro' = 'vite',
+  bundler: 'vite' | 'metro' | 'sveltekit' = 'vite',
   project?: { primary: string; factory?: { package: string; name: string }; offered?: string },
 ): string {
   const bonds = installedLocaleBonds(bindings, 'app', setupPackage)
@@ -4835,7 +4835,7 @@ function generateDefaultBondSetup(
   category: string,
   appBondSetup?: { exportName?: string; reExport?: boolean; generatorType?: string } | null,
   bindings: readonly string[] = [],
-  bundler: 'vite' | 'metro' = 'vite',
+  bundler: 'vite' | 'metro' | 'sveltekit' = 'vite',
   primaryLocale?: string,
   projectPath?: string,
 ): string {

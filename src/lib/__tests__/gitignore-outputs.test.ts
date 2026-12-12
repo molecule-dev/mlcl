@@ -59,6 +59,7 @@ const TEMPLATES = join(ROOT, 'templates')
  */
 const OUTPUT_DIRECTORIES: ReadonlyArray<{ pattern: string; writer: string }> = [
   { pattern: 'dist/', writer: '`vite build` / `tsc -b` in the package' },
+  { pattern: 'build/', writer: '`@sveltejs/adapter-node` production server build in the package' },
   { pattern: 'coverage/', writer: '`vitest run --coverage` in the package' },
   { pattern: 'test-results/', writer: "Playwright's default `outputDir`, beside its config" },
   { pattern: 'playwright-report/', writer: "Playwright's default HTML report, beside its config" },
@@ -317,6 +318,30 @@ describe('a scaffold ignore source ignores each output only where its command wr
           'app/coverage/index.html',
         ],
         source: ['app/src/.svelte-kit/kept.ts', 'app/src/routes/coverage/+page.svelte'],
+      },
+    )
+  })
+
+  it('the sveltekit app template ignore source is anchored', async () => {
+    const content = await readFile(
+      join(TEMPLATES, 'app', 'shared', 'gitignore-sveltekit.tpl'),
+      'utf-8',
+    )
+    await expectShape(
+      'sveltekit app package',
+      { 'app/.gitignore': content },
+      {
+        ignored: [
+          'app/.svelte-kit/output/server.js',
+          'app/build/index.js',
+          'app/dist/index.js',
+          'app/coverage/index.html',
+        ],
+        source: [
+          'app/src/.svelte-kit/kept.ts',
+          'app/src/routes/build/+page.svelte',
+          'app/src/routes/coverage/+page.svelte',
+        ],
       },
     )
   })
