@@ -107,6 +107,9 @@ async function exercise(root, full) {
   await mlcl(root, 'add', '@molecule/api-ai-openai', '--inject')
   assert.deepEqual((await config()).ai, ['@molecule/api-ai-openai'])
   for (const name of [
+    'sitemap-xml',
+    'audit-file',
+    'text-provenance-overlap',
     'http-fetch',
     'upstream-balancer-default',
     'activity-http',
@@ -184,6 +187,7 @@ async function exercise(root, full) {
   await swap('analytics', 'mixpanel', 'posthog')
   await swap('secrets', 'env', 'doppler')
   await swap('queue', 'memory', 'rabbitmq')
+  await swap('audit', 'file', 'database')
   await swap('cache', 'memcached', 'redis')
   await swap('database', 'sqlite', 'postgresql')
   await run(api, 'mix', 'test')
@@ -207,6 +211,7 @@ async function exercise(root, full) {
   await swap('analytics', 'http', 'mixpanel')
   await swap('secrets', 'doppler', 'env')
   await swap('queue', 'rabbitmq', 'memory')
+  await swap('audit', 'database', 'file')
   await swap('cache', 'redis', 'memcached')
   await run(api, 'mix', 'test')
   return runtime

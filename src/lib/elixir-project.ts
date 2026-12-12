@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'c92de5ebe3c6982c89e044b7273c0e12dbec698d'
+const runtime = 'aa39e50fe61bc09fc326706a2d84563b786c9739'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -34,6 +34,9 @@ const namedProviders = {
 }
 const namedCategories = ['ai', 'git-provider', 'oauth', 'ai-decisions'] as const
 const optionalCategories = [
+  'audit',
+  'sitemap',
+  'text-provenance',
   'agent-transcript',
   'config',
   'http',
@@ -51,6 +54,9 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  audit: ['@molecule/api-audit-file', '@molecule/api-audit-database'],
+  sitemap: ['@molecule/api-sitemap-xml'],
+  'text-provenance': ['@molecule/api-text-provenance-overlap'],
   'agent-transcript': [
     '@molecule/api-agent-transcript-aider',
     '@molecule/api-agent-transcript-autodetect',
@@ -163,6 +169,9 @@ const schema = z.object({
   sms: z.string().optional(),
   channel: z.string().optional(),
   'push-notifications': z.string().optional(),
+  audit: z.string().optional(),
+  sitemap: z.string().optional(),
+  'text-provenance': z.string().optional(),
   weather: z.string().optional(),
 })
 
@@ -268,7 +277,7 @@ export async function createElixirProject(
   ].sort()
   const files: Record<string, string> = {
     [manifest]: JSON.stringify({ name, runtime, packages, ...named, ...choices }, null, 2) + '\n',
-    '.gitignore': '/deps/\n/.keys/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
+    '.gitignore': '/deps/\n/.keys/\n/audit-logs/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
     '.formatter.exs': '[inputs: ["mix.exs", "{config,lib,test}/**/*.{ex,exs}"]]\n',
     'mix.exs': `defmodule Api.MixProject do
   use Mix.Project
@@ -317,13 +326,10 @@ cache =
       {Molecule.Cache.Memory, [name: Api.Cache]}
 
     "@molecule/api-cache-redis" ->
-      url = System.get_env("REDIS_URL", "redis://127.0.0.1:6379")
-      {Molecule.Cache.Redis, [name: Api.Cache, url: url]}
+      {Molecule.Cache.Redis, [name: Api.Cache]}
 
     "@molecule/api-cache-memcached" ->
-      host = System.get_env("MEMCACHED_HOST", "127.0.0.1")
-      port = String.to_integer(System.get_env("MEMCACHED_PORT", "11211"))
-      {Molecule.Cache.Memcached, [name: Api.Cache, host: host, port: port]}
+      {Molecule.Cache.Memcached, [name: Api.Cache]}
   end
 
 queue =
@@ -337,6 +343,7 @@ queue =
   end
 
 transports = %{
+  "@molecule/api-text-provenance-overlap" => Molecule.TextProvenance.Overlap,
   "@molecule/api-agent-transcript-aider" => Molecule.AgentTranscript.Aider,
   "@molecule/api-agent-transcript-autodetect" => Molecule.AgentTranscript.Autodetect,
   "@molecule/api-agent-transcript-claude-code" => Molecule.AgentTranscript.ClaudeCode,
@@ -367,7 +374,7 @@ transports = %{
 
 bonds =
   for category <-
-        ~w(agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
+        ~w(text-provenance agent-transcript email analytics secrets weather two-factor sms channel push-notifications),
       manifest[category] do
     {category, {Map.fetch!(transports, Map.fetch!(manifest, category)), []}}
   end
@@ -395,6 +402,25 @@ limit =
   end
 
 providers = [{"cache", module, opts}, queue, limit]
+
+providers =
+  if manifest["sitemap"],
+    do: [{"sitemap", Molecule.Sitemap.XML, [name: Api.Sitemap]} | providers],
+    else: providers
+
+bonds =
+  case manifest["audit"] do
+    nil ->
+      bonds
+
+    "@molecule/api-audit-database" ->
+      [{"audit", {Molecule.Audit.Database, []}} | bonds]
+
+    "@molecule/api-audit-file" ->
+      dir = System.get_env("AUDIT_LOG_DIR", Path.expand("../audit-logs", __DIR__))
+      File.mkdir_p!(dir)
+      [{"audit", {Molecule.Audit.File, [directory: dir]}} | bonds]
+  end
 
 providers =
   if manifest["upstream-balancer"],
@@ -617,6 +643,50 @@ config :molecule_web, MoleculeWeb.Endpoint,
 `,
     'test/transport_test.exs': `defmodule Api.TransportTest do
   use ExUnit.Case, async: true
+
+  test "audit storage, XML generation and text attribution follow the manifest" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+
+    if manifest["audit"] do
+      actor = Base.url_encode64(:crypto.strong_rand_bytes(16))
+
+      assert :ok =
+               Molecule.Audit.log(%{
+                 "actor" => actor,
+                 "action" => "check",
+                 "resource" => "project"
+               })
+
+      assert %{"total" => 1, "data" => [%{"action" => "check"}]} =
+               Molecule.Audit.query(%{"actor" => actor})
+
+      assert Molecule.Audit.audit_export(%{"actor" => actor}, "csv") =~ actor
+    end
+
+    if manifest["sitemap"] do
+      Molecule.Sitemap.add_url(%{"loc" => "https://example.test/?x=1&y=2"})
+      assert Molecule.Sitemap.generate() =~ "x=1&amp;y=2"
+      refute Molecule.Sitemap.generate() =~ "<loc>"
+    end
+
+    if manifest["text-provenance"] do
+      input = %{
+        "sessions" => [
+          %{"turns" => [%{"role" => "assistant", "text" => "one two three", "files" => []}]}
+        ],
+        "paragraphs" => ["one two three", "four"]
+      }
+
+      assert %{words: 4, aiWords: 3} = Molecule.TextProvenance.attribute_text(input)
+    end
+
+    if manifest["cache"] in ["@molecule/api-cache-memcached", "@molecule/api-cache-redis"] do
+      assert Enum.any?(
+               Molecule.Lifecycle.ready().checks,
+               &match?(%{name: "cache", ok: true, critical: false}, &1)
+             )
+    end
+  end
 
   test "the configuration and realtime transports follow the manifest" do
     manifest = File.read!("molecule.elixir.json") |> :json.decode()
