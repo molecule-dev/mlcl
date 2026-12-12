@@ -87,6 +87,8 @@ async function verify(type, database) {
   if (database === 'sqlite') await swap('database-postgresql', 'database-sqlite')
   for (const [first, second] of [
     ['password-bcrypt', 'password-scrypt'],
+    ['rate-limit-memory', 'rate-limit-redis'],
+    ['logger-console', 'logger-loglevel'],
     ['cache-memcached', 'cache-redis'],
     ['emails-resend', 'emails-sendgrid'],
     ['analytics-mixpanel', 'analytics-posthog'],
@@ -97,6 +99,8 @@ async function verify(type, database) {
     await swap(first, second)
     if (database === 'sqlite') await swap(second, first)
   }
+  if (database === 'postgresql')
+    await run(dir, 'add', '@molecule/api-instance-leadership-postgresql', '--inject')
   const check = JSON.parse(
     await run(dir, 'check', '--steps', 'typecheck,lint,build,unit', '--json'),
   )
