@@ -402,6 +402,7 @@ async function inspectBindings(api, env, database) {
     $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
     $registry = $app->make(Molecule\Bonds::class);
     $active = ['database' => $app->make('db')->connection()->getDriverName()];
+    $active['datastore'] = class_basename($app->make(Molecule\Core\DataStore::class));
     foreach (['cache','queue','email','analytics','secrets','uploads','jwt'] as $name) {
         $binding = $app->make('molecule.'.$name);
         if ($binding !== $registry->get($name)) exit(1);
@@ -424,8 +425,9 @@ async function inspectBindings(api, env, database) {
   const sqlite = database === 'sqlite'
   assert.deepEqual(bindings, {
     database: sqlite ? 'sqlite' : 'pgsql',
-    cache: 'Cache',
-    queue: 'QueueProvider',
+    datastore: sqlite ? 'SqliteStore' : 'PostgresStore',
+    cache: sqlite ? 'MemcachedCache' : 'RedisCache',
+    queue: sqlite ? 'QueueProvider' : 'RedisQueueProvider',
     email: sqlite ? 'Mailgun' : 'SendGrid',
     analytics: sqlite ? 'Axiom' : 'Mixpanel',
     secrets: sqlite ? 'Environment' : 'Doppler',
