@@ -46,6 +46,7 @@ import { runStaticQualityChecks } from './check-quality.js'
 import { readRustCheckPackage } from './check-rust.js'
 import { runServeCheck } from './check-serve.js'
 import { isGoProject } from './go-project.js'
+import { isJavaProject } from './java-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
 import { isPythonProject, preparePythonRuntime } from './python-project.js'
 
@@ -94,7 +95,7 @@ export const checkLogDir = (root: string): string =>
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
   /** Cargo-backed API projects select the native check commands. */
-  runtime?: 'rust'
+  runtime?: 'rust' | 'java'
   /** Absolute path. */
   dir: string
   /** Path relative to the check root (`.` for the root itself). */
@@ -319,6 +320,18 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
 export function discoverPackages(root: string): CheckPackage[] {
   const out: CheckPackage[] = []
   const read = (dir: string, rel: string): CheckPackage | null =>
+    (isJavaProject(dir)
+      ? {
+          dir,
+          rel,
+          scripts: {},
+          workspaces: false,
+          hasTsconfig: false,
+          tsconfigReferences: false,
+          playwrightConfig: null,
+          runtime: 'java' as const,
+        }
+      : null) ??
     readRustCheckPackage(dir, rel) ??
     (isGoProject(dir)
       ? {
@@ -388,7 +401,7 @@ export function planCheckSteps(
       dir: p.dir,
       command,
       timeoutMs: Math.min(
-        p.runtime === 'rust'
+        p.runtime !== undefined
           ? RUST_CHECK_STEP_TIMEOUT_MS
           : p.go
             ? GO_CHECK_STEP_TIMEOUT_MS
@@ -421,6 +434,17 @@ export function planCheckSteps(
   }
 
   for (const p of code) {
+    if (p.runtime === 'java') {
+      const goals = {
+        typecheck: 'compile',
+        lint: 'spotless:check',
+        build: 'package -DskipTests',
+        unit: 'test',
+      }
+      for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const)
+        if (wanted.has(kind)) add(kind, p, './mvnw -B ' + goals[kind])
+      continue
+    }
     if (p.python) {
       const commands = {
         typecheck: 'uv run --locked mypy --ignore-missing-imports app.py molecule_generated.py',
@@ -1683,7 +1707,9 @@ async function executePlannedCheck(
     results.set(step, result)
     options.onProgress?.({ type: 'finish', step, result })
   }
-  const goDirs = new Set(packages.filter((pkg) => pkg.go).map((pkg) => pkg.dir))
+  const goDirs = new Set(
+    packages.filter((pkg) => pkg.go || pkg.runtime === 'java').map((pkg) => pkg.dir),
+  )
   const goCommands = new Map<string, Promise<void>>()
   const runScript = (step: PlannedCheckStep): Promise<void> => {
     if (!goDirs.has(step.dir)) return run(step)

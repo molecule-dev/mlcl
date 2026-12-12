@@ -9,6 +9,7 @@ import { CLI_COMMAND } from '#cli-command'
 import { execa } from 'execa'
 import { z } from 'zod'
 
+import { createJavaProject } from './java-project.js'
 import { npmInstall } from './npm-install.js'
 import { createRustProject } from './rust-project.js'
 import {
@@ -21,7 +22,7 @@ import {
 const cli = fileURLToPath(new URL('../../bin/run.js', import.meta.url))
 const apiListenAddress = '127.0.0.1:4000'
 const viteExport = 'export default defineConfig(config)'
-const rustProxy = `// Use the IPv4 listener used by the paired Axum API. The browser still calls /api.
+const rustProxy = `// Use the IPv4 listener used by the paired API. The browser still calls /api.
 if (!process.env.VITE_API_URL) {
   const target = \`http://\${process.env.MOLECULE_LISTEN_ADDR || '${apiListenAddress}'}\`
   for (const proxy of [config.server?.proxy, config.preview?.proxy]) {
@@ -42,6 +43,7 @@ const frontendResult = z.object({
 })
 
 export interface RustFullStackOptions {
+  backend?: 'rust' | 'java'
   root: string
   name: string
   packages: string[]
@@ -58,6 +60,7 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
   pendingSetup: string[]
 }> {
   const { root, name, install } = options
+  const java = options.backend === 'java'
   const api = join(root, 'api')
   const app = join(root, 'app')
   const frontendPackages = new Set([
@@ -69,7 +72,7 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
   const reserved = ['api', 'app', 'package.json', 'package-lock.json', 'node_modules']
   const conflicts = (await readdir(root)).filter((entry) => reserved.includes(entry))
   if (conflicts.length)
-    throw new Error(`The Rust scaffold would overwrite ${conflicts.join(', ')}.`)
+    throw new Error(`The backend scaffold would overwrite ${conflicts.join(', ')}.`)
   const manifest = {
     name,
     private: true,
@@ -77,13 +80,17 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     workspaces: ['app'],
     scripts: {
       dev: FULL_STACK_DEV_SCRIPT,
-      'dev:api': 'cd api && cargo run --locked',
+      'dev:api': java
+        ? 'cd api && ./mvnw package && java -jar spring-boot/target/application.jar'
+        : 'cd api && cargo run --locked',
       'dev:app': 'npm run dev --workspace=app',
-      build: 'cargo build --manifest-path api/Cargo.toml --locked && npm run build --workspace=app',
+      build: java
+        ? '(cd api && ./mvnw package) && npm run build --workspace=app'
+        : 'cargo build --manifest-path api/Cargo.toml --locked && npm run build --workspace=app',
       'test:e2e': 'npm run test:e2e --workspace=app --',
     },
     devDependencies: { concurrently: CONCURRENTLY_VERSION },
-    molecule: { projectType: 'full-stack', backend: 'rust', framework: 'react' },
+    molecule: { projectType: 'full-stack', backend: options.backend ?? 'rust', framework: 'react' },
   }
   const manifestPath = join(root, 'package.json')
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' })
@@ -96,7 +103,9 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     // Validate and write backend bindings before installing the React dependency tree.
     await mkdir(api)
     created.push(api)
-    const rust = await createRustProject(api, `${name}-api`, apiPackages, install, apiListenAddress)
+    const backendPackages = java
+      ? await createJavaProject(api, `${name}-api`, apiPackages, install)
+      : await createRustProject(api, `${name}-api`, apiPackages, install, apiListenAddress)
     await mkdir(app)
     created.push(app)
     const args = [
@@ -134,7 +143,7 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     await mkdir(join(app, 'src', '__tests__'), { recursive: true })
     await mkdir(join(app, 'src', 'test-utils'), { recursive: true })
     for (const path of [
-      'e2e/rust-auth.spec.ts',
+      ...(java ? [] : ['e2e/rust-auth.spec.ts']),
       'src/__tests__/Home.test.tsx',
       'src/test-utils/renderApp.tsx',
       'vitest.config.ts',
@@ -153,13 +162,15 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
       created.push(ignore)
     }
     return {
-      packages: [...new Set([...rust, ...frontend.packages])].sort(),
+      packages: [...new Set([...backendPackages, ...frontend.packages])].sort(),
       pendingSetup: install
         ? []
         : [
             'npm install',
             `${CLI_COMMAND} inject --force -p app`,
-            'cargo generate-lockfile --manifest-path api/Cargo.toml',
+            java
+              ? 'cd api && ./mvnw verify'
+              : 'cargo generate-lockfile --manifest-path api/Cargo.toml',
           ],
     }
   } catch (error) {

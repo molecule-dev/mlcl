@@ -1,0 +1,136 @@
+/** Assemble a standalone Maven reactor from an immutable runtime revision. */
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+
+import { execa } from 'execa'
+
+const revision = 'c6648084838ad6eb3bf581822d08945abdff474f'
+const repository = 'https://github.com/molecule-dev/molecule.git'
+
+/** Distinguish generated applications from unrelated Maven projects. */
+export function isJavaProject(dir: string): boolean {
+  return ['molecule.java.json', 'pom.xml', 'mvnw'].every((path) => existsSync(join(dir, path)))
+}
+
+const application = `package app;
+
+import dev.molecule.BondConfiguration;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Import;
+
+@SpringBootApplication
+@Import(BondConfiguration.class)
+public class Application {
+  public static void main(String[] args) {
+    SpringApplication.run(Application.class, args);
+  }
+}
+`
+
+const smokeTest = `package app;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import dev.molecule.BondRegistry;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.SpringApplication;
+
+class ApplicationTest {
+  @Test
+  void bootsSpringWithApplicationScopedRegistry() {
+    try (var context = SpringApplication.run(Application.class, "--server.port=0")) {
+      assertNotNull(context.getBean(BondRegistry.class));
+    }
+  }
+}
+`
+
+/** Fetch only the Maven runtime and generate a buildable Spring Boot application. */
+export async function createJavaProject(
+  root: string,
+  name: string,
+  requested: string[],
+  install: boolean,
+): Promise<string[]> {
+  const packages = ['@molecule/api-bond']
+  for (const pkg of requested)
+    if (!packages.includes(pkg)) throw new Error(`Unsupported Java package: ${pkg}`)
+  await mkdir(root, { recursive: true })
+  const stage = await mkdtemp(join(root, '.java-'))
+  const created: string[] = []
+  try {
+    const git = async (...args: string[]): Promise<void> => {
+      await execa('git', args, { cwd: stage })
+    }
+    await git('init', '-q')
+    await git('remote', 'add', 'origin', repository)
+    await git('fetch', '--depth=1', '--no-tags', '--filter=blob:none', 'origin', revision)
+    await git(
+      'checkout',
+      revision,
+      '--',
+      ...[
+        'pom.xml',
+        'mvnw',
+        'mvnw.cmd',
+        '.mvn',
+        'core/pom.xml',
+        'core/src/main',
+        'spring-boot/pom.xml',
+        'spring-boot/src/main',
+      ].map((path) => 'java/' + path),
+    )
+    const api = join(stage, 'java')
+    const pom = join(api, 'spring-boot/pom.xml')
+    const source = await readFile(pom, 'utf8')
+    await writeFile(
+      pom,
+      source.replace(
+        '</project>',
+        `  <build>
+    <finalName>application</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <version>\${spring-boot.version}</version>
+        <executions><execution><goals><goal>repackage</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>`,
+      ),
+    )
+    for (const [path, content] of [
+      ['main/java/app/Application.java', application],
+      ['test/java/app/ApplicationTest.java', smokeTest],
+      ['main/resources/application.properties', 'server.address=127.0.0.1\nserver.port=4000\n'],
+    ] as const) {
+      const file = join(api, 'spring-boot/src', path)
+      await mkdir(dirname(file), { recursive: true })
+      await writeFile(file, content, { flag: 'wx' })
+    }
+    await writeFile(
+      join(api, 'molecule.java.json'),
+      JSON.stringify({ name, revision, packages }, null, 2) + '\n',
+    )
+    if (!existsSync(join(root, '.gitignore'))) await writeFile(join(api, '.gitignore'), 'target/\n')
+    const entries = await readdir(api)
+    for (const entry of entries)
+      if (existsSync(join(root, entry))) throw new Error(`Java project would overwrite ${entry}`)
+    if (install) await execa('./mvnw', ['-B', 'verify'], { cwd: api })
+    for (const entry of entries) {
+      const target = join(root, entry)
+      await rename(join(api, entry), target)
+      created.push(target)
+    }
+    return packages
+  } catch (error) {
+    for (const path of created) await rm(path, { recursive: true, force: true })
+    throw error
+  } finally {
+    await rm(stage, { recursive: true, force: true })
+  }
+}
