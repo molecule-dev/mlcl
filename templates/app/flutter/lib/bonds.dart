@@ -55,6 +55,12 @@ void configureBonds({Set<String> enabled = optionalProviders}) {
         bond(ui.colorPickerBond, const ui.DefaultColorPicker());
       case '@molecule/app-date-range-picker-default':
         bond(ui.dateRangePickerBond, const ui.DefaultDatePicker());
+      case '@molecule/app-icons-molecule':
+        bond(iconSetBond, moleculeIcons);
+      case '@molecule/app-country-flags-country-flag-icons':
+        bond(countryFlagsBond, countryFlags);
+      case '@molecule/app-command-palette-cmdk':
+        bond(ui.commandPaletteBond, const ui.NativeCommandPalette());
       default:
         throw UnsupportedError(name);
     }

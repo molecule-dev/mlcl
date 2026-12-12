@@ -84,6 +84,9 @@ describe('mlcl Flutter app commands', () => {
       '@molecule/app-timeline-default',
       '@molecule/app-color-picker-default',
       '@molecule/app-date-range-picker-default',
+      '@molecule/app-icons-molecule',
+      '@molecule/app-country-flags-country-flag-icons',
+      '@molecule/app-command-palette-cmdk',
     ]
     await run(Add, [...optional])
     expect(readFileSync(bonds, 'utf8')).toBe(original)
@@ -94,6 +97,20 @@ describe('mlcl Flutter app commands', () => {
     expect(readFileSync(bonds, 'utf8')).toBe(changed)
     await run(Add, [...optional, '--inject'])
     expect(readFileSync(bonds, 'utf8')).toBe(changed)
+  })
+
+  it.each([
+    ['icons', '@molecule/app-icons-molecule'],
+    ['countryFlags', '@molecule/app-country-flags-country-flag-icons'],
+    ['commandPalette', '@molecule/app-command-palette-cmdk'],
+  ])('keeps the optional %s binding intact when a swap is requested', async (category, name) => {
+    await run(Add, [name, '--inject'])
+    const enabled = original.replace('\n};', `\n  '${name}',\n};`)
+    expect(readFileSync(bonds, 'utf8')).toBe(enabled)
+    await expect(run(Swap, [name, '--replace', notifier])).rejects.toThrow(
+      `No alternative Flutter ${category} provider`,
+    )
+    expect(readFileSync(bonds, 'utf8')).toBe(enabled)
   })
 
   it('rejects optional provider swaps and an incompatible template before any write', async () => {

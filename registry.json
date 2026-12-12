@@ -1,7 +1,7 @@
 {
   "version": 1,
   "flutterApp": {
-    "revision": "fef6e26a397a40270dbe6d2f067229d5a114ae04",
+    "revision": "f9251fcd40c9e7bcc9ae5c24b1d7ad6f1ece9145",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -58,6 +58,15 @@
       ],
       "dateRangePicker": [
         "@molecule/app-date-range-picker-default"
+      ],
+      "icons": [
+        "@molecule/app-icons-molecule"
+      ],
+      "countryFlags": [
+        "@molecule/app-country-flags-country-flag-icons"
+      ],
+      "commandPalette": [
+        "@molecule/app-command-palette-cmdk"
       ]
     }
   },

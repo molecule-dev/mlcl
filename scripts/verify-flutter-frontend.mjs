@@ -92,7 +92,14 @@ function scaffold(type) {
   const optional = Object.values(providers)
     .filter((choices) => choices.length === 1)
     .flat()
-  assert.ok(optional.length >= 13)
+  assert.ok(optional.length >= 16)
+  for (const name of [
+    '@molecule/app-icons-molecule',
+    '@molecule/app-country-flags-country-flag-icons',
+    '@molecule/app-command-palette-cmdk',
+  ]) {
+    assert.ok(optional.includes(name), `Missing Flutter injection for ${name}`)
+  }
   cli(project, 'add', ...optional, '--inject')
   const declaration = read(join(app, 'lib/bonds.dart')).match(
     /const optionalProviders = <String>\{([^}]*)\};/,

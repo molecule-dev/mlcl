@@ -202,6 +202,12 @@ The same command wires `@molecule/app-client-search`,
 `@molecule/app-keyboard-shortcuts-hotkeys`, `@molecule/app-stepper-default`,
 `@molecule/app-timeline-default`, `@molecule/app-color-picker-default` and
 `@molecule/app-date-range-picker-default` when requested.
+To enable icons, country flags and the command palette together, run
+
+```bash
+npx mlcl add @molecule/app-icons-molecule @molecule/app-country-flags-country-flag-icons @molecule/app-command-palette-cmdk --inject
+```
+
 Use `mlcl swap` to switch state, storage or theme providers.
 
 For app-only development, point the proxy in `app/web_dev_config.yaml` at a
