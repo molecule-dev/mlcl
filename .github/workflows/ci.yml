@@ -16,6 +16,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  java-scaffolds:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: molecule_ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify the Spring Boot scaffolds and live React session in Chromium
+        run: node scripts/verify-java-backend.mjs
+        env:
+          DATABASE_URL: postgresql://postgres:molecule_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+          MOLECULE_JAVA_BROWSER_RECEIPT: ${{ runner.temp }}/java-browser-e2e-receipt.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: java-browser-e2e-receipt
+          path: ${{ runner.temp }}/java-browser-e2e-receipt.json
+          if-no-files-found: error
+
   python-backend:
     runs-on: ubuntu-latest
     services:

@@ -5,7 +5,18 @@ import { dirname, join } from 'node:path'
 
 import { execa } from 'execa'
 
-const revision = 'c6648084838ad6eb3bf581822d08945abdff474f'
+import { initializeJavaBonds } from './java-bonds.js'
+
+/** Find the enclosing API or the API paired with a React app. */
+export function detectJavaProject(start: string): string | undefined {
+  for (let dir = start; ; dir = dirname(dir)) {
+    if (isJavaProject(dir)) return dir
+    if (isJavaProject(join(dir, 'api'))) return join(dir, 'api')
+    if (dirname(dir) === dir) return undefined
+  }
+}
+
+const revision = '6c2e72963c36df19df8700a2f5a510ca4a624296'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */
@@ -15,13 +26,13 @@ export function isJavaProject(dir: string): boolean {
 
 const application = `package app;
 
-import dev.molecule.BondConfiguration;
+import dev.molecule.ResourceConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;
 
 @SpringBootApplication
-@Import(BondConfiguration.class)
+@Import(ResourceConfiguration.class)
 public class Application {
   public static void main(String[] args) {
     SpringApplication.run(Application.class, args);
@@ -40,7 +51,9 @@ import org.springframework.boot.SpringApplication;
 class ApplicationTest {
   @Test
   void bootsSpringWithApplicationScopedRegistry() {
-    try (var context = SpringApplication.run(Application.class, "--server.port=0")) {
+    try (var context =
+        SpringApplication.run(
+            Application.class, "--server.port=0", "--SQLITE_PATH=target/test.db")) {
       assertNotNull(context.getBean(BondRegistry.class));
     }
   }
@@ -54,9 +67,6 @@ export async function createJavaProject(
   requested: string[],
   install: boolean,
 ): Promise<string[]> {
-  const packages = ['@molecule/api-bond']
-  for (const pkg of requested)
-    if (!packages.includes(pkg)) throw new Error(`Unsupported Java package: ${pkg}`)
   await mkdir(root, { recursive: true })
   const stage = await mkdtemp(join(root, '.java-'))
   const created: string[] = []
@@ -106,17 +116,18 @@ export async function createJavaProject(
     for (const [path, content] of [
       ['main/java/app/Application.java', application],
       ['test/java/app/ApplicationTest.java', smokeTest],
-      ['main/resources/application.properties', 'server.address=127.0.0.1\nserver.port=4000\n'],
+      [
+        'main/resources/application.properties',
+        'server.address=127.0.0.1\nserver.port=4000\nspring.config.import=classpath:molecule.properties\n',
+      ],
     ] as const) {
       const file = join(api, 'spring-boot/src', path)
       await mkdir(dirname(file), { recursive: true })
       await writeFile(file, content, { flag: 'wx' })
     }
-    await writeFile(
-      join(api, 'molecule.java.json'),
-      JSON.stringify({ name, revision, packages }, null, 2) + '\n',
-    )
-    if (!existsSync(join(root, '.gitignore'))) await writeFile(join(api, '.gitignore'), 'target/\n')
+    const packages = await initializeJavaBonds(api, name, revision, requested)
+    if (!existsSync(join(root, '.gitignore')))
+      await writeFile(join(api, '.gitignore'), 'target/\n*.db\n*.db-*\n')
     const entries = await readdir(api)
     for (const entry of entries)
       if (existsSync(join(root, entry))) throw new Error(`Java project would overwrite ${entry}`)

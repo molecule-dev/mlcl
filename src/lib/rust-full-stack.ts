@@ -139,6 +139,12 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     const viteSource = await readFile(viteConfig, 'utf8')
     if (!viteSource.includes(viteExport)) throw new Error('The React Vite scaffold export changed.')
     await writeFile(viteConfig, viteSource.replace(viteExport, `${rustProxy}\n${viteExport}`))
+    if (java)
+      await writeFile(
+        join(app, 'e2e/java-auth.spec.ts'),
+        await readFile(join(getTemplatesDir(), 'java/full-stack/e2e/java-auth.spec.ts.tpl')),
+        { flag: 'wx' },
+      )
     const templates = join(getTemplatesDir(), 'rust/full-stack')
     await mkdir(join(app, 'src', '__tests__'), { recursive: true })
     await mkdir(join(app, 'src', 'test-utils'), { recursive: true })
