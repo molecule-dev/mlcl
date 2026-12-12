@@ -27463,7 +27463,6 @@
         "authenticateResourceRoute",
         "idParamSchema",
         "DEFAULT_MAX_LIST_LIMIT",
-        "ResourceRouteRateLimitOptions",
         "rateLimitResourceRoute",
         "ResourceRouteRateLimitOptions",
         "update"
