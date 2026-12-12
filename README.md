@@ -180,6 +180,24 @@ npx mlcl create my-app \
 
 Types: `api` · `app` · `full-stack` · `static` · `status-page` · `status-page-edge`.
 
+**Flutter** uses the stable Flutter SDK with web support. Both project types
+put Dart sources and a pinned pubspec in `app/`. The full-stack command adds
+the standard Molecule Express API in `api/` with SQLite by default.
+
+```bash
+npx mlcl create mobile-client --type app --framework flutter --no-interactive
+npx mlcl create mobile-stack --type full-stack --framework flutter --no-interactive
+cd mobile-stack
+npx mlcl add @molecule/app-state-riverpod --inject
+npx mlcl swap @molecule/app-state-value-notifier --replace @molecule/app-state-riverpod
+npx mlcl check
+npm run dev
+```
+
+For app-only development, point the proxy in `app/web_dev_config.yaml` at a
+running Molecule API. Deploy `app/build/web/` with `/api/` routed to the API
+on the same origin.
+
 **From a template**, when one covers the core of what you are building.
 There are 152+ flagship templates (blog, CRM, team chat, online store, …),
 each with its own data model, API handlers, screens, framework and package

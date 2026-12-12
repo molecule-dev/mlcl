@@ -2375,6 +2375,15 @@ export type PythonApiRegistry = z.infer<typeof PythonApiRegistry>
 export const Registry = z
   .object({
     version: z.literal(1),
+    // A pub app has no npm peer graph, Vite config or JavaScript injector.
+    flutterApp: z
+      .object({
+        revision: z.string().regex(/^[0-9a-f]{40}$/),
+        apiPackages: z.array(z.string()).min(1),
+        defaultDatabase: z.string(),
+        providers: z.record(z.string(), z.array(z.string()).min(1)),
+      })
+      .optional(),
     goApi: GoApiRegistry.optional(),
     packages: z.record(z.string(), RegistryEntry),
     pythonApi: PythonApiRegistry.optional(),

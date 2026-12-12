@@ -25,6 +25,7 @@ import { manifestStack, resolveCapability } from '../lib/capability-add.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { providerTemplateVars, writeAddedFeatureFiles } from '../lib/feature-files.js'
+import { changeFlutterBonds, detectFlutterApp } from '../lib/flutter-bonds.js'
 import { changeGoProject, detectGoProject, isGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
 import { declareInjectedThirdParty } from '../lib/injected-third-party.js'
@@ -238,6 +239,17 @@ export default class Add extends Command {
     }
 
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
+    const app = detectFlutterApp(process.cwd())
+    if (app && named.some((name) => name.startsWith('@molecule/app-'))) {
+      if (flags.dev || !named.every((name) => name.startsWith('@molecule/app-'))) {
+        this.error('Select Flutter providers separately from API or development dependencies.')
+      }
+      await changeFlutterBonds(app, named, { inject: flags.inject, install: !flags['no-install'] })
+      this.log(
+        `${flags.inject ? 'Wired' : 'Available in the Flutter provider library:'} ${named.join(', ')} in ${app}`,
+      )
+      return
+    }
     const rust = detectRustProject(process.cwd())
     const rustNames = named.map((argument) => parseAddArgument(argument).name)
     if (rust && rustNames.some((name) => name.startsWith('@molecule/api-'))) {

@@ -159,8 +159,6 @@ export default class Check extends Command {
         process.off('SIGTERM', cancel)
       }
     })
-    // The tests run only when asked for; say so, so a pass is not read as "the tests passed".
-    const testsSkipped = !flags.steps && !flags.e2e
     const upgradeReport = await upgradesPromise
     const upgradeNotice = upgradeReport ? formatUpgradeNoticeLine(upgradeReport, CLI_COMMAND) : null
     const cliUpgrade =
@@ -179,13 +177,20 @@ export default class Check extends Command {
       this.error(result.error)
     }
 
+    const notRun =
+      flags.steps || flags.e2e
+        ? []
+        : ['unit', 'e2e'].filter(
+            (kind) =>
+              !result.results.some((step) => step.kind === kind && step.status !== 'skipped'),
+          )
     if (flags.json) {
       this.log(
         JSON.stringify(
           {
             ok: result.ok,
             results: result.results,
-            ...(testsSkipped ? { notRun: ['unit', 'e2e'] } : {}),
+            ...(notRun.length ? { notRun } : {}),
             ...(upgradeReport && upgradeReport.upgrades.length > 0
               ? {
                   upgrades: {
@@ -225,7 +230,8 @@ export default class Check extends Command {
 
     this.log(`\n${ui.heading('Check')} ${ui.dim(root)}`)
     this.log(result.report)
-    if (testsSkipped) this.log(ui.dim(`Tests did not run: ${CLI_COMMAND} check --steps unit,e2e`))
+    if (notRun.length)
+      this.log(ui.dim(`Tests did not run: ${CLI_COMMAND} check --steps ${notRun.join(',')}`))
     if (upgradeNotice) this.log(ui.warn(upgradeNotice))
     if (cliUpgradeNotice) this.log(ui.warn(cliUpgradeNotice))
     if (exitCode !== undefined || !result.ok) this.exit(exitCode ?? 1)

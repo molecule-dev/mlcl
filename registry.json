@@ -1,5 +1,27 @@
 {
   "version": 1,
+  "flutterApp": {
+    "revision": "a90745fc879d7d0953035e48271b880c40488a82",
+    "apiPackages": [
+      "@molecule/api-resource-user",
+      "@molecule/api-resource-device"
+    ],
+    "defaultDatabase": "@molecule/api-database-sqlite",
+    "providers": {
+      "state": [
+        "@molecule/app-state-value-notifier",
+        "@molecule/app-state-riverpod"
+      ],
+      "storage": [
+        "@molecule/app-storage-preferences",
+        "@molecule/app-storage-secure"
+      ],
+      "theme": [
+        "@molecule/app-theme-material",
+        "@molecule/app-theme-glass"
+      ]
+    }
+  },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
     "version": "v0.0.0-20261211190602-6a08064b0c18",
