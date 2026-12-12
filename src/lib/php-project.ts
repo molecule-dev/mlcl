@@ -11,7 +11,7 @@ import { withProjectLock } from './project-lock.js'
 import { findRegistryPackage } from './registry.js'
 
 const MANIFEST = 'molecule.php.json'
-const PHP_RUNTIME = 'abd28cb0552534320493176df24763d78aa40468'
+const PHP_RUNTIME = '37d25ef7e008e10924bc5df38c0ca92bfdab2837'
 const DATABASE = '@molecule/api-database'
 const stateSchema = z
   .object({
@@ -53,6 +53,8 @@ function contract(name: string): string | undefined {
 // An interface may expose both a singleton and named providers. Only providers
 // wired to the same category compete for the same kind of registration.
 function namedCategory(name: string): string | undefined {
+  // The Laravel registry keys Git hosts by host ID, even for packages without bondWiring.
+  if (contract(name) === '@molecule/api-git-provider') return 'git-provider'
   const wiring = findRegistryPackage(name)?.molecule?.bondWiring
   return wiring?.type === 'named' ? wiring.bondCategory : undefined
 }

@@ -43,26 +43,34 @@ The API’s `molecule.php.json` records the runtime revision, selected database,
 
 Check `config/packages.json` in the generated API for the package IDs available at its pinned revision. The following table uses the suffix after `@molecule/api-`.
 
-| Capability     | Provider suffixes                                                                                                                   | Configuration                                                                                                          |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Database       | `database-sqlite`, `database-postgresql`, `database-mysql`                                                                          | `DB_DATABASE` for a SQLite path or database name, plus `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` for a server |
-| Cache          | `cache-memcached`, `cache-redis`                                                                                                    | `MEMCACHED_SERVERS` or `REDIS_URL`                                                                                     |
-| Queue          | `queue-memory`, `queue-redis`, `queue-rabbitmq`                                                                                     | In-process memory, BullMQ over `REDIS_URL` or `RABBITMQ_URL`                                                           |
-| Email          | `emails-mailgun`, `emails-sendgrid`                                                                                                 | `MAILGUN_API_KEY` and `MAILGUN_DOMAIN`, or `SENDGRID_API_KEY`                                                          |
-| Analytics      | `analytics-axiom`, `analytics-mixpanel`, `analytics-posthog`                                                                        | `AXIOM_TOKEN` and `AXIOM_DATASET`, , `MIXPANEL_TOKEN` or `POSTHOG_API_KEY`                                             |
-| Authenticator  | `two-factor-otplib`                                                                                                                 | Enroll a time-based one-time password through the signed-in user account.                                              |
-| Exchange rates | `fx-rates-ecb`, `fx-rates-openexchange`                                                                                             | ECB uses public data. Open Exchange Rates needs `OPENEXCHANGE_APP_ID`.                                                 |
-| Crypto prices  | `crypto-prices-coingecko`, `crypto-prices-coinmarketcap`                                                                            | `COINGECKO_API_KEY` or `COINMARKETCAP_API_KEY`                                                                         |
-| Secrets        | `secrets-env`, `secrets-doppler`                                                                                                    | Process environment or `DOPPLER_TOKEN`                                                                                 |
-| Passwords      | `password-bcrypt`                                                                                                                   | Optional `SALT_ROUNDS`                                                                                                 |
-| Realtime       | `realtime-ws`                                                                                                                       | `MOLECULE_REALTIME_ADDR` defaults to `127.0.0.1:4001`                                                                  |
-| Uploads        | `uploads-filesystem`, `uploads-s3`                                                                                                  | `FILE_UPLOAD_PATH` or `AWS_S3_BUCKET`, the AWS SDK credential chain and optional `AWS_S3_ENDPOINT`                     |
-| Search         | `search-meilisearch`, `search-typesense`                                                                                            | `MEILISEARCH_URL` and `MEILISEARCH_API_KEY`, or `TYPESENSE_HOST`, `TYPESENSE_PORT` and `TYPESENSE_API_KEY`             |
-| Web search     | `web-search-brave`                                                                                                                  | `BRAVE_SEARCH_API_KEY`                                                                                                 |
-| Geolocation    | `geolocation-mapbox`                                                                                                                | `MAPBOX_ACCESS_TOKEN`                                                                                                  |
-| JWT            | `jwt-jsonwebtoken`, `jwt-webcrypto`                                                                                                 | `JWT_SECRET` for HS256. The Web Crypto provider requires HS256.                                                        |
-| OAuth          | `oauth-google`, `oauth-discord`, `oauth-slack`, `oauth-linkedin`, `oauth-twitter`, `oauth-facebook`, `oauth-github`, `oauth-gitlab` | Set the provider's client ID and secret, for example `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET`.        |
-| AI             | `ai-anthropic`                                                                                                                      | `ANTHROPIC_API_KEY`                                                                                                    |
+| Capability      | Provider suffixes                                                                                                                   | Configuration                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Database        | `database-sqlite`, `database-postgresql`, `database-mysql`                                                                          | `DB_DATABASE` for a SQLite path or database name, plus `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` for a server |
+| Cache           | `cache-memcached`, `cache-redis`                                                                                                    | `MEMCACHED_SERVERS` or `REDIS_URL`                                                                                     |
+| Queue           | `queue-memory`, `queue-redis`, `queue-rabbitmq`                                                                                     | In-process memory, BullMQ over `REDIS_URL` or `RABBITMQ_URL`                                                           |
+| Email           | `emails-mailgun`, `emails-sendgrid`                                                                                                 | `MAILGUN_API_KEY` and `MAILGUN_DOMAIN`, or `SENDGRID_API_KEY`                                                          |
+| Analytics       | `analytics-axiom`, `analytics-mixpanel`, `analytics-posthog`                                                                        | `AXIOM_TOKEN` and `AXIOM_DATASET`, `MIXPANEL_TOKEN` or `POSTHOG_API_KEY`                                               |
+| Git hosts       | `git-provider-github`, `git-provider-gitlab`, `git-provider-gitea`, `git-provider-smolforge`                                        | Pass the host and access token with each repository request.                                                           |
+| Notifications   | `notifications-webhook`, `notifications-slack`                                                                                      | `NOTIFICATIONS_WEBHOOK_URL` and optional `NOTIFICATIONS_WEBHOOK_SECRET`, or `NOTIFICATIONS_SLACK_WEBHOOK_URL`          |
+| Logging         | `logger-console`, `logger-loglevel`                                                                                                 | `LOG_LEVEL` defaults to `info` in `Molecule\Core\Logger`.                                                              |
+| Error tracking  | `error-tracking-console`                                                                                                            | Writes events to the active logger. No external account is required.                                                   |
+| HTTP client     | `http-fetch`, `http-axios`                                                                                                          | Set headers, timeout in milliseconds and redirect behavior per request.                                                |
+| Authenticator   | `two-factor-otplib`                                                                                                                 | Enroll a time-based one-time password through the signed-in user account.                                              |
+| Exchange rates  | `fx-rates-ecb`, `fx-rates-openexchange`                                                                                             | ECB uses public data. Open Exchange Rates needs `OPENEXCHANGE_APP_ID`.                                                 |
+| Crypto prices   | `crypto-prices-coingecko`, `crypto-prices-coinmarketcap`                                                                            | `COINGECKO_API_KEY` or `COINMARKETCAP_API_KEY`                                                                         |
+| Secrets         | `secrets-env`, `secrets-doppler`                                                                                                    | Process environment or `DOPPLER_TOKEN`                                                                                 |
+| Passwords       | `password-bcrypt`                                                                                                                   | Optional `SALT_ROUNDS`                                                                                                 |
+| Realtime        | `realtime-ws`                                                                                                                       | `MOLECULE_REALTIME_ADDR` defaults to `127.0.0.1:4001`                                                                  |
+| Uploads         | `uploads-filesystem`, `uploads-s3`                                                                                                  | `FILE_UPLOAD_PATH` or `AWS_S3_BUCKET`, the AWS SDK credential chain and optional `AWS_S3_ENDPOINT`                     |
+| Search          | `search-meilisearch`, `search-typesense`                                                                                            | `MEILISEARCH_URL` and `MEILISEARCH_API_KEY`, or `TYPESENSE_HOST`, `TYPESENSE_PORT` and `TYPESENSE_API_KEY`             |
+| Semantic search | `semantic-search`                                                                                                                   | Select one embeddings provider and one vector store.                                                                   |
+| Embeddings      | `ai-embeddings-openai`, `ai-embeddings-molecule`                                                                                    | `OPENAI_API_KEY` and optional `OPENAI_BASE_URL`, or `MOLECULE_API_KEY` and optional `MOLECULE_SERVICES_URL`            |
+| Vector store    | `ai-vector-store-memory`, `ai-vector-store-chroma`, `ai-vector-store-pgvector`                                                      | In-memory collections, `CHROMA_URL` and optional `CHROMA_API_KEY`, or the Laravel `pgsql` connection with pgvector     |
+| Web search      | `web-search-brave`                                                                                                                  | `BRAVE_SEARCH_API_KEY`                                                                                                 |
+| Geolocation     | `geolocation-mapbox`                                                                                                                | `MAPBOX_ACCESS_TOKEN`                                                                                                  |
+| JWT             | `jwt-jsonwebtoken`, `jwt-webcrypto`                                                                                                 | `JWT_SECRET` for HS256. The Web Crypto provider requires HS256.                                                        |
+| OAuth           | `oauth-google`, `oauth-discord`, `oauth-slack`, `oauth-linkedin`, `oauth-twitter`, `oauth-facebook`, `oauth-github`, `oauth-gitlab` | Set the provider's client ID and secret, for example `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET`.        |
+| AI              | `ai-anthropic`                                                                                                                      | `ANTHROPIC_API_KEY`                                                                                                    |
 
 For a standalone WebSocket server, inject `@molecule/api-realtime-ws` and run `php bin/realtime.php` in a separate terminal. The React workspace includes this provider by default.
 
@@ -74,6 +82,36 @@ php bin/migrate.php
 ```
 
 The swap changes the selected connection. Migration creates tables on the target. Transfer existing application data separately. When switching back to SQLite, clear the server-specific database settings or set `DB_DATABASE` to an absolute SQLite path.
+
+## Resolve providers in Laravel
+
+For a GitHub integration, inject `@molecule/api-git-provider-github` and resolve the host with `app(\Molecule\Core\GitProvider::class)->requireGitProvider('github')`. Pass a trusted hostname such as `github.com` without the scheme to `getRepository()`, along with the repository `path` and `token`. Use a server-side token for private repositories.
+
+The two notification channels can run together. Inject both providers and call `app(\Molecule\Core\Notifications::class)->notifyAll(['subject' => 'Deployment', 'body' => 'Ready'])` to send to both destinations. If you set `NOTIFICATIONS_WEBHOOK_SECRET`, the generic webhook includes an `X-Signature-256` header with `sha256=` followed by the hexadecimal HMAC-SHA256 of the raw request body. Keep webhook URLs and signing secrets private.
+
+For structured error reports, inject `@molecule/api-error-tracking-console` and call `app(\Molecule\Core\ErrorTracking::class)->captureException($exception)` from your exception handler. Use `Molecule\Core\Logger` for application logs and `Molecule\Core\Http` for outbound HTTP calls. Laravel resolves the selected providers when the API boots.
+
+## Index and search documents
+
+For a single-process example, set `OPENAI_API_KEY` in the API environment and run the following commands. Indexing and querying send the text to the embeddings service and may incur charges.
+
+```sh
+mlcl add @molecule/api-semantic-search
+mlcl add @molecule/api-ai-embeddings-openai @molecule/api-ai-vector-store-memory --inject
+```
+
+Use the same collection and embedding model for both operations in your Laravel code.
+
+```php
+$search = app(\Molecule\Core\SemanticSearch::class);
+$search->indexDocuments([
+    'collection' => 'guides',
+    'documents' => [['id' => 'setup', 'text' => 'Configure PostgreSQL for the API.']],
+]);
+$hits = $search->search(['collection' => 'guides', 'query' => 'database setup', 'topK' => 3]);
+```
+
+The memory store lasts only for the lifetime of the provider instance. For searches across requests, use Chroma or PostgreSQL with pgvector. To use hosted Molecule embeddings, configure `MOLECULE_API_KEY` with the `broker` or `broker:embeddings` scope and run `mlcl swap @molecule/api-ai-embeddings-molecule --replace @molecule/api-ai-embeddings-openai`. If the model or vector dimensions change, index the documents again in a fresh collection.
 
 ## Check the project
 
@@ -98,10 +136,10 @@ export MOLECULE_PHP_BROWSER_RECEIPT="$(mktemp -d)/php-browser-e2e.json"
 node scripts/verify-php-backend.mjs --scaffold --browser
 ```
 
-The verifier creates both project types and runs provider swaps and CLI checks with SQLite and PostgreSQL. Chromium exercises signup, an HttpOnly session across reload, profile and password changes, WebSocket presence, comment CRUD, sign-out, private route redirects and login with the new password. It then enrolls an authenticator and verifies that the API rejects a reused code. After each set of swaps the script boots Laravel and checks the database driver, the SQL store and the cache, queue, email, analytics, secrets, upload, JWT, authenticator, exchange rate, crypto price and named OAuth bindings against the registry. The receipt includes the resolved classes. Vendor delivery and MySQL require separate testing.
+The verifier creates both project types and runs provider swaps and CLI checks with SQLite and PostgreSQL. Chromium exercises signup, an HttpOnly session across reload, profile and password changes, WebSocket presence, comment CRUD, sign-out, private route redirects and login with the new password. It then enrolls an authenticator and verifies that the API rejects a reused code. After each set of swaps the script boots Laravel and checks the database driver, the SQL store and the cache, queue, email, analytics, secrets, upload, JWT, authenticator, exchange rate, crypto price, named OAuth, HTTP, logger, notification, Git host and embedding bindings against the registry. The receipt includes the resolved classes. Vendor delivery and MySQL require separate testing.
 
 A successful run prints the JSON receipt and writes it to the requested new file. In GitHub Actions, download `php-browser-e2e-receipt` from the `php-scaffolds` job. For local runtime development, point `MOLECULE_PHP_PATH` at a trusted checkout’s `php/` directory. Unset it to verify the pinned Git revision.
 
 ## Local browser evidence
 
-The [Codex Cloud receipt](evidence/php-browser.json) records the remote runtime checkout at `abd28cb0552534320493176df24763d78aa40468`. It includes the Playwright and Chromium versions, the six checks and the eleven browser steps for each database. The `php-scaffolds` workflow publishes its own receipt after a successful GitHub Actions run.
+The [Codex Cloud receipt](evidence/php-browser.json) records the remote runtime checkout at `37d25ef7e008e10924bc5df38c0ca92bfdab2837`. It includes the Playwright and Chromium versions, the six checks and the eleven browser steps for each database. The `php-scaffolds` workflow publishes its own receipt after a successful GitHub Actions run.

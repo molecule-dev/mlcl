@@ -23,6 +23,16 @@ const google = '@molecule/api-oauth-google'
 const slack = '@molecule/api-oauth-slack'
 const openai = '@molecule/api-ai-openai'
 const local = '@molecule/api-ai-local'
+const github = '@molecule/api-git-provider-github'
+const gitlab = '@molecule/api-git-provider-gitlab'
+const gitea = '@molecule/api-git-provider-gitea'
+const webhook = '@molecule/api-notifications-webhook'
+const slackNotifications = '@molecule/api-notifications-slack'
+const singletonPairs = [
+  ['@molecule/api-ai-embeddings-openai', '@molecule/api-ai-embeddings-molecule'],
+  ['@molecule/api-http-fetch', '@molecule/api-http-axios'],
+  ['@molecule/api-logger-console', '@molecule/api-logger-loglevel'],
+] as const
 const defaults = [sqlite, '@molecule/api-resource-user', '@molecule/api-resource-device']
 
 describe('PHP projects', () => {
@@ -57,6 +67,12 @@ describe('PHP projects', () => {
         slack,
         openai,
         local,
+        github,
+        gitlab,
+        gitea,
+        webhook,
+        slackNotifications,
+        ...singletonPairs.flat(),
       ]),
     )
   })
@@ -135,6 +151,69 @@ describe('PHP projects', () => {
       local,
     ])
   })
+
+  it('swaps one Git host while preserving other hosts and both notification channels', async () => {
+    await createPhpProject(root, 'test-api', [github, webhook], false)
+    await addPhpPackages(root, [gitea, slackNotifications], true)
+    const before = await readFile(manifest, 'utf8')
+    await expect(swapPhpProvider(root, gitlab)).rejects.toThrow('--replace')
+    await expect(swapPhpProvider(root, slackNotifications, webhook)).rejects.toThrow(
+      'already active',
+    )
+    await expect(swapPhpProvider(root, gitlab, webhook)).rejects.toThrow('No matching')
+    expect(await readFile(manifest, 'utf8')).toBe(before)
+    await swapPhpProvider(root, gitlab, github)
+    await validatePhpProject(root)
+    const active = [...defaults, gitlab, webhook, gitea, slackNotifications]
+    expect(JSON.parse(await readFile(manifest, 'utf8'))).toMatchObject({
+      declared: active,
+      injected: active,
+      database: sqlite,
+    })
+  })
+
+  it('keeps Slack OAuth separate from Slack notifications during channel swaps', async () => {
+    await createPhpProject(root, 'test-api', [slack, webhook], false)
+    await swapPhpProvider(root, slackNotifications, webhook)
+    expect(JSON.parse(await readFile(manifest, 'utf8')).injected).toEqual([
+      ...defaults,
+      slack,
+      slackNotifications,
+    ])
+    await swapPhpProvider(root, webhook)
+    await validatePhpProject(root)
+    expect(JSON.parse(await readFile(manifest, 'utf8')).injected).toEqual([
+      ...defaults,
+      slack,
+      webhook,
+    ])
+  })
+
+  it.each(singletonPairs)(
+    'requires a swap for %s and restores the original selection',
+    async (first, second) => {
+      await createPhpProject(root, 'test-api', [openai, first], false)
+      await addPhpPackages(root, [second], false)
+      const before = await readFile(manifest, 'utf8')
+      await expect(addPhpPackages(root, [second], true)).rejects.toThrow('swap')
+      await expect(swapPhpProvider(root, second, openai)).rejects.toThrow('No matching')
+      expect(await readFile(manifest, 'utf8')).toBe(before)
+      await swapPhpProvider(root, second, first)
+      const active = [...defaults, openai, second]
+      expect(JSON.parse(await readFile(manifest, 'utf8'))).toMatchObject({
+        declared: active,
+        injected: active,
+        database: sqlite,
+      })
+      await swapPhpProvider(root, first)
+      await validatePhpProject(root)
+      expect(JSON.parse(await readFile(manifest, 'utf8')).injected).toEqual([
+        ...defaults,
+        openai,
+        first,
+      ])
+    },
+  )
 
   it('leaves the manifest intact on unsupported providers, conflicts and mismatched replacements', async () => {
     await createPhpProject(root, 'test-api', [], false)

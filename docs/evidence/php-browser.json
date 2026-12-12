@@ -4,7 +4,7 @@
   "framework": "react",
   "appServer": "vite",
   "apiServer": "laravel",
-  "runtime": "abd28cb0552534320493176df24763d78aa40468",
+  "runtime": "37d25ef7e008e10924bc5df38c0ca92bfdab2837",
   "playwrightVersion": "1.64.1",
   "cases": [
     {
@@ -45,9 +45,19 @@
         "fx-rates": "Ecb",
         "crypto-prices": "CoinGecko",
         "two-factor": "Totp",
+        "http-client": "FetchClient",
+        "logger": "ConsoleLogger",
+        "error-tracking": "ConsoleTracker",
+        "ai-embeddings": "OpenAIEmbeddings",
         "oauth": {
           "google": "GoogleOAuth",
           "discord": "DiscordOAuth"
+        },
+        "notifications": {
+          "webhook": "WebhookNotifications"
+        },
+        "git-provider": {
+          "github": "GitHubHost"
         }
       }
     },
@@ -89,9 +99,19 @@
         "fx-rates": "OpenExchange",
         "crypto-prices": "CoinMarketCap",
         "two-factor": "Totp",
+        "http-client": "AxiosClient",
+        "logger": "Loglevel",
+        "error-tracking": "ConsoleTracker",
+        "ai-embeddings": "HostedEmbeddings",
         "oauth": {
           "google": "GoogleOAuth",
           "slack": "SlackOAuth"
+        },
+        "notifications": {
+          "slack": "SlackNotifications"
+        },
+        "git-provider": {
+          "gitlab": "GitLabHost"
         }
       }
     }

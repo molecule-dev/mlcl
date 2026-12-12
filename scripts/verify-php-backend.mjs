@@ -73,7 +73,22 @@ async function run(cwd, args, env = fixtureEnv) {
     extendEnv: false,
     reject: false,
   })
-  if (result.failed) throw new Error(`mlcl ${args[0]} exited with code ${result.exitCode}.`)
+  if (result.failed) {
+    // Report CLI selection and rebuild errors without printing scaffold setup or check output.
+    const diagnostic =
+      args[0] === 'swap'
+        ? result.stderr
+            .split('\n')
+            .filter((line) =>
+              /(?:rebuild|matching active provider|already active|not a PHP provider|unavailable on this PHP backend|not a registered API package|project lock)/i.test(
+                line,
+              ),
+            )
+            .join(' ')
+            .slice(0, 500)
+        : ''
+    throw new Error(`mlcl ${args[0]} exited with code ${result.exitCode}. ${diagnostic}`.trim())
+  }
   return result.stdout
 }
 
@@ -412,7 +427,7 @@ async function verifyJourney(context, origin) {
         'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0'),
       ).join('')
       const bytes = Uint8Array.from(bits.match(/.{8}/g), (b) => parseInt(b, 2))
-      const key = await crypto.subtle.importKey(
+      const key = await globalThis.crypto.subtle.importKey(
         'raw',
         bytes,
         { name: 'HMAC', hash: 'SHA-1' },
@@ -421,7 +436,7 @@ async function verifyJourney(context, origin) {
       )
       const counter = new DataView(new ArrayBuffer(8))
       counter.setBigUint64(0, BigInt(Math.floor(Date.now() / 30000)))
-      const digest = new DataView(await crypto.subtle.sign('HMAC', key, counter))
+      const digest = new DataView(await globalThis.crypto.subtle.sign('HMAC', key, counter))
       const token = String(
         (digest.getUint32(digest.getUint8(19) & 15) & 0x7fffffff) % 1000000,
       ).padStart(6, '0')
@@ -459,14 +474,19 @@ async function inspectBindings(api, env, database) {
     $registry = $app->make(Molecule\Bonds::class);
     $active = ['database' => $app->make('db')->connection()->getDriverName()];
     $active['datastore'] = class_basename($app->make(Molecule\Core\DataStore::class));
-    foreach (['cache','queue','email','analytics','secrets','uploads','jwt','fx-rates','crypto-prices','two-factor'] as $name) {
+    foreach ([
+        'cache','queue','email','analytics','secrets','uploads','jwt','fx-rates','crypto-prices',
+        'two-factor','http-client','logger','error-tracking','ai-embeddings',
+    ] as $name) {
         $binding = $app->make('molecule.'.$name);
         if ($binding !== $registry->get($name)) exit(1);
         $active[$name] = class_basename($binding);
     }
-    foreach ($registry->getAll('oauth') as $name => $binding) {
-        if ($binding !== $app->make('molecule.oauth.'.$name)) exit(1);
-        $active['oauth'][$name] = class_basename($binding);
+    foreach (['oauth','notifications','git-provider'] as $category) {
+        foreach ($registry->getAll($category) as $name => $binding) {
+            if ($binding !== $app->make('molecule.'.$category.'.'.$name)) exit(1);
+            $active[$category][$name] = class_basename($binding);
+        }
     }
     echo json_encode($active, JSON_THROW_ON_ERROR);
   `
@@ -492,6 +512,12 @@ async function inspectBindings(api, env, database) {
     'fx-rates': sqlite ? 'Ecb' : 'OpenExchange',
     'crypto-prices': sqlite ? 'CoinGecko' : 'CoinMarketCap',
     'two-factor': 'Totp',
+    'http-client': sqlite ? 'FetchClient' : 'AxiosClient',
+    logger: sqlite ? 'ConsoleLogger' : 'Loglevel',
+    'error-tracking': 'ConsoleTracker',
+    'ai-embeddings': sqlite ? 'OpenAIEmbeddings' : 'HostedEmbeddings',
+    notifications: sqlite ? { webhook: 'WebhookNotifications' } : { slack: 'SlackNotifications' },
+    'git-provider': sqlite ? { github: 'GitHubHost' } : { gitlab: 'GitLabHost' },
     oauth: {
       google: 'GoogleOAuth',
       ...(sqlite ? { discord: 'DiscordOAuth' } : { slack: 'SlackOAuth' }),
@@ -531,6 +557,11 @@ async function verifyScaffold(root, shape) {
     ['oauth-discord', 'oauth-slack'],
     ['fx-rates-ecb', 'fx-rates-openexchange'],
     ['crypto-prices-coingecko', 'crypto-prices-coinmarketcap'],
+    ['http-fetch', 'http-axios'],
+    ['logger-console', 'logger-loglevel'],
+    ['notifications-webhook', 'notifications-slack'],
+    ['git-provider-github', 'git-provider-gitlab'],
+    ['ai-embeddings-openai', 'ai-embeddings-molecule'],
   ].map((pair) => pair.map((name) => `@molecule/api-${name}`))
   const comment = '@molecule/api-resource-comment'
   const realtime = '@molecule/api-realtime-ws'
@@ -543,6 +574,7 @@ async function verifyScaffold(root, shape) {
     realtime,
     '@molecule/api-oauth-google',
     '@molecule/api-two-factor-otplib',
+    '@molecule/api-error-tracking-console',
     ...pairs.slice(1).map(([first]) => first),
   ]
   await run(project, ['add', ...additions, '--inject'])
