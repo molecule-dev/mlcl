@@ -234,13 +234,15 @@ export async function checkScaffoldClasses(app) {
       rmSync(tmp, { recursive: true, force: true })
     }
   } else {
-    const built = cssFiles(join(app, 'dist'))
-    if (!built.length) failures.push('the build wrote no CSS under dist/')
+    const outDir =
+      !existsSync(join(app, 'dist')) && existsSync(join(app, '.output')) ? '.output' : 'dist'
+    const built = cssFiles(join(app, outDir))
+    if (!built.length) failures.push(`the build wrote no CSS under ${outDir}/`)
     else {
       const styled = new Set()
       for (const file of built)
         for (const cls of classNamesInCss(readFileSync(file, 'utf8'))) styled.add(cls)
-      judge('dist/ CSS', styled)
+      judge(`${outDir}/ CSS`, styled)
     }
   }
 

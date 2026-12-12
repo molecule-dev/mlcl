@@ -125346,6 +125346,63 @@
       ],
       "viteExtraConfig": "resolve: {\n    alias: [{ find: /^react-native$/, replacement: import.meta.dirname + '/src/react-native-web.js' }],\n  },",
       "tailwindCssImports": "/* Load the utilities after React Native Web's unlayered component defaults. */\n@layer theme, base, components;\n@import 'tailwindcss/theme.css' layer(theme);\n@import 'tailwindcss/preflight.css' layer(base);\n@import 'tailwindcss/utilities.css';"
+    },
+    "nuxt": {
+      "label": "Nuxt",
+      "hint": "Vue SSR (Nuxt)",
+      "dependencies": {
+        "h3": "1.15.11",
+        "nuxt": "4.7.1",
+        "vue": "3.5.47",
+        "vue-router": "5.7.1"
+      },
+      "devDependencies": {
+        "@vitejs/plugin-vue": "6.1.1",
+        "eslint-plugin-vue": "10.12.0",
+        "eslint-plugin-vuejs-accessibility": "2.6.3",
+        "globals": "17.13.0",
+        "vue-eslint-parser": "10.4.1",
+        "vue-tsc": "3.4.1"
+      },
+      "tsconfig": {
+        "jsx": "preserve",
+        "paths": {
+          "~/*": [
+            "./src/*"
+          ],
+          "@/*": [
+            "./src/*"
+          ]
+        },
+        "types": [
+          "node",
+          "vite/client"
+        ]
+      },
+      "apiBaseUrlExpr": "import.meta.env?.NUXT_PUBLIC_API_URL || '/api'",
+      "apiUrlEnvKey": "NUXT_PUBLIC_API_URL",
+      "fontBasePathExpr": "import.meta.env?.BASE_URL || '/'",
+      "bundler": "nuxt",
+      "buildScript": "nuxt prepare && vue-tsc --noEmit && nuxt build",
+      "typecheckScript": "nuxt prepare && vue-tsc --noEmit",
+      "fileExtension": "ts",
+      "htmlTemplate": "app.vue",
+      "gitignoreTemplate": "app/shared/gitignore-nuxt.tpl",
+      "skipCustomServiceWorker": true,
+      "uiFramework": "vue",
+      "templateRequires": [
+        "@molecule/app-vue",
+        "@molecule/app-i18n",
+        "@molecule/app-i18n-default",
+        "@molecule/app-theme",
+        "@molecule/app-ui",
+        "@molecule/app-styling",
+        "@molecule/app-ui-vue",
+        "@molecule/app-routing-vue-router",
+        "@molecule/app-header-vue",
+        "@molecule/app-shell-layout-vue",
+        "@molecule/app-query-vue"
+      ]
     }
   },
   "stagingDrivers": {
@@ -127447,6 +127504,7 @@
       "@types/react@19.3.0": null,
       "@vitejs/plugin-react@6.1.2": "^20.19.0 || >=22.12.0",
       "@vitejs/plugin-vue@6.0.7": "^20.19.0 || >=22.12.0",
+      "@vitejs/plugin-vue@6.1.1": "^20.19.0 || >=22.12.0",
       "@vonage/server-sdk@3.30.1": ">=22",
       "@zxing/library@0.23.0": ">= 24.0.0",
       "amqplib@2.2.0": ">=18",
@@ -127489,6 +127547,7 @@
       "fast-xml-parser@5.12.1": null,
       "glob@14.0.7": "18 || 20 || >=22",
       "globals@17.13.0": ">=18",
+      "h3@1.15.11": null,
       "handlebars@4.7.10": ">=0.4.7",
       "hls.js@1.7.3": null,
       "hono@4.13.23": ">=16.9.0",
@@ -127525,6 +127584,7 @@
       "node-forge@1.4.3": ">= 6.13.0",
       "nodemailer-mailgun-transport@2.1.5": null,
       "nodemailer@10.2.1": ">=20.0.0",
+      "nuxt@4.7.1": "^22.22.3 || ^24.15.0 || >=26.0.0",
       "otplib@13.5.0": null,
       "parakeet.js@1.4.4": null,
       "pdf-lib@1.17.1": null,
@@ -127593,8 +127653,11 @@
       "vitest@4.1.12": "^20.0.0 || ^22.0.0 || >=24.0.0",
       "vue-eslint-parser@10.4.1": "^18.18.0 || ^20.9.0 || >=21.1.0",
       "vue-router@5.4.0": null,
+      "vue-router@5.7.1": null,
       "vue-tsc@3.3.13": null,
+      "vue-tsc@3.4.1": null,
       "vue@3.5.44": null,
+      "vue@3.5.47": null,
       "web-push@3.6.7": ">= 16",
       "winston@3.19.0": ">= 12.0.0",
       "workbox-core@7.4.1": null,

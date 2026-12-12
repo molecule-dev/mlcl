@@ -1,4 +1,6 @@
 dist/
+.nuxt/
+.output/
 node_modules/
 *.md
 coverage/

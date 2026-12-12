@@ -65,6 +65,8 @@ const OUTPUT_DIRECTORIES: ReadonlyArray<{ pattern: string; writer: string }> = [
   { pattern: 'blob-report/', writer: "Playwright's blob reporter, beside its config" },
   { pattern: 'playwright/.cache/', writer: "Playwright's browser cache, beside its config" },
   { pattern: '.svelte-kit/', writer: '`svelte-kit sync` in the package' },
+  { pattern: '.nuxt/', writer: '`nuxt prepare` in the package' },
+  { pattern: '.output/', writer: '`nuxt build` Nitro server output in the package' },
   { pattern: '.site-dev/', writer: "the static template's dev server build" },
   { pattern: '.expo/', writer: '`expo start` / `prebuild` at the project root' },
   { pattern: 'ios/', writer: '`expo prebuild` at the project root' },
@@ -317,6 +319,23 @@ describe('a scaffold ignore source ignores each output only where its command wr
           'app/coverage/index.html',
         ],
         source: ['app/src/.svelte-kit/kept.ts', 'app/src/routes/coverage/+page.svelte'],
+      },
+    )
+  })
+
+  it('the nuxt app template ignore source is anchored', async () => {
+    const content = await readFile(join(TEMPLATES, 'app', 'shared', 'gitignore-nuxt.tpl'), 'utf-8')
+    await expectShape(
+      'nuxt app package',
+      { 'app/.gitignore': content },
+      {
+        ignored: [
+          'app/.nuxt/nuxt.d.ts',
+          'app/.output/server/index.mjs',
+          'app/dist/index.js',
+          'app/coverage/index.html',
+        ],
+        source: ['app/src/.nuxt/kept.ts', 'app/src/.output/kept.ts'],
       },
     )
   })
