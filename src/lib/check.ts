@@ -93,8 +93,12 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
-  /** Native API projects select the native check commands. */
+  /** Native API or Tauri desktop projects select the native check commands. */
   runtime?: 'rust' | 'csharp'
+  /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
+  cargoLocked?: boolean
+  /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
+  tauri?: boolean
   /** Absolute path. */
   dir: string
   /** Path relative to the check root (`.` for the root itself). */
@@ -133,6 +137,8 @@ interface ScriptCheckStep extends CheckStepCommand {
   /** Cargo steps share the build directory lock and run in sequence. */
   cargo?: true
   dotnet?: true
+  /** Tauri desktop Cargo steps wait for the frontend build so `frontendDist` exists. */
+  tauri?: true
   /** Build output dirs to list on success (build steps only). */
   outDirs?: string[]
 }
@@ -427,15 +433,19 @@ export function planCheckSteps(
     }
   }
 
-  const cargo = {
-    typecheck: 'cargo check --locked',
-    lint: 'cargo clippy --locked --all-targets -- -D warnings',
-    build: 'cargo build --locked',
-    unit: 'cargo test --locked',
-  } as const
   for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
+    const locked = pkg.cargoLocked === false ? '' : ' --locked'
+    const cargo = {
+      typecheck: `cargo check${locked}`,
+      lint: `cargo clippy${locked} --all-targets -- -D warnings`,
+      build: `cargo build${locked}`,
+      unit: `cargo test${locked}`,
+    } as const
+    const extra = pkg.tauri
+      ? { cargo: true as const, tauri: true as const }
+      : { cargo: true as const }
     for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
-      if (wanted.has(kind)) add(kind, pkg, cargo[kind], { cargo: true })
+      if (wanted.has(kind)) add(kind, pkg, cargo[kind], extra)
     }
   }
 
@@ -1724,14 +1734,19 @@ async function executePlannedCheck(
   // that are gone a second later.
   const usesSharedBuildDirectory = (step: PlannedCheckStep): boolean =>
     step.kind !== 'serve' && (step.cargo === true || step.dotnet === true)
-  let previousBuildStep: Promise<void> = Promise.resolve()
-  const serialized = plan.steps.filter(usesSharedBuildDirectory).map((step) => {
-    const done = previousBuildStep.then(() => run(step))
-    previousBuildStep = done.catch(() => undefined)
-    return { step, done }
-  })
   const other = plan.steps.filter((step) => !usesSharedBuildDirectory(step))
   const builds = other.filter((step) => step.kind === 'build').map(runScript)
+  const jsBuildsDone = Promise.allSettled(builds)
+  let previousNative: Promise<void> = Promise.resolve()
+  const serialized = plan.steps.filter(usesSharedBuildDirectory).map((step) => {
+    const waitFrontend =
+      step.kind !== 'serve' && step.tauri === true && builds.length > 0
+        ? jsBuildsDone.then(() => undefined)
+        : Promise.resolve()
+    const done = previousNative.then(() => waitFrontend).then(() => run(step))
+    previousNative = done.catch(() => undefined)
+    return { step, done }
+  })
   const buildsDone = Promise.allSettled([
     ...builds,
     ...serialized.filter(({ step }) => step.kind === 'build').map(({ done }) => done),

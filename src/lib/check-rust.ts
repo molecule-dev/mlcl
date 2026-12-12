@@ -1,9 +1,15 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+
 import type { CheckPackage } from './check.js'
+import { isTauriDesktopRustDir } from './desktop-tauri.js'
 import { isRustProject } from './rust-project.js'
 
-/** Read a Cargo backend for the project check planner. */
+/** Read a Cargo backend or Tauri desktop shell for the project check planner. */
 export function readRustCheckPackage(dir: string, rel: string): CheckPackage | null {
-  if (isRustProject(dir)) {
+  const isApi = isRustProject(dir)
+  const isTauri = !isApi && isTauriDesktopRustDir(dir)
+  if (isApi || isTauri) {
     return {
       dir,
       rel,
@@ -13,6 +19,8 @@ export function readRustCheckPackage(dir: string, rel: string): CheckPackage | n
       tsconfigReferences: false,
       playwrightConfig: null,
       runtime: 'rust',
+      cargoLocked: isApi || existsSync(join(dir, 'Cargo.lock')),
+      ...(isTauri ? { tauri: true } : {}),
     }
   }
   return null
