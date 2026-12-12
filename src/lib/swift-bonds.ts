@@ -643,6 +643,20 @@ for (const [feature, binding] of Object.entries(appBindings)) {
 // Expose the higher-level services alongside the lower-level types so an
 // injected feature can be configured without importing another adapter.
 for (const [feature, alias] of Object.entries({
+  'i18n-react-i18next': 'TranslationHook = TranslationHooks',
+  'video-hls': 'AdaptiveVideo = HLSMaster',
+  'image-crop-cropperjs': 'CropperController = CropController',
+  'canvas-logic': 'CanvasInput = CanvasSurfaceInput',
+  'ide-panel-logic': 'IDEPanelController = IDEWorkbench',
+  'ai-voice': 'VoiceEngines = VoiceEngineRegistry',
+  'code-editor-monaco': 'MonacoController = MonacoSession',
+  'rich-text-quill': 'QuillController = QuillSession',
+  'markdown-react-markdown': 'ComponentPipeline = MarkdownPipeline',
+  'markdown-marked': 'MarkedPipeline = MarkdownPipeline',
+  'pwa-default': 'PageUpdates = WebPageUpdates',
+  'service-worker-default': 'WorkerCache = WebWorkerCache',
+  version: 'ReleaseBuild = ReleaseAssets',
+  'vite-config-default': 'ViteFramework = FrameworkViteConfig',
   'framework-conformance': 'ConformanceCase = FrameworkBindingCase',
   'local-blob-store-web': 'LiveBlobStore = BrowserBlobStore',
   'inline-style-dom': 'StyleHost = BrowserHost',
@@ -691,7 +705,8 @@ for (const [feature, alias] of Object.entries({
   'ai-chat-http': 'ChatHTTPProvider = HTTPChatProvider',
   'ai-copilot-default': 'CopilotStream = StreamingCopilot',
   'ai-image-generator-default': 'ImageStream = StreamingImageGenerator',
-  'analytics-mixpanel': 'MixpanelClient = MixpanelAnalytics',
+  'analytics-mixpanel':
+    'MixpanelClient = MixpanelAnalytics\n  public typealias SessionReplay = MixpanelReplay',
   'analytics-posthog': 'PostHogClient = PostHogAnalytics',
   'http-axios':
     'AxiosClient = AxiosHTTPClient\n  public typealias AxiosTransport = NativeAxiosTransport',
