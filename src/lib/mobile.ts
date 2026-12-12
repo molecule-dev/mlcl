@@ -372,10 +372,12 @@ default_platform(:ios)
 platform :ios do
   desc "Build and upload a signed release build to TestFlight"
   lane :beta do
+    setup_ci if is_ci
+
     api_key = app_store_connect_api_key(
       key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
-      issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
-      key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_CONTENT"),
+      issuer_id: ENV["APP_STORE_CONNECT_API_ISSUER_ID"] || ENV.fetch("APP_STORE_CONNECT_ISSUER_ID"),
+      key_content: ENV["APP_STORE_CONNECT_API_KEY_CONTENT"] || ENV.fetch("APP_STORE_CONNECT_API_KEY_BASE64"),
       is_key_content_base64: true
     )
 
@@ -391,11 +393,17 @@ platform :ios do
       build_number: ENV.fetch("GITHUB_RUN_NUMBER", Time.now.strftime("%Y%m%d%H%M"))
     )
 
-    build_app(
-      workspace: "ios/App/App.xcworkspace",
+    workspace_path = File.expand_path("../ios/App/App.xcworkspace", __dir__)
+    build_opts = {
       scheme: "App",
       export_method: "app-store"
-    )
+    }
+    if File.exist?(workspace_path)
+      build_opts[:workspace] = "ios/App/App.xcworkspace"
+    else
+      build_opts[:project] = "ios/App/App.xcodeproj"
+    end
+    build_app(build_opts)
 
     upload_to_testflight(
       api_key: api_key,
@@ -417,8 +425,21 @@ platform :android do
     }
   end
 
-  desc "Build a signed Android App Bundle (.aab) and upload to Google Play Internal testing"
-  lane :internal do
+  def bump_android_version_code
+    raw = ENV["ANDROID_VERSION_CODE"] || ENV["GITHUB_RUN_NUMBER"]
+    return unless raw && raw.match?(/\\A\\d+\\z/) && raw.to_i > 0
+    gradle_file = File.expand_path("../android/app/build.gradle", __dir__)
+    return unless File.exist?(gradle_file)
+    content = File.read(gradle_file)
+    updated = content.sub(/(\\bversionCode\\s*=?\\s*)\\d+/) { "#{Regexp.last_match(1)}#{raw.to_i}" }
+    File.write(gradle_file, updated) if updated != content
+  end
+
+  desc "Build a signed Android App Bundle (.aab) and upload to a Google Play track"
+  lane :deploy do |options|
+    track = options[:track] || "internal"
+    bump_android_version_code
+
     gradle(
       project_dir: "android",
       task: "bundle",
@@ -427,31 +448,27 @@ platform :android do
       properties: android_signing_properties
     )
 
-    upload_to_play_store(
+    upload_opts = {
       package_name: "${appId}",
-      track: "internal",
-      aab: "android/app/build/outputs/bundle/release/app-release.aab",
-      skip_upload_metadata: true,
-      skip_upload_images: true,
-      skip_upload_screenshots: true
-    )
+      track: track,
+      aab: "android/app/build/outputs/bundle/release/app-release.aab"
+    }
+    if track != "production"
+      upload_opts[:skip_upload_metadata] = true
+      upload_opts[:skip_upload_images] = true
+      upload_opts[:skip_upload_screenshots] = true
+    end
+    upload_to_play_store(upload_opts)
+  end
+
+  desc "Build a signed Android App Bundle (.aab) and upload to Google Play Internal testing"
+  lane :internal do
+    deploy(track: "internal")
   end
 
   desc "Promote or upload a signed Android App Bundle (.aab) to Google Play Production"
   lane :production do
-    gradle(
-      project_dir: "android",
-      task: "bundle",
-      build_type: "Release",
-      print_command: false,
-      properties: android_signing_properties
-    )
-
-    upload_to_play_store(
-      package_name: "${appId}",
-      track: "production",
-      aab: "android/app/build/outputs/bundle/release/app-release.aab"
-    )
+    deploy(track: "production")
   end
 end
 `
@@ -573,6 +590,7 @@ ${installStep}
           ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
           PLAY_SERVICE_ACCOUNT_JSON_PATH: play-service-account.json
         run: |
+          trap 'rm -f android/release.keystore play-service-account.json' EXIT
           gem install fastlane --no-document
           fastlane android \${{ inputs.android_track || 'internal' }}
 
@@ -604,6 +622,7 @@ ${installStep}
           test -n "$VITE_API_URL" || (echo "Missing VITE_API_URL secret" && exit 1)
           npm run build
           npx cap sync ios
+          if [ -f ios/App/Podfile ]; then (cd ios/App && pod install --repo-update); fi
 
       - name: Build signed IPA and upload to TestFlight
         env:

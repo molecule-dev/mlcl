@@ -152,11 +152,22 @@ describe('scaffoldMobileProject', () => {
     expect(workflow).toContain('if [ -f package-lock.json ]; then')
     expect(workflow).toContain('ANDROID_KEYSTORE_PATH: android/release.keystore')
     expect(workflow).toContain('chmod 600 android/release.keystore play-service-account.json')
+    expect(workflow).toContain(
+      "trap 'rm -f android/release.keystore play-service-account.json' EXIT",
+    )
     expect(workflow).toContain('runs-on: macos-15')
+    expect(workflow).toContain(
+      'if [ -f ios/App/Podfile ]; then (cd ios/App && pod install --repo-update); fi',
+    )
     expect(workflow).toContain('fastlane ios beta')
     expect(workflow).toContain('fastlane android')
 
     const fastfile = readFileSync(join(root, 'app', 'fastlane', 'Fastfile'), 'utf-8')
+    expect(fastfile).toContain('setup_ci if is_ci')
+    expect(fastfile).toContain('build_opts[:workspace] = "ios/App/App.xcworkspace"')
+    expect(fastfile).toContain('build_opts[:project] = "ios/App/App.xcodeproj"')
+    expect(fastfile).toContain('def bump_android_version_code')
+    expect(fastfile).toContain('lane :deploy do |options|')
     expect(fastfile).toContain('android.injected.signing.store.file')
     expect(fastfile).toContain('print_command: false')
 
