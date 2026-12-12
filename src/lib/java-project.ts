@@ -16,7 +16,7 @@ export function detectJavaProject(start: string): string | undefined {
   }
 }
 
-const revision = 'd29e9d75597c1e5351a5d0f826fdcfab7e008a44'
+const revision = '82826ffa7bf2dee6b6246a8933875979031945b5'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */
@@ -55,13 +55,27 @@ class ApplicationTest {
         SpringApplication.run(
             Application.class, "--server.port=0", "--SQLITE_PATH=target/test.db")) {
       var registry = context.getBean(BondRegistry.class);
+      for (String module :
+          context.getEnvironment().getProperty("molecule.modules", "").split(",")) {
+        if (!module.isEmpty()) assertNotNull(context.getBean(module));
+      }
       assertNotNull(registry.require("database", Object.class));
       assertNotNull(registry.require("rate-limit", Object.class));
       if (context.getEnvironment().containsProperty("molecule.leadership")) {
         assertNotNull(registry.require("instance-leadership", Object.class));
       }
       for (String key :
-          new String[] {"cache", "queue", "secrets", "emails", "analytics", "search", "logger"}) {
+          new String[] {
+            "cache",
+            "queue",
+            "secrets",
+            "emails",
+            "analytics",
+            "search",
+            "logger",
+            "sms",
+            "feature-flags"
+          }) {
         if (context.getEnvironment().containsProperty("molecule." + key)) {
           assertNotNull(registry.require(key, Object.class));
         }

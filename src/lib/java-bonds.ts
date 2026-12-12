@@ -42,6 +42,11 @@ const options: Record<string, [string, string]> = {
   '@molecule/api-secrets-doppler': ['secrets', 'doppler'],
   '@molecule/api-analytics-mixpanel': ['analytics', 'mixpanel'],
   '@molecule/api-analytics-posthog': ['analytics', 'posthog'],
+  '@molecule/api-emails-capture': ['emails', 'capture'],
+  '@molecule/api-sms-capture': ['sms', 'capture'],
+  '@molecule/api-sms-twilio': ['sms', 'twilio'],
+  '@molecule/api-sms-vonage': ['sms', 'vonage'],
+  '@molecule/api-feature-flags-database': ['feature-flags', 'database'],
   '@molecule/api-emails-resend': ['emails', 'resend'],
   '@molecule/api-emails-sendgrid': ['emails', 'sendgrid'],
   '@molecule/api-search-meilisearch': ['search', 'meilisearch'],
@@ -53,19 +58,38 @@ const options: Record<string, [string, string]> = {
   '@molecule/api-database-sqlite': ['database', 'sqlite'],
   '@molecule/api-database-postgresql': ['database', 'postgresql'],
 }
-function binding(pkg: string): [string, string] {
+async function moduleCatalog(dir: string): Promise<Set<string>> {
+  const path = join(dir, 'spring-boot/src/main/resources/dev/molecule/modules.json')
+  try {
+    const raw = JSON.parse(await readFile(path, 'utf8'))
+    return new Set(z.array(z.string().regex(/^@molecule\/api-[a-z0-9-]+$/)).parse(raw))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Set()
+    throw error
+  }
+}
+function binding(pkg: string, catalog: Set<string>): [string, string] {
+  if (catalog.has(pkg)) return ['module', pkg]
   const entry = options[pkg]
   if (!Object.hasOwn(options, pkg) || !entry) throw new Error(`Unsupported Java package: ${pkg}`)
   return entry
 }
-function properties(data: Manifest): string {
+function properties(data: Manifest, catalog: Set<string>): string {
+  const modules = new Set<string>()
   const selected = new Map<string, string>()
   for (const pkg of data.injected) {
-    const [category, value] = binding(pkg)
+    const [category, value] = binding(pkg, catalog)
+    if (category === 'module') {
+      if (!data.packages.includes(pkg) || modules.has(pkg))
+        throw new Error(`Invalid Java module: ${pkg}`)
+      modules.add(pkg)
+      continue
+    }
     if (!data.packages.includes(pkg) || selected.has(category))
       throw new Error(`Conflicting Java bond: ${category}. Use swap to change providers.`)
     selected.set(category, value)
   }
+  if (modules.size) selected.set('modules', [...modules].join(','))
   return Array.from(selected, ([key, value]) => `molecule.${key}=${value}\n`).join('')
 }
 const settings = 'spring-boot/src/main/resources/molecule.properties'
@@ -81,11 +105,12 @@ export async function initializeJavaBonds(
   revision: string,
   requested: string[],
 ): Promise<string[]> {
+  const catalog = await moduleCatalog(dir)
   const packages = [...new Set(['@molecule/api-bond', '@molecule/api-resource-user', ...requested])]
-  if (!packages.some((pkg) => binding(pkg)[0] === 'database'))
+  if (!packages.some((pkg) => binding(pkg, catalog)[0] === 'database'))
     packages.push('@molecule/api-database-sqlite')
   const data = { name, revision, packages, injected: packages }
-  await writeFile(join(dir, settings), properties(data), { flag: 'wx' })
+  await writeFile(join(dir, settings), properties(data, catalog), { flag: 'wx' })
   await writeFile(join(dir, manifest), encode(data), { flag: 'wx' })
   return packages
 }
@@ -108,16 +133,19 @@ export async function changeJavaBonds(
   swap?: { replace?: string },
 ): Promise<void> {
   await withProjectLock(dir, async () => {
+    const catalog = await moduleCatalog(dir)
     const file = join(dir, manifest)
     const data = schema.parse(JSON.parse(await readFile(file, 'utf8')))
     const config = join(dir, settings)
     const previous = await readFile(config, 'utf8')
-    if (previous !== properties(data))
+    if (previous !== properties(data, catalog))
       throw new Error('Java bond properties were edited outside mlcl.')
     for (const name of names) {
-      const [category] = binding(name)
+      const [category] = binding(name, catalog)
       if (swap) {
-        const old = data.injected.find((pkg) => binding(pkg)[0] === category)
+        if (category === 'module')
+          throw new Error('Java core modules cannot replace provider bonds.')
+        const old = data.injected.find((pkg) => binding(pkg, catalog)[0] === category)
         if (!old || old === name || (swap.replace && swap.replace !== old))
           throw new Error(`No matching ${category} provider to replace.`)
         data.packages = data.packages.filter((pkg) => pkg !== old)
@@ -126,7 +154,7 @@ export async function changeJavaBonds(
       if (!data.packages.includes(name)) data.packages.push(name)
       if (inject && !data.injected.includes(name)) data.injected.push(name)
     }
-    await replace(config, properties(data))
+    await replace(config, properties(data, catalog))
     try {
       await replace(file, encode(data))
     } catch (error) {

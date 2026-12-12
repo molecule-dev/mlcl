@@ -77,6 +77,33 @@ async function verify(type, database) {
   if (full) assert.equal(created.framework, 'react')
   for (const pkg of ['resource-comment', 'realtime-ws'])
     await run(dir, 'add', '@molecule/api-' + pkg, '--inject')
+  const modules = [
+    'slug',
+    'cache',
+    'locales-cache',
+    'feature-flags',
+    'sms',
+    'queue',
+    'emails',
+    'payments',
+  ].map((name) => '@molecule/api-' + name)
+  for (const name of [...modules, '@molecule/api-feature-flags-database'])
+    await run(dir, 'add', name, '--inject')
+  const manifest = join(api, 'molecule.java.json')
+  const settings = join(api, 'spring-boot/src/main/resources/molecule.properties')
+  const before = await Promise.all([manifest, settings].map((path) => readFile(path, 'utf8')))
+  assert.ok(before[1].includes('molecule.modules=' + modules.join(',')))
+  const rejected = await execa(
+    process.execPath,
+    [bin, 'add', '@molecule/api-unavailable-java-contract', '--inject'],
+    { cwd: dir, reject: false },
+  )
+  assert.ok(rejected.failed)
+  assert.match(rejected.stderr, /Unsupported Java package/)
+  assert.deepEqual(
+    await Promise.all([manifest, settings].map((path) => readFile(path, 'utf8'))),
+    before,
+  )
   const swap = async (from, to) => {
     await run(dir, 'swap', '@molecule/api-' + to, '--replace', '@molecule/api-' + from)
     const file = JSON.parse(await readFile(join(api, 'molecule.java.json'), 'utf8'))
@@ -88,6 +115,7 @@ async function verify(type, database) {
   for (const [first, second] of [
     ['password-bcrypt', 'password-scrypt'],
     ['rate-limit-memory', 'rate-limit-redis'],
+    ['sms-capture', 'sms-twilio'],
     ['logger-console', 'logger-loglevel'],
     ['cache-memcached', 'cache-redis'],
     ['emails-resend', 'emails-sendgrid'],
