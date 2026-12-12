@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'ff88a2724da6a57df569db824d4f2c4bbbfeedf6'
+const runtime = 'e1ae6ac51edf14925dff1a074c18d523fc15611f'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
@@ -20,7 +20,7 @@ const families = [
   ['uploads-s3'],
   ['queue-memory', 'queue-rabbitmq'],
   ['password-bcrypt', 'password-scrypt'],
-  ['emails-mailgun', 'emails-sendgrid'],
+  ['emails-mailgun', 'emails-sendgrid', 'emails-capture'],
   ['secrets-env', 'secrets-doppler'],
   ['analytics-posthog', 'analytics-mixpanel'],
   [
@@ -60,7 +60,21 @@ const defaults = [
   '@molecule/api-resource-user',
   '@molecule/api-database-sqlite',
 ]
-function select(state: State, names: string[], inject: boolean, replace?: string): State {
+const inventory = z.object({
+  packages: z.record(z.string(), z.object({ group: z.string(), status: z.string() })),
+})
+const librariesFile = 'molecule.csharp.libraries.json'
+const librariesSchema = z.object({
+  revision: schema.shape.revision,
+  packages: z.array(z.string().regex(/^@molecule\/api-[a-z0-9-]+$/)),
+})
+function select(
+  state: State,
+  names: string[],
+  inject: boolean,
+  libraries: string[],
+  replace?: string,
+): State {
   const next = structuredClone(state)
   if (replace) {
     if (
@@ -76,6 +90,7 @@ function select(state: State, names: string[], inject: boolean, replace?: string
   for (const name of names) {
     if (
       !defaults.includes(name) &&
+      !libraries.includes(name) &&
       ![
         '@molecule/api-resource-comment',
         '@molecule/api-realtime-ws',
@@ -109,7 +124,13 @@ export async function changeCSharpProject(
   await withProjectLock(root, async () => {
     const path = join(root, manifest)
     const state = schema.parse(JSON.parse(await readFile(path, 'utf8')))
-    const next = select(state, names, inject, replace)
+    const catalog = join(root, librariesFile)
+    const libraries = existsSync(catalog)
+      ? librariesSchema.parse(JSON.parse(await readFile(catalog, 'utf8')))
+      : { revision: state.revision, packages: [] }
+    if (libraries.revision !== state.revision)
+      throw new Error('The C# package catalog does not match the project revision.')
+    const next = select(state, names, inject, libraries.packages, replace)
     const temp = path + '.' + randomUUID() + '.tmp'
     try {
       await writeFile(temp, JSON.stringify(next, null, 2) + '\n', { flag: 'wx' })
@@ -120,7 +141,7 @@ export async function changeCSharpProject(
   })
 }
 
-async function materialize(root: string): Promise<void> {
+async function materialize(root: string, names: string[]): Promise<State> {
   const temp = await mkdtemp(join(tmpdir(), 'mlcl-csharp-'))
   try {
     const git = async (...args: string[]): Promise<void> => {
@@ -134,6 +155,7 @@ async function materialize(root: string): Promise<void> {
       'set',
       '--no-cone',
       '/.editorconfig',
+      '/csharp/parity.json',
       '/csharp/Molecule.Api',
       '/csharp/Molecule.Core',
       '/csharp/Molecule.Tests/Molecule.Tests.csproj',
@@ -148,7 +170,41 @@ async function materialize(root: string): Promise<void> {
       '/rust/crates/molecule-api/src/model_translation_languages.json',
     )
     await git('checkout', '--detach', runtime)
+    const parity = join(temp, 'csharp/parity.json')
+    const { packages } = inventory.parse(JSON.parse(await readFile(parity, 'utf8')))
+    // These libraries ship in the runtime and need no provider-specific configuration.
+    const libraries = librariesSchema.parse({
+      revision: runtime,
+      packages: Object.entries(packages)
+        .filter(
+          ([, entry]) =>
+            entry.status === 'verified' && ['core', 'locales', 'utilities'].includes(entry.group),
+        )
+        .map(([name]) => name)
+        .sort(),
+    })
+    const base = names.some((n) => database.includes(n)) ? defaults.slice(0, 2) : defaults
+    const state = select(
+      { revision: runtime, injected: [], packages: [], DatabaseProvider: 'sqlite' },
+      [...base, ...names],
+      true,
+      libraries.packages,
+    )
+    await rm(parity)
     await cp(join(temp, 'csharp'), root, { recursive: true })
+    await writeFile(join(root, librariesFile), JSON.stringify(libraries, null, 2) + '\n', {
+      flag: 'wx',
+    })
+    const apiProject = join(root, 'Molecule.Api/Molecule.Api.csproj')
+    const project = await readFile(apiProject, 'utf8')
+    if (!project.includes('Molecule.Utilities.csproj'))
+      await writeFile(
+        apiProject,
+        project.replace(
+          '</Project>',
+          '  <ItemGroup>\n    <ProjectReference Include="../Molecule.Utilities/Molecule.Utilities.csproj" />\n  </ItemGroup>\n</Project>',
+        ),
+      )
     await cp(join(temp, '.editorconfig'), join(root, '.editorconfig'))
     await cp(join(temp, 'rust/crates'), join(root, 'catalogs'), { recursive: true })
     await rename(join(root, 'Molecule.slnx'), join(root, 'Api.slnx'))
@@ -169,6 +225,7 @@ async function materialize(root: string): Promise<void> {
           '\nbuilder.Configuration.AddJsonFile(Path.GetFullPath("../molecule.csharp.json", builder.Environment.ContentRootPath), optional: false);',
       ),
     )
+    return state
   } finally {
     await rm(temp, { force: true, recursive: true })
   }
@@ -180,15 +237,9 @@ export async function createCSharpProject(
   names: string[],
   install: boolean,
 ): Promise<string[]> {
-  const base = names.some((n) => database.includes(n)) ? defaults.slice(0, 2) : defaults
-  const state = select(
-    { revision: runtime, injected: [], packages: [], DatabaseProvider: 'sqlite' },
-    [...base, ...names],
-    true,
-  )
   await mkdir(root, { recursive: true })
   if ((await readdir(root)).length) throw new Error('The C# API directory must be empty.')
-  await materialize(root)
+  const state = await materialize(root, names)
   await writeFile(join(root, manifest), JSON.stringify(state, null, 2) + '\n', { flag: 'wx' })
   await mkdir(join(root, 'Molecule.Api/Properties'), { recursive: true })
   await writeFile(

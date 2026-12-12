@@ -39,3 +39,33 @@ it('requires an active replacement and preserves the C# selection on rejected ch
     await rm(root, { force: true, recursive: true })
   }
 })
+
+it('only adds runtime libraries from a catalog matching the scaffold commit', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'mlcl-csharp-libs-'))
+  try {
+    const path = join(root, 'molecule.csharp.json')
+    const catalog = join(root, 'molecule.csharp.libraries.json')
+    const revision = 'a'.repeat(40)
+    const packages = ['@molecule/api-activity', '@molecule/api-slug', '@molecule/api-locales-ai']
+    const initial = JSON.stringify({
+      revision,
+      packages: [],
+      injected: [],
+      DatabaseProvider: 'sqlite',
+    })
+    await writeFile(path, initial)
+    await writeFile(catalog, JSON.stringify({ revision: 'b'.repeat(40), packages }))
+    await expect(changeCSharpProject(root, packages, true)).rejects.toThrow('revision')
+    await writeFile(catalog, JSON.stringify({ revision, packages }))
+    await expect(
+      changeCSharpProject(root, [...packages, '@molecule/api-not-ported'], true),
+    ).rejects.toThrow('unavailable')
+    expect(await readFile(path, 'utf8')).toBe(initial)
+    await changeCSharpProject(root, packages, false)
+    expect(JSON.parse(await readFile(path, 'utf8'))).toMatchObject({ packages, injected: [] })
+    await changeCSharpProject(root, packages, true)
+    expect(JSON.parse(await readFile(path, 'utf8'))).toMatchObject({ packages, injected: packages })
+  } finally {
+    await rm(root, { force: true, recursive: true })
+  }
+})
