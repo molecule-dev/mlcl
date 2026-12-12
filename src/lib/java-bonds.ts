@@ -18,6 +18,14 @@ const schema = z
 
 type Manifest = z.infer<typeof schema>
 const options: Record<string, [string, string]> = {
+  '@molecule/api-ai-alibaba': ['ai', 'alibaba'],
+  '@molecule/api-ai-anthropic': ['ai', 'anthropic'],
+  '@molecule/api-ai-deepseek': ['ai', 'deepseek'],
+  '@molecule/api-ai-minimax': ['ai', 'minimax'],
+  '@molecule/api-ai-moonshot': ['ai', 'moonshot'],
+  '@molecule/api-ai-openai': ['ai', 'openai'],
+  '@molecule/api-ai-xai': ['ai', 'xai'],
+  '@molecule/api-ai-zhipu': ['ai', 'zhipu'],
   '@molecule/api-cache-memcached': ['cache', 'memcached'],
   '@molecule/api-cache-redis': ['cache', 'redis'],
   '@molecule/api-queue-memory': ['queue', 'memory'],

@@ -350,6 +350,13 @@ test('Java auth and profile survive a browser reload', async ({
     expect.soft(serverErrors, 'Unexpected API server errors').toEqual([])
   }
   if (testInfo.errors.length === 0) {
+    await testInfo.attach('browser-errors', {
+      body: JSON.stringify({
+        uncaughtPageErrors: pageErrors,
+        unexpectedApiServerErrors: serverErrors.length,
+      }),
+      contentType: 'application/json',
+    })
     const version = browser.version()
     if (!/^\d+(?:\.\d+){1,3}$/.test(version)) throw new Error('Unexpected Chromium version format.')
     await testInfo.attach('chromium-version', { body: version, contentType: 'text/plain' })

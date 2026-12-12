@@ -83,6 +83,7 @@ jobs:
           REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
           MEMCACHED_SERVERS: 127.0.0.1:${{ job.services.memcached.ports[11211] }}
           RABBITMQ_URL: amqp://java_ci:java-conformance@127.0.0.1:${{ job.services.rabbitmq.ports[5672] }}/
+          MOLECULE_CLI_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           MOLECULE_JAVA_BROWSER_RECEIPT: ${{ runner.temp }}/java-browser-e2e-receipt.json
       - uses: actions/upload-artifact@v7
         with:

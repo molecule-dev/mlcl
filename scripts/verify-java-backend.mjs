@@ -54,9 +54,9 @@ async function boot(cwd, command, args, env, url) {
   }
   throw new Error(`Readiness failed for ${url}`)
 }
-async function verify(type) {
+async function verify(type, database) {
   const full = type === 'full-stack'
-  const dir = join(root, full ? 'paired' : 'standalone')
+  const dir = join(root, full ? 'paired-' + database : 'standalone')
   const api = full ? join(dir, 'api') : dir
   const created = JSON.parse(
     await run(
@@ -84,7 +84,7 @@ async function verify(type) {
     assert.ok(!file.packages.includes('@molecule/api-' + from))
   }
   await swap('database-sqlite', 'database-postgresql')
-  if (full) await swap('database-postgresql', 'database-sqlite')
+  if (database === 'sqlite') await swap('database-postgresql', 'database-sqlite')
   for (const [first, second] of [
     ['cache-memcached', 'cache-redis'],
     ['emails-resend', 'emails-sendgrid'],
@@ -94,7 +94,7 @@ async function verify(type) {
   ]) {
     await run(dir, 'add', '@molecule/api-' + first, '--inject')
     await swap(first, second)
-    if (full) await swap(second, first)
+    if (database === 'sqlite') await swap(second, first)
   }
   const check = JSON.parse(
     await run(dir, 'check', '--steps', 'typecheck,lint,build,unit', '--json'),
@@ -110,6 +110,7 @@ async function verify(type) {
   }
   const config = JSON.parse(await readFile(join(api, 'molecule.java.json'), 'utf8'))
   assert.match(config.revision, /^[0-9a-f]{40}$/)
+  assert.ok(config.injected.includes('@molecule/api-database-' + database))
   const address = `127.0.0.1:${await port()}`
   await boot(
     api,
@@ -152,7 +153,7 @@ async function verify(type) {
     env,
     origin,
   )
-  const report = join(root, 'chromium.json')
+  const report = join(dir, 'chromium.json')
   await execa(
     join(dir, 'node_modules/.bin/playwright'),
     ['test', 'e2e/java-auth.spec.ts', '--project=chromium', '--reporter=list,json', '--workers=1'],
@@ -171,21 +172,77 @@ async function verify(type) {
     'base64',
   ).toString()
   assert.match(version, /^\d+(?:\.\d+){1,3}$/)
-  return { ...receipt, chromium: version, test: spec.title, durationMs: result.duration }
+  const steps = result.steps.map((step) => step.title)
+  for (const title of [
+    'Register through the signup page',
+    'Restore the live session on a document reload',
+    'Edit and reload the profile settings',
+    'Change the password and keep the active browser session',
+    'Observe shared realtime presence through the Vite WebSocket',
+    'Exercise injected comment CRUD and rate limiting from Chromium',
+    'Sign out and clear the browser session',
+    'Require sign-in after browsing to private routes',
+    'Reject an incorrect password on the login page',
+    'Sign in with the updated password',
+  ])
+    assert.ok(steps.includes(title), title)
+  const { version: playwrightVersion } = JSON.parse(
+    await readFile(join(dir, 'node_modules/@playwright/test/package.json'), 'utf8'),
+  )
+  const errors = JSON.parse(
+    Buffer.from(
+      result.attachments.find((a) => a.name === 'browser-errors').body,
+      'base64',
+    ).toString(),
+  )
+  assert.deepEqual(errors, { uncaughtPageErrors: 0, unexpectedApiServerErrors: 0 })
+  return {
+    ...receipt,
+    playwrightVersion,
+    journey: {
+      database,
+      browser: test.projectName,
+      browserVersion: version,
+      passed: parsed.stats.expected,
+      failed: parsed.stats.unexpected,
+      ...errors,
+      authJourney: 'passed',
+      realtimePresence: 'passed',
+      commentCrud: 'passed',
+    },
+  }
 }
 try {
-  const api = await verify('api')
-  const paired = await verify('full-stack')
-  assert.equal(api.runtimeCommit, paired.runtimeCommit)
+  if (!process.env.GITHUB_ACTIONS) {
+    const { stdout } = await execa('git', ['status', '--porcelain', '--untracked-files=no'])
+    assert.equal(stdout, '', 'Commit tracked changes before recording a local browser receipt')
+  }
+  await rm(output, { force: true })
+  const api = await verify('api', 'postgresql')
+  const sqlite = await verify('full-stack', 'sqlite')
+  const pg = await verify('full-stack', 'postgresql')
+  assert.equal(api.runtimeCommit, sqlite.runtimeCommit)
+  assert.equal(api.runtimeCommit, pg.runtimeCommit)
+  assert.equal(sqlite.playwrightVersion, pg.playwrightVersion)
+  const cliCommit =
+    process.env.MOLECULE_CLI_COMMIT || (await execa('git', ['rev-parse', 'HEAD'])).stdout
+  assert.match(cliCommit, /^[a-f0-9]{40}$/)
   await writeFile(
     output,
     JSON.stringify(
       {
-        result: 'passed',
-        api,
-        paired,
-        commit: process.env.GITHUB_SHA,
-        run: process.env.GITHUB_RUN_ID,
+        schemaVersion: 1,
+        mode: 'client-e2e',
+        apiServer: 'spring-boot',
+        appServer: 'vite',
+        framework: 'react',
+        cliCommit,
+        runtimeCommit: api.runtimeCommit,
+        playwrightVersion: sqlite.playwrightVersion,
+        run: process.env.GITHUB_RUN_ID
+          ? `https://github.com/molecule-dev/mlcl/actions/runs/${process.env.GITHUB_RUN_ID}`
+          : null,
+        cases: [sqlite.journey, pg.journey],
       },
       null,
       2,
