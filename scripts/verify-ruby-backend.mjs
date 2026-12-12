@@ -64,8 +64,17 @@ async function verifyBonds(dir, expected) {
     cache.set(key, false, ttl: 30)
     abort 'Cache round trip failed' unless cache.get(key) == false && cache.delete(key)
     queue = Molecule::Bond.require(:queue)
-    id = queue.send_message(key, body: 'test')
-    abort 'Queue round trip failed' unless queue.receive(key).fetch('id') == id
+    begin
+      channel = queue.queue(key)
+      id = channel.send_message(body: 'test')
+      delivery = channel.receive.first
+      abort 'Queue round trip failed' unless delivery.id == id && delivery.body == 'test'
+      delivery.ack
+      abort 'Acknowledgement failed' unless channel.receive.empty?
+    ensure
+      queue.delete_queue(key)
+      queue.close
+    end
   `
   await execa('bundle', ['exec', 'ruby', '-e', script, JSON.stringify(expected)], {
     cwd: dir,
@@ -87,16 +96,18 @@ async function exercise(cwd, dir) {
     ['analytics-mixpanel', 'analytics-posthog'],
     ['secrets-env', 'secrets-doppler'],
     ['queue-memory', 'queue-redis'],
+    ['queue-redis', 'queue-rabbitmq'],
   ]
   for (const [oldName, newName] of swaps) {
     await swap(cwd, dir, oldName, newName)
+    if (newName === 'queue-redis') await verifyBonds(dir, { queue: 'RedisQueue' })
     if (newName === 'cache-memcached') await verifyBonds(dir, { cache: 'MemcachedCache' })
   }
   await verifyBonds(dir, {
     password: 'Scrypt',
     cache: 'RedisCache',
     email: 'SendGrid',
-    queue: 'RedisQueue',
+    queue: 'RabbitQueue',
     analytics: 'PostHog',
     secrets: 'Doppler',
   })
@@ -166,6 +177,21 @@ async function browser() {
     assert.equal(results[0].projectName, 'chromium')
     const [result] = results[0].results
     assert.equal(result.status, 'passed')
+    assert.deepEqual(
+      result.steps.map((step) => step.title),
+      [
+        'Register through the signup page',
+        'Restore the live session on a document reload',
+        'Edit and reload the profile settings',
+        'Change the password and keep the active browser session',
+        'Observe shared realtime presence through the Vite WebSocket',
+        'Exercise injected comment CRUD and rate limiting from Chromium',
+        'Sign out and clear the browser session',
+        'Require sign-in after browsing to private routes',
+        'Reject an incorrect password on the login page',
+        'Sign in with the updated password',
+      ],
+    )
     const version = Buffer.from(
       result.attachments.find((item) => item.name === 'chromium-version').body,
       'base64',
