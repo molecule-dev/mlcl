@@ -40,7 +40,7 @@ function savedApiRuntime(project: string): string | undefined {
   return details.molecule?.apiRuntime
 }
 
-/** Resolves the saved Hono profile. A legacy Express project has no saved profile. */
+/** Resolves the saved runtime profile. A legacy Express project has no saved profile. */
 export function projectApiRuntimeConfig(project: string): ApiRuntimeConfig | undefined {
   return apiRuntimeConfig(savedApiRuntime(project))
 }
