@@ -45,6 +45,27 @@ function cli(cwd, ...args) {
   return json ? JSON.parse(output) : undefined
 }
 
+function passingJvmCases(app, suite) {
+  const name = `dev.molecule.${suite}`
+  const report = read(join(app, `build/test-results/jvmTest/TEST-${name}.xml`))
+  const header = report.match(/<testsuite [^>]*>/)?.[0]
+  assert.ok(header?.includes(`name="${name}"`), `Missing JVM suite ${name}`)
+  for (const field of ['skipped', 'failures', 'errors']) {
+    assert.ok(header.includes(`${field}="0"`), `${name} must report zero ${field}`)
+  }
+  assert.doesNotMatch(report, /<(?:skipped|failure|error)\b/)
+  const cases = Array.from(
+    report.matchAll(/<testcase name="([^"]+)" classname="([^"]+)"/g),
+    (match) => {
+      assert.equal(match[2], name)
+      return match[1]
+    },
+  )
+  assert.ok(cases.length > 0, `No tests in ${name}`)
+  assert.equal(cases.length, Number(header.match(/\btests="([1-9]\d*)"/)?.[1]))
+  return cases
+}
+
 function scaffold(type) {
   const project = join(scratch, 'kotlin-' + type)
   const created = cli(
@@ -69,17 +90,16 @@ function scaffold(type) {
   }
   const app = join(project, 'app')
   const selections = {}
-  for (const category of ['state', 'storage', 'theme']) {
+  for (const category of ['state', 'storage', 'theme', 'stepper', 'notification-center']) {
+    const slot = category.replaceAll('-', '_').toUpperCase()
     const current = () => {
       const library = read(join(app, 'src/commonMain/kotlin/Bonds.kt'))
-      const binding = new RegExp(
-        `^const val ${category.toUpperCase()}_PROVIDER\\s*=\\s*['"]([^'"]+)['"]`,
-        'm',
-      )
+      const binding = new RegExp(`^const val ${slot}_PROVIDER\\s*=\\s*['"]([^'"]+)['"]`, 'm')
       return library.match(binding)?.[1]
     }
     const original = current()
     assert.ok(providers[category].includes(original), `Missing ${category} provider`)
+    assert.equal(original, providers[category][0], `Unexpected default ${category} provider`)
     const other = providers[category].find((candidate) => candidate !== original)
     assert.ok(other)
     cli(project, 'add', other, '--inject')
@@ -90,6 +110,12 @@ function scaffold(type) {
     if (type === 'app') {
       cli(project, 'swap', other, '--replace', original, '--no-interactive')
       assert.equal(current(), other)
+    }
+    if (category === 'storage') {
+      // Injecting the core must preserve either an explicit alternate or the default.
+      const selected = current()
+      cli(project, 'add', '@molecule/app-storage', '--inject')
+      assert.equal(current(), selected, 'Core injection changed the active storage provider')
     }
     selections[category] = current()
   }
@@ -104,16 +130,14 @@ function scaffold(type) {
       assert.ok(passed.includes(`${kind} (api)`), `Missing ${kind} (api) in ${passed}`)
     }
   }
-  const compose = read(
-    join(app, 'build/test-results/jvmTest/TEST-dev.molecule.ProviderComposeTest.xml'),
-  )
-  assert.match(compose, /<testsuite [^>]*tests="[1-9]\d*"/)
-  assert.doesNotMatch(compose, /<(?:skipped|failure|error)\b/)
-  const composeCases = Array.from(
-    compose.matchAll(/<testcase name="([^"]+)"/g),
-    (match) => match[1],
-  )
-  assert.ok(composeCases.length)
+  const composeCases = passingJvmCases(app, 'ProviderComposeTest')
+  const bindingCases = passingJvmCases(app, 'ScaffoldTest')
+  for (const test of [
+    'generatedSelectionsReachTheRegistry[jvm]',
+    'changingProvidersChangesNavigationAndRequestSize[jvm]',
+  ]) {
+    assert.ok(bindingCases.includes(test), `Missing passing ScaffoldTest.${test}`)
+  }
   const manifest = JSON.parse(read(join(project, 'package.json')))
   assert.equal(manifest.molecule.revision, env.MLCL_KOTLIN_SOURCE ? 'local' : revision)
   const files = readdirSync(join(app, web))
@@ -126,7 +150,7 @@ function scaffold(type) {
     assert.equal(bytes.readUInt32BE(), 0x0061736d)
     wasm[name] = createHash('sha256').update(bytes).digest('hex')
   }
-  return { type, selections, passed, composeCases, wasm }
+  return { type, selections, passed, composeCases, bindingCases, wasm }
 }
 
 async function journey(browser, origin) {

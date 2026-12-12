@@ -14,6 +14,7 @@ import { Config } from '@oclif/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { detectKotlinApp } from '../../lib/kotlin-bonds.js'
+import { getRawRegistry } from '../../lib/registry.js'
 import Add from '../add.js'
 import Swap from '../swap.js'
 
@@ -84,6 +85,8 @@ describe('mlcl Kotlin app commands', () => {
     ['color-picker', 'rgb'],
     ['date-range-picker', 'single'],
     ['tree-view', 'expanded'],
+    ['stepper', 'linear'],
+    ['notification-center', 'compact'],
   ])('changes and restores the %s profile', async (category, variant) => {
     const key = category.replaceAll('-', '_').toUpperCase()
     const active = `@molecule/app-${category}-default`
@@ -94,6 +97,59 @@ describe('mlcl Kotlin app commands', () => {
     expect(readFileSync(bonds, 'utf8')).toBe(source.replace(active, other))
     await run(Swap, [active, '--replace', other])
     expect(readFileSync(bonds, 'utf8')).toBe(source)
+  })
+
+  it('keeps every upstream core on its active provider, including non-default selections', async () => {
+    const registry = getRawRegistry()
+    const providers = Object.entries(registry.kotlinApp!.providers)
+    const cores: string[] = []
+    const active: string[] = []
+    const lines: string[] = []
+    for (const [category, choices] of providers) {
+      const core = `@molecule/app-${category}`
+      expect(registry.packages[core]).toMatchObject({ type: 'core', stack: 'app', category })
+      cores.push(core)
+      const name = choices.at(-1)!
+      active.push(name)
+      const key = category.replaceAll('-', '_').toUpperCase()
+      lines.push(`const val ${key}_PROVIDER = "${name}"`)
+    }
+    const source = lines.join('\r\n') + '\r\n'
+    writeFileSync(bonds, source)
+    await run(Add, [...cores, '--inject'])
+    expect(readFileSync(bonds, 'utf8')).toBe(source)
+    await run(Add, [...active, ...cores, '--inject'])
+    expect(readFileSync(bonds, 'utf8')).toBe(source)
+  })
+
+  it('coalesces a core and one explicit provider in either order and keeps validation atomic', async () => {
+    const state = '@molecule/app-state'
+    const storage = '@molecule/app-storage'
+    await run(Add, [state, compose, memory, storage, '--inject'])
+    const changed = original.replace(`"${flow}"`, `"${compose}"`).replace(preferences, memory)
+    expect(readFileSync(bonds, 'utf8')).toBe(changed)
+    await run(Add, [flow, state, storage, preferences, '--no-install'])
+    expect(readFileSync(bonds, 'utf8')).toBe(changed)
+    await expect(run(Add, [flow, state, compose, '--inject'])).rejects.toThrow('only one')
+    await expect(run(Add, [flow, '@molecule/app-gallery', '--inject'])).rejects.toThrow(
+      'GALLERY_PROVIDER',
+    )
+    await expect(run(Add, [flow, '@molecule/app-state-zustand', '--inject'])).rejects.toThrow(
+      'Unknown Kotlin provider',
+    )
+    expect(readFileSync(bonds, 'utf8')).toBe(changed)
+    await run(Add, [flow, state, storage, preferences, '--inject'])
+    expect(readFileSync(bonds, 'utf8')).toBe(original)
+  })
+
+  it('accepts only concrete providers as swap targets and replacement guards', async () => {
+    const state = '@molecule/app-state'
+    await expect(run(Swap, [state])).rejects.toThrow('Cannot swap to core')
+    await expect(run(Swap, [state, '--replace', flow])).rejects.toThrow('Cannot swap to core')
+    await expect(run(Swap, [compose, '--replace', state])).rejects.toThrow('active Kotlin state')
+    expect(readFileSync(bonds, 'utf8')).toBe(original)
+    await run(Swap, [compose])
+    expect(readFileSync(bonds, 'utf8')).toBe(original.replace(`"${flow}"`, `"${compose}"`))
   })
 
   it('leaves bundled alternatives inactive without --inject', async () => {

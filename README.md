@@ -195,19 +195,37 @@ npx mlcl check
 npm run dev
 ```
 
-Kotlin provider names select implementations bundled in the pinned workspace.
-Use `--inject` to update `app/src/commonMain/kotlin/Bonds.kt`. Use `--replace`
-with the active provider name to protect against stale swaps.
+The Kotlin workspace bundles the providers listed below. Adding a core checks
+that its provider is wired and preserves your current selection. Include one
+explicit provider per core with `--inject` to change the selection in
+`app/src/commonMain/kotlin/Bonds.kt`. The core and provider can appear in
+either order. A swap takes provider names. Use `--replace` to verify the
+active selection before changing it.
 
-| Category | Default | Alternative |
+```bash
+npx mlcl add @molecule/app-gallery --inject
+npx mlcl add @molecule/app-stepper @molecule/app-stepper-linear --inject
+npx mlcl swap @molecule/app-stepper-default --replace @molecule/app-stepper-linear
+```
+
+| Core | Default provider | Alternative |
 | --- | --- | --- |
-| State | `@molecule/app-state-flow` | `@molecule/app-state-compose` |
-| Storage | `@molecule/app-storage-preferences` | `@molecule/app-storage-memory` |
-| Theme | `@molecule/app-theme-material` | `@molecule/app-theme-glass` |
-| Timeline | `@molecule/app-timeline-default` | `@molecule/app-timeline-insertion-order` |
-| Color picker | `@molecule/app-color-picker-default` | `@molecule/app-color-picker-rgb` |
-| Date range | `@molecule/app-date-range-picker-default` | `@molecule/app-date-range-picker-single` |
-| Tree view | `@molecule/app-tree-view-default` | `@molecule/app-tree-view-expanded` |
+| `@molecule/app-state` | `@molecule/app-state-flow` | `@molecule/app-state-compose` |
+| `@molecule/app-storage` | `@molecule/app-storage-preferences` | `@molecule/app-storage-memory` |
+| `@molecule/app-theme` | `@molecule/app-theme-material` | `@molecule/app-theme-glass` |
+| `@molecule/app-timeline` | `@molecule/app-timeline-default` | `@molecule/app-timeline-insertion-order` |
+| `@molecule/app-color-picker` | `@molecule/app-color-picker-default` | `@molecule/app-color-picker-rgb` |
+| `@molecule/app-date-range-picker` | `@molecule/app-date-range-picker-default` | `@molecule/app-date-range-picker-single` |
+| `@molecule/app-tree-view` | `@molecule/app-tree-view-default` | `@molecule/app-tree-view-expanded` |
+| `@molecule/app-stepper` | `@molecule/app-stepper-default` | `@molecule/app-stepper-linear` |
+| `@molecule/app-notification-center` | `@molecule/app-notification-center-default` | `@molecule/app-notification-center-compact` |
+| `@molecule/app-country-flags` | `@molecule/app-country-flags-country-flag-icons` | — |
+| `@molecule/app-client-search` | `@molecule/app-client-search-local` | — |
+| `@molecule/app-gallery` | `@molecule/app-gallery-compose` | — |
+| `@molecule/app-keyboard-shortcuts` | `@molecule/app-keyboard-shortcuts-compose` | — |
+| `@molecule/app-command-palette` | `@molecule/app-command-palette-compose` | — |
+| `@molecule/app-tour` | `@molecule/app-tour-compose` | — |
+| `@molecule/app-data-table` | `@molecule/app-data-table-compose` | — |
 
 Use `npm run desktop` for the JVM app. The web development server forwards
 `/api` to `http://localhost:4000` by default. Set `MOLECULE_API_URL` to change

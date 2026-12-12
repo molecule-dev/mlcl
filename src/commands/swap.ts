@@ -95,7 +95,7 @@ export default class Swap extends Command {
     assertProjectRuntime(process.cwd(), flags.runtime)
     const kotlin = detectKotlinApp(process.cwd())
     if (kotlin && args.molecule.startsWith('@molecule/app-')) {
-      await changeKotlinBonds(kotlin, [args.molecule], { inject: true, replace: flags.replace })
+      await changeKotlinBonds(kotlin, [args.molecule], { swap: true, replace: flags.replace })
       this.log(`Wired ${args.molecule} in ${kotlin}`)
       return
     }

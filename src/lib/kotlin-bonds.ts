@@ -19,10 +19,7 @@ export function detectKotlinApp(dir: string): string | undefined {
   return undefined
 }
 
-interface KotlinChange {
-  inject: boolean
-  replace?: string
-}
+type KotlinChange = { inject: boolean } | { swap: true; replace?: string }
 
 /**
  * The pinned Gradle workspace already includes each provider. No dependency
@@ -34,7 +31,8 @@ export async function changeKotlinBonds(
   names: readonly string[],
   options: KotlinChange,
 ): Promise<void> {
-  const providers = getRawRegistry().kotlinApp?.providers
+  const registry = getRawRegistry()
+  const providers = registry.kotlinApp?.providers
   if (!providers) throw new Error('Kotlin provider metadata is missing from the registry.')
   const catalog = Object.entries(providers)
   await withProjectLock(app, async () => {
@@ -60,26 +58,42 @@ export async function changeKotlinBonds(
 
     const selections = new Set<string>()
     for (const name of names) {
-      const match = catalog.find(([, choices]) => choices.includes(name))
+      const entry = registry.packages[name]
+      const core = entry?.stack === 'app' && entry.type === 'core'
+      const match = catalog.find(([category, choices]) =>
+        core
+          ? entry.category === category && name === `@molecule/app-${category}`
+          : choices.includes(name),
+      )
       if (!match) {
         throw new Error(
           `Unknown Kotlin provider ${name}. Available: ${catalog.flatMap(([, choices]) => choices).join(', ')}`,
         )
       }
       const [category, choices] = match
-      if (selections.has(category)) throw new Error(`Specify only one Kotlin ${category} provider.`)
-      selections.add(category)
+      if (core && 'swap' in options) {
+        throw new Error(
+          `Cannot swap to core ${name}. Choose a Kotlin provider: ${choices.join(', ')}.`,
+        )
+      }
       const selection = category.replaceAll('-', '_').toUpperCase()
       const current = declarations.get(selection)
       if (!current || !choices.includes(current.name)) {
         throw new Error(`Expected a known ${selection}_PROVIDER selection in ${bindings}.`)
       }
-      if (options.replace !== undefined && options.replace !== current.name) {
+      // A core requests the existing binding. Only explicit provider names select
+      // an implementation, so a core can accompany one in either argument order.
+      if (core) continue
+      if (selections.has(category)) throw new Error(`Specify only one Kotlin ${category} provider.`)
+      selections.add(category)
+      if ('swap' in options && options.replace !== undefined && options.replace !== current.name) {
         throw new Error(
           `Cannot replace ${options.replace}. The active Kotlin ${category} provider is ${current.name}.`,
         )
       }
-      if (options.inject) lines[current.index] = lines[current.index].replace(current.name, name)
+      if ('swap' in options || options.inject) {
+        lines[current.index] = lines[current.index].replace(current.name, name)
+      }
     }
     const updated = lines.join('\n')
     if (updated !== source) writeFileSync(path, updated)
