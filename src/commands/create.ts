@@ -27,6 +27,11 @@ import { withHeartbeat } from '../lib/create-progress.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { DDL_INCOMPATIBLE_EXIT, isDdlCompatibilityFailure } from '../lib/ddl-exit.js'
 import { defaultProviderEntries } from '../lib/default-provider.js'
+import {
+  createDesktopTauri,
+  DESKTOP_FRAMEWORKS,
+  type DesktopFramework,
+} from '../lib/desktop-tauri.js'
 import { providerTemplateVars } from '../lib/feature-files.js'
 import {
   buildAppFeatureMenu,
@@ -282,6 +287,7 @@ export default class Create extends Command {
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --packages @molecule/api-database-postgresql,@molecule/app-auth --no-interactive',
     '<%= config.bin %> <%= command.id %> my-api --type api --language go',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --backend go',
+    '<%= config.bin %> <%= command.id %> my-desktop --type desktop --framework react',
   ]
 
   static override args = {
@@ -333,7 +339,7 @@ export default class Create extends Command {
     }),
     type: Flags.string({
       description: t('commands.create.flags.type'),
-      options: ['api', 'app', 'full-stack', 'static', 'status-page', 'status-page-edge'],
+      options: ['api', 'app', 'full-stack', 'desktop', 'static', 'status-page', 'status-page-edge'],
     }),
     backend: Flags.string({
       description: 'API backend runtime (defaults to Node).',
@@ -472,6 +478,11 @@ export default class Create extends Command {
         const name = here ? `${args.name} (${finalSegment})` : args.name
         this.error(t('commands.create.errors.nameInvalid', { name }))
       }
+    }
+
+    if (flags.type === 'desktop') {
+      await this.createDesktopTauriProject(args.name, flags, parsed, named?.packages ?? [])
+      return
     }
 
     if (flags.backend === 'python') {
@@ -1078,7 +1089,8 @@ export default class Create extends Command {
     }
 
     // Step 2: Select project type
-    let projectType: 'api' | 'app' | 'full-stack' | 'static' | 'status-page' | 'status-page-edge'
+    let projectType:
+      'api' | 'app' | 'full-stack' | 'desktop' | 'static' | 'status-page' | 'status-page-edge'
     if (nonInteractive) {
       projectType = flags.type as typeof projectType
     } else {
@@ -1099,6 +1111,11 @@ export default class Create extends Command {
             value: 'full-stack',
             label: t('commands.create.prompts.projectTypeFullStack'),
             hint: t('commands.create.prompts.projectTypeFullStackHint'),
+          },
+          {
+            value: 'desktop',
+            label: t('commands.create.prompts.projectTypeDesktop'),
+            hint: t('commands.create.prompts.projectTypeDesktopHint'),
           },
           {
             value: 'static',
@@ -1124,6 +1141,11 @@ export default class Create extends Command {
       }
 
       projectType = projectTypeResult as typeof projectType
+    }
+
+    if (projectType === 'desktop') {
+      await this.createDesktopTauriProject(args.name, flags, parsed, named?.packages ?? [])
+      return
     }
 
     // Step 3: Select framework (app and full-stack)
@@ -2490,6 +2512,118 @@ export default class Create extends Command {
       packages: [...new Set(packages)],
       secrets,
     }
+  }
+
+  private async createDesktopTauriProject(
+    target: string | undefined,
+    _flags: Omit<Interfaces.InferredFlags<typeof Create.flags>, 'packages'> & {
+      packages: string | undefined
+    },
+    flags: Interfaces.InferredFlags<typeof Create.flags>,
+    requested: string[],
+  ): Promise<void> {
+    if (flags.runtime !== undefined) {
+      this.error('Omit --runtime when creating a desktop project.')
+    }
+    if (flags.backend && flags.backend !== 'rust') {
+      this.error('Desktop projects use the embedded Rust backend (molecule-api-desktop-tauri).')
+    }
+    if (flags.language && flags.language !== 'rust') {
+      this.error('Desktop projects use the embedded Rust backend (molecule-api-desktop-tauri).')
+    }
+    if (flags.template || flags['api-contract'] || flags['activity-capture']) {
+      this.error('Desktop projects scaffold a custom Tauri v2 + embedded Rust workspace.')
+    }
+    const nonInteractive = flags['no-interactive'] || flags.json
+    const destination =
+      target ??
+      (nonInteractive
+        ? this.error(t('commands.create.errors.nameRequired'))
+        : await p.text({
+            message: t('commands.create.prompts.projectName'),
+            placeholder: 'my-desktop-app',
+            validate: (name) =>
+              /^[a-z0-9][a-z0-9-]*$/.test(name ?? '') ? undefined : 'Use a lowercase project slug.',
+          }))
+    if (p.isCancel(destination)) this.exit(1)
+
+    let framework: DesktopFramework
+    if (flags.framework) {
+      if (!DESKTOP_FRAMEWORKS.includes(flags.framework as DesktopFramework)) {
+        this.error(
+          `Invalid desktop framework "${flags.framework}". Valid: ${DESKTOP_FRAMEWORKS.join(', ')}`,
+        )
+      }
+      framework = flags.framework as DesktopFramework
+    } else if (nonInteractive) {
+      framework = 'react'
+    } else {
+      const appFrameworks = loadAppFrameworks()
+      const selected = await p.select({
+        message: t('commands.create.prompts.framework'),
+        options: DESKTOP_FRAMEWORKS.map((value) => ({
+          value,
+          label: appFrameworks[value]?.label ?? value,
+          hint: appFrameworks[value]?.hint,
+        })),
+      })
+      if (p.isCancel(selected)) {
+        p.cancel(t('commands.create.prompts.cancelled'))
+        process.exit(0)
+      }
+      framework = selected as DesktopFramework
+    }
+
+    const root = isAbsolute(destination) ? destination : join(process.cwd(), destination)
+    const name = flags['project-name']?.trim() || basename(root)
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
+      this.error('Use a lowercase project slug for the desktop project.')
+    }
+    const install = !flags['skip-install']
+    const result = await this.runSlowStep(
+      'create Tauri desktop project',
+      `Creating the Tauri v2 desktop shell and ${framework} app`,
+      () =>
+        createDesktopTauri({
+          root,
+          name,
+          framework,
+          packages: requested,
+          install,
+          requireInject: flags['require-inject'],
+          locales: flags.locales,
+          theme: flags.theme,
+          idePreview: flags['ide-preview'],
+        }),
+      { json: flags.json },
+    )
+    const verification = await this.verifyCreated(root, flags.verify && install, {
+      json: flags.json,
+    })
+    if (flags.json) {
+      this.log(
+        JSON.stringify({
+          ok: verification?.ok ?? true,
+          path: root,
+          type: 'desktop',
+          desktop: 'tauri',
+          backend: 'rust',
+          framework,
+          identifier: result.identifier,
+          packages: result.packages,
+          ...(result.pendingSetup.length > 0 ? { pendingSetup: result.pendingSetup } : {}),
+          ...(verification ? { verification } : {}),
+        }),
+      )
+    } else {
+      this.log(`Created a Tauri v2 desktop project (${framework} + Rust) at ${root}`)
+      if (verification) for (const line of verificationLines(verification)) this.log(line)
+      if (result.pendingSetup.length > 0) {
+        this.log(`Finish setup:\n  ${result.pendingSetup.join('\n  ')}`)
+      }
+      this.log(`Run npm run dev (browser) or npm run dev:desktop (Tauri window) from ${root}.`)
+    }
+    if (verification && !verification.ok) this.exit(1)
   }
 
   private async createGoBackend(

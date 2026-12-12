@@ -94,8 +94,12 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
-  /** Cargo-backed API projects select the native check commands. */
+  /** Native projects select Maven or Cargo checks according to their runtime. */
   runtime?: 'rust' | 'java'
+  /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
+  cargoLocked?: boolean
+  /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
+  tauri?: boolean
   /** Absolute path. */
   dir: string
   /** Path relative to the check root (`.` for the root itself). */
@@ -133,6 +137,8 @@ interface ScriptCheckStep extends CheckStepCommand {
   kind: ScriptCheckStepKind
   /** Cargo steps share the build directory lock and run in sequence. */
   cargo?: true
+  /** Tauri desktop Cargo steps wait for the frontend build so `frontendDist` exists. */
+  tauri?: true
   /** Build output dirs to list on success (build steps only). */
   outDirs?: string[]
 }
@@ -416,15 +422,19 @@ export function planCheckSteps(
     skipped.push({ kind, name, reason })
   }
 
-  const cargo = {
-    typecheck: 'cargo check --locked',
-    lint: 'cargo clippy --locked --all-targets -- -D warnings',
-    build: 'cargo build --locked',
-    unit: 'cargo test --locked',
-  } as const
   for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
+    const locked = pkg.cargoLocked === false ? '' : ' --locked'
+    const cargo = {
+      typecheck: `cargo check${locked}`,
+      lint: `cargo clippy${locked} --all-targets -- -D warnings`,
+      build: `cargo build${locked}`,
+      unit: `cargo test${locked}`,
+    } as const
+    const extra = pkg.tauri
+      ? { cargo: true as const, tauri: true as const }
+      : { cargo: true as const }
     for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
-      if (wanted.has(kind)) add(kind, pkg, cargo[kind], { cargo: true })
+      if (wanted.has(kind)) add(kind, pkg, cargo[kind], extra)
     }
   }
 
@@ -1726,14 +1736,19 @@ async function executePlannedCheck(
   // that are gone a second later.
   const usesCargo = (step: PlannedCheckStep): boolean =>
     step.kind !== 'serve' && step.cargo === true
+  const other = plan.steps.filter((step) => !usesCargo(step))
+  const builds = other.filter((step) => step.kind === 'build').map(runScript)
+  const jsBuildsDone = Promise.allSettled(builds)
   let previousCargo: Promise<void> = Promise.resolve()
   const cargo = plan.steps.filter(usesCargo).map((step) => {
-    const done = previousCargo.then(() => run(step))
+    const waitFrontend =
+      step.kind !== 'serve' && step.tauri === true && builds.length > 0
+        ? jsBuildsDone.then(() => undefined)
+        : Promise.resolve()
+    const done = previousCargo.then(() => waitFrontend).then(() => run(step))
     previousCargo = done.catch(() => undefined)
     return { step, done }
   })
-  const other = plan.steps.filter((step) => !usesCargo(step))
-  const builds = other.filter((step) => step.kind === 'build').map(runScript)
   const buildsDone = Promise.allSettled([
     ...builds,
     ...cargo.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
