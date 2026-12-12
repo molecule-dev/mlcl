@@ -10,11 +10,12 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 import { getTemplatesDir } from './scaffold.js'
 
-const runtime = '69932a89e2454db271cb4f636b783b958e8ecc7d'
+const runtime = 'f512901761e49961603a06eef387426158efcbd3'
 const manifest = 'molecule.ruby.json'
 const providers = {
   ai: ['anthropic', 'openai', 'alibaba', 'deepseek', 'minimax', 'moonshot', 'xai', 'zhipu'],
   password: ['bcrypt', 'scrypt'],
+  encryption: ['aes', 'webcrypto'],
   database: ['sqlite', 'postgresql'],
   cache: ['memory', 'redis', 'memcached'],
   emails: ['capture', 'mailgun', 'sendgrid'],

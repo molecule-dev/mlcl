@@ -104,6 +104,12 @@ test('Ruby auth and profile survive a browser reload', async ({
         const previous = await sessionCookie()
         if (!previous) throw new Error('The browser had no HttpOnly session cookie to renew.')
         const before = claims(previous.value)
+        expect(before.id).toBeTruthy()
+        expect(before.id).not.toBe(before.deviceId)
+        const sessionId = (await context.cookies(origin)).find(
+          (cookie) => ['sessionId', '__Host-sessionId'].includes(cookie.name) && cookie.httpOnly,
+        )
+        expect(sessionId?.value).toBe(before.id)
         const age = Number(process.env.JWT_REFRESH_TIME)
         expect(Number.isInteger(age) && age > 0).toBe(true)
         await expect.poll(() => Date.now() - before.iat * 1000).toBeGreaterThan(age)

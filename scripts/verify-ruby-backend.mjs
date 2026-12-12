@@ -82,6 +82,26 @@ async function verifyBonds(dir, expected) {
   })
 }
 
+async function verifyEncryption(cwd, dir) {
+  await run(cwd, 'add', prefix + 'encryption-aes', '--inject')
+  for (const [current, next, expected] of [
+    ['encryption-aes', 'encryption-webcrypto', 'WebCrypto'],
+    ['encryption-webcrypto', 'encryption-aes', 'Aes'],
+  ]) {
+    await swap(cwd, dir, current, next)
+    const script = `
+      require 'securerandom'
+      ENV['ENCRYPTION_KEY'] = SecureRandom.hex(32)
+      require './config/environment'
+      cipher = Molecule::Bond.require(:encryption)
+      abort 'Wrong encryption provider' unless cipher.class == Molecule::Providers.const_get(ARGV.fetch(0), false)
+      ciphertext = cipher.encrypt('test', 'tenant')
+      abort 'Encryption failed' unless cipher.decrypt(ciphertext, 'tenant') == 'test'
+    `
+    await execa('bundle', ['exec', 'ruby', '-e', script, expected], { cwd: dir })
+  }
+}
+
 async function exercise(cwd, dir) {
   for (const pkg of ['resource-comment', 'analytics-mixpanel']) {
     await run(cwd, 'add', prefix + pkg, '--inject')
@@ -125,12 +145,13 @@ async function exercise(cwd, dir) {
 }
 
 async function browser() {
+  const session = { JWT_REFRESH_TIME: '1800', JWT_EXPIRES_TIME: '604800' }
   const backend = '127.0.0.1:' + (await port())
   const puma = execa('bundle', ['exec', 'puma', '-b', 'tcp://' + backend, 'config.ru'], {
     cwd: api,
     reject: false,
     stderr: 'inherit',
-    env: { APP_ORIGIN: frontend },
+    env: { APP_ORIGIN: frontend, ...session },
   })
   let vite
   try {
@@ -163,7 +184,9 @@ async function browser() {
         stdout: 'inherit',
         stderr: 'inherit',
         env: {
+          ...session,
           APP_BASE: frontend,
+          MOL_RUBY_E2E_SESSION_RENEWAL: '1',
           MOL_E2E_PROVIDER: 'playwright',
           MOL_RUBY_E2E_REALTIME: '1',
           MOL_RUBY_E2E_COMMENTS: '1',
@@ -182,6 +205,7 @@ async function browser() {
       [
         'Register through the signup page',
         'Restore the live session on a document reload',
+        'Renew an aged session through Chromium cookies',
         'Edit and reload the profile settings',
         'Change the password and keep the active browser session',
         'Observe shared realtime presence through the Vite WebSocket',
@@ -239,6 +263,7 @@ try {
     '--no-verify',
   )
   await exercise(standalone, standalone)
+  await verifyEncryption(standalone, standalone)
   await run(
     root,
     'create',
