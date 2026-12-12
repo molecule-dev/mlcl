@@ -86,6 +86,7 @@ async function verify(type, database) {
   await swap('database-sqlite', 'database-postgresql')
   if (database === 'sqlite') await swap('database-postgresql', 'database-sqlite')
   for (const [first, second] of [
+    ['password-bcrypt', 'password-scrypt'],
     ['cache-memcached', 'cache-redis'],
     ['emails-resend', 'emails-sendgrid'],
     ['analytics-mixpanel', 'analytics-posthog'],
@@ -111,12 +112,16 @@ async function verify(type, database) {
   const config = JSON.parse(await readFile(join(api, 'molecule.java.json'), 'utf8'))
   assert.match(config.revision, /^[0-9a-f]{40}$/)
   assert.ok(config.injected.includes('@molecule/api-database-' + database))
+  const session = {
+    JWT_EXPIRES_TIME: database === 'sqlite' ? '900' : '1200',
+    JWT_REFRESH_TIME: '2500',
+  }
   const address = `127.0.0.1:${await port()}`
   await boot(
     api,
     'java',
     ['-jar', 'spring-boot/target/application.jar', '--server.port=' + address.split(':')[1]],
-    {},
+    session,
     `http://${address}/health`,
   )
   const receipt = {
@@ -136,6 +141,8 @@ async function verify(type, database) {
     BROWSER: 'none',
     APP_BASE: origin,
     MOL_E2E_PROVIDER: 'playwright',
+    ...session,
+    MOL_JAVA_E2E_SESSION_RENEWAL: '1',
     MOL_JAVA_E2E_COMMENTS: '1',
     MOL_JAVA_E2E_REALTIME: '1',
   }
@@ -177,6 +184,7 @@ async function verify(type, database) {
     'Register through the signup page',
     'Restore the live session on a document reload',
     'Edit and reload the profile settings',
+    'Renew an aged session through Chromium cookies',
     'Change the password and keep the active browser session',
     'Observe shared realtime presence through the Vite WebSocket',
     'Exercise injected comment CRUD and rate limiting from Chromium',
@@ -207,6 +215,7 @@ async function verify(type, database) {
       failed: parsed.stats.unexpected,
       ...errors,
       authJourney: 'passed',
+      sessionRenewal: 'passed',
       realtimePresence: 'passed',
       commentCrud: 'passed',
     },

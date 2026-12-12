@@ -26,6 +26,8 @@ const options: Record<string, [string, string]> = {
   '@molecule/api-ai-openai': ['ai', 'openai'],
   '@molecule/api-ai-xai': ['ai', 'xai'],
   '@molecule/api-ai-zhipu': ['ai', 'zhipu'],
+  '@molecule/api-password-bcrypt': ['password', 'bcrypt'],
+  '@molecule/api-password-scrypt': ['password', 'scrypt'],
   '@molecule/api-cache-memcached': ['cache', 'memcached'],
   '@molecule/api-cache-redis': ['cache', 'redis'],
   '@molecule/api-queue-memory': ['queue', 'memory'],
