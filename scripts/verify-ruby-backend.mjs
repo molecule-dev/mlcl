@@ -56,7 +56,8 @@ async function verifyBonds(dir, expected) {
     require './config/environment'
     JSON.parse(ARGV.fetch(0)).each do |slot, expected|
       provider = Molecule::Bond.require(slot)
-      abort "Wrong provider for #{slot}" unless provider.class.name == "Molecule::Providers::#{expected}"
+      namespace = slot == 'password' ? Molecule : Molecule::Providers
+      abort "Wrong provider for #{slot}" unless provider.class == namespace.const_get(expected, false)
     end
     cache = Molecule::Bond.require(:cache)
     key = SecureRandom.uuid
@@ -78,6 +79,7 @@ async function exercise(cwd, dir) {
     assert((await manifest(dir)).injected.includes(prefix + pkg))
   }
   const swaps = [
+    ['password-bcrypt', 'password-scrypt'],
     ['database-sqlite', 'database-postgresql'],
     ['cache-memory', 'cache-memcached'],
     ['cache-memcached', 'cache-redis'],
@@ -91,6 +93,7 @@ async function exercise(cwd, dir) {
     if (newName === 'cache-memcached') await verifyBonds(dir, { cache: 'MemcachedCache' })
   }
   await verifyBonds(dir, {
+    password: 'Scrypt',
     cache: 'RedisCache',
     email: 'SendGrid',
     queue: 'RedisQueue',
@@ -100,6 +103,7 @@ async function exercise(cwd, dir) {
   await execa('bundle', ['exec', 'rspec'], { cwd: dir, stdout: 'inherit', stderr: 'inherit' })
   for (const [oldName, newName] of swaps.reverse()) await swap(cwd, dir, newName, oldName)
   await verifyBonds(dir, {
+    password: 'Passwords',
     cache: 'MemoryCache',
     email: 'Capture',
     queue: 'MemoryQueue',
