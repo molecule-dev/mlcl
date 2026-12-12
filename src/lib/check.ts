@@ -49,6 +49,7 @@ import { isGoProject } from './go-project.js'
 import { isJavaProject } from './java-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
 import { isPythonProject, preparePythonRuntime } from './python-project.js'
+import { isSwiftApp } from './swift-bonds.js'
 
 const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as const
 type ScriptCheckStepKind = (typeof SCRIPT_CHECK_STEPS)[number]
@@ -94,8 +95,8 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
-  /** Native projects select Maven or Cargo checks according to their runtime. */
-  runtime?: 'rust' | 'java'
+  /** Rust APIs, Tauri desktop projects, Java APIs and Swift apps use native check commands. */
+  runtime?: 'rust' | 'java' | 'swift'
   /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
   cargoLocked?: boolean
   /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
@@ -185,6 +186,8 @@ export interface CheckStepResult {
 export interface PlanCheckOptions {
   /** Only these kinds (default: all script checks). */
   steps?: readonly CheckStepKind[]
+  /** Include Swift unit tests by default, preserving explicit step selections. */
+  swiftDefaults?: boolean
   /** Extra arguments for the e2e run (spec files, `--grep …`). */
   e2e?: string
   /** Validated inputs for the opt-in service check. */
@@ -272,7 +275,8 @@ export function buildStepCommand(
  * @returns The package info, or null when there is no readable package.json.
  */
 function readPackage(root: string, dir: string, rel: string): CheckPackage | null {
-  if (isPythonProject(dir)) {
+  const swift = isSwiftApp(dir)
+  if (swift || isPythonProject(dir)) {
     return {
       dir,
       rel,
@@ -281,7 +285,7 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
       hasTsconfig: false,
       tsconfigReferences: false,
       playwrightConfig: null,
-      python: true,
+      ...(swift ? { runtime: 'swift' as const } : { python: true }),
     }
   }
   let pkg: { scripts?: unknown; workspaces?: unknown }
@@ -385,8 +389,11 @@ export function planCheckSteps(
   // A workspaces root only orchestrates its members (its `build` is "build
   // each workspace"), so the members are what gets checked. A plain root is
   // the project.
-  const selected = root && (!root.workspaces || members.length === 0) ? [root] : members
-  const code = selected.filter((pkg) => pkg.runtime !== 'rust')
+  // A standalone Swift scaffold also has a project manifest to launch SwiftPM.
+  // Run Swift directly so its tests are checked even without npm workspaces.
+  const swiftApp = members.find((pkg) => pkg.rel === 'app' && pkg.runtime === 'swift')
+  const selected = root && (!root.workspaces || members.length === 0) ? [swiftApp ?? root] : members
+  const code = selected.filter((pkg) => !pkg.runtime)
   const label = (kind: CheckStepKind, p: CheckPackage): string =>
     p.rel === '.' ? kind : `${kind} (${p.rel})`
   const rootDir = root?.dir ?? process.cwd()
@@ -420,6 +427,13 @@ export function planCheckSteps(
   }
   const skip = (kind: CheckStepKind, name: string, reason: string): void => {
     skipped.push({ kind, name, reason })
+  }
+
+  for (const pkg of selected.filter((item) => item.runtime === 'swift')) {
+    if (wanted.has('build')) add('build', pkg, 'swift build')
+    else if (wanted.has('typecheck'))
+      add('typecheck', pkg, 'swift build -Xswiftc -warnings-as-errors')
+    if (wanted.has('unit') || options.swiftDefaults) add('unit', pkg, 'swift test')
   }
 
   for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
@@ -1668,7 +1682,7 @@ export async function runCheckLocal(
     return await runPlannedCheck(
       root,
       packages,
-      { steps, e2e, serve, budgetMs: remaining },
+      { steps, e2e, serve, budgetMs: remaining, swiftDefaults: input.steps === undefined },
       options,
     )
   } finally {
@@ -1690,6 +1704,7 @@ async function executePlannedCheck(
   packages: CheckPackage[],
   selection: {
     steps: CheckStepKind[]
+    swiftDefaults: boolean
     e2e: string | undefined
     serve: Exclude<ReturnType<typeof serveOptions>, { error: string }> | undefined
     budgetMs: number
@@ -1698,7 +1713,13 @@ async function executePlannedCheck(
 ): Promise<{ ok: boolean; report: string; results: CheckStepResult[] }> {
   const started = Date.now()
   const { steps, e2e, serve, budgetMs } = selection
-  const plan = planCheckSteps(packages, { steps, e2e, serve, budgetMs })
+  const plan = planCheckSteps(packages, {
+    steps,
+    e2e,
+    serve,
+    budgetMs,
+    swiftDefaults: selection.swiftDefaults,
+  })
   const controller = new AbortController()
   const cancel = (): void => controller.abort(new Error('The check was cancelled.'))
   if (options.signal?.aborted) cancel()
@@ -1717,18 +1738,20 @@ async function executePlannedCheck(
     results.set(step, result)
     options.onProgress?.({ type: 'finish', step, result })
   }
-  const goDirs = new Set(
-    packages.filter((pkg) => pkg.go || pkg.runtime === 'java').map((pkg) => pkg.dir),
+  const serialDirs = new Set(
+    packages
+      .filter((pkg) => pkg.go || pkg.runtime === 'java' || pkg.runtime === 'swift')
+      .map((pkg) => pkg.dir),
   )
-  const goCommands = new Map<string, Promise<void>>()
+  const serialCommands = new Map<string, Promise<void>>()
   const runScript = (step: PlannedCheckStep): Promise<void> => {
-    if (!goDirs.has(step.dir)) return run(step)
-    // Let the first Go command populate the cache before other commands use the
+    if (!serialDirs.has(step.dir)) return run(step)
+    // Let the first Go or Swift command populate the cache before other commands use the
     // same dependency graph. TypeScript steps and separate projects still run concurrently.
-    const previous = goCommands.get(step.dir) ?? Promise.resolve()
+    const previous = serialCommands.get(step.dir) ?? Promise.resolve()
     const next = (): Promise<void> => run(step)
     const result = previous.then(next, next)
-    goCommands.set(step.dir, result)
+    serialCommands.set(step.dir, result)
     return result
   }
   // e2e and serve wait for the build: specs that read dist/ (or a server that serves
@@ -1753,15 +1776,15 @@ async function executePlannedCheck(
     ...builds,
     ...cargo.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
   ])
-  const goUnits = other.filter((step) => step.kind === 'unit' && goDirs.has(step.dir))
+  const serialUnits = other.filter((step) => step.kind === 'unit' && serialDirs.has(step.dir))
   // Go smoke tests apply the database schema. Let those tests finish before a
   // server starts and applies the same schema against a shared test database.
-  const serveReady = Promise.allSettled([buildsDone, ...goUnits.map(runScript)])
+  const serveReady = Promise.allSettled([buildsDone, ...serialUnits.map(runScript)])
   const running = [
     serveReady,
     ...cargo.map(({ done }) => done),
     ...other
-      .filter((step) => step.kind !== 'build' && !goUnits.includes(step))
+      .filter((step) => step.kind !== 'build' && !serialUnits.includes(step))
       .map((step) => {
         if (step.kind === 'serve') return serveReady.then(() => run(step))
         if (step.kind === 'e2e') return buildsDone.then(() => run(step))
