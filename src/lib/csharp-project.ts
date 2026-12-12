@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = 'fb3738d72af484bcb31b5713fc7e98e62f768233'
+const runtime = 'f8bccec196d961cddd84930cc462a28050cc52b7'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
