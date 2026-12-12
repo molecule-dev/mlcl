@@ -78,6 +78,12 @@ describe('mlcl Flutter app commands', () => {
       '@molecule/app-local-database',
       '@molecule/app-local-blob-store',
       '@molecule/app-logger',
+      '@molecule/app-client-search',
+      '@molecule/app-keyboard-shortcuts-hotkeys',
+      '@molecule/app-stepper-default',
+      '@molecule/app-timeline-default',
+      '@molecule/app-color-picker-default',
+      '@molecule/app-date-range-picker-default',
     ]
     await run(Add, [...optional])
     expect(readFileSync(bonds, 'utf8')).toBe(original)

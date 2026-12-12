@@ -1,7 +1,7 @@
 {
   "version": 1,
   "flutterApp": {
-    "revision": "042e90d203c52d465ab2f92f66db02a443971d03",
+    "revision": "fef6e26a397a40270dbe6d2f067229d5a114ae04",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
@@ -40,6 +40,24 @@
       ],
       "logger": [
         "@molecule/app-logger"
+      ],
+      "clientSearch": [
+        "@molecule/app-client-search"
+      ],
+      "keyboardShortcuts": [
+        "@molecule/app-keyboard-shortcuts-hotkeys"
+      ],
+      "stepper": [
+        "@molecule/app-stepper-default"
+      ],
+      "timeline": [
+        "@molecule/app-timeline-default"
+      ],
+      "colorPicker": [
+        "@molecule/app-color-picker-default"
+      ],
+      "dateRangePicker": [
+        "@molecule/app-date-range-picker-default"
       ]
     }
   },

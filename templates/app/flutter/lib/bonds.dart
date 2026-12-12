@@ -1,5 +1,6 @@
 import 'package:molecule_core/molecule_core.dart';
 import 'package:molecule_providers/molecule_providers.dart';
+import 'package:molecule_ui/molecule_ui.dart' as ui;
 
 const stateProvider = '@molecule/app-state-value-notifier';
 const storageProvider = '@molecule/app-storage-preferences';
@@ -42,6 +43,18 @@ void configureBonds({Set<String> enabled = optionalProviders}) {
         bond(localBlobStoreBond, const DocumentBlobStoreProvider());
       case '@molecule/app-logger':
         bond(loggerBond, Telemetry.console());
+      case '@molecule/app-client-search':
+        bond(clientSearchBond, const MemorySearch());
+      case '@molecule/app-keyboard-shortcuts-hotkeys':
+        bond(shortcutsBond, HardwareShortcuts());
+      case '@molecule/app-stepper-default':
+        bond(ui.stepperBond, const ui.DefaultStepper());
+      case '@molecule/app-timeline-default':
+        bond(ui.timelineBond, const ui.DefaultTimeline());
+      case '@molecule/app-color-picker-default':
+        bond(ui.colorPickerBond, const ui.DefaultColorPicker());
+      case '@molecule/app-date-range-picker-default':
+        bond(ui.dateRangePickerBond, const ui.DefaultDatePicker());
       default:
         throw UnsupportedError(name);
     }

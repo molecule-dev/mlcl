@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:molecule_core/molecule_core.dart';
 import 'package:molecule_providers/molecule_providers.dart';
+import 'package:molecule_ui/molecule_ui.dart' as ui;
 import 'package:{{PROJECT_NAME}}/bonds.dart';
 
 void main() {
@@ -52,6 +53,12 @@ void main() {
         '@molecule/app-local-database',
         '@molecule/app-local-blob-store',
         '@molecule/app-logger',
+        '@molecule/app-client-search',
+        '@molecule/app-keyboard-shortcuts-hotkeys',
+        '@molecule/app-stepper-default',
+        '@molecule/app-timeline-default',
+        '@molecule/app-color-picker-default',
+        '@molecule/app-date-range-picker-default',
       },
     );
     expect(getProvider(queryBond), isA<QueryCache>());
@@ -61,5 +68,11 @@ void main() {
     expect(getProvider(documentDatabaseBond), isA<DocumentDatabaseProvider>());
     expect(getProvider(localBlobStoreBond), isA<DocumentBlobStoreProvider>());
     expect(getProvider(loggerBond), isA<Telemetry>());
+    expect(getProvider(clientSearchBond), isA<MemorySearch>());
+    expect(getProvider(shortcutsBond), isA<HardwareShortcuts>());
+    expect(getProvider(ui.stepperBond), isA<ui.DefaultStepper>());
+    expect(getProvider(ui.timelineBond), isA<ui.DefaultTimeline>());
+    expect(getProvider(ui.colorPickerBond), isA<ui.DefaultColorPicker>());
+    expect(getProvider(ui.dateRangePickerBond), isA<ui.DefaultDatePicker>());
   });
 }

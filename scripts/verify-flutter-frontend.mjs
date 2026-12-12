@@ -92,7 +92,7 @@ function scaffold(type) {
   const optional = Object.values(providers)
     .filter((choices) => choices.length === 1)
     .flat()
-  assert.ok(optional.length >= 7)
+  assert.ok(optional.length >= 13)
   cli(project, 'add', ...optional, '--inject')
   const declaration = read(join(app, 'lib/bonds.dart')).match(
     /const optionalProviders = <String>\{([^}]*)\};/,

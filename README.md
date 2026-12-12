@@ -198,6 +198,10 @@ Use `mlcl add @molecule/app-forms @molecule/app-query-memory --inject` to
 enable forms and caching. You can also inject `@molecule/app-logger`,
 `@molecule/app-notification-center-default`, `@molecule/app-realtime-socketio`,
 `@molecule/app-local-database` and `@molecule/app-local-blob-store`.
+The same command wires `@molecule/app-client-search`,
+`@molecule/app-keyboard-shortcuts-hotkeys`, `@molecule/app-stepper-default`,
+`@molecule/app-timeline-default`, `@molecule/app-color-picker-default` and
+`@molecule/app-date-range-picker-default` when requested.
 Use `mlcl swap` to switch state, storage or theme providers.
 
 For app-only development, point the proxy in `app/web_dev_config.yaml` at a
