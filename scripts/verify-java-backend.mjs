@@ -108,7 +108,7 @@ async function run(cwd, ...args) {
     env: {
       JWT_SECRET: jwtSecret,
       ENCRYPTION_KEY: encryptionKey,
-      OPENAI_BASE_URL: 'http://127.0.0.1:1',
+      OPENAI_BASE_URL: 'https://127.0.0.1:1',
       OPENAI_API_KEY: 'fixture',
     },
     reject: false,
@@ -126,7 +126,7 @@ async function boot(cwd, command, args, env, url) {
       ...process.env,
       JWT_SECRET: jwtSecret,
       ENCRYPTION_KEY: encryptionKey,
-      OPENAI_BASE_URL: 'http://127.0.0.1:1',
+      OPENAI_BASE_URL: 'https://127.0.0.1:1',
       OPENAI_API_KEY: 'fixture',
       ...env,
     },
@@ -372,7 +372,11 @@ async function verify(type, database) {
   const check = JSON.parse(
     await run(dir, 'check', '--steps', 'typecheck,lint,build,unit', '--json'),
   )
-  assert.equal(check.ok, true)
+  assert.equal(
+    check.ok,
+    true,
+    JSON.stringify(check.results.map(({ name, status }) => ({ name, status }))),
+  )
   for (const target of full ? [' (api)', ' (app)'] : ['']) {
     for (const kind of ['typecheck', 'lint', 'build', 'unit']) {
       assert.ok(
