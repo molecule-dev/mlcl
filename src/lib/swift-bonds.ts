@@ -643,6 +643,9 @@ for (const [feature, binding] of Object.entries(appBindings)) {
 // Expose the higher-level services alongside the lower-level types so an
 // injected feature can be configured without importing another adapter.
 for (const [feature, alias] of Object.entries({
+  'iap-revenuecat': 'PurchaseSDK = RevenueCatSDKStore',
+  'audio-recording-media-recorder': 'MediaRecordingDriver = RecordingDriver',
+  'audio-recording-expo': 'ExpoRecordingDriver = RecordingDriver',
   'i18n-react-i18next': 'TranslationHook = TranslationHooks',
   'video-hls': 'AdaptiveVideo = HLSMaster',
   'image-crop-cropperjs': 'CropperController = CropController',
@@ -657,7 +660,8 @@ for (const [feature, alias] of Object.entries({
   'service-worker-default': 'WorkerCache = WebWorkerCache',
   version: 'ReleaseBuild = ReleaseAssets',
   'vite-config-default': 'ViteFramework = FrameworkViteConfig',
-  'framework-conformance': 'ConformanceCase = FrameworkBindingCase',
+  'framework-conformance':
+    'ConformanceCase = FrameworkBindingCase\n  public typealias ReferenceCatalog = FrameworkReference',
   'local-blob-store-web': 'LiveBlobStore = BrowserBlobStore',
   'inline-style-dom': 'StyleHost = BrowserHost',
   'overlay-dom': 'OverlayHost = BrowserOverlays',
@@ -682,12 +686,14 @@ for (const [feature, alias] of Object.entries({
   'routing-react-router': 'ReactRouterNavigation = ReactRouteEvent',
   'routing-solid-router': 'SolidNavigation = SolidRouteEvent',
   'routing-sveltekit': 'KitNavigation = KitRouteEvent',
-  'routing-vue-router': 'VueNavigation = VueRouteEvent',
+  'routing-vue-router':
+    'VueNavigation = VueRouteEvent\n  public typealias VueRouteScope = VueRouterScope',
   'calendar-fullcalendar': 'FullCalendarController = FullCalendarSession',
   'data-table-tanstack': 'TanStackController = TanStackRecords',
   'kanban-default': 'DefaultBoardController = DefaultRecordBoard',
-  'charts-chartjs': 'ChartJSService = ChartJSController',
-  'maps-leaflet': 'LeafletController = LeafletSession',
+  'charts-chartjs':
+    'ChartJSService = ChartJSController\n  public typealias LiveChart = ChartJSBrowser',
+  'maps-leaflet': 'LeafletController = LeafletSession\n  public typealias LiveMap = LeafletBrowser',
   calendar: 'CalendarModel = CalendarSession',
   'data-table': 'RecordModel = RecordSession',
   charts: 'ChartController = ChartSession\n  public typealias AdvancedChart = RichChart',
@@ -715,7 +721,8 @@ for (const [feature, alias] of Object.entries({
   badge: 'BadgeService = BadgeController',
   brightness: 'DisplayBrightness = BrightnessController',
   clipboard: 'Pasteboard = ClipboardService',
-  'device-calendar': 'EventStore = DeviceEventStore',
+  'device-calendar':
+    'EventStore = DeviceEventStore\n  public typealias DeviceCalendarService = DeviceCalendarClient',
   biometrics: 'DeviceAuthentication = BiometricService',
   ui: 'SwiftKit = KitProvider\n  public typealias StyleCatalog = ClassCatalog',
 })) {
@@ -891,7 +898,8 @@ for (const [feature, declaration] of Object.entries({
   'mind-map-canvas': 'public typealias MindMapCanvas = MindTree',
   'map-drawing': 'public typealias MapDrawing = DrawingSurface',
   'feature-graph-view': 'public typealias FeatureGraphView = FeatureGraph',
-  'three-viewer': 'public typealias ThreeViewer = ModelScene',
+  'three-viewer':
+    'public typealias ThreeViewer = ModelScene\n  public typealias SceneController = ViewerController',
   'drag-drop-dndkit': 'public typealias SortableList = SortableListModel',
   'achievement-card': 'public typealias AchievementCard = Achievement',
   'currency-display': 'public typealias CurrencyDisplay = Price',
@@ -1058,6 +1066,7 @@ function render(appDir: string, packages: string[]): string {
   if (
     names.some(
       (name) =>
+        name === '@molecule/app-routing-vue-router' ||
         name === '@molecule/app-http-axios' ||
         name === '@molecule/app-local-blob-store-web' ||
         name.startsWith('@molecule/app-settings-panel-'),
