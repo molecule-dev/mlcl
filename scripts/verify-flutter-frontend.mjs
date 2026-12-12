@@ -142,6 +142,12 @@ async function journey(browser, origin) {
     await expect(input).toBeFocused()
     await page.keyboard.press('ControlOrMeta+a')
     await page.keyboard.insertText(value)
+    // Keep credentials out of assertion failures while checking the active editor.
+    await expect
+      .poll(async () => (await input.inputValue()) === value, {
+        message: `Flutter did not retain the entered ${name} field`,
+      })
+      .toBe(true)
   }
   const email = `flutter-${randomUUID()}@example.test`
   const password = `Aa1!${randomUUID()}`
@@ -213,7 +219,7 @@ async function journey(browser, origin) {
     await fill('Email', email)
     await fill('Password', changed)
     await action('Log in with the changed password', 'POST', '/api/users/log-in', 200, () =>
-      button('Log in').click(),
+      field('Password').press('Enter'),
     )
     await page.waitForURL('/#/settings')
     await field('Name').click()
