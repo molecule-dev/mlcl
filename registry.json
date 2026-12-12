@@ -1,7 +1,7 @@
 {
   "version": 1,
   "flutterApp": {
-    "revision": "e6ef9b6702f37c0981cdba23abeeb75765c25135",
+    "revision": "3539355a1fe34fe420c5b2c062073bc4123958fa",
     "apiPackages": [
       "@molecule/api-resource-user",
       "@molecule/api-resource-device"
