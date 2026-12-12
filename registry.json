@@ -26147,6 +26147,13 @@
         "@molecule/api-push-notifications",
         "@molecule/api-secrets"
       ],
+      "bondWiring": {
+        "type": "named",
+        "bondCategory": "push-notifications",
+        "providerExports": [
+          "provider"
+        ]
+      },
       "optionalFeature": "push",
       "path": "packages/api/bonds/push-notifications/fcm",
       "intentHints": [

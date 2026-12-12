@@ -62,6 +62,24 @@ describe('generateBondSetupCode — the interface package picks the setter', () 
     // here silently reintroduces the broken scaffold.
     expect(registry.packages['@molecule/app-http']?.bondSetter).toBe('setClient')
   })
+
+  it('wires @molecule/api-push-notifications-fcm as a named native push bond, never setProvider()', async () => {
+    const bondPath = join(moleculeRoot, 'packages', 'api', 'bonds', 'push-notifications', 'fcm')
+    if (!existsSync(join(bondPath, 'src'))) return // standalone mlcl clone — no molecule sibling
+
+    const pkg = await scanPackage(bondPath)
+    const code = await generateBondSetupCode(
+      pkg,
+      'push-notifications-fcm',
+      '@molecule/api-push-notifications',
+      mlclRoot,
+    )
+
+    expect(code).toContain("import { bond } from '@molecule/api-bond'")
+    expect(code).toContain("import { provider } from '@molecule/api-push-notifications-fcm'")
+    expect(code).toContain("bond('push-notifications', 'fcm', provider)")
+    expect(code).not.toContain('setProvider(')
+  })
 })
 
 // ============================================================================
