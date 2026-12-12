@@ -871,6 +871,7 @@ const SELF_DEFAULTING_CORES = new Set([
   '@molecule/app-http',
   '@molecule/app-i18n',
   '@molecule/app-logger',
+  '@molecule/app-routing',
   '@molecule/app-state',
   '@molecule/app-storage',
   '@molecule/app-styling',
