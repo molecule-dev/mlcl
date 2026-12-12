@@ -546,8 +546,11 @@ export default class Add extends Command {
     const worker = framework === 'react-native' ? undefined : serviceWorkerPackageFor(names)
     const workerAdded = worker !== undefined && !(worker in projected)
     const roots = Object.keys(projected)
+    const addedSeeds = workerAdded ? [...names, worker] : names
     if (workerAdded) roots.push(worker)
-    const { missing, refused } = inspectMoleculePeers(roots, undefined, framework, names)
+    const { missing, refused } = inspectMoleculePeers(roots, undefined, framework, addedSeeds, [], {
+      scopeToRequested: true,
+    })
     if (refused.length > 0) {
       p.cancel(t('commands.add.errors.webOnly', { list: describeWebOnlyChains(refused) }))
       this.exit(1)

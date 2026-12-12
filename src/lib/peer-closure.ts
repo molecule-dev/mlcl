@@ -75,10 +75,14 @@ export function inspectMoleculePeers(
   framework?: string,
   requested: readonly string[] = [],
   wiringDefaults: readonly string[] = [],
+  options: { scopeToRequested?: boolean } = {},
 ): MoleculePeerClosure {
   const declared = new Set(names)
   const have = new Set([...declared].filter((d) => d.startsWith('@molecule/')))
-  const queue = [...have]
+  const queue =
+    options.scopeToRequested && requested.length > 0
+      ? [...new Set(requested.filter((d) => d.startsWith('@molecule/')))]
+      : [...have]
   const missing: string[] = []
   const packages = [...registryPackages.values()]
   const entries = defaultProviderEntries(packages)

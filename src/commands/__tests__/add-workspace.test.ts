@@ -209,4 +209,42 @@ describe('mlcl add from a full-stack project root', () => {
     await cmd.run()
     expect(vi.mocked(config.runCommand).mock.calls).toHaveLength(1)
   })
+
+  it('does not silently install or wire default providers for unrelated unbonded cores already in package.json', async () => {
+    writeFileSync(
+      join(dir, 'app', 'package.json'),
+      `${JSON.stringify({
+        name: 'x-app',
+        dependencies: {
+          '@molecule/app-client-search': '1.0.4',
+          '@molecule/app-file-upload': '1.1.0',
+          '@molecule/app-virtual-scroll': '1.0.4',
+        },
+      })}\n`,
+    )
+    const config = await Config.load(MLCL_ROOT)
+    vi.spyOn(config, 'runCommand').mockResolvedValue(undefined)
+    const cmd = new Add(
+      ['@molecule/app-keyboard-shortcuts-hotkeys', '--no-install', '--inject'],
+      config,
+    )
+    vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
+    vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+    await cmd.run()
+
+    const app = JSON.parse(readFileSync(join(dir, 'app', 'package.json'), 'utf8')).dependencies
+    expect(app).toHaveProperty('@molecule/app-keyboard-shortcuts-hotkeys')
+    expect(app).toHaveProperty('@molecule/app-keyboard-shortcuts')
+    // Unrelated pre-existing unbonded cores must NOT have default providers auto-installed
+    expect(app).not.toHaveProperty('@molecule/app-client-search-minisearch')
+    expect(app).not.toHaveProperty('@molecule/app-file-upload-filepond')
+    expect(app).not.toHaveProperty('@molecule/app-virtual-scroll-tanstack')
+
+    const [, args] = vi.mocked(config.runCommand).mock.calls[0] as [string, string[]]
+    const injected = args.filter((_arg, i) => args[i - 1] === '--molecule')
+    expect(injected).toContain('@molecule/app-keyboard-shortcuts-hotkeys')
+    expect(injected).not.toContain('@molecule/app-client-search-minisearch')
+    expect(injected).not.toContain('@molecule/app-file-upload-filepond')
+    expect(injected).not.toContain('@molecule/app-virtual-scroll-tanstack')
+  })
 })
