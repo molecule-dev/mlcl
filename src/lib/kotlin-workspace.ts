@@ -30,7 +30,10 @@ async function checkout(dir: string, revision: string): Promise<string> {
   await git('init', '--quiet')
   await git('remote', 'add', 'origin', repository)
   await git('fetch', '--depth=1', '--filter=blob:none', '--no-tags', 'origin', revision)
-  await git('checkout', revision, '--', 'kotlin')
+  // A pathspec checkout can fetch missing blobs individually. A sparse
+  // worktree checkout lets Git prefetch all Kotlin blobs in one pack.
+  await git('sparse-checkout', 'set', '--no-cone', '/kotlin/')
+  await git('checkout', '--detach', revision)
   return join(dir, 'kotlin')
 }
 
