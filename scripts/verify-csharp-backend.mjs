@@ -36,6 +36,12 @@ const env = {
   MOL_CSHARP_E2E_COMMENTS: '1',
   MOL_CSHARP_E2E_LINKS: '1',
   MOL_CSHARP_E2E_FACTORS: '1',
+  MOL_CSHARP_E2E_PAYMENTS: '1',
+  MOL_CSHARP_E2E_DEVICE: '1',
+  PaymentPlans__0__PlanKey: '',
+  PaymentPlans__1__PlanKey: 'pro',
+  PaymentPlans__1__PlatformKey: 'stripe',
+  PaymentPlans__1__PlatformProductId: 'price_pro',
   OAUTH_GOOGLE_CLIENT_ID: 'chromium-fixture',
   OAUTH_GOOGLE_AUTHORIZE_URL: 'https://oauth.example.invalid/authorize',
   OAUTH_GOOGLE_TOKEN_URL: 'https://oauth.example.invalid/token',
@@ -76,6 +82,7 @@ try {
       cwd,
       'add',
       '@molecule/api-resource-comment',
+      '@molecule/api-resource-device',
       '@molecule/api-resource-bookmark',
       '@molecule/api-resource-follow',
       '@molecule/api-resource-reaction',
@@ -97,6 +104,15 @@ try {
       '@molecule/api-web-content-molecule',
       '@molecule/api-image-molecule',
       '@molecule/api-ai-embeddings-molecule',
+      '@molecule/api-uploads-filesystem',
+      '@molecule/api-encryption-aes',
+      '@molecule/api-jwt-jsonwebtoken',
+      '@molecule/api-config-env',
+      '@molecule/api-i18n-simple',
+      '@molecule/api-permissions-custom',
+      '@molecule/api-middleware-cors-express',
+      '@molecule/api-middleware-cookie-parser-express',
+      '@molecule/api-middleware-body-parser-express',
       '@molecule/api-content-moderation-openai',
       '@molecule/api-emails-inbound-mailgun',
       '@molecule/api-monitoring-default',
@@ -162,6 +178,12 @@ try {
       ['ai-decisions-laya', 'ai-decisions-jeff'],
       ['ai-decisions-laya', 'ai-decisions-molecule'],
       ['password-bcrypt', 'password-scrypt'],
+      ['uploads-filesystem', 'uploads-s3'],
+      ['encryption-aes', 'encryption-webcrypto'],
+      ['jwt-jsonwebtoken', 'jwt-webcrypto'],
+      ['middleware-cors-express', 'middleware-cors-hono'],
+      ['middleware-cookie-parser-express', 'middleware-cookie-parser-hono'],
+      ['middleware-body-parser-express', 'middleware-body-parser-hono'],
       ['content-moderation-openai', 'content-moderation-molecule'],
       ['agent-transcript-autodetect', 'agent-transcript-codex'],
       ['secrets-env', 'secrets-doppler'],
@@ -269,6 +291,8 @@ try {
   assert.ok(receipt.steps.some((title) => title.includes('Save bookmarks')))
   assert.ok(receipt.steps.some((title) => title.includes('Enroll a TOTP factor')))
   assert.ok(receipt.steps.some((title) => title.includes('Check OAuth state')))
+  assert.ok(receipt.steps.some((title) => title.includes('Verify captured checkout')))
+  assert.ok(receipt.steps.some((title) => title.includes('Rename the active device')))
   await writeFile(output, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' })
   console.log('Passed Chromium journey on ASP.NET Core', revision)
 } finally {

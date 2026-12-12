@@ -112,3 +112,67 @@
         expect((await context.cookies(origin)).some((c) => c.name === 'oauth_state')).toBe(false)
       })
     }
+    if (process.env.MOL_CSHARP_E2E_PAYMENTS === '1') {
+      await test.step('Verify captured checkout and cancel renewal', async () => {
+        const observed = await page.evaluate(async () => {
+          async function profile() {
+            const response = await fetch('/api/users/me')
+            const { user } = (await response.json()) as {
+              user: { id: string; planKey?: string; planAutoRenews?: boolean }
+            }
+            return user
+          }
+          const prefix = '/api/users/' + (await profile()).id
+          const change = (planKey: string) =>
+            fetch(prefix + '/plan', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ planKey }),
+            })
+          const checkout = await change('pro')
+          const { checkoutUrl } = (await checkout.json()) as { checkoutUrl: string }
+          const session = new URL(checkoutUrl).searchParams.get('sessionId')
+          if (!session) throw new Error('Missing capture session')
+          const before = await profile()
+          const verify = await fetch(
+            prefix + '/verify-payment/stripe?token=' + encodeURIComponent(session),
+          )
+          const active = await profile()
+          const cancel = await change('')
+          const final = await profile()
+          return {
+            statuses: [checkout.status, verify.status, cancel.status],
+            pending: !before.planKey,
+            active: [active.planKey, active.planAutoRenews],
+            remaining: [final.planKey, final.planAutoRenews],
+          }
+        })
+        expect(observed).toEqual({
+          statuses: [201, 200, 200],
+          pending: true,
+          active: ['pro', true],
+          remaining: ['pro', false],
+        })
+      })
+    }
+    if (process.env.MOL_CSHARP_E2E_DEVICE === '1') {
+      await test.step('Rename the active device and read its saved name', async () => {
+        const observed = await page.evaluate(async () => {
+          const devices = (await (await fetch('/api/devices')).json()) as {
+            id: string
+            isCurrent?: boolean
+          }[]
+          const current = devices.filter((entry) => entry.isCurrent)
+          if (current.length !== 1) throw new Error('Expected exactly one current device')
+          const path = '/api/devices/' + current[0].id
+          const changed = await fetch(path, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'Chromium' }),
+          })
+          const details = (await (await fetch(path)).json()) as { props: { name: string } }
+          return [changed.status, details.props.name]
+        })
+        expect(observed).toEqual([200, 'Chromium'])
+      })
+    }

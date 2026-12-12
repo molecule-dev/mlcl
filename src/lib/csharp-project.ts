@@ -10,7 +10,7 @@ import { z } from 'zod'
 
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '0acbe4f13555650c94c5d476c095240a192158c3'
+const runtime = '1c7f683f8df68ec2fe2189e1cf77ab8815bd937d'
 const manifest = 'molecule.csharp.json'
 const families = [
   ['database-sqlite', 'database-postgresql'],
@@ -18,7 +18,15 @@ const families = [
   ['cache-memcached', 'cache-redis', 'cache-memory'],
   ['search-meilisearch', 'search-typesense'],
   ['ai-vector-store-chroma', 'ai-vector-store-memory', 'ai-vector-store-pgvector'],
-  ['uploads-s3'],
+  ['uploads-filesystem', 'uploads-s3'],
+  ['encryption-aes', 'encryption-webcrypto'],
+  ['jwt-jsonwebtoken', 'jwt-webcrypto'],
+  ['i18n-simple'],
+  ['config-env'],
+  ['permissions-custom'],
+  ['middleware-cors-express', 'middleware-cors-hono'],
+  ['middleware-cookie-parser-express', 'middleware-cookie-parser-hono'],
+  ['middleware-body-parser-express', 'middleware-body-parser-hono'],
   ['payments-capture'],
   [
     'ai-decisions-jev',
@@ -146,6 +154,7 @@ function select(
       !libraries.includes(name) &&
       ![
         '@molecule/api-resource-comment',
+        '@molecule/api-resource-device',
         '@molecule/api-resource-bookmark',
         '@molecule/api-resource-follow',
         '@molecule/api-resource-reaction',
@@ -167,7 +176,6 @@ function select(
         '@molecule/api-middleware-analytics',
         '@molecule/api-middleware-request-logging',
         '@molecule/api-middleware-cors',
-        '@molecule/api-jwt-jsonwebtoken',
       ].includes(name) &&
       !family(name)
     )
