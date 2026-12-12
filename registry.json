@@ -27874,6 +27874,7 @@
         "idParamSchema",
         "DEFAULT_MAX_LIST_LIMIT",
         "rateLimitResourceRoute",
+        "ResourceRouteRateLimitOptions",
         "update"
       ],
       "secrets": [],
@@ -53827,6 +53828,14 @@
       "stack": "app",
       "alwaysInclude": true,
       "exports": [
+        "detectScreenInfo",
+        "detectHardwareInfo",
+        "detectFeatureSupport",
+        "parseUserAgent",
+        "createWebDeviceProvider",
+        "setProvider",
+        "getProvider",
+        "hasProvider",
         "BrowserInfo",
         "OSInfo",
         "DeviceInfo",
@@ -53834,14 +53843,6 @@
         "HardwareInfo",
         "FeatureSupport",
         "DeviceProvider",
-        "parseUserAgent",
-        "detectScreenInfo",
-        "detectHardwareInfo",
-        "detectFeatureSupport",
-        "createWebDeviceProvider",
-        "setProvider",
-        "getProvider",
-        "hasProvider",
         "getDeviceInfo",
         "getScreenInfo",
         "getHardwareInfo",
@@ -53851,7 +53852,8 @@
         "getPlatform",
         "getLanguage",
         "isOnline",
-        "isStandalone"
+        "isStandalone",
+        "refresh"
       ],
       "secrets": [],
       "runtimeDependencies": [
