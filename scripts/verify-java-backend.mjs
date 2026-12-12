@@ -210,6 +210,14 @@ async function verify(type, database) {
     'email-templates',
     'secrets',
     'error-tracking',
+    'feed-podcast',
+    'feed-rss',
+    'quiz-grading',
+    'realtime-rooms',
+    'semantic-search',
+    'staging-state',
+    'crypto-prices',
+    'equity-prices',
     'weather',
     'fx-rates',
     'leaderboard',
@@ -226,6 +234,7 @@ async function verify(type, database) {
     ...[
       'notifications-preferences',
       'streak',
+      'payments-capture',
       'reputation',
       'resource-follow',
       'resource-bookmark',
@@ -290,6 +299,10 @@ async function verify(type, database) {
     assert.ok(file.injected.includes('@molecule/api-' + to))
     assert.ok(!file.packages.includes('@molecule/api-' + from))
   }
+  await swap('payments-capture', 'payments-apple')
+  await swap('payments-apple', 'payments-google')
+  await swap('payments-google', 'payments-revenuecat')
+  if (database === 'sqlite') await swap('payments-revenuecat', 'payments-capture')
   await swap('database-sqlite', 'database-mysql')
   await swap('database-mysql', 'database-sqlite')
   await swap('database-sqlite', 'database-postgresql')
@@ -297,6 +310,11 @@ async function verify(type, database) {
   for (const [first, second] of [
     ['ai-embeddings-openai', 'ai-embeddings-molecule'],
     ['push-capture', 'push-notifications-molecule'],
+    ['crypto-prices-coingecko', 'crypto-prices-coinmarketcap'],
+    [
+      'equity-prices-alpha-vantage',
+      database === 'sqlite' ? 'equity-prices-iex' : 'equity-prices-polygon',
+    ],
     ['weather-open-meteo', 'weather-openweather'],
     ['fx-rates-ecb', 'fx-rates-openexchange'],
     ['jwt-jsonwebtoken', 'jwt-webcrypto'],
