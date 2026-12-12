@@ -13,6 +13,8 @@ import { execa } from 'execa'
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const workspace = await mkdtemp(join(tmpdir(), 'elixir-'))
 const env = {
+  MOLECULE_ACTIVITY_URL: '',
+  PGVECTOR_URL: 'postgres://postgres:postgres@127.0.0.1:5432/postgres',
   ENCRYPTION_KEY: randomBytes(32).toString('hex'),
   MOLECULE_TEST_VECTOR: '1',
   CHROMA_URL: 'http://127.0.0.1:8100',
@@ -97,6 +99,9 @@ async function exercise(root, full) {
   await mlcl(root, 'add', '@molecule/api-ai-openai', '--inject')
   assert.deepEqual((await config()).ai, ['@molecule/api-ai-openai'])
   for (const name of [
+    'http-fetch',
+    'upstream-balancer-default',
+    'activity-http',
     'encryption-aes',
     'ai-vector-store-memory',
     'monitoring-default',
@@ -139,6 +144,9 @@ async function exercise(root, full) {
   ])
   await swap('password', 'bcrypt', 'scrypt')
   await swap('weather', 'open-meteo', 'openweather')
+  await swap('rate-limit', 'memory', 'redis')
+  await swap('jwt', 'jsonwebtoken', 'webcrypto')
+  await swap('http', 'fetch', 'axios')
   await swap('encryption', 'aes', 'webcrypto')
   await swap('ai-vector-store', 'memory', 'chroma')
   await swap('search', 'meilisearch', 'typesense')
@@ -151,13 +159,17 @@ async function exercise(root, full) {
   await run(api, 'mix', 'test')
   await swap('password', 'scrypt', 'bcrypt')
   await swap('weather', 'openweather', 'open-meteo')
+  await swap('jwt', 'webcrypto', 'jsonwebtoken')
+  await swap('http', 'axios', 'fetch')
+  await swap('rate-limit', 'redis', 'memory')
   await swap('encryption', 'webcrypto', 'aes')
-  await swap('ai-vector-store', 'chroma', 'memory')
+  await swap('ai-vector-store', 'chroma', 'pgvector')
   await swap('search', 'typesense', 'meilisearch')
   await swap('email', 'sendgrid', 'capture')
   await swap('analytics', 'posthog', 'http')
   await swap('database', 'postgresql', 'mysql')
   await run(api, 'mix', 'test')
+  await swap('ai-vector-store', 'pgvector', 'memory')
   await swap('database', 'mysql', 'postgresql')
   await swap('database', 'postgresql', 'sqlite')
   await swap('email', 'capture', 'mailgun')

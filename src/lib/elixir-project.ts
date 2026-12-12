@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { elixirModules } from './elixir-catalog.js'
 import { withProjectLock } from './project-lock.js'
 
-const runtime = '0f9f271e4191101c73b7188dda4253750a3b4e5a'
+const runtime = 'd009e043f0fe98ae68a2622a09497f1dd5980129'
 const manifest = 'molecule.elixir.json'
 
 const namedProviders = {
@@ -24,6 +24,9 @@ const namedProviders = {
 }
 const namedCategories = ['ai', 'git-provider'] as const
 const optionalCategories = [
+  'http',
+  'activity',
+  'upstream-balancer',
   'permissions',
   'weather',
   'two-factor',
@@ -36,11 +39,17 @@ const optionalCategories = [
   'push-notifications',
 ]
 const providers = {
+  'rate-limit': ['@molecule/api-rate-limit-memory', '@molecule/api-rate-limit-redis'],
+  http: ['@molecule/api-http-axios', '@molecule/api-http-fetch'],
+  'upstream-balancer': ['@molecule/api-upstream-balancer-default'],
+  activity: ['@molecule/api-activity-http'],
+  jwt: ['@molecule/api-jwt-jsonwebtoken', '@molecule/api-jwt-webcrypto'],
   encryption: ['@molecule/api-encryption-aes', '@molecule/api-encryption-webcrypto'],
   monitoring: ['@molecule/api-monitoring-default'],
   'ai-vector-store': [
     '@molecule/api-ai-vector-store-memory',
     '@molecule/api-ai-vector-store-chroma',
+    '@molecule/api-ai-vector-store-pgvector',
   ],
   sms: ['@molecule/api-sms-capture'],
   channel: ['@molecule/api-channel-capture'],
@@ -76,6 +85,8 @@ const providers = {
 type Category = keyof typeof providers
 const categories = Object.keys(providers) as Category[]
 const defaults = [
+  '@molecule/api-jwt',
+  '@molecule/api-rate-limit',
   '@molecule/api-queue',
   '@molecule/api-secrets',
   '@molecule/api-analytics',
@@ -102,6 +113,11 @@ const schema = z.object({
   analytics: z.string(),
   secrets: z.string(),
   queue: z.string(),
+  jwt: z.string(),
+  'rate-limit': z.string(),
+  http: z.string().optional(),
+  'upstream-balancer': z.string().optional(),
+  activity: z.string().optional(),
   cache: z.string(),
   database: z.string(),
   'two-factor': z.string().optional(),
@@ -203,6 +219,8 @@ export async function createElixirProject(
   const choices = {
     password: '@molecule/api-password-bcrypt',
     queue: '@molecule/api-queue-memory',
+    jwt: '@molecule/api-jwt-jsonwebtoken',
+    'rate-limit': '@molecule/api-rate-limit-memory',
     secrets: '@molecule/api-secrets-env',
     analytics: '@molecule/api-analytics-mixpanel',
     email: '@molecule/api-emails-mailgun',
@@ -219,7 +237,7 @@ export async function createElixirProject(
   ].sort()
   const files: Record<string, string> = {
     [manifest]: JSON.stringify({ name, runtime, packages, ...named, ...choices }, null, 2) + '\n',
-    '.gitignore': '/deps/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
+    '.gitignore': '/deps/\n/.keys/\n/_build/\n.env\n*.sqlite3*\nerl_crash.dump\n',
     '.formatter.exs': '[inputs: ["mix.exs", "{config,lib,test}/**/*.{ex,exs}"]]\n',
     'mix.exs': `defmodule Api.MixProject do
   use Mix.Project
@@ -309,7 +327,42 @@ bonds =
   end
 
 {module, opts} = cache
-providers = [{"cache", module, opts}, queue]
+
+limit =
+  case manifest["rate-limit"] do
+    "@molecule/api-rate-limit-memory" ->
+      {"rate-limit", Molecule.RateLimit.Memory, [name: Api.Limiter]}
+
+    "@molecule/api-rate-limit-redis" ->
+      {"rate-limit", Molecule.RateLimit.Redis,
+       [name: Api.Limiter, url: System.get_env("REDIS_URL", "redis://127.0.0.1:6379")]}
+  end
+
+providers = [{"cache", module, opts}, queue, limit]
+
+providers =
+  if manifest["upstream-balancer"],
+    do: [
+      {"upstream-balancer", Molecule.UpstreamBalancer.Default, [name: Api.Balancer]} | providers
+    ],
+    else: providers
+
+bonds =
+  if manifest["activity"],
+    do: [{"activity-sink", {Molecule.Activity.HTTP, []}} | bonds],
+    else: bonds
+
+{providers, bonds} =
+  case manifest["http"] do
+    nil ->
+      {providers, bonds}
+
+    "@molecule/api-http-fetch" ->
+      {providers, [{"http-client", {Molecule.HTTP.Client, :fetch}} | bonds]}
+
+    "@molecule/api-http-axios" ->
+      {[{"http-client", Molecule.HTTP.Axios, [name: Api.HTTP]} | providers], bonds}
+  end
 
 providers =
   case manifest["permissions"] do
@@ -352,6 +405,14 @@ providers =
 
     "@molecule/api-ai-vector-store-memory" ->
       {[{"ai-vector-store", Molecule.Vector.Memory, [name: Api.Vector]} | providers], bonds}
+
+    "@molecule/api-ai-vector-store-pgvector" ->
+      url = System.get_env("PGVECTOR_URL") || System.fetch_env!("DATABASE_URL")
+
+      {[
+         {"ai-vector-store", Molecule.Vector.Pgvector.Pool, [name: Api.Vector, url: url]}
+         | providers
+       ], bonds}
 
     "@molecule/api-ai-vector-store-chroma" ->
       url = System.get_env("CHROMA_URL", "http://127.0.0.1:8000")
@@ -421,16 +482,35 @@ database =
 
 config :molecule_core, database: database
 
-algorithm = System.get_env("JWT_ALGORITHM", "RS256")
+jwt_defaults = Molecule.JWT.defaults()
 
-private =
-  if config_env() == :prod,
-    do: System.fetch_env!("JWT_PRIVATE_KEY"),
-    else: System.get_env("JWT_PRIVATE_KEY")
+jwt =
+  case manifest["jwt"] do
+    "@molecule/api-jwt-webcrypto" ->
+      secret =
+        if config_env() == :test,
+          do: :crypto.strong_rand_bytes(48),
+          else: System.fetch_env!("JWT_SECRET")
 
-config :molecule_core,
-  jwt: [algorithm, private, System.get_env("JWT_PUBLIC_KEY")],
-  lifetime: String.to_integer(System.get_env("JWT_EXPIRES_TIME", "604800"))
+      {Molecule.JWT.WebCrypto, Molecule.JWT.WebCrypto.new(secret, jwt_defaults.expiresIn)}
+
+    "@molecule/api-jwt-jsonwebtoken" ->
+      env =
+        if config_env() == :prod,
+          do: Map.put(System.get_env(), "NODE_ENV", "production"),
+          else: System.get_env()
+
+      case {jwt_defaults.algorithm, config_env()} do
+        {"RS256", environment} when environment != :test ->
+          pair = Molecule.JWT.Keys.load(env)
+          ["RS256", pair.privateKey, pair.publicKey]
+
+        {algorithm, _} ->
+          [algorithm, env["JWT_PRIVATE_KEY"], env["JWT_PUBLIC_KEY"]]
+      end
+  end
+
+config :molecule_core, jwt: jwt, lifetime: jwt_defaults.expiresIn
 
 config :molecule_web, secure_cookies: config_env() == :prod
 
@@ -452,6 +532,29 @@ config :molecule_web, MoleculeWeb.Endpoint,
     for category <- ["email", "analytics", "secrets"] do
       {module, _} = Molecule.Bond.fetch!(category)
       assert Code.ensure_loaded?(module)
+    end
+  end
+
+  test "rate limiting, JWT, HTTP and upstream routing" do
+    manifest = File.read!("molecule.elixir.json") |> :json.decode()
+    alias Molecule.RateLimit
+    key = "scaffold-" <> Base.encode16(:crypto.strong_rand_bytes(10))
+    assert RateLimit.consume(key, 1, max: 1).allowed
+    refute RateLimit.consume(key, 1, max: 1).allowed
+    RateLimit.reset(key)
+    token = Molecule.Session.issue("account", "device")
+    assert {:ok, "account", "device", _} = Molecule.Session.verify(token)
+
+    if manifest["jwt"] == "@molecule/api-jwt-webcrypto",
+      do: assert(match?({Molecule.JWT.WebCrypto, _}, Molecule.JWT.provider!()))
+
+    assert Molecule.HTTP.has_client?() == is_binary(manifest["http"])
+    assert Molecule.Activity.has_sink?() == is_binary(manifest["activity"])
+
+    if manifest["upstream-balancer"] do
+      nodes = [%{host: "first", port: 80}, %{host: "second", port: 80}]
+      assert hd(nodes) == Molecule.UpstreamBalancer.pick_upstream(key, nodes)
+      assert List.last(nodes) == Molecule.UpstreamBalancer.pick_upstream(key, nodes)
     end
   end
 
