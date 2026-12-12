@@ -114344,27 +114344,32 @@
       "description": "Drop-in createDefaultViteConfig() factory used by every flagship app vite.config.ts. Captures react + tailwindcss + VitePWA plugin setup, molecule package pre-bundle exclusion, dev server proxy, env conventions.",
       "stack": "app",
       "exports": [
-        "DefaultViteConfigBranding",
-        "FrameworkViteConfigOptions",
-        "FrameworkViteConfigSvelteKit",
-        "PUSH_SW_FILENAME",
-        "PUSH_SW_SOURCE",
-        "SVELTEKIT_CLIENT_MANIFEST",
-        "SVELTEKIT_SITE_DIR",
-        "SvelteKitPrecache",
-        "SvelteKitStaticSiteOptions",
         "createDefaultViteConfig",
-        "createFrameworkViteConfig",
+        "DefaultViteConfigOptions",
+        "singleReactAliases",
         "isInstalled",
+        "globToRegExp",
+        "createFrameworkViteConfig",
+        "DefaultViteConfigBranding",
+        "FrameworkViteConfigSvelteKit",
+        "PackagePwaRuntimeCachingRule",
+        "FrameworkViteConfigPwaOptions",
+        "FrameworkViteConfigOptions",
         "isMoleculePackageScript",
         "moleculeDistWithoutSourcemap",
         "moleculePushServiceWorkerPlugin",
+        "PUSH_SW_FILENAME",
+        "PUSH_SW_SOURCE",
         "rootRelativeAssetsPlugin",
-        "singleReactAliases",
+        "svelteKitShellFiles",
         "svelteKitPrecache",
         "svelteKitPwaPlugins",
-        "svelteKitShellFiles",
-        "svelteKitStaticSite"
+        "svelteKitStaticSite",
+        "SVELTEKIT_SITE_DIR",
+        "SVELTEKIT_CLIENT_MANIFEST",
+        "SvelteKitPrecache",
+        "SvelteKitPrecacheExtra",
+        "SvelteKitStaticSiteOptions"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -125028,6 +125033,200 @@
         "mobile in-app purchases"
       ],
       "quickStart": "import { setProvider, initialize, register, refresh, order } from '@molecule/app-iap'\nimport { createRevenueCatIAPProvider } from '@molecule/app-iap-revenuecat'\n\nsetProvider(\n  createRevenueCatIAPProvider({\n    iosApiKey: import.meta.env.VITE_REVENUECAT_IOS_KEY,\n    androidApiKey: import.meta.env.VITE_REVENUECAT_ANDROID_KEY,\n  }),\n)\n\nregister([{ id: 'pro_monthly', alias: 'pro', type: 'subscription' }])\nawait initialize()\nawait refresh()\nawait order('pro')"
+    },
+    "@molecule/app-local-database": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "core",
+      "category": "local-database",
+      "label": "Local Database",
+      "description": "Provider-neutral client-side SQL database interface, typed errors, migration runner, and bond accessors",
+      "stack": "app",
+      "defaultProvider": "@molecule/app-local-database-sqlite-wasm",
+      "exports": [
+        "BackendAttempt",
+        "LocalDatabase",
+        "LocalDatabaseBackend",
+        "LocalDatabaseEvent",
+        "LocalDatabaseInfo",
+        "LocalDatabaseProvider",
+        "LocalDbError",
+        "LocalDbErrorCode",
+        "LocalDbMigration",
+        "LocalStorageEstimate",
+        "MigrationResult",
+        "MigrationTarget",
+        "OpenLocalDatabaseOptions",
+        "SqlExecutor",
+        "SqlParams",
+        "SqlRow",
+        "SqlRunResult",
+        "SqlValue",
+        "WireError",
+        "describeError",
+        "destroyLocalDatabase",
+        "estimateLocalStorage",
+        "fromWire",
+        "getProvider",
+        "hasProvider",
+        "isQuotaError",
+        "openLocalDatabase",
+        "orderMigrations",
+        "requestLocalPersistence",
+        "runMigrations",
+        "setProvider",
+        "toLocalDbError",
+        "toWire"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-bond"
+      ],
+      "moleculePeers": [
+        "@molecule/app-bond"
+      ],
+      "bondSetter": "setProvider",
+      "path": "packages/app/core/local-database",
+      "intentHints": [
+        "local sql database",
+        "on-device sql database",
+        "offline sql cache",
+        "client sqlite interface",
+        "offline fts5 search",
+        "local database migrations"
+      ],
+      "quickStart": "import { openLocalDatabase } from '@molecule/app-local-database'\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})\nawait db.exec('INSERT INTO notes (id, body) VALUES (?, ?)', ['n1', 'Hello offline'])\nconst rows = await db.query<{ id: string; body: string }>('SELECT id, body FROM notes')\nawait db.close()"
+    },
+    "@molecule/app-local-database-sqlite-wasm": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "local-database",
+      "label": "SQLite WebAssembly (OPFS / IndexedDB)",
+      "description": "SQLite WebAssembly on-device database provider (OPFS, IndexedDB, memory) for @molecule/app-local-database",
+      "stack": "app",
+      "webOnlyReason": "runs SQLite WebAssembly in a browser Web Worker on OPFS or IndexedDB",
+      "implements": "@molecule/app-local-database",
+      "exports": [
+        "DatabaseNames",
+        "SqliteWasmDatabaseProvider",
+        "SqliteWasmProviderOptions",
+        "StorageFeatures",
+        "StorageProbe",
+        "WebDatabaseBackend",
+        "createProvider",
+        "databaseNamesFor",
+        "requestPersistence",
+        "storageEstimate",
+        "storageKey",
+        "validateNamespace"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@journeyapps/wa-sqlite",
+        "@molecule/app-local-database",
+        "@sqlite.org/sqlite-wasm"
+      ],
+      "moleculePeers": [
+        "@molecule/app-local-database"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "@journeyapps/wa-sqlite": "2.0.11",
+          "@sqlite.org/sqlite-wasm": "3.55.0-build1"
+        },
+        "peerDependencies": {}
+      },
+      "path": "packages/app/bonds/local-database/sqlite-wasm",
+      "intentHints": [
+        "sqlite wasm browser",
+        "opfs sqlite database",
+        "wa-sqlite indexeddb",
+        "browser sqlite worker",
+        "offline sqlite fts5"
+      ],
+      "quickStart": "import { setProvider, openLocalDatabase } from '@molecule/app-local-database'\nimport { createProvider } from '@molecule/app-local-database-sqlite-wasm'\n\nconst provider = createProvider({ namespace: 'myapp' })\nsetProvider(provider)\n\nconst db = await openLocalDatabase({\n  name: 'user-123',\n  migrations: [\n    {\n      version: 1,\n      name: 'init',\n      statements: ['CREATE TABLE items (id TEXT PRIMARY KEY, body TEXT NOT NULL)'],\n    },\n  ],\n})"
+    },
+    "@molecule/app-local-blob-store": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "core",
+      "category": "local-blob-store",
+      "label": "Local Blob Store",
+      "description": "Provider-neutral client-side binary blob store interface, typed errors, and bond accessors",
+      "stack": "app",
+      "defaultProvider": "@molecule/app-local-blob-store-web",
+      "exports": [
+        "LocalBlobAttempt",
+        "LocalBlobBackend",
+        "LocalBlobError",
+        "LocalBlobErrorCode",
+        "LocalBlobSource",
+        "LocalBlobStore",
+        "LocalBlobStoreInfo",
+        "LocalBlobStoreProvider",
+        "LocalBlobUsage",
+        "OpenLocalBlobStoreOptions",
+        "WireBlobError",
+        "describeBlobError",
+        "destroyLocalBlobStore",
+        "fromBlobWire",
+        "getProvider",
+        "hasProvider",
+        "isBlobQuotaError",
+        "openLocalBlobStore",
+        "setProvider",
+        "toBlobWire",
+        "toLocalBlobError"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-bond"
+      ],
+      "moleculePeers": [
+        "@molecule/app-bond"
+      ],
+      "bondSetter": "setProvider",
+      "path": "packages/app/core/local-blob-store",
+      "intentHints": [
+        "local blob store",
+        "on-device attachment storage",
+        "offline binary cache",
+        "client binary files",
+        "local file bytes"
+      ],
+      "quickStart": "import { openLocalBlobStore } from '@molecule/app-local-blob-store'\n\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('sha256-abc', new Uint8Array([1, 2, 3]))\nconst file = await blobs.get('sha256-abc')\nawait blobs.close()"
+    },
+    "@molecule/app-local-blob-store-web": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "local-blob-store",
+      "label": "Web Blob Store (OPFS / IndexedDB)",
+      "description": "Web OPFS and IndexedDB binary blob store provider for @molecule/app-local-blob-store",
+      "stack": "app",
+      "webOnlyReason": "stores binary blobs in browser OPFS or IndexedDB via a Web Worker",
+      "implements": "@molecule/app-local-blob-store",
+      "exports": [
+        "WebBlobBackendName",
+        "WebBlobStoreProviderOptions",
+        "createProvider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-local-blob-store"
+      ],
+      "moleculePeers": [
+        "@molecule/app-local-blob-store"
+      ],
+      "path": "packages/app/bonds/local-blob-store/web",
+      "intentHints": [
+        "opfs blob storage",
+        "indexeddb blob cache",
+        "browser attachment cache",
+        "web worker blob store"
+      ],
+      "quickStart": "import { openLocalBlobStore, setProvider } from '@molecule/app-local-blob-store'\nimport { createProvider } from '@molecule/app-local-blob-store-web'\n\nsetProvider(createProvider({ namespace: 'my-app' }))\nconst blobs = await openLocalBlobStore({ name: 'user-123' })\nawait blobs.put('att-1', new Uint8Array([1, 2, 3, 4]))\nconst blob = await blobs.get('att-1')\nawait blobs.close()"
     }
   }
 }
