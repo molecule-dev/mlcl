@@ -16,7 +16,7 @@ export function detectJavaProject(start: string): string | undefined {
   }
 }
 
-const revision = '3d795a282ab66f93ca84923dcc9bb173b31af84d'
+const revision = 'dd291f7a15caa8837d3387ab18539a90668a9a4a'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 
 /** Distinguish generated applications from unrelated Maven projects. */
@@ -67,8 +67,14 @@ class ApplicationTest {
       if (context.getEnvironment().containsProperty("molecule.oauth.gitlab")) {
         assertNotNull(registry.require("oauth", "gitlab", Object.class));
       }
+      if (context.getEnvironment().containsProperty("molecule.ai-decisions.jeff")) {
+        assertNotNull(registry.require("ai-decisions", "jeff", Object.class));
+      }
       for (String key :
           new String[] {
+            "agent-transcript",
+            "i18n",
+            "uptime",
             "uploads",
             "cache",
             "queue",
