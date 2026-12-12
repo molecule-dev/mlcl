@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
@@ -31,6 +31,51 @@ const auth = '@molecule/app-auth'
 // SwiftPM resolves the SDK as one dependency. Inject the selected native types
 // into the application module so consumers can use them through AppBonds.
 const bindings: Record<string, [string, string]> = {
+  '@molecule/app-bond': ['MoleculeCore', 'public static let registry = BondRegistry()'],
+  '@molecule/app-routing': ['MoleculeCore', 'public typealias Router = Navigation'],
+  '@molecule/app-query': [
+    'MoleculeCore',
+    'public typealias Query<Value: Sendable> = QueryCache<Value>',
+  ],
+  '@molecule/app-query-memory': ['MoleculeCore', 'public static let cache = QueryCache<Data>()'],
+  '@molecule/app-analytics': ['MoleculeCore', 'public typealias AnalyticsClient = EventClient'],
+  '@molecule/app-logger': ['MoleculeCore', 'public typealias Logger = EventClient'],
+  '@molecule/app-realtime': [
+    'MoleculeCore',
+    'public static let realtime: any Realtime = WebSocketClient()',
+  ],
+  '@molecule/app-notification-center': ['MoleculeCore', 'public typealias Notifications = Inbox'],
+  '@molecule/app-notification-center-default': [
+    'MoleculeCore',
+    'public static func inbox() -> Inbox { Inbox() }',
+  ],
+  '@molecule/app-i18n-default': [
+    'MoleculeCore',
+    'public static func translations(_ tag: String) throws -> Translations {\n    try Translations(locale: tag)\n  }',
+  ],
+  '@molecule/app-audio': ['MoleculeFeatures', 'public typealias Audio = Playback'],
+  '@molecule/app-audio-recording': [
+    'MoleculeFeatures',
+    'public typealias Recorder = RecordingSession\n  public static let microphone = DeviceBonds.recorder',
+  ],
+  '@molecule/app-network': ['MoleculeFeatures', 'public static let network = DeviceBonds.network'],
+  '@molecule/app-device-calendar': [
+    'MoleculeFeatures',
+    'public static let calendar = DeviceBonds.calendar',
+  ],
+  '@molecule/app-biometrics': [
+    'MoleculeFeatures',
+    'public static let biometrics = DeviceBonds.authentication',
+  ],
+  '@molecule/app-clipboard': [
+    'MoleculeFeatures',
+    'public static let clipboard = DeviceBonds.clipboard',
+  ],
+  '@molecule/app-badge': ['MoleculeFeatures', 'public static let badge = DeviceBonds.badge'],
+  '@molecule/app-share': [
+    'MoleculeFeatures',
+    '#if canImport(SwiftUI)\n    public typealias Share = MoleculeShare\n  #endif',
+  ],
   [auth]: ['MoleculeAuth', 'public typealias Account = AuthViewModel'],
   '@molecule/app-http': [
     'MoleculeAuth',
@@ -63,9 +108,38 @@ const bindings: Record<string, [string, string]> = {
   ],
 }
 
-function categoryOf(name: string): keyof typeof providers | undefined {
+// These web packages share a native model across all five renderers. Reuse
+// the same declaration when multiple aliases appear in one package selection.
+for (const [feature, declaration] of Object.entries({
+  'achievement-card': 'public typealias AchievementCard = Achievement',
+  'progress-bar': 'public typealias ProgressBar = ProgressMetric',
+  'progress-rings': 'public typealias ProgressRings = [ProgressMetric]',
+})) {
+  const binding: [string, string] = ['MoleculeFeatures', declaration]
+  for (const renderer of ['angular', 'react', 'solid', 'svelte', 'vue']) {
+    bindings[`@molecule/app-${feature}-${renderer}`] = binding
+  }
+}
+
+// Locale names are validated against the installed SDK, which may predate this CLI.
+const localeName = /^@molecule\/app-locales-[a-z0-9-]+$/
+
+function installedLocales(appDir: string, names: string[]): Set<string> {
+  if (!names.some((name) => localeName.test(name))) return new Set()
+  const file = join(appDir, 'Vendor/Molecule/Sources/MoleculeCore/Resources/locales/en.json')
+  if (!existsSync(file)) throw new Error('Missing installed Swift locale inventory.')
+  const packs: unknown = JSON.parse(readFileSync(file, 'utf8'))
+  if (!packs || typeof packs !== 'object' || Array.isArray(packs))
+    throw new Error('Invalid installed Swift locale inventory.')
+  return new Set(Object.keys(packs).filter((name) => localeName.test(name)))
+}
+
+function categoryOf(
+  name: string,
+  locales?: ReadonlySet<string>,
+): keyof typeof providers | undefined {
   const match = categories.find((category) => Object.hasOwn(providers[category], name))
-  if (!match && !Object.hasOwn(bindings, name))
+  if (!match && !Object.hasOwn(bindings, name) && !locales?.has(name))
     throw new Error(`No native Swift binding for ${name} in this scaffold.`)
   return match
 }
@@ -81,25 +155,37 @@ export function swiftAppDirectory(root: string): string | undefined {
 }
 
 /** List the effective Swift app packages after applying provider selections. */
-export function swiftPackages(packages: string[]): string[] {
+export function swiftPackages(packages: string[], appDir?: string): string[] {
+  const locales = appDir ? installedLocales(appDir, packages) : undefined
   const selected = new Map<string, string>()
   for (const name of packages) {
-    const category = categoryOf(name)
+    const category = categoryOf(name, locales)
     if (category) selected.set(category, name)
   }
   const names = categories.map((key, i) => selected.get(key) ?? defaults[i])
-  for (const name of new Set(packages)) if (Object.hasOwn(bindings, name)) names.push(name)
+  for (const name of new Set(packages))
+    if (Object.hasOwn(bindings, name) || locales?.has(name)) names.push(name)
   return names
 }
 
-function render(packages: string[]): string {
-  const names = swiftPackages(packages)
+function render(appDir: string, packages: string[]): string {
+  const names = swiftPackages(packages, appDir)
   const [state, theme, storage] = categories.map((key, i) => {
     const entries: Record<string, string> = providers[key]
     return entries[names[i]]
   })
   const includeAuth = packages.includes(auth)
-  const extras = names.filter((name) => Object.hasOwn(bindings, name)).map((name) => bindings[name])
+  const extras = [
+    ...new Set(names.filter((name) => Object.hasOwn(bindings, name)).map((name) => bindings[name])),
+  ]
+  if (names.some((name) => localeName.test(name))) {
+    extras.push([
+      'MoleculeCore',
+      `public static func localePacks(for locale: String) throws -> Translations.Pack {
+    try Translations(locale: locale).packs.filter { packages.contains($0.key) }
+  }`,
+    ])
+  }
   const modules = new Set(['MoleculeCore', ...extras.map(([module]) => module)])
   return `${prefix}${JSON.stringify(names)}
 // Generated by mlcl. Use add --inject or swap to change providers.
@@ -141,7 +227,7 @@ ${
 
 /** Write the complete selection atomically, keeping package metadata and Swift wiring together. */
 export async function writeSwiftBonds(appDir: string, packages: string[]): Promise<void> {
-  const content = render(packages)
+  const content = render(appDir, packages)
   const target = join(appDir, source)
   await mkdir(dirname(target), { recursive: true })
   const temp = target + '.' + randomUUID()
@@ -162,7 +248,7 @@ export async function changeSwiftBonds(
     if (
       !Array.isArray(names) ||
       names.some((name) => typeof name !== 'string') ||
-      render(names) !== current
+      render(appDir, names) !== current
     )
       throw new Error(`Preserve local edits to ${source} before changing Swift bonds.`)
     if ('inject' in options) {

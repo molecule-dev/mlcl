@@ -13,7 +13,7 @@ import { ensureRootNpmrc, ENV_SECRETS_GITIGNORE } from './scaffold.js'
 import { swiftPackages, writeSwiftBonds } from './swift-bonds.js'
 
 // SwiftPM cannot resolve a package in a Git repository subdirectory.
-export const SWIFT_REVISION = 'b680870c00d874e257cbf42a2004f849accc8c9e'
+export const SWIFT_REVISION = '835706341f15200c7b5d0cd59b02c885ee344840'
 const repository = 'https://github.com/molecule-dev/molecule.git'
 const template = fileURLToPath(new URL('../../templates/swift', import.meta.url))
 const cli = fileURLToPath(new URL('../../bin/run.js', import.meta.url))
@@ -106,9 +106,7 @@ export async function createSwiftProject(options: {
 }): Promise<{ packages: string[]; pendingSetup: string[] }> {
   const { root, name, fullStack, install } = options
   const localSource = process.env.MLCL_SWIFT_SOURCE || undefined
-  const appPackages = swiftPackages(
-    options.packages.filter((item) => item.startsWith('@molecule/app-')),
-  )
+  const frontend = options.packages.filter((item) => item.startsWith('@molecule/app-'))
   const apiPackages = options.packages.filter((item) => !item.startsWith('@molecule/app-'))
   if (!fullStack && apiPackages.length) throw new Error('API packages require --type full-stack.')
   await mkdir(root, { recursive: true })
@@ -122,8 +120,9 @@ export async function createSwiftProject(options: {
     await mkdir(app)
     created.push(app)
     await cp(template, app, { recursive: true })
-    await writeSwiftBonds(app, appPackages)
     await copyPackage(app, localSource)
+    const appPackages = swiftPackages(frontend, app)
+    await writeSwiftBonds(app, appPackages)
     let backend: string[] = []
     if (fullStack) {
       await mkdir(join(root, 'api'))

@@ -2,9 +2,12 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { Config } from '@oclif/core'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import Check from '../../commands/check.js'
 import { discoverPackages, planCheckSteps } from '../check.js'
+import * as hooks from '../check-stop-hook.js'
 import {
   changeSwiftBonds,
   swiftAppDirectory,
@@ -46,6 +49,87 @@ describe('Swift app wiring', () => {
     for (const name of swiftPackages([])) expect(result).not.toContain('"' + name + '"')
     await changeSwiftBonds(app, ['@molecule/app-auth'], { inject: true })
     expect(await readFile(source, 'utf8')).toBe(result)
+  })
+  it('validates locale packages against the installed SDK and keeps selections through swaps', async () => {
+    const dir = join(app, 'Vendor/Molecule/Sources/MoleculeCore/Resources/locales')
+    const name = '@molecule/app-locales-auth'
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'en.json'), JSON.stringify({ [name]: { login: 'Login' } }))
+    await changeSwiftBonds(app, [name, name], { inject: true })
+    await changeSwiftBonds(app, ['@molecule/app-state-redux'], {
+      replace: '@molecule/app-state-zustand',
+    })
+    const wired = await readFile(source, 'utf8')
+    expect(wired).toContain(
+      'Translations(locale: locale).packs.filter { packages.contains($0.key) }',
+    )
+    expect(wired).toContain('HistoryStore<String>')
+    expect(swiftPackages([name, name], app)).toEqual([...swiftPackages([]), name])
+    for (const invalid of ['@molecule/app-locales-missing', name + '")', name + '/../secret']) {
+      await expect(changeSwiftBonds(app, [invalid], { inject: true })).rejects.toThrow(
+        'No native Swift',
+      )
+    }
+    expect(await readFile(source, 'utf8')).toBe(wired)
+  })
+  it('injects typed cache, routing, events, realtime and native device contracts', async () => {
+    const requested = [
+      'query',
+      'query-memory',
+      'routing',
+      'logger',
+      'analytics',
+      'realtime',
+      'network',
+      'badge',
+      'clipboard',
+      'biometrics',
+      'device-calendar',
+      'audio-recording',
+      'share',
+      'notification-center',
+    ]
+    await changeSwiftBonds(
+      app,
+      requested.map((name) => '@molecule/app-' + name),
+      { inject: true },
+    )
+    const content = await readFile(source, 'utf8')
+    for (const token of [
+      'QueryCache<Data>()',
+      'Router = Navigation',
+      'Logger = EventClient',
+      'AnalyticsClient = EventClient',
+      'WebSocketClient()',
+      'Notifications = Inbox',
+      'Share = MoleculeShare',
+      'DeviceBonds.network',
+      'DeviceBonds.badge',
+      'DeviceBonds.clipboard',
+      'DeviceBonds.authentication',
+      'DeviceBonds.calendar',
+      'DeviceBonds.recorder',
+    ])
+      expect(content).toContain(token)
+    expect(() => swiftPackages(['@molecule/app-realtime-socketio'])).toThrow('No native Swift')
+  })
+  it('resolves supported renderer aliases to one Swift declaration per feature', async () => {
+    const names = ['progress-bar', 'progress-rings', 'achievement-card'].flatMap((feature) =>
+      ['angular', 'react', 'solid', 'svelte', 'vue'].map(
+        (renderer) => `@molecule/app-${feature}-${renderer}`,
+      ),
+    )
+    await changeSwiftBonds(app, names, { inject: true })
+    const content = await readFile(source, 'utf8')
+    for (const name of names) expect(content).toContain('"' + name + '"')
+    for (const declaration of [
+      'ProgressBar = ProgressMetric',
+      'ProgressRings = [ProgressMetric]',
+      'AchievementCard = Achievement',
+    ]) {
+      expect(content.split('public typealias ' + declaration)).toHaveLength(2)
+    }
+    expect(() => swiftPackages(['@molecule/app-progress-bar-unknown'])).toThrow('No native Swift')
   })
   it('rejects invalid batches, wrong replacements and locally edited sources without partial writes', async () => {
     const before = await readFile(source, 'utf8')
@@ -100,4 +184,42 @@ describe('Swift app wiring', () => {
       ),
     ).toEqual(['swift build'])
   })
+})
+
+it('reports unit tests as run when the Swift check plan includes them by default', async () => {
+  const config = await Config.load({ root: join(import.meta.dirname, '../../..') })
+  const result = vi.spyOn(hooks, 'runRecordedCheck').mockResolvedValue({
+    ok: true,
+    report: 'PASS unit (app)',
+    results: [
+      {
+        kind: 'unit',
+        status: 'passed',
+        name: 'unit (app)',
+        durationMs: 5,
+        errors: [],
+        errorTotal: 0,
+        logPath: '',
+      },
+    ],
+  })
+  vi.stubEnv('MOLECULE_UPGRADE_CHECK', '0')
+  try {
+    for (const args of [[], ['--json']]) {
+      const cmd = new Check(args, config)
+      const output: string[] = []
+      cmd.log = (line = '') => {
+        output.push(String(line))
+      }
+      await cmd.run()
+      if (args.length) expect(JSON.parse(output.join('')).notRun).toEqual(['e2e'])
+      else {
+        expect(output.join('')).toContain('PASS unit (app)')
+        expect(output.join('')).not.toContain('Tests did not run')
+      }
+    }
+  } finally {
+    result.mockRestore()
+    vi.unstubAllEnvs()
+  }
 })
