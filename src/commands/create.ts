@@ -1210,7 +1210,7 @@ export default class Create extends Command {
       named?.packages.some((name) => !isFullStack || !name.startsWith('@molecule/api-'))
     ) {
       this.error(
-        'Use mlcl add --inject for Flutter providers. Full-stack --packages accepts API packages.',
+        `Use ${CLI_COMMAND} add --inject for Flutter providers. Full-stack --packages accepts API packages.`,
       )
     }
     const isStatusPage = projectType === 'status-page'
