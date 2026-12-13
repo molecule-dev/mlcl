@@ -81,6 +81,7 @@ import {
   copySqlSetupScripts,
   createApiProject,
   createAppProject,
+  createFlutterProject,
   createFullStackProject,
   createStaticProject,
   createStatusPageEdgeProject,
@@ -390,6 +391,20 @@ export default class Create extends Command {
       this.error('--backend and --language must select the same backend.')
     }
     const resolvedBackend = parsed.backend ?? languageBackend
+    const supportsFlutter = (type: string | undefined): boolean =>
+      (!type || type === 'app' || type === 'full-stack') &&
+      (resolvedBackend ?? 'node') === 'node' &&
+      !parsed.template &&
+      !parsed.runtime &&
+      !parsed['api-contract'] &&
+      !parsed.theme &&
+      !parsed.locales &&
+      !parsed['ide-preview']
+    if (parsed.framework === 'flutter' && !supportsFlutter(parsed.type)) {
+      this.error(
+        'Flutter supports custom app or full-stack projects with the standard Molecule API and bundled theme and locales.',
+      )
+    }
     const useGo = resolvedBackend === 'go'
     const useRust = resolvedBackend === 'rust'
     if (useGo && parsed['api-contract']) {
@@ -871,7 +886,10 @@ export default class Create extends Command {
       }
     }
 
-    const nonInteractive = flags['no-interactive'] || flags.json === true
+    const nonInteractive =
+      flags['no-interactive'] ||
+      flags.json === true ||
+      (flags.framework === 'flutter' && Boolean(args.name && flags.type))
 
     // Non-interactive mode: validate required flags
     if (nonInteractive) {
@@ -935,7 +953,13 @@ export default class Create extends Command {
     // is the normal case; an existing project needs an explicit --force.
     if (!flags.force) {
       const { existsSync } = await import('node:fs')
-      const markers = ['package.json', '.env', join('api', '.env'), join('app', 'package.json')]
+      const markers = [
+        join('app', 'pubspec.yaml'),
+        'package.json',
+        '.env',
+        join('api', '.env'),
+        join('app', 'package.json'),
+      ]
       const found = markers.find((marker) => existsSync(join(projectPath, marker)))
       if (found) {
         this.error(t('commands.create.errors.projectExists', { path: projectPath, found }), {
@@ -1258,6 +1282,9 @@ export default class Create extends Command {
       projectType = projectTypeResult as typeof projectType
     }
 
+    if (flags.framework === 'flutter' && !supportsFlutter(projectType)) {
+      this.error('Flutter requires --type app or --type full-stack.')
+    }
     if (projectType === 'desktop') {
       await this.createDesktopTauriProject(args.name, flags, parsed, named?.packages ?? [])
       return
@@ -1278,8 +1305,9 @@ export default class Create extends Command {
         : null
     let framework: string | undefined
     if (needsFramework) {
-      if (nonInteractive) {
+      if (nonInteractive || flags.framework === 'flutter') {
         const validFrameworks = Object.keys(loadAppFrameworks())
+        if (getRawRegistry().flutterApp) validFrameworks.push('flutter')
         if (flags.framework && !validFrameworks.includes(flags.framework)) {
           this.error(`Invalid framework "${flags.framework}". Valid: ${validFrameworks.join(', ')}`)
         }
@@ -1288,11 +1316,16 @@ export default class Create extends Command {
         const appFrameworks = loadAppFrameworks()
         const frameworkResult = await p.select({
           message: t('commands.create.prompts.framework'),
-          options: Object.entries(appFrameworks).map(([value, config]) => ({
-            value,
-            label: config.label,
-            hint: config.hint,
-          })),
+          options: [
+            ...Object.entries(appFrameworks).map(([value, config]) => ({
+              value,
+              label: config.label,
+              hint: config.hint,
+            })),
+            ...(getRawRegistry().flutterApp && supportsFlutter(projectType)
+              ? [{ value: 'flutter', label: 'Flutter', hint: 'Dart and Material' }]
+              : []),
+          ],
         })
 
         if (p.isCancel(frameworkResult)) {
@@ -1315,6 +1348,15 @@ export default class Create extends Command {
     }
 
     const isFullStack = projectType === 'full-stack' || projectType === 'status-page'
+    const flutter = framework === 'flutter' ? getRawRegistry().flutterApp : undefined
+    if (
+      flutter &&
+      named?.packages.some((name) => !isFullStack || !name.startsWith('@molecule/api-'))
+    ) {
+      this.error(
+        `Use ${CLI_COMMAND} add --inject for Flutter providers. Full-stack --packages accepts API packages.`,
+      )
+    }
     const isStatusPage = projectType === 'status-page'
     const isStatusPageEdge = projectType === 'status-page-edge'
     // A static site is app-only code laid out under `app/` (the full-stack
@@ -1324,7 +1366,8 @@ export default class Create extends Command {
     const hasAppSubdir = isFullStack || isStatic
     const apiPackages =
       isFullStack || projectType === 'api' || isStatusPageEdge ? loadRegistry('api') : []
-    const appPackages = isFullStack || projectType === 'app' || isStatic ? loadRegistry('app') : []
+    const appPackages =
+      !flutter && (isFullStack || projectType === 'app' || isStatic) ? loadRegistry('app') : []
     const allPackages = [...apiPackages, ...appPackages]
 
     // Build feature menus per stack
@@ -1431,6 +1474,27 @@ export default class Create extends Command {
       allSelectedSecrets.push(...result.secrets)
     }
 
+    if (flutter && isFullStack) {
+      selectedPackageNames.push(...flutter.apiPackages)
+      const selected = apiPackages.filter((pkg) => selectedPackageNames.includes(pkg.name))
+      if (
+        !selected.some(
+          (pkg) => pkg.molecule?.category === 'database' && pkg.molecule.type === 'provider',
+        )
+      ) {
+        selectedPackageNames.push(flutter.defaultDatabase)
+      }
+      allSelectedSecrets.push(
+        ...collectSecrets(
+          apiPackages.filter(
+            (pkg) =>
+              flutter.apiPackages.includes(pkg.name) ||
+              (pkg.name === flutter.defaultDatabase && selectedPackageNames.includes(pkg.name)),
+          ),
+        ),
+      )
+    }
+
     // Step 6: Create project
     const log = (msg: string): void => {
       if (nonInteractive) say(msg)
@@ -1461,7 +1525,7 @@ export default class Create extends Command {
 
     // Step 7: Resolve full package list (template requirements + default providers)
     // Done before project creation so templates can adapt to selected providers.
-    if (framework) {
+    if (framework && !flutter) {
       const templateRequired = getTemplateRequiredPackages(framework, frameworkPkg, appFramework)
       log(`Template-required packages: ${templateRequired.join(', ') || '(none)'}`)
       selectedPackageNames.push(...templateRequired)
@@ -1550,7 +1614,7 @@ export default class Create extends Command {
       const transitivePeers = resolveTransitivePeers(selectedPackageNames, allPackages)
       log(`Transitive peer companions auto-resolved: ${transitivePeers.join(', ') || '(none)'}`)
       selectedPackageNames.push(...transitivePeers)
-      if (framework) {
+      if (framework && !flutter) {
         const featurePackages = featureTemplatePackages(
           join(getTemplatesDir(), 'app'),
           framework,
@@ -1667,7 +1731,16 @@ export default class Create extends Command {
     }
 
     spinner?.start(t('commands.create.spinners.creating'))
-    if (isStatusPageEdge) {
+    if (flutter) {
+      await createFlutterProject(
+        projectPath,
+        projectName,
+        flutter.revision,
+        isFullStack
+          ? { framework: apiFramework, features: selectedFeatures, overrides: npmOverrides }
+          : undefined,
+      )
+    } else if (isStatusPageEdge) {
       await createStatusPageEdgeProject(projectPath, projectName)
     } else if (isFullStack) {
       await createFullStackProject(
@@ -1805,6 +1878,11 @@ export default class Create extends Command {
             },
           ]
 
+    if (flutter) {
+      // Flutter config comes from pub and dart-defines, never a Vite .env.
+      envFiles.splice(isFullStack ? 1 : 0)
+    }
+
     // AGENTS.md for external coding agents (Claude Code, Codex, Cursor, …) —
     // the molecule conventions in context on project open. The .npmrc carries
     // legacy-peer-deps so a default `npm install` resolves (see its comment).
@@ -1847,6 +1925,7 @@ export default class Create extends Command {
     // and specs would be tooling the app can never run — and `tsc` still
     // type-checks them, so they broke `npm run build`.
     if (
+      !flutter &&
       (isFullStack || isStatic || projectType === 'app') &&
       loadAppFrameworks()[framework ?? '']?.e2e !== false
     ) {
@@ -1974,7 +2053,7 @@ export default class Create extends Command {
         await addPackages(appPath, appPkgs, undefined, 'dependencies', scopedDefaults)
       if (toolingPkgs.length > 0) {
         await addPackages(apiPath, toolingPkgs, undefined, 'devDependencies')
-        await addPackages(appPath, toolingPkgs, undefined, 'devDependencies')
+        if (!flutter) await addPackages(appPath, toolingPkgs, undefined, 'devDependencies')
       }
       spinner?.stop(
         t('commands.create.spinners.addedFullStack', {
@@ -1988,7 +2067,7 @@ export default class Create extends Command {
           appCount: appPkgs.length,
         }),
       )
-    } else {
+    } else if (!flutter) {
       spinner?.start(t('commands.create.spinners.addingPackages'))
       const workspacePath = hasAppSubdir ? join(projectPath, 'app') : projectPath
       await addPackages(
@@ -2108,6 +2187,16 @@ export default class Create extends Command {
       }
     }
 
+    if (flutter && !flags['skip-install']) {
+      await this.runSlowStep(
+        'flutter pub get',
+        t('commands.create.spinners.installing'),
+        () => execa('flutter', ['pub', 'get'], { cwd: join(projectPath, 'app') }),
+        { json: flags.json === true, spinner },
+      )
+      spinner?.stop(t('commands.create.spinners.installed'))
+    }
+
     // Step 10: Run injection (generates integration code)
     // When --skip-install is set (e.g. sandbox scaffolding), run inject in fast
     // mode: skip install (create handles it), skip tests, skip Prettier formatting.
@@ -2119,8 +2208,8 @@ export default class Create extends Command {
     // this the JSON result named the skipped workspace and never the reason.
     const injectFailure: Record<string, string> = {}
     if (isFullStack) {
-      // Inject both workspaces
-      for (const workspace of ['api', 'app']) {
+      // Dart bonds are part of the pub template. Only npm workspaces use the TS injector.
+      for (const workspace of flutter ? ['api'] : ['api', 'app']) {
         const wsPath = join(projectPath, workspace)
         try {
           await this.runSlowStep(
@@ -2163,7 +2252,7 @@ export default class Create extends Command {
           log(`  Inject error: ${injectFailure[workspace]}`)
         }
       }
-    } else {
+    } else if (!flutter) {
       const injectPath = hasAppSubdir ? join(projectPath, 'app') : projectPath
       try {
         await this.runSlowStep(
@@ -2255,7 +2344,7 @@ export default class Create extends Command {
     // AGENTS.md / the capability map so the generated modules are immediately advertised.
     // Skip internal auth/session infrastructure resources (`user`, `device`) so fresh apps
     // never ship unused dead resource client wrappers.
-    if (!flags.template && isFullStack && injectSkipped.length === 0) {
+    if (!flutter && !flags.template && isFullStack && injectSkipped.length === 0) {
       const INFRA_RESOURCES = new Set([
         '@molecule/api-resource-device',
         '@molecule/api-resource-user',
@@ -2393,7 +2482,13 @@ export default class Create extends Command {
     // Run each workspace's tests once on the final tree (inject runs with --no-test), beside
     // the check. Each workspace has its own Vitest configuration. An uninstalled project is
     // skipped, and --no keeps npx from downloading a runner in place of the project's pin.
-    const testWorkspaces = isFullStack ? ['api', 'app'] : [hasAppSubdir ? 'app' : '.']
+    const testWorkspaces = flutter
+      ? isFullStack
+        ? ['api']
+        : []
+      : isFullStack
+        ? ['api', 'app']
+        : [hasAppSubdir ? 'app' : '.']
     const unitRuns = installNeeded
       ? []
       : testWorkspaces.map((workspace) => ({
@@ -2480,6 +2575,7 @@ export default class Create extends Command {
       cliVersion: this.config.version,
     }))
       say(`  ${step}`)
+    if (flutter && flags['skip-install']) say('  npm run pub:get')
     if (envFilesToFill.length > 0) {
       const file = envFilesToFill.map(([name]) => name).join(' and ')
       say(`  ${t('commands.create.messages.editEnv', { file })}`)
@@ -2530,12 +2626,15 @@ export default class Create extends Command {
             ...(installFailure ? { installFailure } : {}),
             injectSkipped,
             ...(Object.keys(injectFailure).length > 0 ? { injectFailure } : {}),
-            pendingSetup: pendingSetupSteps({
-              installNeeded,
-              injectSkipped,
-              assetsPending,
-              cliVersion: this.config.version,
-            }),
+            pendingSetup: [
+              ...pendingSetupSteps({
+                installNeeded,
+                injectSkipped,
+                assetsPending,
+                cliVersion: this.config.version,
+              }),
+              ...(flutter && flags['skip-install'] ? ['npm run pub:get'] : []),
+            ],
             ...(apiAuthContract ? { authGuidance: AUTH_PRECONFIGURATION_GUIDANCE } : {}),
             capabilityMap: requestedCapabilityMap(
               await readProjectCapabilityMap(projectPath),

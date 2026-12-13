@@ -14,7 +14,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { resolveTransitivePeers } from '../features.js'
+import { resolveDefaultProviders, resolveTransitivePeers } from '../features.js'
 import { missingMoleculePeers } from '../peer-closure.js'
 import { getRawRegistry, loadRegistry, serializeRegistry } from '../registry.js'
 
@@ -85,4 +85,27 @@ describe('resolveTransitivePeers and duplicate providers', () => {
       await rm(dir, { recursive: true, force: true })
     }
   })
+
+  it.each(['fastify', 'nestjs'] as const)(
+    'does not add Express middleware defaults when %s runtime selects pending middleware providers',
+    (runtime) => {
+      const profile = getRawRegistry().apiRuntimes?.[runtime]
+      expect(profile).toBeDefined()
+      const selected = [...profile!.packages]
+      const transitive = resolveTransitivePeers(selected, registry)
+      const withPeers = [...selected, ...transitive]
+      const defaults = resolveDefaultProviders(withPeers, registry)
+      const missing = missingMoleculePeers(
+        [...withPeers, ...defaults],
+        new Map(registry.map((pkg) => [pkg.name, pkg])),
+      )
+      const combined = [...transitive, ...defaults, ...missing]
+      expect(combined).not.toContain('@molecule/api-middleware-body-parser-express')
+      expect(combined).not.toContain('@molecule/api-middleware-cookie-parser-express')
+      expect(combined).not.toContain('@molecule/api-middleware-cors-express')
+      expect(combined).toContain('@molecule/api-middleware-body-parser')
+      expect(combined).toContain('@molecule/api-middleware-cookie-parser')
+      expect(combined).toContain('@molecule/api-middleware-cors')
+    },
+  )
 })
