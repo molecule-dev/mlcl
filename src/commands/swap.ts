@@ -12,9 +12,12 @@ import {
   projectApiRuntimeConfig,
 } from '../lib/api-runtime.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
+import { changeCSharpProject, detectCSharpProject } from '../lib/csharp-project.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
+import { changeElixirProject, detectElixirProject } from '../lib/elixir-project.js'
 import { appendSecretsToEnvFile, type EnvAppendResult } from '../lib/env-file.js'
 import { collectSecrets } from '../lib/features.js'
+import { changeFlutterBonds, detectFlutterApp } from '../lib/flutter-bonds.js'
 import { formatGeneratedFiles } from '../lib/format.js'
 import { changeGoProject, detectGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
@@ -25,10 +28,14 @@ import {
   detectProjectRoot,
   resolveBondPaths,
 } from '../lib/integrate.js'
+import { changeJavaBonds } from '../lib/java-bonds.js'
+import { detectJavaProject } from '../lib/java-project.js'
+import { changeKotlinBonds, detectKotlinApp } from '../lib/kotlin-bonds.js'
 import { syncMigrateRunner } from '../lib/migrate-runner.js'
 import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
 import { frameworksAcceptedBy, packageFramework } from '../lib/package-search.js'
+import { detectPhpProject, swapPhpProvider } from '../lib/php-project.js'
 import { withProjectLock } from '../lib/project-lock.js'
 import { changePythonProject, detectPythonProject } from '../lib/python-project.js'
 import { getMoleculeVersion, loadAppFrameworks, loadRegistry } from '../lib/registry.js'
@@ -94,6 +101,31 @@ export default class Swap extends Command {
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
     assertProjectRuntime(process.cwd(), flags.runtime)
+    const php = detectPhpProject(process.cwd())
+    if (php && !args.molecule.startsWith('@molecule/app-')) {
+      if (flags.runtime !== undefined) this.error(t('commands.php.errors.runtime'))
+      if (!args.molecule.startsWith('@molecule/api-')) this.error(t('commands.php.errors.apiOnly'))
+      await swapPhpProvider(php, args.molecule, flags.replace)
+      this.log(t('commands.php.messages.updated', { root: php }))
+      return
+    }
+    const kotlin = detectKotlinApp(process.cwd())
+    if (kotlin && args.molecule.startsWith('@molecule/app-')) {
+      await changeKotlinBonds(kotlin, [args.molecule], { swap: true, replace: flags.replace })
+      this.log(`Wired ${args.molecule} in ${kotlin}`)
+      return
+    }
+    const app = detectFlutterApp(process.cwd())
+    if (app && args.molecule.startsWith('@molecule/app-')) {
+      await changeFlutterBonds(app, [args.molecule], {
+        operation: 'swap',
+        inject: true,
+        install: flags.install,
+        replace: flags.replace,
+      })
+      this.log(`Wired ${args.molecule} in ${app}`)
+      return
+    }
     const swift = swiftAppDirectory(process.cwd())
     if (swift && args.molecule.startsWith('@molecule/app-')) {
       await changeSwiftBonds(swift, [args.molecule], { replace: flags.replace })
@@ -108,6 +140,25 @@ export default class Swap extends Command {
         install: flags.install,
       })
       this.log(`Wired ${args.molecule} in ${pythonRoot}`)
+      return
+    }
+    const java = detectJavaProject(process.cwd())
+    if (java && args.molecule.startsWith('@molecule/api-')) {
+      await changeJavaBonds(java, [args.molecule], true, { replace: flags.replace })
+      this.log(`Selected ${args.molecule} in ${java}`)
+      return
+    }
+    const elixir = detectElixirProject(process.cwd())
+    if (elixir && args.molecule?.startsWith('@molecule/api-')) {
+      await changeElixirProject(elixir, [args.molecule], 'swap', flags.replace)
+      this.log(`Selected ${args.molecule} in ${elixir}`)
+      return
+    }
+    const csharp = detectCSharpProject(process.cwd())
+    if (csharp && args.molecule.startsWith('@molecule/api-')) {
+      if (!flags.replace) this.error('Specify the active provider with --replace.')
+      await changeCSharpProject(csharp, [args.molecule], true, flags.replace)
+      this.log(`Selected ${args.molecule} in ${csharp}`)
       return
     }
     const ruby = detectRubyProject(process.cwd())

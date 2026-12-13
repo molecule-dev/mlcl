@@ -233,6 +233,71 @@ describe('planCheckSteps', () => {
 })
 
 describe('discoverPackages', () => {
+  it('checks a standalone PHP API with Composer and respects step filters', () => {
+    const root = fixtureDir({
+      'molecule.php.json': '{}',
+      'composer.json': '{}',
+    })
+    const found = discoverPackages(root)
+    expect(found).toMatchObject([{ rel: '.', runtime: 'php' }])
+    const { steps } = planCheckSteps(found, { budgetMs: BUDGET, steps: ['build', 'unit'] })
+    expect(steps).toMatchObject([
+      { name: 'build', dir: root, command: 'composer validate --strict --no-check-publish' },
+      { name: 'unit', dir: root, command: 'composer test', timeoutMs: Math.min(BUDGET, 600_000) },
+    ])
+    for (const budgetMs of [45_000, 900_000]) {
+      const unit = planCheckSteps(found, { budgetMs, steps: ['unit'] }).steps[0]
+      expect(unit?.timeoutMs).toBe(Math.min(budgetMs, 600_000))
+    }
+  })
+
+  it('runs PHP and React checks in their own workspaces', () => {
+    const root = fixtureDir({
+      'package.json': '{"workspaces":["app"]}',
+      'api/molecule.php.json': '{}',
+      'api/composer.json': '{}',
+      'app/package.json':
+        '{"scripts":{"lint":"eslint src","test:unit":"vitest run","typecheck":"tsc"}}',
+    })
+    const { steps, skipped } = planCheckSteps(discoverPackages(root), {
+      budgetMs: BUDGET,
+      steps: ['typecheck', 'lint', 'unit'],
+    })
+    expect(skipped).toEqual([])
+    expect(steps.map(({ name, command }) => [name, command]).sort()).toEqual([
+      ['lint (api)', 'composer lint'],
+      ['lint (app)', 'npm run --silent lint'],
+      ['typecheck (api)', 'composer typecheck'],
+      ['typecheck (app)', 'npm run --silent typecheck'],
+      ['unit (api)', 'composer test'],
+      ['unit (app)', 'CI=1 npm run --silent test:unit'],
+    ])
+  })
+
+  it('does not execute Composer scripts for unrelated PHP projects', () => {
+    const root = fixtureDir({ 'composer.json': '{}', 'package.json': '{}' })
+    expect(discoverPackages(root)[0].runtime).toBeUndefined()
+  })
+
+  it('checks a marked Mix API alone and alongside a React workspace', () => {
+    const root = fixtureDir({
+      'package.json': '{"workspaces":["app"]}',
+      'api/molecule.elixir.json': '{}',
+      'api/mix.exs': '',
+      'unrelated/mix.exs': '',
+      'app/package.json': '{"scripts":{"lint":"eslint .","test":"vitest run"}}',
+    })
+    for (const dir of [root, join(root, 'api')]) {
+      const packages = discoverPackages(dir)
+      expect(packages.map((item) => item.rel)).not.toContain('unrelated')
+      const { steps } = planCheckSteps(packages, { budgetMs: BUDGET, steps: ['lint', 'unit'] })
+      expect(
+        steps.filter((step) => step.dir === join(root, 'api')).map((step) => step.command),
+      ).toEqual(['mix format --check-formatted', 'mix test'])
+      if (dir === root)
+        expect(steps.filter((step) => step.dir === join(root, 'app'))).toHaveLength(2)
+    }
+  })
   it('finds the root and one level down, skipping node_modules and dot-dirs', () => {
     const root = fixtureDir({
       'package.json': '{"scripts":{"build":"tsc"}}',
@@ -1126,6 +1191,39 @@ describe('formatCheckReport', () => {
     const persistedLog = readFileSync(step.logPath, 'utf8')
     expect(persistedLog).toContain('[molecule:quality:warning]')
     expect(persistedLog).toContain(unusedWarning!)
+  })
+})
+
+describe('C# project checks', () => {
+  it.each(['', 'api/'])('discovers a managed solution at %s and keeps React checks', (prefix) => {
+    const root = fixtureDir({
+      [prefix + 'Api.slnx']: '<Solution/>',
+      [prefix + 'molecule.csharp.json']: '{}',
+      ...(prefix
+        ? {
+            'package.json': JSON.stringify({ workspaces: ['app'] }),
+            'app/package.json': JSON.stringify({
+              scripts: { lint: 'eslint src', test: 'vitest run' },
+            }),
+          }
+        : {}),
+    })
+    const { steps } = planCheckSteps(discoverPackages(root), {
+      budgetMs: BUDGET,
+      steps: ['lint', 'build', 'unit'],
+    })
+    expect(
+      steps.filter((s) => s.dir === join(root, prefix ? 'api' : '.')).map((s) => s.command),
+    ).toEqual([
+      'dotnet format Api.slnx --verify-no-changes',
+      'dotnet build Api.slnx -c Release -warnaserror',
+      'dotnet test Api.slnx',
+    ])
+    if (prefix)
+      expect(steps.filter((s) => s.dir === join(root, 'app')).map((s) => s.kind)).toEqual([
+        'lint',
+        'unit',
+      ])
   })
 })
 

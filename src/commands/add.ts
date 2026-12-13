@@ -23,12 +23,18 @@ import {
 import { AUTH_PRECONFIGURATION_GUIDANCE } from '../lib/auth-contract.js'
 import { manifestStack, resolveCapability } from '../lib/capability-add.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
+import { changeCSharpProject, detectCSharpProject } from '../lib/csharp-project.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
+import { changeElixirProject, detectElixirProject } from '../lib/elixir-project.js'
 import { providerTemplateVars, writeAddedFeatureFiles } from '../lib/feature-files.js'
+import { changeFlutterBonds, detectFlutterApp } from '../lib/flutter-bonds.js'
 import { changeGoProject, detectGoProject, isGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
 import { declareInjectedThirdParty } from '../lib/injected-third-party.js'
 import { type AddVersionSource, parseAddArgument, resolveAddVersion } from '../lib/integrate.js'
+import { changeJavaBonds } from '../lib/java-bonds.js'
+import { detectJavaProject } from '../lib/java-project.js'
+import { changeKotlinBonds, detectKotlinApp } from '../lib/kotlin-bonds.js'
 import { databasePackageOf } from '../lib/migration-dialect.js'
 import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot, siblingWorkspace } from '../lib/npm-install-root.js'
@@ -45,6 +51,7 @@ import {
   moleculesToInject,
   serviceWorkerPackageFor,
 } from '../lib/peer-closure.js'
+import { addPhpPackages, detectPhpProject, isPhpProject } from '../lib/php-project.js'
 import { withProjectLocks } from '../lib/project-lock.js'
 import { changePythonProject, detectPythonProject, isPythonProject } from '../lib/python-project.js'
 import {
@@ -248,12 +255,70 @@ export default class Add extends Command {
     }
 
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
+    const php = detectPhpProject(process.cwd())
+    if (php && named.some((name) => !name.startsWith('@molecule/app-'))) {
+      if (flags.runtime !== undefined) this.error(t('commands.php.errors.runtime'))
+      const packages = named.map((argument) => {
+        const { name, requestedVersion } = parseAddArgument(argument)
+        if (flags.dev || !name.startsWith('@molecule/api-'))
+          this.error(t('commands.php.errors.apiOnly'))
+        if (requestedVersion) this.error(t('commands.php.errors.version'))
+        return name
+      })
+      await addPhpPackages(php, packages, flags.inject)
+      this.log(t('commands.php.messages.updated', { root: php }))
+      return
+    }
+    const java = detectJavaProject(process.cwd())
+    if (java && named.some((arg) => arg.startsWith('@molecule/api-'))) {
+      if (flags.dev) this.error('Java API bonds are runtime dependencies.')
+      await changeJavaBonds(java, named, flags.inject)
+      this.log(`Updated Java API packages in ${java}`)
+      return
+    }
+    const elixir = detectElixirProject(process.cwd())
+    if (elixir && named.some((name) => name.startsWith('@molecule/api-'))) {
+      if (flags.dev) this.error('Elixir API packages cannot be added as dev dependencies.')
+      await changeElixirProject(elixir, named, flags.inject ? 'inject' : 'add')
+      this.log(`Updated Elixir API packages in ${elixir}`)
+      return
+    }
+    const kotlin = detectKotlinApp(process.cwd())
+    if (kotlin && named.some((name) => name.startsWith('@molecule/app-'))) {
+      if (flags.dev || !named.every((name) => name.startsWith('@molecule/app-'))) {
+        this.error('Select Kotlin providers separately from API or development dependencies.')
+      }
+      await changeKotlinBonds(kotlin, named, { inject: flags.inject })
+      this.log(`${flags.inject ? 'Wired' : 'Already bundled'} ${named.join(', ')} in ${kotlin}`)
+      return
+    }
+    const csharp = detectCSharpProject(process.cwd())
+    const csharpNames = named.map((argument) => parseAddArgument(argument).name)
+    if (csharp && csharpNames.some((name) => name.startsWith('@molecule/api-'))) {
+      if (flags.dev || csharpNames.some((name) => !name.startsWith('@molecule/api-'))) {
+        this.error('Add C# API packages in a separate command from app or dev dependencies.')
+      }
+      await changeCSharpProject(csharp, csharpNames, flags.inject)
+      this.log(`Updated C# API packages in ${csharp}`)
+      return
+    }
     const ruby = detectRubyProject(process.cwd())
     if (ruby && named.some((item) => item.startsWith('@molecule/api-'))) {
       if (flags.dev || named.some((item) => !item.startsWith('@molecule/api-')))
         this.error('Add Ruby API dependencies separately.')
       await changeRubyProject(ruby, named, Boolean(flags.inject))
       this.log(`Updated Ruby API packages in ${ruby}`)
+      return
+    }
+    const app = detectFlutterApp(process.cwd())
+    if (app && named.some((name) => name.startsWith('@molecule/app-'))) {
+      if (flags.dev || !named.every((name) => name.startsWith('@molecule/app-'))) {
+        this.error('Select Flutter providers separately from API or development dependencies.')
+      }
+      await changeFlutterBonds(app, named, { inject: flags.inject, install: !flags['no-install'] })
+      this.log(
+        `${flags.inject ? 'Wired' : 'Available in the Flutter provider library:'} ${named.join(', ')} in ${app}`,
+      )
       return
     }
     const rust = detectRustProject(process.cwd())
@@ -527,7 +592,9 @@ export default class Add extends Command {
       return join(root, 'app')
     }
     const isFullStackRoot =
-      (existsSync(join(root, 'api', 'package.json')) || isPythonProject(join(root, 'api'))) &&
+      (existsSync(join(root, 'api', 'package.json')) ||
+        isPythonProject(join(root, 'api')) ||
+        isPhpProject(join(root, 'api'))) &&
       existsSync(join(root, 'app', 'package.json'))
     if (!isFullStackRoot) return root
     if (stack === 'tooling') {

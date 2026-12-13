@@ -189,9 +189,28 @@ describe('unified create --backend options', () => {
     }
   }
 
-  it('exposes node, python, go, rust, and ruby explicitly in Create.flags.backend.options', () => {
-    expect(Create.flags.backend.options).toEqual(['node', 'python', 'go', 'rust', 'ruby'])
-    expect(Create.flags.language.options).toEqual(['typescript', 'go', 'rust', 'ruby'])
+  it('exposes node, python, go, rust, ruby, java, elixir, php, and csharp in Create.flags.backend.options', () => {
+    expect(Create.flags.backend.options).toEqual([
+      'node',
+      'python',
+      'go',
+      'rust',
+      'ruby',
+      'java',
+      'elixir',
+      'php',
+      'csharp',
+    ])
+    expect(Create.flags.language.options).toEqual([
+      'typescript',
+      'go',
+      'rust',
+      'ruby',
+      'java',
+      'elixir',
+      'php',
+      'csharp',
+    ])
   })
 
   it.each([['--backend'], ['--language']])(
@@ -220,12 +239,55 @@ describe('unified create --backend options', () => {
     },
   )
 
+  it.each([['--backend'], ['--language']])(
+    'creates a standalone Elixir API with %s elixir',
+    async (flag) => {
+      const { root, result } = await runCreate('elixir-api', flag, 'elixir')
+      expect(result).toMatchObject({ ok: true, type: 'api', backend: 'elixir' })
+      expect(existsSync(join(root, 'mix.exs'))).toBe(true)
+    },
+  )
+
+  it('resolves equal Elixir selectors and rejects conflicts before writing', async () => {
+    const { result } = await runCreate('elixir-eq', '--backend=elixir', '--language=elixir')
+    expect(result).toMatchObject({ ok: true, type: 'api', backend: 'elixir' })
+    await expect(
+      runCreate('conflict-elixir', '--backend=elixir', '--language=rust'),
+    ).rejects.toThrow('--backend and --language must select the same backend.')
+    expect(existsSync(join(scratch, 'conflict-elixir'))).toBe(false)
+  })
+
   it('creates a standalone Rust API with --backend=rust', async () => {
     const { root, result } = await runCreate('rust-eq', '--backend=rust')
     expect(result).toMatchObject({ ok: true, type: 'api', backend: 'rust' })
     expect(existsSync(join(root, 'Cargo.toml'))).toBe(true)
   })
 
+  it.each(['typescript', 'go', 'rust'])(
+    'rejects Java with a conflicting %s language',
+    async (language) => {
+      await expect(
+        runCreate('java-conflict', '--backend=java', '--language', language),
+      ).rejects.toThrow('--backend and --language must select the same backend.')
+      expect(existsSync(join(scratch, 'java-conflict'))).toBe(false)
+    },
+  )
+  it.each(['--backend', '--language'])(
+    'rejects Hono runtime selection for Java through %s',
+    async (flag) => {
+      await expect(runCreate('java-runtime', flag, 'java', '--runtime', 'node')).rejects.toThrow(
+        '--runtime does not apply to Java.',
+      )
+      expect(existsSync(join(scratch, 'java-runtime'))).toBe(false)
+    },
+  )
+
+  it('refuses conflicting C# selectors before creating the project', async () => {
+    await expect(
+      runCreate('cs-conflict', '--backend', 'csharp', '--language', 'rust'),
+    ).rejects.toThrow('--backend and --language must select the same backend.')
+    expect(existsSync(join(scratch, 'cs-conflict'))).toBe(false)
+  })
   it('refuses conflicting --backend rust and --language selectors', async () => {
     await expect(
       runCreate('rust-conflict-ts', '--backend', 'rust', '--language', 'typescript'),

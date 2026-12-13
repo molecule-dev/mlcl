@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "mode": "client-e2e",
+  "framework": "react",
+  "appServer": "vite",
+  "apiServer": "laravel",
+  "runtime": "63ec07fa1e8c6f3f6bf0ab77ae5bbc619de7cb8e",
+  "playwrightVersion": "1.64.1",
+  "cases": [
+    {
+      "database": "sqlite",
+      "browser": "chromium",
+      "browserVersion": "156.0.8078.4",
+      "steps": [
+        "Register through the signup page",
+        "Restore the live session on a document reload",
+        "Edit and reload the profile settings",
+        "Change the password and keep the active browser session",
+        "Observe shared realtime presence through the Vite WebSocket",
+        "Create, update, read and delete a comment from the React origin",
+        "Reorder and complete an owned task through the React origin",
+        "Bookmark, follow and react to an article through the React origin",
+        "Update inbox and per-topic notification preferences",
+        "Create a feature flag, manage targeting and remove the flag",
+        "Manage an owned project and reject a non-admin catalog write",
+        "Publish a property and select a default shipping address",
+        "Sign out and clear the browser session",
+        "Require sign-in after browsing to private routes",
+        "Reject an incorrect password on the login page",
+        "Sign in with the updated password",
+        "Enroll an authenticator and reject a reused code"
+      ],
+      "checks": [
+        "typecheck (api)",
+        "typecheck (app)",
+        "lint (api)",
+        "lint (app)",
+        "unit (api)",
+        "unit (app)"
+      ],
+      "bindings": {
+        "database": "sqlite",
+        "datastore": "SqliteStore",
+        "cache": "MemcachedCache",
+        "queue": "QueueProvider",
+        "email": "Mailgun",
+        "analytics": "Axiom",
+        "secrets": "Environment",
+        "uploads": "FilesystemUploads",
+        "jwt": "JsonWebToken",
+        "fx-rates": "Ecb",
+        "crypto-prices": "CoinGecko",
+        "two-factor": "Totp",
+        "http-client": "FetchClient",
+        "logger": "ConsoleLogger",
+        "error-tracking": "ConsoleTracker",
+        "ai-embeddings": "OpenAIEmbeddings",
+        "sms": "Twilio",
+        "audit": "FileAudit",
+        "geolocation": "Photon",
+        "ai-translation": "GoogleTranslation",
+        "permissions": "CustomPermissions",
+        "web-search": "BraveWebSearch",
+        "ocr": "TextractOcr",
+        "content-classifier": "OpenaiClassifier",
+        "search": "SqliteSearch",
+        "feature-flags": "DatabaseFlags",
+        "notification-center": "DatabaseNotificationCenter",
+        "monitoring": "DefaultMonitoring",
+        "upstream-balancer": "DefaultBalancer",
+        "scheduler": "DefaultScheduler",
+        "instance-leadership": "PostgresLeadership",
+        "pdf": "HostedPdf",
+        "image": "HostedImage",
+        "templating": "Handlebars",
+        "oauth": {
+          "google": "GoogleOAuth",
+          "microsoft": "MicrosoftOAuth",
+          "apple": "AppleOAuth",
+          "discord": "DiscordOAuth"
+        },
+        "notifications": {
+          "webhook": "WebhookNotifications"
+        },
+        "git-provider": {
+          "github": "GitHubHost"
+        }
+      }
+    },
+    {
+      "database": "postgresql",
+      "browser": "chromium",
+      "browserVersion": "156.0.8078.4",
+      "steps": [
+        "Register through the signup page",
+        "Restore the live session on a document reload",
+        "Edit and reload the profile settings",
+        "Change the password and keep the active browser session",
+        "Observe shared realtime presence through the Vite WebSocket",
+        "Create, update, read and delete a comment from the React origin",
+        "Reorder and complete an owned task through the React origin",
+        "Bookmark, follow and react to an article through the React origin",
+        "Update inbox and per-topic notification preferences",
+        "Create a feature flag, manage targeting and remove the flag",
+        "Manage an owned project and reject a non-admin catalog write",
+        "Publish a property and select a default shipping address",
+        "Sign out and clear the browser session",
+        "Require sign-in after browsing to private routes",
+        "Reject an incorrect password on the login page",
+        "Sign in with the updated password",
+        "Enroll an authenticator and reject a reused code"
+      ],
+      "checks": [
+        "typecheck (api)",
+        "typecheck (app)",
+        "lint (api)",
+        "lint (app)",
+        "unit (api)",
+        "unit (app)"
+      ],
+      "bindings": {
+        "database": "pgsql",
+        "datastore": "PostgresStore",
+        "cache": "RedisCache",
+        "queue": "RedisQueueProvider",
+        "email": "SendGrid",
+        "analytics": "Mixpanel",
+        "secrets": "Doppler",
+        "uploads": "S3Uploads",
+        "jwt": "WebCryptoJwt",
+        "fx-rates": "OpenExchange",
+        "crypto-prices": "CoinMarketCap",
+        "two-factor": "Totp",
+        "http-client": "AxiosClient",
+        "logger": "Loglevel",
+        "error-tracking": "ConsoleTracker",
+        "ai-embeddings": "HostedEmbeddings",
+        "sms": "Vonage",
+        "audit": "DatabaseAudit",
+        "geolocation": "Nominatim",
+        "ai-translation": "DeepLTranslation",
+        "permissions": "CasbinPermissions",
+        "web-search": "HostedWebSearch",
+        "ocr": "HostedOcr",
+        "content-classifier": "HostedClassifier",
+        "search": "PostgresSearch",
+        "feature-flags": "DatabaseFlags",
+        "notification-center": "DatabaseNotificationCenter",
+        "monitoring": "DefaultMonitoring",
+        "upstream-balancer": "DefaultBalancer",
+        "scheduler": "PostgresScheduler",
+        "instance-leadership": "PostgresLeadership",
+        "pdf": "HostedPdf",
+        "image": "HostedImage",
+        "templating": "Handlebars",
+        "oauth": {
+          "google": "GoogleOAuth",
+          "microsoft": "MicrosoftOAuth",
+          "apple": "AppleOAuth",
+          "slack": "SlackOAuth"
+        },
+        "notifications": {
+          "slack": "SlackNotifications"
+        },
+        "git-provider": {
+          "gitlab": "GitLabHost"
+        }
+      }
+    }
+  ]
+}

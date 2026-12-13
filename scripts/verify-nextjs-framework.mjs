@@ -437,7 +437,11 @@ async function verifyFullStackAndBrowser(scratchDir) {
         rejectResponse.status() === 401 || rejectResponse.status() === 403,
         `Expected 401/403 on wrong password, got HTTP ${rejectResponse.status()}`,
       )
-      await page.locator('[role="alert"]').waitFor({ state: 'visible', timeout: 10_000 })
+      // Next.js also renders an empty live region with role="alert" for route changes.
+      await page
+        .getByRole('alert')
+        .filter({ hasText: /^Invalid credentials\.$/ })
+        .waitFor({ state: 'visible', timeout: 10_000 })
       assert.equal(new URL(page.url()).pathname, '/login', 'Old password must be rejected')
       // Flush CDP console event queue before resetting the rejection flag.
       await page.evaluate(() => Promise.resolve())

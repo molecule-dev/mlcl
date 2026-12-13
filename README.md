@@ -1,15 +1,15 @@
-# mlcl — the Molecule.dev CLI
+# mlcl: the Molecule.dev CLI
 
-Find, add, wire and swap `@molecule/*` packages in any JavaScript or TypeScript
-project, new or existing, from your terminal or your coding agent.
+Find, add, wire, and swap `@molecule/*` packages across TypeScript, Python, Go, Rust, Ruby, Java, Elixir, PHP, C#, Swift, Flutter, Kotlin, and Tauri projects, new or existing, from your terminal or your coding agent.
 
 [Molecule](https://www.molecule.dev) is a library of 1924+ composable, swappable
 packages: auth, database, payments, email, uploads, AI, search, PDFs, push and
 more. Each capability sits behind an interface, and a **bond** (a provider
 package) connects that interface to a vendor. Your code calls `sendMail()` from
 `@molecule/api-emails`, never the Mailgun SDK, so moving to SES means changing
-one wiring file, not the code that sends email. The packages work in projects
-Molecule did not create.
+one wiring file, not the code that sends email. Agents work around the clock to
+ensure exact parity across every stack for instant swappability. The packages
+work in projects Molecule did not create.
 
 With `mlcl` (and the `molecule-mcp` server, which gives AI agents the same
 commands as tools) you can:
@@ -156,10 +156,11 @@ gets them in context immediately.
 
 ## Start a new app
 
-`mlcl create` scaffolds a conventional TypeScript project from the same
-packages: an Express API with routes and migrations, a frontend, or both, with
-tests, `.env` templates, CI security workflows, and an `AGENTS.md` that teaches
-any AI coding agent the project's conventions.
+`mlcl create` scaffolds a full project from the packages you choose across 12
+backend runtimes, Tauri v2 desktop, and 13 web, SSR, and native frontend stacks,
+complete with tests, `.env` templates, CI security workflows, and an `AGENTS.md`
+that teaches any AI coding agent the project's conventions. Agents work around
+the clock to ensure exact parity across every stack for instant swappability.
 
 **From the packages you choose.** Name the capabilities; mlcl resolves the
 default providers, transitive companions, locale bonds and template-required
@@ -177,7 +178,211 @@ npx mlcl create my-app \
   --no-interactive
 ```
 
-Types: `api` · `app` · `full-stack` · `static` · `status-page` · `status-page-edge`.
+Types: `api` · `app` · `full-stack` · `desktop` · `static` · `status-page` · `status-page-edge`.
+
+### Supported stacks
+
+**Backends and desktop**
+
+| Stack | Runtime / Framework | CLI flags |
+| --- | --- | --- |
+| TypeScript (Express) | Node.js (default) | `--backend node` |
+| TypeScript (Hono) | Node.js, Bun, Deno, Cloudflare Workers | `--runtime node`, `bun`, `deno`, `cloudflare` |
+| TypeScript (Fastify) | Fastify 5 | `--runtime fastify` |
+| TypeScript (NestJS) | NestJS 12 | `--runtime nestjs` |
+| Python | FastAPI | `--backend python` |
+| Go | `net/http` | `--backend go` |
+| Rust | Axum | `--backend rust` |
+| Ruby | Ruby on Rails | `--backend ruby` |
+| Java | Spring Boot (JVM 21+) | `--backend java` |
+| Elixir | Phoenix / OTP | `--backend elixir` |
+| PHP | Laravel | `--backend php` ([guide](docs/PHP-BACKEND.md)) |
+| C# | ASP.NET Core (.NET 10) | `--backend csharp` |
+| Desktop | Tauri v2 (embedded Rust Axum + web) | `--type desktop` |
+
+**Web, SSR, and native frontends**
+
+| Stack | Target | CLI flags |
+| --- | --- | --- |
+| React, Vue, Svelte, Solid, Angular | Web SPAs (`UIClassMap`) | `--framework react`, `vue`, `svelte`, `solid`, `angular` |
+| React Native | iOS, Android, Web (`react-native-web`) | `--framework react-native` |
+| Next.js (App Router) | SSR / Full-stack React | `--framework nextjs` |
+| Astro | Content / Islands | `--framework astro` |
+| SvelteKit | SSR / Full-stack Svelte | `--framework sveltekit` |
+| Nuxt | SSR / Full-stack Vue | `--framework nuxt` |
+| Swift (SwiftUI) | Native Apple (iOS, macOS via SwiftPM) | `--framework swift` ([guide](templates/swift/README.md)) |
+| Flutter (Dart) | Web, iOS, Android, Desktop | `--framework flutter` |
+| Kotlin (Compose Multiplatform) | Android, iOS, Desktop, Web (Wasm) | `--framework kotlin` |
+
+```bash
+# Any backend standalone or paired with a React frontend:
+npx mlcl create my-go-api --type api --backend go --no-interactive
+npx mlcl create my-rails-app --type full-stack --backend ruby --no-interactive
+npx mlcl create my-spring-app --type full-stack --backend java --no-interactive
+npx mlcl create my-phoenix-app --type full-stack --backend elixir --no-interactive
+npx mlcl create my-laravel-app --type full-stack --backend php --no-interactive
+npx mlcl create my-dotnet-app --type full-stack --backend csharp --no-interactive
+npx mlcl create my-desktop-app --type desktop --no-interactive
+
+# Any SSR or native frontend:
+npx mlcl create my-next-app --type full-stack --framework nextjs --no-interactive
+npx mlcl create my-swift-app --type full-stack --framework swift --no-interactive
+npx mlcl create my-flutter-app --type full-stack --framework flutter --no-interactive
+npx mlcl create my-kotlin-app --type full-stack --framework kotlin --no-interactive
+```
+
+Native projects support the same `mlcl add @molecule/... --inject`, `mlcl swap @molecule/... --replace ...`, and `mlcl check` workflow across every backend and frontend stack.
+
+**Kotlin** uses Compose Multiplatform and JDK 21. The CLI uses Git to fetch the
+Gradle project under `app/` from the exact Molecule revision recorded in
+`package.json`. Full-stack projects also include the standard Molecule API in
+`api/`, using SQLite by default.
+
+```bash
+npx mlcl create mobile-client --type app --framework kotlin
+npx mlcl create mobile-stack --type full-stack --framework kotlin
+cd mobile-stack
+npx mlcl add @molecule/app-state-compose --inject
+npx mlcl swap @molecule/app-state-flow --replace @molecule/app-state-compose
+npx mlcl check
+npm run dev
+```
+
+The Kotlin workspace bundles the providers listed below. Adding a core checks
+that its provider is wired and preserves your current selection. Include one
+explicit provider per core with `--inject` to change the selection in
+`app/src/commonMain/kotlin/Bonds.kt`. The core and provider can appear in
+either order. A swap takes provider names. Use `--replace` to verify the
+active selection before changing it.
+
+```bash
+npx mlcl add @molecule/app-gallery --inject
+npx mlcl add @molecule/app-stepper @molecule/app-stepper-linear --inject
+npx mlcl swap @molecule/app-stepper-default --replace @molecule/app-stepper-linear
+```
+
+| Core | Default provider | Alternative |
+| --- | --- | --- |
+| `@molecule/app-fonts` | `@molecule/app-fonts-system` | `@molecule/app-fonts-inter` and 24 other bundled fonts |
+| `@molecule/app-charts` | `@molecule/app-charts-compose` | — |
+| `@molecule/app-calendar` | `@molecule/app-calendar-compose` | — |
+| `@molecule/app-forms` | `@molecule/app-forms-compose` | — |
+| `@molecule/app-file-upload` | `@molecule/app-file-upload-ktor` | — |
+| `@molecule/app-drag-drop` | `@molecule/app-drag-drop-compose` | — |
+| `@molecule/app-status-dashboard` | `@molecule/app-status-dashboard-http` | — |
+| `@molecule/app-query` | `@molecule/app-query-memory` | — |
+| `@molecule/app-logger` | `@molecule/app-logger-compose` | — |
+| `@molecule/app-markdown` | `@molecule/app-markdown-compose` | — |
+| `@molecule/app-routing` | `@molecule/app-routing-compose` | — |
+| `@molecule/app-maps` | `@molecule/app-maps-compose` | — |
+| `@molecule/app-http` | `@molecule/app-http-ktor` | — |
+| `@molecule/app-auth` | `@molecule/app-auth-ktor` | — |
+| `@molecule/app-realtime` | `@molecule/app-realtime-ktor` | — |
+| `@molecule/app-virtual-scroll` | `@molecule/app-virtual-scroll-compose` | — |
+| `@molecule/app-kanban` | `@molecule/app-kanban-default` | — |
+| `@molecule/app-state` | `@molecule/app-state-flow` | `@molecule/app-state-compose` |
+| `@molecule/app-storage` | `@molecule/app-storage-preferences` | `@molecule/app-storage-memory` |
+| `@molecule/app-theme` | `@molecule/app-theme-material` | `@molecule/app-theme-glass` |
+| `@molecule/app-timeline` | `@molecule/app-timeline-default` | `@molecule/app-timeline-insertion-order` |
+| `@molecule/app-color-picker` | `@molecule/app-color-picker-default` | `@molecule/app-color-picker-rgb` |
+| `@molecule/app-date-range-picker` | `@molecule/app-date-range-picker-default` | `@molecule/app-date-range-picker-single` |
+| `@molecule/app-tree-view` | `@molecule/app-tree-view-default` | `@molecule/app-tree-view-expanded` |
+| `@molecule/app-stepper` | `@molecule/app-stepper-default` | `@molecule/app-stepper-linear` |
+| `@molecule/app-notification-center` | `@molecule/app-notification-center-default` | `@molecule/app-notification-center-compact` |
+| `@molecule/app-country-flags` | `@molecule/app-country-flags-country-flag-icons` | — |
+| `@molecule/app-client-search` | `@molecule/app-client-search-local` | — |
+| `@molecule/app-gallery` | `@molecule/app-gallery-compose` | — |
+| `@molecule/app-keyboard-shortcuts` | `@molecule/app-keyboard-shortcuts-compose` | — |
+| `@molecule/app-command-palette` | `@molecule/app-command-palette-compose` | — |
+| `@molecule/app-tour` | `@molecule/app-tour-compose` | — |
+| `@molecule/app-data-table` | `@molecule/app-data-table-compose` | — |
+
+Use `npm run desktop` for the JVM app. The web development server forwards
+`/api` to `http://localhost:4000` by default. Set `MOLECULE_API_URL` to change
+that target. Deploy `app/build/dist/wasmJs/productionExecutable/` with
+`/api/` routed to the API on the same origin. The Gradle wrapper downloads the
+build tools during the first check.
+
+**Flutter** uses the stable Flutter SDK with web support. Both project types
+put Dart sources and a pinned pubspec in `app/`. The full-stack command adds
+the standard Molecule Express API in `api/` with SQLite by default.
+
+```bash
+npx mlcl create mobile-client --type app --framework flutter --no-interactive
+npx mlcl create mobile-stack --type full-stack --framework flutter --no-interactive
+cd mobile-stack
+npx mlcl add @molecule/app-state-riverpod --inject
+npx mlcl swap @molecule/app-state-value-notifier --replace @molecule/app-state-riverpod
+npx mlcl check
+npm run dev
+```
+
+Use `mlcl add @molecule/app-forms @molecule/app-query-memory --inject` to
+enable forms and caching. You can also inject `@molecule/app-logger`,
+`@molecule/app-notification-center-default`, `@molecule/app-realtime-socketio`,
+`@molecule/app-local-database` and `@molecule/app-local-blob-store`.
+The same command wires `@molecule/app-client-search`,
+`@molecule/app-keyboard-shortcuts-hotkeys`, `@molecule/app-stepper-default`,
+`@molecule/app-timeline-default`, `@molecule/app-color-picker-default` and
+`@molecule/app-date-range-picker-default` when requested.
+To enable icons, country flags and the command palette together, run
+
+```bash
+npx mlcl add @molecule/app-icons-molecule @molecule/app-country-flags-country-flag-icons @molecule/app-command-palette-cmdk --inject
+```
+
+For playback, WAV recording and video, run
+
+```bash
+npx mlcl add @molecule/app-audio @molecule/app-audio-recording @molecule/app-video --inject
+```
+
+Add `@molecule/app-battery`, `@molecule/app-network`, `@molecule/app-share`
+or `@molecule/app-haptics` the same way. The recording provider requests
+microphone access when recording starts. Configure the target platform's
+microphone permissions before using it. Browsers require a secure context
+such as HTTPS or localhost.
+
+For app badges, display brightness, biometric prompts and motion sensors, run
+
+```bash
+npx mlcl add @molecule/app-badge @molecule/app-brightness @molecule/app-biometrics @molecule/app-motion --inject
+```
+
+Check device support before prompting. On Android, biometric prompts require
+a Flutter fragment activity and the biometric permission. On iOS, describe
+Face ID use in `NSFaceIDUsageDescription`. Brightness changes apply to the
+current app by default. Badge counts track successful writes in this process.
+
+For calendars, charts and maps, run
+
+```bash
+npx mlcl add @molecule/app-calendar @molecule/app-charts @molecule/app-maps --inject
+```
+
+The calendar supports editable events. Read the chart provider’s `supportedTypes`
+before choosing a renderer. Map tiles require a style, attribution and the
+app package name. Without tiles the map can still display local overlays.
+
+For data tables, drag and drop, Kanban boards, tree views and virtual scrolling, run
+
+```bash
+npx mlcl add @molecule/app-data-table @molecule/app-drag-drop @molecule/app-kanban \
+  @molecule/app-tree-view @molecule/app-virtual-scroll --inject
+```
+
+For galleries, Markdown, rich text, code editing and file selection, run
+
+```bash
+npx mlcl add @molecule/app-gallery @molecule/app-markdown @molecule/app-rich-text \
+  @molecule/app-code-editor @molecule/app-file-picker --inject
+```
+
+Use `mlcl swap` to switch state, storage or theme providers.
+
+For app-only development, point the proxy in `app/web_dev_config.yaml` at a
+running Molecule API. Deploy `app/build/web/` with `/api/` routed to the API
+on the same origin.
 
 ### Native Swift apps
 
@@ -911,7 +1116,7 @@ ARGUMENTS
 FLAGS
   --api-contract=<value>  OpenAPI 3.1 JSON document whose auth operations configure the generated app-auth bond
   --force                 Scaffold into a directory that already holds a project (existing files are overwritten)
-  --framework=<value>     Frontend framework (app only)
+  --framework=<value>     Frontend framework for app and full-stack projects, including kotlin
   --json                  Print a machine-readable JSON result instead of progress output; a slow step still reports on stderr (implies --no-interactive)
   --no-interactive        Run without interactive prompts (requires --type and name arg)
   --packages=<value>...   @molecule package names to include, separated by commas or spaces (the @molecule/ scope is
@@ -3537,6 +3742,7 @@ ALIASES
 - [Integrating into an existing app](docs/INTEGRATE-EXISTING-APP.md)
 - [Scaffolding APIs for Bun, Deno, and Cloudflare Workers](docs/API-RUNTIMES.md)
 - [Creating a standalone Rust API or a React app with a Rust backend](docs/RUST-BACKEND.md)
+- [Creating a Laravel API or a React app with a PHP backend](docs/PHP-BACKEND.md)
 - [Graduating from a vibe-coded prototype](docs/FROM-VIBECODING.md) — Lovable / v0 / bolt.new / Replit → production
 
 ## License
