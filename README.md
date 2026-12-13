@@ -179,6 +179,87 @@ npx mlcl create my-app \
 
 Types: `api` · `app` · `full-stack` · `static` · `status-page` · `status-page-edge`.
 
+**Flutter** uses the stable Flutter SDK with web support. Both project types
+put Dart sources and a pinned pubspec in `app/`. The full-stack command adds
+the standard Molecule Express API in `api/` with SQLite by default.
+
+```bash
+npx mlcl create mobile-client --type app --framework flutter --no-interactive
+npx mlcl create mobile-stack --type full-stack --framework flutter --no-interactive
+cd mobile-stack
+npx mlcl add @molecule/app-state-riverpod --inject
+npx mlcl swap @molecule/app-state-value-notifier --replace @molecule/app-state-riverpod
+npx mlcl check
+npm run dev
+```
+
+Use `mlcl add @molecule/app-forms @molecule/app-query-memory --inject` to
+enable forms and caching. You can also inject `@molecule/app-logger`,
+`@molecule/app-notification-center-default`, `@molecule/app-realtime-socketio`,
+`@molecule/app-local-database` and `@molecule/app-local-blob-store`.
+The same command wires `@molecule/app-client-search`,
+`@molecule/app-keyboard-shortcuts-hotkeys`, `@molecule/app-stepper-default`,
+`@molecule/app-timeline-default`, `@molecule/app-color-picker-default` and
+`@molecule/app-date-range-picker-default` when requested.
+To enable icons, country flags and the command palette together, run
+
+```bash
+npx mlcl add @molecule/app-icons-molecule @molecule/app-country-flags-country-flag-icons @molecule/app-command-palette-cmdk --inject
+```
+
+For playback, WAV recording and video, run
+
+```bash
+npx mlcl add @molecule/app-audio @molecule/app-audio-recording @molecule/app-video --inject
+```
+
+Add `@molecule/app-battery`, `@molecule/app-network`, `@molecule/app-share`
+or `@molecule/app-haptics` the same way. The recording provider requests
+microphone access when recording starts. Configure the target platform's
+microphone permissions before using it. Browsers require a secure context
+such as HTTPS or localhost.
+
+For app badges, display brightness, biometric prompts and motion sensors, run
+
+```bash
+npx mlcl add @molecule/app-badge @molecule/app-brightness @molecule/app-biometrics @molecule/app-motion --inject
+```
+
+Check device support before prompting. On Android, biometric prompts require
+a Flutter fragment activity and the biometric permission. On iOS, describe
+Face ID use in `NSFaceIDUsageDescription`. Brightness changes apply to the
+current app by default. Badge counts track successful writes in this process.
+
+For calendars, charts and maps, run
+
+```bash
+npx mlcl add @molecule/app-calendar @molecule/app-charts @molecule/app-maps --inject
+```
+
+The calendar supports editable events. Read the chart provider’s `supportedTypes`
+before choosing a renderer. Map tiles require a style, attribution and the
+app package name. Without tiles the map can still display local overlays.
+
+For data tables, drag and drop, Kanban boards, tree views and virtual scrolling, run
+
+```bash
+npx mlcl add @molecule/app-data-table @molecule/app-drag-drop @molecule/app-kanban \
+  @molecule/app-tree-view @molecule/app-virtual-scroll --inject
+```
+
+For galleries, Markdown, rich text, code editing and file selection, run
+
+```bash
+npx mlcl add @molecule/app-gallery @molecule/app-markdown @molecule/app-rich-text \
+  @molecule/app-code-editor @molecule/app-file-picker --inject
+```
+
+Use `mlcl swap` to switch state, storage or theme providers.
+
+For app-only development, point the proxy in `app/web_dev_config.yaml` at a
+running Molecule API. Deploy `app/build/web/` with `/api/` routed to the API
+on the same origin.
+
 ### Native Swift apps
 
 Use Swift 6 with SwiftPM. The app runs SwiftUI on macOS 14 or newer. Linux

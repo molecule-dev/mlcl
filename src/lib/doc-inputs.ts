@@ -138,7 +138,7 @@ export function manifestChangeAffectsDocs(
  *
  * `toolchain` holds the dev-dependency versions the scaffolder writes, and
  * `toolchainEngines` holds the exact Node constraints it writes.
- * `moleculeVersions` holds each package's published pin. `pythonApi` and
+ * `moleculeVersions` holds each package's published pin. `flutterApp`, `pythonApi` and
  * `goApi` hold runtime pins and package wiring for their scaffolders.
  * `docs-generator.ts` reads package metadata from `packages` and the
  * framework tokens from `appFrameworks` (through `loadAppFrameworks` in
@@ -150,6 +150,7 @@ const NON_DOC_REGISTRY_SECTIONS = [
   'toolchain',
   'toolchainEngines',
   'moleculeVersions',
+  'flutterApp',
   'pythonApi',
   'goApi',
 ]
