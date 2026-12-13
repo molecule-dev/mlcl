@@ -23,6 +23,7 @@ import {
 import { AUTH_PRECONFIGURATION_GUIDANCE } from '../lib/auth-contract.js'
 import { manifestStack, resolveCapability } from '../lib/capability-add.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
+import { changeCSharpProject, detectCSharpProject } from '../lib/csharp-project.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { changeElixirProject, detectElixirProject } from '../lib/elixir-project.js'
 import { providerTemplateVars, writeAddedFeatureFiles } from '../lib/feature-files.js'
@@ -289,6 +290,16 @@ export default class Add extends Command {
       }
       await changeKotlinBonds(kotlin, named, { inject: flags.inject })
       this.log(`${flags.inject ? 'Wired' : 'Already bundled'} ${named.join(', ')} in ${kotlin}`)
+      return
+    }
+    const csharp = detectCSharpProject(process.cwd())
+    const csharpNames = named.map((argument) => parseAddArgument(argument).name)
+    if (csharp && csharpNames.some((name) => name.startsWith('@molecule/api-'))) {
+      if (flags.dev || csharpNames.some((name) => !name.startsWith('@molecule/api-'))) {
+        this.error('Add C# API packages in a separate command from app or dev dependencies.')
+      }
+      await changeCSharpProject(csharp, csharpNames, flags.inject)
+      this.log(`Updated C# API packages in ${csharp}`)
       return
     }
     const ruby = detectRubyProject(process.cwd())

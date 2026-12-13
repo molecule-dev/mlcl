@@ -189,7 +189,7 @@ describe('unified create --backend options', () => {
     }
   }
 
-  it('exposes node, python, go, rust, ruby, java, elixir, and php in Create.flags.backend.options', () => {
+  it('exposes node, python, go, rust, ruby, java, elixir, php, and csharp in Create.flags.backend.options', () => {
     expect(Create.flags.backend.options).toEqual([
       'node',
       'python',
@@ -199,6 +199,7 @@ describe('unified create --backend options', () => {
       'java',
       'elixir',
       'php',
+      'csharp',
     ])
     expect(Create.flags.language.options).toEqual([
       'typescript',
@@ -208,6 +209,7 @@ describe('unified create --backend options', () => {
       'java',
       'elixir',
       'php',
+      'csharp',
     ])
   })
 
@@ -279,6 +281,13 @@ describe('unified create --backend options', () => {
       expect(existsSync(join(scratch, 'java-runtime'))).toBe(false)
     },
   )
+
+  it('refuses conflicting C# selectors before creating the project', async () => {
+    await expect(
+      runCreate('cs-conflict', '--backend', 'csharp', '--language', 'rust'),
+    ).rejects.toThrow('--backend and --language must select the same backend.')
+    expect(existsSync(join(scratch, 'cs-conflict'))).toBe(false)
+  })
   it('refuses conflicting --backend rust and --language selectors', async () => {
     await expect(
       runCreate('rust-conflict-ts', '--backend', 'rust', '--language', 'typescript'),

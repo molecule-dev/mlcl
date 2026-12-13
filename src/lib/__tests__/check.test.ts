@@ -1194,6 +1194,39 @@ describe('formatCheckReport', () => {
   })
 })
 
+describe('C# project checks', () => {
+  it.each(['', 'api/'])('discovers a managed solution at %s and keeps React checks', (prefix) => {
+    const root = fixtureDir({
+      [prefix + 'Api.slnx']: '<Solution/>',
+      [prefix + 'molecule.csharp.json']: '{}',
+      ...(prefix
+        ? {
+            'package.json': JSON.stringify({ workspaces: ['app'] }),
+            'app/package.json': JSON.stringify({
+              scripts: { lint: 'eslint src', test: 'vitest run' },
+            }),
+          }
+        : {}),
+    })
+    const { steps } = planCheckSteps(discoverPackages(root), {
+      budgetMs: BUDGET,
+      steps: ['lint', 'build', 'unit'],
+    })
+    expect(
+      steps.filter((s) => s.dir === join(root, prefix ? 'api' : '.')).map((s) => s.command),
+    ).toEqual([
+      'dotnet format Api.slnx --verify-no-changes',
+      'dotnet build Api.slnx -c Release -warnaserror',
+      'dotnet test Api.slnx',
+    ])
+    if (prefix)
+      expect(steps.filter((s) => s.dir === join(root, 'app')).map((s) => s.kind)).toEqual([
+        'lint',
+        'unit',
+      ])
+  })
+})
+
 describe('Ruby check discovery', () => {
   it('only plans Rails commands for a Molecule Gemfile', () => {
     const root = fixtureDir({ Gemfile: '', 'unrelated/Gemfile': '' })

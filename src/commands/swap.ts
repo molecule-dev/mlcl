@@ -12,6 +12,7 @@ import {
   projectApiRuntimeConfig,
 } from '../lib/api-runtime.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
+import { changeCSharpProject, detectCSharpProject } from '../lib/csharp-project.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { changeElixirProject, detectElixirProject } from '../lib/elixir-project.js'
 import { appendSecretsToEnvFile, type EnvAppendResult } from '../lib/env-file.js'
@@ -151,6 +152,13 @@ export default class Swap extends Command {
     if (elixir && args.molecule?.startsWith('@molecule/api-')) {
       await changeElixirProject(elixir, [args.molecule], 'swap', flags.replace)
       this.log(`Selected ${args.molecule} in ${elixir}`)
+      return
+    }
+    const csharp = detectCSharpProject(process.cwd())
+    if (csharp && args.molecule.startsWith('@molecule/api-')) {
+      if (!flags.replace) this.error('Specify the active provider with --replace.')
+      await changeCSharpProject(csharp, [args.molecule], true, flags.replace)
+      this.log(`Selected ${args.molecule} in ${csharp}`)
       return
     }
     const ruby = detectRubyProject(process.cwd())

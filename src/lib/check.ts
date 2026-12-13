@@ -82,7 +82,7 @@ export const CHECK_STEP_TIMEOUT_MS: Readonly<Record<ScriptCheckStepKind, number>
 
 // Without ext-scrypt the portable PHP password contract runs three memory-hard derivations.
 const PHP_UNIT_TIMEOUT_MS = 600_000
-const RUST_CHECK_STEP_TIMEOUT_MS = 600_000
+const NATIVE_CHECK_STEP_TIMEOUT_MS = 600_000
 /** The first Go command may compile the entire dependency graph from an empty cache. */
 const GO_CHECK_STEP_TIMEOUT_MS = 300_000
 
@@ -102,7 +102,7 @@ export const checkLogDir = (root: string): string =>
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
   /** Native projects select their own toolchain instead of npm scripts. */
-  runtime?: 'rust' | 'php' | 'ruby' | 'java' | 'elixir' | 'kotlin' | 'flutter' | 'swift'
+  runtime?: 'rust' | 'php' | 'ruby' | 'java' | 'elixir' | 'csharp' | 'kotlin' | 'flutter' | 'swift'
   /** A Kotlin starter keeps the app outside npm workspaces. */
   kotlinRoot?: boolean
   /** A Flutter starter keeps the app outside npm workspaces. */
@@ -150,6 +150,8 @@ interface ScriptCheckStep extends CheckStepCommand {
   cargo?: true
   /** Gradle tasks share a project build directory. */
   kotlin?: true
+  /** .NET build/test/format commands share obj/ and bin/ directories. */
+  dotnet?: true
   /** Flutter pub, analyze, test and build share generated files. */
   flutter?: true
   /** Tauri desktop Cargo steps wait for the frontend build so `frontendDist` exists. */
@@ -406,6 +408,18 @@ export function discoverPackages(root: string): CheckPackage[] {
           playwrightConfig: null,
         }
       : null) ??
+    (existsSync(join(dir, 'molecule.csharp.json')) && existsSync(join(dir, 'Api.slnx'))
+      ? {
+          dir,
+          rel,
+          runtime: 'csharp' as const,
+          scripts: {},
+          workspaces: false,
+          hasTsconfig: false,
+          tsconfigReferences: false,
+          playwrightConfig: null,
+        }
+      : null) ??
     readRustCheckPackage(dir, rel) ??
     (isGoProject(dir)
       ? {
@@ -485,17 +499,15 @@ export function planCheckSteps(
       dir: p.dir,
       command,
       timeoutMs: Math.min(
-        p.runtime === 'kotlin' || p.runtime === 'flutter'
-          ? 600_000
-          : p.runtime === 'php'
-            ? kind === 'unit'
-              ? PHP_UNIT_TIMEOUT_MS
-              : CHECK_STEP_TIMEOUT_MS[kind]
-            : p.runtime !== undefined
-              ? RUST_CHECK_STEP_TIMEOUT_MS
-              : p.go
-                ? GO_CHECK_STEP_TIMEOUT_MS
-                : CHECK_STEP_TIMEOUT_MS[kind],
+        p.runtime === 'php'
+          ? kind === 'unit'
+            ? PHP_UNIT_TIMEOUT_MS
+            : CHECK_STEP_TIMEOUT_MS[kind]
+          : p.runtime !== undefined
+            ? NATIVE_CHECK_STEP_TIMEOUT_MS
+            : p.go
+              ? GO_CHECK_STEP_TIMEOUT_MS
+              : CHECK_STEP_TIMEOUT_MS[kind],
         options.budgetMs,
       ),
       logPath: logDir(name),
@@ -504,6 +516,18 @@ export function planCheckSteps(
   }
   const skip = (kind: CheckStepKind, name: string, reason: string): void => {
     skipped.push({ kind, name, reason })
+  }
+
+  const dotnet = {
+    typecheck: 'dotnet build Api.slnx -warnaserror',
+    lint: 'dotnet format Api.slnx --verify-no-changes',
+    build: 'dotnet build Api.slnx -c Release -warnaserror',
+    unit: 'dotnet test Api.slnx',
+  } as const
+  for (const pkg of selected.filter((item) => item.runtime === 'csharp')) {
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, dotnet[kind], { dotnet: true })
+    }
   }
 
   for (const pkg of selected.filter((item) => item.runtime === 'ruby')) {
@@ -524,7 +548,6 @@ export function planCheckSteps(
       add('typecheck', pkg, 'swift build -Xswiftc -warnings-as-errors')
     if (wanted.has('unit') || options.swiftDefaults) add('unit', pkg, 'swift test')
   }
-
   for (const pkg of selected.filter((item) => item.runtime === 'java')) {
     const goals = {
       typecheck: 'compile',
@@ -536,7 +559,6 @@ export function planCheckSteps(
       if (wanted.has(kind)) add(kind, pkg, './mvnw -B ' + goals[kind])
     }
   }
-
   for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
     const locked = pkg.cargoLocked === false ? '' : ' --locked'
     const cargo = {
@@ -1938,7 +1960,8 @@ async function executePlannedCheck(
   // it) otherwise run while the build is rewriting it, and report failures
   // that are gone a second later.
   const usesSharedBuildDir = (step: PlannedCheckStep): boolean =>
-    step.kind !== 'serve' && (step.cargo === true || step.kotlin === true || step.flutter === true)
+    step.kind !== 'serve' &&
+    (step.cargo === true || step.kotlin === true || step.dotnet === true || step.flutter === true)
   const other = plan.steps.filter((step) => !usesSharedBuildDir(step))
   const builds = other.filter((step) => step.kind === 'build').map(runScript)
   const jsBuildsDone = Promise.allSettled(builds)
