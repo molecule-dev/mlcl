@@ -10111,80 +10111,6 @@
       ],
       "quickStart": "// api/src/bonds/index.ts — wire defaults at startup, then validate:\nimport { validateBonds } from '@molecule/api-bond'\nimport {\n  setupConfigEnv,\n  setupDatabasePostgresql,\n  setupEmailsMailgun,\n  setupJwtJsonwebtoken,\n  setupSecretsEnv,\n} from '@molecule/api-bonds-default-express'\n\nasync function setupBonds(): Promise<void> {\n  await setupConfigEnv()\n  await setupSecretsEnv()\n  await setupDatabasePostgresql()\n  await setupJwtJsonwebtoken()\n  await setupEmailsMailgun()\n  validateBonds()\n}"
     },
-    "@molecule/api-bonds-default-fastify": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "feature",
-      "category": "bonds-default",
-      "label": "API Bonds Default (Fastify)",
-      "description": "Default Fastify 5 server bonds for middleware, session authentication, and resources.",
-      "stack": "api",
-      "selection": "scaffold-only",
-      "exports": [
-        "mountDefaultRoutes",
-        "DefaultResourceRouter",
-        "setupDefaultBonds",
-        "DefaultFastifyBondsOptions"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-bond",
-        "@molecule/api-config",
-        "@molecule/api-config-env",
-        "@molecule/api-database",
-        "@molecule/api-emails",
-        "@molecule/api-emails-capture",
-        "@molecule/api-i18n",
-        "@molecule/api-jwt",
-        "@molecule/api-jwt-webcrypto",
-        "@molecule/api-middleware-body-parser",
-        "@molecule/api-middleware-body-parser-fastify",
-        "@molecule/api-middleware-cookie-parser",
-        "@molecule/api-middleware-cookie-parser-fastify",
-        "@molecule/api-middleware-cors",
-        "@molecule/api-middleware-cors-fastify",
-        "@molecule/api-password",
-        "@molecule/api-password-scrypt",
-        "@molecule/api-rate-limit",
-        "@molecule/api-rate-limit-memory",
-        "@molecule/api-resource",
-        "@molecule/api-resource-device",
-        "@molecule/api-resource-user",
-        "@molecule/api-server-default-fastify"
-      ],
-      "moleculePeers": [
-        "@molecule/api-bond",
-        "@molecule/api-config",
-        "@molecule/api-config-env",
-        "@molecule/api-database",
-        "@molecule/api-emails",
-        "@molecule/api-emails-capture",
-        "@molecule/api-i18n",
-        "@molecule/api-jwt",
-        "@molecule/api-jwt-webcrypto",
-        "@molecule/api-middleware-body-parser",
-        "@molecule/api-middleware-body-parser-fastify",
-        "@molecule/api-middleware-cookie-parser",
-        "@molecule/api-middleware-cookie-parser-fastify",
-        "@molecule/api-middleware-cors",
-        "@molecule/api-middleware-cors-fastify",
-        "@molecule/api-password",
-        "@molecule/api-password-scrypt",
-        "@molecule/api-rate-limit",
-        "@molecule/api-rate-limit-memory",
-        "@molecule/api-resource",
-        "@molecule/api-resource-device",
-        "@molecule/api-resource-user",
-        "@molecule/api-server-default-fastify"
-      ],
-      "path": "packages/api/infrastructure/bonds-default-fastify",
-      "intentHints": [
-        "fastify api setup",
-        "fastify default bonds",
-        "fastify auth and database"
-      ],
-      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-fastify'\nimport { createServer } from '@molecule/api-server-default-fastify'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env }),\n  mount: mountDefaultRoutes,\n  production: env.NODE_ENV === 'production',\n})"
-    },
     "@molecule/api-bonds-default-hono": {
       "language": "typescript",
       "runtime": "node",
@@ -10258,80 +10184,6 @@
         "hono auth and database"
       ],
       "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-hono'\nimport { createServer } from '@molecule/api-server-default-hono'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env }),\n  mount: mountDefaultRoutes,\n  production: env.NODE_ENV === 'production',\n})"
-    },
-    "@molecule/api-bonds-default-nestjs": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "feature",
-      "category": "bonds-default",
-      "label": "API Bonds Default (NestJS)",
-      "description": "Default NestJS server bonds for middleware, session authentication, and resources.",
-      "stack": "api",
-      "selection": "scaffold-only",
-      "exports": [
-        "mountDefaultRoutes",
-        "DefaultResourceRouter",
-        "setupDefaultBonds",
-        "DefaultNestBondsOptions"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-bond",
-        "@molecule/api-config",
-        "@molecule/api-config-env",
-        "@molecule/api-database",
-        "@molecule/api-emails",
-        "@molecule/api-emails-capture",
-        "@molecule/api-i18n",
-        "@molecule/api-jwt",
-        "@molecule/api-jwt-webcrypto",
-        "@molecule/api-middleware-body-parser",
-        "@molecule/api-middleware-body-parser-nestjs",
-        "@molecule/api-middleware-cookie-parser",
-        "@molecule/api-middleware-cookie-parser-nestjs",
-        "@molecule/api-middleware-cors",
-        "@molecule/api-middleware-cors-nestjs",
-        "@molecule/api-password",
-        "@molecule/api-password-scrypt",
-        "@molecule/api-rate-limit",
-        "@molecule/api-rate-limit-memory",
-        "@molecule/api-resource",
-        "@molecule/api-resource-device",
-        "@molecule/api-resource-user",
-        "@molecule/api-server-default-nestjs"
-      ],
-      "moleculePeers": [
-        "@molecule/api-bond",
-        "@molecule/api-config",
-        "@molecule/api-config-env",
-        "@molecule/api-database",
-        "@molecule/api-emails",
-        "@molecule/api-emails-capture",
-        "@molecule/api-i18n",
-        "@molecule/api-jwt",
-        "@molecule/api-jwt-webcrypto",
-        "@molecule/api-middleware-body-parser",
-        "@molecule/api-middleware-body-parser-nestjs",
-        "@molecule/api-middleware-cookie-parser",
-        "@molecule/api-middleware-cookie-parser-nestjs",
-        "@molecule/api-middleware-cors",
-        "@molecule/api-middleware-cors-nestjs",
-        "@molecule/api-password",
-        "@molecule/api-password-scrypt",
-        "@molecule/api-rate-limit",
-        "@molecule/api-rate-limit-memory",
-        "@molecule/api-resource",
-        "@molecule/api-resource-device",
-        "@molecule/api-resource-user",
-        "@molecule/api-server-default-nestjs"
-      ],
-      "path": "packages/api/infrastructure/bonds-default-nestjs",
-      "intentHints": [
-        "nestjs api setup",
-        "nestjs default bonds",
-        "nestjs auth and database"
-      ],
-      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-nestjs'\nimport { createServer } from '@molecule/api-server-default-nestjs'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env }),\n  mount: mountDefaultRoutes,\n  production: env.NODE_ENV === 'production',\n})"
     },
     "@molecule/api-breach-check": {
       "language": "typescript",
@@ -21606,57 +21458,6 @@
       ],
       "quickStart": "import {\n  setBodyParser,\n  setJsonParserFactory,\n  setUploadParserFactory,\n} from '@molecule/api-middleware-body-parser'\nimport {\n  jsonParserFactory,\n  provider,\n  uploadParserFactory,\n} from '@molecule/api-middleware-body-parser-express'\n\nsetBodyParser(provider)\nsetJsonParserFactory(jsonParserFactory)\nsetUploadParserFactory(uploadParserFactory)"
     },
-    "@molecule/api-middleware-body-parser-fastify": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "body-parser",
-      "label": "Body Parser (Fastify)",
-      "description": "Bounded JSON, URL-encoded, raw, and multipart body parsing for the Fastify server.",
-      "stack": "api",
-      "implements": "@molecule/api-middleware-body-parser",
-      "exports": [
-        "isUrlEncoded",
-        "isMultipartBody",
-        "provider",
-        "jsonParserFactory",
-        "rawParserFactory",
-        "RawParserOptions",
-        "FastifyBodyRequest",
-        "formatByteLimit",
-        "acceptsType",
-        "uploadParserFactory"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-analytics",
-        "@molecule/api-bond",
-        "@molecule/api-i18n",
-        "@molecule/api-middleware-body-parser",
-        "busboy"
-      ],
-      "moleculePeers": [
-        "@molecule/api-bond",
-        "@molecule/api-i18n",
-        "@molecule/api-middleware-body-parser"
-      ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "busboy": "1.6.0"
-        },
-        "peerDependencies": {}
-      },
-      "bondWiring": {
-        "type": "none",
-        "bondCategory": "body-parser"
-      },
-      "path": "packages/api/bonds/middleware/body-parser-fastify",
-      "intentHints": [
-        "fastify json parser",
-        "fastify multipart uploads",
-        "fastify form body parser"
-      ]
-    },
     "@molecule/api-middleware-body-parser-hono": {
       "language": "typescript",
       "runtime": "node",
@@ -21688,57 +21489,6 @@
         "hono json parser",
         "fetch request body",
         "form parser for hono"
-      ]
-    },
-    "@molecule/api-middleware-body-parser-nestjs": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "body-parser",
-      "label": "Body Parser (NestJS)",
-      "description": "Bounded JSON, URL-encoded, raw, and multipart body parsing for the NestJS server.",
-      "stack": "api",
-      "implements": "@molecule/api-middleware-body-parser",
-      "exports": [
-        "isUrlEncoded",
-        "isMultipartBody",
-        "provider",
-        "jsonParserFactory",
-        "rawParserFactory",
-        "RawParserOptions",
-        "NestBodyRequest",
-        "formatByteLimit",
-        "acceptsType",
-        "uploadParserFactory"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-analytics",
-        "@molecule/api-bond",
-        "@molecule/api-i18n",
-        "@molecule/api-middleware-body-parser",
-        "busboy"
-      ],
-      "moleculePeers": [
-        "@molecule/api-bond",
-        "@molecule/api-i18n",
-        "@molecule/api-middleware-body-parser"
-      ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "busboy": "1.6.0"
-        },
-        "peerDependencies": {}
-      },
-      "bondWiring": {
-        "type": "none",
-        "bondCategory": "body-parser"
-      },
-      "path": "packages/api/bonds/middleware/body-parser-nestjs",
-      "intentHints": [
-        "nestjs json parser",
-        "nestjs multipart uploads",
-        "nestjs form body parser"
       ]
     },
     "@molecule/api-middleware-cookie-parser": {
@@ -21810,48 +21560,6 @@
       ],
       "quickStart": "import { setCookieParser, setCookieParserFactory } from '@molecule/api-middleware-cookie-parser'\nimport { provider, cookieParserFactory } from '@molecule/api-middleware-cookie-parser-express'\n\nsetCookieParser(provider)\nsetCookieParserFactory(cookieParserFactory)"
     },
-    "@molecule/api-middleware-cookie-parser-fastify": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "cookie-parser",
-      "label": "Cookie Parser (Fastify)",
-      "description": "Express-compatible cookies and HMAC signatures for the Fastify server.",
-      "stack": "api",
-      "implements": "@molecule/api-middleware-cookie-parser",
-      "exports": [
-        "cookieParserFactory",
-        "provider",
-        "signCookie",
-        "unsignCookie",
-        "serializeCookie",
-        "CookieOptions"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-middleware-cookie-parser",
-        "cookie"
-      ],
-      "moleculePeers": [
-        "@molecule/api-middleware-cookie-parser"
-      ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "cookie": "2.0.2"
-        },
-        "peerDependencies": {}
-      },
-      "bondWiring": {
-        "type": "none",
-        "bondCategory": "cookie-parser"
-      },
-      "path": "packages/api/bonds/middleware/cookie-parser-fastify",
-      "intentHints": [
-        "fastify cookie parser",
-        "fastify signed cookies",
-        "fastify httponly session cookies"
-      ]
-    },
     "@molecule/api-middleware-cookie-parser-hono": {
       "language": "typescript",
       "runtime": "node",
@@ -21892,48 +21600,6 @@
         "hono cookie parser",
         "signed cookies in workers",
         "cookie hmac verification"
-      ]
-    },
-    "@molecule/api-middleware-cookie-parser-nestjs": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "cookie-parser",
-      "label": "Cookie Parser (NestJS)",
-      "description": "Express-compatible cookies and HMAC signatures for the NestJS server.",
-      "stack": "api",
-      "implements": "@molecule/api-middleware-cookie-parser",
-      "exports": [
-        "cookieParserFactory",
-        "provider",
-        "signCookie",
-        "unsignCookie",
-        "serializeCookie",
-        "CookieOptions"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-middleware-cookie-parser",
-        "cookie"
-      ],
-      "moleculePeers": [
-        "@molecule/api-middleware-cookie-parser"
-      ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "cookie": "2.0.2"
-        },
-        "peerDependencies": {}
-      },
-      "bondWiring": {
-        "type": "none",
-        "bondCategory": "cookie-parser"
-      },
-      "path": "packages/api/bonds/middleware/cookie-parser-nestjs",
-      "intentHints": [
-        "nestjs cookie parser",
-        "nestjs signed cookies",
-        "nestjs httponly session cookies"
       ]
     },
     "@molecule/api-middleware-cors": {
@@ -22030,44 +21696,6 @@
       ],
       "quickStart": "import { setCors, setCorsFactory } from '@molecule/api-middleware-cors'\nimport { provider, corsFactory } from '@molecule/api-middleware-cors-express'\n\nsetCors(provider)\nsetCorsFactory(corsFactory)"
     },
-    "@molecule/api-middleware-cors-fastify": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "cors",
-      "label": "CORS (Fastify)",
-      "description": "Credentialed CORS middleware for the Fastify server.",
-      "stack": "api",
-      "implements": "@molecule/api-middleware-cors",
-      "exports": [
-        "corsFactory",
-        "provider"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-middleware-cors",
-        "cors"
-      ],
-      "moleculePeers": [
-        "@molecule/api-middleware-cors"
-      ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "cors": "2.8.6"
-        },
-        "peerDependencies": {}
-      },
-      "bondWiring": {
-        "type": "none",
-        "bondCategory": "cors"
-      },
-      "path": "packages/api/bonds/middleware/cors-fastify",
-      "intentHints": [
-        "fastify cors",
-        "fastify credentialed cors",
-        "fastify cors preflight"
-      ]
-    },
     "@molecule/api-middleware-cors-hono": {
       "language": "typescript",
       "runtime": "node",
@@ -22104,44 +21732,6 @@
         "hono cors",
         "credentialed browser api",
         "cors preflight on workers"
-      ]
-    },
-    "@molecule/api-middleware-cors-nestjs": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "cors",
-      "label": "CORS (NestJS)",
-      "description": "Credentialed CORS middleware for the NestJS server.",
-      "stack": "api",
-      "implements": "@molecule/api-middleware-cors",
-      "exports": [
-        "corsFactory",
-        "provider"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-middleware-cors",
-        "cors"
-      ],
-      "moleculePeers": [
-        "@molecule/api-middleware-cors"
-      ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "cors": "2.8.6"
-        },
-        "peerDependencies": {}
-      },
-      "bondWiring": {
-        "type": "none",
-        "bondCategory": "cors"
-      },
-      "path": "packages/api/bonds/middleware/cors-nestjs",
-      "intentHints": [
-        "nestjs cors",
-        "nestjs credentialed cors",
-        "nestjs cors preflight"
       ]
     },
     "@molecule/api-middleware-request-logging": {
@@ -27873,7 +27463,6 @@
         "authenticateResourceRoute",
         "idParamSchema",
         "DEFAULT_MAX_LIST_LIMIT",
-        "ResourceRouteRateLimitOptions",
         "rateLimitResourceRoute",
         "ResourceRouteRateLimitOptions",
         "update"
@@ -36306,73 +35895,6 @@
       ],
       "quickStart": "import { createServerFactory } from '@molecule/api-server-default-express'\n\n// In your app's api/src/server.ts these come from the scaffolded files:\n//   import { setupBonds } from './bonds/index.js'\n//   import { runMigrations } from './scripts/migrate.js'\nconst create = createServerFactory({\n  setupBonds,\n  runMigrations,\n  // Router loads lazily AFTER setupBonds() so bond-conditional route\n  // maps see fully-registered providers. The module must export\n  // `router`. In your app: getRouter: () => import('./App/router.js')\n  getRouter: async () => ({ router }),\n})\n\n// Runs migrations → wires bonds → mounts middleware + router at /api →\n// listens on PORT (default 4000). The scaffolded server.ts exports\n// `create` and invokes it when the file is run directly.\nawait create()"
     },
-    "@molecule/api-server-default-fastify": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "feature",
-      "category": "server-default",
-      "label": "API Server Default (Fastify)",
-      "description": "Fastify 5 server, lifecycle manager, and adapter for Molecule resource handlers.",
-      "stack": "api",
-      "selection": "scaffold-only",
-      "exports": [
-        "TaggedError",
-        "classifyTaggedError",
-        "sendSanitizedError",
-        "FastifyLifecycleHandle",
-        "createFastifyLifecycleProvider",
-        "installFastifyLifecycle",
-        "ResourceResponse",
-        "Exchange",
-        "exchangeFor",
-        "runMiddlewareChain",
-        "createResourceRouter",
-        "registerServerCreatedHook",
-        "createServer",
-        "FastifyAdaptedRequest",
-        "ResourceRouter",
-        "FastifyLifecycleOptions",
-        "ServerCreatedHook",
-        "CreateServerOptions"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-bond",
-        "@molecule/api-error-tracking",
-        "@molecule/api-logger",
-        "@molecule/api-middleware-body-parser",
-        "@molecule/api-middleware-cookie-parser",
-        "@molecule/api-middleware-cookie-parser-fastify",
-        "@molecule/api-middleware-cors",
-        "@molecule/api-process-lifecycle",
-        "@molecule/api-resource",
-        "fastify"
-      ],
-      "moleculePeers": [
-        "@molecule/api-bond",
-        "@molecule/api-error-tracking",
-        "@molecule/api-logger",
-        "@molecule/api-middleware-body-parser",
-        "@molecule/api-middleware-cookie-parser",
-        "@molecule/api-middleware-cookie-parser-fastify",
-        "@molecule/api-middleware-cors",
-        "@molecule/api-resource"
-      ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "fastify": "5.12.9"
-        },
-        "peerDependencies": {}
-      },
-      "path": "packages/api/infrastructure/server-default-fastify",
-      "intentHints": [
-        "fastify server",
-        "fastify 5 backend",
-        "fastify molecule api",
-        "fastify resource router"
-      ],
-      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-fastify'\nimport { createServer } from '@molecule/api-server-default-fastify'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env: process.env }),\n  mount: mountDefaultRoutes,\n  production: process.env.NODE_ENV === 'production',\n})\n\nawait app.listen({ host: '0.0.0.0', port: Number(process.env.PORT ?? 4000) })"
-    },
     "@molecule/api-server-default-hono": {
       "language": "typescript",
       "runtime": "node",
@@ -36422,92 +35944,6 @@
         "deno server",
         "workers api"
       ]
-    },
-    "@molecule/api-server-default-nestjs": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "feature",
-      "category": "server-default",
-      "label": "API Server Default (NestJS)",
-      "description": "NestJS server, MoleculeModule DI container, lifecycle manager, and adapter for Molecule resource handlers.",
-      "stack": "api",
-      "selection": "scaffold-only",
-      "exports": [
-        "TaggedError",
-        "classifyTaggedError",
-        "sendSanitizedError",
-        "MoleculeExceptionFilter",
-        "NestLifecycleHandle",
-        "createNestLifecycleProvider",
-        "installNestLifecycle",
-        "MOLECULE_BOND_REGISTRY",
-        "MOLECULE_LIFECYCLE_PROVIDER",
-        "moleculeBondToken",
-        "createBondProvider",
-        "MoleculeBondService",
-        "MoleculeModule",
-        "ResourceResponse",
-        "Exchange",
-        "exchangeFor",
-        "runMiddlewareChain",
-        "createResourceRouter",
-        "registerServerCreatedHook",
-        "createServer",
-        "NestAdaptedRequest",
-        "ResourceRouter",
-        "MoleculeBondSpec",
-        "MoleculeModuleOptions",
-        "NestLifecycleOptions",
-        "ServerCreatedHook",
-        "CreateServerOptions"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-bond",
-        "@molecule/api-error-tracking",
-        "@molecule/api-logger",
-        "@molecule/api-middleware-body-parser",
-        "@molecule/api-middleware-cookie-parser",
-        "@molecule/api-middleware-cookie-parser-nestjs",
-        "@molecule/api-middleware-cors",
-        "@molecule/api-process-lifecycle",
-        "@molecule/api-resource",
-        "@nestjs/common",
-        "@nestjs/core",
-        "@nestjs/platform-express",
-        "express",
-        "reflect-metadata",
-        "rxjs"
-      ],
-      "moleculePeers": [
-        "@molecule/api-bond",
-        "@molecule/api-error-tracking",
-        "@molecule/api-logger",
-        "@molecule/api-middleware-body-parser",
-        "@molecule/api-middleware-cookie-parser",
-        "@molecule/api-middleware-cookie-parser-nestjs",
-        "@molecule/api-middleware-cors",
-        "@molecule/api-resource"
-      ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "@nestjs/common": "12.6.3",
-          "@nestjs/core": "12.6.3",
-          "@nestjs/platform-express": "12.6.3",
-          "express": "5.3.0",
-          "reflect-metadata": "0.2.2",
-          "rxjs": "7.8.2"
-        },
-        "peerDependencies": {}
-      },
-      "path": "packages/api/infrastructure/server-default-nestjs",
-      "intentHints": [
-        "nestjs server",
-        "nestjs backend",
-        "nestjs molecule api",
-        "nestjs moleculemodule di"
-      ],
-      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-nestjs'\nimport { createServer } from '@molecule/api-server-default-nestjs'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env: process.env }),\n  mount: mountDefaultRoutes,\n  production: process.env.NODE_ENV === 'production',\n})\n\nawait app.listen(Number(process.env.PORT ?? 4000), '0.0.0.0')"
     },
     "@molecule/api-shipping": {
       "language": "typescript",
@@ -126772,7 +126208,7 @@
       "@molecule/api-queue@1.1.2": null,
       "@molecule/api-quiz-grading@1.0.4": null,
       "@molecule/api-rank-score@1.0.4": null,
-      "@molecule/api-rate-limit-memory@1.1.1": null,
+      "@molecule/api-rate-limit-memory@1.1.2": null,
       "@molecule/api-rate-limit-redis@1.1.0": null,
       "@molecule/api-rate-limit@1.1.1": null,
       "@molecule/api-realtime-rooms@1.0.5": null,
@@ -126832,7 +126268,7 @@
       "@molecule/api-resource-version-history@1.0.11": null,
       "@molecule/api-resource-wiki-page@1.1.2": null,
       "@molecule/api-resource-workspace@1.0.13": null,
-      "@molecule/api-resource@1.6.0": null,
+      "@molecule/api-resource@1.7.0": null,
       "@molecule/api-scheduler-cloudflare@1.0.6": null,
       "@molecule/api-scheduler-default@1.0.4": null,
       "@molecule/api-scheduler-postgresql@1.1.5": ">=20",
@@ -126891,7 +126327,7 @@
       "@molecule/api-uptime-fetch@1.1.1": null,
       "@molecule/api-uptime-molecule@1.2.0": null,
       "@molecule/api-uptime@1.1.0": null,
-      "@molecule/api-utilities-validation@1.0.4": ">=20",
+      "@molecule/api-utilities-validation@1.0.5": ">=20",
       "@molecule/api-video-meetings-zoom@1.0.3": null,
       "@molecule/api-video-meetings@1.0.4": null,
       "@molecule/api-video-render@2.0.4": null,
@@ -127220,7 +126656,7 @@
       "@molecule/app-detail-page-layout-svelte@1.1.4": ">=20",
       "@molecule/app-detail-page-layout-vue@1.1.2": ">=20",
       "@molecule/app-device-calendar@1.0.5": null,
-      "@molecule/app-device@1.0.3": null,
+      "@molecule/app-device@1.1.0": null,
       "@molecule/app-diff-viewer-angular@1.1.1": ">=20",
       "@molecule/app-diff-viewer-react@4.1.1": null,
       "@molecule/app-diff-viewer-solid@1.1.1": ">=20",
@@ -128070,12 +127506,12 @@
       "@molecule/app-root-error-boundary-svelte@1.1.1": ">=20",
       "@molecule/app-root-error-boundary-vue@1.1.1": ">=20",
       "@molecule/app-routing-angular-router@1.4.2": ">=20",
-      "@molecule/app-routing-next@1.1.1": null,
+      "@molecule/app-routing-next@1.1.2": null,
       "@molecule/app-routing-react-navigation@1.1.2": null,
       "@molecule/app-routing-react-router@1.10.2": ">=20",
       "@molecule/app-routing-solid-router@1.4.1": ">=20",
-      "@molecule/app-routing-sveltekit@3.0.1": ">=20",
-      "@molecule/app-routing-vue-router@1.4.1": ">=20",
+      "@molecule/app-routing-sveltekit@3.0.2": ">=20",
+      "@molecule/app-routing-vue-router@1.4.2": ">=20",
       "@molecule/app-routing@1.5.3": null,
       "@molecule/app-rule-builder-angular@1.1.1": ">=20",
       "@molecule/app-rule-builder-react@4.2.1": null,
@@ -128227,7 +127663,7 @@
       "@molecule/app-survey-question-solid@2.0.1": ">=20",
       "@molecule/app-survey-question-svelte@2.0.1": ">=20",
       "@molecule/app-survey-question-vue@2.0.1": ">=20",
-      "@molecule/app-svelte@4.0.3": ">=20",
+      "@molecule/app-svelte@4.0.4": ">=20",
       "@molecule/app-tab-filter-angular@1.1.2": ">=20",
       "@molecule/app-tab-filter-react@4.2.1": null,
       "@molecule/app-tab-filter-solid@1.1.2": ">=20",
@@ -128332,7 +127768,7 @@
       "@molecule/app-vote-cluster-solid@1.1.1": ">=20",
       "@molecule/app-vote-cluster-svelte@1.1.2": ">=20",
       "@molecule/app-vote-cluster-vue@1.1.1": ">=20",
-      "@molecule/app-vue@4.0.2": ">=20",
+      "@molecule/app-vue@4.0.3": ">=20",
       "@molecule/app-weather-card-angular@1.1.3": ">=20",
       "@molecule/app-weather-card-react@4.1.2": null,
       "@molecule/app-weather-card-solid@1.1.2": ">=20",
@@ -128927,7 +128363,7 @@
       "@molecule/api-quiz-grading": "1.0.4",
       "@molecule/api-rank-score": "1.0.4",
       "@molecule/api-rate-limit": "1.1.1",
-      "@molecule/api-rate-limit-memory": "1.1.1",
+      "@molecule/api-rate-limit-memory": "1.1.2",
       "@molecule/api-rate-limit-redis": "1.1.0",
       "@molecule/api-realtime": "1.0.4",
       "@molecule/api-realtime-rooms": "1.0.5",
@@ -128939,7 +128375,7 @@
       "@molecule/api-reporting": "1.0.4",
       "@molecule/api-reporting-database": "1.0.6",
       "@molecule/api-reputation": "1.0.6",
-      "@molecule/api-resource": "1.6.0",
+      "@molecule/api-resource": "1.7.0",
       "@molecule/api-resource-activity-feed": "1.0.9",
       "@molecule/api-resource-address": "1.0.9",
       "@molecule/api-resource-ai-conversation": "1.0.10",
@@ -129028,7 +128464,7 @@
       "@molecule/api-uploads": "1.4.1",
       "@molecule/api-uploads-filesystem": "1.2.2",
       "@molecule/api-uploads-s3": "1.3.3",
-      "@molecule/api-utilities-validation": "1.0.4",
+      "@molecule/api-utilities-validation": "1.0.5",
       "@molecule/api-video-meetings": "1.0.4",
       "@molecule/api-video-meetings-zoom": "1.0.3",
       "@molecule/api-video-render": "2.0.4",
@@ -129148,7 +128584,7 @@
       "@molecule/app-day-timeline-react": "4.1.3",
       "@molecule/app-detail-header-react": "4.1.1",
       "@molecule/app-detail-page-layout-react": "4.1.1",
-      "@molecule/app-device": "1.0.3",
+      "@molecule/app-device": "1.1.0",
       "@molecule/app-device-calendar": "1.0.5",
       "@molecule/app-diff-viewer-react": "4.1.1",
       "@molecule/app-drag-drop": "1.2.1",
@@ -129489,10 +128925,10 @@
       "@molecule/app-rich-text-quill": "1.0.10",
       "@molecule/app-root-error-boundary-react": "1.1.1",
       "@molecule/app-routing": "1.5.3",
-      "@molecule/app-routing-next": "1.1.1",
+      "@molecule/app-routing-next": "1.1.2",
       "@molecule/app-routing-react-navigation": "1.1.2",
       "@molecule/app-routing-react-router": "1.10.2",
-      "@molecule/app-routing-vue-router": "1.4.1",
+      "@molecule/app-routing-vue-router": "1.4.2",
       "@molecule/app-rule-builder-react": "4.2.1",
       "@molecule/app-safe-link-react": "1.1.1",
       "@molecule/app-screen-orientation": "1.0.5",
@@ -129539,7 +128975,7 @@
       "@molecule/app-styling-tailwind": "1.1.1",
       "@molecule/app-subscription-plan-card-react": "4.1.1",
       "@molecule/app-survey-question-react": "5.0.1",
-      "@molecule/app-svelte": "4.0.3",
+      "@molecule/app-svelte": "4.0.4",
       "@molecule/app-tab-filter-react": "4.2.1",
       "@molecule/app-tag-input-react": "5.0.2",
       "@molecule/app-theme": "1.0.4",
@@ -129582,7 +129018,7 @@
       "@molecule/app-virtual-scroll-tanstack": "1.0.4",
       "@molecule/app-vite-config-default": "1.12.1",
       "@molecule/app-vote-cluster-react": "4.1.1",
-      "@molecule/app-vue": "4.0.2",
+      "@molecule/app-vue": "4.0.3",
       "@molecule/app-weather-card-react": "4.1.2",
       "@molecule/app-webhook-inspector-react": "4.1.2",
       "@molecule/app-whiteboard-canvas-react": "4.1.0",
@@ -129698,7 +129134,7 @@
       "@molecule/app-locales-webhook-inspector": "1.2.0",
       "@molecule/app-routing-angular-router": "1.4.2",
       "@molecule/app-routing-solid-router": "1.4.1",
-      "@molecule/app-routing-sveltekit": "3.0.1",
+      "@molecule/app-routing-sveltekit": "3.0.2",
       "@molecule/app-auth-ui-angular": "1.2.3",
       "@molecule/app-auth-ui-solid": "1.1.3",
       "@molecule/app-auth-ui-svelte": "1.1.2",
@@ -130597,6 +130033,571 @@
       "@molecule/api-middleware-cookie-parser-fastify": "1.1.0",
       "@molecule/api-middleware-cors-fastify": "1.1.0",
       "@molecule/api-server-default-fastify": "1.1.0"
+    }
+  },
+  "pendingPackages": {
+    "@molecule/api-bonds-default-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "bonds-default",
+      "label": "API Bonds Default (Fastify)",
+      "description": "Default Fastify 5 server bonds for middleware, session authentication, and resources.",
+      "stack": "api",
+      "selection": "scaffold-only",
+      "exports": [
+        "mountDefaultRoutes",
+        "DefaultResourceRouter",
+        "setupDefaultBonds",
+        "DefaultFastifyBondsOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-bond",
+        "@molecule/api-config",
+        "@molecule/api-config-env",
+        "@molecule/api-database",
+        "@molecule/api-emails",
+        "@molecule/api-emails-capture",
+        "@molecule/api-i18n",
+        "@molecule/api-jwt",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-body-parser-fastify",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-middleware-cors-fastify",
+        "@molecule/api-password",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-rate-limit",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-resource",
+        "@molecule/api-resource-device",
+        "@molecule/api-resource-user",
+        "@molecule/api-server-default-fastify"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-config",
+        "@molecule/api-config-env",
+        "@molecule/api-database",
+        "@molecule/api-emails",
+        "@molecule/api-emails-capture",
+        "@molecule/api-i18n",
+        "@molecule/api-jwt",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-body-parser-fastify",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-middleware-cors-fastify",
+        "@molecule/api-password",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-rate-limit",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-resource",
+        "@molecule/api-resource-device",
+        "@molecule/api-resource-user",
+        "@molecule/api-server-default-fastify"
+      ],
+      "path": "packages/api/infrastructure/bonds-default-fastify",
+      "intentHints": [
+        "fastify api setup",
+        "fastify default bonds",
+        "fastify auth and database"
+      ],
+      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-fastify'\nimport { createServer } from '@molecule/api-server-default-fastify'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env }),\n  mount: mountDefaultRoutes,\n  production: env.NODE_ENV === 'production',\n})"
+    },
+    "@molecule/api-bonds-default-nestjs": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "bonds-default",
+      "label": "API Bonds Default (NestJS)",
+      "description": "Default NestJS server bonds for middleware, session authentication, and resources.",
+      "stack": "api",
+      "selection": "scaffold-only",
+      "exports": [
+        "mountDefaultRoutes",
+        "DefaultResourceRouter",
+        "setupDefaultBonds",
+        "DefaultNestBondsOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-bond",
+        "@molecule/api-config",
+        "@molecule/api-config-env",
+        "@molecule/api-database",
+        "@molecule/api-emails",
+        "@molecule/api-emails-capture",
+        "@molecule/api-i18n",
+        "@molecule/api-jwt",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-body-parser-nestjs",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-nestjs",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-middleware-cors-nestjs",
+        "@molecule/api-password",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-rate-limit",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-resource",
+        "@molecule/api-resource-device",
+        "@molecule/api-resource-user",
+        "@molecule/api-server-default-nestjs"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-config",
+        "@molecule/api-config-env",
+        "@molecule/api-database",
+        "@molecule/api-emails",
+        "@molecule/api-emails-capture",
+        "@molecule/api-i18n",
+        "@molecule/api-jwt",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-body-parser-nestjs",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-nestjs",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-middleware-cors-nestjs",
+        "@molecule/api-password",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-rate-limit",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-resource",
+        "@molecule/api-resource-device",
+        "@molecule/api-resource-user",
+        "@molecule/api-server-default-nestjs"
+      ],
+      "path": "packages/api/infrastructure/bonds-default-nestjs",
+      "intentHints": [
+        "nestjs api setup",
+        "nestjs default bonds",
+        "nestjs auth and database"
+      ],
+      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-nestjs'\nimport { createServer } from '@molecule/api-server-default-nestjs'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env }),\n  mount: mountDefaultRoutes,\n  production: env.NODE_ENV === 'production',\n})"
+    },
+    "@molecule/api-middleware-body-parser-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "body-parser",
+      "label": "Body Parser (Fastify)",
+      "description": "Bounded JSON, URL-encoded, raw, and multipart body parsing for the Fastify server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-body-parser",
+      "exports": [
+        "isUrlEncoded",
+        "isMultipartBody",
+        "provider",
+        "jsonParserFactory",
+        "rawParserFactory",
+        "RawParserOptions",
+        "FastifyBodyRequest",
+        "formatByteLimit",
+        "acceptsType",
+        "uploadParserFactory"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-i18n",
+        "@molecule/api-middleware-body-parser",
+        "busboy"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-i18n",
+        "@molecule/api-middleware-body-parser"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "busboy": "1.6.0"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "body-parser"
+      },
+      "path": "packages/api/bonds/middleware/body-parser-fastify",
+      "intentHints": [
+        "fastify json parser",
+        "fastify multipart uploads",
+        "fastify form body parser"
+      ]
+    },
+    "@molecule/api-middleware-body-parser-nestjs": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "body-parser",
+      "label": "Body Parser (NestJS)",
+      "description": "Bounded JSON, URL-encoded, raw, and multipart body parsing for the NestJS server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-body-parser",
+      "exports": [
+        "isUrlEncoded",
+        "isMultipartBody",
+        "provider",
+        "jsonParserFactory",
+        "rawParserFactory",
+        "RawParserOptions",
+        "NestBodyRequest",
+        "formatByteLimit",
+        "acceptsType",
+        "uploadParserFactory"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-i18n",
+        "@molecule/api-middleware-body-parser",
+        "busboy"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-i18n",
+        "@molecule/api-middleware-body-parser"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "busboy": "1.6.0"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "body-parser"
+      },
+      "path": "packages/api/bonds/middleware/body-parser-nestjs",
+      "intentHints": [
+        "nestjs json parser",
+        "nestjs multipart uploads",
+        "nestjs form body parser"
+      ]
+    },
+    "@molecule/api-middleware-cookie-parser-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "cookie-parser",
+      "label": "Cookie Parser (Fastify)",
+      "description": "Express-compatible cookies and HMAC signatures for the Fastify server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-cookie-parser",
+      "exports": [
+        "cookieParserFactory",
+        "provider",
+        "signCookie",
+        "unsignCookie",
+        "serializeCookie",
+        "CookieOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-middleware-cookie-parser",
+        "cookie"
+      ],
+      "moleculePeers": [
+        "@molecule/api-middleware-cookie-parser"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "cookie": "2.0.2"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "cookie-parser"
+      },
+      "path": "packages/api/bonds/middleware/cookie-parser-fastify",
+      "intentHints": [
+        "fastify cookie parser",
+        "fastify signed cookies",
+        "fastify httponly session cookies"
+      ]
+    },
+    "@molecule/api-middleware-cookie-parser-nestjs": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "cookie-parser",
+      "label": "Cookie Parser (NestJS)",
+      "description": "Express-compatible cookies and HMAC signatures for the NestJS server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-cookie-parser",
+      "exports": [
+        "cookieParserFactory",
+        "provider",
+        "signCookie",
+        "unsignCookie",
+        "serializeCookie",
+        "CookieOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-middleware-cookie-parser",
+        "cookie"
+      ],
+      "moleculePeers": [
+        "@molecule/api-middleware-cookie-parser"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "cookie": "2.0.2"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "cookie-parser"
+      },
+      "path": "packages/api/bonds/middleware/cookie-parser-nestjs",
+      "intentHints": [
+        "nestjs cookie parser",
+        "nestjs signed cookies",
+        "nestjs httponly session cookies"
+      ]
+    },
+    "@molecule/api-middleware-cors-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "cors",
+      "label": "CORS (Fastify)",
+      "description": "Credentialed CORS middleware for the Fastify server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-cors",
+      "exports": [
+        "corsFactory",
+        "provider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-middleware-cors",
+        "cors"
+      ],
+      "moleculePeers": [
+        "@molecule/api-middleware-cors"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "cors": "2.8.6"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "cors"
+      },
+      "path": "packages/api/bonds/middleware/cors-fastify",
+      "intentHints": [
+        "fastify cors",
+        "fastify credentialed cors",
+        "fastify cors preflight"
+      ]
+    },
+    "@molecule/api-middleware-cors-nestjs": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "cors",
+      "label": "CORS (NestJS)",
+      "description": "Credentialed CORS middleware for the NestJS server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-cors",
+      "exports": [
+        "corsFactory",
+        "provider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-middleware-cors",
+        "cors"
+      ],
+      "moleculePeers": [
+        "@molecule/api-middleware-cors"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "cors": "2.8.6"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "cors"
+      },
+      "path": "packages/api/bonds/middleware/cors-nestjs",
+      "intentHints": [
+        "nestjs cors",
+        "nestjs credentialed cors",
+        "nestjs cors preflight"
+      ]
+    },
+    "@molecule/api-server-default-fastify": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "server-default",
+      "label": "API Server Default (Fastify)",
+      "description": "Fastify 5 server, lifecycle manager, and adapter for Molecule resource handlers.",
+      "stack": "api",
+      "selection": "scaffold-only",
+      "exports": [
+        "TaggedError",
+        "classifyTaggedError",
+        "sendSanitizedError",
+        "FastifyLifecycleHandle",
+        "createFastifyLifecycleProvider",
+        "installFastifyLifecycle",
+        "ResourceResponse",
+        "Exchange",
+        "exchangeFor",
+        "runMiddlewareChain",
+        "createResourceRouter",
+        "registerServerCreatedHook",
+        "createServer",
+        "FastifyAdaptedRequest",
+        "ResourceRouter",
+        "FastifyLifecycleOptions",
+        "ServerCreatedHook",
+        "CreateServerOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-bond",
+        "@molecule/api-error-tracking",
+        "@molecule/api-logger",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-process-lifecycle",
+        "@molecule/api-resource",
+        "fastify"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-error-tracking",
+        "@molecule/api-logger",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-fastify",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-resource"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "fastify": "5.12.9"
+        },
+        "peerDependencies": {}
+      },
+      "path": "packages/api/infrastructure/server-default-fastify",
+      "intentHints": [
+        "fastify server",
+        "fastify 5 backend",
+        "fastify molecule api",
+        "fastify resource router"
+      ],
+      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-fastify'\nimport { createServer } from '@molecule/api-server-default-fastify'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env: process.env }),\n  mount: mountDefaultRoutes,\n  production: process.env.NODE_ENV === 'production',\n})\n\nawait app.listen({ host: '0.0.0.0', port: Number(process.env.PORT ?? 4000) })"
+    },
+    "@molecule/api-server-default-nestjs": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "server-default",
+      "label": "API Server Default (NestJS)",
+      "description": "NestJS server, MoleculeModule DI container, lifecycle manager, and adapter for Molecule resource handlers.",
+      "stack": "api",
+      "selection": "scaffold-only",
+      "exports": [
+        "TaggedError",
+        "classifyTaggedError",
+        "sendSanitizedError",
+        "MoleculeExceptionFilter",
+        "NestLifecycleHandle",
+        "createNestLifecycleProvider",
+        "installNestLifecycle",
+        "MOLECULE_BOND_REGISTRY",
+        "MOLECULE_LIFECYCLE_PROVIDER",
+        "moleculeBondToken",
+        "createBondProvider",
+        "MoleculeBondService",
+        "MoleculeModule",
+        "ResourceResponse",
+        "Exchange",
+        "exchangeFor",
+        "runMiddlewareChain",
+        "createResourceRouter",
+        "registerServerCreatedHook",
+        "createServer",
+        "NestAdaptedRequest",
+        "ResourceRouter",
+        "MoleculeBondSpec",
+        "MoleculeModuleOptions",
+        "NestLifecycleOptions",
+        "ServerCreatedHook",
+        "CreateServerOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-bond",
+        "@molecule/api-error-tracking",
+        "@molecule/api-logger",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-nestjs",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-process-lifecycle",
+        "@molecule/api-resource",
+        "@nestjs/common",
+        "@nestjs/core",
+        "@nestjs/platform-express",
+        "express",
+        "reflect-metadata",
+        "rxjs"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-error-tracking",
+        "@molecule/api-logger",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-nestjs",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-resource"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "@nestjs/common": "12.6.3",
+          "@nestjs/core": "12.6.3",
+          "@nestjs/platform-express": "12.6.3",
+          "express": "5.3.0",
+          "reflect-metadata": "0.2.2",
+          "rxjs": "7.8.2"
+        },
+        "peerDependencies": {}
+      },
+      "path": "packages/api/infrastructure/server-default-nestjs",
+      "intentHints": [
+        "nestjs server",
+        "nestjs backend",
+        "nestjs molecule api",
+        "nestjs moleculemodule di"
+      ],
+      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-nestjs'\nimport { createServer } from '@molecule/api-server-default-nestjs'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env: process.env }),\n  mount: mountDefaultRoutes,\n  production: process.env.NODE_ENV === 'production',\n})\n\nawait app.listen(Number(process.env.PORT ?? 4000), '0.0.0.0')"
     }
   }
 }

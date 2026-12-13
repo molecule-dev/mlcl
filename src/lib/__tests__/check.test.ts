@@ -1128,3 +1128,37 @@ describe('formatCheckReport', () => {
     expect(persistedLog).toContain(unusedWarning!)
   })
 })
+
+describe('Ruby check discovery', () => {
+  it('only plans Rails commands for a Molecule Gemfile', () => {
+    const root = fixtureDir({ Gemfile: '', 'unrelated/Gemfile': '' })
+    expect(discoverPackages(root)).toEqual([])
+    writeFileSync(join(root, 'molecule.ruby.json'), '{}')
+    const { steps } = planCheckSteps(discoverPackages(root), { budgetMs: BUDGET })
+    expect(steps.map((step) => step.command)).toEqual([
+      'bundle exec ruby -c config.ru',
+      'bundle exec rubocop',
+      'bundle exec ruby -r ./config/environment -e "Rails.application.eager_load!"',
+      'bundle exec rspec',
+    ])
+  })
+
+  it('checks both the React app and Rails API in a workspace', () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({ private: true, workspaces: ['app'] }),
+      'api/Gemfile': '',
+      'api/molecule.ruby.json': '{}',
+      'app/package.json': JSON.stringify({ scripts: { lint: 'eslint .', test: 'vitest run' } }),
+    })
+    const { steps } = planCheckSteps(discoverPackages(root), {
+      budgetMs: BUDGET,
+      steps: ['lint', 'unit'],
+    })
+    expect(steps.map((step) => step.name).sort()).toEqual([
+      'lint (api)',
+      'lint (app)',
+      'unit (api)',
+      'unit (app)',
+    ])
+  })
+})

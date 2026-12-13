@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+source 'https://rubygems.org'
+
+gem 'aws-sdk-s3', '~> 1.247'
+gem 'aws-sdk-sesv2', '~> 1.127', require: false
+gem 'bcrypt', '~> 3.1'
+gem 'bunny', '~> 2.24'
+gem 'casbin-ruby', '~> 1.1', require: false
+gem 'dalli', '~> 3.2'
+gem 'faye-websocket', '~> 0.12'
+gem 'jwt', '~> 3.1'
+gem 'molecule-api', git: 'https://github.com/molecule-dev/molecule.git',
+                    ref: '__MOLECULE_SHA__', glob: 'ruby/molecule-api.gemspec'
+gem 'pg', '~> 1.6'
+gem 'posthog-ruby', '~> 3.46', require: false
+gem 'puma', '~> 7.0'
+gem 'rails', '~> 8.1.0'
+gem 'redis', '~> 5.4'
+gem 'rotp', '~> 6.4'
+gem 'rqrcode', '~> 3.2'
+gem 'rspec', '~> 3.13'
+gem 'rubocop', '~> 1.80', require: false
+gem 'sqlite3', '~> 2.7'

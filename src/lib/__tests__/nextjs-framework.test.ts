@@ -189,9 +189,26 @@ describe('unified create --backend options', () => {
     }
   }
 
-  it('exposes node, python, go, rust, and java explicitly in Create.flags.backend.options', () => {
-    expect(Create.flags.backend.options).toEqual(['node', 'python', 'go', 'rust', 'java'])
-    expect(Create.flags.language.options).toEqual(['typescript', 'go', 'rust', 'java'])
+  it('exposes node, python, go, rust, ruby, and java explicitly in Create.flags.backend.options', () => {
+    expect(Create.flags.backend.options).toEqual(['node', 'python', 'go', 'rust', 'ruby', 'java'])
+    expect(Create.flags.language.options).toEqual(['typescript', 'go', 'rust', 'ruby', 'java'])
+  })
+
+  it.each([['--backend'], ['--language']])(
+    'creates a standalone Ruby API with %s ruby',
+    async (flag) => {
+      const { root, result } = await runCreate('ruby-api', flag, 'ruby')
+      expect(result).toMatchObject({ ok: true, type: 'api', backend: 'ruby' })
+      expect(existsSync(join(root, 'Gemfile'))).toBe(true)
+      expect(existsSync(join(root, 'molecule.ruby.json'))).toBe(true)
+    },
+  )
+
+  it('refuses conflicting Ruby backend selectors before creating files', async () => {
+    await expect(
+      runCreate('ruby-conflict', '--backend', 'ruby', '--language', 'rust'),
+    ).rejects.toThrow('--backend and --language must select the same backend.')
+    expect(existsSync(join(scratch, 'ruby-conflict'))).toBe(false)
   })
 
   it.each([['--backend'], ['--language']])(
