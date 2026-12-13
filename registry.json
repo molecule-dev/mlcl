@@ -126187,8 +126187,8 @@
     "vue": {
       "label": "Vue",
       "dependencies": {
-        "vue": "3.5.47",
-        "vue-router": "5.5.3"
+        "vue": "3.5.44",
+        "vue-router": "5.4.0"
       },
       "devDependencies": {
         "@vitejs/plugin-vue": "6.0.7",
@@ -126616,8 +126616,8 @@
       "dependencies": {
         "h3": "1.15.11",
         "nuxt": "4.7.1",
-        "vue": "3.5.47",
-        "vue-router": "5.5.3"
+        "vue": "3.5.44",
+        "vue-router": "5.4.0"
       },
       "devDependencies": {
         "@vitejs/plugin-vue": "6.1.1",
@@ -128872,6 +128872,7 @@
       "nuxt@4.7.1": "^22.22.3 || ^24.15.0 || >=26.0.0",
       "otplib@13.5.0": null,
       "parakeet.js@1.4.4": null,
+      "parse5@8.1.1": null,
       "pdf-lib@1.17.1": null,
       "pdfjs-dist@6.5.438": ">=22.13.0 || >=24",
       "pdfkit@0.19.1": null,
