@@ -5917,7 +5917,22 @@ function generateServerContentHeuristic(
   lines.push(`        try {`)
   lines.push(`          const parsedOrigin = new URL(origin)`)
   lines.push(`          const expectedOrigin = \`\${req.protocol}://\${host}\``)
-  lines.push(`          crossOrigin = parsedOrigin.origin !== expectedOrigin && !isAllowedOrigin`)
+  lines.push(`          // Behind a TLS-terminating reverse proxy (e.g. dev preview proxy with`)
+  lines.push(
+    `          // changeOrigin: false and TRUST_PROXY unset), Express sees req.protocol === 'http'`,
+  )
+  lines.push(
+    `          // while the browser sends Origin: https://<host> and Sec-Fetch-Site: same-origin.`,
+  )
+  lines.push(`          const sameOriginBehindTlsProxy =`)
+  lines.push(`            secFetchSite === 'same-origin' &&`)
+  lines.push(`            parsedOrigin.protocol === 'https:' &&`)
+  lines.push(`            req.protocol === 'http' &&`)
+  lines.push(`            parsedOrigin.origin === new URL(\`https://\${host}\`).origin`)
+  lines.push(`          crossOrigin =`)
+  lines.push(
+    `            parsedOrigin.origin !== expectedOrigin && !sameOriginBehindTlsProxy && !isAllowedOrigin`,
+  )
   lines.push(`        } catch (_error) {`)
   lines.push(`          // Malformed Origin header is treated as cross-origin.`)
   lines.push(`          crossOrigin = true`)

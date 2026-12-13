@@ -55,10 +55,12 @@ import {
   loadAppFrameworks,
   loadRegistry,
 } from '../lib/registry.js'
+import { changeRubyProject, detectRubyProject } from '../lib/ruby-project.js'
 import { addRustPackages, detectRustProject } from '../lib/rust-project.js'
 import { getTemplatesDir } from '../lib/scaffold.js'
 import { scaffoldOnlyNames } from '../lib/scaffold-only.js'
 import { createSpinner } from '../lib/spinner.js'
+import { changeSwiftBonds, swiftAppDirectory } from '../lib/swift-bonds.js'
 import { setTelemetryContext } from '../lib/telemetry.js'
 import { describeWebOnlyChains, rendererFramework } from '../lib/web-only.js'
 
@@ -188,6 +190,14 @@ export default class Add extends Command {
     let named = (argv as string[]).filter((argument) => argument.length > 0)
     if (named.length === 0 && !flags.capability) this.error(t('commands.add.errors.missingName'))
 
+    const swift = swiftAppDirectory(process.cwd())
+    if (swift && named.some((name) => name.startsWith('@molecule/app-'))) {
+      if (flags.dev || flags.capability || named.some((name) => !name.startsWith('@molecule/app-')))
+        this.error('Add Swift app bindings separately from API and development dependencies.')
+      await changeSwiftBonds(swift, named, { inject: flags.inject })
+      this.log(`Wired ${named.join(', ')} in ${swift}`)
+      return
+    }
     const pythonRoot = detectPythonProject(process.cwd())
     if (
       pythonRoot &&
@@ -247,6 +257,14 @@ export default class Add extends Command {
       }
       await changeCSharpProject(csharp, csharpNames, flags.inject)
       this.log(`Updated C# API packages in ${csharp}`)
+      return
+    }
+    const ruby = detectRubyProject(process.cwd())
+    if (ruby && named.some((item) => item.startsWith('@molecule/api-'))) {
+      if (flags.dev || named.some((item) => !item.startsWith('@molecule/api-')))
+        this.error('Add Ruby API dependencies separately.')
+      await changeRubyProject(ruby, named, Boolean(flags.inject))
+      this.log(`Updated Ruby API packages in ${ruby}`)
       return
     }
     const rust = detectRustProject(process.cwd())
@@ -565,8 +583,11 @@ export default class Add extends Command {
         : serviceWorkerPackageFor(names)
     const workerAdded = worker !== undefined && !(worker in projected)
     const roots = Object.keys(projected)
+    const addedSeeds = workerAdded ? [...names, worker] : names
     if (workerAdded) roots.push(worker)
-    const { missing, refused } = inspectMoleculePeers(roots, undefined, framework, names)
+    const { missing, refused } = inspectMoleculePeers(roots, undefined, framework, addedSeeds, [], {
+      scopeToRequested: true,
+    })
     if (refused.length > 0) {
       p.cancel(t('commands.add.errors.webOnly', { list: describeWebOnlyChains(refused) }))
       this.exit(1)
