@@ -5,19 +5,64 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # Daily full-fleet backstop so every native SDK, backend, SSR, and visual-parity
+  # suite still runs regularly even when push/PR runs are scoped by scripts/ci-scope.mjs.
+  schedule:
+    - cron: '0 8 * * *'
 
 # Supersede, don't stack. Without this, every push starts a full build + test run
 # that goes to completion even after newer commits have landed, so several run at
 # once and all but the last answer a question nobody is asking any more. Only the
 # newest commit's result is meaningful. Nothing here publishes or deploys, so
 # there is no irreversible work to protect — cancel freely.
+# Keep scheduled daily runs in their own group so they never cancel an in-flight push.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'schedule' && 'daily' || 'change' }}
   cancel-in-progress: true
 
 jobs:
-  java-scaffolds:
+  changes:
     runs-on: ubuntu-latest
+    outputs:
+      java: ${{ steps.scope.outputs.java }}
+      elixir: ${{ steps.scope.outputs.elixir }}
+      kotlin: ${{ steps.scope.outputs.kotlin }}
+      flutter: ${{ steps.scope.outputs.flutter }}
+      ruby: ${{ steps.scope.outputs.ruby }}
+      python: ${{ steps.scope.outputs.python }}
+      csharp: ${{ steps.scope.outputs.csharp }}
+      rust: ${{ steps.scope.outputs.rust }}
+      php: ${{ steps.scope.outputs.php }}
+      go: ${{ steps.scope.outputs.go }}
+      swift: ${{ steps.scope.outputs.swift }}
+      tauri: ${{ steps.scope.outputs.tauri }}
+      hono: ${{ steps.scope.outputs.hono }}
+      fastify: ${{ steps.scope.outputs.fastify }}
+      nestjs: ${{ steps.scope.outputs.nestjs }}
+      framework_scaffolds: ${{ steps.scope.outputs.framework_scaffolds }}
+      nextjs: ${{ steps.scope.outputs.nextjs }}
+      astro: ${{ steps.scope.outputs.astro }}
+      sveltekit: ${{ steps.scope.outputs.sveltekit }}
+      nuxt: ${{ steps.scope.outputs.nuxt }}
+      visual_parity: ${{ steps.scope.outputs.visual_parity }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Compute CI scaffold scope
+        id: scope
+        shell: bash
+        run: node scripts/ci-scope.mjs >> "$GITHUB_OUTPUT"
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+
+  java-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.java == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
       MVNW_VERBOSE: 'true'
@@ -92,6 +137,8 @@ jobs:
           if-no-files-found: error
 
   elixir-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.elixir == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -171,6 +218,8 @@ jobs:
           if-no-files-found: error
 
   kotlin-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.kotlin == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -197,6 +246,8 @@ jobs:
           if-no-files-found: error
 
   flutter-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.flutter == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -225,6 +276,8 @@ jobs:
           if-no-files-found: error
 
   ruby-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.ruby == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
@@ -287,7 +340,10 @@ jobs:
           if-no-files-found: error
 
   python-backend:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.python == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     services:
       rabbitmq:
         image: rabbitmq:4.2-alpine
@@ -512,6 +568,8 @@ jobs:
         working-directory: mlcl
 
   hono-backends:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.hono == 'true' }}
     name: Hono Chromium / ${{ matrix.runtime }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -560,6 +618,8 @@ jobs:
           if-no-files-found: error
 
   fastify-backend:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.fastify == 'true' }}
     name: Fastify Chromium
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -617,6 +677,8 @@ jobs:
           if-no-files-found: error
 
   nestjs-backend:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.nestjs == 'true' }}
     name: NestJS Chromium
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -676,9 +738,13 @@ jobs:
   # Each app framework's fresh scaffold passes its own scripts, installed from npm at the
   # registry's pins (framework-scaffolds.yml).
   framework-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.framework_scaffolds == 'true' }}
     uses: ./.github/workflows/framework-scaffolds.yml
 
   nextjs-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.nextjs == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -704,6 +770,8 @@ jobs:
           if-no-files-found: error
 
   astro-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.astro == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -729,6 +797,8 @@ jobs:
           if-no-files-found: error
 
   sveltekit-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.sveltekit == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -754,6 +824,8 @@ jobs:
           if-no-files-found: error
 
   nuxt-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.nuxt == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -781,9 +853,13 @@ jobs:
   # Each showcase framework's component showcase renders what React's does, its packages
   # installed from npm at the registry's pins (visual-parity.yml).
   visual-parity:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.visual_parity == 'true' }}
     uses: ./.github/workflows/visual-parity.yml
 
   csharp-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.csharp == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -811,7 +887,10 @@ jobs:
           if-no-files-found: error
 
   rust-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     services:
       redis:
         image: redis:7-alpine
@@ -945,6 +1024,8 @@ jobs:
           if-no-files-found: error
 
   php-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.php == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -1019,6 +1100,8 @@ jobs:
           if-no-files-found: error
 
   tauri-desktop:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.tauri == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1149,6 +1232,8 @@ jobs:
         run: npx vitest run src/lib/__tests__/toolchain.test.ts
 
   go-backend:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     services:
@@ -1222,6 +1307,8 @@ jobs:
           MOLECULE_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
 
   go-backend-providers:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -1284,6 +1371,8 @@ jobs:
         run: node scripts/verify-go-hosted-email-transports.mjs
 
   go-backend-integrations:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -1336,6 +1425,8 @@ jobs:
           MOLECULE_TEST_STAGING_DOCKER: '1'
 
   go-mysql:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     services:
@@ -1380,6 +1471,8 @@ jobs:
           MOLECULE_TEST_MYSQL_URL: mysql://root@127.0.0.1:${{ job.services.mysql.ports['3306'] }}/
 
   swift-scaffolds:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.swift == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -1417,6 +1510,8 @@ jobs:
           if-no-files-found: error
 
   swift-scaffolds-macos:
+    needs: changes
+    if: ${{ github.event_name == 'schedule' || needs.changes.outputs.swift == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
