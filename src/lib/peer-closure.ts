@@ -19,7 +19,12 @@
 
 import { defaultProviderChoice, defaultProviderEntries } from './default-provider.js'
 import { resolveLocalePackages } from './features.js'
-import { getMoleculeVersion, loadRegistry, requirePackageByRole } from './registry.js'
+import {
+  getMoleculeVersion,
+  getRawRegistry,
+  loadRegistry,
+  requirePackageByRole,
+} from './registry.js'
 import type { InferredPackage } from './schema.js'
 import {
   reactNativeRefusal,
@@ -85,14 +90,24 @@ export function inspectMoleculePeers(
       : [...have]
   const missing: string[] = []
   const packages = [...registryPackages.values()]
+  const pending = getRawRegistry().pendingPackages ?? {}
   const entries = defaultProviderEntries(packages)
+  // Recognize explicitly declared pendingPackages (e.g. local runtime packs awaiting first publish)
+  // as already supplying their core so peer closure does not install a conflicting default provider.
+  for (const name of have) {
+    if (!entries.has(name) && Object.hasOwn(pending, name)) {
+      entries.set(name, pending[name])
+    }
+  }
   const selectedDefaults = new Map<string, string>()
   for (const provider of wiringDefaults) {
     const core = entries.get(provider)?.implements
     if (core && have.has(provider)) selectedDefaults.set(core, provider)
   }
   const peers = (name: string): readonly string[] =>
-    registryPackages.get(name)?.molecule?.moleculePeers ?? []
+    registryPackages.get(name)?.molecule?.moleculePeers ??
+    (have.has(name) && Object.hasOwn(pending, name) ? pending[name].moleculePeers : undefined) ??
+    []
   const add = (name: string): void => {
     if (have.has(name) || !registryPackages.has(name)) return
     have.add(name)
