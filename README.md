@@ -1,15 +1,15 @@
-# mlcl — the Molecule.dev CLI
+# mlcl: the Molecule.dev CLI
 
-Find, add, wire and swap `@molecule/*` packages in any JavaScript or TypeScript
-project, new or existing, from your terminal or your coding agent.
+Find, add, wire, and swap `@molecule/*` packages across TypeScript, Python, Go, Rust, Ruby, Java, Elixir, PHP, C#, Swift, Flutter, Kotlin, and Tauri projects, new or existing, from your terminal or your coding agent.
 
 [Molecule](https://www.molecule.dev) is a library of 1924+ composable, swappable
 packages: auth, database, payments, email, uploads, AI, search, PDFs, push and
 more. Each capability sits behind an interface, and a **bond** (a provider
 package) connects that interface to a vendor. Your code calls `sendMail()` from
 `@molecule/api-emails`, never the Mailgun SDK, so moving to SES means changing
-one wiring file, not the code that sends email. The packages work in projects
-Molecule did not create.
+one wiring file, not the code that sends email. Agents work around the clock to
+ensure exact parity across every stack for instant swappability. The packages
+work in projects Molecule did not create.
 
 With `mlcl` (and the `molecule-mcp` server, which gives AI agents the same
 commands as tools) you can:
@@ -156,10 +156,11 @@ gets them in context immediately.
 
 ## Start a new app
 
-`mlcl create` scaffolds a conventional TypeScript project from the same
-packages: an Express API with routes and migrations, a frontend, or both, with
-tests, `.env` templates, CI security workflows, and an `AGENTS.md` that teaches
-any AI coding agent the project's conventions.
+`mlcl create` scaffolds a full project from the packages you choose across 12
+backend runtimes, Tauri v2 desktop, and 13 web, SSR, and native frontend stacks,
+complete with tests, `.env` templates, CI security workflows, and an `AGENTS.md`
+that teaches any AI coding agent the project's conventions. Agents work around
+the clock to ensure exact parity across every stack for instant swappability.
 
 **From the packages you choose.** Name the capabilities; mlcl resolves the
 default providers, transitive companions, locale bonds and template-required
@@ -177,7 +178,60 @@ npx mlcl create my-app \
   --no-interactive
 ```
 
-Types: `api` · `app` · `full-stack` · `static` · `status-page` · `status-page-edge`.
+Types: `api` · `app` · `full-stack` · `desktop` · `static` · `status-page` · `status-page-edge`.
+
+### Supported stacks
+
+**Backends and desktop**
+
+| Stack | Runtime / Framework | CLI flags |
+| --- | --- | --- |
+| TypeScript (Express) | Node.js (default) | `--backend node` |
+| TypeScript (Hono) | Node.js, Bun, Deno, Cloudflare Workers | `--runtime node`, `bun`, `deno`, `cloudflare` |
+| TypeScript (Fastify) | Fastify 5 | `--runtime fastify` |
+| TypeScript (NestJS) | NestJS 12 | `--runtime nestjs` |
+| Python | FastAPI | `--backend python` |
+| Go | `net/http` | `--backend go` |
+| Rust | Axum | `--backend rust` |
+| Ruby | Ruby on Rails | `--backend ruby` |
+| Java | Spring Boot (JVM 21+) | `--backend java` |
+| Elixir | Phoenix / OTP | `--backend elixir` |
+| PHP | Laravel | `--backend php` ([guide](docs/PHP-BACKEND.md)) |
+| C# | ASP.NET Core (.NET 10) | `--backend csharp` |
+| Desktop | Tauri v2 (embedded Rust Axum + web) | `--type desktop` |
+
+**Web, SSR, and native frontends**
+
+| Stack | Target | CLI flags |
+| --- | --- | --- |
+| React, Vue, Svelte, Solid, Angular | Web SPAs (`UIClassMap`) | `--framework react`, `vue`, `svelte`, `solid`, `angular` |
+| React Native | iOS, Android, Web (`react-native-web`) | `--framework react-native` |
+| Next.js (App Router) | SSR / Full-stack React | `--framework nextjs` |
+| Astro | Content / Islands | `--framework astro` |
+| SvelteKit | SSR / Full-stack Svelte | `--framework sveltekit` |
+| Nuxt | SSR / Full-stack Vue | `--framework nuxt` |
+| Swift (SwiftUI) | Native Apple (iOS, macOS via SwiftPM) | `--framework swift` ([guide](templates/swift/README.md)) |
+| Flutter (Dart) | Web, iOS, Android, Desktop | `--framework flutter` |
+| Kotlin (Compose Multiplatform) | Android, iOS, Desktop, Web (Wasm) | `--framework kotlin` |
+
+```bash
+# Any backend standalone or paired with a React frontend:
+npx mlcl create my-go-api --type api --backend go --no-interactive
+npx mlcl create my-rails-app --type full-stack --backend ruby --no-interactive
+npx mlcl create my-spring-app --type full-stack --backend java --no-interactive
+npx mlcl create my-phoenix-app --type full-stack --backend elixir --no-interactive
+npx mlcl create my-laravel-app --type full-stack --backend php --no-interactive
+npx mlcl create my-dotnet-app --type full-stack --backend csharp --no-interactive
+npx mlcl create my-desktop-app --type desktop --no-interactive
+
+# Any SSR or native frontend:
+npx mlcl create my-next-app --type full-stack --framework nextjs --no-interactive
+npx mlcl create my-swift-app --type full-stack --framework swift --no-interactive
+npx mlcl create my-flutter-app --type full-stack --framework flutter --no-interactive
+npx mlcl create my-kotlin-app --type full-stack --framework kotlin --no-interactive
+```
+
+Native projects support the same `mlcl add @molecule/... --inject`, `mlcl swap @molecule/... --replace ...`, and `mlcl check` workflow across every backend and frontend stack.
 
 **Kotlin** uses Compose Multiplatform and JDK 21. The CLI uses Git to fetch the
 Gradle project under `app/` from the exact Molecule revision recorded in
