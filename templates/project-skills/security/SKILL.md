@@ -9,68 +9,21 @@ description: Security must-dos when handling user-supplied content. READ THIS be
 
 Prefer rendering plain text, escaped `{value}`, or safe React Markdown elements (`<MarkdownContent markdown={body} />` imported from `'../bonds/index.js'` or `<ReactMarkdown remarkPlugins={[remarkGfm]}>` without `rehype-raw`) so you never need `dangerouslySetInnerHTML`. Whenever an app must store or render raw user-authored HTML (`*_html`, rich text), enforce BOTH layers below (a Zod `.max()` cap or `{ sanitize: true }` alone is NOT sufficient for raw HTML sinks; always pin `dompurify` `>= 3.5.1`):
 
-### 1. Sanitize on persist (`api/src/lib/sanitize-html.ts`)
+### 1. Sanitize on persist (`@molecule/api-utilities-validation`)
+
+Use the parser-backed allowlist `sanitizeHtml(html, policy?)` from `@molecule/api-utilities-validation` (backed by `parse5`, supporting `'rich-text'` default, `'signature'`, `'plain'`, or a custom policy) — never hand-write a regular-expression HTML sanitizer. Call `sanitizeHtml(...)` in both the create and the update handler, before the write:
 
 ```typescript
-const BLOCK_ELEMENTS = ['script', 'style', 'noscript', 'template', 'xmp']
-const STRIP_TAGS = [
-  'iframe',
-  'object',
-  'embed',
-  'link',
-  'meta',
-  'base',
-  'form',
-  'svg',
-  'math',
-  'frame',
-  'frameset',
-  'applet',
-]
-const URL_ATTRS = 'href|src|xlink:href|action|formaction|background|poster|data'
-
-export function sanitizeHtml(html: string): string {
-  if (!html) return ''
-  let out = html
-  for (const tag of BLOCK_ELEMENTS) {
-    out = out.replace(new RegExp('<' + tag + '\\b[^>]*>[\\s\\S]*?</' + tag + '\\s*>', 'gi'), '')
-    out = out.replace(new RegExp('</?' + tag + '\\b[^>]*>', 'gi'), '')
-  }
-  for (const tag of STRIP_TAGS) out = out.replace(new RegExp('</?' + tag + '\\b[^>]*>', 'gi'), '')
-  out = out
-    .replace(/\s+on[a-z]+\s*=\s*"[^"]*"/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*'[^']*'/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*[^\s>]+/gi, '')
-  out = out.replace(
-    new RegExp(
-      '(\\s(?:' + URL_ATTRS + ')\\s*=\\s*)(["\']?)\\s*(?:javascript|vbscript)\\s*:[^"\'>\\s]*',
-      'gi',
-    ),
-    (_m, p, q) => p + q + '#',
-  )
-  out = out.replace(
-    new RegExp(
-      '(\\s(?:' +
-        URL_ATTRS +
-        ')\\s*=\\s*)(["\']?)\\s*data\\s*:\\s*(?:text/html|image/svg\\+xml|application/[^;,"\'>\\s]+)[^"\'>\\s]*',
-      'gi',
-    ),
-    (_m, p, q) => p + q + '#',
-  )
-  return out
-}
-```
-
-Call `sanitizeHtml(...)` in both the create and the update handler, before the write:
-
-```typescript
-import { sanitizeHtml } from '../lib/sanitize-html.js'
+import { sanitizeHtml } from '@molecule/api-utilities-validation'
 
 // create: sanitize the field as it is written
 body_html: sanitizeHtml(parsed.data.body_html ?? '')
 
 // update: sanitize whenever the patch carries the field
 if (typeof updates.body_html === 'string') updates.body_html = sanitizeHtml(updates.body_html)
+
+// compact signature subset
+signature_html: sanitizeHtml(parsed.data.signature_html ?? '', 'signature')
 ```
 
 ### 2. Render only through `SafeHtml` (`app/src/components/SafeHtml.tsx`)

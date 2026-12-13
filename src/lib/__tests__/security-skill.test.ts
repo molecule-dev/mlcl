@@ -34,9 +34,10 @@ describe('the security skill — content teaches the two-layer XSS defense', () 
     expect(SKILL).toMatch(/^---\nname: security\n/)
   })
 
-  it('teaches layer 1: sanitize untrusted HTML on persist (server-side)', () => {
-    expect(SKILL).toMatch(/api\/src\/lib\/sanitize-html\.ts/)
-    expect(SKILL).toMatch(/export function sanitizeHtml/)
+  it('teaches layer 1: sanitize untrusted HTML on persist via @molecule/api-utilities-validation', () => {
+    expect(SKILL).toMatch(/@molecule\/api-utilities-validation/)
+    expect(SKILL).toMatch(/import \{ sanitizeHtml \} from '@molecule\/api-utilities-validation'/)
+    expect(SKILL).toMatch(/never hand-write a regular-expression HTML sanitizer/i)
     // The two writes an HTML field has, each shown at its call site: a weak
     // executor copies the example, so it has to be the real one.
     expect(SKILL).toMatch(/sanitizeHtml\(parsed\.data\.body_html/)
@@ -55,61 +56,5 @@ describe('the security skill — content teaches the two-layer XSS defense', () 
 
   it('mentions the Content-Security-Policy backstop', () => {
     expect(SKILL).toMatch(/Content-Security-Policy/)
-  })
-})
-
-/**
- * The `sanitizeHtml` the skill tells the executor to copy into
- * `api/src/lib/sanitize-html.ts`: taken from the skill text, compiled and
- * returned, so the payloads below run the exact source that ships.
- *
- * @returns The sanitizer the skill ships.
- */
-function extractSanitizeHtml(): (html: string) => string {
-  // The first fenced block under the persist heading is the sanitizer's.
-  const section = SKILL.split('### 1. Sanitize on persist')[1]
-  const block = section?.match(/```[a-z]*\n([\s\S]*?)\n```/)
-  if (!block || !block[1].includes('export function sanitizeHtml')) {
-    throw new Error('the sanitizer block was not found under "### 1. Sanitize on persist"')
-  }
-  const tsSource = block[1].replace(
-    'export function sanitizeHtml(html: string): string {',
-    'function sanitizeHtml(html) {',
-  )
-  return new Function(`${tsSource}\n;return sanitizeHtml;`)() as (html: string) => string
-}
-
-describe('the security skill — the shipped sanitizer neutralizes real XSS payloads', () => {
-  const sanitizeHtml = extractSanitizeHtml()
-
-  it.each<[string, string]>([
-    ['<script> blocks', '<p>hi</p><script>alert(1)</script>'],
-    ['inline onerror handlers', '<img src=x onerror=alert(1)>'],
-    ['uppercase ONCLICK handlers', '<div ONCLICK="x()">y</div>'],
-    ['single-quoted onmouseover handlers', "<b onmouseover='x'>z</b>"],
-    ['javascript: URLs', '<a href="javascript:alert(1)">x</a>'],
-    ['vbscript: URLs', '<a href="vbscript:msgbox(1)">x</a>'],
-    ['<iframe> embeds', '<iframe src="evil"></iframe>'],
-    ['<svg onload> payloads', '<svg onload=alert(1)></svg>'],
-    ['data:text/html URLs', '<a href="data:text/html,xxx">x</a>'],
-  ])('strips %s', (_label, input) => {
-    const out = sanitizeHtml(input)
-    expect(out).not.toMatch(/<script/i)
-    expect(out).not.toMatch(/on[a-z]+\s*=/i)
-    expect(out).not.toMatch(/javascript:|vbscript:/i)
-    expect(out).not.toMatch(/<iframe|<svg/i)
-    expect(out).not.toMatch(/data:text\/html/i)
-  })
-
-  it('preserves benign formatting and raster data: image URLs', () => {
-    expect(sanitizeHtml('<p><strong>safe</strong> <em>markup</em></p>')).toContain('<strong>')
-    expect(sanitizeHtml('<a href="https://ok.example/path">link</a>')).toContain(
-      'https://ok.example',
-    )
-    expect(sanitizeHtml('<img src="data:image/png;base64,AAAA">')).toContain('data:image/png')
-  })
-
-  it('returns empty string for empty/missing input (fail safe)', () => {
-    expect(sanitizeHtml('')).toBe('')
   })
 })
