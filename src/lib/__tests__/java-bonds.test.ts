@@ -118,5 +118,6 @@ describe('java-bonds', () => {
       ['build (api)', './mvnw -B package -DskipTests'],
       ['unit (api)', './mvnw -B test'],
     ])
+    expect(plan.skipped).toEqual([])
   })
 })

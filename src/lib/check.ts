@@ -423,7 +423,7 @@ export function planCheckSteps(
     : root && (!root.workspaces || members.length === 0)
       ? [swiftApp ?? root]
       : members
-  const code = selected.filter((pkg) => pkg.runtime !== 'rust' && pkg.runtime !== 'swift')
+  const code = selected.filter((pkg) => !pkg.runtime || pkg.runtime === 'flutter')
   const label = (kind: CheckStepKind, p: CheckPackage): string =>
     p.rel === '.' ? kind : `${kind} (${p.rel})`
   const rootDir = root?.dir ?? process.cwd()
@@ -444,11 +444,13 @@ export function planCheckSteps(
       dir: p.dir,
       command,
       timeoutMs: Math.min(
-        p.runtime !== undefined
-          ? RUST_CHECK_STEP_TIMEOUT_MS
-          : p.go
-            ? GO_CHECK_STEP_TIMEOUT_MS
-            : CHECK_STEP_TIMEOUT_MS[kind],
+        p.runtime === 'flutter'
+          ? 600_000
+          : p.runtime !== undefined
+            ? RUST_CHECK_STEP_TIMEOUT_MS
+            : p.go
+              ? GO_CHECK_STEP_TIMEOUT_MS
+              : CHECK_STEP_TIMEOUT_MS[kind],
         options.budgetMs,
       ),
       logPath: logDir(name),
