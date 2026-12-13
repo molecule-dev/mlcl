@@ -422,7 +422,7 @@ export function planCheckSteps(
     : root && (!root.workspaces || members.length === 0)
       ? [swiftApp ?? root]
       : members
-  const code = selected.filter((pkg) => pkg.runtime !== 'rust' && pkg.runtime !== 'swift')
+  const code = selected.filter((pkg) => !pkg.runtime || pkg.runtime === 'flutter')
   const label = (kind: CheckStepKind, p: CheckPackage): string =>
     p.rel === '.' ? kind : `${kind} (${p.rel})`
   const rootDir = root?.dir ?? process.cwd()
