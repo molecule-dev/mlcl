@@ -672,7 +672,7 @@ export default class Create extends Command {
     // packages the caller named are reported rather than silently dropped.
     const requestedFramework = flags.framework
     const requestedPackages = flags.packages
-    if (resolvedBackend === 'ruby') {
+    if (backend === 'ruby') {
       if (flags.runtime) this.error('Omit --runtime when selecting Ruby.')
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (

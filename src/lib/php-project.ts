@@ -11,7 +11,7 @@ import { withProjectLock } from './project-lock.js'
 import { findRegistryPackage } from './registry.js'
 
 const MANIFEST = 'molecule.php.json'
-const PHP_RUNTIME = '63ec07fa1e8c6f3f6bf0ab77ae5bbc619de7cb8e'
+const PHP_RUNTIME = 'e3548383d3427de0d990f64e4f64b9e34b73747f'
 const DATABASE = '@molecule/api-database'
 const stateSchema = z
   .object({
