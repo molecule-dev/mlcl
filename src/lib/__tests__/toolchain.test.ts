@@ -225,12 +225,18 @@ describe('toolchain version sync', () => {
       mismatches,
       'registry pins drifted from the template fleet — a dep bump swept one side only; update registry.json (or the templates) so both agree',
     ).toEqual([])
-    // An exception whose pin has come back in line with the fleet is stale.
+    // An exception whose pin has come back in line with the fleet (or with other frameworks when
+    // the dependency is absent from the template fleet, e.g. Vue/Nuxt) is stale.
     const stale = Object.keys(FLEET_PIN_EXCEPTIONS).filter((key) => {
       const [label, dep] = key.split(' ')
       const deps = sources.find(([source]) => source === label)?.[1] ?? {}
+      if (!deps[dep]) return true
       const fleetSet = fleet.get(dep)
-      return !deps[dep] || fleetSet?.size !== 1 || [...fleetSet][0] === deps[dep]
+      if (fleetSet) return fleetSet.size !== 1 || [...fleetSet][0] === deps[dep]
+      const peerVersions = sources
+        .filter(([source, sDeps]) => source !== label && sDeps[dep])
+        .map(([, sDeps]) => sDeps[dep])
+      return peerVersions.length === 0 || peerVersions.every((v) => v === deps[dep])
     })
     expect(stale, 'remove each fleet pin exception that no longer differs').toEqual([])
   })

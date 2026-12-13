@@ -126616,8 +126616,8 @@
       "dependencies": {
         "h3": "1.15.11",
         "nuxt": "4.7.1",
-        "vue": "3.5.44",
-        "vue-router": "5.4.0"
+        "vue": "3.5.47",
+        "vue-router": "5.5.3"
       },
       "devDependencies": {
         "@vitejs/plugin-vue": "6.1.1",
@@ -128941,8 +128941,10 @@
       "vitest@4.1.12": "^20.0.0 || ^22.0.0 || >=24.0.0",
       "vue-eslint-parser@10.4.1": "^18.18.0 || ^20.9.0 || >=21.1.0",
       "vue-router@5.4.0": null,
+      "vue-router@5.5.3": null,
       "vue-tsc@3.3.13": null,
       "vue@3.5.44": null,
+      "vue@3.5.47": null,
       "web-push@3.6.7": ">= 16",
       "winston@3.19.0": ">= 12.0.0",
       "workbox-core@7.4.1": null,

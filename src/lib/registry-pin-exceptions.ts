@@ -25,6 +25,12 @@ export const REGISTRY_PIN_EXCEPTIONS: Readonly<Record<string, string>> = {
   'appFrameworks.react-native.devDependencies @types/react':
     "Expo SDK 53 pairs react 19.0.0 with @types/react ~19.0.10; the fleet's 19.3 types " +
     'describe APIs react 19.0.0 does not have',
+  'appFrameworks.nuxt.dependencies vue':
+    'Nuxt 4.7.1 requires vue@^3.5.46; pinning lower installs a second nested @vue/runtime-core ' +
+    'copy and breaks Plugin types on nuxtApp.vueApp.use(moleculePlugin, ...)',
+  'appFrameworks.nuxt.dependencies vue-router':
+    'Nuxt 4.7.1 requires vue-router@^5.5.3; pinning lower installs a duplicate nested copy ' +
+    'alongside the root pin',
 }
 
 /**
