@@ -101,6 +101,15 @@ describe('loadProjectSkills', () => {
     const setup = names(loadSetupSkills(TEMPLATES))
     for (const name of Object.keys(PROJECT_SKILL_SCOPE)) expect(setup).not.toContain(name)
   })
+
+  it('fix-build skill aligns with ClassMap styling rules instead of prescribing raw Tailwind radii', () => {
+    const fixBuild = readFileSync(
+      join(TEMPLATES, PROJECT_SKILLS_DIR, 'fix-build', 'SKILL.md'),
+      'utf8',
+    )
+    expect(fixBuild).toContain('cm.cornerRadius(')
+    expect(fixBuild).not.toContain("use the raw `'rounded-md'`")
+  })
 })
 
 describe('the commands the project guidance names', () => {

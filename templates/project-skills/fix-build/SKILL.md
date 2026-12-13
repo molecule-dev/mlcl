@@ -34,4 +34,4 @@ Tell the user what you changed and why. **Do NOT claim the errors are fixed, tha
 - **Wrong parameter types:** Check README.md for function signatures
 - **Missing .js extension:** Add `.js` to all relative imports
 - **Bond file errors:** Read the bond-system skill for the wiring each provider expects
-- **ClassMap type errors:** Read the styling skill for valid values (e.g., textSize goes up to '6xl'; there is no parametric `cm.rounded(...)` — full-round is `cm.roundedFull`, and the sized radii use the raw `'rounded-md'`/`'rounded-lg'` string in `cm.cn(...)`)
+- **ClassMap type errors:** Read the styling skill for valid values (e.g., `cm.textSize` accepts `'xs'` through `'9xl'` or a `Measure`; border radius uses `cm.cornerRadius('sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | 'full' | Measure)` or `cm.roundedFull` — never pass raw Tailwind strings like `'rounded-md'` or `'rounded-lg'` to `cm.cn(...)`)
