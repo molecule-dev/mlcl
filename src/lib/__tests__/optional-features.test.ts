@@ -21,6 +21,7 @@ import { join, relative } from 'node:path'
 import * as prettier from 'prettier'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { changeFlutterBonds } from '../flutter-bonds.js'
 import {
   applyFeatureSections,
   deriveOptionalFeatures,
@@ -29,8 +30,8 @@ import {
   selectOptionalFeatures,
   templateFeaturePackages,
 } from '../optional-features.js'
-import { loadAppFrameworks, loadRegistry } from '../registry.js'
-import { copyTemplateFiles } from '../scaffold.js'
+import { getRawRegistry, loadAppFrameworks, loadRegistry } from '../registry.js'
+import { copyTemplateFiles, createFlutterProject } from '../scaffold.js'
 import { APP_TEMPLATES } from './helpers/app-templates.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
@@ -183,6 +184,56 @@ async function featureMentions(src: string): Promise<Record<string, string[]>> {
   return found
 }
 
+// Flutter selects single-provider categories at runtime. Categories with multiple
+// choices (state, storage, theme) are already bound and can be swapped.
+function flutterOptions(): string[] {
+  return Object.values(getRawRegistry().flutterApp!.providers)
+    .filter((choices) => choices.length === 1)
+    .flat()
+    .sort()
+}
+
+/** Exercise the same pub scaffold and Dart injection paths as create and add --inject. */
+async function checkFlutterSelection(root: string, selected: string[]): Promise<void> {
+  const revision = getRawRegistry().flutterApp!.revision
+  for (const type of ['app', 'full-stack']) {
+    const project = join(root, type)
+    await createFlutterProject(
+      project,
+      'features',
+      revision,
+      type === 'full-stack' ? { framework: 'express', features: [], overrides: {} } : undefined,
+    )
+    expect(existsSync(join(project, 'api', 'src', 'server.ts'))).toBe(type === 'full-stack')
+    const app = join(project, 'app')
+    const lib = join(app, 'lib')
+    if (selected.length) {
+      await changeFlutterBonds(app, selected, { operation: 'add', inject: true, install: false })
+    }
+    const bonds = await readFile(join(lib, 'bonds.dart'), 'utf8')
+    const declaration = bonds.match(/const optionalProviders = <String>\{([\s\S]*?)\};/)
+    expect(declaration?.[1].replace(/\/\/[^\n]*/g, '').trim()).toBe(
+      selected.map((name) => `'${name}',`).join('\n  '),
+    )
+    expect(bonds).toContain('configureBonds({Set<String> enabled = optionalProviders})')
+    expect(bonds).toMatch(/for \(final name in enabled\) \{\s+switch \(name\)/)
+    const main = await readFile(join(lib, 'main.dart'), 'utf8')
+    expect(main).toContain('configureBonds();')
+    // Account routes are part of the Dart client independently of optional provider activation.
+    expect(await featureMentions(lib)).toEqual({
+      emails: ['main.dart'],
+      settings: ['main.dart'],
+      'two-factor': ['main.dart'],
+    })
+    expect(main).toContain('onRequest: auth.forgotPassword')
+    expect(main).toContain('auth.resetPassword(token: token, password: password)')
+    expect(main).toContain('twoFactorToken: token')
+    expect(main).toContain('ui.SettingsPanel(')
+    const runtimeTests = await readFile(join(app, 'test', 'bonds_test.dart'), 'utf8')
+    for (const name of selected) expect(runtimeTests).toContain(`'${name}'`)
+  }
+}
+
 describe('applyFeatureSections', () => {
   const template = [
     'a',
@@ -284,10 +335,20 @@ describe('optional features in the registry', () => {
       return JSON.stringify([...new Set([...folders, ...sections])].sort())
     }
     for (const framework of FRAMEWORKS) {
-      const expected = gatedFeatures(framework)
-      expected.push('devices')
-      if (framework === 'react-native-web') expected.push('push-client')
-      expect(shape(framework), framework).toBe(JSON.stringify(expected.sort()))
+      if (framework === 'flutter') {
+        // Pub templates do not process TypeScript feature markers. The Dart switch
+        // must instead have exactly one binding for each optional provider.
+        expect(shape(framework), framework).toBe('[]')
+        const bonds = readFileSync(join(APP_TEMPLATES, framework, 'lib', 'bonds.dart'), 'utf8')
+        const cases = [...bonds.matchAll(/case '([^']+)':\s+bond\(/g)].map((match) => match[1])
+        expect(cases.length).toBeGreaterThan(0)
+        expect(cases.sort()).toEqual(flutterOptions())
+      } else {
+        const expected = gatedFeatures(framework)
+        expected.push('devices')
+        if (framework === 'react-native-web') expected.push('push-client')
+        expect(shape(framework), framework).toBe(JSON.stringify(expected.sort()))
+      }
     }
     expect(gatedFeatures('react')).toEqual(Object.keys(FEATURE_TEXT).sort())
     expect(gatedFeatures('react-native-web')).not.toContain('settings')
@@ -336,6 +397,7 @@ describe.each(FRAMEWORKS)('the %s app templates', (framework) => {
 
   it('write no page, link, field or component of a feature the stack lacks', async () => {
     const project = join(scratch, 'none')
+    if (framework === 'flutter') return checkFlutterSelection(project, [])
     await copyTemplateFiles(project, framework, 'features-none')
     // A feature the framework's templates do not gate is always written.
     expect(
@@ -351,6 +413,7 @@ describe.each(FRAMEWORKS)('the %s app templates', (framework) => {
 
   it('write each feature the stack brings', async () => {
     const project = join(scratch, 'all')
+    if (framework === 'flutter') return checkFlutterSelection(project, flutterOptions())
     await copyTemplateFiles(
       project,
       framework,

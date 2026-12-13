@@ -180,7 +180,9 @@ export function resolveTransitivePeers(
     if (peerCache.has(name)) return peerCache.get(name)!
     const pkg = byName.get(name)
     let peers: string[] = []
-    const registryPeers = pkg?.molecule?.moleculePeers
+    const registryPeers =
+      pkg?.molecule?.moleculePeers ??
+      (Object.hasOwn(pending, name) ? pending[name].moleculePeers : undefined)
     if (registryPeers) {
       peers = registryPeers
     } else if (pkg?.path) {
@@ -227,7 +229,8 @@ export function resolveTransitivePeers(
   // ensureMoleculePeerClosure after injection, so the aggregate's static
   // imports of every provider keep resolving; it just never gets a bond.
   const providedCoreOf = (name: string): string | undefined => {
-    const m = byName.get(name)?.molecule
+    const m =
+      byName.get(name)?.molecule ?? (Object.hasOwn(pending, name) ? pending[name] : undefined)
     return m?.implements && m.type !== 'framework' ? m.implements : undefined
   }
   const providedCores = new Set<string>()
@@ -253,14 +256,19 @@ export function resolveTransitivePeers(
  * Expand selected packages by following @molecule peer dependency chains.
  * Returns all package names that will end up in the project.
  */
-function expandPeerDeps(selected: Set<string>, byName: Map<string, InferredPackage>): Set<string> {
+function expandPeerDeps(
+  selected: Set<string>,
+  byName: Map<string, InferredPackage>,
+  pending: Record<string, { moleculePeers?: readonly string[] }>,
+): Set<string> {
   const all = new Set(selected)
   const queue = [...selected]
 
   while (queue.length > 0) {
     const name = queue.shift()!
     const pkg = byName.get(name)
-    if (!pkg) continue
+    const pendingEntry = Object.hasOwn(pending, name) ? pending[name] : undefined
+    if (!pkg && !pendingEntry) continue
 
     // Registry `moleculePeers` FIRST, manifest fallback — the same fix
     // resolveTransitivePeers got on 2026-08-07: `loadRegistry` populates
@@ -271,11 +279,12 @@ function expandPeerDeps(selected: Set<string>, byName: Map<string, InferredPacka
     // database provider — the shared migrate.ts imports `pg` unconditionally
     // and the app API crashed at boot on a real (sprite) npm topology.
     const peers =
-      pkg.molecule?.moleculePeers ??
-      Object.keys(pkg.peerDependencies).filter((n) => n.startsWith('@molecule/'))
+      pkg?.molecule?.moleculePeers ??
+      pendingEntry?.moleculePeers ??
+      Object.keys(pkg?.peerDependencies ?? {}).filter((n) => n.startsWith('@molecule/'))
     for (const peerName of peers) {
       if (!peerName.startsWith('@molecule/')) continue
-      if (!all.has(peerName)) {
+      if (!all.has(peerName) && !Object.hasOwn(pending, peerName)) {
         all.add(peerName)
         queue.push(peerName)
       }
@@ -306,8 +315,16 @@ export function resolveDefaultProviders(
   projectDependencies?: ReadonlySet<string>,
 ): string[] {
   const byName = new Map(allPackages.map((p) => [p.name, p]))
+  const pending = getRawRegistry().pendingPackages ?? {}
   const entries = defaultProviderEntries(allPackages)
-  const allProjectPackages = expandPeerDeps(new Set(selectedNames), byName)
+  // Recognize explicitly selected pendingPackages (e.g. native runtime packs tested before
+  // first npm publish) as already supplying their core so Express/default fallbacks are not added.
+  for (const name of selectedNames) {
+    if (!entries.has(name) && Object.hasOwn(pending, name)) {
+      entries.set(name, pending[name])
+    }
+  }
+  const allProjectPackages = expandPeerDeps(new Set(selectedNames), byName, pending)
   const additions: string[] = []
   for (const name of allProjectPackages) {
     const provider = defaultProviderFor(
