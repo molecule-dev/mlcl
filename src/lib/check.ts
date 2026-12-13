@@ -45,6 +45,7 @@ import { spawnCheckCommand } from './check-process.js'
 import { runStaticQualityChecks } from './check-quality.js'
 import { readRustCheckPackage } from './check-rust.js'
 import { runServeCheck } from './check-serve.js'
+import { isFlutterApp } from './flutter-bonds.js'
 import { isGoProject } from './go-project.js'
 import { isKotlinApp } from './kotlin-bonds.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
@@ -96,10 +97,12 @@ export const checkLogDir = (root: string): string =>
 
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
-  /** Rust APIs, Tauri desktop projects, Ruby Rails APIs, Swift apps and Kotlin apps use native check commands. */
-  runtime?: 'rust' | 'ruby' | 'swift' | 'kotlin'
+  /** Rust APIs, Tauri desktop projects, Ruby Rails APIs, Swift apps, Kotlin apps and Flutter apps use native check commands. */
+  runtime?: 'rust' | 'ruby' | 'swift' | 'kotlin' | 'flutter'
   /** A Kotlin starter keeps the app outside npm workspaces. */
   kotlinRoot?: boolean
+  /** A Flutter starter keeps the app outside npm workspaces. */
+  flutterRoot?: boolean
   /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
   cargoLocked?: boolean
   /** Whether this Cargo package is a Tauri v2 desktop shell (`src-tauri/`). */
@@ -143,6 +146,8 @@ interface ScriptCheckStep extends CheckStepCommand {
   cargo?: true
   /** Gradle tasks share a project build directory. */
   kotlin?: true
+  /** Flutter pub, analyze, test and build share generated files. */
+  flutter?: true
   /** Tauri desktop Cargo steps wait for the frontend build so `frontendDist` exists. */
   tauri?: true
   /** Build output dirs to list on success (build steps only). */
@@ -191,6 +196,8 @@ export interface CheckStepResult {
 export interface PlanCheckOptions {
   /** A Kotlin app always includes its tests on the default pass. */
   kotlinUnit?: boolean
+  /** A Flutter app always includes its tests on the default pass. */
+  flutterUnit?: boolean
   /** Only these kinds (default: all script checks). */
   steps?: readonly CheckStepKind[]
   /** Include Swift unit tests by default, preserving explicit step selections. */
@@ -294,6 +301,18 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
       playwrightConfig: null,
     }
   }
+  if (isFlutterApp(dir)) {
+    return {
+      dir,
+      rel,
+      runtime: 'flutter',
+      scripts: {},
+      workspaces: false,
+      hasTsconfig: false,
+      tsconfigReferences: false,
+      playwrightConfig: null,
+    }
+  }
   const ruby = isRubyProject(dir)
   const swift = isSwiftApp(dir)
   if (ruby || swift || isPythonProject(dir)) {
@@ -339,6 +358,7 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
       pkg.scripts && typeof pkg.scripts === 'object' ? (pkg.scripts as Record<string, string>) : {},
     workspaces: Boolean(pkg.workspaces),
     ...(pkg.molecule?.framework === 'kotlin' ? { kotlinRoot: true } : {}),
+    ...(pkg.molecule?.framework === 'flutter' ? { flutterRoot: true } : {}),
     hasTsconfig: ts !== null,
     tsconfigReferences: ts !== null && /"references"\s*:/.test(ts),
     playwrightConfig: pw ?? null,
@@ -405,12 +425,15 @@ export function planCheckSteps(
   // A standalone Swift scaffold also has a project manifest to launch SwiftPM.
   // Run Swift directly so its tests are checked even without npm workspaces.
   const swiftApp = members.find((pkg) => pkg.rel === 'app' && pkg.runtime === 'swift')
-  const selected = root?.kotlinRoot
-    ? members.filter((pkg) => pkg.rel === 'app' || pkg.rel === 'api')
-    : root && (!root.workspaces || members.length === 0)
-      ? [swiftApp ?? root]
-      : members
-  const code = selected.filter((pkg) => !pkg.runtime || pkg.runtime === 'kotlin')
+  const selected =
+    root?.kotlinRoot || root?.flutterRoot
+      ? members.filter((pkg) => pkg.rel === 'app' || pkg.rel === 'api')
+      : root && (!root.workspaces || members.length === 0)
+        ? [swiftApp ?? root]
+        : members
+  const code = selected.filter(
+    (pkg) => !pkg.runtime || pkg.runtime === 'kotlin' || pkg.runtime === 'flutter',
+  )
   const label = (kind: CheckStepKind, p: CheckPackage): string =>
     p.rel === '.' ? kind : `${kind} (${p.rel})`
   const rootDir = root?.dir ?? process.cwd()
@@ -431,7 +454,7 @@ export function planCheckSteps(
       dir: p.dir,
       command,
       timeoutMs: Math.min(
-        p.runtime === 'kotlin'
+        p.runtime === 'kotlin' || p.runtime === 'flutter'
           ? 600_000
           : p.runtime === 'rust'
             ? RUST_CHECK_STEP_TIMEOUT_MS
@@ -498,6 +521,22 @@ export function planCheckSteps(
         add('build', p, './gradlew jvmJar wasmJsBrowserDistribution', {
           kotlin: true,
           outDirs: ['build/libs', 'build/dist/wasmJs/productionExecutable'],
+        })
+      continue
+    }
+    if (p.runtime === 'flutter') {
+      if (wanted.has('lint'))
+        add('lint', p, 'dart format --output=none --set-exit-if-changed lib test', {
+          flutter: true,
+        })
+      if (wanted.has('typecheck'))
+        add('typecheck', p, 'flutter analyze --fatal-infos', { flutter: true })
+      if (wanted.has('unit') || options.flutterUnit)
+        add('unit', p, 'flutter test', { flutter: true })
+      if (wanted.has('build'))
+        add('build', p, 'flutter build web --no-web-resources-cdn', {
+          flutter: true,
+          outDirs: ['build/web'],
         })
       continue
     }
@@ -1699,6 +1738,12 @@ export async function runCheckLocal(
         'Kotlin project is missing app/build.gradle.kts or app/src/commonMain/kotlin/Bonds.kt.',
     }
   }
+  if (
+    packages.some((pkg) => pkg.rel === '.' && pkg.flutterRoot) &&
+    !packages.some((pkg) => pkg.rel === 'app' && pkg.runtime === 'flutter')
+  ) {
+    return { error: 'Flutter project is missing app/pubspec.yaml or app/lib/bonds.dart.' }
+  }
   if (packages.length === 0) {
     return { error: `check could not read a package.json under ${root}.` }
   }
@@ -1732,6 +1777,7 @@ export async function runCheckLocal(
         serve,
         budgetMs: remaining,
         kotlinUnit: input.steps === undefined,
+        flutterUnit: input.steps === undefined,
         swiftDefaults: input.steps === undefined,
       },
       options,
@@ -1756,6 +1802,7 @@ async function executePlannedCheck(
   selection: {
     steps: CheckStepKind[]
     kotlinUnit: boolean
+    flutterUnit: boolean
     swiftDefaults: boolean
     e2e: string | undefined
     serve: Exclude<ReturnType<typeof serveOptions>, { error: string }> | undefined
@@ -1771,6 +1818,7 @@ async function executePlannedCheck(
     serve,
     budgetMs,
     kotlinUnit: selection.kotlinUnit,
+    flutterUnit: selection.flutterUnit,
     swiftDefaults: selection.swiftDefaults,
   })
   const controller = new AbortController()
@@ -1809,7 +1857,7 @@ async function executePlannedCheck(
   // it) otherwise run while the build is rewriting it, and report failures
   // that are gone a second later.
   const usesSharedBuildDir = (step: PlannedCheckStep): boolean =>
-    step.kind !== 'serve' && (step.cargo === true || step.kotlin === true)
+    step.kind !== 'serve' && (step.cargo === true || step.kotlin === true || step.flutter === true)
   const other = plan.steps.filter((step) => !usesSharedBuildDir(step))
   const builds = other.filter((step) => step.kind === 'build').map(runScript)
   const jsBuildsDone = Promise.allSettled(builds)

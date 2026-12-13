@@ -2163,7 +2163,9 @@ export async function ensureAgentsMd(
   const template = await loadTemplate(
     existsSync(join(projectRoot, 'app', 'build.gradle.kts'))
       ? 'shared/AGENTS.kotlin.md.tpl'
-      : 'shared/AGENTS.md.tpl',
+      : existsSync(join(projectRoot, 'app', 'pubspec.yaml'))
+        ? 'shared/AGENTS.flutter.md.tpl'
+        : 'shared/AGENTS.md.tpl',
   )
   const map = await renderProjectCapabilityMap(projectRoot, registry, packages)
   const { section } = await writeCapabilityMapReference(projectRoot, map)
@@ -2268,13 +2270,19 @@ export async function ensureReadmeMd(
       projectType === 'full-stack'
         ? 'This starts the API from `api/` as well. After a build, `npm start` starts the API alone.'
         : 'Use a separate Molecule API for authentication and profile requests.',
+    FLUTTER_API:
+      projectType === 'full-stack'
+        ? 'This starts the API from `api/` as well. After a build, `npm start` starts the API alone.'
+        : 'Start a separate Molecule API on that port or edit the proxy target.',
   }
   const tpl =
     framework === 'kotlin'
       ? 'shared/README.kotlin.md.tpl'
-      : projectType === 'static'
-        ? 'shared/README.static.md.tpl'
-        : 'shared/README.md.tpl'
+      : framework === 'flutter'
+        ? 'shared/README.flutter.md.tpl'
+        : projectType === 'static'
+          ? 'shared/README.static.md.tpl'
+          : 'shared/README.md.tpl'
   await writeFile(target, await loadTemplate(tpl, vars))
 }
 
@@ -3921,6 +3929,86 @@ export async function createKotlinProject(
   await writeFile(
     join(projectPath, '.gitignore'),
     (await loadTemplate('api/gitignore.tpl')) + '\n/app/.gradle/\n/app/.kotlin/\n/app/build/\n',
+  )
+  if (api) {
+    await createApiProject(
+      join(projectPath, 'api'),
+      `${projectName}-api`,
+      api.framework,
+      {},
+      api.features,
+    )
+  }
+}
+
+/**
+ * Generate a pub application under app/. Only the optional, standard API
+ * belongs to the npm workspace. The root scripts run pub from its own directory.
+ *
+ * @param projectPath - Absolute scaffold root.
+ * @param projectName - Validated project slug.
+ * @param revision - Immutable Molecule git revision from the registry.
+ * @param api - Standard API configuration for a full-stack create.
+ */
+export async function createFlutterProject(
+  projectPath: string,
+  projectName: string,
+  revision: string,
+  api?: { framework: string; features: string[]; overrides: Record<string, string> },
+): Promise<void> {
+  const app = join(projectPath, 'app')
+  const template = join(getTemplatesDir(), 'app', 'flutter')
+  const vars = {
+    PROJECT_NAME: 'mlcl_' + projectName.replaceAll('-', '_'),
+    PROJECT_TITLE: projectName,
+    MOLECULE_SHA: revision,
+  }
+  for (const entry of await readdir(template, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    const path = relative(template, join(entry.parentPath, entry.name))
+    if (path.split(sep).some((part) => part.startsWith('.') || part === 'build')) continue
+    const output = join(app, path.replace(/\.tpl$/, ''))
+    await mkdir(dirname(output), { recursive: true })
+    if (path.endsWith('.tpl')) {
+      await writeFile(output, await loadTemplate(join('app', 'flutter', path), vars))
+    } else {
+      await copyFile(join(template, path), output)
+    }
+  }
+  const compose = (command: string): string =>
+    api ? `npm run ${command} --workspace=api && npm run ${command}:app` : `npm run ${command}:app`
+  const manifest = {
+    name: projectName,
+    version: '0.0.1',
+    private: true,
+    molecule: { projectType: api ? 'full-stack' : 'app', framework: 'flutter' },
+    ...(api && {
+      workspaces: ['api'],
+      devDependencies: { concurrently: CONCURRENTLY_VERSION },
+      overrides: api.overrides,
+    }),
+    scripts: {
+      dev: api ? FULL_STACK_DEV_SCRIPT : 'npm run dev:app',
+      'pub:get': 'cd app && flutter pub get',
+      'dev:app': 'cd app && flutter run -d web-server',
+      'build:app': 'cd app && flutter build web --no-web-resources-cdn',
+      'test:app': 'cd app && flutter test',
+      'typecheck:app': 'cd app && flutter analyze --fatal-infos',
+      build: compose('build'),
+      test: compose('test'),
+      typecheck: compose('typecheck'),
+      ...(api && {
+        'dev:api': 'npm run dev --workspace=api',
+        'db:setup': 'npm run db:setup --workspace=api',
+        start: 'npm start --workspace=api',
+      }),
+    },
+  }
+  await writeFile(join(projectPath, 'package.json'), formatJson(manifest))
+  await writeFile(
+    join(projectPath, '.gitignore'),
+    (await loadTemplate('api/gitignore.tpl')) +
+      '\n.dart_tool/\n.flutter-plugins-dependencies\n/app/build/\n',
   )
   if (api) {
     await createApiProject(

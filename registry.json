@@ -143,6 +143,148 @@
       ]
     }
   },
+  "flutterApp": {
+    "revision": "e0fca4d278bda23f54ec6d9c5710cee5054e241c",
+    "apiPackages": [
+      "@molecule/api-resource-user",
+      "@molecule/api-resource-device"
+    ],
+    "defaultDatabase": "@molecule/api-database-sqlite",
+    "providers": {
+      "state": [
+        "@molecule/app-state-value-notifier",
+        "@molecule/app-state-riverpod"
+      ],
+      "storage": [
+        "@molecule/app-storage-preferences",
+        "@molecule/app-storage-secure"
+      ],
+      "theme": [
+        "@molecule/app-theme-material",
+        "@molecule/app-theme-glass"
+      ],
+      "query": [
+        "@molecule/app-query-memory"
+      ],
+      "forms": [
+        "@molecule/app-forms"
+      ],
+      "notificationCenter": [
+        "@molecule/app-notification-center-default"
+      ],
+      "realtime": [
+        "@molecule/app-realtime-socketio"
+      ],
+      "documentDatabase": [
+        "@molecule/app-local-database"
+      ],
+      "localBlobStore": [
+        "@molecule/app-local-blob-store"
+      ],
+      "logger": [
+        "@molecule/app-logger"
+      ],
+      "clientSearch": [
+        "@molecule/app-client-search"
+      ],
+      "keyboardShortcuts": [
+        "@molecule/app-keyboard-shortcuts-hotkeys"
+      ],
+      "stepper": [
+        "@molecule/app-stepper-default"
+      ],
+      "timeline": [
+        "@molecule/app-timeline-default"
+      ],
+      "colorPicker": [
+        "@molecule/app-color-picker-default"
+      ],
+      "dateRangePicker": [
+        "@molecule/app-date-range-picker-default"
+      ],
+      "icons": [
+        "@molecule/app-icons-molecule"
+      ],
+      "countryFlags": [
+        "@molecule/app-country-flags-country-flag-icons"
+      ],
+      "commandPalette": [
+        "@molecule/app-command-palette-cmdk"
+      ],
+      "audio": [
+        "@molecule/app-audio"
+      ],
+      "audioRecording": [
+        "@molecule/app-audio-recording"
+      ],
+      "video": [
+        "@molecule/app-video"
+      ],
+      "battery": [
+        "@molecule/app-battery"
+      ],
+      "network": [
+        "@molecule/app-network"
+      ],
+      "share": [
+        "@molecule/app-share"
+      ],
+      "haptics": [
+        "@molecule/app-haptics"
+      ],
+      "badge": [
+        "@molecule/app-badge"
+      ],
+      "brightness": [
+        "@molecule/app-brightness"
+      ],
+      "biometrics": [
+        "@molecule/app-biometrics"
+      ],
+      "motion": [
+        "@molecule/app-motion"
+      ],
+      "calendar": [
+        "@molecule/app-calendar"
+      ],
+      "charts": [
+        "@molecule/app-charts"
+      ],
+      "maps": [
+        "@molecule/app-maps"
+      ],
+      "dataTable": [
+        "@molecule/app-data-table"
+      ],
+      "dragDrop": [
+        "@molecule/app-drag-drop"
+      ],
+      "kanban": [
+        "@molecule/app-kanban"
+      ],
+      "treeView": [
+        "@molecule/app-tree-view"
+      ],
+      "virtualScroll": [
+        "@molecule/app-virtual-scroll"
+      ],
+      "gallery": [
+        "@molecule/app-gallery"
+      ],
+      "markdown": [
+        "@molecule/app-markdown"
+      ],
+      "richText": [
+        "@molecule/app-rich-text"
+      ],
+      "codeEditor": [
+        "@molecule/app-code-editor"
+      ],
+      "filePicker": [
+        "@molecule/app-file-picker"
+      ]
+    }
+  },
   "goApi": {
     "module": "github.com/molecule-dev/molecule/go",
     "version": "v0.0.0-20261211190602-6a08064b0c18",

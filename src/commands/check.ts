@@ -177,7 +177,7 @@ export default class Check extends Command {
       this.error(result.error)
     }
 
-    // Kotlin and Swift run their unit suite by default. Report only checks that did not run.
+    // Kotlin, Flutter and Swift run their unit suites by default. Report only checks that did not run.
     const notRun =
       !flags.steps && !flags.e2e
         ? ['unit', 'e2e'].filter(

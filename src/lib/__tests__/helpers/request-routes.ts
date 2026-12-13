@@ -788,6 +788,27 @@ function entryModules(appDir: string): string[] {
  * hooks included. A component nothing imports sends nothing.
  */
 export function appRequests(appDir: string, sources: PackageSources): AppRequest[] {
+  const dart = join(appDir, 'lib', 'main.dart')
+  if (existsSync(dart)) {
+    // The pinned Dart package lives in pub's Git cache, outside the JS source tree.
+    // Map each wired AuthClient method to its usersAdapter contract.
+    const endpoints: Record<string, string> = {
+      initialize: 'get /api/users/me',
+      register: 'post /api/users',
+      login: 'post /api/users/log-in',
+      forgotPassword: 'post /api/users/forgot-password',
+      resetPassword: 'post /api/users/reset-password',
+      updateProfile: 'patch /api/users/:param',
+      changePassword: 'patch /api/users/:param/password',
+      logout: 'post /api/users/logout',
+    }
+    const source = readFileSync(dart, 'utf8')
+    return Object.entries(endpoints).flatMap(([name, route]) => {
+      if (!new RegExp(`\\bauth\\.${name}\\b`).test(source)) return []
+      const [method, path] = route.split(' ')
+      return [{ method, path, file: dart }]
+    })
+  }
   const appSrc = join(appDir, 'src')
   const apiBase = apiBasePath(appSrc)
   const base = httpBasePath(appSrc)
