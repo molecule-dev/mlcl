@@ -104,41 +104,48 @@ function resolveMoleculeDir(): string {
  * @param registry - The parsed registry.
  * @param moleculeDir - The molecule monorepo root the entries' paths hang off.
  */
-function derivePackages(registry: Registry, moleculeDir: string): InferredPackage[] {
+function derivePackage(
+  name: string,
+  entry: RegistryEntry,
+  registry: Registry,
+  moleculeDir: string,
+): InferredPackage {
   const appFrameworks = registry.appFrameworks ?? {}
   const versions = registry.moleculeVersions
+  // The framework the package's dependencies name, when the entry does not set one
+  // (packageFramework); a copy, so the raw registry sync-registry writes is untouched.
+  const framework = packageFramework(entry, appFrameworks)
+  const frameworkInferred = Boolean(framework && !entry.framework)
+  const before = entry.moleculePeersBefore
+  const pin = versions?.overrides[name] ?? versions?.default ?? '1.0.0'
+  const usePriorPeers = before && semver.lt(pin, before.version)
+  const molecule =
+    frameworkInferred || usePriorPeers
+      ? {
+          ...entry,
+          ...(frameworkInferred ? { framework } : {}),
+          ...(usePriorPeers ? { moleculePeers: before.peers } : {}),
+        }
+      : entry
+  return {
+    name,
+    version: '0.0.0',
+    description: entry.description,
+    dependencies: {},
+    peerDependencies: {},
+    type: entry.type as PackageType,
+    routes: entry.routes ?? [],
+    tables: (entry.tables ?? []).map((t) => ({ name: t.name, sqlFile: t.sqlFile })),
+    exports: entry.exports ?? [],
+    molecule: molecule as unknown as MoleculeMetadata,
+    ...(frameworkInferred ? { frameworkInferred: true } : {}),
+    path: join(moleculeDir, entry.path),
+  }
+}
+
+function derivePackages(registry: Registry, moleculeDir: string): InferredPackage[] {
   return Object.entries(registry.packages)
-    .map(([name, entry]) => {
-      // The framework the package's dependencies name, when the entry does not set one
-      // (packageFramework); a copy, so the raw registry sync-registry writes is untouched.
-      const framework = packageFramework(entry, appFrameworks)
-      const frameworkInferred = Boolean(framework && !entry.framework)
-      const before = entry.moleculePeersBefore
-      const pin = versions?.overrides[name] ?? versions?.default ?? '1.0.0'
-      const usePriorPeers = before && semver.lt(pin, before.version)
-      const molecule =
-        frameworkInferred || usePriorPeers
-          ? {
-              ...entry,
-              ...(frameworkInferred ? { framework } : {}),
-              ...(usePriorPeers ? { moleculePeers: before.peers } : {}),
-            }
-          : entry
-      return {
-        name,
-        version: '0.0.0',
-        description: entry.description,
-        dependencies: {},
-        peerDependencies: {},
-        type: entry.type as PackageType,
-        routes: entry.routes ?? [],
-        tables: (entry.tables ?? []).map((t) => ({ name: t.name, sqlFile: t.sqlFile })),
-        exports: entry.exports ?? [],
-        molecule: molecule as unknown as MoleculeMetadata,
-        ...(frameworkInferred ? { frameworkInferred: true } : {}),
-        path: join(moleculeDir, entry.path),
-      }
-    })
+    .map(([name, entry]) => derivePackage(name, entry, registry, moleculeDir))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
@@ -201,7 +208,14 @@ export function clearRegistryCache(): void {
  */
 export function findRegistryPackage(name: string): InferredPackage | undefined {
   const all = loadRegistry()
-  return all.find((p) => p.name === name)
+  const found = all.find((p) => p.name === name)
+  if (found) return found
+  const registry = getRawRegistry()
+  const pending = registry.pendingPackages
+  if (pending && Object.hasOwn(pending, name)) {
+    return derivePackage(name, pending[name], registry, resolveMoleculeDir())
+  }
+  return undefined
 }
 
 /**
