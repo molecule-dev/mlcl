@@ -47,6 +47,7 @@ import {
   renderAuthContract,
 } from './auth-contract.js'
 import { writeFrameworkRecipes } from './framework-recipes.js'
+import { copyKotlinWorkspace } from './kotlin-workspace.js'
 import { tablesCreatedBySql } from './scanner.js'
 
 export { userProfileUpdateConfig } from './auth-contract.js'
@@ -386,7 +387,7 @@ async function configureTemplateInstanceAuth(
 // show in the preview: the static-site template's sample posts, each app's
 // `api/fixtures/*.json`, and the demo rows its seed module writes. When the
 // user brings their OWN content the placeholders must not survive into their
-// app — and on 2026-09-16 a live run published all thirteen of the static-site
+// app — and on 2026-09-16 a live run Gradlelished all thirteen of the static-site
 // template's sample posts as the user's blog while the five files they had
 // shared never reached the site at all.
 //
@@ -2160,9 +2161,11 @@ export async function ensureAgentsMd(
   await stampCapabilitySourceHeaders(projectRoot, registry, declarations)
   if (existsSync(target)) return
   const template = await loadTemplate(
-    existsSync(join(projectRoot, 'app', 'pubspec.yaml'))
-      ? 'shared/AGENTS.flutter.md.tpl'
-      : 'shared/AGENTS.md.tpl',
+    existsSync(join(projectRoot, 'app', 'build.gradle.kts'))
+      ? 'shared/AGENTS.kotlin.md.tpl'
+      : existsSync(join(projectRoot, 'app', 'pubspec.yaml'))
+        ? 'shared/AGENTS.flutter.md.tpl'
+        : 'shared/AGENTS.md.tpl',
   )
   const map = await renderProjectCapabilityMap(projectRoot, registry, packages)
   const { section } = await writeCapabilityMapReference(projectRoot, map)
@@ -2259,17 +2262,27 @@ export async function ensureReadmeMd(
     PROJECT_NAME: projectName,
     FRAMEWORK: framework ?? 'React',
     ENV_STEP: readmeEnvStep(envToSet),
+    KOTLIN_ANDROID:
+      framework === 'kotlin' && existsSync(join(projectRoot, 'app', 'android', 'build.gradle.kts'))
+        ? (await loadTemplate('shared/README.kotlin-android.md.tpl')) + '\n'
+        : '',
+    KOTLIN_API:
+      projectType === 'full-stack'
+        ? 'This starts the API from `api/` as well. After a build, `npm start` starts the API alone.'
+        : 'Use a separate Molecule API for authentication and profile requests.',
     FLUTTER_API:
       projectType === 'full-stack'
         ? 'This starts the API from `api/` as well. After a build, `npm start` starts the API alone.'
         : 'Start a separate Molecule API on that port or edit the proxy target.',
   }
   const tpl =
-    framework === 'flutter'
-      ? 'shared/README.flutter.md.tpl'
-      : projectType === 'static'
-        ? 'shared/README.static.md.tpl'
-        : 'shared/README.md.tpl'
+    framework === 'kotlin'
+      ? 'shared/README.kotlin.md.tpl'
+      : framework === 'flutter'
+        ? 'shared/README.flutter.md.tpl'
+        : projectType === 'static'
+          ? 'shared/README.static.md.tpl'
+          : 'shared/README.md.tpl'
   await writeFile(target, await loadTemplate(tpl, vars))
 }
 
@@ -3857,6 +3870,75 @@ export function collectNpmOverrides(
     if (overrides) Object.assign(merged, overrides)
   }
   return merged
+}
+
+/**
+ * Generate a Compose project under app/. Only the optional, standard API
+ * belongs to the npm workspace. The root scripts run Gradle from its own directory.
+ *
+ * @param projectPath - Absolute scaffold root.
+ * @param projectName - Validated project slug.
+ * @param revision - Immutable Molecule git revision from the registry.
+ * @param api - Standard API configuration for a full-stack create.
+ */
+export async function createKotlinProject(
+  projectPath: string,
+  projectName: string,
+  revision: string,
+  api?: { framework: string; features: string[]; overrides: Record<string, string> },
+): Promise<void> {
+  const app = join(projectPath, 'app')
+  await copyKotlinWorkspace(app, revision)
+  const webpack = join(app, 'webpack.config.d')
+  await mkdir(webpack, { recursive: true })
+  await writeFile(join(webpack, 'api.js'), await loadTemplate('shared/webpack.kotlin.js.tpl'))
+  const compose = (command: string): string =>
+    api ? `npm run ${command} --workspace=api && npm run ${command}:app` : `npm run ${command}:app`
+  const manifest = {
+    name: projectName,
+    version: '0.0.1',
+    private: true,
+    molecule: {
+      projectType: api ? 'full-stack' : 'app',
+      framework: 'kotlin',
+      revision: process.env.MLCL_KOTLIN_SOURCE ? 'local' : revision,
+    },
+    ...(api && {
+      workspaces: ['api'],
+      devDependencies: { concurrently: CONCURRENTLY_VERSION },
+      overrides: api.overrides,
+    }),
+    scripts: {
+      dev: api ? FULL_STACK_DEV_SCRIPT : 'npm run dev:app',
+      'dev:app': 'cd app && ./gradlew wasmJsBrowserDevelopmentRun',
+      desktop: 'cd app && ./gradlew run',
+      'build:app': 'cd app && ./gradlew jvmJar wasmJsBrowserDistribution',
+      'test:app': 'cd app && ./gradlew jvmTest',
+      'typecheck:app': 'cd app && ./gradlew compileKotlinJvm compileKotlinWasmJs',
+      build: compose('build'),
+      test: compose('test'),
+      typecheck: compose('typecheck'),
+      ...(api && {
+        'dev:api': 'npm run dev --workspace=api',
+        'db:setup': 'npm run db:setup --workspace=api',
+        start: 'npm start --workspace=api',
+      }),
+    },
+  }
+  await writeFile(join(projectPath, 'package.json'), formatJson(manifest))
+  await writeFile(
+    join(projectPath, '.gitignore'),
+    (await loadTemplate('api/gitignore.tpl')) + '\n/app/.gradle/\n/app/.kotlin/\n/app/build/\n',
+  )
+  if (api) {
+    await createApiProject(
+      join(projectPath, 'api'),
+      `${projectName}-api`,
+      api.framework,
+      {},
+      api.features,
+    )
+  }
 }
 
 /**

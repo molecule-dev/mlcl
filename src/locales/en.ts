@@ -77,7 +77,8 @@ export const messages: LocaleMessages = {
   'commands.create.flags.activityCapture':
     'Record the emails, SMS, push and webhooks the API sends in the molecule.dev Activity panel (also MLCL_ACTIVITY_CAPTURE=1)',
   'commands.create.flags.type': 'Project type (api, app, or full-stack)',
-  'commands.create.flags.framework': 'Frontend framework (app only)',
+  'commands.create.flags.framework':
+    'Frontend framework for app and full-stack projects, including kotlin',
   'commands.create.flags.packages':
     '@molecule package names to include, separated by commas or spaces (the @molecule/ scope is optional)',
   'commands.create.flags.theme': 'Theme preset name (e.g. liquid-glass)',

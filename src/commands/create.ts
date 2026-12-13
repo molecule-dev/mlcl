@@ -32,6 +32,7 @@ import {
   DESKTOP_FRAMEWORKS,
   type DesktopFramework,
 } from '../lib/desktop-tauri.js'
+import { createElixirProject } from '../lib/elixir-project.js'
 import { providerTemplateVars } from '../lib/feature-files.js'
 import {
   buildAppFeatureMenu,
@@ -49,6 +50,7 @@ import { goPGliteSetup } from '../lib/go-pglite.js'
 import { createGoProject } from '../lib/go-project.js'
 import { t } from '../lib/i18n.js'
 import { writeInstallScriptEntries } from '../lib/install-scripts.js'
+import { createJavaProject } from '../lib/java-project.js'
 import { declaredDependencies, newDeclarations } from '../lib/manifest-declarations.js'
 import { NPM_DIAGNOSTICS } from '../lib/npm-diagnostics.js'
 import { npmFailureDetail, npmInstall } from '../lib/npm-install.js'
@@ -84,6 +86,7 @@ import {
   createAppProject,
   createFlutterProject,
   createFullStackProject,
+  createKotlinProject,
   createStaticProject,
   createStatusPageEdgeProject,
   ensureRootFormatterConfig,
@@ -342,7 +345,7 @@ export default class Create extends Command {
     }),
     backend: Flags.string({
       description: 'API backend runtime (defaults to Node).',
-      options: ['node', 'python', 'go', 'rust', 'php', 'ruby'],
+      options: ['node', 'python', 'go', 'rust', 'ruby', 'java', 'elixir', 'php'],
     }),
     framework: Flags.string({
       description: t('commands.create.flags.framework'),
@@ -383,7 +386,7 @@ export default class Create extends Command {
     }),
     language: Flags.string({
       description: 'API backend language (defaults to TypeScript).',
-      options: ['typescript', 'go', 'rust', 'php', 'ruby'],
+      options: ['typescript', 'go', 'rust', 'ruby', 'java', 'elixir', 'php'],
     }),
   }
 
@@ -394,7 +397,7 @@ export default class Create extends Command {
       this.error('--backend and --language must select the same backend.')
     }
     const backend = parsed.backend ?? languageBackend
-    const supportsFlutter = (type: string | undefined): boolean =>
+    const supportsKotlin = (type: string | undefined): boolean =>
       (!type || type === 'app' || type === 'full-stack') &&
       (backend ?? 'node') === 'node' &&
       !parsed.template &&
@@ -403,12 +406,20 @@ export default class Create extends Command {
       !parsed.theme &&
       !parsed.locales &&
       !parsed['ide-preview']
+    if (parsed.framework === 'kotlin' && !supportsKotlin(parsed.type)) {
+      this.error(
+        'Kotlin supports custom app or full-stack projects with the standard Molecule API and bundled theme and locales.',
+      )
+    }
+    const supportsFlutter = supportsKotlin
     if (parsed.framework === 'flutter' && !supportsFlutter(parsed.type)) {
       this.error(
         'Flutter supports custom app or full-stack projects with the standard Molecule API and bundled theme and locales.',
       )
     }
     const useGo = backend === 'go'
+    if (backend === 'elixir' && parsed.runtime !== undefined)
+      this.error('Omit --runtime for Elixir.')
     if (useGo && parsed['api-contract']) {
       this.error('The Go scaffold configures its own API contract.')
     }
@@ -464,10 +475,28 @@ export default class Create extends Command {
               createFullStack: createPhpFullStack,
               setup: 'composer install && npm ci --prefix tests/published --ignore-scripts',
             }
-          : undefined
+          : backend === 'java'
+            ? {
+                label: 'Java',
+                createApi: createJavaProject,
+                createFullStack: (options: Parameters<typeof createRustFullStack>[0]) =>
+                  createRustFullStack({ ...options, backend: 'java' }),
+                setup: './mvnw verify',
+              }
+            : backend === 'elixir'
+              ? {
+                  label: 'Elixir',
+                  createApi: createElixirProject,
+                  createFullStack: (options: Parameters<typeof createRustFullStack>[0]) =>
+                    createRustFullStack({ ...options, backend: 'elixir' }),
+                  setup: 'mix deps.get',
+                }
+              : undefined
     if (native && flags['api-contract']) {
       this.error(t('commands.create.errors.nativeAuth', { backend: native.label }))
     }
+    if (backend === 'java' && flags.runtime !== undefined)
+      this.error('--runtime does not apply to Java.')
     if (native && flags.runtime !== undefined) {
       this.error(t('commands.create.errors.nativeRuntime', { backend: native.label }))
     }
@@ -898,6 +927,7 @@ export default class Create extends Command {
     const nonInteractive =
       flags['no-interactive'] ||
       flags.json === true ||
+      (flags.framework === 'kotlin' && Boolean(args.name && flags.type)) ||
       (flags.framework === 'flutter' && Boolean(args.name && flags.type))
 
     // Non-interactive mode: validate required flags
@@ -963,6 +993,7 @@ export default class Create extends Command {
     if (!flags.force) {
       const { existsSync } = await import('node:fs')
       const markers = [
+        join('app', 'build.gradle.kts'),
         join('app', 'pubspec.yaml'),
         'package.json',
         '.env',
@@ -1291,6 +1322,9 @@ export default class Create extends Command {
       projectType = projectTypeResult as typeof projectType
     }
 
+    if (flags.framework === 'kotlin' && !supportsKotlin(projectType)) {
+      this.error('Kotlin requires --type app or --type full-stack.')
+    }
     if (flags.framework === 'flutter' && !supportsFlutter(projectType)) {
       this.error('Flutter requires --type app or --type full-stack.')
     }
@@ -1314,8 +1348,9 @@ export default class Create extends Command {
         : null
     let framework: string | undefined
     if (needsFramework) {
-      if (nonInteractive || flags.framework === 'flutter') {
+      if (nonInteractive || flags.framework === 'kotlin' || flags.framework === 'flutter') {
         const validFrameworks = Object.keys(loadAppFrameworks())
+        if (getRawRegistry().kotlinApp) validFrameworks.push('kotlin')
         if (getRawRegistry().flutterApp) validFrameworks.push('flutter')
         if (flags.framework && !validFrameworks.includes(flags.framework)) {
           this.error(`Invalid framework "${flags.framework}". Valid: ${validFrameworks.join(', ')}`)
@@ -1331,6 +1366,9 @@ export default class Create extends Command {
               label: config.label,
               hint: config.hint,
             })),
+            ...(getRawRegistry().kotlinApp && supportsKotlin(projectType)
+              ? [{ value: 'kotlin', label: 'Kotlin', hint: 'Compose Multiplatform' }]
+              : []),
             ...(getRawRegistry().flutterApp && supportsFlutter(projectType)
               ? [{ value: 'flutter', label: 'Flutter', hint: 'Dart and Material' }]
               : []),
@@ -1357,6 +1395,15 @@ export default class Create extends Command {
     }
 
     const isFullStack = projectType === 'full-stack' || projectType === 'status-page'
+    const kotlin = framework === 'kotlin' ? getRawRegistry().kotlinApp : undefined
+    if (
+      kotlin &&
+      named?.packages.some((name) => !isFullStack || !name.startsWith('@molecule/api-'))
+    ) {
+      this.error(
+        `Use ${CLI_COMMAND} add --inject for Kotlin providers. Full-stack --packages accepts API packages.`,
+      )
+    }
     const flutter = framework === 'flutter' ? getRawRegistry().flutterApp : undefined
     if (
       flutter &&
@@ -1376,7 +1423,9 @@ export default class Create extends Command {
     const apiPackages =
       isFullStack || projectType === 'api' || isStatusPageEdge ? loadRegistry('api') : []
     const appPackages =
-      !flutter && (isFullStack || projectType === 'app' || isStatic) ? loadRegistry('app') : []
+      !kotlin && !flutter && (isFullStack || projectType === 'app' || isStatic)
+        ? loadRegistry('app')
+        : []
     const allPackages = [...apiPackages, ...appPackages]
 
     // Build feature menus per stack
@@ -1483,22 +1532,23 @@ export default class Create extends Command {
       allSelectedSecrets.push(...result.secrets)
     }
 
-    if (flutter && isFullStack) {
-      selectedPackageNames.push(...flutter.apiPackages)
+    const nativeApp = kotlin ?? flutter
+    if (nativeApp && isFullStack) {
+      selectedPackageNames.push(...nativeApp.apiPackages)
       const selected = apiPackages.filter((pkg) => selectedPackageNames.includes(pkg.name))
       if (
         !selected.some(
           (pkg) => pkg.molecule?.category === 'database' && pkg.molecule.type === 'provider',
         )
       ) {
-        selectedPackageNames.push(flutter.defaultDatabase)
+        selectedPackageNames.push(nativeApp.defaultDatabase)
       }
       allSelectedSecrets.push(
         ...collectSecrets(
           apiPackages.filter(
             (pkg) =>
-              flutter.apiPackages.includes(pkg.name) ||
-              (pkg.name === flutter.defaultDatabase && selectedPackageNames.includes(pkg.name)),
+              nativeApp.apiPackages.includes(pkg.name) ||
+              (pkg.name === nativeApp.defaultDatabase && selectedPackageNames.includes(pkg.name)),
           ),
         ),
       )
@@ -1534,7 +1584,7 @@ export default class Create extends Command {
 
     // Step 7: Resolve full package list (template requirements + default providers)
     // Done before project creation so templates can adapt to selected providers.
-    if (framework && !flutter) {
+    if (framework && !kotlin && !flutter) {
       const templateRequired = getTemplateRequiredPackages(framework, frameworkPkg, appFramework)
       log(`Template-required packages: ${templateRequired.join(', ') || '(none)'}`)
       selectedPackageNames.push(...templateRequired)
@@ -1623,7 +1673,7 @@ export default class Create extends Command {
       const transitivePeers = resolveTransitivePeers(selectedPackageNames, allPackages)
       log(`Transitive peer companions auto-resolved: ${transitivePeers.join(', ') || '(none)'}`)
       selectedPackageNames.push(...transitivePeers)
-      if (framework && !flutter) {
+      if (framework && !kotlin && !flutter) {
         const featurePackages = featureTemplatePackages(
           join(getTemplatesDir(), 'app'),
           framework,
@@ -1740,7 +1790,16 @@ export default class Create extends Command {
     }
 
     spinner?.start(t('commands.create.spinners.creating'))
-    if (flutter) {
+    if (kotlin) {
+      await createKotlinProject(
+        projectPath,
+        projectName,
+        kotlin.revision,
+        isFullStack
+          ? { framework: apiFramework, features: selectedFeatures, overrides: npmOverrides }
+          : undefined,
+      )
+    } else if (flutter) {
       await createFlutterProject(
         projectPath,
         projectName,
@@ -1887,8 +1946,8 @@ export default class Create extends Command {
             },
           ]
 
-    if (flutter) {
-      // Flutter config comes from pub and dart-defines, never a Vite .env.
+    if (kotlin || flutter) {
+      // Compose Web uses the same origin for API calls; Flutter config comes from pub and dart-defines.
       envFiles.splice(isFullStack ? 1 : 0)
     }
 
@@ -1934,6 +1993,7 @@ export default class Create extends Command {
     // and specs would be tooling the app can never run — and `tsc` still
     // type-checks them, so they broke `npm run build`.
     if (
+      !kotlin &&
       !flutter &&
       (isFullStack || isStatic || projectType === 'app') &&
       loadAppFrameworks()[framework ?? '']?.e2e !== false
@@ -2062,7 +2122,8 @@ export default class Create extends Command {
         await addPackages(appPath, appPkgs, undefined, 'dependencies', scopedDefaults)
       if (toolingPkgs.length > 0) {
         await addPackages(apiPath, toolingPkgs, undefined, 'devDependencies')
-        if (!flutter) await addPackages(appPath, toolingPkgs, undefined, 'devDependencies')
+        if (!kotlin && !flutter)
+          await addPackages(appPath, toolingPkgs, undefined, 'devDependencies')
       }
       spinner?.stop(
         t('commands.create.spinners.addedFullStack', {
@@ -2076,7 +2137,7 @@ export default class Create extends Command {
           appCount: appPkgs.length,
         }),
       )
-    } else if (!flutter) {
+    } else if (!kotlin && !flutter) {
       spinner?.start(t('commands.create.spinners.addingPackages'))
       const workspacePath = hasAppSubdir ? join(projectPath, 'app') : projectPath
       await addPackages(
@@ -2217,8 +2278,8 @@ export default class Create extends Command {
     // this the JSON result named the skipped workspace and never the reason.
     const injectFailure: Record<string, string> = {}
     if (isFullStack) {
-      // Dart bonds are part of the pub template. Only npm workspaces use the TS injector.
-      for (const workspace of flutter ? ['api'] : ['api', 'app']) {
+      // Kotlin and Flutter bonds live in their native app sources. Only npm workspaces use the TS injector.
+      for (const workspace of kotlin || flutter ? ['api'] : ['api', 'app']) {
         const wsPath = join(projectPath, workspace)
         try {
           await this.runSlowStep(
@@ -2261,7 +2322,7 @@ export default class Create extends Command {
           log(`  Inject error: ${injectFailure[workspace]}`)
         }
       }
-    } else if (!flutter) {
+    } else if (!kotlin && !flutter) {
       const injectPath = hasAppSubdir ? join(projectPath, 'app') : projectPath
       try {
         await this.runSlowStep(
@@ -2353,7 +2414,7 @@ export default class Create extends Command {
     // AGENTS.md / the capability map so the generated modules are immediately advertised.
     // Skip internal auth/session infrastructure resources (`user`, `device`) so fresh apps
     // never ship unused dead resource client wrappers.
-    if (!flutter && !flags.template && isFullStack && injectSkipped.length === 0) {
+    if (!kotlin && !flutter && !flags.template && isFullStack && injectSkipped.length === 0) {
       const INFRA_RESOURCES = new Set([
         '@molecule/api-resource-device',
         '@molecule/api-resource-user',
@@ -2491,13 +2552,14 @@ export default class Create extends Command {
     // Run each workspace's tests once on the final tree (inject runs with --no-test), beside
     // the check. Each workspace has its own Vitest configuration. An uninstalled project is
     // skipped, and --no keeps npx from downloading a runner in place of the project's pin.
-    const testWorkspaces = flutter
-      ? isFullStack
-        ? ['api']
-        : []
-      : isFullStack
-        ? ['api', 'app']
-        : [hasAppSubdir ? 'app' : '.']
+    const testWorkspaces =
+      kotlin || flutter
+        ? isFullStack
+          ? ['api']
+          : []
+        : isFullStack
+          ? ['api', 'app']
+          : [hasAppSubdir ? 'app' : '.']
     const unitRuns = installNeeded
       ? []
       : testWorkspaces.map((workspace) => ({

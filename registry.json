@@ -1,5 +1,148 @@
 {
   "version": 1,
+  "kotlinApp": {
+    "revision": "0cabfb1d6cb84ef875c444f1d02866366cbb0d6c",
+    "apiPackages": [
+      "@molecule/api-resource-user",
+      "@molecule/api-resource-device"
+    ],
+    "defaultDatabase": "@molecule/api-database-sqlite",
+    "providers": {
+      "state": [
+        "@molecule/app-state-flow",
+        "@molecule/app-state-compose"
+      ],
+      "storage": [
+        "@molecule/app-storage-preferences",
+        "@molecule/app-storage-memory"
+      ],
+      "theme": [
+        "@molecule/app-theme-material",
+        "@molecule/app-theme-glass"
+      ],
+      "timeline": [
+        "@molecule/app-timeline-default",
+        "@molecule/app-timeline-insertion-order"
+      ],
+      "color-picker": [
+        "@molecule/app-color-picker-default",
+        "@molecule/app-color-picker-rgb"
+      ],
+      "date-range-picker": [
+        "@molecule/app-date-range-picker-default",
+        "@molecule/app-date-range-picker-single"
+      ],
+      "tree-view": [
+        "@molecule/app-tree-view-default",
+        "@molecule/app-tree-view-expanded"
+      ],
+      "stepper": [
+        "@molecule/app-stepper-default",
+        "@molecule/app-stepper-linear"
+      ],
+      "notification-center": [
+        "@molecule/app-notification-center-default",
+        "@molecule/app-notification-center-compact"
+      ],
+      "country-flags": [
+        "@molecule/app-country-flags-country-flag-icons"
+      ],
+      "client-search": [
+        "@molecule/app-client-search-local"
+      ],
+      "gallery": [
+        "@molecule/app-gallery-compose"
+      ],
+      "keyboard-shortcuts": [
+        "@molecule/app-keyboard-shortcuts-compose"
+      ],
+      "command-palette": [
+        "@molecule/app-command-palette-compose"
+      ],
+      "tour": [
+        "@molecule/app-tour-compose"
+      ],
+      "data-table": [
+        "@molecule/app-data-table-compose"
+      ],
+      "fonts": [
+        "@molecule/app-fonts-system",
+        "@molecule/app-fonts-inter",
+        "@molecule/app-fonts-arimo",
+        "@molecule/app-fonts-caveat",
+        "@molecule/app-fonts-dm-mono",
+        "@molecule/app-fonts-dm-sans",
+        "@molecule/app-fonts-dm-serif-display",
+        "@molecule/app-fonts-eb-garamond",
+        "@molecule/app-fonts-ibm-plex-mono",
+        "@molecule/app-fonts-ibm-plex-sans",
+        "@molecule/app-fonts-inter-tight",
+        "@molecule/app-fonts-jetbrains-mono",
+        "@molecule/app-fonts-lato",
+        "@molecule/app-fonts-lora",
+        "@molecule/app-fonts-manrope",
+        "@molecule/app-fonts-merriweather",
+        "@molecule/app-fonts-newsreader",
+        "@molecule/app-fonts-noto-serif",
+        "@molecule/app-fonts-playfair-display",
+        "@molecule/app-fonts-plus-jakarta-sans",
+        "@molecule/app-fonts-public-sans",
+        "@molecule/app-fonts-sora",
+        "@molecule/app-fonts-source-sans-3",
+        "@molecule/app-fonts-source-serif-4",
+        "@molecule/app-fonts-space-grotesk",
+        "@molecule/app-fonts-space-mono"
+      ],
+      "kanban": [
+        "@molecule/app-kanban-default"
+      ],
+      "virtual-scroll": [
+        "@molecule/app-virtual-scroll-compose"
+      ],
+      "charts": [
+        "@molecule/app-charts-compose"
+      ],
+      "query": [
+        "@molecule/app-query-memory"
+      ],
+      "logger": [
+        "@molecule/app-logger-compose"
+      ],
+      "markdown": [
+        "@molecule/app-markdown-compose"
+      ],
+      "routing": [
+        "@molecule/app-routing-compose"
+      ],
+      "maps": [
+        "@molecule/app-maps-compose"
+      ],
+      "http": [
+        "@molecule/app-http-ktor"
+      ],
+      "auth": [
+        "@molecule/app-auth-ktor"
+      ],
+      "realtime": [
+        "@molecule/app-realtime-ktor"
+      ],
+      "calendar": [
+        "@molecule/app-calendar-compose"
+      ],
+      "forms": [
+        "@molecule/app-forms-compose"
+      ],
+      "file-upload": [
+        "@molecule/app-file-upload-ktor"
+      ],
+      "drag-drop": [
+        "@molecule/app-drag-drop-compose"
+      ],
+      "status-dashboard": [
+        "@molecule/app-status-dashboard-http"
+      ]
+    }
+  },
   "flutterApp": {
     "revision": "e0fca4d278bda23f54ec6d9c5710cee5054e241c",
     "apiPackages": [

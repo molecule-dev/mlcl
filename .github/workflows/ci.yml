@@ -16,6 +16,186 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  java-scaffolds:
+    runs-on: ubuntu-latest
+    env:
+      MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
+      MVNW_VERBOSE: 'true'
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211/tcp
+      rabbitmq:
+        image: rabbitmq:3-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: java_ci
+          RABBITMQ_DEFAULT_PASS: java-conformance
+        ports:
+          - 5672/tcp
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: molecule_ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Configure the Maven Central mirror
+        run: |
+          cat > "$RUNNER_TEMP/maven-settings.xml" <<'XML'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>central-google</id>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          XML
+          echo "MAVEN_ARGS=-s $RUNNER_TEMP/maven-settings.xml" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify the Spring Boot scaffolds and live React session in Chromium
+        run: node scripts/verify-java-backend.mjs
+        env:
+          DATABASE_URL: postgresql://postgres:molecule_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+          REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}
+          MEMCACHED_SERVERS: 127.0.0.1:${{ job.services.memcached.ports[11211] }}
+          RABBITMQ_URL: amqp://java_ci:java-conformance@127.0.0.1:${{ job.services.rabbitmq.ports[5672] }}/
+          MOLECULE_CLI_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          MOLECULE_JAVA_BROWSER_RECEIPT: ${{ runner.temp }}/java-browser-e2e-receipt.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: java-browser-e2e-receipt
+          path: ${{ runner.temp }}/java-browser-e2e-receipt.json
+          if-no-files-found: error
+
+  elixir-scaffolds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      minio:
+        image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+        env:
+          MINIO_ROOT_USER: localtest
+          MINIO_ROOT_PASSWORD: localtest
+        ports: ['9010:9000']
+      chroma:
+        image: chromadb/chroma:1.0.20
+        ports: ['8100:8000']
+      meilisearch:
+        image: getmeili/meilisearch:v1.13
+        env:
+          MEILI_NO_ANALYTICS: 'true'
+        ports: ['7700:7700']
+      typesense:
+        image: typesense/typesense:28.0
+        env:
+          TYPESENSE_API_KEY: localtest
+          TYPESENSE_DATA_DIR: /tmp
+        ports: ['8108:8108']
+      rabbitmq:
+        image: rabbitmq:3-alpine
+        ports: ['5672:5672']
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: mysql
+          MYSQL_DATABASE: elixir_contracts
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -pmysql" --health-interval 5s
+          --health-timeout 5s --health-retries 24
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+      memcached:
+        image: memcached:1.6-alpine
+        ports: ['11211:11211']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27'
+          elixir-version: '1.18.4'
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Check native formatting dependencies
+        run: pkg-config --atleast-version=67 icu-i18n || (sudo apt-get update && sudo apt-get install -y pkg-config libicu-dev)
+      - run: node scripts/verify-elixir-backend.mjs
+        env:
+          MYSQL_URL: mysql://root:mysql@127.0.0.1:3306/elixir_contracts
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+          REDIS_URL: redis://127.0.0.1:6379
+      - uses: actions/upload-artifact@v7
+        with:
+          name: elixir-browser-e2e-receipt
+          path: elixir-browser-e2e-receipt.json
+          if-no-files-found: error
+
+  kotlin-scaffolds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify Kotlin scaffolds and the live Compose Web account journey
+        run: node scripts/verify-kotlin-frontend.mjs
+        env:
+          KOTLIN_BROWSER_RECEIPT: ${{ runner.temp }}/kotlin-browser-e2e.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kotlin-browser-e2e-receipt
+          path: ${{ runner.temp }}/kotlin-browser-e2e.json
+          if-no-files-found: error
+
   flutter-scaffolds:
     runs-on: ubuntu-latest
     timeout-minutes: 45

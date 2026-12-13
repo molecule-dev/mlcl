@@ -13,6 +13,7 @@ import {
 } from '../lib/api-runtime.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
+import { changeElixirProject, detectElixirProject } from '../lib/elixir-project.js'
 import { appendSecretsToEnvFile, type EnvAppendResult } from '../lib/env-file.js'
 import { collectSecrets } from '../lib/features.js'
 import { changeFlutterBonds, detectFlutterApp } from '../lib/flutter-bonds.js'
@@ -26,6 +27,9 @@ import {
   detectProjectRoot,
   resolveBondPaths,
 } from '../lib/integrate.js'
+import { changeJavaBonds } from '../lib/java-bonds.js'
+import { detectJavaProject } from '../lib/java-project.js'
+import { changeKotlinBonds, detectKotlinApp } from '../lib/kotlin-bonds.js'
 import { syncMigrateRunner } from '../lib/migrate-runner.js'
 import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
@@ -104,6 +108,12 @@ export default class Swap extends Command {
       this.log(t('commands.php.messages.updated', { root: php }))
       return
     }
+    const kotlin = detectKotlinApp(process.cwd())
+    if (kotlin && args.molecule.startsWith('@molecule/app-')) {
+      await changeKotlinBonds(kotlin, [args.molecule], { swap: true, replace: flags.replace })
+      this.log(`Wired ${args.molecule} in ${kotlin}`)
+      return
+    }
     const app = detectFlutterApp(process.cwd())
     if (app && args.molecule.startsWith('@molecule/app-')) {
       await changeFlutterBonds(app, [args.molecule], {
@@ -129,6 +139,18 @@ export default class Swap extends Command {
         install: flags.install,
       })
       this.log(`Wired ${args.molecule} in ${pythonRoot}`)
+      return
+    }
+    const java = detectJavaProject(process.cwd())
+    if (java && args.molecule.startsWith('@molecule/api-')) {
+      await changeJavaBonds(java, [args.molecule], true, { replace: flags.replace })
+      this.log(`Selected ${args.molecule} in ${java}`)
+      return
+    }
+    const elixir = detectElixirProject(process.cwd())
+    if (elixir && args.molecule?.startsWith('@molecule/api-')) {
+      await changeElixirProject(elixir, [args.molecule], 'swap', flags.replace)
+      this.log(`Selected ${args.molecule} in ${elixir}`)
       return
     }
     const ruby = detectRubyProject(process.cwd())
