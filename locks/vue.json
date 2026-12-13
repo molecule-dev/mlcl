@@ -26,8 +26,8 @@
       "@molecule/api-locales-secrets": "1.0.3",
       "@molecule/api-locales-user": "1.2.2",
       "@molecule/api-logger": "1.0.3",
-      "@molecule/api-middleware-body-parser": "1.2.0",
-      "@molecule/api-middleware-body-parser-express": "2.1.3",
+      "@molecule/api-middleware-body-parser": "1.3.0",
+      "@molecule/api-middleware-body-parser-express": "2.2.0",
       "@molecule/api-middleware-cookie-parser": "1.0.3",
       "@molecule/api-middleware-cookie-parser-express": "1.0.5",
       "@molecule/api-middleware-cors": "1.2.0",
@@ -38,16 +38,16 @@
       "@molecule/api-process-lifecycle-express": "1.3.5",
       "@molecule/api-rate-limit": "1.1.1",
       "@molecule/api-rate-limit-memory": "1.1.2",
-      "@molecule/api-resource": "1.7.0",
-      "@molecule/api-resource-device": "1.3.1",
+      "@molecule/api-resource": "1.7.1",
+      "@molecule/api-resource-device": "1.3.2",
       "@molecule/api-resource-user": "1.12.1",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.4",
       "@molecule/api-uptime": "1.1.0",
-      "@molecule/api-utilities-validation": "1.0.5",
+      "@molecule/api-utilities-validation": "1.1.0",
       "@molecule/app-auth": "3.6.1",
       "@molecule/app-bond": "1.1.0",
-      "@molecule/app-device": "1.1.0",
+      "@molecule/app-device": "1.1.1",
       "@molecule/app-e2e": "1.3.3",
       "@molecule/app-e2e-fixtures-default": "1.2.9",
       "@molecule/app-e2e-playwright": "1.1.2",
@@ -86,7 +86,7 @@
       "@molecule/app-routing": "1.5.3",
       "@molecule/app-routing-vue-router": "1.4.2",
       "@molecule/app-shell-layout-vue": "1.1.1",
-      "@molecule/app-state": "1.2.0",
+      "@molecule/app-state": "1.3.0",
       "@molecule/app-storage": "1.1.1",
       "@molecule/app-storage-localstorage": "1.1.2",
       "@molecule/app-styling": "1.1.0",
@@ -96,9 +96,9 @@
       "@molecule/app-ui": "1.19.0",
       "@molecule/app-ui-tailwind": "1.7.0",
       "@molecule/app-ui-vue": "1.11.7",
-      "@molecule/app-utilities": "1.1.2",
+      "@molecule/app-utilities": "1.2.0",
       "@molecule/app-version": "1.1.4",
-      "@molecule/app-vite-config-default": "1.12.1",
+      "@molecule/app-vite-config-default": "1.13.0",
       "@molecule/app-vue": "4.0.3",
       "@molecule/eslint-config": "2.0.0"
     }
@@ -1340,9 +1340,9 @@
       }
     },
     "node_modules/@molecule/api-middleware-body-parser": {
-      "version": "1.2.0",
-      "resolved": "https://registry.npmjs.org/@molecule/api-middleware-body-parser/-/api-middleware-body-parser-1.2.0.tgz",
-      "integrity": "sha512-Gry9vo0qvyb3ReZcrrscdjeil6HNO1HaRdAJXSZ4ToF9eIKaTqab16ZY/u0ogrBTbFytpmRz1SjATfKSi1Gdfg==",
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/@molecule/api-middleware-body-parser/-/api-middleware-body-parser-1.3.0.tgz",
+      "integrity": "sha512-1sz5CKS8NNPXsmsPtjE+RRhGAilMs7CSIO7z8VObgxJy+QsttEI9j089w9Uk66vEBLDrTwYw6KTs18/kp8ZIrA==",
       "license": "Apache-2.0",
       "engines": {
         "node": ">=20"
@@ -1352,9 +1352,9 @@
       }
     },
     "node_modules/@molecule/api-middleware-body-parser-express": {
-      "version": "2.1.3",
-      "resolved": "https://registry.npmjs.org/@molecule/api-middleware-body-parser-express/-/api-middleware-body-parser-express-2.1.3.tgz",
-      "integrity": "sha512-3qXQvIGlis0X9VIIDu4nSX+bui5bw+7w1f1ryytt3c7xQIzqPFn2HreGkoT0MKeOJxgfDW1yDedn4BIg9Zk+hg==",
+      "version": "2.2.0",
+      "resolved": "https://registry.npmjs.org/@molecule/api-middleware-body-parser-express/-/api-middleware-body-parser-express-2.2.0.tgz",
+      "integrity": "sha512-/NCO0PA0v+XrMDo0vApVP3bHHl39xFw/NI9O761+73SszpL9+FhHKvESSPbgZJHL2SJnHFe0v2tF6kal75K/kw==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/api-analytics": "1.1.2",
@@ -1366,7 +1366,7 @@
       "peerDependencies": {
         "@molecule/api-bond": "^1.0.1",
         "@molecule/api-i18n": "^1.0.1",
-        "@molecule/api-middleware-body-parser": "^1.2.0",
+        "@molecule/api-middleware-body-parser": "^1.3.0",
         "express": "^5.0.0"
       }
     },
@@ -1501,9 +1501,9 @@
       }
     },
     "node_modules/@molecule/api-resource": {
-      "version": "1.7.0",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource/-/api-resource-1.7.0.tgz",
-      "integrity": "sha512-CsRK3B7Jp+gawlOdeJO3syrU4UcdJ220e9V5vy6n5+2h0oqnNWsna7O36doyaZZq2Bh6E5QJw4D1mKs7JIZa4g==",
+      "version": "1.7.1",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource/-/api-resource-1.7.1.tgz",
+      "integrity": "sha512-EM++MiD730ei3E//3byxcG5Nm+Djg/P1KBTueeZJjD1ES3PcD9LCRPgZFd2g0aw0AYSHi0JjYfboYzS3ow3vjg==",
       "license": "Apache-2.0",
       "dependencies": {
         "zod": "4.6.7"
@@ -1513,7 +1513,7 @@
         "@molecule/api-database": "^1.0.1",
         "@molecule/api-i18n": "^1.0.1",
         "@molecule/api-locales-resource": "^1.0.1",
-        "@molecule/api-utilities-validation": "^1.0.1"
+        "@molecule/api-utilities-validation": "^1.1.0"
       },
       "peerDependenciesMeta": {
         "@molecule/api-locales-resource": {
@@ -1522,9 +1522,9 @@
       }
     },
     "node_modules/@molecule/api-resource-device": {
-      "version": "1.3.1",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-device/-/api-resource-device-1.3.1.tgz",
-      "integrity": "sha512-l9/H+IpCAF3XDseHFIQxCzM+zDhsiu7dPdknCMmNS/4mca8vZ1pEbDWkJDkMkyR5SsizzyfQBIrb1nynBxS0PA==",
+      "version": "1.3.2",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-device/-/api-resource-device-1.3.2.tgz",
+      "integrity": "sha512-la8lYg28wEvn9986swW9bGQ3wpgMkSf8Ksn/1QXuNBgMic72Orm6mxGW2pYqN2XP3xCaW6DrT7GkBHwkPNRDpw==",
       "license": "Apache-2.0",
       "dependencies": {
         "zod": "4.6.7"
@@ -1632,11 +1632,12 @@
       }
     },
     "node_modules/@molecule/api-utilities-validation": {
-      "version": "1.0.5",
-      "resolved": "https://registry.npmjs.org/@molecule/api-utilities-validation/-/api-utilities-validation-1.0.5.tgz",
-      "integrity": "sha512-MVDsnZBBoo4LYRdFvxnGkQKHLTYfQNDEhkRrvyhiCzQd/Z92MDAmsDoOY9H/UlnmhKBvginUhcM0x3v5krWuww==",
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@molecule/api-utilities-validation/-/api-utilities-validation-1.1.0.tgz",
+      "integrity": "sha512-kCadgYDe3QuoC6ysgFWi0JdOOoo93XiZZmakrWezJl9aZ1pBom2RQlGrvcjIUStzZC+yOZLpbDXctP5wMWJ5HQ==",
       "license": "Apache-2.0",
       "dependencies": {
+        "parse5": "8.1.1",
         "zod": "4.6.7"
       },
       "engines": {
@@ -1662,9 +1663,9 @@
       "license": "Apache-2.0"
     },
     "node_modules/@molecule/app-device": {
-      "version": "1.1.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-device/-/app-device-1.1.0.tgz",
-      "integrity": "sha512-ubPe4nh+AiTwaVSOVjXdGrlslD7LXJRdUfnwhdTWMUrxuN8gYxq2JVDY95q5Ezrmlw/j+fE1azVSMU4AF8JZMw==",
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/@molecule/app-device/-/app-device-1.1.1.tgz",
+      "integrity": "sha512-756VMCqdHD3t0HiyEl1dvl1df+qNT4+8ARlznXHjz2L5eb38Qz2P6SmjBN596Eb/RM7g0xWvaAOyRAHCXa93gw==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1"
@@ -2092,9 +2093,9 @@
       }
     },
     "node_modules/@molecule/app-state": {
-      "version": "1.2.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-state/-/app-state-1.2.0.tgz",
-      "integrity": "sha512-87e7i799CW1Ur84S778NB/lCMYKxNnolUIHBPYRp19WaYXV85SEcoikpi6nTYBJp68ZBW/GD0ec2Kk4f/kWuyQ==",
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-state/-/app-state-1.3.0.tgz",
+      "integrity": "sha512-Z4zaal4F3eNsr5xB5k1YHlkTveKuEE1AIdM0glh4CkY80BnbMxRCmsTQ8hRgDnSKP4b6L7UoQ/kC9YduuVFUfw==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
@@ -2206,9 +2207,9 @@
       }
     },
     "node_modules/@molecule/app-utilities": {
-      "version": "1.1.2",
-      "resolved": "https://registry.npmjs.org/@molecule/app-utilities/-/app-utilities-1.1.2.tgz",
-      "integrity": "sha512-c8hnr9fqyEZVcdAXHjrtKrs7tj+KwvNwr2xNdbuky0Q4mkAxJBAMchvM8eo5gIbKQtoI1+Edm3pivGdoKJK2GA==",
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-utilities/-/app-utilities-1.2.0.tgz",
+      "integrity": "sha512-j4k7k/TzcDwFvesA5rvWEgjkPtrZ3tOK0bS/HGs7smIwLt1yWAJH30fV8lFdEvNZlIlelhDOg5G8L8SeOrvTog==",
       "license": "Apache-2.0"
     },
     "node_modules/@molecule/app-version": {
@@ -2223,9 +2224,9 @@
       }
     },
     "node_modules/@molecule/app-vite-config-default": {
-      "version": "1.12.1",
-      "resolved": "https://registry.npmjs.org/@molecule/app-vite-config-default/-/app-vite-config-default-1.12.1.tgz",
-      "integrity": "sha512-YJUyMBdW5xCf+EgdDfXY4n55acjn6NvQ/tVP/k+/MCxr+5qEJePLI5VV0FZ/6hPvza5Q6HgEu42zRCv4DKliCQ==",
+      "version": "1.13.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-vite-config-default/-/app-vite-config-default-1.13.0.tgz",
+      "integrity": "sha512-DT9OOxhkGkVjf1SJAdB4EmkcXq7nRAf5cPjFqggbE6svZczgJYcTPtgAEVwymKNVHfvWMmAaNVsyWYjWgvDcbg==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {
@@ -4825,7 +4826,6 @@
       "version": "9.0.0",
       "resolved": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz",
       "integrity": "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==",
-      "dev": true,
       "license": "BSD-2-Clause",
       "engines": {
         "node": ">=20.19.0"
@@ -7517,7 +7517,6 @@
       "version": "8.1.1",
       "resolved": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz",
       "integrity": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
-      "dev": true,
       "license": "MIT",
       "dependencies": {
         "entities": "^9.0.0"
@@ -9600,9 +9599,9 @@
       }
     },
     "node_modules/whatwg-url": {
-      "version": "17.3.1",
-      "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-17.3.1.tgz",
-      "integrity": "sha512-PjZzw+QY5MEyuQkR+i/QYIEUk7/27xBTibgmox/azhKrvn/UzcZrIIE3JvLl7KHCD3LmIvUmkbvdLlSbyLRbLw==",
+      "version": "17.3.2",
+      "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-17.3.2.tgz",
+      "integrity": "sha512-geKklwTwLAni5atRuPoIyfEM4UnKir8/tK6UuloFwdtsZzf/7AHzqlKg0CAuY+ofhevq26WEub66RWVn9TTAAg==",
       "dev": true,
       "license": "MIT",
       "dependencies": {
