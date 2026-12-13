@@ -33,6 +33,7 @@ import { declareInjectedThirdParty } from '../lib/injected-third-party.js'
 import { type AddVersionSource, parseAddArgument, resolveAddVersion } from '../lib/integrate.js'
 import { changeJavaBonds } from '../lib/java-bonds.js'
 import { detectJavaProject } from '../lib/java-project.js'
+import { changeKotlinBonds, detectKotlinApp } from '../lib/kotlin-bonds.js'
 import { databasePackageOf } from '../lib/migration-dialect.js'
 import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot, siblingWorkspace } from '../lib/npm-install-root.js'
@@ -264,6 +265,15 @@ export default class Add extends Command {
       if (flags.dev) this.error('Elixir API packages cannot be added as dev dependencies.')
       await changeElixirProject(elixir, named, flags.inject ? 'inject' : 'add')
       this.log(`Updated Elixir API packages in ${elixir}`)
+      return
+    }
+    const kotlin = detectKotlinApp(process.cwd())
+    if (kotlin && named.some((name) => name.startsWith('@molecule/app-'))) {
+      if (flags.dev || !named.every((name) => name.startsWith('@molecule/app-'))) {
+        this.error('Select Kotlin providers separately from API or development dependencies.')
+      }
+      await changeKotlinBonds(kotlin, named, { inject: flags.inject })
+      this.log(`${flags.inject ? 'Wired' : 'Already bundled'} ${named.join(', ')} in ${kotlin}`)
       return
     }
     const ruby = detectRubyProject(process.cwd())
