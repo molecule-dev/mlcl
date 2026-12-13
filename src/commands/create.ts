@@ -479,7 +479,9 @@ export default class Create extends Command {
             ? {
                 label: 'Java',
                 createApi: createJavaProject,
-                createFullStack: (options: Parameters<typeof createRustFullStack>[0]) =>
+                createFullStack: (
+                  options: Parameters<typeof createRustFullStack>[0],
+                ): ReturnType<typeof createRustFullStack> =>
                   createRustFullStack({ ...options, backend: 'java' }),
                 setup: './mvnw verify',
               }
@@ -487,7 +489,9 @@ export default class Create extends Command {
               ? {
                   label: 'Elixir',
                   createApi: createElixirProject,
-                  createFullStack: (options: Parameters<typeof createRustFullStack>[0]) =>
+                  createFullStack: (
+                    options: Parameters<typeof createRustFullStack>[0],
+                  ): ReturnType<typeof createRustFullStack> =>
                     createRustFullStack({ ...options, backend: 'elixir' }),
                   setup: 'mix deps.get',
                 }
