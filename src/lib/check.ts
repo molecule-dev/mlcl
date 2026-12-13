@@ -47,6 +47,7 @@ import { readRustCheckPackage } from './check-rust.js'
 import { runServeCheck } from './check-serve.js'
 import { isFlutterApp } from './flutter-bonds.js'
 import { isGoProject } from './go-project.js'
+import { isJavaProject } from './java-project.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
 import { isPythonProject, preparePythonRuntime } from './python-project.js'
 import { isRubyProject } from './ruby-project.js'
@@ -97,7 +98,7 @@ export const checkLogDir = (root: string): string =>
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
   /** Native projects select their own toolchain instead of npm scripts. */
-  runtime?: 'rust' | 'ruby' | 'flutter' | 'swift'
+  runtime?: 'rust' | 'ruby' | 'java' | 'flutter' | 'swift'
   /** A Flutter starter keeps the app outside npm workspaces. */
   flutterRoot?: boolean
   /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
@@ -355,6 +356,18 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
 export function discoverPackages(root: string): CheckPackage[] {
   const out: CheckPackage[] = []
   const read = (dir: string, rel: string): CheckPackage | null =>
+    (isJavaProject(dir)
+      ? {
+          dir,
+          rel,
+          scripts: {},
+          workspaces: false,
+          hasTsconfig: false,
+          tsconfigReferences: false,
+          playwrightConfig: null,
+          runtime: 'java' as const,
+        }
+      : null) ??
     readRustCheckPackage(dir, rel) ??
     (isGoProject(dir)
       ? {
@@ -433,7 +446,7 @@ export function planCheckSteps(
       timeoutMs: Math.min(
         p.runtime === 'flutter'
           ? 600_000
-          : p.runtime === 'rust'
+          : p.runtime !== undefined
             ? RUST_CHECK_STEP_TIMEOUT_MS
             : p.go
               ? GO_CHECK_STEP_TIMEOUT_MS
@@ -465,6 +478,18 @@ export function planCheckSteps(
     else if (wanted.has('typecheck'))
       add('typecheck', pkg, 'swift build -Xswiftc -warnings-as-errors')
     if (wanted.has('unit') || options.swiftDefaults) add('unit', pkg, 'swift test')
+  }
+
+  for (const pkg of selected.filter((item) => item.runtime === 'java')) {
+    const goals = {
+      typecheck: 'compile',
+      lint: 'spotless:check',
+      build: 'package -DskipTests',
+      unit: 'test',
+    } as const
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, './mvnw -B ' + goals[kind])
+    }
   }
 
   for (const pkg of selected.filter((item) => item.runtime === 'rust')) {
@@ -1793,7 +1818,9 @@ async function executePlannedCheck(
     options.onProgress?.({ type: 'finish', step, result })
   }
   const serialDirs = new Set(
-    packages.filter((pkg) => pkg.go || pkg.runtime === 'swift').map((pkg) => pkg.dir),
+    packages
+      .filter((pkg) => pkg.go || pkg.runtime === 'java' || pkg.runtime === 'swift')
+      .map((pkg) => pkg.dir),
   )
   const serialCommands = new Map<string, Promise<void>>()
   const runScript = (step: PlannedCheckStep): Promise<void> => {

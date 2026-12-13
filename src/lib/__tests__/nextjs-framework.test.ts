@@ -189,9 +189,9 @@ describe('unified create --backend options', () => {
     }
   }
 
-  it('exposes node, python, go, rust, and ruby explicitly in Create.flags.backend.options', () => {
-    expect(Create.flags.backend.options).toEqual(['node', 'python', 'go', 'rust', 'ruby'])
-    expect(Create.flags.language.options).toEqual(['typescript', 'go', 'rust', 'ruby'])
+  it('exposes node, python, go, rust, ruby, and java explicitly in Create.flags.backend.options', () => {
+    expect(Create.flags.backend.options).toEqual(['node', 'python', 'go', 'rust', 'ruby', 'java'])
+    expect(Create.flags.language.options).toEqual(['typescript', 'go', 'rust', 'ruby', 'java'])
   })
 
   it.each([['--backend'], ['--language']])(
@@ -226,6 +226,24 @@ describe('unified create --backend options', () => {
     expect(existsSync(join(root, 'Cargo.toml'))).toBe(true)
   })
 
+  it.each(['typescript', 'go', 'rust'])(
+    'rejects Java with a conflicting %s language',
+    async (language) => {
+      await expect(
+        runCreate('java-conflict', '--backend=java', '--language', language),
+      ).rejects.toThrow('--backend and --language must select the same backend.')
+      expect(existsSync(join(scratch, 'java-conflict'))).toBe(false)
+    },
+  )
+  it.each(['--backend', '--language'])(
+    'rejects Hono runtime selection for Java through %s',
+    async (flag) => {
+      await expect(runCreate('java-runtime', flag, 'java', '--runtime', 'node')).rejects.toThrow(
+        '--runtime does not apply to Java.',
+      )
+      expect(existsSync(join(scratch, 'java-runtime'))).toBe(false)
+    },
+  )
   it('refuses conflicting --backend rust and --language selectors', async () => {
     await expect(
       runCreate('rust-conflict-ts', '--backend', 'rust', '--language', 'typescript'),

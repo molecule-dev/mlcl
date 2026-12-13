@@ -30,6 +30,8 @@ import { changeGoProject, detectGoProject, isGoProject } from '../lib/go-project
 import { t } from '../lib/i18n.js'
 import { declareInjectedThirdParty } from '../lib/injected-third-party.js'
 import { type AddVersionSource, parseAddArgument, resolveAddVersion } from '../lib/integrate.js'
+import { changeJavaBonds } from '../lib/java-bonds.js'
+import { detectJavaProject } from '../lib/java-project.js'
 import { databasePackageOf } from '../lib/migration-dialect.js'
 import { npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot, siblingWorkspace } from '../lib/npm-install-root.js'
@@ -249,6 +251,13 @@ export default class Add extends Command {
     }
 
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
+    const java = detectJavaProject(process.cwd())
+    if (java && named.some((arg) => arg.startsWith('@molecule/api-'))) {
+      if (flags.dev) this.error('Java API bonds are runtime dependencies.')
+      await changeJavaBonds(java, named, flags.inject)
+      this.log(`Updated Java API packages in ${java}`)
+      return
+    }
     const ruby = detectRubyProject(process.cwd())
     if (ruby && named.some((item) => item.startsWith('@molecule/api-'))) {
       if (flags.dev || named.some((item) => !item.startsWith('@molecule/api-')))
