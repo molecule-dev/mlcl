@@ -60,6 +60,15 @@ describe('Nuxt framework scaffolding', () => {
     expect(nuxt.dependencies).toHaveProperty('vue')
     expect(nuxt.dependencies).toHaveProperty('vue-router')
     expect(nuxt.dependencies).toHaveProperty('h3')
+    // Nuxt 4.7.1 requires vue@^3.5.46 and vue-router@^5.5.3; pinning lower
+    // installs a second nested copy of @vue/runtime-core and breaks Plugin types
+    // on `nuxtApp.vueApp.use(moleculePlugin, ...)`.
+    const [vueMaj, vueMin, vuePatch] = nuxt.dependencies.vue.split('.').map(Number)
+    expect(vueMaj > 3 || (vueMaj === 3 && (vueMin > 5 || (vueMin === 5 && vuePatch >= 46)))).toBe(
+      true,
+    )
+    const [vrMaj, vrMin, vrPatch] = nuxt.dependencies['vue-router'].split('.').map(Number)
+    expect(vrMaj > 5 || (vrMaj === 5 && (vrMin > 5 || (vrMin === 5 && vrPatch >= 3)))).toBe(true)
     expect(nuxt.devDependencies).toHaveProperty('vue-tsc')
     expect(nuxt.devDependencies).toHaveProperty('@vitejs/plugin-vue')
     expect(nuxt.devDependencies).toHaveProperty('eslint-plugin-vue')

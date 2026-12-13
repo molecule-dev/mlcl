@@ -4726,6 +4726,7 @@
       "implements": "@molecule/api-activity",
       "exports": [
         "createConsoleSink",
+        "ConsoleSinkOptions",
         "provider"
       ],
       "secrets": [],
@@ -14183,17 +14184,25 @@
       "stack": "api",
       "implements": "@molecule/api-emails-inbound",
       "exports": [
+        "verifySignatureFields",
         "verifySignature",
         "parseWebhookPayload",
+        "parseEventWebhook",
         "replyTo",
         "supportsReply",
+        "createProvider",
         "provider",
         "mailgunInboundSecretDefinitions",
         "InboundEmail",
         "InboundEmailAttachment",
         "InboundEmailProvider",
         "InboundEmailReply",
-        "InboundEmailReplyResult"
+        "InboundEmailReplyResult",
+        "MailgunInboundOptions",
+        "MailgunSignatureFields",
+        "MailgunMultipartAttachment",
+        "MailgunMultipartPayload",
+        "MailgunDeliveryEvent"
       ],
       "secrets": [
         {
@@ -14813,6 +14822,8 @@
       "stack": "api",
       "exports": [
         "EffectivePlanKeyResolver",
+        "EffectivePlanKeyContext",
+        "PlanKeyResolver",
         "PlanCacheOptions",
         "configurePlanCache",
         "clearPlanCache",
@@ -14827,6 +14838,8 @@
         "getEffectiveTier",
         "requireCategory",
         "requireCategoryAtLeast",
+        "ReserveLimitResult",
+        "EnforceLimitErrorContext",
         "EnforceLimitOptions",
         "enforceLimit",
         "setProvider",
@@ -21809,6 +21822,11 @@
         "getJsonParserFactory",
         "bodyParser",
         "createJsonParser",
+        "UploadFieldMatcher",
+        "matchesUploadField",
+        "describeUploadField",
+        "normalizeUrlencodedBody",
+        "parseUrlencodedStream",
         "UploadPartInfo",
         "StoredUpload",
         "StorageRefusal",
@@ -27580,8 +27598,11 @@
         "registerDisconnection",
         "registerMessage",
         "registerJoinGuard",
+        "registerResumeHandler",
         "getProvider",
         "hasProvider",
+        "setRealtimeBus",
+        "getRealtimeBus",
         "createRoom",
         "joinRoom",
         "leaveRoom",
@@ -27591,6 +27612,10 @@
         "onConnection",
         "onDisconnection",
         "onJoinRequest",
+        "onResume",
+        "associateUser",
+        "disconnect",
+        "disconnectUser",
         "getPresence",
         "getRooms",
         "close",
@@ -27600,8 +27625,15 @@
         "MessageHandler",
         "JoinRequest",
         "JoinGuard",
+        "ConnectionResult",
         "ConnectionHandler",
         "DisconnectionHandler",
+        "RealtimeSendOptions",
+        "RealtimeResumeContext",
+        "RealtimeEvent",
+        "ResumeHandler",
+        "RealtimeBusMessage",
+        "RealtimeBus",
         "RealtimeProvider"
       ],
       "secrets": [],
@@ -27750,7 +27782,10 @@
       "implements": "@molecule/api-realtime",
       "exports": [
         "createProvider",
-        "SseRealtimeConfig"
+        "createSseHandler",
+        "SseRealtimeConfig",
+        "SseRouteHandlerOptions",
+        "SseRealtimeProvider"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -37774,6 +37809,12 @@
         "Deferred",
         "SpyCall",
         "Spy",
+        "createTestApp",
+        "CreateTestAppOptions",
+        "TestRequestOptions",
+        "TestResponse",
+        "TestHttpClient",
+        "TestApp",
         "createMockCache",
         "mockCache",
         "createMockDatabase",
@@ -38188,6 +38229,7 @@
         "setProvider",
         "getProvider",
         "hasProvider",
+        "UploadFieldMatcher",
         "ReceiveUploadsOptions",
         "receiveUploads",
         "getUploads",
@@ -38685,15 +38727,21 @@
         "ZodError",
         "ZodSchema",
         "isEmail",
-        "isUuid"
+        "isUuid",
+        "sanitizeHtml",
+        "HtmlSanitizePolicyName",
+        "HtmlSanitizePolicy",
+        "HTML_SANITIZE_POLICIES"
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "parse5",
         "zod"
       ],
       "moleculePeers": [],
       "thirdPartyDependencies": {
         "dependencies": {
+          "parse5": "8.1.1",
           "zod": "4.6.7"
         },
         "peerDependencies": {}
@@ -49859,23 +49907,24 @@
       "description": "Angular hooks for @molecule/app-client-search — build an index from a list, search it as the person types, and move through the hits with the keyboard",
       "stack": "app",
       "exports": [
-        "ClientSearchState",
-        "HashQuery",
-        "ListNavigation",
-        "ReadHashQueryOptions",
-        "SearchSession",
-        "SearchSessionConfig",
-        "SessionHit",
-        "UseClientSearchOptions",
-        "UseListNavigationOptions",
-        "hashForQuery",
         "readHashQuery",
+        "hashForQuery",
+        "writeHashQuery",
+        "HashQuery",
+        "ReadHashQueryOptions",
+        "UseClientSearchOptions",
+        "ClientSearchState",
+        "ListNavigationKeys",
+        "UseListNavigationOptions",
+        "ListNavigation",
+        "SessionHit",
+        "SearchSessionConfig",
+        "SearchSession",
         "useClientSearch",
         "useClientSearchIndex",
         "useLazyDocs",
         "useListNavigation",
-        "useSearchSession",
-        "writeHashQuery"
+        "useSearchSession"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -49954,23 +50003,24 @@
       "description": "React hooks for @molecule/app-client-search — build an index from a list, search it as the person types, and move through the hits with the keyboard",
       "stack": "app",
       "exports": [
-        "HashQuery",
-        "ReadHashQueryOptions",
         "readHashQuery",
         "hashForQuery",
         "writeHashQuery",
+        "HashQuery",
+        "ReadHashQueryOptions",
+        "useClientSearch",
         "UseClientSearchOptions",
         "ClientSearchState",
-        "useClientSearch",
         "useClientSearchIndex",
         "useLazyDocs",
+        "useListNavigation",
+        "ListNavigationKeys",
         "UseListNavigationOptions",
         "ListNavigation",
-        "useListNavigation",
+        "useSearchSession",
         "SessionHit",
         "SearchSessionConfig",
-        "SearchSession",
-        "useSearchSession"
+        "SearchSession"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -50008,23 +50058,24 @@
       "description": "Solid hooks for @molecule/app-client-search — build an index from a list, search it as the person types, and move through the hits with the keyboard",
       "stack": "app",
       "exports": [
-        "ClientSearchState",
-        "HashQuery",
-        "ListNavigation",
-        "ReadHashQueryOptions",
-        "SearchSession",
-        "SearchSessionConfig",
-        "SessionHit",
-        "UseClientSearchOptions",
-        "UseListNavigationOptions",
-        "hashForQuery",
         "readHashQuery",
+        "hashForQuery",
+        "writeHashQuery",
+        "HashQuery",
+        "ReadHashQueryOptions",
+        "UseClientSearchOptions",
+        "ClientSearchState",
+        "ListNavigationKeys",
+        "UseListNavigationOptions",
+        "ListNavigation",
+        "SessionHit",
+        "SearchSessionConfig",
+        "SearchSession",
         "useClientSearch",
         "useClientSearchIndex",
         "useLazyDocs",
         "useListNavigation",
-        "useSearchSession",
-        "writeHashQuery"
+        "useSearchSession"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -50063,23 +50114,24 @@
       "description": "Svelte hooks for @molecule/app-client-search — build an index from a list, search it as the person types, and move through the hits with the keyboard",
       "stack": "app",
       "exports": [
-        "ClientSearchState",
-        "HashQuery",
-        "ListNavigation",
-        "ReadHashQueryOptions",
-        "SearchSession",
-        "SearchSessionConfig",
-        "SessionHit",
-        "UseClientSearchOptions",
-        "UseListNavigationOptions",
-        "hashForQuery",
         "readHashQuery",
+        "hashForQuery",
+        "writeHashQuery",
+        "HashQuery",
+        "ReadHashQueryOptions",
+        "UseClientSearchOptions",
+        "ClientSearchState",
+        "ListNavigationKeys",
+        "UseListNavigationOptions",
+        "ListNavigation",
+        "SessionHit",
+        "SearchSessionConfig",
+        "SearchSession",
         "useClientSearch",
         "useClientSearchIndex",
         "useLazyDocs",
         "useListNavigation",
-        "useSearchSession",
-        "writeHashQuery"
+        "useSearchSession"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -50118,23 +50170,24 @@
       "description": "Vue hooks for @molecule/app-client-search — build an index from a list, search it as the person types, and move through the hits with the keyboard",
       "stack": "app",
       "exports": [
-        "ClientSearchState",
-        "HashQuery",
-        "ListNavigation",
-        "ReadHashQueryOptions",
-        "SearchSession",
-        "SearchSessionConfig",
-        "SessionHit",
-        "UseClientSearchOptions",
-        "UseListNavigationOptions",
-        "hashForQuery",
         "readHashQuery",
+        "hashForQuery",
+        "writeHashQuery",
+        "HashQuery",
+        "ReadHashQueryOptions",
+        "UseClientSearchOptions",
+        "ClientSearchState",
+        "ListNavigationKeys",
+        "UseListNavigationOptions",
+        "ListNavigation",
+        "SessionHit",
+        "SearchSessionConfig",
+        "SearchSession",
         "useClientSearch",
         "useClientSearchIndex",
         "useLazyDocs",
         "useListNavigation",
-        "useSearchSession",
-        "writeHashQuery"
+        "useSearchSession"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -61718,19 +61771,24 @@
       "stack": "app",
       "defaultProvider": "@molecule/app-file-upload-filepond",
       "exports": [
+        "getBondedHttpClient",
         "setProvider",
         "getProvider",
         "hasProvider",
         "createUploader",
         "FileUploadStatus",
+        "UploadSource",
+        "UploadHttpError",
+        "UploadTransportContext",
+        "UploadTransport",
+        "BondedHttpClientLike",
         "FileValidation",
         "UploadFile",
         "UploadDestination",
         "FileUploadEvents",
         "FileUploadOptions",
         "FileUploadInstance",
-        "FileUploadProvider",
-        "UploadSource"
+        "FileUploadProvider"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -61764,6 +61822,7 @@
       "stack": "app",
       "implements": "@molecule/app-file-upload",
       "exports": [
+        "UploadHttpError",
         "createFilepondProvider",
         "provider",
         "FilepondConfig"
@@ -71599,6 +71658,8 @@
         "getProvider",
         "hasProvider",
         "requireProvider",
+        "ShortcutMatchMode",
+        "KeyboardShortcutFilter",
         "Shortcut",
         "RegisteredShortcut",
         "KeyboardShortcutsProvider"
@@ -73126,6 +73187,7 @@
       "stack": "app",
       "exports": [
         "ListItemRow",
+        "ListItemRowClassNames",
         "ListItemRowProps"
       ],
       "secrets": [],
@@ -73166,8 +73228,9 @@
       "description": "Thumbnail + title + subtitle + metadata + actions row (nav lists, mobile menus)",
       "stack": "app",
       "exports": [
-        "ListItemRowProps",
-        "ListItemRow"
+        "ListItemRow",
+        "ListItemRowClassNames",
+        "ListItemRowProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -73207,6 +73270,7 @@
       "stack": "app",
       "exports": [
         "ListItemRow",
+        "ListItemRowClassNames",
         "ListItemRowProps"
       ],
       "secrets": [],
@@ -73244,6 +73308,7 @@
       "stack": "app",
       "exports": [
         "ListItemRow",
+        "ListItemRowClassNames",
         "ListItemRowProps"
       ],
       "secrets": [],
@@ -73281,6 +73346,7 @@
       "stack": "app",
       "exports": [
         "ListItemRow",
+        "ListItemRowClassNames",
         "ListItemRowProps"
       ],
       "secrets": [],
@@ -102249,7 +102315,9 @@
       "stack": "app",
       "webOnlyReason": "registers a browser service worker",
       "exports": [
-        "registerPWA"
+        "registerPWA",
+        "PWAUpdateRenderContext",
+        "RegisterPWAOptions"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -104800,6 +104868,7 @@
         "RelativeTime",
         "formatRelativeTime",
         "RelativeTimeStyle",
+        "FormatRelativeTimeOptions",
         "RelativeTimeProps"
       ],
       "secrets": [],
@@ -104842,6 +104911,7 @@
       "exports": [
         "formatRelativeTime",
         "RelativeTimeStyle",
+        "FormatRelativeTimeOptions",
         "RelativeTime",
         "RelativeTimeProps"
       ],
@@ -104882,6 +104952,7 @@
       "exports": [
         "formatRelativeTime",
         "RelativeTimeStyle",
+        "FormatRelativeTimeOptions",
         "RelativeTime",
         "RelativeTimeProps"
       ],
@@ -104922,6 +104993,7 @@
         "RelativeTime",
         "formatRelativeTime",
         "RelativeTimeStyle",
+        "FormatRelativeTimeOptions",
         "RelativeTimeProps"
       ],
       "secrets": [],
@@ -104960,6 +105032,7 @@
       "exports": [
         "formatRelativeTime",
         "RelativeTimeStyle",
+        "FormatRelativeTimeOptions",
         "RelativeTime",
         "RelativeTimeProps"
       ],
@@ -111346,6 +111419,26 @@
       "stack": "app",
       "multiSelect": true,
       "exports": [
+        "AsyncState",
+        "AsyncStateActions",
+        "createAsyncState",
+        "loggerMiddleware",
+        "PersistStorage",
+        "persistMiddleware",
+        "OptimisticCommit",
+        "OptimisticValueOptions",
+        "OptimisticValueState",
+        "OptimisticValue",
+        "createOptimisticValue",
+        "setProvider",
+        "getProvider",
+        "hasProvider",
+        "createStore",
+        "LazyStoreOptions",
+        "createLazyStore",
+        "createSimpleStateProvider",
+        "simpleProvider",
+        "combineStores",
         "StoreConfig",
         "StoreMiddleware",
         "SetState",
@@ -111355,26 +111448,8 @@
         "StateProvider",
         "Selector",
         "EqualityFn",
-        "AsyncState",
-        "AsyncStateActions",
-        "createAsyncState",
         "shallowEqual",
-        "produce",
-        "loggerMiddleware",
-        "PersistStorage",
-        "persistMiddleware",
-        "createSimpleStateProvider",
-        "simpleProvider",
-        "combineStores",
-        "setProvider",
-        "getProvider",
-        "hasProvider",
-        "createStore",
-        "OptimisticCommit",
-        "OptimisticValueOptions",
-        "OptimisticValueState",
-        "OptimisticValue",
-        "createOptimisticValue"
+        "produce"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -111448,7 +111523,7 @@
         "manage application state",
         "reactive state"
       ],
-      "quickStart": "import { createStore, type Store } from '@molecule/app-state'\nimport { useStore } from '@molecule/app-react'\n\nconst initialState = { sidebarOpen: false }\n\n// Created on first use, NOT at module scope — see the remarks above.\nlet uiStore: Store<typeof initialState> | undefined\nconst getUiStore = (): Store<typeof initialState> => (uiStore ??= createStore({ initialState }))\n\nfunction Sidebar() {\n  const store = getUiStore()\n  const { sidebarOpen } = useStore(store) // subscribes to the store\n  const toggle = () => store.setState({ sidebarOpen: !sidebarOpen })\n}"
+      "quickStart": "import { createLazyStore, createStore, type Store } from '@molecule/app-state'\nimport { useStore } from '@molecule/app-react'\n\n// Safe at module scope — resolves the bonded provider on first use.\nexport const uiStore = createLazyStore({\n  initialState: { sidebarOpen: false },\n})\n\n// Or create eagerly inside a getter after setupProviders() has run.\nlet filterStore: Store<{ query: string }> | undefined\nconst getFilterStore = (): Store<{ query: string }> =>\n  (filterStore ??= createStore({ initialState: { query: '' } }))\n\nfunction Sidebar() {\n  const { sidebarOpen } = useStore(uiStore)\n  const { query } = useStore(getFilterStore())\n  const toggle = () => uiStore.setState({ sidebarOpen: !sidebarOpen })\n  return { sidebarOpen, query, toggle }\n}"
     },
     "@molecule/app-state-jotai": {
       "language": "typescript",
@@ -114341,6 +114416,7 @@
         "TagInput",
         "TagList",
         "TagChipProps",
+        "TagInputClassNames",
         "TagInputProps",
         "TagListProps",
         "UseTagInputOptions",
@@ -114395,6 +114471,7 @@
         "TagChip",
         "TagChipProps",
         "TagInput",
+        "TagInputClassNames",
         "TagInputProps",
         "TagList",
         "TagListProps",
@@ -114458,6 +114535,7 @@
         "TagList",
         "TagChipProps",
         "TagListProps",
+        "TagInputClassNames",
         "TagInputProps",
         "UseTagInputOptions",
         "TagInputFieldProps",
@@ -114509,6 +114587,7 @@
         "TagList",
         "TagChipProps",
         "TagListProps",
+        "TagInputClassNames",
         "TagInputProps",
         "UseTagInputOptions",
         "TagInputFieldProps",
@@ -114560,6 +114639,7 @@
         "TagList",
         "TagChipProps",
         "TagListProps",
+        "TagInputClassNames",
         "TagInputProps",
         "UseTagInputOptions",
         "TagInputFieldProps",
@@ -119220,7 +119300,11 @@
         "retry",
         "copyToClipboard",
         "readFromClipboard",
+        "RelativeTimeUnit",
+        "RelativeTimeParts",
+        "TimeAgoTranslator",
         "TimeAgoOptions",
+        "getRelativeTimeParts",
         "timeAgo",
         "urlBase64ToUint8Array",
         "uint8ArrayToUrlBase64",
@@ -120104,11 +120188,14 @@
         "getProvider",
         "hasProvider",
         "createVirtualizer",
+        "createTestProvider",
         "ScrollAlignment",
         "ScrollBehavior",
         "ScrollAxis",
         "ScrollToOptions",
         "VirtualItem",
+        "VirtualScrollRect",
+        "TestVirtualScrollProviderOptions",
         "VirtualScrollOptions",
         "VirtualScrollInstance",
         "VirtualScrollProvider"
@@ -120144,6 +120231,8 @@
       "webOnlyReason": "measures elements and scroll positions through the DOM",
       "implements": "@molecule/app-virtual-scroll",
       "exports": [
+        "TestVirtualScrollProviderOptions",
+        "createTestProvider",
         "createTanStackProvider",
         "provider",
         "TanStackVirtualConfig"
@@ -120188,12 +120277,15 @@
         "DefaultViteConfigBranding",
         "FrameworkViteConfigSvelteKit",
         "PackagePwaRuntimeCachingRule",
+        "FrameworkViteConfigRegisterPwaOptions",
         "FrameworkViteConfigPwaOptions",
         "FrameworkViteConfigOptions",
         "isMoleculePackageScript",
         "moleculeDistWithoutSourcemap",
+        "createPushSwSource",
         "moleculePushServiceWorkerPlugin",
         "PUSH_SW_FILENAME",
+        "PushServiceWorkerOptions",
         "PUSH_SW_SOURCE",
         "rootRelativeAssetsPlugin",
         "svelteKitShellFiles",
@@ -126095,8 +126187,8 @@
     "vue": {
       "label": "Vue",
       "dependencies": {
-        "vue": "3.5.44",
-        "vue-router": "5.4.0"
+        "vue": "3.5.47",
+        "vue-router": "5.5.3"
       },
       "devDependencies": {
         "@vitejs/plugin-vue": "6.0.7",
@@ -126524,8 +126616,8 @@
       "dependencies": {
         "h3": "1.15.11",
         "nuxt": "4.7.1",
-        "vue": "3.5.44",
-        "vue-router": "5.4.0"
+        "vue": "3.5.47",
+        "vue-router": "5.5.3"
       },
       "devDependencies": {
         "@vitejs/plugin-vue": "6.1.1",
