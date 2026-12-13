@@ -15,8 +15,14 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import { resolveDefaultProviders, resolveTransitivePeers } from '../features.js'
+import { planInjection, resolveDefaultProvidersFromPlans } from '../injector.js'
 import { missingMoleculePeers } from '../peer-closure.js'
-import { getRawRegistry, loadRegistry, serializeRegistry } from '../registry.js'
+import {
+  findRegistryPackage,
+  getRawRegistry,
+  loadRegistry,
+  serializeRegistry,
+} from '../registry.js'
 
 const registry = loadRegistry()
 
@@ -106,6 +112,55 @@ describe('resolveTransitivePeers and duplicate providers', () => {
       expect(combined).toContain('@molecule/api-middleware-body-parser')
       expect(combined).toContain('@molecule/api-middleware-cookie-parser')
       expect(combined).toContain('@molecule/api-middleware-cors')
+    },
+  )
+
+  it.each(['fastify', 'nestjs'] as const)(
+    'looks up pending %s middleware metadata for bondWiring:none and suppresses Express defaults during inject',
+    async (runtime) => {
+      const bodyParserPkg = `@molecule/api-middleware-body-parser-${runtime}`
+      const entry = findRegistryPackage(bodyParserPkg)
+      expect(entry?.molecule?.implements).toBe('@molecule/api-middleware-body-parser')
+      expect(entry?.molecule?.bondWiring).toEqual({ type: 'none', bondCategory: 'body-parser' })
+
+      const dir = await mkdtemp(join(tmpdir(), `mlcl-pending-inject-${runtime}-`))
+      try {
+        const nm = join(dir, 'node_modules', '@molecule', `api-middleware-body-parser-${runtime}`)
+        await writeFile(
+          join(dir, 'package.json'),
+          JSON.stringify({
+            name: 'pending-inject-test',
+            dependencies: {
+              '@molecule/api-middleware-body-parser': '1.2.0',
+              [bodyParserPkg]: '1.1.0',
+            },
+          }),
+        )
+        const { mkdir } = await import('node:fs/promises')
+        await mkdir(nm, { recursive: true })
+        await writeFile(
+          join(nm, 'package.json'),
+          JSON.stringify({
+            name: bodyParserPkg,
+            version: '1.1.0',
+            peerDependencies: { '@molecule/api-middleware-body-parser': '^1.2.0' },
+          }),
+        )
+        const plan = await planInjection(bodyParserPkg, dir)
+        expect(plan.conflicts).toEqual([])
+        expect(plan.files).toEqual([])
+        expect(plan.bondSetup).toBeNull()
+
+        const added = await resolveDefaultProvidersFromPlans(
+          [plan],
+          [bodyParserPkg, '@molecule/api-middleware-body-parser'],
+          dir,
+          [bodyParserPkg, '@molecule/api-middleware-body-parser'],
+        )
+        expect(added).not.toContain('@molecule/api-middleware-body-parser-express')
+      } finally {
+        await rm(dir, { recursive: true, force: true })
+      }
     },
   )
 })

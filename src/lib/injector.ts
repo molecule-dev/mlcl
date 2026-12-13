@@ -495,8 +495,7 @@ export async function resolveMoleculePackage(
   }
   if (projectDeclaresDependency) {
     try {
-      const allRegistry = loadRegistry()
-      const entry = allRegistry.find((p) => p.name === moleculeName)
+      const entry = findRegistryPackage(moleculeName)
       if (entry?.path) {
         try {
           await access(entry.path)
@@ -6518,6 +6517,7 @@ export async function resolveDefaultProvidersFromPlans(
   const manifest = readRendererManifest(projectPath)
   const framework = rendererFramework(manifest)
   const entries = defaultProviderEntries(loadRegistry())
+  const pending = getRawRegistry().pendingPackages ?? {}
   const candidates = new Set(currentMolecules)
   // Use the resolved plans' peers. The registry can describe a different release from the one
   // the project pins, so a registry peer alone must not start a new injection plan.
@@ -6533,6 +6533,11 @@ export async function resolveDefaultProvidersFromPlans(
     ...Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }),
     ...declared,
   ])
+  for (const name of present) {
+    if (!entries.has(name) && Object.hasOwn(pending, name)) {
+      entries.set(name, pending[name])
+    }
+  }
   const additions: string[] = []
   for (const name of candidates) {
     const provider = defaultProviderFor(name, entries, present, framework)
