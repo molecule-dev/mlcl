@@ -189,9 +189,9 @@ describe('unified create --backend options', () => {
     }
   }
 
-  it('exposes node, python, go, rust, and ruby explicitly in Create.flags.backend.options', () => {
-    expect(Create.flags.backend.options).toEqual(['node', 'python', 'go', 'rust', 'ruby'])
-    expect(Create.flags.language.options).toEqual(['typescript', 'go', 'rust', 'ruby'])
+  it('exposes node, python, go, rust, php, and ruby in Create.flags.backend.options', () => {
+    expect(Create.flags.backend.options).toEqual(['node', 'python', 'go', 'rust', 'php', 'ruby'])
+    expect(Create.flags.language.options).toEqual(['typescript', 'go', 'rust', 'php', 'ruby'])
   })
 
   it.each([['--backend'], ['--language']])(
