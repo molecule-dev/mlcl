@@ -60,6 +60,8 @@ import {
   selectOptionalFeatures,
 } from '../lib/optional-features.js'
 import { inspectMoleculePeers, serviceWorkerPackageFor } from '../lib/peer-closure.js'
+import { createPhpFullStack } from '../lib/php-full-stack.js'
+import { createPhpProject } from '../lib/php-project.js'
 import { createPythonFullStack } from '../lib/python-full-stack.js'
 import { createPythonProject } from '../lib/python-project.js'
 import {
@@ -284,6 +286,8 @@ export default class Create extends Command {
     '<%= config.bin %> <%= command.id %> my-app --type app --framework nuxt --no-interactive',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --packages @molecule/api-database-postgresql,@molecule/app-auth --no-interactive',
     '<%= config.bin %> <%= command.id %> my-api --type api --language go',
+    '<%= config.bin %> <%= command.id %> my-api --type api --language php',
+    '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --backend php',
     '<%= config.bin %> <%= command.id %> my-project --type full-stack --framework react --backend go',
     '<%= config.bin %> <%= command.id %> my-desktop --type desktop --framework react',
   ]
@@ -341,7 +345,7 @@ export default class Create extends Command {
     }),
     backend: Flags.string({
       description: 'API backend runtime (defaults to Node).',
-      options: ['node', 'python', 'go', 'rust', 'ruby', 'java', 'elixir'],
+      options: ['node', 'python', 'go', 'rust', 'ruby', 'java', 'elixir', 'php'],
     }),
     framework: Flags.string({
       description: t('commands.create.flags.framework'),
@@ -382,7 +386,7 @@ export default class Create extends Command {
     }),
     language: Flags.string({
       description: 'API backend language (defaults to TypeScript).',
-      options: ['typescript', 'go', 'rust', 'ruby', 'java', 'elixir'],
+      options: ['typescript', 'go', 'rust', 'ruby', 'java', 'elixir', 'php'],
     }),
   }
 
@@ -392,10 +396,10 @@ export default class Create extends Command {
     if (languageBackend && parsed.backend && languageBackend !== parsed.backend) {
       this.error('--backend and --language must select the same backend.')
     }
-    const resolvedBackend = parsed.backend ?? languageBackend
+    const backend = parsed.backend ?? languageBackend
     const supportsKotlin = (type: string | undefined): boolean =>
       (!type || type === 'app' || type === 'full-stack') &&
-      (resolvedBackend ?? 'node') === 'node' &&
+      (backend ?? 'node') === 'node' &&
       !parsed.template &&
       !parsed.runtime &&
       !parsed['api-contract'] &&
@@ -413,10 +417,9 @@ export default class Create extends Command {
         'Flutter supports custom app or full-stack projects with the standard Molecule API and bundled theme and locales.',
       )
     }
-    const useGo = resolvedBackend === 'go'
-    const useRust = resolvedBackend === 'rust'
-    const elixir = resolvedBackend === 'elixir'
-    if (elixir && parsed.runtime !== undefined) this.error('Omit --runtime for Elixir.')
+    const useGo = backend === 'go'
+    if (backend === 'elixir' && parsed.runtime !== undefined)
+      this.error('Omit --runtime for Elixir.')
     if (useGo && parsed['api-contract']) {
       this.error('The Go scaffold configures its own API contract.')
     }
@@ -457,13 +460,49 @@ export default class Create extends Command {
       if (!flags.json) this.log(msg)
     }
 
-    if (useRust && flags['api-contract']) {
-      this.error('The Rust scaffold uses Molecule’s built-in authentication routes.')
+    const native =
+      backend === 'rust'
+        ? {
+            label: 'Rust',
+            createApi: createRustProject,
+            createFullStack: createRustFullStack,
+            setup: 'cargo generate-lockfile',
+          }
+        : backend === 'php'
+          ? {
+              label: 'PHP',
+              createApi: createPhpProject,
+              createFullStack: createPhpFullStack,
+              setup: 'composer install && npm ci --prefix tests/published --ignore-scripts',
+            }
+          : backend === 'java'
+            ? {
+                label: 'Java',
+                createApi: createJavaProject,
+                createFullStack: (
+                  options: Parameters<typeof createRustFullStack>[0],
+                ): ReturnType<typeof createRustFullStack> =>
+                  createRustFullStack({ ...options, backend: 'java' }),
+                setup: './mvnw verify',
+              }
+            : backend === 'elixir'
+              ? {
+                  label: 'Elixir',
+                  createApi: createElixirProject,
+                  createFullStack: (
+                    options: Parameters<typeof createRustFullStack>[0],
+                  ): ReturnType<typeof createRustFullStack> =>
+                    createRustFullStack({ ...options, backend: 'elixir' }),
+                  setup: 'mix deps.get',
+                }
+              : undefined
+    if (native && flags['api-contract']) {
+      this.error(t('commands.create.errors.nativeAuth', { backend: native.label }))
     }
-    if (resolvedBackend === 'java' && flags.runtime !== undefined)
+    if (backend === 'java' && flags.runtime !== undefined)
       this.error('--runtime does not apply to Java.')
-    if (useRust && flags.runtime !== undefined) {
-      this.error('--runtime selects a native API runtime profile. Omit it for the Rust backend.')
+    if (native && flags.runtime !== undefined) {
+      this.error(t('commands.create.errors.nativeRuntime', { backend: native.label }))
     }
 
     // Validate the name argument BEFORE any path is derived from it. The name
@@ -681,7 +720,7 @@ export default class Create extends Command {
     // packages the caller named are reported rather than silently dropped.
     const requestedFramework = flags.framework
     const requestedPackages = flags.packages
-    if (resolvedBackend === 'ruby') {
+    if (backend === 'ruby') {
       if (flags.runtime) this.error('Omit --runtime when selecting Ruby.')
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (
@@ -741,9 +780,7 @@ export default class Create extends Command {
       return
     }
 
-    if (useRust || resolvedBackend === 'java' || elixir) {
-      const java = resolvedBackend === 'java'
-      const language = java ? 'Java' : elixir ? 'Elixir' : 'Rust'
+    if (native) {
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (
         (flags.type && !['api', 'full-stack'].includes(flags.type)) ||
@@ -751,19 +788,18 @@ export default class Create extends Command {
         flags['api-contract'] ||
         flags['activity-capture']
       ) {
-        this.error(language + ' supports a custom API or React full-stack scaffold.')
+        this.error(t('commands.create.errors.nativeType', { backend: native.label }))
       }
       const fullStack = flags.type === 'full-stack'
       if (flags.framework && (!fullStack || flags.framework !== 'react')) {
-        this.error('Use the React framework with the ' + language + ' full-stack scaffold.')
+        this.error(t('commands.create.errors.nativeReact', { backend: native.label }))
       }
       const root = isAbsolute(args.name) ? args.name : join(process.cwd(), args.name)
       const name = flags['project-name']?.trim() || basename(root)
       const install = !flags['skip-install']
       const requested = named?.packages ?? []
       const result = fullStack
-        ? await createRustFullStack({
-            backend: java ? 'java' : elixir ? 'elixir' : 'rust',
+        ? await native.createFullStack({
             root,
             name,
             packages: requested,
@@ -774,12 +810,8 @@ export default class Create extends Command {
             idePreview: flags['ide-preview'],
           })
         : {
-            packages: await (
-              java ? createJavaProject : elixir ? createElixirProject : createRustProject
-            )(root, name, requested, install),
-            pendingSetup: install
-              ? []
-              : [java ? './mvnw verify' : elixir ? 'mix deps.get' : 'cargo generate-lockfile'],
+            packages: await native.createApi(root, name, requested, install),
+            pendingSetup: install ? [] : [native.setup],
           }
       const verification =
         flags.verify && install
@@ -791,14 +823,14 @@ export default class Create extends Command {
             ok: verification === undefined || ('ok' in verification && verification.ok),
             path: root,
             type: fullStack ? 'full-stack' : 'api',
-            backend: resolvedBackend,
+            backend,
             ...(fullStack ? { framework: 'react' } : {}),
             ...result,
             verification,
           }),
         )
       } else {
-        this.log(`Created the ${language} project at ${root}`)
+        this.log(t('commands.create.messages.nativeCreated', { backend: native.label, root }))
         if (result.pendingSetup.length) this.log(result.pendingSetup.join('\n'))
         if (verification)
           this.log('report' in verification ? verification.report : verification.error)

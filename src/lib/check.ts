@@ -50,6 +50,7 @@ import { isGoProject } from './go-project.js'
 import { isJavaProject } from './java-project.js'
 import { isKotlinApp } from './kotlin-bonds.js'
 import { NPM_DIAGNOSTICS } from './npm-diagnostics.js'
+import { isPhpProject, validatePhpProject } from './php-project.js'
 import { isPythonProject, preparePythonRuntime } from './python-project.js'
 import { isRubyProject } from './ruby-project.js'
 import { isSwiftApp } from './swift-bonds.js'
@@ -79,6 +80,8 @@ export const CHECK_STEP_TIMEOUT_MS: Readonly<Record<ScriptCheckStepKind, number>
   e2e: 270_000,
 }
 
+// Without ext-scrypt the portable PHP password contract runs three memory-hard derivations.
+const PHP_UNIT_TIMEOUT_MS = 600_000
 const RUST_CHECK_STEP_TIMEOUT_MS = 600_000
 /** The first Go command may compile the entire dependency graph from an empty cache. */
 const GO_CHECK_STEP_TIMEOUT_MS = 300_000
@@ -99,7 +102,7 @@ export const checkLogDir = (root: string): string =>
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
   /** Native projects select their own toolchain instead of npm scripts. */
-  runtime?: 'rust' | 'ruby' | 'java' | 'elixir' | 'kotlin' | 'flutter' | 'swift'
+  runtime?: 'rust' | 'php' | 'ruby' | 'java' | 'elixir' | 'kotlin' | 'flutter' | 'swift'
   /** A Kotlin starter keeps the app outside npm workspaces. */
   kotlinRoot?: boolean
   /** A Flutter starter keeps the app outside npm workspaces. */
@@ -314,9 +317,10 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
       playwrightConfig: null,
     }
   }
+  const php = isPhpProject(dir)
   const ruby = isRubyProject(dir)
   const swift = isSwiftApp(dir)
-  if (ruby || swift || isPythonProject(dir)) {
+  if (php || ruby || swift || isPythonProject(dir)) {
     return {
       dir,
       rel,
@@ -325,11 +329,13 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
       hasTsconfig: false,
       tsconfigReferences: false,
       playwrightConfig: null,
-      ...(ruby
-        ? { runtime: 'ruby' as const }
-        : swift
-          ? { runtime: 'swift' as const }
-          : { python: true }),
+      ...(php
+        ? { runtime: 'php' as const }
+        : ruby
+          ? { runtime: 'ruby' as const }
+          : swift
+            ? { runtime: 'swift' as const }
+            : { python: true }),
     }
   }
   let pkg: { scripts?: unknown; workspaces?: unknown; molecule?: { framework?: string } }
@@ -481,11 +487,15 @@ export function planCheckSteps(
       timeoutMs: Math.min(
         p.runtime === 'kotlin' || p.runtime === 'flutter'
           ? 600_000
-          : p.runtime !== undefined
-            ? RUST_CHECK_STEP_TIMEOUT_MS
-            : p.go
-              ? GO_CHECK_STEP_TIMEOUT_MS
-              : CHECK_STEP_TIMEOUT_MS[kind],
+          : p.runtime === 'php'
+            ? kind === 'unit'
+              ? PHP_UNIT_TIMEOUT_MS
+              : CHECK_STEP_TIMEOUT_MS[kind]
+            : p.runtime !== undefined
+              ? RUST_CHECK_STEP_TIMEOUT_MS
+              : p.go
+                ? GO_CHECK_STEP_TIMEOUT_MS
+                : CHECK_STEP_TIMEOUT_MS[kind],
         options.budgetMs,
       ),
       logPath: logDir(name),
@@ -540,6 +550,18 @@ export function planCheckSteps(
       : { cargo: true as const }
     for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
       if (wanted.has(kind)) add(kind, pkg, cargo[kind], extra)
+    }
+  }
+
+  for (const pkg of selected.filter((item) => item.runtime === 'php')) {
+    const commands = {
+      typecheck: 'composer typecheck',
+      lint: 'composer lint',
+      build: 'composer validate --strict --no-check-publish',
+      unit: 'composer test',
+    } as const
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, commands[kind])
     }
   }
 
@@ -691,7 +713,10 @@ export function planCheckSteps(
       run,
     }
     const port = ready.port || '80'
-    if (root.runtime === 'ruby') {
+    if (root.runtime === 'php') {
+      step.command = `php -S 127.0.0.1:${Number(port)} -t public public/index.php`
+      step.requireOk = true
+    } else if (root.runtime === 'ruby') {
       step.command = `bundle exec puma -b tcp://127.0.0.1:${Number(port)} config.ru`
       step.requireOk = true
     } else if (root.go) {
@@ -1815,6 +1840,7 @@ export async function runCheckLocal(
       const signal = AbortSignal.timeout(budgetMs)
       const runtimeSignal = options.signal ? AbortSignal.any([signal, options.signal]) : signal
       for (const pkg of packages) {
+        if (pkg.runtime === 'php') await validatePhpProject(pkg.dir)
         if (pkg.python) await preparePythonRuntime(pkg.dir, runtimeSignal)
       }
     } catch (error) {

@@ -189,7 +189,7 @@ describe('unified create --backend options', () => {
     }
   }
 
-  it('exposes node, python, go, rust, ruby, java, and elixir explicitly in Create.flags.backend.options', () => {
+  it('exposes node, python, go, rust, ruby, java, elixir, and php in Create.flags.backend.options', () => {
     expect(Create.flags.backend.options).toEqual([
       'node',
       'python',
@@ -198,6 +198,7 @@ describe('unified create --backend options', () => {
       'ruby',
       'java',
       'elixir',
+      'php',
     ])
     expect(Create.flags.language.options).toEqual([
       'typescript',
@@ -206,6 +207,7 @@ describe('unified create --backend options', () => {
       'ruby',
       'java',
       'elixir',
+      'php',
     ])
   })
 
