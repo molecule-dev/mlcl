@@ -26942,7 +26942,9 @@
       "stack": "api",
       "implements": "@molecule/api-push-notifications",
       "exports": [
+        "assertSafePushEndpoint",
         "createProvider",
+        "WebPushProviderOptions",
         "provider",
         "pushNotificationsWebPushSecretDefinitions"
       ],
@@ -27461,6 +27463,9 @@
         "RateLimitOptions",
         "RateLimitResult",
         "RateLimitConsumeOptions",
+        "RateLimitBucket",
+        "ReserveBucketsOptions",
+        "RateLimitReservation",
         "RateLimitProvider",
         "setProvider",
         "getProvider",
@@ -27471,7 +27476,12 @@
         "getRemaining",
         "refund",
         "configure",
+        "reserveBuckets",
+        "RateLimitRequest",
+        "RateLimitResponse",
         "RequestHandler",
+        "RateLimitErrorContext",
+        "RateLimitMiddlewareOptions",
         "createRateLimitMiddleware"
       ],
       "secrets": [],
@@ -27658,6 +27668,115 @@
         "real time backend"
       ],
       "quickStart": "import {\n  setProvider,\n  createRoom,\n  broadcast,\n  onMessage,\n  onJoinRequest,\n} from '@molecule/api-realtime'\n\n// Bond a provider at startup\nsetProvider(socketioProvider)\n\n// Authorize client-initiated joins (REQUIRED for apps with private rooms)\nonJoinRequest(async ({ clientId, room, auth }) => {\n  const userId = await verifyToken(auth.token)\n  return userId !== undefined && (await canAccessRoom(userId, room))\n})\n\n// Push to a client-joined room by NAME\nawait broadcast('channel:general', 'message', { text: 'Hello!' })\n\n// Managed (server-driven) rooms still work unchanged\nconst room = await createRoom('chat')\nawait broadcast(room.id, 'message', { text: 'Hello!' })\n\n// Listen for incoming messages (including molecule:room-send dispatches)\nonMessage((roomId, clientId, event, data) => {\n  console.log(`${clientId} sent ${event} in ${roomId}:`, data)\n})"
+    },
+    "@molecule/api-realtime-bus-postgresql": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "realtime-bus",
+      "label": "Realtime Bus PostgreSQL",
+      "description": "PostgreSQL LISTEN/NOTIFY cross-instance realtime bus provider for molecule.dev.",
+      "stack": "api",
+      "implements": "@molecule/api-realtime",
+      "exports": [
+        "DEFAULT_CHANNEL",
+        "POSTGRES_NOTIFY_MAX_BYTES",
+        "validateChannelName",
+        "createProvider",
+        "provider",
+        "PostgresQueryRunner",
+        "PostgresNotification",
+        "PostgresListenClient",
+        "PostgresRealtimeBusConfig"
+      ],
+      "secrets": [
+        {
+          "name": "DATABASE_URL",
+          "required": true,
+          "default": "postgres://molecule:molecule@127.0.0.1:5432/myapp",
+          "label": "PostgreSQL connection URL",
+          "instructions": "Postgres connection string; locally, use the Docker Compose default.",
+          "example": "postgres://user:pass@localhost:5432/myapp",
+          "provisioned": true
+        }
+      ],
+      "runtimeDependencies": [
+        "@molecule/api-bond",
+        "@molecule/api-realtime",
+        "pg"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-realtime"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "pg": "8.23.1"
+        },
+        "peerDependencies": {}
+      },
+      "path": "packages/api/bonds/realtime-bus/postgresql",
+      "intentHints": [
+        "postgres listen notify realtime bus",
+        "postgresql pub sub cross instance",
+        "multi instance sse fanout postgres",
+        "realtime bus postgresql",
+        "pg notify broadcast"
+      ],
+      "quickStart": "import { setRealtimeBus } from '@molecule/api-realtime'\nimport { createProvider } from '@molecule/api-realtime-bus-postgresql'\n\nsetRealtimeBus(createProvider({ connectionString: process.env.DATABASE_URL }))"
+    },
+    "@molecule/api-realtime-bus-redis": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "realtime-bus",
+      "label": "Realtime Bus Redis",
+      "description": "Redis pub/sub cross-instance realtime bus provider for molecule.dev.",
+      "stack": "api",
+      "implements": "@molecule/api-realtime",
+      "exports": [
+        "DEFAULT_CHANNEL",
+        "createProvider",
+        "provider",
+        "RedisPublisherClient",
+        "RedisSubscriberClient",
+        "RedisRealtimeBusConfig"
+      ],
+      "secrets": [
+        {
+          "name": "REDIS_URL",
+          "required": false,
+          "default": "redis://localhost:6379",
+          "label": "Redis connection URL",
+          "instructions": "Redis connection string (redis:// or rediss:// for TLS). molecule.dev runs a Redis inside your app's container automatically (dev and production) — set this only to use an external/managed Redis; locally, the Docker Compose default works.",
+          "example": "redis://localhost:6379",
+          "provisioned": true
+        }
+      ],
+      "runtimeDependencies": [
+        "@molecule/api-bond",
+        "@molecule/api-realtime",
+        "ioredis"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-realtime"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "ioredis": "5.11.1"
+        },
+        "peerDependencies": {}
+      },
+      "path": "packages/api/bonds/realtime-bus/redis",
+      "intentHints": [
+        "redis pub sub realtime bus",
+        "redis cross instance broadcast",
+        "multi instance sse fanout redis",
+        "realtime bus redis",
+        "horizontal scaling realtime bus"
+      ],
+      "quickStart": "import { setRealtimeBus } from '@molecule/api-realtime'\nimport { createProvider } from '@molecule/api-realtime-bus-redis'\n\nsetRealtimeBus(createProvider({ url: process.env.REDIS_URL }))"
     },
     "@molecule/api-realtime-rooms": {
       "language": "typescript",
@@ -29999,6 +30118,7 @@
         "createRequestHandlerMap",
         "resource",
         "routes",
+        "isSafeWebPushEndpoint",
         "pushSubscriptionKeysSchema",
         "webPushSubscriptionSchema",
         "fcmPushSubscriptionSchema",
@@ -87596,6 +87716,106 @@
       ],
       "path": "packages/app/locales/progress-rings"
     },
+    "@molecule/app-locales-pull-to-refresh": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "locales",
+      "category": "i18n",
+      "label": "Pull To Refresh Translations",
+      "description": "Translations for @molecule/app-pull-to-refresh-react in 79 languages",
+      "stack": "app",
+      "exports": [
+        "af",
+        "am",
+        "ar",
+        "az",
+        "be",
+        "bg",
+        "bn",
+        "bs",
+        "ca",
+        "cs",
+        "cy",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "eu",
+        "fa",
+        "fi",
+        "fil",
+        "fr",
+        "ga",
+        "gl",
+        "gu",
+        "ha",
+        "he",
+        "hi",
+        "hr",
+        "hu",
+        "hy",
+        "id",
+        "ig",
+        "is",
+        "it",
+        "ja",
+        "ka",
+        "kk",
+        "km",
+        "kn",
+        "ko",
+        "ky",
+        "lo",
+        "lt",
+        "lv",
+        "mk",
+        "ml",
+        "mn",
+        "mr",
+        "ms",
+        "mt",
+        "my",
+        "nb",
+        "ne",
+        "nl",
+        "pa",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "si",
+        "sk",
+        "sl",
+        "sq",
+        "sr",
+        "sv",
+        "sw",
+        "ta",
+        "te",
+        "th",
+        "tr",
+        "PullToRefreshTranslationKey",
+        "PullToRefreshTranslations",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "yo",
+        "zhTW",
+        "zh",
+        "zu"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-i18n"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n"
+      ],
+      "path": "packages/app/locales/pull-to-refresh"
+    },
     "@molecule/app-locales-push": {
       "language": "typescript",
       "runtime": "node",
@@ -102146,6 +102366,241 @@
         "apple health rings",
         "concentric ring chart",
         "circular progress"
+      ]
+    },
+    "@molecule/app-pull-to-refresh-angular": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "pull-to-refresh",
+      "label": "Pull To Refresh Angular",
+      "description": "Pull-to-refresh gesture controller and Angular component for molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "PullToRefresh",
+        "startsInScrolledContainer",
+        "createPullToRefresh",
+        "PullToRefreshPhase",
+        "PullToRefreshTriggerMode",
+        "PullToRefreshState",
+        "PullToRefreshControllerOptions",
+        "PullToRefreshController",
+        "PullToRefreshProps"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@angular/common",
+        "@angular/core",
+        "@angular/platform-browser",
+        "@molecule/app-angular",
+        "@molecule/app-ui",
+        "@molecule/app-ui-angular"
+      ],
+      "moleculePeers": [
+        "@molecule/app-angular",
+        "@molecule/app-ui",
+        "@molecule/app-ui-angular"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "@angular/common": "^22.0.0",
+          "@angular/core": "^22.0.0",
+          "@angular/platform-browser": "^22.0.0"
+        }
+      },
+      "path": "packages/app/features/pull-to-refresh-angular",
+      "intentHints": [
+        "pull to refresh",
+        "swipe down to refresh",
+        "mobile touch refresh gesture",
+        "refresh indicator pwa",
+        "pull down reload list"
+      ]
+    },
+    "@molecule/app-pull-to-refresh-react": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "pull-to-refresh",
+      "label": "Pull To Refresh React",
+      "description": "Pull-to-refresh gesture controller and React component for molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "startsInScrolledContainer",
+        "createPullToRefresh",
+        "PullToRefresh",
+        "PullToRefreshProps",
+        "PullToRefreshPhase",
+        "PullToRefreshTriggerMode",
+        "PullToRefreshState",
+        "PullToRefreshControllerOptions",
+        "PullToRefreshController"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-react",
+        "@molecule/app-ui",
+        "@molecule/app-ui-react",
+        "react"
+      ],
+      "moleculePeers": [
+        "@molecule/app-react",
+        "@molecule/app-ui",
+        "@molecule/app-ui-react"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "react": "^18.0.0 || ^19.0.0"
+        }
+      },
+      "path": "packages/app/features/pull-to-refresh-react",
+      "intentHints": [
+        "pull to refresh",
+        "swipe down to refresh",
+        "mobile touch refresh gesture",
+        "refresh indicator pwa",
+        "pull down reload list"
+      ],
+      "quickStart": "import { PullToRefresh } from '@molecule/app-pull-to-refresh-react'\n\nexport function InboxPage({ reload }: { reload: () => Promise<void> }) {\n  return (\n    <PullToRefresh onRefresh={reload}>\n      <MessageList />\n    </PullToRefresh>\n  )\n}"
+    },
+    "@molecule/app-pull-to-refresh-solid": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "pull-to-refresh",
+      "label": "Pull To Refresh Solid",
+      "description": "Pull-to-refresh gesture controller and Solid component for molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "startsInScrolledContainer",
+        "createPullToRefresh",
+        "PullToRefresh",
+        "PullToRefreshPhase",
+        "PullToRefreshTriggerMode",
+        "PullToRefreshState",
+        "PullToRefreshControllerOptions",
+        "PullToRefreshController",
+        "PullToRefreshProps"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-solid",
+        "@molecule/app-ui",
+        "@molecule/app-ui-solid",
+        "solid-js"
+      ],
+      "moleculePeers": [
+        "@molecule/app-solid",
+        "@molecule/app-ui",
+        "@molecule/app-ui-solid"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "solid-js": "^1.8.0"
+        }
+      },
+      "path": "packages/app/features/pull-to-refresh-solid",
+      "intentHints": [
+        "pull to refresh",
+        "swipe down to refresh",
+        "mobile touch refresh gesture",
+        "refresh indicator pwa",
+        "pull down reload list"
+      ]
+    },
+    "@molecule/app-pull-to-refresh-svelte": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "pull-to-refresh",
+      "label": "Pull To Refresh Svelte",
+      "description": "Pull-to-refresh gesture controller and Svelte component for molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "PullToRefresh",
+        "startsInScrolledContainer",
+        "createPullToRefresh",
+        "PullToRefreshPhase",
+        "PullToRefreshTriggerMode",
+        "PullToRefreshState",
+        "PullToRefreshControllerOptions",
+        "PullToRefreshController",
+        "PullToRefreshProps"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-svelte",
+        "@molecule/app-ui",
+        "@molecule/app-ui-svelte",
+        "svelte"
+      ],
+      "moleculePeers": [
+        "@molecule/app-svelte",
+        "@molecule/app-ui",
+        "@molecule/app-ui-svelte"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "svelte": "^5.0.0"
+        }
+      },
+      "path": "packages/app/features/pull-to-refresh-svelte",
+      "intentHints": [
+        "pull to refresh",
+        "swipe down to refresh",
+        "mobile touch refresh gesture",
+        "refresh indicator pwa",
+        "pull down reload list"
+      ]
+    },
+    "@molecule/app-pull-to-refresh-vue": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "pull-to-refresh",
+      "label": "Pull To Refresh Vue",
+      "description": "Pull-to-refresh gesture controller and Vue component for molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "startsInScrolledContainer",
+        "createPullToRefresh",
+        "PullToRefresh",
+        "PullToRefreshPhase",
+        "PullToRefreshTriggerMode",
+        "PullToRefreshState",
+        "PullToRefreshControllerOptions",
+        "PullToRefreshController",
+        "PullToRefreshProps"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-ui",
+        "@molecule/app-ui-vue",
+        "@molecule/app-vue",
+        "vue"
+      ],
+      "moleculePeers": [
+        "@molecule/app-ui",
+        "@molecule/app-ui-vue",
+        "@molecule/app-vue"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "vue": "^3.4.0"
+        }
+      },
+      "path": "packages/app/features/pull-to-refresh-vue",
+      "intentHints": [
+        "pull to refresh",
+        "swipe down to refresh",
+        "mobile touch refresh gesture",
+        "refresh indicator pwa",
+        "pull down reload list"
       ]
     },
     "@molecule/app-push": {

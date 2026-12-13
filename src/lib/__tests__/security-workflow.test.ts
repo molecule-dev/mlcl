@@ -68,7 +68,12 @@ async function expectSecurityArtifacts(root: string, label: string): Promise<voi
   const wfText = await readFile(wf, 'utf-8')
   assertNoTabIndentation(wfText, `${label}: security.yml`)
   expect(wfText, `${label}: audit gate at moderate+`).toContain('npm audit --audit-level=moderate')
+  expect(wfText, `${label}: least-privilege permissions`).toContain('contents: read')
+  expect(wfText, `${label}: disables lifecycle scripts during audit install`).toContain(
+    '--ignore-scripts',
+  )
   expect(wfText, `${label}: gitleaks secret scan`).toMatch(/gitleaks/)
+  expect(wfText, `${label}: gitleaks version pinned (not :latest)`).not.toContain('gitleaks:latest')
   expect(wfText, `${label}: scans working tree (--no-git)`).toContain('--no-git')
   expect(wfText).toMatch(/jobs:/)
   expect(wfText).toMatch(/\baudit:/)

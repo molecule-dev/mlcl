@@ -5015,7 +5015,12 @@ ${localePersistenceSetup(exportName, storagePkg)}
     ? `
 
 // The transport reads this source on every request and owns the Authorization scheme.
-setAuthTokenSource(() => ${setup.authBridge.client}.getAccessToken())`
+setAuthTokenSource(() => ${setup.authBridge.client}.getAccessToken())
+// A 401 from an authenticated API request means the session may have been revoked remotely;
+// re-validate with the auth client so stale sessions are cleared immediately.
+${instanceName}.onAuthError(() => {
+  void ${setup.authBridge.client}.validateSession?.()
+})`
     : ''
   const gate = setup.authBridge
     ? `\n  setAuthGate(() => ${setup.authBridge.client}.whenRestored?.() ?? Promise.resolve())`
@@ -5024,6 +5029,19 @@ setAuthTokenSource(() => ${setup.authBridge.client}.getAccessToken())`
   // out, and the article page mounted the same key inside its freshness window and showed the
   // tags the save had just removed. Every write goes through this client, so it is the one place
   // that knows a cached read may now be wrong (React Router revalidates its loaders the same way).
+  const authCacheClear =
+    setup.authBridge && setup.cacheBridge
+      ? `
+
+// @molecule/app-auth performs login/register/logout over fetch() directly (outside ${instanceName}),
+// so subscribe to auth boundary events as well to guarantee the query cache is wiped on sign-out
+// or user switches and never leaks the previous account's private reads.
+${setup.authBridge.client}.addEventListener((event) => {
+  if (event.type === 'login' || event.type === 'logout' || event.type === 'register') {
+    ${setup.cacheBridge.accessor}().clear()
+  }
+})`
+      : ''
   const cache = setup.cacheBridge
     ? `
 
@@ -5041,7 +5059,7 @@ ${instanceName}.addResponseInterceptor((response) => {
     }
   }
   return response
-})`
+})${authCacheClear}`
     : ''
   return `${bondHeader}
 
@@ -5869,6 +5887,7 @@ function generateServerContentHeuristic(
   lines.push(`    res.setHeader('X-Content-Type-Options', 'nosniff')`)
   lines.push(`    res.setHeader('X-Frame-Options', 'DENY')`)
   lines.push(`    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')`)
+  lines.push(`    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')`)
   lines.push(
     `    res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")`,
   )
@@ -5942,10 +5961,12 @@ function generateServerContentHeuristic(
   lines.push(`        !origin &&`)
   lines.push(`        ${envRead('NODE_ENV')} === 'production'`)
   lines.push(`      ) {`)
-  lines.push(`        const contentType = String(req.headers['content-type'] ?? '').toLowerCase()`)
+  lines.push(
+    `        const contentType = String(req.headers['content-type'] ?? '').trim().toLowerCase()`,
+  )
   lines.push(`        const isNonSimple =`)
   lines.push(
-    `          contentType.includes('application/json') || Boolean(req.headers['x-requested-with'])`,
+    `          /^application\\/json(?:\\s*;|$)/.test(contentType) || Boolean(req.headers['x-requested-with'])`,
   )
   lines.push(`        if (!isNonSimple) crossOrigin = true`)
   lines.push(`      }`)

@@ -1694,6 +1694,20 @@ describe('synthesizeAppProjectFiles', () => {
     ).find((f) => f.targetPath.endsWith(join('bonds', 'http-default.ts')))!.content
     expect(without).not.toContain('@molecule/app-query')
     expect(executableCode(without)).not.toContain('addResponseInterceptor')
+
+    // When both @molecule/app-auth and @molecule/app-query are present, auth boundary events
+    // must also clear the query cache directly (app-auth uses native fetch, bypassing httpClient),
+    // and 401 auth errors on httpClient must trigger validateSession().
+    const withAuthAndCache = synthesizeAppProjectFiles(
+      [],
+      ['@molecule/app-auth', '@molecule/app-http', '@molecule/app-query'],
+      '/tmp/test-app',
+      registryPackages,
+    ).find((f) => f.targetPath.endsWith(join('bonds', 'http-default.ts')))!.content
+    expect(withAuthAndCache).toContain('authClient.addEventListener((event) => {')
+    expect(withAuthAndCache).toContain('getQueryClient().clear()')
+    expect(withAuthAndCache).toContain('httpClient.onAuthError(() => {')
+    expect(withAuthAndCache).toContain('authClient.validateSession?.()')
   })
 
   it('runs the HTTP bond setup before the auth bond that mirrors its token into it', () => {

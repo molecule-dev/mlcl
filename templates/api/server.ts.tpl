@@ -83,6 +83,7 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
     res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
     if (process.env.NODE_ENV === 'production' && (req.secure || req.protocol === 'https')) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
@@ -138,9 +139,11 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
         !origin &&
         process.env.NODE_ENV === 'production'
       ) {
-        const contentType = String(req.headers['content-type'] ?? '').toLowerCase()
+        const contentType = String(req.headers['content-type'] ?? '')
+          .trim()
+          .toLowerCase()
         const isNonSimple =
-          contentType.includes('application/json') || Boolean(req.headers['x-requested-with'])
+          /^application\/json(?:\s*;|$)/.test(contentType) || Boolean(req.headers['x-requested-with'])
         if (!isNonSimple) crossOrigin = true
       }
       if (crossOrigin) {
