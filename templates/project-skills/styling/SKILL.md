@@ -34,20 +34,26 @@ Raw styling-library class names (Tailwind utilities like `'p-4'`, `'rounded-lg'`
   - `Icon`: accepts Molecule `ComponentIconName` values (`search`, `plus`, `pencil`, `trash`, `check`, `x-mark`, `gear`, `home`, `globe`, `user`, `file`, `tag`, `reply`, `bookmark`, `heart`, `star`, `pin`, `filter`, `arrow-right`, `chevron-down`).
 
 ```tsx
-const cm = getClassMap()
-<div
-  className={cm.cn(
-    cm.surface,
-    cm.borderAll,
-    cm.sp('p', 4),
-    cm.cornerRadius('lg'),
-    cm.flex({ direction: 'col', gap: 'sm' }),
-    cm.when({ on: 'hover' }).shadow('md'),
-  )}
->
-  <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>{title}</h2>
-  <button className={cm.button({ variant: 'solid', color: 'primary', size: 'sm' })}>Save</button>
-</div>
+export function SampleCard({ title }: { title: string }) {
+  const cm = getClassMap()
+  return (
+    <div
+      className={cm.cn(
+        cm.surface,
+        cm.borderAll,
+        cm.sp('p', 4),
+        cm.cornerRadius('lg'),
+        cm.flex({ direction: 'col', gap: 'sm' }),
+        cm.when({ on: 'hover' }).shadow('md'),
+      )}
+    >
+      <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>{title}</h2>
+      <button className={cm.button({ variant: 'solid', color: 'primary', size: 'sm' })}>
+        Save
+      </button>
+    </div>
+  )
+}
 ```
 
 ## Rules, Build Scanning & Theming

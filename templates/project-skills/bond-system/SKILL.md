@@ -13,7 +13,7 @@ Bonds decouple **core interfaces** (what handlers/components import) from **prov
 
 ## Wiring Patterns (`src/bonds/`)
 
-- **Singleton bond**: `setPool(pool)`, `setTransport(provider)`, `setProvider(provider)`. If a provider exports a factory (`createProvider`), call it: `setProvider(createProvider())`.
+- **Singleton bond**: `setPool(pool)`, `setTransport(provider)`, `setProvider(provider)` (categories with a single active provider such as database, email, cache, queue, logger). If a provider exports a factory (`createProvider`), call it: `setProvider(createProvider())` (never `setProvider(createProvider)`).
 - **Multi-provider / named bond**: `setProvider('anthropic', provider)` or `bond('oauth', serverName, { serverName, verify, getAuthorizeUrl })` / `bond('payments', 'stripe', paymentProvider)`.
 - **Order**: Call every `setup*()` in `src/bonds/index.ts`. If `setupBonds()` ends with `await setupActivityCapture()`, always keep `setupActivityCapture()` last.
 - **Custom provider (rare)**: Type explicitly against the core interface (`export const provider: EmailTransport = { ... }`) and bond via `bond('category', provider)`.
