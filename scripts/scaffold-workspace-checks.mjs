@@ -13,10 +13,16 @@ import { join, relative } from 'node:path'
  * @param {string} cmd - The executable.
  * @param {string[]} argv - Its arguments.
  * @param {string} cwd - Working directory.
+ * @param {NodeJS.ProcessEnv} [env] - Optional environment override.
  * @returns {{ ok: boolean, output: string, stdout: string }} Whether it exited 0, and what it printed.
  */
-export function run(cmd, argv, cwd) {
-  const result = spawnSync(cmd, argv, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 })
+export function run(cmd, argv, cwd, env) {
+  const result = spawnSync(cmd, argv, {
+    cwd,
+    ...(env ? { env } : {}),
+    encoding: 'utf8',
+    maxBuffer: 1 << 28,
+  })
   const stdout = result.stdout ?? ''
   const output = [stdout, result.stderr, result.error].filter(Boolean).join('\n')
   return { ok: result.status === 0, output, stdout }
@@ -26,14 +32,16 @@ export function run(cmd, argv, cwd) {
  * ESLint may silently skip a source file when none of its configs match the file.
  *
  * @param {string} dir - The installed workspace.
+ * @param {NodeJS.ProcessEnv} [env] - Optional environment override.
  * @returns {{ step: string, ok: boolean, output: string }} The lint coverage result.
  */
-function checkLintCoverage(dir) {
+function checkLintCoverage(dir, env) {
   const step = 'lint-coverage'
   const result = run(
     'npx',
     ['--no', '--loglevel=notice', 'eslint', 'src', '--max-warnings', '0', '--format', 'json'],
     dir,
+    env,
   )
   if (!result.ok) return { step, ok: false, output: result.output }
   const linted = new Set(JSON.parse(result.stdout).map((entry) => entry.filePath))
@@ -57,9 +65,10 @@ function checkLintCoverage(dir) {
  * @param {string} workspace - The installed scaffold workspace.
  * @param {boolean} noTest - Omit its test script when explicitly requested.
  * @param {typeof import('../src/lib/check.js').unitRunWithoutTests} classifyUnitRun - The CLI's test result parser.
+ * @param {NodeJS.ProcessEnv} [env] - Optional environment override.
  * @returns {{ step: string, ok: boolean, output: string }[]} Each script's result.
  */
-export function checkScaffoldScripts(workspace, noTest, classifyUnitRun) {
+export function checkScaffoldScripts(workspace, noTest, classifyUnitRun, env) {
   const scripts = JSON.parse(readFileSync(join(workspace, 'package.json'), 'utf8')).scripts ?? {}
   const steps = ['typecheck', 'lint', 'format:check', ...(noTest ? [] : ['test']), 'build']
   const results = []
@@ -70,7 +79,7 @@ export function checkScaffoldScripts(workspace, noTest, classifyUnitRun) {
     }
     // A lint warning fails the user's first build, which runs with --max-warnings 0.
     const extra = step === 'lint' ? ['--', '--max-warnings', '0'] : []
-    const { ok, output } = run('npm', ['run', step, '--loglevel=notice', ...extra], workspace)
+    const { ok, output } = run('npm', ['run', step, '--loglevel=notice', ...extra], workspace, env)
     if (step === 'test' && ok) {
       // An installed scaffold's npm test must exit 0 even when it starts with no test files.
       const test = classifyUnitRun(output, 0)
@@ -84,7 +93,7 @@ export function checkScaffoldScripts(workspace, noTest, classifyUnitRun) {
       }
     }
     results.push({ step, ok, output })
-    if (step === 'lint' && ok) results.push(checkLintCoverage(workspace))
+    if (step === 'lint' && ok) results.push(checkLintCoverage(workspace, env))
   }
   return results
 }

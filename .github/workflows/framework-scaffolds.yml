@@ -1,62 +1,27 @@
 name: Framework scaffolds
 
 # Every app framework's fresh scaffold, installed from npm at the pins registry.json writes, passes
-# its own typecheck, lint, format, test and build (scripts/check-framework-scaffolds.mjs; one job per
-# registry.json appFrameworks key). The job with features also checks the project's API the same
-# way, then starts it and asks GET /health. CI runs it on every push, and Release runs it before it
-# publishes, so a template or pin change that breaks one framework's scaffold cannot ship in the CLI.
+# its own typecheck, lint, format, test and build (scripts/check-framework-scaffolds.mjs, sharded
+# across 4 runners covering every registry.json appFrameworks key in both plain and --with-features
+# modes). The --with-features pass also checks the project's API the same way, then starts it and
+# asks GET /health. CI runs it on every push, and Release runs it before it publishes, so a template
+# or pin change that breaks one framework's scaffold cannot ship in the CLI.
 on:
   workflow_call:
 
 jobs:
-  frameworks:
-    runs-on: ubuntu-latest
-    outputs:
-      names: ${{ steps.list.outputs.names }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22.23.4'
-      - id: list
-        run: echo "names=$(node scripts/check-framework-scaffolds.mjs --list)" >> "$GITHUB_OUTPUT"
-
   scaffold:
-    needs: frameworks
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        framework: ${{ fromJSON(needs.frameworks.outputs.names) }}
-    name: scaffold (${{ matrix.framework }})
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22.23.4'
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - name: Use npm 12 for React
-        if: matrix.framework == 'react'
-        run: |
-          npm install -g npm@12.2.3
-          echo "npm_config_strict_allow_scripts=true" >> "$GITHUB_ENV"
-      - run: node scripts/check-framework-scaffolds.mjs ${{ matrix.framework }}
-
-  # The same framework's app in a full-stack project with every optional feature its templates
-  # gate: without them a scaffold writes none of their pages.
-  scaffold-features:
-    needs: frameworks
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        framework: ${{ fromJSON(needs.frameworks.outputs.names) }}
-    name: scaffold with features (${{ matrix.framework }})
-    # The project's API uses the PostgreSQL bond and connects when it starts, so the boot check
-    # needs a server, as a developer running `npm start` does. DATABASE_URL in the environment
-    # wins over the scaffold's .env (`node --env-file-if-exists` keeps a variable already set).
+        shard: [1, 2, 3, 4]
+    name: scaffold (${{ matrix.shard }}/4)
+    # Full-stack (--with-features) APIs use the PostgreSQL bond and connect when they start, so the
+    # boot check needs a server, as a developer running `npm start` does. DATABASE_URL in the
+    # environment wins over the scaffold's .env (`node --env-file-if-exists` keeps a variable
+    # already set), and sharded runs isolate each framework into its own database on this server.
     services:
       postgres:
         image: postgres:16
@@ -79,9 +44,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Use npm 12 for React with features
-        if: matrix.framework == 'react'
+      - name: Install isolated npm 12 for React
         run: |
-          npm install -g npm@12.2.3
-          echo "npm_config_strict_allow_scripts=true" >> "$GITHUB_ENV"
-      - run: node scripts/check-framework-scaffolds.mjs ${{ matrix.framework }} --with-features
+          if node scripts/check-framework-scaffolds.mjs --shard=${{ matrix.shard }}/4 --list | grep -q '"react"'; then
+            mkdir -p "$RUNNER_TEMP/npm12"
+            npm install --prefix "$RUNNER_TEMP/npm12" --no-audit --no-fund npm@12.2.3
+            echo "MLCL_REACT_NPM_BIN=$RUNNER_TEMP/npm12/node_modules/.bin" >> "$GITHUB_ENV"
+          fi
+      - run: node scripts/check-framework-scaffolds.mjs --shard=${{ matrix.shard }}/4 --both

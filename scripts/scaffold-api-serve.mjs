@@ -48,10 +48,11 @@ async function freePort() {
  * Starts the built API and asks its `/health`.
  *
  * @param {string} apiDir - The API workspace, built (`npm run build`).
+ * @param {NodeJS.ProcessEnv} [env] - Optional environment override.
  * @returns {Promise<{ ok: boolean, output: string }>} Whether it answered 200 `{ status: 'ok' }`,
  *   and what the check printed.
  */
-export async function checkApiServes(apiDir) {
+export async function checkApiServes(apiDir, env) {
   const port = await freePort()
   const url = `http://127.0.0.1:${port}/health`
   const scratch = mkdtempSync(join(tmpdir(), 'mlcl-api-serve-'))
@@ -74,7 +75,11 @@ export async function checkApiServes(apiDir) {
       ],
       {
         cwd: apiDir,
-        env: { ...process.env, PORT: String(port), MLCL_SCAFFOLD_HEALTH_ASSERTION: assertion },
+        env: {
+          ...(env ?? process.env),
+          PORT: String(port),
+          MLCL_SCAFFOLD_HEALTH_ASSERTION: assertion,
+        },
         encoding: 'utf8',
         maxBuffer: 1 << 26,
       },
