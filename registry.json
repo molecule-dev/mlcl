@@ -127614,6 +127614,8 @@
       "@molecule/api-rate-limit-memory@1.1.2": null,
       "@molecule/api-rate-limit-redis@1.1.0": null,
       "@molecule/api-rate-limit@1.1.1": null,
+      "@molecule/api-realtime-bus-postgresql@1.0.0": ">=20",
+      "@molecule/api-realtime-bus-redis@1.0.0": ">=20",
       "@molecule/api-realtime-rooms@1.0.5": null,
       "@molecule/api-realtime-socketio@1.0.6": null,
       "@molecule/api-realtime-sse@1.1.0": null,
@@ -128584,6 +128586,7 @@
       "@molecule/app-locales-pricing-page@1.1.0": null,
       "@molecule/app-locales-progress-bar@1.2.0": null,
       "@molecule/app-locales-progress-rings@1.1.0": null,
+      "@molecule/app-locales-pull-to-refresh@1.0.0": null,
       "@molecule/app-locales-push@1.1.0": null,
       "@molecule/app-locales-qr-code@1.1.0": null,
       "@molecule/app-locales-quiz-card@1.1.0": null,
@@ -128841,6 +128844,11 @@
       "@molecule/app-progress-rings-solid@1.1.1": ">=20",
       "@molecule/app-progress-rings-svelte@1.1.1": ">=20",
       "@molecule/app-progress-rings-vue@1.1.1": ">=20",
+      "@molecule/app-pull-to-refresh-angular@1.0.0": ">=20",
+      "@molecule/app-pull-to-refresh-react@1.0.0": ">=20",
+      "@molecule/app-pull-to-refresh-solid@1.0.0": ">=20",
+      "@molecule/app-pull-to-refresh-svelte@1.0.0": ">=20",
+      "@molecule/app-pull-to-refresh-vue@1.0.0": ">=20",
       "@molecule/app-push-capacitor@1.0.0": null,
       "@molecule/app-push-react-native@1.0.8": null,
       "@molecule/app-push@1.3.0": null,
@@ -131442,7 +131450,15 @@
       "@molecule/api-middleware-body-parser-fastify": "1.2.0",
       "@molecule/api-middleware-cookie-parser-fastify": "1.1.0",
       "@molecule/api-middleware-cors-fastify": "1.1.0",
-      "@molecule/api-server-default-fastify": "1.1.0"
+      "@molecule/api-server-default-fastify": "1.1.0",
+      "@molecule/api-realtime-bus-postgresql": "1.0.0",
+      "@molecule/api-realtime-bus-redis": "1.0.0",
+      "@molecule/app-locales-pull-to-refresh": "1.0.0",
+      "@molecule/app-pull-to-refresh-angular": "1.0.0",
+      "@molecule/app-pull-to-refresh-react": "1.0.0",
+      "@molecule/app-pull-to-refresh-solid": "1.0.0",
+      "@molecule/app-pull-to-refresh-svelte": "1.0.0",
+      "@molecule/app-pull-to-refresh-vue": "1.0.0"
     }
   }
 }
