@@ -10,10 +10,10 @@ export interface DocDeclaration {
 }
 
 /** Search output fits beneath a compact token budget so callers do not replay huge doc blocks. */
-export const DOC_SEARCH_TOTAL_CHARS = 4_800
-const TERM_CHARS = 2_000
-const SOURCE_CHARS = 1_000
-const DECLARATION_CHARS = 900
+export const DOC_SEARCH_TOTAL_CHARS = 5_800
+const TERM_CHARS = 2_600
+const SOURCE_CHARS = 1_600
+const DECLARATION_CHARS = 1_500
 const MATCH_LINE_CHARS = 700
 
 /** Validate the scalar/array input before opening any package files. */
