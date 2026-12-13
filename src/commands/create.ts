@@ -32,6 +32,7 @@ import {
   DESKTOP_FRAMEWORKS,
   type DesktopFramework,
 } from '../lib/desktop-tauri.js'
+import { createElixirProject } from '../lib/elixir-project.js'
 import { providerTemplateVars } from '../lib/feature-files.js'
 import {
   buildAppFeatureMenu,
@@ -339,7 +340,7 @@ export default class Create extends Command {
     }),
     backend: Flags.string({
       description: 'API backend runtime (defaults to Node).',
-      options: ['node', 'python', 'go', 'rust', 'ruby', 'java'],
+      options: ['node', 'python', 'go', 'rust', 'ruby', 'java', 'elixir'],
     }),
     framework: Flags.string({
       description: t('commands.create.flags.framework'),
@@ -380,7 +381,7 @@ export default class Create extends Command {
     }),
     language: Flags.string({
       description: 'API backend language (defaults to TypeScript).',
-      options: ['typescript', 'go', 'rust', 'ruby', 'java'],
+      options: ['typescript', 'go', 'rust', 'ruby', 'java', 'elixir'],
     }),
   }
 
@@ -407,6 +408,8 @@ export default class Create extends Command {
     }
     const useGo = resolvedBackend === 'go'
     const useRust = resolvedBackend === 'rust'
+    const elixir = resolvedBackend === 'elixir'
+    if (elixir && parsed.runtime !== undefined) this.error('Omit --runtime for Elixir.')
     if (useGo && parsed['api-contract']) {
       this.error('The Go scaffold configures its own API contract.')
     }
@@ -731,8 +734,9 @@ export default class Create extends Command {
       return
     }
 
-    if (useRust || resolvedBackend === 'java') {
+    if (useRust || resolvedBackend === 'java' || elixir) {
       const java = resolvedBackend === 'java'
+      const language = java ? 'Java' : elixir ? 'Elixir' : 'Rust'
       if (!args.name) this.error(t('commands.create.errors.nameRequired'))
       if (
         (flags.type && !['api', 'full-stack'].includes(flags.type)) ||
@@ -740,11 +744,11 @@ export default class Create extends Command {
         flags['api-contract'] ||
         flags['activity-capture']
       ) {
-        this.error('This backend supports a custom API or React full-stack scaffold.')
+        this.error(language + ' supports a custom API or React full-stack scaffold.')
       }
       const fullStack = flags.type === 'full-stack'
       if (flags.framework && (!fullStack || flags.framework !== 'react')) {
-        this.error('Use the React framework with the full-stack scaffold.')
+        this.error('Use the React framework with the ' + language + ' full-stack scaffold.')
       }
       const root = isAbsolute(args.name) ? args.name : join(process.cwd(), args.name)
       const name = flags['project-name']?.trim() || basename(root)
@@ -752,7 +756,7 @@ export default class Create extends Command {
       const requested = named?.packages ?? []
       const result = fullStack
         ? await createRustFullStack({
-            backend: resolvedBackend,
+            backend: java ? 'java' : elixir ? 'elixir' : 'rust',
             root,
             name,
             packages: requested,
@@ -763,13 +767,12 @@ export default class Create extends Command {
             idePreview: flags['ide-preview'],
           })
         : {
-            packages: await (java ? createJavaProject : createRustProject)(
-              root,
-              name,
-              requested,
-              install,
-            ),
-            pendingSetup: install ? [] : [java ? './mvnw verify' : 'cargo generate-lockfile'],
+            packages: await (
+              java ? createJavaProject : elixir ? createElixirProject : createRustProject
+            )(root, name, requested, install),
+            pendingSetup: install
+              ? []
+              : [java ? './mvnw verify' : elixir ? 'mix deps.get' : 'cargo generate-lockfile'],
           }
       const verification =
         flags.verify && install
@@ -788,7 +791,7 @@ export default class Create extends Command {
           }),
         )
       } else {
-        this.log(`Created the ${java ? 'Java' : 'Rust'} project at ${root}`)
+        this.log(`Created the ${language} project at ${root}`)
         if (result.pendingSetup.length) this.log(result.pendingSetup.join('\n'))
         if (verification)
           this.log('report' in verification ? verification.report : verification.error)

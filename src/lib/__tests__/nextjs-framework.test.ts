@@ -189,9 +189,24 @@ describe('unified create --backend options', () => {
     }
   }
 
-  it('exposes node, python, go, rust, ruby, and java explicitly in Create.flags.backend.options', () => {
-    expect(Create.flags.backend.options).toEqual(['node', 'python', 'go', 'rust', 'ruby', 'java'])
-    expect(Create.flags.language.options).toEqual(['typescript', 'go', 'rust', 'ruby', 'java'])
+  it('exposes node, python, go, rust, ruby, java, and elixir explicitly in Create.flags.backend.options', () => {
+    expect(Create.flags.backend.options).toEqual([
+      'node',
+      'python',
+      'go',
+      'rust',
+      'ruby',
+      'java',
+      'elixir',
+    ])
+    expect(Create.flags.language.options).toEqual([
+      'typescript',
+      'go',
+      'rust',
+      'ruby',
+      'java',
+      'elixir',
+    ])
   })
 
   it.each([['--backend'], ['--language']])(
@@ -219,6 +234,24 @@ describe('unified create --backend options', () => {
       expect(existsSync(join(root, 'Cargo.toml'))).toBe(true)
     },
   )
+
+  it.each([['--backend'], ['--language']])(
+    'creates a standalone Elixir API with %s elixir',
+    async (flag) => {
+      const { root, result } = await runCreate('elixir-api', flag, 'elixir')
+      expect(result).toMatchObject({ ok: true, type: 'api', backend: 'elixir' })
+      expect(existsSync(join(root, 'mix.exs'))).toBe(true)
+    },
+  )
+
+  it('resolves equal Elixir selectors and rejects conflicts before writing', async () => {
+    const { result } = await runCreate('elixir-eq', '--backend=elixir', '--language=elixir')
+    expect(result).toMatchObject({ ok: true, type: 'api', backend: 'elixir' })
+    await expect(
+      runCreate('conflict-elixir', '--backend=elixir', '--language=rust'),
+    ).rejects.toThrow('--backend and --language must select the same backend.')
+    expect(existsSync(join(scratch, 'conflict-elixir'))).toBe(false)
+  })
 
   it('creates a standalone Rust API with --backend=rust', async () => {
     const { root, result } = await runCreate('rust-eq', '--backend=rust')

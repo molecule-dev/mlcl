@@ -24,6 +24,7 @@ import { AUTH_PRECONFIGURATION_GUIDANCE } from '../lib/auth-contract.js'
 import { manifestStack, resolveCapability } from '../lib/capability-add.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
+import { changeElixirProject, detectElixirProject } from '../lib/elixir-project.js'
 import { providerTemplateVars, writeAddedFeatureFiles } from '../lib/feature-files.js'
 import { changeFlutterBonds, detectFlutterApp } from '../lib/flutter-bonds.js'
 import { changeGoProject, detectGoProject, isGoProject } from '../lib/go-project.js'
@@ -256,6 +257,13 @@ export default class Add extends Command {
       if (flags.dev) this.error('Java API bonds are runtime dependencies.')
       await changeJavaBonds(java, named, flags.inject)
       this.log(`Updated Java API packages in ${java}`)
+      return
+    }
+    const elixir = detectElixirProject(process.cwd())
+    if (elixir && named.some((name) => name.startsWith('@molecule/api-'))) {
+      if (flags.dev) this.error('Elixir API packages cannot be added as dev dependencies.')
+      await changeElixirProject(elixir, named, flags.inject ? 'inject' : 'add')
+      this.log(`Updated Elixir API packages in ${elixir}`)
       return
     }
     const ruby = detectRubyProject(process.cwd())

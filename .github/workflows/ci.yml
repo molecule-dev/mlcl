@@ -91,6 +91,85 @@ jobs:
           path: ${{ runner.temp }}/java-browser-e2e-receipt.json
           if-no-files-found: error
 
+  elixir-scaffolds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      minio:
+        image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+        env:
+          MINIO_ROOT_USER: localtest
+          MINIO_ROOT_PASSWORD: localtest
+        ports: ['9010:9000']
+      chroma:
+        image: chromadb/chroma:1.0.20
+        ports: ['8100:8000']
+      meilisearch:
+        image: getmeili/meilisearch:v1.13
+        env:
+          MEILI_NO_ANALYTICS: 'true'
+        ports: ['7700:7700']
+      typesense:
+        image: typesense/typesense:28.0
+        env:
+          TYPESENSE_API_KEY: localtest
+          TYPESENSE_DATA_DIR: /tmp
+        ports: ['8108:8108']
+      rabbitmq:
+        image: rabbitmq:3-alpine
+        ports: ['5672:5672']
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: mysql
+          MYSQL_DATABASE: elixir_contracts
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -pmysql" --health-interval 5s
+          --health-timeout 5s --health-retries 24
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+      memcached:
+        image: memcached:1.6-alpine
+        ports: ['11211:11211']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27'
+          elixir-version: '1.18.4'
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Check native formatting dependencies
+        run: pkg-config --atleast-version=67 icu-i18n || (sudo apt-get update && sudo apt-get install -y pkg-config libicu-dev)
+      - run: node scripts/verify-elixir-backend.mjs
+        env:
+          MYSQL_URL: mysql://root:mysql@127.0.0.1:3306/elixir_contracts
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+          REDIS_URL: redis://127.0.0.1:6379
+      - uses: actions/upload-artifact@v7
+        with:
+          name: elixir-browser-e2e-receipt
+          path: elixir-browser-e2e-receipt.json
+          if-no-files-found: error
+
   flutter-scaffolds:
     runs-on: ubuntu-latest
     timeout-minutes: 45

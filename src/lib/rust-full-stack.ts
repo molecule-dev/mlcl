@@ -9,6 +9,7 @@ import { CLI_COMMAND } from '#cli-command'
 import { execa } from 'execa'
 import { z } from 'zod'
 
+import { createElixirProject } from './elixir-project.js'
 import { createJavaProject } from './java-project.js'
 import { npmInstall } from './npm-install.js'
 import { createRustProject } from './rust-project.js'
@@ -43,7 +44,7 @@ const frontendResult = z.object({
 })
 
 export interface RustFullStackOptions {
-  backend?: 'rust' | 'java'
+  backend?: 'elixir' | 'java' | 'rust'
   root: string
   name: string
   packages: string[]
@@ -59,8 +60,9 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
   packages: string[]
   pendingSetup: string[]
 }> {
-  const { root, name, install } = options
-  const java = options.backend === 'java'
+  const { root, name, install, backend = 'rust' } = options
+  const java = backend === 'java'
+  const elixir = backend === 'elixir'
   const api = join(root, 'api')
   const app = join(root, 'app')
   const frontendPackages = new Set([
@@ -72,7 +74,7 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
   const reserved = ['api', 'app', 'package.json', 'package-lock.json', 'node_modules']
   const conflicts = (await readdir(root)).filter((entry) => reserved.includes(entry))
   if (conflicts.length)
-    throw new Error(`The backend scaffold would overwrite ${conflicts.join(', ')}.`)
+    throw new Error(`The ${backend} scaffold would overwrite ${conflicts.join(', ')}.`)
   const manifest = {
     name,
     private: true,
@@ -82,15 +84,19 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
       dev: FULL_STACK_DEV_SCRIPT,
       'dev:api': java
         ? 'cd api && ./mvnw package && java -jar spring-boot/target/application.jar'
-        : 'cd api && cargo run --locked',
+        : elixir
+          ? 'cd api && mix phx.server'
+          : 'cd api && cargo run --locked',
       'dev:app': 'npm run dev --workspace=app',
       build: java
         ? '(cd api && ./mvnw package) && npm run build --workspace=app'
-        : 'cargo build --manifest-path api/Cargo.toml --locked && npm run build --workspace=app',
+        : elixir
+          ? '(cd api && mix compile) && npm run build --workspace=app'
+          : 'cargo build --manifest-path api/Cargo.toml --locked && npm run build --workspace=app',
       'test:e2e': 'npm run test:e2e --workspace=app --',
     },
     devDependencies: { concurrently: CONCURRENTLY_VERSION },
-    molecule: { projectType: 'full-stack', backend: options.backend ?? 'rust', framework: 'react' },
+    molecule: { projectType: 'full-stack', backend, framework: 'react' },
   }
   const manifestPath = join(root, 'package.json')
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' })
@@ -105,7 +111,9 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     created.push(api)
     const backendPackages = java
       ? await createJavaProject(api, `${name}-api`, apiPackages, install)
-      : await createRustProject(api, `${name}-api`, apiPackages, install, apiListenAddress)
+      : elixir
+        ? await createElixirProject(api, `${name}-api`, apiPackages, install)
+        : await createRustProject(api, `${name}-api`, apiPackages, install, apiListenAddress)
     await mkdir(app)
     created.push(app)
     const args = [
@@ -149,14 +157,25 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     await mkdir(join(app, 'src', '__tests__'), { recursive: true })
     await mkdir(join(app, 'src', 'test-utils'), { recursive: true })
     for (const path of [
-      ...(java ? [] : ['e2e/rust-auth.spec.ts']),
+      ...(java ? [] : [`e2e/${backend}-auth.spec.ts`]),
       'src/__tests__/Home.test.tsx',
       'src/test-utils/renderApp.tsx',
       'vitest.config.ts',
     ]) {
-      await writeFile(join(app, path), await readFile(join(templates, `${path}.tpl`)), {
-        flag: 'wx',
-      })
+      await writeFile(
+        join(app, path),
+        await readFile(
+          join(
+            elixir && path.startsWith('e2e/')
+              ? join(getTemplatesDir(), 'elixir/full-stack')
+              : templates,
+            `${path}.tpl`,
+          ),
+        ),
+        {
+          flag: 'wx',
+        },
+      )
     }
     for (const path of ['src/components/Header.tsx', 'src/components/Header.test.tsx']) {
       await writeFile(join(app, path), await readFile(join(templates, `${path}.tpl`)))
@@ -176,7 +195,9 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
             `${CLI_COMMAND} inject --force -p app`,
             java
               ? 'cd api && ./mvnw verify'
-              : 'cargo generate-lockfile --manifest-path api/Cargo.toml',
+              : elixir
+                ? 'cd api && mix deps.get'
+                : 'cargo generate-lockfile --manifest-path api/Cargo.toml',
           ],
     }
   } catch (error) {

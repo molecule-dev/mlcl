@@ -233,6 +233,26 @@ describe('planCheckSteps', () => {
 })
 
 describe('discoverPackages', () => {
+  it('checks a marked Mix API alone and alongside a React workspace', () => {
+    const root = fixtureDir({
+      'package.json': '{"workspaces":["app"]}',
+      'api/molecule.elixir.json': '{}',
+      'api/mix.exs': '',
+      'unrelated/mix.exs': '',
+      'app/package.json': '{"scripts":{"lint":"eslint .","test":"vitest run"}}',
+    })
+    for (const dir of [root, join(root, 'api')]) {
+      const packages = discoverPackages(dir)
+      expect(packages.map((item) => item.rel)).not.toContain('unrelated')
+      const { steps } = planCheckSteps(packages, { budgetMs: BUDGET, steps: ['lint', 'unit'] })
+      expect(
+        steps.filter((step) => step.dir === join(root, 'api')).map((step) => step.command),
+      ).toEqual(['mix format --check-formatted', 'mix test'])
+      if (dir === root)
+        expect(steps.filter((step) => step.dir === join(root, 'app'))).toHaveLength(2)
+    }
+  })
+
   it('finds the root and one level down, skipping node_modules and dot-dirs', () => {
     const root = fixtureDir({
       'package.json': '{"scripts":{"build":"tsc"}}',

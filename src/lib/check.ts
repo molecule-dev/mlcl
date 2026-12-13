@@ -98,7 +98,7 @@ export const checkLogDir = (root: string): string =>
 /** One package the checks can run in, as discovery saw it. */
 export interface CheckPackage {
   /** Native projects select their own toolchain instead of npm scripts. */
-  runtime?: 'rust' | 'ruby' | 'java' | 'flutter' | 'swift'
+  runtime?: 'rust' | 'ruby' | 'java' | 'elixir' | 'flutter' | 'swift'
   /** A Flutter starter keeps the app outside npm workspaces. */
   flutterRoot?: boolean
   /** Whether Cargo steps should pass `--locked` (default true for Rust API projects). */
@@ -368,6 +368,18 @@ export function discoverPackages(root: string): CheckPackage[] {
           runtime: 'java' as const,
         }
       : null) ??
+    (existsSync(join(dir, 'molecule.elixir.json')) && existsSync(join(dir, 'mix.exs'))
+      ? {
+          dir,
+          rel,
+          runtime: 'elixir' as const,
+          scripts: {},
+          workspaces: false,
+          hasTsconfig: false,
+          tsconfigReferences: false,
+          playwrightConfig: null,
+        }
+      : null) ??
     readRustCheckPackage(dir, rel) ??
     (isGoProject(dir)
       ? {
@@ -505,6 +517,18 @@ export function planCheckSteps(
       : { cargo: true as const }
     for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
       if (wanted.has(kind)) add(kind, pkg, cargo[kind], extra)
+    }
+  }
+
+  for (const pkg of selected.filter((item) => item.runtime === 'elixir')) {
+    const commands = {
+      typecheck: 'mix compile --warnings-as-errors',
+      lint: 'mix format --check-formatted',
+      build: 'mix compile',
+      unit: 'mix test',
+    } as const
+    for (const kind of ['typecheck', 'lint', 'build', 'unit'] as const) {
+      if (wanted.has(kind)) add(kind, pkg, commands[kind])
     }
   }
 
@@ -646,6 +670,10 @@ export function planCheckSteps(
     steps.push(step)
   }
 
+  if (root?.runtime === 'elixir') {
+    const serve = steps.find((step) => step.kind === 'serve')
+    if (serve) serve.command = 'mix phx.server'
+  }
   if (root?.runtime === 'rust') {
     const serve = steps.find((step) => step.kind === 'serve')
     if (serve) serve.command = 'cargo run --locked'
