@@ -74,6 +74,9 @@ async function expectSecurityArtifacts(root: string, label: string): Promise<voi
   )
   expect(wfText, `${label}: gitleaks secret scan`).toMatch(/gitleaks/)
   expect(wfText, `${label}: gitleaks version pinned (not :latest)`).not.toContain('gitleaks:latest')
+  expect(wfText, `${label}: gitleaks image pinned by sha256 digest`).toMatch(
+    /zricethezav\/gitleaks:v[\d.]+@sha256:[0-9a-f]{64}/,
+  )
   expect(wfText, `${label}: scans working tree (--no-git)`).toContain('--no-git')
   expect(wfText).toMatch(/jobs:/)
   expect(wfText).toMatch(/\baudit:/)
@@ -95,6 +98,10 @@ async function expectSecurityArtifacts(root: string, label: string): Promise<voi
     /eslint-plugin-security/,
   )
   expect(md).toContain('npm audit --audit-level=moderate')
+  expect(md, `${label}: SECURITY.md pins gitleaks by digest`).not.toContain('gitleaks:latest')
+  expect(md, `${label}: SECURITY.md pins gitleaks by digest`).toMatch(
+    /zricethezav\/gitleaks:v[\d.]+@sha256:[0-9a-f]{64}/,
+  )
 
   // Local pre-commit secret scan: a dependency-free Node scanner + a husky v9
   // hook that runs it. These ship unconditionally on every scaffold path so a

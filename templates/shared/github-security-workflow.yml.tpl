@@ -56,6 +56,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Scan for committed secrets (gitleaks)
         run: >-
-          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
           detect --source=/repo --no-git --redact --verbose
           --config=/repo/.gitleaks.toml

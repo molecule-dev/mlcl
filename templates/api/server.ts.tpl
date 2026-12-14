@@ -242,6 +242,22 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
         }
         next()
       })
+      app.use((req, res, next) => {
+        let decodedPath = req.path
+        try {
+          decodedPath = decodeURIComponent(req.path)
+        } catch (_error) {
+          // Malformed percent-encoding falls through to the raw path check.
+        }
+        if (
+          req.path.toLowerCase().endsWith('.map') ||
+          decodedPath.toLowerCase().endsWith('.map')
+        ) {
+          res.status(404).end()
+          return
+        }
+        next()
+      })
       app.use(express.static(appDist))
       app.use((req, res, next) => {
         if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/health')) {

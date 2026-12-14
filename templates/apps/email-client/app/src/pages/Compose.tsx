@@ -161,7 +161,18 @@ export function Compose() {
   const addRecipient = useCallback(() => {
     const value = recipientInput.trim()
     if (!value) return
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    const at = value.indexOf('@')
+    const dot = value.lastIndexOf('.')
+    const validEmail =
+      value.length <= 254 &&
+      !/\s/.test(value) &&
+      at > 0 &&
+      value.indexOf('@', at + 1) === -1 &&
+      dot > at + 1 &&
+      dot < value.length - 1 &&
+      value[at + 1] !== '.' &&
+      !value.includes('..', at + 1)
+    if (!validEmail) {
       setErrors(
         t(
           'meridian.compose.invalidEmail',

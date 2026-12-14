@@ -64,9 +64,20 @@ function Signup() {
 
   function validate() {
     const next: typeof errors = {}
+    const at = email.indexOf('@')
+    const dot = email.lastIndexOf('.')
+    const validEmail =
+      email.length <= 254 &&
+      !/\s/.test(email) &&
+      at > 0 &&
+      email.indexOf('@', at + 1) === -1 &&
+      dot > at + 1 &&
+      dot < email.length - 1 &&
+      email[at + 1] !== '.' &&
+      !email.includes('..', at + 1)
     if (!email.trim()) {
       next.email = t('signup.errors.emailRequired', {}, { defaultValue: 'Email is required' })
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    } else if (!validEmail) {
       next.email = t(
         'signup.errors.emailInvalid',
         {},

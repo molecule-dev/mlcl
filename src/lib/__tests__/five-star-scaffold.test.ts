@@ -379,7 +379,19 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
     expect(serverFile!.content).toContain("style-src ${styleSrc}; style-src-attr 'unsafe-inline'")
     expect(serverFile!.content).toContain("res.setHeader('Content-Security-Policy', spaCsp)")
     expect(serverFile!.content).toContain('../../app/dist')
+    expect(serverFile!.content).toContain("endsWith('.map')")
+    expect(serverFile!.content.indexOf("endsWith('.map')")).toBeLessThan(
+      serverFile!.content.indexOf('express.static(appDist)'),
+    )
     expect(serverFile!.content).toContain('express.static(appDist)')
+    const serverTpl = await readFile(
+      join(import.meta.dirname, '..', '..', '..', 'templates', 'api', 'server.ts.tpl'),
+      'utf-8',
+    )
+    expect(serverTpl).toContain("endsWith('.map')")
+    expect(serverTpl.indexOf("endsWith('.map')")).toBeLessThan(
+      serverTpl.indexOf('express.static(appDist)'),
+    )
     expect(serverFile!.content).toContain("res.sendFile(join(appDist, 'index.html'))")
     expect(serverFile!.content).toContain(
       "secFetchSite === 'cross-site' || secFetchSite === 'same-site'",

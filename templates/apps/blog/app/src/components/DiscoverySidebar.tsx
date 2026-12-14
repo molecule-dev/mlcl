@@ -17,7 +17,18 @@ function DiscoverySidebar() {
       navigate('/signup')
       return
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    const at = trimmed.indexOf('@')
+    const dot = trimmed.lastIndexOf('.')
+    const validEmail =
+      trimmed.length <= 254 &&
+      !/\s/.test(trimmed) &&
+      at > 0 &&
+      trimmed.indexOf('@', at + 1) === -1 &&
+      dot > at + 1 &&
+      dot < trimmed.length - 1 &&
+      trimmed[at + 1] !== '.' &&
+      !trimmed.includes('..', at + 1)
+    if (!validEmail) {
       setFeedback(
         t('discoverySidebar.invalidEmail', {}, { defaultValue: 'Enter a valid email address.' }),
       )
