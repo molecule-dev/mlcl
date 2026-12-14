@@ -1180,9 +1180,20 @@ function generateBondWiringSection(
     // compile (app-http-axios rendered `setAuthGate(provider)` beside a core
     // whose bond setter is setClient). Then `setProvider`, then
     // `set<PascalCase(category)>` (logger → setLogger, cors → setCors).
+    const providerDeclared = entry.bondSetter
     const declared = options.coreInterfaceEntry?.bondSetter
     const categoryPascal = toPascalCase(entry.category ?? '')
+    const secondaryCategorySetter =
+      entry.category &&
+      options.coreInterfaceEntry?.category &&
+      entry.category !== options.coreInterfaceEntry.category
+        ? `set${categoryPascal}`
+        : undefined
     const primary =
+      (providerDeclared && setters.includes(providerDeclared) ? providerDeclared : undefined) ??
+      (secondaryCategorySetter && setters.includes(secondaryCategorySetter)
+        ? secondaryCategorySetter
+        : undefined) ??
       (declared && setters.includes(declared) ? declared : undefined) ??
       setters.find((s) => s === 'setProvider') ??
       setters.find((s) => s === `set${categoryPascal}`)
@@ -1198,7 +1209,7 @@ function generateBondWiringSection(
       const matchingExport =
         pkgExports.find((e) => e === conceptLower) ??
         pkgExports.find((e) => e.toLowerCase() === conceptLower.toLowerCase())
-      if (matchingExport) {
+      if (matchingExport && matchingExport !== providerExport) {
         pairs.push({ setter, provider: matchingExport })
       }
     }

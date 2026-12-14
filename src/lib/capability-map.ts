@@ -911,6 +911,18 @@ export function findUnbondedCores(
     const providers = providersByCore.get(name)
     if (!providers || providers.length === 0) continue
     if (providers.some((provider) => present.has(provider))) continue
+    // A newly published provider/bus package installed before `mlcl` itself is upgraded may be
+    // absent from the static registry; treat unregistered `@molecule/<core>-*` packages
+    // (excluding locales/e2e/testing companions) as bonding that core.
+    const hasUnregisteredProvider = [...present].some(
+      (installedName) =>
+        !registry.packages[installedName] &&
+        installedName.startsWith(`${name}-`) &&
+        !installedName.includes('-locales-') &&
+        !installedName.includes('-e2e-') &&
+        !installedName.includes('-testing-'),
+    )
+    if (hasUnregisteredProvider) continue
     const sorted = [...providers].sort((a, b) => {
       if (a === entry.defaultProvider) return -1
       if (b === entry.defaultProvider) return 1

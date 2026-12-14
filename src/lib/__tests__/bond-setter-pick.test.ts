@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { generateMoleculeMd, type GeneratorOptions, type PackageJson } from '../docs-generator.js'
-import { generateBondSetupCode } from '../injector.js'
+import { generateBondSetupCode, installedLocaleBonds } from '../injector.js'
 import { scanPackage } from '../scanner.js'
 import type { RegistryEntry } from '../schema.js'
 
@@ -80,6 +80,40 @@ describe('generateBondSetupCode — the interface package picks the setter', () 
     expect(code).toContain("bond('push-notifications', 'fcm', provider)")
     expect(code).not.toContain('setProvider(')
   })
+
+  it('wires secondary-role provider @molecule/api-realtime-bus-postgresql with setRealtimeBus, never setProvider', async () => {
+    const bondPath = join(moleculeRoot, 'packages', 'api', 'bonds', 'realtime-bus', 'postgresql')
+    if (!existsSync(join(bondPath, 'src'))) return // standalone mlcl clone — no molecule sibling
+
+    const pkg = await scanPackage(bondPath)
+    const code = await generateBondSetupCode(
+      pkg,
+      'realtime-bus-postgresql',
+      '@molecule/api-realtime',
+      mlclRoot,
+    )
+
+    expect(code).toContain("import { setRealtimeBus } from '@molecule/api-realtime'")
+    expect(code).toContain('setRealtimeBus(provider)')
+    expect(code).not.toContain('setProvider(')
+  })
+
+  it('recognizes newly published companion locale packages absent from the static registry', () => {
+    const bonds = installedLocaleBonds(
+      ['@molecule/app-locales-pull-to-refresh', '@molecule/app-locales-future-unregistered-widget'],
+      'app',
+    )
+    expect(bonds).toEqual([
+      {
+        pkg: '@molecule/app-locales-future-unregistered-widget',
+        local: 'futureUnregisteredWidgetLocales',
+      },
+      {
+        pkg: '@molecule/app-locales-pull-to-refresh',
+        local: 'pullToRefreshLocales',
+      },
+    ])
+  })
 })
 
 // ============================================================================
@@ -131,5 +165,51 @@ describe('generateMoleculeMd — Bond Wiring uses the registry-declared setter',
     expect(result).toContain("import { setClient } from '@molecule/app-http'")
     expect(result).toContain('setClient(provider)')
     expect(result).not.toContain('setAuthGate(provider)')
+  })
+
+  it('documents setRealtimeBus(provider) for secondary realtime-bus providers instead of setProvider(provider)', () => {
+    const realtimeCore: RegistryEntry = {
+      language: 'typescript',
+      runtime: 'node',
+      type: 'core',
+      category: 'realtime',
+      label: 'Realtime',
+      description: 'Realtime core',
+      stack: 'api',
+      exports: ['setProvider', 'getProvider', 'setRealtimeBus', 'getRealtimeBus'],
+      secrets: [],
+      runtimeDependencies: [],
+      bondSetter: 'setProvider',
+      path: 'packages/api/core/realtime',
+    }
+    const busBond: RegistryEntry = {
+      language: 'typescript',
+      runtime: 'node',
+      type: 'provider',
+      category: 'realtime-bus',
+      label: 'Realtime Bus PostgreSQL',
+      description: 'PostgreSQL LISTEN/NOTIFY cross-instance realtime bus provider',
+      stack: 'api',
+      implements: '@molecule/api-realtime',
+      exports: ['createProvider', 'provider'],
+      secrets: [],
+      runtimeDependencies: ['pg'],
+      path: 'packages/api/bonds/realtime-bus/postgresql',
+    }
+    const result = generateMoleculeMd(
+      { exports: [] },
+      busBond,
+      { name: '@molecule/api-realtime-bus-postgresql', version: '1.0.0' },
+      {
+        moleculeDir: moleculeRoot,
+        coreInterfaceEntry: realtimeCore,
+        coreInterfaceName: '@molecule/api-realtime',
+      } satisfies GeneratorOptions,
+    )
+
+    expect(result).toContain('## Bond Wiring')
+    expect(result).toContain("import { setRealtimeBus } from '@molecule/api-realtime'")
+    expect(result).toContain('setRealtimeBus(provider)')
+    expect(result).not.toContain('setProvider(provider)')
   })
 })

@@ -259,6 +259,20 @@ describe('installed packages summary and unbonded core detection', () => {
       ),
     ).toEqual([])
 
+    // Secondary providers (realtime-bus) and unregistered newly published providers satisfy their core.
+    expect(
+      findUnbondedCores(
+        ['@molecule/api-realtime', '@molecule/api-realtime-bus-postgresql'],
+        registry,
+      ),
+    ).toEqual([])
+    expect(
+      findUnbondedCores(
+        ['@molecule/api-realtime', '@molecule/api-realtime-bus-future-unregistered'],
+        registry,
+      ),
+    ).toEqual([])
+
     // Default bond bundles wire cores internally and produce no false positives.
     expect(
       findUnbondedCores(

@@ -2642,12 +2642,14 @@ function findSetterExport(
   interfaceExports: readonly string[],
   bondExports: readonly string[],
   declaredSetter?: string,
+  providerSetter?: string,
 ): string | null {
   const setters = interfaceExports.filter((e) => /^(set|register)[A-Z]/.test(e))
 
   if (setters.length === 0) return null
   // Only a setter the interface package actually EXPORTS can be imported —
   // a stale registry value must never become a TS2305 in generated code.
+  if (providerSetter && setters.includes(providerSetter)) return providerSetter
   const declared = declaredSetter && setters.includes(declaredSetter) ? declaredSetter : null
   if (setters.length === 1 || bondExports.length === 0) return setters[0]
 
@@ -3328,11 +3330,29 @@ export function setup${pascal}(): void {
     (interfacePath ? await scanExportsFromPath(interfacePath, interfacePackage) : undefined) ??
     interfaceEntry?.exports ??
     []
+  const providerEntry = findRegistryPackage(pkg.name)
+  const providerCategory = pkg.molecule?.category ?? providerEntry?.molecule?.category
+  const interfaceCategory = interfaceEntry?.molecule?.category
+  const secondaryCategorySetter =
+    providerCategory && interfaceCategory && providerCategory !== interfaceCategory
+      ? `set${providerCategory
+          .split(/[-_]/)
+          .filter(Boolean)
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+          .join('')}`
+      : undefined
+  const providerSetter =
+    pkg.molecule?.bondSetter ??
+    providerEntry?.molecule?.bondSetter ??
+    (secondaryCategorySetter && interfaceExports.includes(secondaryCategorySetter)
+      ? secondaryCategorySetter
+      : undefined)
   const setter = findSetterExport(
     basename(interfacePath ?? interfacePackage),
     interfaceExports,
     bondExports,
     interfaceEntry?.molecule?.bondSetter,
+    providerSetter,
   )
   const provider = findProviderExport(bondExports, setter, pkg.molecule?.providerExportName)
 
@@ -3413,7 +3433,7 @@ export function setup${pascal}(): void {
     // Derive the expected bond export name from the setter (e.g. setStore -> store)
     const derived = extraSetter.replace(/^(set|register)/, '')
     const derivedExport = derived.charAt(0).toLowerCase() + derived.slice(1)
-    if (bondExports.includes(derivedExport)) {
+    if (derivedExport !== provider && bondExports.includes(derivedExport)) {
       additionalPairs.push({ setter: extraSetter, provider: derivedExport })
     }
   }
@@ -4570,13 +4590,16 @@ export function installedLocaleBonds(
 ): { pkg: string; local: string }[] {
   const registry = getRawRegistry().packages
   const mergedBySetup = new Set(setupPackage ? (registry[setupPackage]?.moleculePeers ?? []) : [])
+  const localePrefix = `@molecule/${stack}-locales-`
   return [...new Set(bindings)]
-    .filter(
-      (name) =>
-        registry[name]?.type === 'locales' &&
-        registry[name]?.stack === stack &&
-        !mergedBySetup.has(name),
-    )
+    .filter((name) => {
+      if (mergedBySetup.has(name)) return false
+      const meta = registry[name]
+      if (meta) return meta.type === 'locales' && meta.stack === stack
+      // Newly published companion locale packages installed before `mlcl` itself is upgraded
+      // are absent from the static registry; recognize them by the canonical `@molecule/<stack>-locales-*` name.
+      return name.startsWith(localePrefix)
+    })
     .sort()
     .map((pkg) => {
       const stem = pkg.replace(/^@molecule\/(api|app)-locales-/, '')
