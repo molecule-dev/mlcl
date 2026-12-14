@@ -93,6 +93,11 @@ describe.each(['local', 'hosted'] as const)('the %s server instructions', (face)
     expect(instructions).toContain('`search_packages`')
     expect(instructions).toContain('`read_package_doc`')
     expect(instructions).toContain('`report_capability_gap`')
+    if (face === 'local') {
+      expect(instructions).toContain('`remove_package`')
+    } else {
+      expect(instructions).toContain('remove --unused')
+    }
   })
 
   it('fit the size no client truncates', async (ctx) => {

@@ -57,6 +57,15 @@ npx mlcl swap @molecule/api-emails-ses -r @molecule/api-emails-mailgun   # sever
 
 The setup function's list of secrets to load follows the swap.
 
+## Remove unused packages
+
+When an installed `@molecule/*` package is no longer needed or was replaced, remove it directly without pausing to ask (cleans up generated bond wiring, orphaned companion locales, and lockfile entries):
+
+```bash
+npx mlcl remove --unused                      # prune every unused @molecule/* package
+npx mlcl remove @molecule/api-rate-limit-memory
+```
+
 ## Tasks that need no code
 
 The molecule MCP server runs web search, page fetching, PDF rendering, image generation,

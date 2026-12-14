@@ -22,7 +22,7 @@ import { ts } from 'ts-morph'
 import { resolveLocalePackages } from './features.js'
 import { refreshAppTranslationCatalogs } from './injector.js'
 import { getRawRegistry, loadRegistry } from './registry.js'
-import type { InferredPackage } from './schema.js'
+import type { InferredPackage, Registry } from './schema.js'
 
 const SOURCE_EXTENSIONS = new Set([
   '.ts',
@@ -121,19 +121,112 @@ function importedMoleculePackages(source: string): Set<string> {
   return found
 }
 
-function collectSourceFiles(dir: string): string[] {
+function collectSourceFiles(dir: string, stopAtNestedManifest = false): string[] {
   if (!existsSync(dir)) return []
   const files: string[] = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
       if (!SKIPPED_DIRS.has(entry.name) && !entry.name.startsWith('.')) {
-        files.push(...collectSourceFiles(join(dir, entry.name)))
+        const subDir = join(dir, entry.name)
+        if (stopAtNestedManifest && existsSync(join(subDir, 'package.json'))) continue
+        files.push(...collectSourceFiles(subDir, stopAtNestedManifest))
       }
     } else if (SOURCE_EXTENSIONS.has(extname(entry.name))) {
       files.push(join(dir, entry.name))
     }
   }
   return files
+}
+
+function stripCommentsPreservingLines(source: string): string {
+  return source.replace(
+    /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]*/g,
+    (match) => (match.startsWith('/') ? match.replace(/[^\n]/g, ' ') : match),
+  )
+}
+
+/**
+ * Finds installed runtime `@molecule/*` packages in a workspace that are never
+ * imported anywhere in that workspace (directly or as a peer/core implied by an
+ * imported package). Locales, infrastructure/framework packages, test/e2e/vite
+ * tooling, unregistered packages, and workspaces using a `*-bonds-default`
+ * bundle are excluded so only genuinely removable dependencies are returned.
+ *
+ * @param workspaceDir - Workspace directory containing `package.json`.
+ * @param rawRegistry - Optional raw registry (defaults to {@link getRawRegistry}).
+ * @returns Sorted list of unused `@molecule/*` runtime dependency names.
+ */
+export function findUnusedMoleculePackages(
+  workspaceDir: string,
+  rawRegistry: Registry = getRawRegistry(),
+): string[] {
+  const manifestPath = join(workspaceDir, 'package.json')
+  if (!existsSync(manifestPath)) return []
+  let manifest: PackageManifest
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as PackageManifest
+  } catch (_error) {
+    // Malformed package.json cannot be safely analyzed for unused packages.
+    return []
+  }
+
+  const runtimeDeps = new Set(Object.keys(manifest.dependencies ?? {}))
+  const allDeps = new Set([...runtimeDeps, ...Object.keys(manifest.devDependencies ?? {})])
+  if ([...allDeps].some((d) => /^@molecule\/(?:app|api)-bonds-default\b/.test(d))) {
+    return []
+  }
+
+  const allWorkspaceCode = collectSourceFiles(workspaceDir, true)
+  const importedMolecules = new Set<string>()
+  for (const file of allWorkspaceCode) {
+    const stripped = stripCommentsPreservingLines(readFileSync(file, 'utf8'))
+    for (const pkg of importedMoleculePackages(stripped)) {
+      importedMolecules.add(pkg)
+    }
+  }
+
+  const impliedUsed = new Set(importedMolecules)
+  if (allDeps.has('@molecule/app-vite-config-default')) {
+    impliedUsed.add('@molecule/app-pwa-default')
+    impliedUsed.add('@molecule/app-version')
+    impliedUsed.add('@molecule/app-service-worker-default')
+  }
+  const queue = [...impliedUsed]
+  while (queue.length > 0) {
+    const current = queue.pop()!
+    const meta = rawRegistry.packages[current]
+    if (!meta) continue
+    for (const peer of meta.moleculePeers ?? []) {
+      if (!impliedUsed.has(peer)) {
+        impliedUsed.add(peer)
+        queue.push(peer)
+      }
+    }
+    if (meta.implements && !impliedUsed.has(meta.implements)) {
+      impliedUsed.add(meta.implements)
+      queue.push(meta.implements)
+    }
+  }
+
+  return [...runtimeDeps]
+    .filter((pkg) => {
+      if (!pkg.startsWith('@molecule/')) return false
+      const meta = rawRegistry.packages[pkg]
+      if (!meta) return false
+      if (
+        meta.type === 'locales' ||
+        meta.type === 'infrastructure' ||
+        meta.type === 'framework' ||
+        pkg.includes('-locales-') ||
+        pkg.includes('-e2e-') ||
+        pkg.includes('-testing-') ||
+        pkg.includes('-vite-config-')
+      ) {
+        return false
+      }
+      return !impliedUsed.has(pkg)
+    })
+    .sort()
 }
 
 function findExistingFile(dir: string, stems: readonly string[]): string | null {

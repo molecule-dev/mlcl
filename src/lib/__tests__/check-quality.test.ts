@@ -2126,6 +2126,7 @@ describe('envExampleLines & server log path', () => {
     expect(unusedWarn).toBeDefined()
     expect(unusedWarn).toContain('@molecule/app-relative-time-react')
     expect(unusedWarn).toContain('@molecule/app-keyboard-shortcuts')
+    expect(unusedWarn).toContain('remove --unused')
     // Must not false-positive on used packages, their peers, locales, or Vite-injected PWA/version packages.
     expect(unusedWarn).not.toContain('@molecule/app-ui')
     expect(unusedWarn).not.toContain('@molecule/app-locales-common')

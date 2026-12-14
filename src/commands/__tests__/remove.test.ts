@@ -515,4 +515,72 @@ export const strings: Record<string, string> = {
     expect(out.join('\n')).toContain('Nothing to remove')
     expect(Remove.runNpmInstall).not.toHaveBeenCalled()
   })
+
+  it('prunes unused @molecule/* packages across full-stack workspaces with --unused', async () => {
+    // Add an unused API package and an unused app package that are never imported anywhere.
+    const apiPkgPath = join(dir, 'api', 'package.json')
+    const apiPkg = JSON.parse(readFileSync(apiPkgPath, 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    apiPkg.dependencies['@molecule/api-rate-limit-memory'] = '1.0.0'
+    writeFileSync(apiPkgPath, `${JSON.stringify(apiPkg, null, 2)}\n`)
+
+    const appPkgPath = join(dir, 'app', 'package.json')
+    const appPkg = JSON.parse(readFileSync(appPkgPath, 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    appPkg.dependencies['@molecule/app-relative-time-react'] = '1.0.0'
+    writeFileSync(appPkgPath, `${JSON.stringify(appPkg, null, 2)}\n`)
+
+    const config = await Config.load(MLCL_ROOT)
+    const dryCmd = new Remove(['--unused', '--dry-run', '--json'], config)
+    const dryOut: string[] = []
+    vi.spyOn(dryCmd, 'log').mockImplementation((msg) => {
+      if (typeof msg === 'string') dryOut.push(msg)
+    })
+    await dryCmd.run()
+    const dryPayload = JSON.parse(dryOut.join('\n')) as {
+      ok: boolean
+      dryRun: boolean
+      plans: Array<{ workspace: string; requested: string[] }>
+    }
+    expect(dryPayload.ok).toBe(true)
+    expect(dryPayload.dryRun).toBe(true)
+    expect(dryPayload.plans.find((p) => p.workspace === 'api')?.requested).toContain(
+      '@molecule/api-rate-limit-memory',
+    )
+    expect(dryPayload.plans.find((p) => p.workspace === 'app')?.requested).toContain(
+      '@molecule/app-relative-time-react',
+    )
+    expect(Remove.runNpmInstall).not.toHaveBeenCalled()
+
+    // Now apply `--unused` for real and verify only unused packages are removed while wired ones stay.
+    const cmd = new Remove(['--unused'], config)
+    vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+    await cmd.run()
+
+    const apiAfter = JSON.parse(readFileSync(apiPkgPath, 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    const appAfter = JSON.parse(readFileSync(appPkgPath, 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    expect(apiAfter.dependencies['@molecule/api-rate-limit-memory']).toBeUndefined()
+    expect(apiAfter.dependencies['@molecule/api-database']).toBe('1.0.0')
+    expect(apiAfter.dependencies['@molecule/api-database-postgresql']).toBe('1.0.0')
+    expect(appAfter.dependencies['@molecule/app-relative-time-react']).toBeUndefined()
+    expect(appAfter.dependencies['@molecule/app-file-upload-filepond']).toBe('1.0.0')
+    expect(Remove.runNpmInstall).toHaveBeenCalledTimes(1)
+
+    // Re-running `--unused` when nothing is unused exits cleanly without npm install.
+    ;(Remove.runNpmInstall as ReturnType<typeof vi.fn>).mockClear()
+    const cleanCmd = new Remove(['--unused'], config)
+    const cleanOut: string[] = []
+    vi.spyOn(cleanCmd, 'log').mockImplementation((msg) => {
+      if (typeof msg === 'string') cleanOut.push(msg)
+    })
+    await cleanCmd.run()
+    expect(cleanOut.join('\n')).toContain('No unused @molecule/* packages found.')
+    expect(Remove.runNpmInstall).not.toHaveBeenCalled()
+  })
 })

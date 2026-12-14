@@ -10,9 +10,10 @@ import { formatGeneratedFiles } from '../lib/format.js'
 import { npmFailureDetail, npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
 import { withProjectLocks } from '../lib/project-lock.js'
-import { getPackageStack, loadRegistry } from '../lib/registry.js'
+import { getPackageStack, getRawRegistry, loadRegistry } from '../lib/registry.js'
 import {
   applyPackageRemoval,
+  findUnusedMoleculePackages,
   type PackageRemovalPlan,
   planPackageRemoval,
 } from '../lib/remove-package.js'
@@ -34,6 +35,7 @@ export default class Remove extends Command {
 
   static override examples = [
     '<%= config.bin %> <%= command.id %> @molecule/app-virtual-scroll',
+    '<%= config.bin %> <%= command.id %> --unused',
     '<%= config.bin %> <%= command.id %> @molecule/api-realtime @molecule/api-realtime-sse --dry-run',
     '<%= config.bin %> <%= command.id %> @molecule/app-file-upload @molecule/app-file-upload-filepond --no-install',
   ]
@@ -52,6 +54,11 @@ export default class Remove extends Command {
       char: 'p',
       description: 'Project or workspace directory (default: current directory)',
       default: '.',
+    }),
+    unused: Flags.boolean({
+      description:
+        'Remove all installed @molecule/* packages that are never imported in the workspace',
+      default: false,
     }),
     'dry-run': Flags.boolean({
       description: 'Preview what would be removed without modifying any files',
@@ -81,14 +88,33 @@ export default class Remove extends Command {
   public async run(): Promise<void> {
     const { argv, flags } = await this.parse(Remove)
     const names = [...new Set((argv as string[]).filter((arg) => arg.length > 0))]
-    if (names.length === 0) {
+    if (names.length === 0 && !flags.unused) {
       this.error(
-        `Specify at least one package name (e.g. \`${CLI_COMMAND} remove @molecule/app-badge\`).`,
+        `Specify at least one package name (e.g. \`${CLI_COMMAND} remove @molecule/app-badge\`) or pass \`--unused\`.`,
       )
     }
 
     const targetRoot = resolve(flags.path === '.' ? process.cwd() : flags.path)
     const groups = this.groupByWorkspace(targetRoot, names)
+    if (flags.unused) {
+      const rawRegistry = getRawRegistry()
+      const workspaceDirs = this.discoverWorkspaces(targetRoot)
+      for (const wsDir of workspaceDirs) {
+        const unused = findUnusedMoleculePackages(wsDir, rawRegistry)
+        if (unused.length === 0) continue
+        const existing = groups.get(wsDir) ?? []
+        groups.set(wsDir, [...new Set([...existing, ...unused])])
+      }
+      if (groups.size === 0) {
+        if (flags.json) {
+          this.log(JSON.stringify({ ok: true, dryRun: flags['dry-run'], plans: [] }, null, 2))
+        } else {
+          this.log(`\n${ui.heading('Remove')} ${ui.dim(targetRoot)}`)
+          this.log(ui.dim('No unused @molecule/* packages found.'))
+        }
+        return
+      }
+    }
     const installRoots = [...new Set([...groups.keys()].map((dir) => npmInstallRoot(dir)))].sort(
       (a, b) => a.localeCompare(b),
     )
@@ -213,6 +239,23 @@ export default class Remove extends Command {
       }
       this.log(ui.dim(`\nVerify with: ${CLI_COMMAND} check --steps typecheck,lint,build,unit`))
     })
+  }
+
+  /** Discover workspaces under `targetRoot` (`api/` + `app/` for full-stack roots, else `targetRoot`). */
+  private discoverWorkspaces(targetRoot: string): string[] {
+    const apiDir = join(targetRoot, 'api')
+    const appDir = join(targetRoot, 'app')
+    const hasApi = existsSync(join(apiDir, 'package.json'))
+    const hasApp = existsSync(join(appDir, 'package.json'))
+    if (hasApi || hasApp) {
+      return [hasApi ? apiDir : null, hasApp ? appDir : null].filter((dir): dir is string =>
+        Boolean(dir),
+      )
+    }
+    if (!existsSync(join(targetRoot, 'package.json'))) {
+      this.error(`No package.json found in ${targetRoot}.`)
+    }
+    return [targetRoot]
   }
 
   /** Route package names to `api/` or `app/` when invoked from a full-stack root. */

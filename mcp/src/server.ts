@@ -850,6 +850,44 @@ server.registerTool(
 )
 
 server.registerTool(
+  'remove_package',
+  {
+    title: 'Remove unused or unwanted @molecule/* packages',
+    description:
+      'Remove one or more @molecule/* packages (or all unused @molecule/* packages with `unused: true`) along with their generated bond wiring, orphaned companion locales, and lockfile entries. Prefer removing genuinely unused packages directly without pausing to ask.',
+    inputSchema: {
+      names: z
+        .array(z.string().max(120))
+        .max(50)
+        .optional()
+        .describe('One or more @molecule/* package names to remove'),
+      unused: z
+        .boolean()
+        .optional()
+        .describe(
+          'When true, remove all installed @molecule/* packages never imported in the workspace',
+        ),
+      dry_run: z
+        .boolean()
+        .optional()
+        .describe('Preview what would be removed without modifying any files'),
+      directory: z.string().max(400).optional(),
+    },
+  },
+  tracked('remove_package', async ({ names, unused, dry_run: dryRun, directory }) => {
+    const pkgNames = names?.filter((n) => n.length > 0) ?? []
+    if (pkgNames.length === 0 && !unused) {
+      throw new Error('remove_package requires `names` (one or more packages) or `unused: true`.')
+    }
+    const args = ['remove', ...pkgNames]
+    if (unused) args.push('--unused')
+    if (dryRun) args.push('--dry-run')
+    const out = await runCli(args, directory)
+    return text(out)
+  }),
+)
+
+server.registerTool(
   'check_package_upgrades',
   {
     title: 'Check for @molecule/* package upgrades',

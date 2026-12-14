@@ -24,6 +24,7 @@ import { CLI_COMMAND } from '#cli-command'
 
 import { findUnbondedCores } from './capability-map.js'
 import { getRawRegistry } from './registry.js'
+import { findUnusedMoleculePackages } from './remove-package.js'
 
 const IGNORED_DIRS = new Set([
   'node_modules',
@@ -3184,65 +3185,12 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     (codeFiles.length > 0 || inScope(manifestPath))
   ) {
     const registry = getRawRegistry()
-    const allWorkspaceCode = walkFiles(dir, (_, name) => /\.[cm]?[jt]sx?$/.test(name))
-    const importedMolecules = new Set<string>()
-    const molImportRe =
-      /(?:from\s+|import\s*\(\s*|import\s+|require\s*\(\s*)['"](@molecule\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g
-    for (const file of allWorkspaceCode) {
-      const stripped = stripCommentsPreservingLines(readFileSync(file, 'utf8'))
-      let m = molImportRe.exec(stripped)
-      while (m) {
-        importedMolecules.add(m[1])
-        m = molImportRe.exec(stripped)
-      }
-      molImportRe.lastIndex = 0
-    }
-    const impliedUsed = new Set(importedMolecules)
-    if (deps.has('@molecule/app-vite-config-default')) {
-      impliedUsed.add('@molecule/app-pwa-default')
-      impliedUsed.add('@molecule/app-version')
-      impliedUsed.add('@molecule/app-service-worker-default')
-    }
-    const queue = [...impliedUsed]
-    while (queue.length > 0) {
-      const current = queue.pop()!
-      const meta = registry.packages[current]
-      if (!meta) continue
-      for (const peer of meta.moleculePeers ?? []) {
-        if (!impliedUsed.has(peer)) {
-          impliedUsed.add(peer)
-          queue.push(peer)
-        }
-      }
-      if (meta.implements && !impliedUsed.has(meta.implements)) {
-        impliedUsed.add(meta.implements)
-        queue.push(meta.implements)
-      }
-    }
-    const unusedMolecules = [...runtimeDeps]
-      .filter((pkg) => {
-        if (!pkg.startsWith('@molecule/')) return false
-        const meta = registry.packages[pkg]
-        if (!meta) return false
-        if (
-          meta.type === 'locales' ||
-          meta.type === 'infrastructure' ||
-          meta.type === 'framework' ||
-          pkg.includes('-locales-') ||
-          pkg.includes('-e2e-') ||
-          pkg.includes('-testing-') ||
-          pkg.includes('-vite-config-')
-        ) {
-          return false
-        }
-        return !impliedUsed.has(pkg)
-      })
-      .sort()
+    const unusedMolecules = findUnusedMoleculePackages(dir, registry)
     if (unusedMolecules.length > 0) {
       reportWarning(
         manifestPath,
         1,
-        `Installed @molecule/* package(s) are never imported in this workspace: ${unusedMolecules.join(', ')} — reuse them where they fit or remove unused dependencies.`,
+        `Installed @molecule/* package(s) are never imported in this workspace: ${unusedMolecules.join(', ')} — wire them if the app needs that capability, otherwise remove them directly with \`${CLI_COMMAND} remove ${unusedMolecules.join(' ')}\` (or \`${CLI_COMMAND} remove --unused\`).`,
       )
     }
     const unbondedCores = findUnbondedCores(runtimeDeps, registry)
