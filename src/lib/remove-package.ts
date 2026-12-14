@@ -643,7 +643,8 @@ export function planPackageRemoval(
     .map((filePath) => ({
       filePath,
       relPath: relative(workspaceDir, filePath).split(sep).join('/'),
-      content: readFileSync(filePath, 'utf8'),
+      // Strip comments so generated recipe/JSDoc comments naming a package do not falsely block removal.
+      content: stripCommentsPreservingLines(readFileSync(filePath, 'utf8')),
     }))
 
   for (const pkg of requested) {

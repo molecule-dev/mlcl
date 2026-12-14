@@ -583,4 +583,55 @@ export const strings: Record<string, string> = {
     expect(cleanOut.join('\n')).toContain('No unused @molecule/* packages found.')
     expect(Remove.runNpmInstall).not.toHaveBeenCalled()
   })
+
+  it('ignores comments mentioning a package (e.g. capability recipes) and routes app-only site roots without -p app', async () => {
+    const siteDir = await mkdtemp(join(tmpdir(), 'mlcl-remove-site-'))
+    try {
+      mkdirSync(join(siteDir, 'app', 'src'), { recursive: true })
+      writeFileSync(
+        join(siteDir, 'package.json'),
+        `${JSON.stringify({ name: 'site-www', private: true, workspaces: ['app'] }, null, 2)}\n`,
+      )
+      writeFileSync(
+        join(siteDir, 'app', 'package.json'),
+        `${JSON.stringify(
+          {
+            name: 'site-www-app',
+            molecule: { projectType: 'app', framework: 'react' },
+            dependencies: {
+              '@molecule/app-react': '1.0.0',
+              '@molecule/app-query-react': '1.0.0',
+            },
+          },
+          null,
+          2,
+        )}\n`,
+      )
+      writeFileSync(
+        join(siteDir, 'app', 'src', 'App.tsx'),
+        `/* @molecule/capability-recipes:start
+ * Installed: @molecule/app-query-react
+ * import { useQuery } from "@molecule/app-query-react";
+ * @molecule/capability-recipes:end */
+import { MoleculeProvider } from '@molecule/app-react'
+export const App = () => MoleculeProvider
+`,
+      )
+
+      process.chdir(siteDir)
+      const config = await Config.load(MLCL_ROOT)
+      const cmd = new Remove(['@molecule/app-query-react'], config)
+      vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+      await cmd.run()
+
+      const appPkgAfter = JSON.parse(
+        readFileSync(join(siteDir, 'app', 'package.json'), 'utf8'),
+      ) as { dependencies: Record<string, string> }
+      expect(appPkgAfter.dependencies['@molecule/app-query-react']).toBeUndefined()
+      expect(appPkgAfter.dependencies['@molecule/app-react']).toBe('1.0.0')
+    } finally {
+      process.chdir(dir)
+      await rm(siteDir, { recursive: true, force: true })
+    }
+  })
 })

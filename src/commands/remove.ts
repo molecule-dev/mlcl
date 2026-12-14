@@ -258,7 +258,7 @@ export default class Remove extends Command {
     return [targetRoot]
   }
 
-  /** Route package names to `api/` or `app/` when invoked from a full-stack root. */
+  /** Route package names to `api/` or `app/` when invoked from a multi- or single-workspace root. */
   private groupByWorkspace(targetRoot: string, names: readonly string[]): Map<string, string[]> {
     const apiDir = existsSync(join(targetRoot, 'api', 'package.json'))
       ? join(targetRoot, 'api')
@@ -266,7 +266,7 @@ export default class Remove extends Command {
     const appDir = existsSync(join(targetRoot, 'app', 'package.json'))
       ? join(targetRoot, 'app')
       : undefined
-    const isFullStackRoot = Boolean(apiDir && appDir)
+    const hasChildWorkspace = Boolean(apiDir || appDir)
 
     const groups = new Map<string, string[]>()
     const addToGroup = (dir: string, pkg: string): void => {
@@ -276,7 +276,7 @@ export default class Remove extends Command {
     }
 
     for (const name of names) {
-      if (isFullStackRoot) {
+      if (hasChildWorkspace) {
         const stack = getPackageStack(name)
         if (stack === 'api' && apiDir) {
           addToGroup(apiDir, name)
