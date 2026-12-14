@@ -6,7 +6,7 @@
  * snippet with <mark> tags. Filter chips switch which result class is
  * shown.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { useForm, useHttpClient, useTranslation } from '@molecule/app-react'
@@ -66,23 +66,22 @@ const FILTERS = [
   { id: 'person', labelKey: 'search.filterPeople', defaultLabel: 'People' },
 ] as const
 
-function escapeRegExp(s: string) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-function escapeHtml(s: string) {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-function highlight(haystack: string, needle: string): string {
-  if (!needle.trim()) return escapeHtml(haystack)
-  const re = new RegExp(`(${escapeRegExp(needle.trim())})`, 'ig')
-  return escapeHtml(haystack).replace(re, '<mark>$1</mark>')
+function renderHighlighted(haystack: string, needle: string): ReactNode {
+  const q = needle.trim()
+  if (!q) return haystack
+  const lower = haystack.toLowerCase()
+  const lowerQ = q.toLowerCase()
+  const parts: ReactNode[] = []
+  let pos = 0
+  let idx = lower.indexOf(lowerQ, pos)
+  while (idx !== -1) {
+    if (idx > pos) parts.push(haystack.slice(pos, idx))
+    parts.push(<mark key={idx}>{haystack.slice(idx, idx + q.length)}</mark>)
+    pos = idx + q.length
+    idx = lower.indexOf(lowerQ, pos)
+  }
+  if (pos < haystack.length) parts.push(haystack.slice(pos))
+  return parts
 }
 
 function snippet(haystack: string, needle: string, max = 160): string {
@@ -169,7 +168,7 @@ export function Search() {
             id: `ann:${a.id}`,
             type: 'announcement' as const,
             title: a.title,
-            snippet: escapeHtml(snippet(a.body, '', 160)),
+            snippet: snippet(a.body, '', 160),
             meta: cat?.name ? `#${cat.name}` : metaAnnouncement,
             href: `/announcement/${a.id}`,
           }
@@ -189,7 +188,7 @@ export function Search() {
           id: `ann:${a.id}`,
           type: 'announcement',
           title: a.title,
-          snippet: highlight(snippet(source, q, 200), q),
+          snippet: snippet(source, q, 200),
           meta: cat?.name ? `#${cat.name}` : metaAnnouncement,
           href: `/announcement/${a.id}`,
         })
@@ -204,12 +203,10 @@ export function Search() {
           id: `chan:${c.id}`,
           type: 'channel',
           title: `#${c.name}`,
-          snippet: escapeHtml(
-            t(
-              'search.channelSnippet',
-              { count: matches },
-              { defaultValue: '{{count}} announcements posted to this channel.' },
-            ),
+          snippet: t(
+            'search.channelSnippet',
+            { count: matches },
+            { defaultValue: '{{count}} announcements posted to this channel.' },
           ),
           meta: t('search.metaChannel', {}, { defaultValue: 'channel' }),
           href: `/feed?channel=${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
@@ -225,7 +222,7 @@ export function Search() {
           id: `person:${m.id}`,
           type: 'person',
           title: m.name,
-          snippet: highlight(`${m.email ?? m.username ?? ''}${m.role ? ` · ${m.role}` : ''}`, q),
+          snippet: `${m.email ?? m.username ?? ''}${m.role ? ` · ${m.role}` : ''}`,
           meta: m.isAdmin
             ? t('search.metaAdmin', {}, { defaultValue: 'admin' })
             : t('search.metaTeammate', {}, { defaultValue: 'teammate' }),
@@ -459,8 +456,9 @@ export function Search() {
                             cm.when({ group: 'hover' }).textColor('primary'),
                             cm.transition('colors'),
                           )}
-                          dangerouslySetInnerHTML={{ __html: highlight(r.title, query) }}
-                        />
+                        >
+                          {renderHighlighted(r.title, query)}
+                        </span>
                       </div>
                       <p
                         className={cm.cn(
@@ -473,8 +471,9 @@ export function Search() {
                           cm.when({ descendants: 'mark' }).sp('px', 1),
                           cm.when({ descendants: 'mark' }).cornerRadius('default'),
                         )}
-                        dangerouslySetInnerHTML={{ __html: r.snippet }}
-                      />
+                      >
+                        {r.type === 'channel' ? r.snippet : renderHighlighted(r.snippet, query)}
+                      </p>
                       <span
                         className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
                       >
