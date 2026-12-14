@@ -41765,6 +41765,7 @@
         "ChatMessage",
         "MessageAuthor",
         "CommitSuggestion",
+        "ChatTaskListItem",
         "ToolCall",
         "ChatConfig",
         "ChatState",
