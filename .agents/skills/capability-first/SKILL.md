@@ -28,6 +28,10 @@ When a shared package has a real gap, fix it in the owning package/bond (source,
 - Keep vendor wiring in `src/bonds/` (thin composition root).
 - **Report the gap:** call `report_capability_gap` (MCP / IDE) or `npx mlcl gap report <capability> --kind <kind> --stack <stack>` with a short generic technical slug so Molecule can package it for future users (never include user data, secrets, or project names; respects opt-out via `mlcl telemetry off`, `MOLECULE_TELEMETRY=0`, `DO_NOT_TRACK=1`, or Settings → Privacy).
 
+## 5. Prune unused packages
+
+- When an installed `@molecule/*` package is genuinely unused (not needed by the app or replaced by another implementation), remove it directly with `remove_package` (MCP, `names` or `unused: true`) or `npx mlcl remove --unused` without pausing to ask — do not leave unused dependencies installed.
+
 ## Counterexamples — do not package these
 
 - Single-use helpers, migrations, one-off scripts, and app-specific business logic stay local.

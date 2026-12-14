@@ -150,18 +150,18 @@ Status legend: ✅ parity · 🔶 partial · ⬜ gap · ➖ N/A
 
 ## Scaffolding & packages (the CLI's home turf)
 
-| Capability               | Route(s)       | Decision                            | CLI                              | MCP                         | Status |
-| ------------------------ | -------------- | ----------------------------------- | -------------------------------- | --------------------------- | ------ |
-| Scaffold project         | —              | local-equivalent                    | `create`, `create --locales`     | `scaffold_project`          | ✅     |
-| Add app locale           | —              | local-equivalent                    | `locale add <code>`              | `add_locale`                | ✅     |
-| Template gallery         | GET /templates | local-equivalent (bundled registry) | `templates`                      | `list_templates`            | ✅     |
-| Package search           | —              | local-equivalent                    | `search`                         | `search_packages`           | ✅     |
-| Add/inject/swap packages | —              | local-equivalent                    | `add/inject/swap`                | `add_package/swap_provider` | ✅     |
-| Package upgrades         | —              | local-equivalent                    | `upgrade`                        | `check_package_upgrades`    | ✅     |
-| Package docs             | —              | local-equivalent                    | `docs`                           | `read_package_doc`          | ✅     |
-| Example slices           | —              | local-equivalent (bundled examples) | `examples`                       | `find_example`              | ✅     |
-| Staging envs             | —              | local-equivalent                    | `stage up/down/list/status/logs` | —                           | ✅     |
-| Agent wiring             | —              | local-equivalent                    | `agent init`, `mcp install`      | `agent_init`                | ✅     |
+| Capability                      | Route(s)       | Decision                            | CLI                              | MCP                                        | Status |
+| ------------------------------- | -------------- | ----------------------------------- | -------------------------------- | ------------------------------------------ | ------ |
+| Scaffold project                | —              | local-equivalent                    | `create`, `create --locales`     | `scaffold_project`                         | ✅     |
+| Add app locale                  | —              | local-equivalent                    | `locale add <code>`              | `add_locale`                               | ✅     |
+| Template gallery                | GET /templates | local-equivalent (bundled registry) | `templates`                      | `list_templates`                           | ✅     |
+| Package search                  | —              | local-equivalent                    | `search`                         | `search_packages`                          | ✅     |
+| Add/inject/swap/remove packages | —              | local-equivalent                    | `add/inject/swap/remove`         | `add_package/swap_provider/remove_package` | ✅     |
+| Package upgrades                | —              | local-equivalent                    | `upgrade`                        | `check_package_upgrades`                   | ✅     |
+| Package docs                    | —              | local-equivalent                    | `docs`                           | `read_package_doc`                         | ✅     |
+| Example slices                  | —              | local-equivalent (bundled examples) | `examples`                       | `find_example`                             | ✅     |
+| Staging envs                    | —              | local-equivalent                    | `stage up/down/list/status/logs` | —                                          | ✅     |
+| Agent wiring                    | —              | local-equivalent                    | `agent init`, `mcp install`      | `agent_init`                               | ✅     |
 
 ## Capability services (hosted)
 

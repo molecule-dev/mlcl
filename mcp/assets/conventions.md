@@ -9,7 +9,7 @@
 3. **Adapt.** Fix real gaps in the owning package or bond.
 4. **Create only for a reusable gap.** Put interfaces in a core package and vendor wiring in `src/bonds/`; single-use helpers, app-specific business logic and one-off scripts stay local. When a reusable package, UI component, or vendor provider is genuinely missing after searching, call `report_capability_gap` (or `{{CLI_COMMAND}} gap report <slug>`) with a generic name and no user data (on by default; `{{CLI_COMMAND}} telemetry off` opts out).
 
-**Adding to an existing app:** `add_package` (`query`/`name`) or `{{CLI_COMMAND}} add @molecule/<name> --inject` (call generated `setupBonds()`/`setupProviders()` once at startup); swap vendors with `swap_provider` or `{{CLI_COMMAND}} swap @molecule/<new-provider>`.
+**Adding, swapping, or pruning packages:** `add_package` (`query`/`name`) or `{{CLI_COMMAND}} add @molecule/<name> --inject` (call generated `setupBonds()`/`setupProviders()` once at startup); swap vendors with `swap_provider` or `{{CLI_COMMAND}} swap @molecule/<new-provider>`; remove genuinely unused `@molecule/*` packages directly without asking via `remove_package` (`unused: true`) or `{{CLI_COMMAND}} remove --unused`.
 
 **Starting a new app:**
 

@@ -30240,6 +30240,14 @@
         "deviceService"
       ],
       "path": "packages/api/resources/device",
+      "declare": [
+        "configureDeviceService",
+        "createDeviceService"
+      ],
+      "declarations": {
+        "configureDeviceService": "function configureDeviceService(options: DeviceServiceOptions): void;",
+        "createDeviceService": "function createDeviceService(options?: DeviceServiceOptions): DeviceService;"
+      },
       "intentHints": [
         "device",
         "iot device",
