@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Хадгалж байна...',
   'common.close': 'Хаах',
   'common.goBack': 'Буцах',
+  'common.skipToContent': 'Агуулга руу алгасах',
   'common.submit': 'Илгээх',
   'common.continue': 'Үргэлжлүүлэх',
   'common.cancel': 'Цуцлах',

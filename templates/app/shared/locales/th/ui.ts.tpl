@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'กำลังบันทึก...',
   'common.close': 'ปิด',
   'common.goBack': 'ย้อนกลับ',
+  'common.skipToContent': 'ข้ามไปยังเนื้อหา',
   'common.submit': 'ส่ง',
   'common.continue': 'ดำเนินการต่อ',
   'common.cancel': 'ยกเลิก',

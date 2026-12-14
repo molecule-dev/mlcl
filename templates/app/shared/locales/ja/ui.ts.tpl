@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': '保存中...',
   'common.close': '閉じる',
   'common.goBack': '戻る',
+  'common.skipToContent': 'コンテンツへスキップ',
   'common.submit': '送信',
   'common.continue': '続ける',
   'common.cancel': 'キャンセル',

@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Se salvează...',
   'common.close': 'Închide',
   'common.goBack': 'Înapoi',
+  'common.skipToContent': 'Sari la conținut',
   'common.submit': 'Trimite',
   'common.continue': 'Continuă',
   'common.cancel': 'Anulați',

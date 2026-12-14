@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'சேமிக்கிறது...',
   'common.close': 'மூடு',
   'common.goBack': 'திரும்பிச் செல்',
+  'common.skipToContent': 'உள்ளடக்கத்திற்குச் செல்லவும்',
   'common.submit': 'சமர்ப்பி',
   'common.continue': 'தொடரவும்',
   'common.cancel': 'ரத்துசெய்',

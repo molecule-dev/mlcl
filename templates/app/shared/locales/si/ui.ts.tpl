@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'සුරකිමින්...',
   'common.close': 'වසන්න',
   'common.goBack': 'ආපසු යන්න',
+  'common.skipToContent': 'අන්තර්ගතයට යන්න',
   'common.submit': 'ඉදිරිපත් කරන්න',
   'common.continue': 'ඉදිරියට යන්න',
   'common.cancel': 'අවලංගු කරන්න',

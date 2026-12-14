@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Shranjevanje...',
   'common.close': 'Zapri',
   'common.goBack': 'Nazaj',
+  'common.skipToContent': 'Preskoči na vsebino',
   'common.submit': 'Pošlji',
   'common.continue': 'Nadaljuj',
   'common.cancel': 'Prekliči',

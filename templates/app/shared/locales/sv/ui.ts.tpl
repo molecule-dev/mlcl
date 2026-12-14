@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Sparar...',
   'common.close': 'Stäng',
   'common.goBack': 'Gå tillbaka',
+  'common.skipToContent': 'Hoppa till innehåll',
   'common.submit': 'Skicka',
   'common.continue': 'Fortsätt',
   'common.cancel': 'Avbryt',

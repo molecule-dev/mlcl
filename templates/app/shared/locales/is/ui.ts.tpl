@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Vista...',
   'common.close': 'Loka',
   'common.goBack': 'Til baka',
+  'common.skipToContent': 'Fara í efni',
   'common.submit': 'Senda',
   'common.continue': 'Halda áfram',
   'common.cancel': 'Hætta við',

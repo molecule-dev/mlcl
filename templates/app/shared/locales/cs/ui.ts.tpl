@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Ukládání...',
   'common.close': 'Zavřít',
   'common.goBack': 'Zpět',
+  'common.skipToContent': 'Přejít k obsahu',
   'common.submit': 'Odeslat',
   'common.continue': 'Pokračovat',
   'common.cancel': 'Zrušit',

@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Gordetzen...',
   'common.close': 'Itxi',
   'common.goBack': 'Atzera',
+  'common.skipToContent': 'Edukira joan',
   'common.submit': 'Bidali',
   'common.continue': 'Jarraitu',
   'common.cancel': 'Utzi',

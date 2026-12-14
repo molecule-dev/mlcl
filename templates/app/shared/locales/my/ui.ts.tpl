@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'သိမ်းဆည်းနေသည်...',
   'common.close': 'ပိတ်ရန်',
   'common.goBack': 'နောက်သို့',
+  'common.skipToContent': 'အကြောင်းအရာသို့ ကျော်သွားပါ',
   'common.submit': 'တင်သွင်းရန်',
   'common.continue': 'ဆက်လက်ရန်',
   'common.cancel': 'ပယ်ဖျက်ရန်',

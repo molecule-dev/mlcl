@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Сақталуда...',
   'common.close': 'Жабу',
   'common.goBack': 'Артқа қайту',
+  'common.skipToContent': 'Мазмұнға өту',
   'common.submit': 'Жіберу',
   'common.continue': 'Жалғастыру',
   'common.cancel': 'Бас тарту',

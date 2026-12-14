@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'সংরক্ষণ হচ্ছে...',
   'common.close': 'বন্ধ করুন',
   'common.goBack': 'ফিরে যান',
+  'common.skipToContent': 'বিষয়বস্তুতে যান',
   'common.submit': 'জমা দিন',
   'common.continue': 'চালিয়ে যান',
   'common.cancel': 'বাতিল করুন',

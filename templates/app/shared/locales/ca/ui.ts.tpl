@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Desant...',
   'common.close': 'Tanca',
   'common.goBack': 'Torna enrere',
+  'common.skipToContent': 'Salta al contingut',
   'common.submit': 'Envia',
   'common.continue': 'Continua',
   'common.cancel': 'Cancel·la',

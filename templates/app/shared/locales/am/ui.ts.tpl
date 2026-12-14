@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'በማስቀመጥ ላይ...',
   'common.close': 'ዝጋ',
   'common.goBack': 'ተመለስ',
+  'common.skipToContent': 'ወደ ይዘቱ ዝለል',
   'common.submit': 'አስገባ',
   'common.continue': 'ቀጥል',
   'common.cancel': 'ሰርዝ',

@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Nagse-save...',
   'common.close': 'Isara',
   'common.goBack': 'Bumalik',
+  'common.skipToContent': 'Laktawan ang nilalaman',
   'common.submit': 'Isumite',
   'common.continue': 'Magpatuloy',
   'common.cancel': 'Kanselahin',

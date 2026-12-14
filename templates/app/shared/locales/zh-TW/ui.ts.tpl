@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': '儲存中...',
   'common.close': '關閉',
   'common.goBack': '返回',
+  'common.skipToContent': '跳至內容',
   'common.submit': '提交',
   'common.continue': '繼續',
   'common.cancel': '取消',

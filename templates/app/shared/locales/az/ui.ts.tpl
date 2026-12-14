@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Saxlanılır...',
   'common.close': 'Bağla',
   'common.goBack': 'Geri qayıt',
+  'common.skipToContent': 'Məzmuna keçin',
   'common.submit': 'Göndər',
   'common.continue': 'Davam et',
   'common.cancel': 'Ləğv et',

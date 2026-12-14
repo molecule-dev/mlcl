@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Guardando...',
   'common.close': 'Cerrar',
   'common.goBack': 'Volver',
+  'common.skipToContent': 'Saltar al contenido',
   'common.submit': 'Enviar',
   'common.continue': 'Continuar',
   'common.cancel': 'Cancelar',

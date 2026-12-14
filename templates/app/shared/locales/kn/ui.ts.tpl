@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'ಉಳಿಸುತ್ತಿದೆ...',
   'common.close': 'ಮುಚ್ಚಿ',
   'common.goBack': 'ಹಿಂದೆ ಹೋಗಿ',
+  'common.skipToContent': 'ವಿಷಯಕ್ಕೆ ಹೋಗಿ',
   'common.submit': 'ಸಲ್ಲಿಸಿ',
   'common.continue': 'ಮುಂದುವರಿಸಿ',
   'common.cancel': 'ರದ್ದುಮಾಡಿ',

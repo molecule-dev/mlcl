@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Ag sábháil...',
   'common.close': 'Dún',
   'common.goBack': 'Ar ais',
+  'common.skipToContent': 'Léim go dtí an t-ábhar',
   'common.submit': 'Seol',
   'common.continue': 'Lean ar aghaidh',
   'common.cancel': 'Cealaigh',

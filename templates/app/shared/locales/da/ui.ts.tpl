@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Gemmer...',
   'common.close': 'Luk',
   'common.goBack': 'Gå tilbage',
+  'common.skipToContent': 'Spring til indhold',
   'common.submit': 'Indsend',
   'common.continue': 'Fortsæt',
   'common.cancel': 'Annuller',

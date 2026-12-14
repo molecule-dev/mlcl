@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'सुरक्षित गरिँदैछ...',
   'common.close': 'बन्द गर्नुहोस्',
   'common.goBack': 'पछाडि जानुहोस्',
+  'common.skipToContent': 'सामग्रीमा जानुहोस्',
   'common.submit': 'पेश गर्नुहोस्',
   'common.continue': 'जारी राख्नुहोस्',
   'common.cancel': 'रद्द गर्नुहोस्',

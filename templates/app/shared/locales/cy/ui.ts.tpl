@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Yn cadw...',
   'common.close': 'Cau',
   'common.goBack': 'Mynd yn ôl',
+  'common.skipToContent': "Neidio i'r cynnwys",
   'common.submit': 'Cyflwyno',
   'common.continue': 'Parhau',
   'common.cancel': 'Canslo',

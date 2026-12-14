@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'ინახება...',
   'common.close': 'დახურვა',
   'common.goBack': 'უკან დაბრუნება',
+  'common.skipToContent': 'გადასვლა კონტენტზე',
   'common.submit': 'გაგზავნა',
   'common.continue': 'გაგრძელება',
   'common.cancel': 'გაუქმება',

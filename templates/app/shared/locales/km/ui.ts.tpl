@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'កំពុងរក្សាទុក...',
   'common.close': 'បិទ',
   'common.goBack': 'ត្រឡប់ក្រោយ',
+  'common.skipToContent': 'រំលងទៅមាតិកា',
   'common.submit': 'ដាក់ស្នើ',
   'common.continue': 'បន្ត',
   'common.cancel': 'បោះបង់',

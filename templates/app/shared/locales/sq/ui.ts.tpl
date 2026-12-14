@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Duke ruajtur...',
   'common.close': 'Mbyll',
   'common.goBack': 'Kthehu',
+  'common.skipToContent': 'Kapërce te përmbajtja',
   'common.submit': 'Dërgo',
   'common.continue': 'Vazhdo',
   'common.cancel': 'Anulo',

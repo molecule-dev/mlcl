@@ -19,6 +19,7 @@ vi.mock('@molecule/app-ui', async (importOriginal) => {
 vi.mock('@molecule/app-react', () => ({
   useAuth: () => ({ user: { id: 'operator' }, login: calls.login }),
   useAuthClient: () => ({ changePassword: calls.changePassword }),
+  useIsAuthenticated: () => false,
   useOAuth: () => ({ redirect: calls.redirect }),
   useHttpClient: () => ({ get: async () => ({ data: { twoFactorEnabled: false } }) }),
   useTranslation: () => ({

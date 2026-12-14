@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Αποθήκευση...',
   'common.close': 'Κλείσιμο',
   'common.goBack': 'Επιστροφή',
+  'common.skipToContent': 'Μετάβαση στο περιεχόμενο',
   'common.submit': 'Υποβολή',
   'common.continue': 'Συνέχεια',
   'common.cancel': 'Ακύρωση',

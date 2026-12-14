@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Saglabāšana...',
   'common.close': 'Aizvērt',
   'common.goBack': 'Atgriezties',
+  'common.skipToContent': 'Pāriet uz saturu',
   'common.submit': 'Iesniegt',
   'common.continue': 'Turpināt',
   'common.cancel': 'Atcelt',

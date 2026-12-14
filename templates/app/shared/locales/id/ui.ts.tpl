@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Menyimpan...',
   'common.close': 'Tutup',
   'common.goBack': 'Kembali',
+  'common.skipToContent': 'Langsung ke konten',
   'common.submit': 'Kirim',
   'common.continue': 'Lanjutkan',
   'common.cancel': 'Batal',

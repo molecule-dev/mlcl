@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Qed jiġi ssejvjat...',
   'common.close': 'Agħlaq',
   'common.goBack': 'Mur lura',
+  'common.skipToContent': 'Aqbeż għall-kontenut',
   'common.submit': 'Ibgħat',
   'common.continue': 'Kompli',
   'common.cancel': 'Ikkanċella',

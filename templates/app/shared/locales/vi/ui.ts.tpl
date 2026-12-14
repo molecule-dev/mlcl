@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Đang lưu...',
   'common.close': 'Đóng',
   'common.goBack': 'Quay lại',
+  'common.skipToContent': 'Chuyển đến nội dung',
   'common.submit': 'Gửi',
   'common.continue': 'Tiếp tục',
   'common.cancel': 'Hủy',

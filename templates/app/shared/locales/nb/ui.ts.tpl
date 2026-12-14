@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Lagrer...',
   'common.close': 'Lukk',
   'common.goBack': 'Gå tilbake',
+  'common.skipToContent': 'Hopp til innhold',
   'common.submit': 'Send inn',
   'common.continue': 'Fortsett',
   'common.cancel': 'Avbryt',

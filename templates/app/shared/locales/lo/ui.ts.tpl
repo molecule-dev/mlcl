@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'ກຳລັງບັນທຶກ...',
   'common.close': 'ປິດ',
   'common.goBack': 'ກັບຄືນ',
+  'common.skipToContent': 'ຂ້າມໄປຫາເນື້ອຫາ',
   'common.submit': 'ສົ່ງ',
   'common.continue': 'ສືບຕໍ່',
   'common.cancel': 'ຍົກເລີກ',

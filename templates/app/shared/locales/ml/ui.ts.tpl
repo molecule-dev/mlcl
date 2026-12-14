@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'സേവ് ചെയ്യുന്നു...',
   'common.close': 'അടയ്ക്കുക',
   'common.goBack': 'തിരികെ പോകുക',
+  'common.skipToContent': 'ഉള്ളടക്കത്തിലേക്ക് പോകുക',
   'common.submit': 'സമര്‍പ്പിക്കുക',
   'common.continue': 'തുടരുക',
   'common.cancel': 'റദ്ദാക്കുക',

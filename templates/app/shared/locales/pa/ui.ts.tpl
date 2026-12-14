@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'ਸੇਵ ਹੋ ਰਿਹਾ ਹੈ...',
   'common.close': 'ਬੰਦ ਕਰੋ',
   'common.goBack': 'ਵਾਪਸ ਜਾਓ',
+  'common.skipToContent': "ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ",
   'common.submit': 'ਜਮ੍ਹਾਂ ਕਰੋ',
   'common.continue': 'ਜਾਰੀ ਰੱਖੋ',
   'common.cancel': 'ਰੱਦ ਕਰੋ',

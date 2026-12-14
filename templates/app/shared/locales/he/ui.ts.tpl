@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'שומר...',
   'common.close': 'סגור',
   'common.goBack': 'חזרה',
+  'common.skipToContent': 'דלג לתוכן',
   'common.submit': 'שליחה',
   'common.continue': 'המשך',
   'common.cancel': 'לְבַטֵל',

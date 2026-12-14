@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Salvestamine...',
   'common.close': 'Sulge',
   'common.goBack': 'Mine tagasi',
+  'common.skipToContent': 'Jäta sisukord vahele',
   'common.submit': 'Esita',
   'common.continue': 'Jatka',
   'common.cancel': 'Tühista',

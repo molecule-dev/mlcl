@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Inahifadhi...',
   'common.close': 'Funga',
   'common.goBack': 'Rudi nyuma',
+  'common.skipToContent': 'Ruka hadi kwenye maudhui',
   'common.submit': 'Wasilisha',
   'common.continue': 'Endelea',
   'common.cancel': 'Ghairi',

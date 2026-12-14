@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Mentés...',
   'common.close': 'Bezárás',
   'common.goBack': 'Vissza',
+  'common.skipToContent': 'Ugrás a tartalomra',
   'common.submit': 'Küldés',
   'common.continue': 'Tovább',
   'common.cancel': 'Mégse',

@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Iyalondoloza...',
   'common.close': 'Vala',
   'common.goBack': 'Buyela emuva',
+  'common.skipToContent': 'Yeqa okuqukethwe',
   'common.submit': 'Thumela',
   'common.continue': 'Qhubeka',
   'common.cancel': 'Khansela',

@@ -181,7 +181,7 @@ describe('an app whose own edit overlaps the lines a feature changes', () => {
     create(app, ['--type', 'app', '--framework', 'react', '--packages', '@molecule/app-routing'])
     await symlink(fixtureModules, join(app, 'node_modules'))
     const file = join(app, 'src', 'components', 'UserMenu.tsx')
-    userMenu = (await readFile(file, 'utf8')).replace('variant="ghost"', 'variant="outline"')
+    userMenu = (await readFile(file, 'utf8')).replace('variant="outline"', 'variant="ghost"')
     await writeFile(file, userMenu)
     output = await add(app, ['@molecule/app-settings-panel-react'])
   }, 300_000)

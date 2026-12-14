@@ -268,7 +268,7 @@ describe('scaffold architecture conformance gate', () => {
     const loginSrc = await readFile(join(root, 'app', 'src', 'pages', 'Login.tsx'), 'utf8')
     expect(loginSrc).toContain('id="login-email"')
     expect(loginSrc).toContain('name="email"')
-    expect(loginSrc).toContain('if (isLoggingIn) event.preventDefault()')
+    expect(loginSrc).toContain('{!isLoggingIn && (')
 
     const signupSrc = await readFile(join(root, 'app', 'src', 'pages', 'Signup.tsx'), 'utf8')
     expect(signupSrc).toContain('id="signup-email"')

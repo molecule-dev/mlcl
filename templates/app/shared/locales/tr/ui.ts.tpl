@@ -16,6 +16,7 @@ export const ui = {
   'common.saving': 'Kaydediliyor...',
   'common.close': 'Kapat',
   'common.goBack': 'Geri dön',
+  'common.skipToContent': 'İçeriğe atla',
   'common.submit': 'Gönder',
   'common.continue': 'Devam et',
   'common.cancel': 'İptal',
