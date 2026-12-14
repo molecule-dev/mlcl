@@ -27517,8 +27517,12 @@
       "stack": "api",
       "implements": "@molecule/api-rate-limit",
       "exports": [
+        "normalizeRateLimitIp",
+        "scopeOfBucketKey",
+        "createProvider",
         "provider",
-        "MemoryBucket"
+        "MemoryBucket",
+        "MemoryRateLimitOptions"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -27537,7 +27541,7 @@
         "requests per minute",
         "throttle requests"
       ],
-      "quickStart": "import { setProvider } from '@molecule/api-rate-limit'\nimport { provider } from '@molecule/api-rate-limit-memory'\n\nsetProvider(provider)\nprovider.configure({ windowMs: 60_000, max: 100 })"
+      "quickStart": "import { setProvider } from '@molecule/api-rate-limit'\nimport { createProvider, provider } from '@molecule/api-rate-limit-memory'\n\nsetProvider(provider)\nprovider.configure({ windowMs: 60_000, max: 100 })\n// Or with custom per-scope ceilings:\nsetProvider(createProvider({ maxBucketsPerScope: 5_000, maxScopes: 128 }))"
     },
     "@molecule/api-rate-limit-redis": {
       "language": "typescript",
@@ -27684,6 +27688,8 @@
         "validateChannelName",
         "createProvider",
         "provider",
+        "isLocalPostgresUrl",
+        "deriveRealtimeSsl",
         "PostgresQueryRunner",
         "PostgresNotification",
         "PostgresListenClient",
@@ -30136,8 +30142,11 @@
         "pushPropsSchema",
         "PushProps",
         "z",
+        "configureDeviceService",
+        "createDeviceService",
         "deviceService",
         "Resource",
+        "DeviceServiceOptions",
         "DeviceService"
       ],
       "secrets": [],
