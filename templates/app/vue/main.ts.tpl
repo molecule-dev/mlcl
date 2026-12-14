@@ -61,7 +61,7 @@ const NotFound = defineComponent({
           { class: cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4)) },
           t('notFound.title'),
         ),
-        h(RouterLink, { to: '/' }, () => t('common.goBack')),
+        h(RouterLink, { to: '/', class: cm.link }, () => t('common.goBack')),
       ])
   },
 })
@@ -71,9 +71,6 @@ const router = createRouter({
   routes: [
     { path: '/login', component: Login },
     { path: '/signup', component: Signup },
-{{#feature footer}}
-    { path: '/about', component: About },
-{{/feature}}
 {{#feature emails}}
     { path: '/forgot-password', component: ForgotPassword },
     { path: '/reset-password', component: ResetPassword },
@@ -81,6 +78,19 @@ const router = createRouter({
     {
       path: '/',
       component: AppLayout,
+{{#feature footer}}
+      children: [
+        { path: '', component: Home },
+        { path: 'about', component: About },
+{{#feature settings}}
+        { path: 'settings', component: Settings },
+{{/feature}}
+{{#feature payments}}
+        { path: 'plan-updated', component: PlanUpdated },
+{{/feature}}
+      ],
+{{/feature}}
+{{^feature footer}}
 {{#feature settings}}
       children: [
         { path: '', component: Home },
@@ -99,6 +109,7 @@ const router = createRouter({
 {{/feature}}
 {{^feature payments}}
       children: [{ path: '', component: Home }],
+{{/feature}}
 {{/feature}}
 {{/feature}}
     },

@@ -1,10 +1,10 @@
 // Phase 1 baseline — verbatim JSX of design-ai-agent-playground-login.html
 // Do not hand-edit; Phase 2 will extract sections one at a time.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
-import { useAuth, useTranslation } from '@molecule/app-react'
+import { useAuth, useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -14,6 +14,10 @@ function Login() {
   const { t } = useTranslation()
   const { login } = useAuth()
   const navigate = useNavigate()
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [isAuthenticated, navigate])
   // Cross-view auth form persistence (email shared across Login/Signup/
   // Forgot/Reset, cleared on success) via the shared @molecule hook.
   const {

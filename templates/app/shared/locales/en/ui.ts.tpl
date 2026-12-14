@@ -6,6 +6,7 @@ import type { UiTranslations } from '../types.js'
 export const ui = {
   ...brandText,
   'auth.sessionUnavailable': 'Could not confirm your session.',
+  'about.visitWebsite': 'Visit our website →',
   'notFound.title': 'Page not found',
 
   // Common
@@ -13,6 +14,7 @@ export const ui = {
   'common.saving': 'Saving...',
   'common.close': 'Close',
   'common.goBack': 'Go back',
+  'common.skipToContent': 'Skip to content',
   'common.submit': 'Submit',
   'common.continue': 'Continue',
   'common.cancel': 'Cancel',
@@ -116,9 +118,6 @@ export const ui = {
   'footer.privacyPolicy': 'Privacy Policy',
   'footer.termsOfService': 'Terms of Service',
   'footer.language': 'Language',
-
-  // About
-  'about.visitWebsite': 'Visit our website →',
 {{/feature}}
 
 {{#feature oauth}}

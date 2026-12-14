@@ -53,6 +53,19 @@
 {{/feature}}
 {{/feature}}
 
+  /** Auth pages render their own minimal header/footer shell. */
+{{#feature emails}}
+  const authViews: readonly RouteView[] = [
+    { path: '/login' },
+    { path: '/signup' },
+    { path: '/forgot-password' },
+    { path: '/reset-password' },
+  ]
+{{/feature}}
+{{^feature emails}}
+  const authViews: readonly RouteView[] = [{ path: '/login' }, { path: '/signup' }]
+{{/feature}}
+
   /** Private query-selected views override a matching public path. */
   const privateViews: readonly RouteView[] = []
 
@@ -61,25 +74,28 @@
   const { t } = useTranslation()
   const location = useLocation()
 
-  const isPrivate = $derived.by(() => {
+  const routeState = $derived.by(() => {
     const query = new URLSearchParams($location.search)
     const matches = (view: RouteView): boolean =>
       matchPath(view.path, $location.pathname) !== null &&
       Object.entries(view.query ?? {}).every(([name, value]) => query.get(name) === value)
-    return privateViews.some(matches) || !publicViews.some(matches)
+    return {
+      isPrivate: privateViews.some(matches) || !publicViews.some(matches),
+      isAuthView: authViews.some(matches),
+    }
   })
 </script>
 
 <!-- An unavailable session is not sign-out. Keep the requested private view
      selected, show its real session error, and prevent a page from
      substituting public data just because its user has not been confirmed. -->
-{#if isPrivate && $status === 'unavailable'}
+{#if routeState.isPrivate && $status === 'unavailable'}
   <LoadErrorBanner
     message={$authState.error ??
       t('auth.sessionUnavailable', {}, { defaultValue: 'Could not confirm your session.' })}
     onRetry={() => client.validateSession?.()}
   />
-{:else if isPrivate}
+{:else if routeState.isPrivate}
   <!-- The guard holds the restore window that a hand-written !isAuthenticated
        redirect mistakes for signed out; the shell keeps the header/footer
        mounted while the page content swaps. -->
@@ -88,6 +104,10 @@
       {@render children()}
     </AppLayout>
   </AuthGuard>
-{:else}
+{:else if routeState.isAuthView}
   {@render children()}
+{:else}
+  <AppLayout>
+    {@render children()}
+  </AppLayout>
 {/if}

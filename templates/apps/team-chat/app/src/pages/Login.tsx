@@ -1,11 +1,12 @@
 // Phase 1 baseline — verbatim JSX of design-team-chat-login.html
 // Do not hand-edit; Phase 2 will extract sections one at a time.
 import React, { useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
 import { LegalModalLinks } from '@molecule/app-legal-pages-react'
-import { useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { useAuth } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
@@ -16,6 +17,10 @@ function Login() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/', { replace: true })
+  }, [isAuthenticated, navigate])
   const { login } = useAuth()
   // Cross-view auth form persistence (email shared across Login/Signup/
   // Forgot/Reset, cleared on success) via the shared @molecule hook.

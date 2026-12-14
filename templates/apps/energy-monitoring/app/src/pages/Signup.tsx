@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
-import { useSignup, useTranslation } from '@molecule/app-react'
+import { useAuth, useSignup, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { Button, Flex, Icon } from '@molecule/app-ui-react'
 
@@ -17,12 +17,14 @@ export function Signup() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
+  const rawFrom = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname
+  const from =
+    rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.includes('\\')
+      ? rawFrom
+      : '/dashboard'
+  const { isAuthenticated } = useAuth()
   const { status, error, signup } = useSignup()
-  // Cross-view auth form persistence via the shared @molecule hook: the
-  // non-secret identity fields (email, name) are shared across the auth
-  // views (Login/Signup/Forgot/Reset) and cleared on success. Secrets
-  // (password) are deliberately kept in LOCAL state, never shared — see
-  // useAuthFormState's docs for the rationale.
   const {
     fields: authFormFields,
     setField: setAuthFormField,
@@ -34,6 +36,10 @@ export function Signup() {
   const setName = (value: string): void => setAuthFormField('name', value)
   const [password, setPassword] = useState('')
 
+  useEffect(() => {
+    if (isAuthenticated) navigate(from, { replace: true })
+  }, [isAuthenticated, navigate, from])
+
   const isSigningUp = status === 'pending'
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -41,9 +47,9 @@ export function Signup() {
     try {
       await signup({ email, password, name: name || undefined })
       clearAuthForm()
-      navigate('/', { replace: true })
+      navigate(from, { replace: true })
     } catch (_error) {
-      // error is tracked in hook state; no additional handling needed here
+      // Error tracked in hook state
     }
   }
 
@@ -52,14 +58,14 @@ export function Signup() {
       <header className={cm.cn(cm.headerBar, cm.headerFixed)}>
         <div className={cm.authHeaderInner}>
           <Flex align="center" justify="between" className={cm.h('full')}>
-            <Flex align="center" gap="xs">
+            <Link to="/" className={cm.flex({ align: 'center', gap: 'xs' })}>
               <BrandWordmark as="span" size="sm" />
-            </Flex>
+            </Link>
             <ThemeToggle />
           </Flex>
         </div>
       </header>
-      <div className={cm.authPageBody}>
+      <main className={cm.authPageBody}>
         <div className={cm.authFormWrapper}>
           <div className={cm.cn(cm.sp('mb', 6))}>
             <AuthBrandHeader />
@@ -67,6 +73,8 @@ export function Signup() {
           <form onSubmit={handleSubmit}>
             <div className={cm.authField}>
               <FloatingInput
+                id="signup-email"
+                name="email"
                 type="email"
                 value={email}
                 onChange={({ currentTarget }) => {
@@ -79,18 +87,31 @@ export function Signup() {
             </div>
             <div className={cm.authField}>
               <FloatingInput
+                id="signup-password"
+                name="password"
                 type="password"
                 value={password}
                 onChange={({ currentTarget }) => {
                   if (currentTarget instanceof HTMLInputElement) setPassword(currentTarget.value)
                 }}
                 autoComplete="new-password"
+                minLength={8}
+                aria-describedby="signup-password-hint"
                 required
                 placeholder={t('auth.signup.password')}
               />
+              <p id="signup-password-hint" className={cm.textMuted}>
+                {t(
+                  'forms.minLength',
+                  { minLength: 8 },
+                  { defaultValue: 'Must be at least 8 characters' },
+                )}
+              </p>
             </div>
             <div className={cm.authField}>
               <FloatingInput
+                id="signup-name"
+                name="name"
                 type="text"
                 value={name}
                 onChange={({ currentTarget }) => {
@@ -101,31 +122,38 @@ export function Signup() {
               />
             </div>
             <div className={cm.authButtonRow}>
-              <Button
-                type="button"
-                size="lg"
-                color="secondary"
-                className={cm.authBackButton}
-                onClick={() => navigate('/login')}
-                aria-label={t('common.goBack')}
-              >
-                <Icon name="arrow-left" size={25} />
-              </Button>
+              {!isSigningUp && (
+                <Link
+                  to="/login"
+                  state={location.state}
+                  className={cm.cn(
+                    cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                    cm.authBackButton,
+                  )}
+                  aria-label={t('common.goBack')}
+                >
+                  <Icon name="arrow-left" size={25} />
+                </Link>
+              )}
               <Button
                 type="submit"
                 size="lg"
-                color="success"
-                className={cm.authSubmitButton}
+                color="primary"
+                className={isSigningUp ? cm.authLoginSubmitFull : cm.authSubmitButton}
                 disabled={isSigningUp}
               >
                 {isSigningUp ? t('auth.signup.signingUp') : t('auth.signup.signUp')}
               </Button>
             </div>
-            {error && <div className={cm.authFormError}>{error.message}</div>}
+            {error && (
+              <div className={cm.authFormError} role="alert">
+                {error.message}
+              </div>
+            )}
           </form>
           <OAuthButtons />
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   )

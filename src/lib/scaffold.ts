@@ -4185,6 +4185,7 @@ export async function createFullStackProject(
  */
 const STATIC_SITE_REMOVES = [
   'src/components/Header.test.tsx',
+  'src/__tests__/navigation.test.tsx',
   'src/pages/Login.tsx',
   'src/pages/Signup.tsx',
   'src/pages/ForgotPassword.tsx',

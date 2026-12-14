@@ -19,7 +19,6 @@
 
 <div class={cm.cn(cm.textCenter, cm.sp('py', 12))}>
   <h1 class={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
-    {t('home.greeting')}
-    {$user?.name || $user?.email || t('home.world')}!
+    {t('home.greeting')}{$user?.name || $user?.email || t('home.world')}!
   </h1>
 </div>

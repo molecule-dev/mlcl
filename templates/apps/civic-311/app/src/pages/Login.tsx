@@ -2,8 +2,9 @@
 // design-civic-311-login): the civic-transparency promo column (banner,
 // account benefits, operations ticker) beside the sign-in card.
 import { useEffect } from 'react'
+import { useNavigate } from 'react-router'
 
-import { useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -34,6 +35,11 @@ const BENEFITS: Array<{ id: string; icon: string; title: string; body: string }>
 ]
 
 function Login() {
+  const isAuthenticated = useIsAuthenticated()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/', { replace: true })
+  }, [isAuthenticated, navigate])
   const cm = getClassMap()
   const { t } = useTranslation()
   useEffect(() => {

@@ -38,24 +38,67 @@ function evaluate(file: string, dependency: (name: string) => unknown): Record<s
 }
 
 /** Mount the actual generated entry, provider wrapper, route declaration and shell. */
-function mount(url: string, configure?: (routes: PageRoute[]) => void, realPages = false): void {
+function mount(
+  url: string,
+  configure?: (routes: PageRoute[]) => void,
+  realPages = false,
+  options?: { isAuthenticated?: boolean; realHeader?: boolean },
+): void {
+  const isAuthenticated = options?.isAuthenticated ?? false
   const passThrough = ({ children }: { children: ReactNode }): ReactNode => children
   const baseDependency = (name: string): unknown => {
     if (name === 'react') return React
     if (name === 'react/jsx-runtime') return jsx
     if (name === 'react-router') return router
     if (name === '@molecule/app-shell-layout-react') return { AppShellLayout }
+    if (name === '@molecule/app-header-react')
+      return {
+        AppHeader: ({
+          navigation,
+          userMenu,
+        }: {
+          navigation?: { label?: string; links: Record<string, { children: ReactNode }> }
+          userMenu?: ReactNode
+        }) =>
+          createElement(
+            'header',
+            null,
+            createElement(router.Link, { to: '/' }, 'Home'),
+            navigation
+              ? createElement(
+                  'nav',
+                  { 'aria-label': navigation.label },
+                  Object.entries(navigation.links).map(([to, props]) =>
+                    createElement(router.Link, { key: to, to }, props.children),
+                  ),
+                )
+              : null,
+            userMenu,
+          ),
+      }
     if (name === '@molecule/app-react')
       return {
         MoleculeProvider: passThrough,
-        useAuth: () => ({ isAuthenticated: false }),
-        useTranslation: () => ({ t: (key: string) => key }),
+        useAuth: () => ({ isAuthenticated, user: isAuthenticated ? { id: 'u1' } : null }),
+        useIsAuthenticated: () => isAuthenticated,
+        useTranslation: () => ({
+          t: (key: string, _values?: unknown, opts?: { defaultValue?: string }) =>
+            opts?.defaultValue ?? key,
+        }),
         useLogin: () => ({ status: 'idle' }),
         useSignup: () => ({ status: 'idle' }),
         usePasswordReset: () => ({ requestStatus: 'idle', confirmStatus: 'idle' }),
       }
     if (name === '@molecule/app-ui') return { getClassMap }
-    if (name === '@molecule/app-ui-react') return { Button, Flex, Form }
+    if (name === '@molecule/app-ui-react')
+      return {
+        Button,
+        Flex,
+        Form,
+        UserMenu: ({ children }: { children?: ReactNode }) =>
+          createElement('button', { type: 'button', 'data-mol-id': 'user-menu' }, children),
+        usePanelClose: () => () => undefined,
+      }
     if (name === '../components/FloatingInput.js')
       return {
         FloatingInput: ({
@@ -90,11 +133,17 @@ function mount(url: string, configure?: (routes: PageRoute[]) => void, realPages
       return evaluate('app/react/components/AuthGuard.tsx.tpl', baseDependency)
     if (name === './bonds/index.js')
       return { setupProviders: () => undefined, authClient: { initialize: async () => undefined } }
-    if (name === './Header.js')
+    if (name === './Header.js') {
+      if (options?.realHeader)
+        return evaluate('app/react/components/Header.tsx.tpl', baseDependency)
       return {
         Header: () =>
           createElement('header', null, createElement(router.Link, { to: '/' }, 'Home')),
       }
+    }
+    if (name === './UserMenu.js')
+      return evaluate('app/react/components/UserMenu.tsx.tpl', baseDependency)
+    if (name === './SettingsPanel.js') return { SettingsPanel: () => null }
     if (name === './Footer.js') return { Footer: () => createElement('footer', null, 'Footer') }
     if (name === './pwa.js') return { registerPWA: () => undefined }
     if (name.endsWith('.css')) return {}
@@ -174,6 +223,28 @@ describe('scaffold shell defaults independently of route access', () => {
     const home = screen.queryByRole('link', { name: 'Home' })
     expect(home).not.toBeNull()
     await act(async () => fireEvent.click(home!))
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeTruthy()
+  })
+
+  it.each(['/login', '/signup', '/forgot-password', '/reset-password'])(
+    'hides header login/signup buttons on %s when signed out',
+    (url) => {
+      mount(url, undefined, true, { realHeader: true })
+      const banner = screen.getByRole('banner')
+      expect(banner.querySelector('[data-mol-id="log-in"]')).toBeNull()
+      expect(banner.querySelector('[data-mol-id="sign-up"]')).toBeNull()
+    },
+  )
+
+  it('shows header login/signup buttons on non-auth public pages when signed out', () => {
+    mount('/about', undefined, false, { realHeader: true })
+    const banner = screen.getByRole('banner')
+    expect(banner.querySelector('[data-mol-id="log-in"]')).not.toBeNull()
+    expect(banner.querySelector('[data-mol-id="sign-up"]')).not.toBeNull()
+  })
+
+  it.each(['/login', '/signup'])('redirects already-authenticated users away from %s', (url) => {
+    mount(url, undefined, true, { isAuthenticated: true })
     expect(screen.getByRole('heading', { name: 'Home' })).toBeTruthy()
   })
 

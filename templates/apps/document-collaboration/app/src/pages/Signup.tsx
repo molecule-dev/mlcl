@@ -1,9 +1,9 @@
 import type { FormEvent } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
-import { useSignup, useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useSignup, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -16,6 +16,10 @@ export function Signup() {
   const { t } = useTranslation()
   const { status, error: signupError, signup } = useSignup()
   const navigate = useNavigate()
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [isAuthenticated, navigate])
   // Cross-view auth form persistence via the shared @molecule hook: the
   // non-secret identity fields (email, firstName, lastName) are shared across the auth
   // views (Login/Signup/Forgot/Reset) and cleared on success. Secrets

@@ -1,8 +1,24 @@
 {{#feature settings}}
 import { NgComponentOutlet } from '@angular/common'
-import { Component, effect, signal, type Type, viewChild } from '@angular/core'
+import { Component, computed, effect, signal, type Type, viewChild } from '@angular/core'
+import { RouterLink } from '@angular/router'
 
+import { useAuth, useLocation, useTranslation } from '@molecule/app-angular'
+import { getClassMap } from '@molecule/app-ui'
 import { UserMenu } from '@molecule/app-ui-angular'
+
+{{#feature emails}}
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+{{/feature}}
+{{^feature emails}}
+const AUTH_PATHS = new Set(['/login', '/signup'])
+{{/feature}}
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
 
 // The settings panel is split out of the entry: it mounts only when the user
 // opens the drawer, and it is the heaviest thing the app shell can pull in
@@ -14,13 +30,10 @@ import { UserMenu } from '@molecule/app-ui-angular'
 // panel), and the outlet renders nothing until the chunk arrives (React's
 // Suspense fallback={null}); closing the drawer unmounts the panel again.
 /**
- * Icon trigger that opens the app's settings panel in a drawer.
- *
- * Thin wrapper around `@molecule/app-ui-angular`'s `UserMenu` with the app's
- * settings panel as the drawer content: the trigger carries
- * `data-mol-id="user-menu"`, the 40x40 minimum target and the
- * `userMenu.open` label; the drawer closes on any route change so it never
- * stays mounted over the next page (both live inside the shared component).
+ * Header account controls: signed-in users get the icon trigger that opens the
+ * app's settings panel in a drawer; signed-out visitors get Log in / Sign up
+ * links on non-auth public pages (omitted on auth pages where the form already
+ * renders them).
  */
 @Component({
   selector: 'app-user-menu',
@@ -28,16 +41,50 @@ import { UserMenu } from '@molecule/app-ui-angular'
   // lays out this component's root element, not a wrapper.
   host: { style: 'display: contents' },
   standalone: true,
-  imports: [NgComponentOutlet, UserMenu],
+  imports: [NgComponentOutlet, RouterLink, UserMenu],
   template: `
-    <mol-user-menu #menu>
-      @if (panelComponent(); as panel) {
-        <ng-container [ngComponentOutlet]="panel"></ng-container>
-      }
-    </mol-user-menu>
+    @if (auth.isAuthenticated()) {
+      <mol-user-menu #menu>
+        @if (panelComponent(); as panel) {
+          <ng-container [ngComponentOutlet]="panel"></ng-container>
+        }
+      </mol-user-menu>
+    } @else if (!onAuthPage()) {
+      <div [class]="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
+        <a
+          routerLink="/login"
+          [class]="cm.button({ variant: 'outline', color: 'success', size: 'sm' })"
+          data-mol-id="log-in"
+        >
+          {{ t('auth.login.logIn', undefined, { defaultValue: 'Log in' }) }}
+        </a>
+        <a
+          routerLink="/signup"
+          [class]="cm.button({ variant: 'solid', color: 'primary', size: 'sm' })"
+          data-mol-id="sign-up"
+        >
+          {{ t('auth.login.signUp', undefined, { defaultValue: 'Sign up' }) }}
+        </a>
+      </div>
+    }
   `,
 })
 export class UserMenuComponent {
+  /** Shared UI class map. */
+  protected readonly cm = getClassMap()
+
+  /** The signed-in state. */
+  protected readonly auth = useAuth()
+
+  private readonly location = useLocation()
+  private readonly i18n = useTranslation()
+
+  /** Translates a key. */
+  protected readonly t = this.i18n.t
+
+  /** Whether the current route is an auth page that renders its own form actions. */
+  protected readonly onAuthPage = computed(() => isAuthPath(this.location().pathname))
+
   /** The shared menu's open state (the drawer the panel mounts into). */
   private readonly menu = viewChild('menu', { read: UserMenu })
 
@@ -68,18 +115,32 @@ export class UserMenuComponent {
 }
 {{/feature}}
 {{^feature settings}}
-import { Component } from '@angular/core'
+import { Component, computed, signal } from '@angular/core'
 import { RouterLink } from '@angular/router'
 
-import { useAuth, useTranslation } from '@molecule/app-angular'
+import { useAuth, useLocation, useTranslation } from '@molecule/app-angular'
 import type { UserProfile } from '@molecule/app-auth'
 import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-angular'
 
+{{#feature emails}}
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+{{/feature}}
+{{^feature emails}}
+const AUTH_PATHS = new Set(['/login', '/signup'])
+{{/feature}}
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
+
 /**
- * Header account controls: Log in / Sign up links for signed-out visitors, and the signed-in
- * user's name plus a Log out button when authenticated. A settings page and drawer come with
- * the settings panel package (`npx mlcl add @molecule/app-settings-panel-angular --inject`).
+ * Header account controls: Log in / Sign up links on non-auth public pages for signed-out
+ * visitors (omitted on auth pages where the form already renders them), and the signed-in user's
+ * name plus a Log out button when authenticated. A settings page and drawer come with the settings
+ * panel package (`npx mlcl add @molecule/app-settings-panel-angular --inject`).
  */
 @Component({
   selector: 'app-user-menu',
@@ -90,22 +151,24 @@ import { Button } from '@molecule/app-ui-angular'
   imports: [Button, RouterLink],
   template: `
     @if (!auth.isAuthenticated()) {
-      <div [class]="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
-        <a
-          routerLink="/login"
-          [class]="cm.button({ variant: 'ghost', size: 'sm' })"
-          data-mol-id="log-in"
-        >
-          {{ t('auth.login.logIn', undefined, { defaultValue: 'Log in' }) }}
-        </a>
-        <a
-          routerLink="/signup"
-          [class]="cm.button({ variant: 'solid', color: 'primary', size: 'sm' })"
-          data-mol-id="sign-up"
-        >
-          {{ t('auth.login.signUp', undefined, { defaultValue: 'Sign up' }) }}
-        </a>
-      </div>
+      @if (!onAuthPage()) {
+        <div [class]="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
+          <a
+            routerLink="/login"
+            [class]="cm.button({ variant: 'outline', color: 'success', size: 'sm' })"
+            data-mol-id="log-in"
+          >
+            {{ t('auth.login.logIn', undefined, { defaultValue: 'Log in' }) }}
+          </a>
+          <a
+            routerLink="/signup"
+            [class]="cm.button({ variant: 'solid', color: 'primary', size: 'sm' })"
+            data-mol-id="sign-up"
+          >
+            {{ t('auth.login.signUp', undefined, { defaultValue: 'Sign up' }) }}
+          </a>
+        </div>
+      }
     } @else {
       <div [class]="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
         @if (displayName(); as name) {
@@ -116,10 +179,11 @@ import { Button } from '@molecule/app-ui-angular'
         <button
           mol-button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="sm"
           data-mol-id="log-out"
-          (click)="logOut()"
+          [disabled]="loggingOut()"
+          (click)="void logOut()"
         >
           {{ t('userMenu.logOut', undefined, { defaultValue: 'Log out' }) }}
         </button>
@@ -134,10 +198,17 @@ export class UserMenuComponent {
   /** The signed-in state and the log-out call. */
   protected readonly auth = useAuth<UserProfile & { username?: string }>()
 
+  private readonly location = useLocation()
   private readonly i18n = useTranslation()
 
   /** Translates a key. */
   protected readonly t = this.i18n.t
+
+  /** Whether a logout request is in flight. */
+  protected readonly loggingOut = signal(false)
+
+  /** Whether the current route is an auth page that renders its own form actions. */
+  protected readonly onAuthPage = computed(() => isAuthPath(this.location().pathname))
 
   /** The signed-in user's display name, username, or email. */
   protected displayName(): string | undefined {
@@ -146,8 +217,16 @@ export class UserMenuComponent {
   }
 
   /** Ends the session. */
-  protected logOut(): void {
-    void this.auth.logout()
+  protected async logOut(): Promise<void> {
+    if (this.loggingOut()) return
+    this.loggingOut.set(true)
+    try {
+      await this.auth.logout()
+    } catch (_error) {
+      // Logout failure keeps the control interactive so the user can retry.
+    } finally {
+      this.loggingOut.set(false)
+    }
   }
 }
 {{/feature}}

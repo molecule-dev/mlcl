@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
@@ -17,6 +17,13 @@ export function Login() {
   const { login } = auth
   const navigate = useNavigate()
   const location = useLocation()
+  useEffect(() => {
+    if (auth.isAuthenticated) {
+      const dest =
+        (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? '/dashboard'
+      navigate(dest, { replace: true })
+    }
+  }, [auth.isAuthenticated, navigate, location.state])
 
   // Cross-view auth form persistence (email shared across Login/Signup/
   // Forgot/Reset, cleared on success) via the shared @molecule hook.

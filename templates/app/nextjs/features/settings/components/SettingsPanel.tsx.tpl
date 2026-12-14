@@ -23,10 +23,6 @@ import { NotificationsSection } from '@molecule/app-settings-panel-react/notific
 import { getClassMap } from '@molecule/app-ui'
 import { Separator } from '@molecule/app-ui-react'
 
-{{#feature footer}}
-import { Footer } from './Footer.js'
-{{/feature}}
-
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const cm = getClassMap()
   const { t } = useTranslation()
@@ -62,9 +58,6 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 {{/feature}}
       <Separator />
       <LogOutDeleteSection />
-{{#feature footer}}
-      <Footer />
-{{/feature}}
     </SettingsContainer>
   )
 }

@@ -2,6 +2,7 @@
   import { APP_NAME, LOGO_SIZE } from '#lib/branding.js'
 
   import {
+    Link,
     useLocation,
     useLogin,
     useNavigate,
@@ -9,7 +10,7 @@
     useTranslation,
   } from '@molecule/app-svelte'
   import { getClassMap } from '@molecule/app-ui'
-  import { Button, Flex, FloatingInput, Icon, ThemeToggle } from '@molecule/app-ui-svelte'
+  import { Button, Flex, FloatingInput, Form, Icon, ThemeToggle } from '@molecule/app-ui-svelte'
 
 {{#feature footer}}
   import Footer from '../../components/Footer.svelte'
@@ -20,8 +21,8 @@
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const { confirmStatus, confirmError, confirmReset } = usePasswordReset()
-  const { login } = useLogin()
+  const { confirmStatus, confirmReset } = usePasswordReset()
+  const { status: loginStatus, login } = useLogin()
 
   // The reset link carries its token and the address it was sent to in the
   // query; seed the fields from them once, the way React's useState
@@ -34,28 +35,23 @@
   let twoFactorToken = $state('')
 {{/feature}}
 
-  const isLoggingIn = $derived($confirmStatus === 'pending')
+  const isLoggingIn = $derived($confirmStatus === 'pending' || $loginStatus === 'pending')
 
-  async function handleSubmit(event: SubmitEvent): Promise<void> {
-    event.preventDefault()
-    try {
-      await confirmReset({ token, password })
+  async function handleSubmit(): Promise<void> {
+    await confirmReset({ token, password })
 {{#feature two-factor}}
-      const result = await login({
-        email,
-        password,
-        ...(twoFactorToken.trim() ? { twoFactorToken: twoFactorToken.trim() } : {}),
-      })
-      // An account with two-factor on and no code typed signs in on the login page, which asks for it.
-      navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
+    const result = await login({
+      email,
+      password,
+      ...(twoFactorToken.trim() ? { twoFactorToken: twoFactorToken.trim() } : {}),
+    })
+    // An account with two-factor on and no code typed signs in on the login page, which asks for it.
+    navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
 {{/feature}}
 {{^feature two-factor}}
-      await login({ email, password })
-      navigate('/', { replace: true })
+    await login({ email, password })
+    navigate('/', { replace: true })
 {{/feature}}
-    } catch (_error) {
-      // Error tracked in hook state
-    }
   }
 </script>
 
@@ -72,13 +68,13 @@
     </div>
   </header>
   <main class={cm.authPageBody}>
-    <!-- Screen-reader-only page heading — every page needs exactly one h1
-        (axe page-has-heading-one); the visual design has no heading. -->
-    <h1 class={cm.srOnly}>{t('auth.resetPassword.submit')}</h1>
     <div class={cm.authFormWrapper}>
-      <form onsubmit={handleSubmit}>
+      <h1 class={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.resetPassword.submit')}</h1>
+      <Form onFormSubmit={handleSubmit}>
         <div class={cm.authField}>
           <FloatingInput
+            id="reset-password-email"
+            name="email"
             type="email"
             value={email}
             onChange={(e) => (email = (e.target as HTMLInputElement).value)}
@@ -89,27 +85,44 @@
         </div>
         <div class={cm.authField}>
           <FloatingInput
-            type="password"
+            id="reset-password-token"
+            name="token"
+            type="text"
             value={token}
             onChange={(e) => (token = (e.target as HTMLInputElement).value)}
+            autocomplete="one-time-code"
             required
             placeholder={t('auth.resetPassword.token')}
           />
         </div>
         <div class={cm.authField}>
           <FloatingInput
+            id="reset-password-new"
+            name="password"
             type="password"
             value={password}
             onChange={(e) => (password = (e.target as HTMLInputElement).value)}
             autocomplete="new-password"
+            minlength={8}
+            aria-describedby="reset-password-hint"
             required
             placeholder={t('auth.resetPassword.newPassword')}
           />
+          <p id="reset-password-hint" class={cm.textMuted}>
+            {t(
+              'forms.minLength',
+              { minLength: 8 },
+              { defaultValue: 'Must be at least 8 characters' },
+            )}
+          </p>
         </div>
 {{#feature two-factor}}
         <div class={cm.authField}>
           <FloatingInput
-            type="number"
+            id="reset-password-two-factor"
+            name="twoFactorToken"
+            type="text"
+            inputmode="numeric"
             value={twoFactorToken}
             onChange={(e) => (twoFactorToken = (e.target as HTMLInputElement).value)}
             autocomplete="one-time-code"
@@ -118,32 +131,29 @@
         </div>
 {{/feature}}
         <div class={cm.authButtonRow}>
-          <Button
-            type="button"
-            size="lg"
-            color="secondary"
-            className={cm.authBackButton}
-            onClick={() => navigate('/login')}
-            aria-label={t('common.goBack')}
-          >
-            <Icon name="arrow-left" size={25} />
-          </Button>
+          {#if !isLoggingIn}
+            <Link
+              to="/login"
+              class={cm.cn(
+                cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                cm.authBackButton,
+              )}
+              aria-label={t('common.goBack')}
+            >
+              <Icon name="arrow-left" size={25} />
+            </Link>
+          {/if}
           <Button
             type="submit"
             size="lg"
             color="success"
-            className={cm.authSubmitButton}
+            className={isLoggingIn ? cm.authLoginSubmitFull : cm.authSubmitButton}
             disabled={isLoggingIn}
           >
             {isLoggingIn ? t('auth.resetPassword.loggingIn') : t('auth.resetPassword.submit')}
           </Button>
         </div>
-      </form>
-      {#if $confirmError}
-        <div class={cm.authFormError} role="alert">
-          {$confirmError.message}
-        </div>
-      {/if}
+      </Form>
     </div>
   </main>
 {{#feature footer}}

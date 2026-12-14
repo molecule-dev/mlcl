@@ -18,25 +18,26 @@ export function Header() {
     <AppHeader
       appName={APP_NAME}
       logoSize={LOGO_SIZE}
-      navigation={{
-        label: t('appShell.primaryNav'),
-        links: {
-          '/': {
-            children: t('nav.dashboard'),
-            'aria-current': pathname === '/' ? 'page' : undefined,
-          },
-          ...(isAuthenticated
-            ? {
+      navigation={
+        isAuthenticated
+          ? {
+              label: t('appShell.primaryNav'),
+              links: {
+                '/': {
+                  className: cm.link,
+                  children: t('nav.dashboard'),
+                  'aria-current': pathname === '/' ? 'page' : undefined,
+                },
                 '/settings': {
                   'aria-current': isSettings ? 'page' : undefined,
                   'data-mol-id': 'nav-account',
                   className: cm.link,
                   children: t('settings.account'),
                 },
-              }
-            : {}),
-        },
-      }}
+              },
+            }
+          : undefined
+      }
       userMenu={<UserMenu />}
     />
   )

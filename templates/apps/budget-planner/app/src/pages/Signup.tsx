@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
 import { useLegalModals } from '@molecule/app-legal-pages-react'
-import { useAuth, useTranslation } from '@molecule/app-react'
+import { useAuth, useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -17,6 +17,10 @@ export function Signup() {
   const { t } = useTranslation()
   const { register } = useAuth()
   const navigate = useNavigate()
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [isAuthenticated, navigate])
   // Privacy/Terms open IN-PLACE modals instead of navigating away — the
   // bonded legal HTML is pre-loaded via loadContent before each modal opens.
   // The standalone /privacy and /terms routes still exist for deep links.

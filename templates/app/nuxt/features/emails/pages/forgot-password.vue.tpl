@@ -2,16 +2,15 @@
 import { computed, ref } from 'vue'
 
 import { getClassMap } from '@molecule/app-ui'
-import { Button } from '@molecule/app-ui-vue'
-import { Link as AppLink, usePasswordReset, useRouter, useTranslation } from '@molecule/app-vue'
+import { Button, Form } from '@molecule/app-ui-vue'
+import { Link as AppLink, usePasswordReset, useTranslation } from '@molecule/app-vue'
 
 import { FloatingInput } from '../components/FloatingInput.js'
 import { Icon } from '../components/Icon.js'
 
 const cm = getClassMap()
 const { t } = useTranslation()
-const { navigate } = useRouter()
-const { requestStatus, requestError, requestReset } = usePasswordReset()
+const { requestStatus, requestReset } = usePasswordReset()
 const email = ref('')
 const submitted = ref(false)
 const message = ref('')
@@ -19,13 +18,9 @@ const message = ref('')
 const isSubmitting = computed(() => requestStatus.value === 'pending')
 
 async function handleSubmit(): Promise<void> {
-  try {
-    await requestReset({ email: email.value })
-    message.value = t('auth.forgotPassword.success')
-    submitted.value = true
-  } catch (_error) {
-    // Error tracked in hook state
-  }
+  await requestReset({ email: email.value })
+  message.value = t('auth.forgotPassword.success')
+  submitted.value = true
 }
 </script>
 
@@ -34,7 +29,7 @@ async function handleSubmit(): Promise<void> {
     <div :class="cm.authFormWrapper">
       <h1 :class="cm.cn(cm.pageHeaderTitle, cm.authField)">{{ t('auth.login.forgotPassword') }}</h1>
       <template v-if="!submitted">
-        <form @submit.prevent="handleSubmit">
+        <Form @form-submit="handleSubmit">
           <div :class="cm.authField">
             <FloatingInput
               id="forgot-email"
@@ -49,6 +44,7 @@ async function handleSubmit(): Promise<void> {
           </div>
           <div :class="cm.authButtonRow">
             <AppLink
+              v-if="!isSubmitting"
               to="/login"
               :class="
                 cm.cn(
@@ -63,17 +59,14 @@ async function handleSubmit(): Promise<void> {
             <Button
               type="submit"
               size="lg"
-              color="success"
-              :class="cm.authSubmitButton"
+              color="primary"
+              :class="isSubmitting ? cm.authLoginSubmitFull : cm.authSubmitButton"
               :disabled="isSubmitting"
             >
               {{ isSubmitting ? t('auth.forgotPassword.submitting') : t('common.submit') }}
             </Button>
           </div>
-        </form>
-        <div v-if="requestError" role="alert" :class="cm.authFormError">
-          {{ requestError.message }}
-        </div>
+        </Form>
       </template>
       <template v-else>
         <p :class="cm.authField">{{ message }}</p>
@@ -90,15 +83,18 @@ async function handleSubmit(): Promise<void> {
           >
             <Icon name="arrow-left" :size="25" />
           </AppLink>
-          <Button
-            size="lg"
-            color="success"
-            :class="cm.authSubmitButton"
-            @click="navigate('/reset-password')"
+          <AppLink
+            to="/reset-password"
+            :class="
+              cm.cn(
+                cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                cm.authSubmitButton,
+              )
+            "
           >
             {{ t('common.continue') }}
             <Icon name="arrow-right" :size="20" :class="cm.authArrowIcon" />
-          </Button>
+          </AppLink>
         </div>
       </template>
     </div>

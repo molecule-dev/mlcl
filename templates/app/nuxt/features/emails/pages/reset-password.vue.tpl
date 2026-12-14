@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 
 import { getClassMap } from '@molecule/app-ui'
-import { Button } from '@molecule/app-ui-vue'
+import { Button, Form } from '@molecule/app-ui-vue'
 import {
   Link as AppLink,
   useLogin,
@@ -19,8 +19,8 @@ const cm = getClassMap()
 const { t } = useTranslation()
 const { navigate } = useRouter()
 const query = useQuery()
-const { confirmStatus, confirmError, confirmReset } = usePasswordReset()
-const { login } = useLogin()
+const { confirmStatus, confirmReset } = usePasswordReset()
+const { status: loginStatus, login } = useLogin()
 
 /** The first value of a query parameter, as react-router's searchParams.get did. */
 const first = (value: string | string[] | undefined): string =>
@@ -33,27 +33,25 @@ const password = ref('')
 const twoFactorToken = ref('')
 {{/feature}}
 
-const isLoggingIn = computed(() => confirmStatus.value === 'pending')
+const isLoggingIn = computed(
+  () => confirmStatus.value === 'pending' || loginStatus.value === 'pending',
+)
 
 async function handleSubmit(): Promise<void> {
-  try {
-    await confirmReset({ token: token.value, password: password.value })
+  await confirmReset({ token: token.value, password: password.value })
 {{#feature two-factor}}
-    const result = await login({
-      email: email.value,
-      password: password.value,
-      ...(twoFactorToken.value.trim() ? { twoFactorToken: twoFactorToken.value.trim() } : {}),
-    })
-    // An account with two-factor on and no code typed signs in on the login page, which asks for it.
-    navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
+  const result = await login({
+    email: email.value,
+    password: password.value,
+    ...(twoFactorToken.value.trim() ? { twoFactorToken: twoFactorToken.value.trim() } : {}),
+  })
+  // An account with two-factor on and no code typed signs in on the login page, which asks for it.
+  navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
 {{/feature}}
 {{^feature two-factor}}
-    await login({ email: email.value, password: password.value })
-    navigate('/', { replace: true })
+  await login({ email: email.value, password: password.value })
+  navigate('/', { replace: true })
 {{/feature}}
-  } catch (_error) {
-    // Error tracked in hook state
-  }
 }
 </script>
 
@@ -61,7 +59,7 @@ async function handleSubmit(): Promise<void> {
   <section :class="cm.authPageBody">
     <div :class="cm.authFormWrapper">
       <h1 :class="cm.cn(cm.pageHeaderTitle, cm.authField)">{{ t('auth.resetPassword.submit') }}</h1>
-      <form @submit.prevent="handleSubmit">
+      <Form @form-submit="handleSubmit">
         <div :class="cm.authField">
           <FloatingInput
             id="reset-email"
@@ -79,7 +77,8 @@ async function handleSubmit(): Promise<void> {
             id="reset-token"
             name="token"
             :value="token"
-            type="password"
+            type="text"
+            autocomplete="one-time-code"
             required
             :placeholder="t('auth.resetPassword.token')"
             @value-change="token = $event"
@@ -92,10 +91,21 @@ async function handleSubmit(): Promise<void> {
             :value="password"
             type="password"
             autocomplete="new-password"
+            minlength="8"
+            aria-describedby="reset-password-hint"
             required
             :placeholder="t('auth.resetPassword.newPassword')"
             @value-change="password = $event"
           />
+          <p id="reset-password-hint" :class="cm.textMuted">
+            {{
+              t(
+                'forms.minLength',
+                { minLength: 8 },
+                { defaultValue: 'Must be at least 8 characters' },
+              )
+            }}
+          </p>
         </div>
 {{#feature two-factor}}
         <div :class="cm.authField">
@@ -103,7 +113,8 @@ async function handleSubmit(): Promise<void> {
             id="reset-two-factor"
             name="twoFactorToken"
             :value="twoFactorToken"
-            type="number"
+            type="text"
+            inputmode="numeric"
             autocomplete="one-time-code"
             :placeholder="t('auth.resetPassword.twoFactor')"
             @value-change="twoFactorToken = $event"
@@ -112,6 +123,7 @@ async function handleSubmit(): Promise<void> {
 {{/feature}}
         <div :class="cm.authButtonRow">
           <AppLink
+            v-if="!isLoggingIn"
             to="/login"
             :class="
               cm.cn(
@@ -127,16 +139,13 @@ async function handleSubmit(): Promise<void> {
             type="submit"
             size="lg"
             color="success"
-            :class="cm.authSubmitButton"
+            :class="isLoggingIn ? cm.authLoginSubmitFull : cm.authSubmitButton"
             :disabled="isLoggingIn"
           >
             {{ isLoggingIn ? t('auth.resetPassword.loggingIn') : t('auth.resetPassword.submit') }}
           </Button>
         </div>
-      </form>
-      <div v-if="confirmError" role="alert" :class="cm.authFormError">
-        {{ confirmError.message }}
-      </div>
+      </Form>
     </div>
   </section>
 </template>

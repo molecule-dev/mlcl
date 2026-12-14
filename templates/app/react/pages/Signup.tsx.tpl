@@ -89,22 +89,24 @@ export function Signup() {
             />
           </div>
           <div className={cm.authButtonRow}>
-            <Link
-              to="/login"
-              state={location.state}
-              className={cm.cn(
-                cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
-                cm.authBackButton,
-              )}
-              aria-label={t('common.goBack')}
-            >
-              <Icon name="arrow-left" size={25} />
-            </Link>
+            {!isSigningUp && (
+              <Link
+                to="/login"
+                state={location.state}
+                className={cm.cn(
+                  cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                  cm.authBackButton,
+                )}
+                aria-label={t('common.goBack')}
+              >
+                <Icon name="arrow-left" size={25} />
+              </Link>
+            )}
             <Button
               type="submit"
               size="lg"
-              color="success"
-              className={cm.authSubmitButton}
+              color="primary"
+              className={isSigningUp ? cm.authLoginSubmitFull : cm.authSubmitButton}
               disabled={isSigningUp}
             >
               {isSigningUp ? t('auth.signup.signingUp') : t('auth.signup.signUp')}

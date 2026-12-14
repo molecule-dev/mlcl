@@ -1,8 +1,23 @@
 {{#feature settings}}
 <script setup lang="ts">
-import { defineAsyncComponent, defineComponent, h } from 'vue'
+import { computed, defineAsyncComponent, defineComponent, h } from 'vue'
 
+import { getClassMap } from '@molecule/app-ui'
 import { usePanelClose, UserMenu as MoleculeUserMenu } from '@molecule/app-ui-vue'
+import { Link, useAuth, useLocation, useTranslation } from '@molecule/app-vue'
+
+{{#feature emails}}
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+{{/feature}}
+{{^feature emails}}
+const AUTH_PATHS = new Set(['/login', '/signup'])
+{{/feature}}
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
 
 // The settings panel is split out of the entry: it mounts only when the user
 // opens the drawer, and it is the heaviest thing the app shell can pull in
@@ -21,12 +36,34 @@ const UserMenuPanel = defineComponent({
     return () => h(SettingsPanel, { onClose })
   },
 })
+
+const cm = getClassMap()
+const { isAuthenticated } = useAuth()
+const location = useLocation()
+const { t } = useTranslation()
+const onAuthPage = computed(() => isAuthPath(location.value.pathname))
 </script>
 
 <template>
-  <MoleculeUserMenu>
+  <MoleculeUserMenu v-if="isAuthenticated">
     <UserMenuPanel />
   </MoleculeUserMenu>
+  <div v-else-if="!onAuthPage" :class="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
+    <Link
+      to="/login"
+      :class="cm.button({ variant: 'outline', color: 'success', size: 'sm' })"
+      data-mol-id="log-in"
+    >
+      {{ t('auth.login.logIn', undefined, { defaultValue: 'Log in' }) }}
+    </Link>
+    <Link
+      to="/signup"
+      :class="cm.button({ variant: 'solid', color: 'primary', size: 'sm' })"
+      data-mol-id="sign-up"
+    >
+      {{ t('auth.login.signUp', undefined, { defaultValue: 'Sign up' }) }}
+    </Link>
+  </div>
 </template>
 {{/feature}}
 {{^feature settings}}
@@ -36,15 +73,31 @@ import { computed, ref } from 'vue'
 import type { UserProfile } from '@molecule/app-auth'
 import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-vue'
-import { Link, useAuth, useTranslation } from '@molecule/app-vue'
+import { Link, useAuth, useLocation, useTranslation } from '@molecule/app-vue'
 
-// Header account controls: Log in / Sign up links for signed-out visitors, and the signed-in
-// user's name plus a Log out button when authenticated. A settings page and drawer come with
-// the settings panel package (`npx mlcl add @molecule/app-settings-panel-vue --inject`).
+{{#feature emails}}
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+{{/feature}}
+{{^feature emails}}
+const AUTH_PATHS = new Set(['/login', '/signup'])
+{{/feature}}
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
+
+// Header account controls: Log in / Sign up links on non-auth public pages for signed-out
+// visitors (omitted on auth pages where the form already renders them), and the signed-in user's
+// name plus a Log out button when authenticated. A settings page and drawer come with the settings
+// panel package (`npx mlcl add @molecule/app-settings-panel-vue --inject`).
 const cm = getClassMap()
 const { user, isAuthenticated, logout } = useAuth<UserProfile & { username?: string }>()
+const location = useLocation()
 const { t } = useTranslation()
 const loggingOut = ref(false)
+const onAuthPage = computed(() => isAuthPath(location.value.pathname))
 const displayName = computed(
   () => user.value?.name?.trim() || user.value?.username?.trim() || user.value?.email?.trim(),
 )
@@ -63,8 +116,15 @@ async function handleLogout(): Promise<void> {
 </script>
 
 <template>
-  <div v-if="!isAuthenticated" :class="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
-    <Link to="/login" :class="cm.button({ variant: 'ghost', size: 'sm' })" data-mol-id="log-in">
+  <div
+    v-if="!isAuthenticated && !onAuthPage"
+    :class="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })"
+  >
+    <Link
+      to="/login"
+      :class="cm.button({ variant: 'outline', color: 'success', size: 'sm' })"
+      data-mol-id="log-in"
+    >
       {{ t('auth.login.logIn', undefined, { defaultValue: 'Log in' }) }}
     </Link>
     <Link
@@ -75,7 +135,10 @@ async function handleLogout(): Promise<void> {
       {{ t('auth.login.signUp', undefined, { defaultValue: 'Sign up' }) }}
     </Link>
   </div>
-  <div v-else :class="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })">
+  <div
+    v-else-if="isAuthenticated"
+    :class="cm.flex({ direction: 'row', align: 'center', gap: 'sm' })"
+  >
     <span
       v-if="displayName"
       :class="cm.cn(cm.textSize('sm'), cm.textMuted)"
@@ -85,7 +148,7 @@ async function handleLogout(): Promise<void> {
     </span>
     <Button
       type="button"
-      variant="ghost"
+      variant="outline"
       size="sm"
       data-mol-id="log-out"
       :disabled="loggingOut"

@@ -10,7 +10,7 @@ import { getProvider as getStorageProvider } from '@molecule/app-storage'
 import Header from '../components/Header.svelte'
 import TestHost from './TestHost.svelte'
 
-it('marks the Dashboard link as active when the visitor opens it', async () => {
+it('hides redundant auth chrome on /login, shows auth actions on public pages, and marks Dashboard active when signed in', async () => {
   setupProviders()
   await authClient.initialize()
   const router = createMemoryRouter({ initialEntries: ['/login'] })
@@ -32,13 +32,28 @@ it('marks the Dashboard link as active when the visitor opens it', async () => {
   })
   try {
     flushSync()
+    expect(host.querySelector('nav li a[href="/"]')).toBeNull()
+    expect(host.querySelectorAll('a[href="/login"]')).toHaveLength(0)
+    expect(host.querySelectorAll('a[href="/signup"]')).toHaveLength(0)
+    expect(host.querySelectorAll('button[data-mol-id="user-menu"]')).toHaveLength(0)
+
+    router.navigate('/public')
+    flushSync()
+    expect(host.querySelector('nav li a[href="/"]')).toBeNull()
+    expect(host.querySelectorAll('a[href="/login"]')).toHaveLength(1)
+    expect(host.querySelectorAll('a[href="/signup"]')).toHaveLength(1)
+
+    authClient.setSession({
+      user: { id: 'nav-test-user', email: 'nav@example.test' },
+      accessToken: 'nav-test-token',
+    })
+    flushSync()
     const dashboard = host.querySelector<HTMLAnchorElement>('nav li a[href="/"]')
 {{#feature settings}}
     expect(host.querySelectorAll('button[data-mol-id="user-menu"]')).toHaveLength(1)
 {{/feature}}
 {{^feature settings}}
-    expect(host.querySelectorAll('a[href="/login"]')).toHaveLength(1)
-    expect(host.querySelectorAll('a[href="/signup"]')).toHaveLength(1)
+    expect(host.querySelectorAll('button[data-mol-id="log-out"]')).toHaveLength(1)
 {{/feature}}
     if (!dashboard) throw new Error('The Dashboard link did not render.')
     expect(dashboard.getAttribute('aria-current')).toBeNull()
@@ -46,6 +61,7 @@ it('marks the Dashboard link as active when the visitor opens it', async () => {
     flushSync()
     expect(dashboard.getAttribute('aria-current')).toBe('page')
   } finally {
+    await authClient.logout().catch(() => {})
     await unmount(app)
     host.remove()
   }

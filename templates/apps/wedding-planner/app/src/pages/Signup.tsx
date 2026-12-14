@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
-import { useSignup, useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useSignup, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { AuthShell } from '../components/AuthShell.js'
@@ -22,6 +22,10 @@ export function Signup() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/', { replace: true })
+  }, [isAuthenticated, navigate])
   const [searchParams] = useSearchParams()
   const { status, error, signup } = useSignup()
   // Cross-view auth form persistence via the shared @molecule hook: the

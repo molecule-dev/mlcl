@@ -47,7 +47,7 @@ export function ResetPassword() {
     try {
       await confirmReset({ token, password })
       if (email) await login({ email, password })
-      navigate('/', { replace: true })
+      navigate('/search', { replace: true })
     } catch (_error) {
       // Error state is tracked inside the confirmReset/login hooks — no action needed here.
     }

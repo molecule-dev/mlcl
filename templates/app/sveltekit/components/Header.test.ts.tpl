@@ -10,8 +10,9 @@ import { getProvider as getStorageProvider } from '@molecule/app-storage'
 import TestHost from '../__tests__/TestHost.svelte'
 import Header from './Header.svelte'
 
-it('marks a primary navigation link as current after clicking it', async () => {
+it('hides private navigation while signed out and marks it current after sign-in', async () => {
   setupProviders()
+  await authClient.initialize()
   const router = createMemoryRouter({ initialEntries: ['/login'] })
   const host = document.createElement('div')
   document.body.append(host)
@@ -31,6 +32,13 @@ it('marks a primary navigation link as current after clicking it', async () => {
   })
   try {
     flushSync()
+    expect(host.querySelector('nav li a[href="/"]')).toBeNull()
+
+    authClient.setSession({
+      user: { id: 'header-test-user', email: 'header@example.test' },
+      accessToken: 'header-test-token',
+    })
+    flushSync()
     const link = host.querySelector<HTMLAnchorElement>('nav li a[href="/"]')
     if (!link) throw new Error('The primary navigation link did not render.')
     expect(link.getAttribute('aria-current')).toBeNull()
@@ -39,6 +47,7 @@ it('marks a primary navigation link as current after clicking it', async () => {
     flushSync()
     expect(link.getAttribute('aria-current')).toBe('page')
   } finally {
+    await authClient.logout().catch(() => {})
     await unmount(app)
     host.remove()
   }

@@ -1,8 +1,11 @@
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router'
+
 // Phase 1 baseline — verbatim JSX of design-property-listing-login.html
 // Phase 2 added a screen-reader-only page heading so the page itself
 // (not just child components) routes a string through `t()`.
 import { useLegalModals } from '@molecule/app-legal-pages-react'
-import { useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -15,6 +18,11 @@ import { OAuthButtons } from '../components/OAuthButtons.js'
 import { loadContent } from '../config.js'
 
 function Login() {
+  const isAuthenticated = useIsAuthenticated()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [isAuthenticated, navigate])
   const cm = getClassMap()
   const { t } = useTranslation()
   // In-place Privacy/Terms modals (no navigation) — same bonded legal HTML

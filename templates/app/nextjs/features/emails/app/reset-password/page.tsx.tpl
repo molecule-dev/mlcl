@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useState } from 'react'
+import { useState } from 'react'
 
 import {
   useLocation,
@@ -9,8 +9,9 @@ import {
   usePasswordReset,
   useTranslation,
 } from '@molecule/app-react'
+import { Link } from '@molecule/app-react/link'
 import { getClassMap } from '@molecule/app-ui'
-import { Button } from '@molecule/app-ui-react'
+import { Button, Form } from '@molecule/app-ui-react'
 
 import { FloatingInput } from '../../components/FloatingInput.js'
 import { Icon } from '../../components/Icon.js'
@@ -21,8 +22,8 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const searchParams = new URLSearchParams(location.search)
-  const { confirmStatus, confirmError, confirmReset } = usePasswordReset()
-  const { login } = useLogin()
+  const { confirmStatus, confirmReset } = usePasswordReset()
+  const { status: loginStatus, login } = useLogin()
 
   const [token, setToken] = useState(searchParams.get('token') || '')
   const [email, setEmail] = useState(searchParams.get('email') || '')
@@ -31,28 +32,23 @@ export default function ResetPasswordPage() {
   const [twoFactorToken, setTwoFactorToken] = useState('')
 {{/feature}}
 
-  const isLoggingIn = confirmStatus === 'pending'
+  const isLoggingIn = confirmStatus === 'pending' || loginStatus === 'pending'
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    try {
-      await confirmReset({ token, password })
+  const handleSubmit = async () => {
+    await confirmReset({ token, password })
 {{#feature two-factor}}
-      const result = await login({
-        email,
-        password,
-        ...(twoFactorToken.trim() ? { twoFactorToken: twoFactorToken.trim() } : {}),
-      })
-      // An account with two-factor on and no code typed signs in on the login page, which asks for it.
-      navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
+    const result = await login({
+      email,
+      password,
+      ...(twoFactorToken.trim() ? { twoFactorToken: twoFactorToken.trim() } : {}),
+    })
+    // An account with two-factor on and no code typed signs in on the login page, which asks for it.
+    navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
 {{/feature}}
 {{^feature two-factor}}
-      await login({ email, password })
-      navigate('/', { replace: true })
+    await login({ email, password })
+    navigate('/', { replace: true })
 {{/feature}}
-    } catch (_error) {
-      // Error tracked in hook state
-    }
   }
 
   return (
@@ -61,14 +57,14 @@ export default function ResetPasswordPage() {
         <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>
           {t('auth.resetPassword.submit')}
         </h1>
-        <form onSubmit={handleSubmit}>
+        <Form onFormSubmit={handleSubmit}>
           <div className={cm.authField}>
             <FloatingInput
+              id="reset-email"
+              name="email"
               type="email"
               value={email}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement) setEmail(currentTarget.value)
-              }}
+              onValueChange={setEmail}
               autoComplete="email"
               required
               placeholder={t('auth.resetPassword.email')}
@@ -76,68 +72,75 @@ export default function ResetPasswordPage() {
           </div>
           <div className={cm.authField}>
             <FloatingInput
-              type="password"
+              id="reset-token"
+              name="token"
+              type="text"
               value={token}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement) setToken(currentTarget.value)
-              }}
+              onValueChange={setToken}
+              autoComplete="one-time-code"
               required
               placeholder={t('auth.resetPassword.token')}
             />
           </div>
           <div className={cm.authField}>
             <FloatingInput
+              id="reset-password"
+              name="password"
               type="password"
               value={password}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement) setPassword(currentTarget.value)
-              }}
+              onValueChange={setPassword}
               autoComplete="new-password"
+              minLength={8}
+              aria-describedby="reset-password-hint"
               required
               placeholder={t('auth.resetPassword.newPassword')}
             />
+            <p id="reset-password-hint" className={cm.textMuted}>
+              {t(
+                'forms.minLength',
+                { minLength: 8 },
+                { defaultValue: 'Must be at least 8 characters' },
+              )}
+            </p>
           </div>
 {{#feature two-factor}}
           <div className={cm.authField}>
             <FloatingInput
-              type="number"
+              id="reset-two-factor"
+              name="twoFactorToken"
+              type="text"
+              pattern="[0-9]*"
               value={twoFactorToken}
-              onChange={({ currentTarget }) => {
-                if (currentTarget instanceof HTMLInputElement)
-                  setTwoFactorToken(currentTarget.value)
-              }}
+              onValueChange={setTwoFactorToken}
               autoComplete="one-time-code"
               placeholder={t('auth.resetPassword.twoFactor')}
             />
           </div>
 {{/feature}}
           <div className={cm.authButtonRow}>
-            <Button
-              type="button"
-              size="lg"
-              color="secondary"
-              className={cm.authBackButton}
-              onClick={() => navigate('/login')}
-              aria-label={t('common.goBack')}
-            >
-              <Icon name="arrow-left" size={25} />
-            </Button>
+            {!isLoggingIn && (
+              <Link
+                to="/login"
+                className={cm.cn(
+                  cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                  cm.authBackButton,
+                )}
+                aria-label={t('common.goBack')}
+              >
+                <Icon name="arrow-left" size={25} />
+              </Link>
+            )}
             <Button
               type="submit"
               size="lg"
               color="success"
-              className={cm.authSubmitButton}
+              className={isLoggingIn ? cm.authLoginSubmitFull : cm.authSubmitButton}
               disabled={isLoggingIn}
             >
               {isLoggingIn ? t('auth.resetPassword.loggingIn') : t('auth.resetPassword.submit')}
             </Button>
           </div>
-        </form>
-        {confirmError && (
-          <div className={cm.authFormError} role="alert">
-            {confirmError.message}
-          </div>
-        )}
+        </Form>
       </div>
     </section>
   )

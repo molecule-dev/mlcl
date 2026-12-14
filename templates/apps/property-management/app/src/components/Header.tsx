@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { AppHeader } from '@molecule/app-header-react'
 import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
@@ -8,10 +8,20 @@ import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import { ThemeToggle } from './ThemeToggle.js'
 import { UserMenu } from './UserMenu.js'
 
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
+
 export function Header() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const isAuthenticated = useIsAuthenticated()
+  const { pathname } = useLocation()
+  const onAuthPage = isAuthPath(pathname)
 
   return (
     <AppHeader
@@ -22,7 +32,7 @@ export function Header() {
       userMenu={
         isAuthenticated ? (
           <UserMenu />
-        ) : (
+        ) : onAuthPage ? null : (
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
             <Link
               to="/login"

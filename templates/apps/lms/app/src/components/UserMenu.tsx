@@ -1,9 +1,17 @@
 import { lazy, Suspense } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { usePanelClose, UserMenu as MoleculeUserMenu } from '@molecule/app-ui-react'
+
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
 
 const SettingsPanel = lazy(() =>
   import('./SettingsPanel.js').then((m) => ({ default: m.SettingsPanel })),
@@ -27,9 +35,11 @@ function UserMenuPanel() {
  * mobile bar's `user-menu-mobile` next to the desktop TopNavBar's).
  */
 export function UserMenu({ dataMolId }: { dataMolId?: string } = {}) {
+  const isAuthenticated = useIsAuthenticated()
+  const { pathname } = useLocation()
   const cm = getClassMap()
   const { t } = useTranslation()
-  const isAuthenticated = useIsAuthenticated()
+  if (!isAuthenticated && isAuthPath(pathname)) return null
 
   if (!isAuthenticated) {
     return (

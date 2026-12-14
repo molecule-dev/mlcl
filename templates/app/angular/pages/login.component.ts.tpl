@@ -1,5 +1,5 @@
 import { Component, effect, inject } from '@angular/core'
-import { Router } from '@angular/router'
+import { Router, RouterLink } from '@angular/router'
 
 import { useAuth, useLogin, useNavigate, useTranslation } from '@molecule/app-angular'
 import type { UserProfile } from '@molecule/app-auth'
@@ -7,6 +7,7 @@ import { getClassMap } from '@molecule/app-ui'
 import { Button, Flex, Form } from '@molecule/app-ui-angular'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
+import { getSafeRedirectFrom } from '../components/auth.guard.js'
 import { FloatingInput } from '../components/floating-input.component.js'
 {{#feature footer}}
 import { FooterComponent } from '../components/footer.component.js'
@@ -27,18 +28,27 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
   standalone: true,
 {{#feature oauth}}
 {{#feature footer}}
-  imports: [Button, Flex, FloatingInput, FooterComponent, Form, OAuthButtonsComponent, ThemeToggle],
+  imports: [
+    Button,
+    Flex,
+    FloatingInput,
+    FooterComponent,
+    Form,
+    OAuthButtonsComponent,
+    RouterLink,
+    ThemeToggle,
+  ],
 {{/feature}}
 {{^feature footer}}
-  imports: [Button, Flex, FloatingInput, Form, OAuthButtonsComponent, ThemeToggle],
+  imports: [Button, Flex, FloatingInput, Form, OAuthButtonsComponent, RouterLink, ThemeToggle],
 {{/feature}}
 {{/feature}}
 {{^feature oauth}}
 {{#feature footer}}
-  imports: [Button, Flex, FloatingInput, FooterComponent, Form, ThemeToggle],
+  imports: [Button, Flex, FloatingInput, FooterComponent, Form, RouterLink, ThemeToggle],
 {{/feature}}
 {{^feature footer}}
-  imports: [Button, Flex, FloatingInput, Form, ThemeToggle],
+  imports: [Button, Flex, FloatingInput, Form, RouterLink, ThemeToggle],
 {{/feature}}
 {{/feature}}
   template: `
@@ -61,17 +71,17 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
         </div>
       </header>
       <main [class]="cm.authPageBody">
-        <!-- Screen-reader-only page heading — every page needs exactly one h1
-            (axe page-has-heading-one); the visual design has no heading. -->
-        <h1 [class]="cm.srOnly">{{ t('auth.login.logIn') }}</h1>
         <div [class]="cm.authFormWrapper">
+          <h1 [class]="cm.cn(cm.pageHeaderTitle, cm.authField)">{{ t('auth.login.logIn') }}</h1>
           <form mol-form [onFormSubmit]="handleSubmit">
             <div [class]="cm.authField">
               <span
                 mol-floating-input
+                id="login-email"
+                name="email"
                 type="email"
                 [value]="email"
-                (change)="email = inputValue($event)"
+                (valueChange)="email = $event"
                 autocomplete="email"
                 required
                 [placeholder]="t('auth.login.email')"
@@ -80,37 +90,41 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
             <div [class]="cm.authField">
               <span
                 mol-floating-input
+                id="login-password"
+                name="password"
                 type="password"
                 [value]="password"
-                (change)="password = inputValue($event)"
+                (valueChange)="password = $event"
                 autocomplete="current-password"
                 required
                 [placeholder]="t('auth.login.password')"
               ></span>
             </div>
 {{#feature two-factor}}
-            <div [class]="cm.authField">
-              <span
-                mol-floating-input
-                type="number"
-                [value]="twoFactorToken"
-                (change)="twoFactorToken = inputValue($event)"
-                autocomplete="one-time-code"
-                [placeholder]="t('auth.login.twoFactor')"
-              ></span>
-            </div>
+            @if (twoFactorRequired) {
+              <div [class]="cm.authField">
+                <span
+                  mol-floating-input
+                  id="login-two-factor"
+                  name="twoFactorToken"
+                  type="text"
+                  inputmode="numeric"
+                  [value]="twoFactorToken"
+                  (valueChange)="twoFactorToken = $event"
+                  autocomplete="one-time-code"
+                  required
+                  [placeholder]="t('auth.login.twoFactor')"
+                ></span>
+              </div>
+              <div [class]="cm.authFormError" role="alert">{{ twoFactorRequiredMessage() }}</div>
+            }
 {{/feature}}
             <div [class]="cm.authButtonRow">
-              <button
-                mol-button
-                type="button"
-                size="lg"
-                [className]="isLoggingIn() ? cm.authHidden : cm.authLoginSignup"
-                [disabled]="isLoggingIn()"
-                (click)="navigateToSignup()"
-              >
-                {{ t('auth.login.signUp') }}
-              </button>
+              @if (!isLoggingIn()) {
+                <a routerLink="/signup" [state]="redirectState" [class]="signupButtonClass()">
+                  {{ t('auth.login.signUp') }}
+                </a>
+              }
               <button
                 mol-button
                 type="submit"
@@ -125,13 +139,9 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
           </form>
 {{#feature emails}}
           <div [class]="cm.authAfterSubmit">
-            <button
-              type="button"
-              (click)="navigateToForgotPassword()"
-              [class]="cm.forgotPasswordLink"
-            >
+            <a routerLink="/forgot-password" [class]="cm.forgotPasswordLink">
               {{ t('auth.login.forgotPassword') }}
-            </button>
+            </a>
           </div>
 {{/feature}}
 {{#feature oauth}}
@@ -155,6 +165,9 @@ export class LoginComponent {
   /** The page to return to after a successful login. */
   private readonly from: string
 
+  /** State preserved when switching to the signup page. */
+  protected readonly redirectState: { from: { pathname: string } } | undefined
+
   /** The bonded ClassMap (styling tokens resolve at render time). */
   protected readonly cm = getClassMap()
 
@@ -171,15 +184,18 @@ export class LoginComponent {
   /** The entered password. */
   protected password = ''
 {{#feature two-factor}}
-  /** The optional two-factor code. */
+  /** The authenticator two-factor code. */
   protected twoFactorToken = ''
+  /** Whether the server challenged this account for a 2FA code. */
+  protected twoFactorRequired = false
 {{/feature}}
 
   constructor() {
     // React reads `location.state` in the first render; a component built for
     // an in-flight navigation reads it here — `getCurrentNavigation()` is only
     // readable while the navigation that created this component is in flight.
-    this.from = this.resolveReturnPath()
+    this.from = getSafeRedirectFrom(this.router.getCurrentNavigation()?.extras.state)
+    this.redirectState = this.from !== '/' ? { from: { pathname: this.from } } : undefined
     // Route into the app whenever a session exists — covers the OAuth callback
     // completing on this page (its exchange sets auth state without a submit)
     // and an already-authenticated user landing on /login directly.
@@ -188,21 +204,26 @@ export class LoginComponent {
     })
   }
 
+  /** Sign-up link button classes. */
+  protected signupButtonClass(): string {
+    return this.cm.cn(
+      this.cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+      this.cm.authLoginSignup,
+    )
+  }
+
+{{#feature two-factor}}
+  /** Prompt shown when the account requires a two-factor code. */
+  protected twoFactorRequiredMessage(): string {
+    return this.t('user.error.tokenRequired', undefined, {
+      defaultValue: 'Token is required.',
+    })
+  }
+
+{{/feature}}
   /** Whether a login request is in flight (React's `status === 'pending'`). */
   protected isLoggingIn(): boolean {
     return this.login.status === 'pending'
-  }
-
-  /**
-   * The page the guard tried to reach before redirecting here (React's
-   * `location.state.from.pathname`).
-   *
-   * @returns The pathname to return to, or `/`.
-   */
-  private resolveReturnPath(): string {
-    const state = this.router.getCurrentNavigation()?.extras.state
-    const from = state ? (state as { from?: { pathname?: string } }).from : undefined
-    return from?.pathname || '/'
   }
 
   /**
@@ -212,9 +233,8 @@ export class LoginComponent {
    * fieldset disabled while the handler runs.
 {{#feature two-factor}}
    *
-   * The 2FA field is always rendered; only send a token when the user
-   * typed one (a 2FA-enabled account gets `twoFactorRequired` back and
-   * stays on this page until a valid code is entered).
+   * Progressive 2FA disclosure: only reveal the authenticator code field when
+   * the server challenges this account with `twoFactorRequired`.
 {{/feature}}
    */
   protected readonly handleSubmit = async (): Promise<void> => {
@@ -224,33 +244,14 @@ export class LoginComponent {
       password: this.password,
       ...(this.twoFactorToken.trim() ? { twoFactorToken: this.twoFactorToken.trim() } : {}),
     })
-    if (result.twoFactorRequired) return
+    if (result.twoFactorRequired) {
+      this.twoFactorRequired = true
+      return
+    }
 {{/feature}}
 {{^feature two-factor}}
     await this.login.login({ email: this.email, password: this.password })
 {{/feature}}
     this.navigate(this.from, { replace: true })
   }
-
-  /**
-   * Reads the typed value from the input event the UI FloatingInput re-emits.
-   *
-   * @param event - The native input event.
-   * @returns The typed value.
-   */
-  protected inputValue(event: Event): string {
-    return (event.target as HTMLInputElement).value
-  }
-
-  /** Opens the signup page. */
-  protected navigateToSignup(): void {
-    this.navigate('/signup')
-  }
-{{#feature emails}}
-
-  /** Opens the forgot-password page. */
-  protected navigateToForgotPassword(): void {
-    this.navigate('/forgot-password')
-  }
-{{/feature}}
 }

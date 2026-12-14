@@ -32,6 +32,7 @@ const email = ref('')
 const password = ref('')
 {{#feature two-factor}}
 const twoFactorToken = ref('')
+const twoFactorRequired = ref(false)
 {{/feature}}
 
 const isLoggingIn = computed(() => status.value === 'pending')
@@ -47,21 +48,19 @@ watch(
   { immediate: true },
 )
 
-function handleSignupLinkClick(event: MouseEvent): void {
-  if (isLoggingIn.value) event.preventDefault()
-}
-
 {{#feature two-factor}}
-// The 2FA field is always rendered; only send a token when the user
-// typed one (a 2FA-enabled account gets `twoFactorRequired` back and
-// stays on this page until a valid code is entered).
+// Progressive 2FA disclosure: only reveal the authenticator code field when
+// the server challenges this account with `twoFactorRequired`.
 async function handleSubmit(): Promise<void> {
   const result = await login({
     email: email.value,
     password: password.value,
     ...(twoFactorToken.value.trim() ? { twoFactorToken: twoFactorToken.value.trim() } : {}),
   })
-  if (result.twoFactorRequired) return
+  if (result.twoFactorRequired) {
+    twoFactorRequired.value = true
+    return
+  }
   navigate(from.value, { replace: true })
 }
 {{/feature}}
@@ -106,31 +105,40 @@ async function handleSubmit(): Promise<void> {
           />
         </div>
 {{#feature two-factor}}
-        <div :class="cm.authField">
-          <FloatingInput
-            id="login-two-factor"
-            name="twoFactorToken"
-            :value="twoFactorToken"
-            type="number"
-            autocomplete="one-time-code"
-            :placeholder="t('auth.login.twoFactor')"
-            @value-change="twoFactorToken = $event"
-          />
-        </div>
+        <template v-if="twoFactorRequired">
+          <div :class="cm.authField">
+            <FloatingInput
+              id="login-two-factor"
+              name="twoFactorToken"
+              :value="twoFactorToken"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              required
+              :placeholder="t('auth.login.twoFactor')"
+              @value-change="twoFactorToken = $event"
+            />
+          </div>
+          <div :class="cm.authFormError" role="alert">
+            {{
+              t('user.error.tokenRequired', undefined, {
+                defaultValue: 'Token is required.',
+              })
+            }}
+          </div>
+        </template>
 {{/feature}}
         <div :class="cm.authButtonRow">
           <AppLink
+            v-if="!isLoggingIn"
             to="/signup"
             :state="redirectState"
             :class="
               cm.cn(
-                cm.button({ variant: 'solid', size: 'lg' }),
-                isLoggingIn ? cm.authHidden : cm.authLoginSignup,
+                cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                cm.authLoginSignup,
               )
             "
-            :aria-disabled="isLoggingIn || undefined"
-            :tabindex="isLoggingIn ? -1 : undefined"
-            @click="handleSignupLinkClick"
           >
             {{ t('auth.login.signUp') }}
           </AppLink>

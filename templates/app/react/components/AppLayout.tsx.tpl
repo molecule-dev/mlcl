@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { matchRoutes, useLocation } from 'react-router'
 
+import { useTranslation } from '@molecule/app-react'
 import { AppShellLayout } from '@molecule/app-shell-layout-react'
 
 {{#feature footer}}
@@ -23,14 +24,16 @@ export function AppLayout({
   routes: AppRoute[]
 }): ReactNode {
   const location = useLocation()
+  const { t } = useTranslation()
   const branch = matchRoutes(routes, location)
   if (branch?.some(({ route }) => route.layout === 'none')) return children
+  const skipLabel = t('common.skipToContent', undefined, { defaultValue: 'Skip to content' })
 
 {{#feature footer}}
   return (
     <>
       <a href="#main-content" className="mol-skip-link">
-        Skip to content
+        {skipLabel}
       </a>
       <AppShellLayout header={<Header />} footer={<Footer />}>
         <div id="main-content" tabIndex={-1}>
@@ -44,7 +47,7 @@ export function AppLayout({
   return (
     <>
       <a href="#main-content" className="mol-skip-link">
-        Skip to content
+        {skipLabel}
       </a>
       <AppShellLayout header={<Header />}>
         <div id="main-content" tabIndex={-1}>

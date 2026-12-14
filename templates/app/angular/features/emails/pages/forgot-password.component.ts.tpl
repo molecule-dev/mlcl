@@ -1,8 +1,9 @@
 import { Component } from '@angular/core'
+import { RouterLink } from '@angular/router'
 
-import { useNavigate, usePasswordReset, useTranslation } from '@molecule/app-angular'
+import { usePasswordReset, useTranslation } from '@molecule/app-angular'
 import { getClassMap } from '@molecule/app-ui'
-import { Button, Flex } from '@molecule/app-ui-angular'
+import { Button, Flex, Form } from '@molecule/app-ui-angular'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import { FloatingInput } from '../components/floating-input.component.js'
@@ -22,10 +23,10 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
   host: { style: 'display: contents' },
   standalone: true,
 {{#feature footer}}
-  imports: [Button, Flex, FloatingInput, FooterComponent, Icon, ThemeToggle],
+  imports: [Button, Flex, FloatingInput, FooterComponent, Form, Icon, RouterLink, ThemeToggle],
 {{/feature}}
 {{^feature footer}}
-  imports: [Button, Flex, FloatingInput, Icon, ThemeToggle],
+  imports: [Button, Flex, FloatingInput, Form, Icon, RouterLink, ThemeToggle],
 {{/feature}}
   template: `
     <div [class]="cm.cn(cm.page, cm.flex({ direction: 'col' }))">
@@ -47,71 +48,58 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
         </div>
       </header>
       <main [class]="cm.authPageBody">
-        <!-- Screen-reader-only page heading — every page needs exactly one h1
-            (axe page-has-heading-one); the visual design has no heading. -->
-        <h1 [class]="cm.srOnly">{{ t('auth.login.forgotPassword') }}</h1>
         <div [class]="cm.authFormWrapper">
+          <h1 [class]="cm.cn(cm.pageHeaderTitle, cm.authField)">
+            {{ t('auth.login.forgotPassword') }}
+          </h1>
           @if (!submitted) {
-            <form (submit)="onSubmit($event)">
+            <form mol-form [onFormSubmit]="handleSubmit">
               <div [class]="cm.authField">
                 <span
                   mol-floating-input
+                  id="forgot-password-email"
+                  name="email"
                   type="email"
                   [value]="email"
-                  (change)="email = inputValue($event)"
+                  (valueChange)="email = $event"
                   autocomplete="email"
                   required
                   [placeholder]="t('auth.forgotPassword.email')"
                 ></span>
               </div>
               <div [class]="cm.authButtonRow">
-                <button
-                  mol-button
-                  type="button"
-                  size="lg"
-                  color="secondary"
-                  [className]="cm.authBackButton"
-                  (click)="navigateToLogin()"
-                  [attr.aria-label]="t('common.goBack')"
-                >
-                  <svg mol-icon-root name="arrow-left" [size]="25"></svg>
-                </button>
+                @if (!isSubmitting()) {
+                  <a
+                    routerLink="/login"
+                    [class]="backButtonClass()"
+                    [attr.aria-label]="t('common.goBack')"
+                  >
+                    <svg mol-icon-root name="arrow-left" [size]="25"></svg>
+                  </a>
+                }
                 <button
                   mol-button
                   type="submit"
                   size="lg"
-                  color="success"
-                  [className]="cm.authSubmitButton"
+                  color="primary"
+                  [className]="isSubmitting() ? cm.authLoginSubmitFull : cm.authSubmitButton"
                   [disabled]="isSubmitting()"
                 >
                   {{ isSubmitting() ? t('auth.forgotPassword.submitting') : t('common.submit') }}
                 </button>
               </div>
             </form>
-            @if (requestError) {
-              <div [class]="cm.authFormError" role="alert">{{ requestError.message }}</div>
-            }
           } @else {
             <p [class]="cm.authField">{{ message }}</p>
             <div [class]="cm.authButtonRow">
-              <button
-                mol-button
-                type="button"
-                size="lg"
-                color="secondary"
-                [className]="cm.authBackButton"
-                (click)="navigateToLogin()"
+              <a
+                routerLink="/login"
+                [class]="backButtonClass()"
                 [attr.aria-label]="t('common.goBack')"
               >
                 <svg mol-icon-root name="arrow-left" [size]="25"></svg>
-              </button>
-              <button
-                mol-button
-                size="lg"
-                color="success"
-                [className]="cm.authSubmitButton"
-                (click)="navigateToResetPassword()"
-              >
+              </a>
+              <a routerLink="/reset-password" [class]="continueButtonClass()">
                 {{ t('common.continue') }}
                 <svg
                   mol-icon-root
@@ -119,7 +107,7 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
                   [size]="20"
                   [className]="cm.authArrowIcon"
                 ></svg>
-              </button>
+              </a>
             </div>
           }
         </div>
@@ -132,7 +120,6 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
 })
 export class ForgotPasswordComponent {
   private readonly reset = usePasswordReset()
-  private readonly navigate = useNavigate()
   private readonly i18n = useTranslation()
 
   /** The bonded ClassMap (styling tokens resolve at render time). */
@@ -153,49 +140,31 @@ export class ForgotPasswordComponent {
   /** The confirmation message shown after a successful request. */
   protected message = ''
 
+  /** Back-link button classes. */
+  protected backButtonClass(): string {
+    return this.cm.cn(
+      this.cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+      this.cm.authBackButton,
+    )
+  }
+
+  /** Continue-link button classes. */
+  protected continueButtonClass(): string {
+    return this.cm.cn(
+      this.cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+      this.cm.authSubmitButton,
+    )
+  }
+
   /** Whether a request is in flight (React's `requestStatus === 'pending'`). */
   protected isSubmitting(): boolean {
     return this.reset.requestStatus === 'pending'
   }
 
-  /** The last request failure, rendered inline (React's `requestError`). */
-  protected get requestError(): Error | null {
-    return this.reset.requestError
-  }
-
-  /**
-   * Requests a password-reset link for the entered email.
-   *
-   * @param event - The native submit event (prevented: the page must not reload).
-   */
-  protected async onSubmit(event: Event): Promise<void> {
-    event.preventDefault()
-    try {
-      await this.reset.requestReset({ email: this.email })
-      this.message = this.t('auth.forgotPassword.success')
-      this.submitted = true
-    } catch (_error) {
-      // Error tracked in hook state
-    }
-  }
-
-  /**
-   * Reads the typed value from the input event the UI FloatingInput re-emits.
-   *
-   * @param event - The native input event.
-   * @returns The typed value.
-   */
-  protected inputValue(event: Event): string {
-    return (event.target as HTMLInputElement).value
-  }
-
-  /** Returns to the login page. */
-  protected navigateToLogin(): void {
-    this.navigate('/login')
-  }
-
-  /** Continues to the reset-password page. */
-  protected navigateToResetPassword(): void {
-    this.navigate('/reset-password')
+  /** Requests a password-reset link for the entered email. */
+  protected readonly handleSubmit = async (): Promise<void> => {
+    await this.reset.requestReset({ email: this.email })
+    this.message = this.t('auth.forgotPassword.success')
+    this.submitted = true
   }
 }

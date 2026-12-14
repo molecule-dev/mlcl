@@ -6,6 +6,23 @@ import { AuthGuard, LoadErrorBanner } from '@molecule/app-ui-angular'
 
 export { AuthGuard } from '@molecule/app-ui-angular'
 
+/** Extract a same-origin redirect path from router location state, falling back to `'/'`. */
+export function getSafeRedirectFrom(state: unknown): string {
+  if (!state || typeof state !== 'object' || !('from' in state)) return '/'
+  const fromValue = state.from
+  const rawFrom =
+    typeof fromValue === 'string'
+      ? fromValue
+      : fromValue && typeof fromValue === 'object' && 'pathname' in fromValue
+        ? typeof fromValue.pathname === 'string'
+          ? fromValue.pathname
+          : undefined
+        : undefined
+  return rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.includes('\\')
+    ? rawFrom
+    : '/'
+}
+
 /**
  * Keep the shared guard: it holds the restore window that a hand-written
  * `!isAuthenticated` redirect mistakes for signed out.

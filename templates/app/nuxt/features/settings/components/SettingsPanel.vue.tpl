@@ -21,10 +21,6 @@ import { getClassMap } from '@molecule/app-ui'
 import { Separator } from '@molecule/app-ui-vue'
 import { Link, useTranslation } from '@molecule/app-vue'
 
-{{#feature footer}}
-import Footer from './Footer.vue'
-{{/feature}}
-
 const props = defineProps<{ onClose: () => void }>()
 const cm = getClassMap()
 const { t } = useTranslation()
@@ -62,8 +58,5 @@ const { t } = useTranslation()
 {{/feature}}
     <Separator />
     <LogOutDeleteSection />
-{{#feature footer}}
-    <Footer />
-{{/feature}}
   </SettingsContainer>
 </template>

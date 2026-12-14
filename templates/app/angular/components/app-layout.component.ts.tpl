@@ -1,6 +1,7 @@
 import { Component } from '@angular/core'
 import { RouterOutlet } from '@angular/router'
 
+import { useTranslation } from '@molecule/app-angular'
 import { AppShellLayout } from '@molecule/app-shell-layout-angular'
 
 {{#feature footer}}
@@ -27,13 +28,23 @@ import { HeaderComponent } from './header.component.js'
   imports: [AppShellLayout, RouterOutlet, HeaderComponent],
 {{/feature}}
   template: `
+    <a href="#main-content" class="mol-skip-link">
+      {{ t('common.skipToContent', undefined, { defaultValue: 'Skip to content' }) }}
+    </a>
     <div mol-shell-layout>
       <app-header slot="header"></app-header>
-      <router-outlet />
+      <div id="main-content" tabindex="-1">
+        <router-outlet />
+      </div>
 {{#feature footer}}
       <app-footer slot="footer"></app-footer>
 {{/feature}}
     </div>
   `,
 })
-export class AppLayoutComponent {}
+export class AppLayoutComponent {
+  private readonly i18n = useTranslation()
+
+  /** Translates a key. */
+  protected readonly t = this.i18n.t
+}

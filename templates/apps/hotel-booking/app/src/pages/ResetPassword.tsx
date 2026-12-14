@@ -37,7 +37,7 @@ export function ResetPassword() {
     try {
       await confirmReset({ token, password })
       if (email) await login({ email, password })
-      navigate('/', { replace: true })
+      navigate('/trips', { replace: true })
     } catch (_error) {
       /* Error tracked in hook state */
     }

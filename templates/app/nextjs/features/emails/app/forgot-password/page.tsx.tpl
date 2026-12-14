@@ -1,10 +1,11 @@
 'use client'
 
-import { type FormEvent, useState } from 'react'
+import { useState } from 'react'
 
-import { useNavigate, usePasswordReset, useTranslation } from '@molecule/app-react'
+import { usePasswordReset, useTranslation } from '@molecule/app-react'
+import { Link } from '@molecule/app-react/link'
 import { getClassMap } from '@molecule/app-ui'
-import { Button } from '@molecule/app-ui-react'
+import { Button, Form } from '@molecule/app-ui-react'
 
 import { FloatingInput } from '../../components/FloatingInput.js'
 import { Icon } from '../../components/Icon.js'
@@ -12,23 +13,17 @@ import { Icon } from '../../components/Icon.js'
 export default function ForgotPasswordPage() {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { requestStatus, requestError, requestReset } = usePasswordReset()
+  const { requestStatus, requestReset } = usePasswordReset()
   const [email, setEmail] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [message, setMessage] = useState('')
 
   const isSubmitting = requestStatus === 'pending'
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    try {
-      await requestReset({ email })
-      setMessage(t('auth.forgotPassword.success'))
-      setSubmitted(true)
-    } catch (_error) {
-      // Error tracked in hook state
-    }
+  const handleSubmit = async () => {
+    await requestReset({ email })
+    setMessage(t('auth.forgotPassword.success'))
+    setSubmitted(true)
   }
 
   return (
@@ -38,71 +33,67 @@ export default function ForgotPasswordPage() {
           {t('auth.login.forgotPassword')}
         </h1>
         {!submitted ? (
-          <>
-            <form onSubmit={handleSubmit}>
-              <div className={cm.authField}>
-                <FloatingInput
-                  type="email"
-                  value={email}
-                  onChange={({ currentTarget }) => {
-                    if (currentTarget instanceof HTMLInputElement) setEmail(currentTarget.value)
-                  }}
-                  autoComplete="email"
-                  required
-                  placeholder={t('auth.forgotPassword.email')}
-                />
-              </div>
-              <div className={cm.authButtonRow}>
-                <Button
-                  type="button"
-                  size="lg"
-                  color="secondary"
-                  className={cm.authBackButton}
-                  onClick={() => navigate('/login')}
+          <Form onFormSubmit={handleSubmit}>
+            <div className={cm.authField}>
+              <FloatingInput
+                id="forgot-email"
+                name="email"
+                type="email"
+                value={email}
+                onValueChange={setEmail}
+                autoComplete="email"
+                required
+                placeholder={t('auth.forgotPassword.email')}
+              />
+            </div>
+            <div className={cm.authButtonRow}>
+              {!isSubmitting && (
+                <Link
+                  to="/login"
+                  className={cm.cn(
+                    cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                    cm.authBackButton,
+                  )}
                   aria-label={t('common.goBack')}
                 >
                   <Icon name="arrow-left" size={25} />
-                </Button>
-                <Button
-                  type="submit"
-                  size="lg"
-                  color="success"
-                  className={cm.authSubmitButton}
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? t('auth.forgotPassword.submitting') : t('common.submit')}
-                </Button>
-              </div>
-            </form>
-            {requestError && (
-              <div className={cm.authFormError} role="alert">
-                {requestError.message}
-              </div>
-            )}
-          </>
+                </Link>
+              )}
+              <Button
+                type="submit"
+                size="lg"
+                color="primary"
+                className={isSubmitting ? cm.authLoginSubmitFull : cm.authSubmitButton}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? t('auth.forgotPassword.submitting') : t('common.submit')}
+              </Button>
+            </div>
+          </Form>
         ) : (
           <>
             <p className={cm.authField}>{message}</p>
             <div className={cm.authButtonRow}>
-              <Button
-                type="button"
-                size="lg"
-                color="secondary"
-                className={cm.authBackButton}
-                onClick={() => navigate('/login')}
+              <Link
+                to="/login"
+                className={cm.cn(
+                  cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                  cm.authBackButton,
+                )}
                 aria-label={t('common.goBack')}
               >
                 <Icon name="arrow-left" size={25} />
-              </Button>
-              <Button
-                size="lg"
-                color="success"
-                className={cm.authSubmitButton}
-                onClick={() => navigate('/reset-password')}
+              </Link>
+              <Link
+                to="/reset-password"
+                className={cm.cn(
+                  cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                  cm.authSubmitButton,
+                )}
               >
                 {t('common.continue')}
                 <Icon name="arrow-right" size={20} className={cm.authArrowIcon} />
-              </Button>
+              </Link>
             </div>
           </>
         )}

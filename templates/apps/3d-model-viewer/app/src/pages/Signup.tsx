@@ -1,12 +1,12 @@
 // Phase 1 — derived copy from Login (same stitch: design-3d-model-viewer-login.html).
 // Phase 4 wires it to this screen's own auth flow.
 // Do not hand-edit; Phase 2 will extract sections one at a time.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
 import { LegalModalLinks } from '@molecule/app-legal-pages-react'
-import { useAuth, useTranslation } from '@molecule/app-react'
+import { useAuth, useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -16,6 +16,10 @@ function Signup() {
   const { t } = useTranslation()
   const { register } = useAuth()
   const navigate = useNavigate()
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [isAuthenticated, navigate])
   const inputCls = cm.cn(
     cm.w('full'),
     cm.sp('py', 3),

@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { AppHeader } from '@molecule/app-header-react'
 import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
@@ -7,6 +7,14 @@ import { getClassMap } from '@molecule/app-ui'
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import { ThemeToggle } from './ThemeToggle.js'
 import { UserMenu } from './UserMenu.js'
+
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
 
 /**
  * Signed-out affordances for the shared public-page header — mirrors the
@@ -17,6 +25,8 @@ import { UserMenu } from './UserMenu.js'
 function SignedOutActions() {
   const cm = getClassMap()
   const { t } = useTranslation()
+  const { pathname } = useLocation()
+  if (isAuthPath(pathname)) return null
   return (
     <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
       <Link

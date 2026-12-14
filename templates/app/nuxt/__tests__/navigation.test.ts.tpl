@@ -10,7 +10,7 @@ import { moleculePlugin } from '@molecule/app-vue'
 import { authClient, i18nProvider, setupProviders, themeProvider } from '../bonds/index.js'
 import Header from '../components/Header.vue'
 
-it('marks the Dashboard link as active when the visitor opens it', async () => {
+it('hides redundant auth chrome on /login, shows auth actions on public pages, and marks Dashboard active when signed in', async () => {
   const router = createMemoryRouter({ initialEntries: ['/login'] })
   const host = document.createElement('div')
   document.body.append(host)
@@ -32,13 +32,28 @@ it('marks the Dashboard link as active when the visitor opens it', async () => {
   try {
     app.mount(host)
     await nextTick()
+    expect(host.querySelector('nav li a[href="/"]')).toBeNull()
+    expect(host.querySelectorAll('a[href="/login"]')).toHaveLength(0)
+    expect(host.querySelectorAll('a[href="/signup"]')).toHaveLength(0)
+    expect(host.querySelectorAll('button[data-mol-id="user-menu"]')).toHaveLength(0)
+
+    router.navigate('/public')
+    await nextTick()
+    expect(host.querySelector('nav li a[href="/"]')).toBeNull()
+    expect(host.querySelectorAll('a[href="/login"]')).toHaveLength(1)
+    expect(host.querySelectorAll('a[href="/signup"]')).toHaveLength(1)
+
+    authClient.setSession({
+      user: { id: 'nav-test-user', email: 'nav@example.test' },
+      accessToken: 'nav-test-token',
+    })
+    await nextTick()
     const dashboard = host.querySelector<HTMLAnchorElement>('nav li a[href="/"]')
 {{#feature settings}}
     expect(host.querySelectorAll('button[data-mol-id="user-menu"]')).toHaveLength(1)
 {{/feature}}
 {{^feature settings}}
-    expect(host.querySelectorAll('a[href="/login"]')).toHaveLength(1)
-    expect(host.querySelectorAll('a[href="/signup"]')).toHaveLength(1)
+    expect(host.querySelectorAll('button[data-mol-id="log-out"]')).toHaveLength(1)
 {{/feature}}
     if (!dashboard) throw new Error('The Dashboard link did not render.')
     expect(dashboard.getAttribute('aria-current')).toBeNull()
@@ -46,6 +61,7 @@ it('marks the Dashboard link as active when the visitor opens it', async () => {
     await nextTick()
     expect(dashboard.getAttribute('aria-current')).toBe('page')
   } finally {
+    await authClient.logout().catch(() => {})
     app.unmount()
     host.remove()
   }

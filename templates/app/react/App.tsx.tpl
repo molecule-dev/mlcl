@@ -151,7 +151,9 @@ function NotFound(): ReactNode {
       <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
         {t('notFound.title')}
       </h1>
-      <Link to="/">{t('common.goBack')}</Link>
+      <Link to="/" className={cm.link}>
+        {t('common.goBack')}
+      </Link>
     </section>
   )
 }

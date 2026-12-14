@@ -22,6 +22,23 @@ import { useAuth, useAuthClient, useLocation, useTranslation } from '@molecule/a
 
 export { AuthGuard } from '@molecule/app-ui-vue'
 
+/** Extract a same-origin redirect path from router location state, falling back to `'/'`. */
+export function getSafeRedirectFrom(state: unknown): string {
+  if (!state || typeof state !== 'object' || !('from' in state)) return '/'
+  const fromValue = state.from
+  const rawFrom =
+    typeof fromValue === 'string'
+      ? fromValue
+      : fromValue && typeof fromValue === 'object' && 'pathname' in fromValue
+        ? typeof fromValue.pathname === 'string'
+          ? fromValue.pathname
+          : undefined
+        : undefined
+  return rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.includes('\\')
+    ? rawFrom
+    : '/'
+}
+
 /** A path, optionally restricted to a query-selected view on that path. */
 export interface RouteView {
   /** Route path pattern. Matching includes the whole pathname. */

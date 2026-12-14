@@ -98,7 +98,7 @@
 </script>
 
 <section class={cm.cn(cm.sp('py', 8), cm.sp('px', 4))}>
-  <h1 class={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
+  <h1 class={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
     {t('nav.settings', undefined, { defaultValue: 'Settings' })}
   </h1>
   <form onsubmit={profile.formProps.onSubmit} class={cm.stack(4)} data-mol-id="settings-form">
@@ -174,7 +174,7 @@
       </button>
       <button
         type="button"
-        class={cm.cn(cm.button({ variant: 'ghost' }), cm.sp('ml', 2))}
+        class={cm.cn(cm.button({ variant: 'outline' }), cm.sp('ml', 2))}
         onclick={profile.reset}
         data-mol-id="settings-cancel"
       >

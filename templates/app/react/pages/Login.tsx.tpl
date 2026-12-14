@@ -23,6 +23,7 @@ export function Login() {
   const [password, setPassword] = useState('')
 {{#feature two-factor}}
   const [twoFactorToken, setTwoFactorToken] = useState('')
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false)
 {{/feature}}
 
   // Route into the app whenever a session exists — covers the OAuth callback
@@ -34,15 +35,17 @@ export function Login() {
 
   const handleSubmit = async () => {
 {{#feature two-factor}}
-    // The 2FA field is always rendered; only send a token when the user
-    // typed one (a 2FA-enabled account gets `twoFactorRequired` back and
-    // stays on this page until a valid code is entered).
+    // Progressive 2FA disclosure: only reveal the authenticator code field when
+    // the server challenges this account with `twoFactorRequired`.
     const result = await login({
       email,
       password,
       ...(twoFactorToken.trim() ? { twoFactorToken: twoFactorToken.trim() } : {}),
     })
-    if (result.twoFactorRequired) return
+    if (result.twoFactorRequired) {
+      setTwoFactorRequired(true)
+      return
+    }
 {{/feature}}
 {{^feature two-factor}}
     await login({ email, password })
@@ -83,34 +86,42 @@ export function Login() {
             />
           </div>
 {{#feature two-factor}}
-          <div className={cm.authField}>
-            <FloatingInput
-              id="login-two-factor"
-              name="twoFactorToken"
-              type="number"
-              value={twoFactorToken}
-              onValueChange={setTwoFactorToken}
-              autoComplete="one-time-code"
-              placeholder={t('auth.login.twoFactor')}
-            />
-          </div>
+          {twoFactorRequired ? (
+            <>
+              <div className={cm.authField}>
+                <FloatingInput
+                  id="login-two-factor"
+                  name="twoFactorToken"
+                  type="text"
+                  pattern="[0-9]*"
+                  value={twoFactorToken}
+                  onValueChange={setTwoFactorToken}
+                  autoComplete="one-time-code"
+                  required
+                  placeholder={t('auth.login.twoFactor')}
+                />
+              </div>
+              <div className={cm.authFormError} role="alert">
+                {t('user.error.tokenRequired', undefined, {
+                  defaultValue: 'Token is required.',
+                })}
+              </div>
+            </>
+          ) : null}
 {{/feature}}
           <div className={cm.authButtonRow}>
-            <Link
-              to="/signup"
-              state={location.state}
-              className={cm.cn(
-                cm.button({ variant: 'solid', size: 'lg' }),
-                isLoggingIn ? cm.authHidden : cm.authLoginSignup,
-              )}
-              aria-disabled={isLoggingIn || undefined}
-              tabIndex={isLoggingIn ? -1 : undefined}
-              onClick={(event) => {
-                if (isLoggingIn) event.preventDefault()
-              }}
-            >
-              {t('auth.login.signUp')}
-            </Link>
+            {!isLoggingIn && (
+              <Link
+                to="/signup"
+                state={location.state}
+                className={cm.cn(
+                  cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                  cm.authLoginSignup,
+                )}
+              >
+                {t('auth.login.signUp')}
+              </Link>
+            )}
             <Button
               type="submit"
               size="lg"

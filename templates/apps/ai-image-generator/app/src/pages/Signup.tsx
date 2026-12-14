@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
@@ -17,6 +17,9 @@ export function Signup() {
   const http = useHttpClient()
   const navigate = useNavigate()
   const location = useLocation()
+  useEffect(() => {
+    if (auth.isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [auth.isAuthenticated, navigate])
 
   // The Landing prompt-bar forwards its text as `/signup?prompt=...` so a
   // brand-new user lands in the studio primed with their original idea.

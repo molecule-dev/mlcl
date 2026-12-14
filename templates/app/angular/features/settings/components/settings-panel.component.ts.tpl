@@ -22,10 +22,6 @@ import { NotificationsSection } from '@molecule/app-settings-panel-angular/notif
 import { getClassMap } from '@molecule/app-ui'
 import { Separator, usePanelClose } from '@molecule/app-ui-angular'
 
-{{#feature footer}}
-import { FooterComponent } from './footer.component.js'
-{{/feature}}
-
 /**
  * The app's settings drawer: the shared settings-panel package's sections in
  * React's order, inside the shared `SettingsContainer`.
@@ -42,9 +38,6 @@ import { FooterComponent } from './footer.component.js'
     AuthSection,
 {{#feature devices}}
     DevicesSection,
-{{/feature}}
-{{#feature footer}}
-    FooterComponent,
 {{/feature}}
     Link,
     LogOutDeleteSection,
@@ -92,9 +85,6 @@ import { FooterComponent } from './footer.component.js'
 {{/feature}}
       <div mol-separator></div>
       <mol-log-out-delete-section></mol-log-out-delete-section>
-{{#feature footer}}
-      <app-footer></app-footer>
-{{/feature}}
     </div>
   `,
 })

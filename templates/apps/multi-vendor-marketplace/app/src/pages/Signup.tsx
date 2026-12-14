@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
 import { useLegalModals } from '@molecule/app-legal-pages-react'
-import { useSignup, useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useSignup, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -17,6 +17,10 @@ export function Signup() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/', { replace: true })
+  }, [isAuthenticated, navigate])
   const { status, error, signup } = useSignup()
   const [accountType, setAccountType] = useState<AccountType>('shopper')
   // Cross-view auth form persistence via the shared @molecule hook: the

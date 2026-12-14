@@ -108,6 +108,7 @@ async function handleSubmit(): Promise<void> {
         </div>
         <div :class="cm.authButtonRow">
           <AppLink
+            v-if="!isSigningUp"
             to="/login"
             :state="redirectState"
             :class="
@@ -123,8 +124,8 @@ async function handleSubmit(): Promise<void> {
           <Button
             type="submit"
             size="lg"
-            color="success"
-            :class="cm.authSubmitButton"
+            color="primary"
+            :class="isSigningUp ? cm.authLoginSubmitFull : cm.authSubmitButton"
             :disabled="isSigningUp"
           >
             {{ isSigningUp ? t('auth.signup.signingUp') : t('auth.signup.signUp') }}

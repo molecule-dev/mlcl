@@ -3,9 +3,17 @@ import { computed, ref, watch } from 'vue'
 
 import { getClassMap } from '@molecule/app-ui'
 import { Button, Flex, Form } from '@molecule/app-ui-vue'
-import { useAuth, useLocation, useLogin, useRouter, useTranslation } from '@molecule/app-vue'
+import {
+  Link as AppLink,
+  useAuth,
+  useLocation,
+  useLogin,
+  useRouter,
+  useTranslation,
+} from '@molecule/app-vue'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
+import { getSafeRedirectFrom } from '../components/AuthGuard.js'
 import { FloatingInput } from '../components/FloatingInput.js'
 {{#feature footer}}
 import Footer from '../components/Footer.vue'
@@ -19,16 +27,17 @@ const cm = getClassMap()
 const { t } = useTranslation()
 const { navigate } = useRouter()
 const location = useLocation()
-const from = computed(() => {
-  const state = location.value.state as { from?: { pathname: string } } | null | undefined
-  return state?.from?.pathname || '/'
-})
+const from = computed(() => getSafeRedirectFrom(location.value.state))
+const redirectState = computed(() =>
+  from.value !== '/' ? { from: { pathname: from.value } } : undefined,
+)
 const { status, login } = useLogin()
 const { isAuthenticated } = useAuth()
 const email = ref('')
 const password = ref('')
 {{#feature two-factor}}
 const twoFactorToken = ref('')
+const twoFactorRequired = ref(false)
 {{/feature}}
 
 const isLoggingIn = computed(() => status.value === 'pending')
@@ -45,16 +54,18 @@ watch(
 )
 
 {{#feature two-factor}}
-// The 2FA field is always rendered; only send a token when the user
-// typed one (a 2FA-enabled account gets `twoFactorRequired` back and
-// stays on this page until a valid code is entered).
+// Progressive 2FA disclosure: only reveal the authenticator code field when
+// the server challenges this account with `twoFactorRequired`.
 async function handleSubmit(): Promise<void> {
   const result = await login({
     email: email.value,
     password: password.value,
     ...(twoFactorToken.value.trim() ? { twoFactorToken: twoFactorToken.value.trim() } : {}),
   })
-  if (result.twoFactorRequired) return
+  if (result.twoFactorRequired) {
+    twoFactorRequired.value = true
+    return
+  }
   navigate(from.value, { replace: true })
 }
 {{/feature}}
@@ -86,55 +97,74 @@ async function handleSubmit(): Promise<void> {
       </div>
     </header>
     <main :class="cm.authPageBody">
-      <!-- Screen-reader-only page heading — every page needs exactly one h1
-          (axe page-has-heading-one); the visual design has no heading. -->
-      <h1 :class="cm.srOnly">{{ t('auth.login.logIn') }}</h1>
       <div :class="cm.authFormWrapper">
+        <h1 :class="cm.cn(cm.pageHeaderTitle, cm.authField)">{{ t('auth.login.logIn') }}</h1>
         <!-- A rejected submit renders an accessible server-error list and a new
             submit clears the previous failure; the fieldset is disabled while
             the handler runs (all of that is the shared Form's job). -->
         <Form @form-submit="handleSubmit">
           <div :class="cm.authField">
             <FloatingInput
+              id="login-email"
+              name="email"
               :value="email"
               type="email"
               autocomplete="email"
               required
               :placeholder="t('auth.login.email')"
-              @change="email = ($event.target as HTMLInputElement).value"
+              @value-change="email = $event"
             />
           </div>
           <div :class="cm.authField">
             <FloatingInput
+              id="login-password"
+              name="password"
               :value="password"
               type="password"
               autocomplete="current-password"
               required
               :placeholder="t('auth.login.password')"
-              @change="password = ($event.target as HTMLInputElement).value"
+              @value-change="password = $event"
             />
           </div>
 {{#feature two-factor}}
-          <div :class="cm.authField">
-            <FloatingInput
-              :value="twoFactorToken"
-              type="number"
-              autocomplete="one-time-code"
-              :placeholder="t('auth.login.twoFactor')"
-              @change="twoFactorToken = ($event.target as HTMLInputElement).value"
-            />
-          </div>
+          <template v-if="twoFactorRequired">
+            <div :class="cm.authField">
+              <FloatingInput
+                id="login-two-factor"
+                name="twoFactorToken"
+                :value="twoFactorToken"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                required
+                :placeholder="t('auth.login.twoFactor')"
+                @value-change="twoFactorToken = $event"
+              />
+            </div>
+            <div :class="cm.authFormError" role="alert">
+              {{
+                t('user.error.tokenRequired', undefined, {
+                  defaultValue: 'Token is required.',
+                })
+              }}
+            </div>
+          </template>
 {{/feature}}
           <div :class="cm.authButtonRow">
-            <Button
-              type="button"
-              size="lg"
-              :class="isLoggingIn ? cm.authHidden : cm.authLoginSignup"
-              :disabled="isLoggingIn"
-              @click="navigate('/signup')"
+            <AppLink
+              v-if="!isLoggingIn"
+              to="/signup"
+              :state="redirectState"
+              :class="
+                cm.cn(
+                  cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                  cm.authLoginSignup,
+                )
+              "
             >
               {{ t('auth.login.signUp') }}
-            </Button>
+            </AppLink>
             <Button
               type="submit"
               size="lg"
@@ -148,13 +178,9 @@ async function handleSubmit(): Promise<void> {
         </Form>
 {{#feature emails}}
         <div :class="cm.authAfterSubmit">
-          <button
-            type="button"
-            :class="cm.forgotPasswordLink"
-            @click="navigate('/forgot-password')"
-          >
+          <AppLink to="/forgot-password" :class="cm.forgotPasswordLink">
             {{ t('auth.login.forgotPassword') }}
-          </button>
+          </AppLink>
         </div>
 {{/feature}}
 {{#feature oauth}}

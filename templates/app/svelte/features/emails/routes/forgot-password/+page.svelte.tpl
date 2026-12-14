@@ -1,9 +1,9 @@
 <script lang="ts">
   import { APP_NAME, LOGO_SIZE } from '#lib/branding.js'
 
-  import { useNavigate, usePasswordReset, useTranslation } from '@molecule/app-svelte'
+  import { Link, usePasswordReset, useTranslation } from '@molecule/app-svelte'
   import { getClassMap } from '@molecule/app-ui'
-  import { Button, Flex, FloatingInput, Icon, ThemeToggle } from '@molecule/app-ui-svelte'
+  import { Button, Flex, FloatingInput, Form, Icon, ThemeToggle } from '@molecule/app-ui-svelte'
 
 {{#feature footer}}
   import Footer from '../../components/Footer.svelte'
@@ -12,8 +12,7 @@
 
   const cm = getClassMap()
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { requestStatus, requestError, requestReset } = usePasswordReset()
+  const { requestStatus, requestReset } = usePasswordReset()
 
   let email = $state('')
   let submitted = $state(false)
@@ -21,15 +20,10 @@
 
   const isSubmitting = $derived($requestStatus === 'pending')
 
-  async function handleSubmit(event: SubmitEvent): Promise<void> {
-    event.preventDefault()
-    try {
-      await requestReset({ email })
-      message = t('auth.forgotPassword.success')
-      submitted = true
-    } catch (_error) {
-      // Error tracked in hook state
-    }
+  async function handleSubmit(): Promise<void> {
+    await requestReset({ email })
+    message = t('auth.forgotPassword.success')
+    submitted = true
   }
 </script>
 
@@ -46,14 +40,14 @@
     </div>
   </header>
   <main class={cm.authPageBody}>
-    <!-- Screen-reader-only page heading — every page needs exactly one h1
-        (axe page-has-heading-one); the visual design has no heading. -->
-    <h1 class={cm.srOnly}>{t('auth.login.forgotPassword')}</h1>
     <div class={cm.authFormWrapper}>
+      <h1 class={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.login.forgotPassword')}</h1>
       {#if !submitted}
-        <form onsubmit={handleSubmit}>
+        <Form onFormSubmit={handleSubmit}>
           <div class={cm.authField}>
             <FloatingInput
+              id="forgot-password-email"
+              name="email"
               type="email"
               value={email}
               onChange={(e) => (email = (e.target as HTMLInputElement).value)}
@@ -63,54 +57,52 @@
             />
           </div>
           <div class={cm.authButtonRow}>
-            <Button
-              type="button"
-              size="lg"
-              color="secondary"
-              className={cm.authBackButton}
-              onClick={() => navigate('/login')}
-              aria-label={t('common.goBack')}
-            >
-              <Icon name="arrow-left" size={25} />
-            </Button>
+            {#if !isSubmitting}
+              <Link
+                to="/login"
+                class={cm.cn(
+                  cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                  cm.authBackButton,
+                )}
+                aria-label={t('common.goBack')}
+              >
+                <Icon name="arrow-left" size={25} />
+              </Link>
+            {/if}
             <Button
               type="submit"
               size="lg"
-              color="success"
-              className={cm.authSubmitButton}
+              color="primary"
+              className={isSubmitting ? cm.authLoginSubmitFull : cm.authSubmitButton}
               disabled={isSubmitting}
             >
               {isSubmitting ? t('auth.forgotPassword.submitting') : t('common.submit')}
             </Button>
           </div>
-        </form>
-        {#if $requestError}
-          <div class={cm.authFormError} role="alert">
-            {$requestError.message}
-          </div>
-        {/if}
+        </Form>
       {:else}
         <p class={cm.authField}>{message}</p>
         <div class={cm.authButtonRow}>
-          <Button
-            type="button"
-            size="lg"
-            color="secondary"
-            className={cm.authBackButton}
-            onClick={() => navigate('/login')}
+          <Link
+            to="/login"
+            class={cm.cn(
+              cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+              cm.authBackButton,
+            )}
             aria-label={t('common.goBack')}
           >
             <Icon name="arrow-left" size={25} />
-          </Button>
-          <Button
-            size="lg"
-            color="success"
-            className={cm.authSubmitButton}
-            onClick={() => navigate('/reset-password')}
+          </Link>
+          <Link
+            to="/reset-password"
+            class={cm.cn(
+              cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+              cm.authSubmitButton,
+            )}
           >
             {t('common.continue')}
             <Icon name="arrow-right" size={20} class={cm.authArrowIcon} />
-          </Button>
+          </Link>
         </div>
       {/if}
     </div>

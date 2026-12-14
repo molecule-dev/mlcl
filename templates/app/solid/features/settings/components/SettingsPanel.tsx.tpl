@@ -22,10 +22,6 @@ import { useTranslation } from '@molecule/app-solid'
 import { getClassMap } from '@molecule/app-ui'
 import { Separator } from '@molecule/app-ui-solid'
 
-{{#feature footer}}
-import { Footer } from './Footer.js'
-{{/feature}}
-
 export function SettingsPanel(props: { onClose: () => void }) {
   const cm = getClassMap()
   const { t } = useTranslation()
@@ -61,9 +57,6 @@ export function SettingsPanel(props: { onClose: () => void }) {
 {{/feature}}
       <Separator />
       <LogOutDeleteSection />
-{{#feature footer}}
-      <Footer />
-{{/feature}}
     </SettingsContainer>
   )
 }

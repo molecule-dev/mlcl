@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
 import { usePasswordReset, useTranslation } from '@molecule/app-react'
@@ -15,11 +15,7 @@ import { ThemeToggle } from '../components/ThemeToggle.js'
 export function ForgotPassword() {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { requestStatus, requestError, requestReset } = usePasswordReset()
-  // Cross-view auth form persistence — the email typed here carries to
-  // Reset Password (and back to Login/Signup). NOT cleared on submit so it
-  // survives the navigation to the reset view.
   const { fields: authFormFields, setField: setAuthFormField } = useAuthFormState()
   const email = authFormFields.email ?? ''
   const setEmail = (value: string): void => setAuthFormField('email', value)
@@ -35,7 +31,7 @@ export function ForgotPassword() {
       setMessage(t('auth.forgotPassword.success'))
       setSubmitted(true)
     } catch (_error) {
-      // error is tracked in hook state; no additional handling needed here
+      // Error tracked in hook state
     }
   }
 
@@ -44,14 +40,14 @@ export function ForgotPassword() {
       <header className={cm.cn(cm.headerBar, cm.headerFixed)}>
         <div className={cm.authHeaderInner}>
           <Flex align="center" justify="between" className={cm.h('full')}>
-            <Flex align="center" gap="xs">
+            <Link to="/" className={cm.flex({ align: 'center', gap: 'xs' })}>
               <BrandWordmark as="span" size="sm" />
-            </Flex>
+            </Link>
             <ThemeToggle />
           </Flex>
         </div>
       </header>
-      <div className={cm.authPageBody}>
+      <main className={cm.authPageBody}>
         <div className={cm.authFormWrapper}>
           <div className={cm.cn(cm.sp('mb', 6))}>
             <AuthBrandHeader />
@@ -61,6 +57,8 @@ export function ForgotPassword() {
               <form onSubmit={handleSubmit}>
                 <div className={cm.authField}>
                   <FloatingInput
+                    id="forgot-password-email"
+                    name="email"
                     type="email"
                     value={email}
                     onChange={({ currentTarget }) => {
@@ -72,57 +70,64 @@ export function ForgotPassword() {
                   />
                 </div>
                 <div className={cm.authButtonRow}>
-                  <Button
-                    type="button"
-                    size="lg"
-                    color="secondary"
-                    className={cm.authBackButton}
-                    onClick={() => navigate('/login')}
-                    aria-label={t('common.goBack')}
-                  >
-                    <Icon name="arrow-left" size={25} />
-                  </Button>
+                  {!isSubmitting && (
+                    <Link
+                      to="/login"
+                      className={cm.cn(
+                        cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                        cm.authBackButton,
+                      )}
+                      aria-label={t('common.goBack')}
+                    >
+                      <Icon name="arrow-left" size={25} />
+                    </Link>
+                  )}
                   <Button
                     type="submit"
                     size="lg"
-                    color="success"
-                    className={cm.authSubmitButton}
+                    color="primary"
+                    className={isSubmitting ? cm.authLoginSubmitFull : cm.authSubmitButton}
                     disabled={isSubmitting}
                   >
                     {isSubmitting ? t('auth.forgotPassword.submitting') : t('common.submit')}
                   </Button>
                 </div>
               </form>
-              {requestError && <div className={cm.authFormError}>{requestError.message}</div>}
+              {requestError && (
+                <div className={cm.authFormError} role="alert">
+                  {requestError.message}
+                </div>
+              )}
             </>
           ) : (
             <>
               <p className={cm.authField}>{message}</p>
               <div className={cm.authButtonRow}>
-                <Button
-                  type="button"
-                  size="lg"
-                  color="secondary"
-                  className={cm.authBackButton}
-                  onClick={() => navigate('/login')}
+                <Link
+                  to="/login"
+                  className={cm.cn(
+                    cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                    cm.authBackButton,
+                  )}
                   aria-label={t('common.goBack')}
                 >
                   <Icon name="arrow-left" size={25} />
-                </Button>
-                <Button
-                  size="lg"
-                  color="success"
-                  className={cm.authSubmitButton}
-                  onClick={() => navigate('/reset-password')}
+                </Link>
+                <Link
+                  to="/reset-password"
+                  className={cm.cn(
+                    cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                    cm.authSubmitButton,
+                  )}
                 >
                   {t('common.continue')}
                   <Icon name="arrow-right" size={20} className={cm.authArrowIcon} />
-                </Button>
+                </Link>
               </div>
             </>
           )}
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   )

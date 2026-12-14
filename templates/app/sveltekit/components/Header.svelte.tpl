@@ -2,11 +2,12 @@
   import { APP_NAME, LOGO_SIZE } from '#lib/branding.js'
 
   import { AppHeader } from '@molecule/app-header-svelte'
-  import { useLocation, useTranslation } from '@molecule/app-svelte'
+  import { useAuth, useLocation, useTranslation } from '@molecule/app-svelte'
 
   import UserMenu from './UserMenu.svelte'
 
   const location = useLocation()
+  const { isAuthenticated } = useAuth()
   const { t } = useTranslation()
 </script>
 
@@ -16,15 +17,17 @@
 <AppHeader
   appName={APP_NAME}
   logoSize={LOGO_SIZE}
-  navigation={{
-    label: t('appShell.primaryNav'),
-    links: {
-      '/': {
-        children: t('nav.dashboard'),
-        'aria-current': $location.pathname === '/' ? 'page' : undefined,
-      },
-    },
-  }}
+  navigation={$isAuthenticated
+    ? {
+        label: t('appShell.primaryNav'),
+        links: {
+          '/': {
+            children: t('nav.dashboard'),
+            'aria-current': $location.pathname === '/' ? 'page' : undefined,
+          },
+        },
+      }
+    : undefined}
 >
   {#snippet userMenu()}
     <UserMenu />

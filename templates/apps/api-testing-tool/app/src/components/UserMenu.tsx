@@ -9,6 +9,13 @@ import { Icon } from '@molecule/app-ui-react'
 import { SURFACE_PANEL } from '../branding.js'
 
 const PANEL_BORDER = 'var(--color-border)'
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
 
 /**
  * UserMenu — popover trigger that surfaces the signed-in user, links to
@@ -51,6 +58,7 @@ export function UserMenu() {
   }, [])
 
   const cast = user as { name?: string; email?: string } | null
+  if (!cast && isAuthPath(location.pathname)) return null
   const display =
     cast?.name ?? cast?.email ?? t('settings.account', {}, { defaultValue: 'Account' })
 
@@ -69,7 +77,7 @@ export function UserMenu() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={t('userMenu.open', {}, { defaultValue: 'Open user menu' })}
         className={cm.cn(
@@ -167,7 +175,8 @@ export function UserMenu() {
       ) : null}
       {open && cast ? (
         <div
-          role="menu"
+          role="region"
+          aria-label={t('nav.accountMenu', {}, { defaultValue: 'Account menu' })}
           className={cm.cn(
             cm.position('absolute'),
             cm.offset('right', 0),
@@ -297,18 +306,6 @@ export function UserMenu() {
                 logout
               </span>
               {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
-              <span
-                className={cm.cn(
-                  cm.sp('ml', 'auto'),
-                  cm.textSize({ px: 10 }),
-                  cm.fontWeight('bold'),
-                  cm.textTransform('uppercase'),
-                  cm.letterSpacing('widest'),
-                )}
-                style={{ color: 'var(--color-primary)' }}
-              >
-                {t('userMenu.shortcut', {}, { defaultValue: '⌘L' })}
-              </span>
             </button>
           </footer>
         </div>

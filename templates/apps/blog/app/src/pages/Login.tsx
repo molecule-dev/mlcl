@@ -1,14 +1,20 @@
 // Phase 1 baseline — verbatim JSX of design-blog-login.html
 // Do not hand-edit; Phase 2 will extract sections one at a time.
 import { useEffect } from 'react'
+import { useNavigate } from 'react-router'
 
-import { useAuth, useTranslation } from '@molecule/app-react'
+import { useAuth, useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import LoginFooter from '../components/LoginFooter.js'
 import LoginMainContent from '../components/LoginMainContent.js'
 import LoginTopNavBar from '../components/LoginTopNavBar.js'
 function Login() {
+  const isAuthenticated = useIsAuthenticated()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/', { replace: true })
+  }, [isAuthenticated, navigate])
   const cm = getClassMap()
   const { isLoading } = useAuth()
   const { t } = useTranslation()

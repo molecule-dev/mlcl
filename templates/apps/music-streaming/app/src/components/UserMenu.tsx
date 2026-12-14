@@ -77,7 +77,7 @@ export function MobileUserMenu() {
         data-mol-id="mobile-user-menu"
         aria-label={t('userMenu.open', {}, { defaultValue: 'Open account menu' })}
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
@@ -112,7 +112,7 @@ export function MobileUserMenu() {
       {open ? (
         <div
           data-mol-id="mobile-user-menu-panel"
-          role="menu"
+          role="region"
           aria-label={t('nav.accountMenu', {}, { defaultValue: 'Account menu' })}
           className={cm.cn(
             cm.position('absolute'),

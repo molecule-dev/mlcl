@@ -1,8 +1,16 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
-import { useAuth, useTranslation } from '@molecule/app-react'
+import { useAuth, useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { Button, usePanelClose, UserMenu as MoleculeUserMenu } from '@molecule/app-ui-react'
+
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
 
 interface AccountUser {
   name?: string | null
@@ -16,6 +24,9 @@ interface AccountUser {
  * visitors on the public pages).
  */
 export function UserMenu() {
+  const isAuthenticated = useIsAuthenticated()
+  const { pathname } = useLocation()
+  if (!isAuthenticated && isAuthPath(pathname)) return null
   return (
     <MoleculeUserMenu>
       <UserMenuPanel />

@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
-import { useLogin, useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useLogin, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { ACCENT_COLOR, BRAND_COLOR, BRAND_LINK_COLOR } from '../branding.js'
@@ -21,6 +21,10 @@ export function Login() {
   // by AuthGuard's redirect state). Default to /discover so a fresh
   // login lands on the listener home, not the marketing page.
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/discover'
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate(from, { replace: true })
+  }, [isAuthenticated, navigate, from])
   const { status, error, login } = useLogin()
   // Cross-view auth form persistence (email shared across Login/Signup/
   // Forgot/Reset, cleared on success) via the shared @molecule hook.

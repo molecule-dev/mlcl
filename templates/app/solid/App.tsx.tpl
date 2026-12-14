@@ -79,15 +79,15 @@ export function App() {
     <Router root={Root}>
       <Route path="/login" component={Login} />
       <Route path="/signup" component={Signup} />
-{{#feature footer}}
-      <Route path="/about" component={About} />
-{{/feature}}
 {{#feature emails}}
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
 {{/feature}}
       <Route path="/" component={AppLayout}>
         <Route path="/" component={Home} />
+{{#feature footer}}
+        <Route path="/about" component={About} />
+{{/feature}}
 {{#feature settings}}
         <Route path="/settings" component={Settings} />
 {{/feature}}
@@ -108,7 +108,9 @@ function NotFound() {
       <h1 class={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
         {t('notFound.title')}
       </h1>
-      <A href="/">{t('common.goBack')}</A>
+      <A href="/" class={cm.link}>
+        {t('common.goBack')}
+      </A>
     </section>
   )
 }

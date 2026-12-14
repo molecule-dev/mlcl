@@ -20,7 +20,7 @@
 import type { ReactElement } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 
-import { useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { LanguagePicker, ResponsiveAppShell } from '@molecule/app-ui-react'
 
@@ -29,14 +29,21 @@ import { ThemeToggle } from './ThemeToggle.js'
 import { UserMenu } from './UserMenu.js'
 
 const NAV_KEYS = [
-  { to: '/search', key: 'search', defaultLabel: 'Search', icon: 'travel_explore' },
-  { to: '/trips', key: 'trips', defaultLabel: 'Trips', icon: 'luggage' },
-  { to: '/favorites', key: 'favorites', defaultLabel: 'Favorites', icon: 'favorite' },
+  { to: '/search', key: 'search', defaultLabel: 'Search', icon: 'travel_explore', authOnly: false },
+  { to: '/trips', key: 'trips', defaultLabel: 'Trips', icon: 'luggage', authOnly: true },
+  {
+    to: '/favorites',
+    key: 'favorites',
+    defaultLabel: 'Favorites',
+    icon: 'favorite',
+    authOnly: true,
+  },
   {
     to: '/notifications',
     key: 'notifications',
     defaultLabel: 'Notifications',
     icon: 'notifications',
+    authOnly: true,
   },
 ] as const
 
@@ -44,15 +51,17 @@ export function SojournLayout(): ReactElement {
   const { t } = useTranslation()
   const cm = getClassMap()
   const { pathname } = useLocation()
+  const isAuthenticated = useIsAuthenticated()
+  const visibleNavItems = isAuthenticated ? NAV_KEYS : NAV_KEYS.filter((item) => !item.authOnly)
 
   // Single-active-item resolution: highlight the nav item whose `to` is the
   // longest prefix-match of the current pathname (never highlight every
   // ancestor).
-  const activeKey = NAV_KEYS.reduce<string | null>((bestKey, item) => {
+  const activeKey = visibleNavItems.reduce<string | null>((bestKey, item) => {
     const isMatch = pathname === item.to || pathname.startsWith(`${item.to}/`)
     if (!isMatch) return bestKey
     if (bestKey === null) return item.key
-    const best = NAV_KEYS.find((i) => i.key === bestKey)
+    const best = visibleNavItems.find((i) => i.key === bestKey)
     return best && item.to.length > best.to.length ? item.key : bestKey
   }, null)
 
@@ -63,7 +72,7 @@ export function SojournLayout(): ReactElement {
   }
 
   const renderNavLinks = (): ReactElement[] =>
-    NAV_KEYS.map((item) => {
+    visibleNavItems.map((item) => {
       const isActive = item.key === activeKey
       return (
         <Link

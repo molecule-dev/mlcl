@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
-import { useLogin, useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useLogin, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -16,6 +16,10 @@ export function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard'
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate(from, { replace: true })
+  }, [isAuthenticated, navigate, from])
   const { status, error, login } = useLogin()
   // Cross-view auth form persistence (email shared across Login/Signup/
   // Forgot/Reset, cleared on success) via the shared @molecule hook.
@@ -92,9 +96,9 @@ export function Login() {
                   {t('login.secureAccess', {}, { defaultValue: 'Secure Account Access' })}
                 </span>
               </span>
-              <h1 className={cm.cn(cm.textSize('xl'), cm.sp('mt', 3), cm.fontWeight('bold'))}>
+              <h2 className={cm.cn(cm.textSize('xl'), cm.sp('mt', 3), cm.fontWeight('bold'))}>
                 {t('login.welcomeBack', {}, { defaultValue: 'Welcome back' })}
-              </h1>
+              </h2>
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
@@ -129,7 +133,7 @@ export function Login() {
                     cm.textColor('on-surface-variant'),
                   )}
                 >
-                  {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
+                  {t('auth.login.email', {}, { defaultValue: 'Email' })}
                 </label>
                 <div
                   className={cm.cn(
@@ -162,9 +166,9 @@ export function Login() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t(
-                      'auth.passwordPlaceholderNameCompany',
+                      'auth.emailPlaceholder',
                       {},
-                      { defaultValue: 'name@company.com' },
+                      { defaultValue: 'you@example.com' },
                     )}
                     className={cm.cn(
                       cm.w('full'),

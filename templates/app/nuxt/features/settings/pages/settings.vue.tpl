@@ -88,7 +88,7 @@ const fields = computed(() => {
 
 <template>
   <section :class="cm.cn(cm.sp('py', 8), cm.sp('px', 4))">
-    <h1 :class="cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))">
+    <h1 :class="cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 6))">
       {{ t('nav.settings', undefined, { defaultValue: 'Settings' }) }}
     </h1>
     <form v-bind="profile.formProps" :class="cm.stack(4)" data-mol-id="settings-form">
@@ -155,7 +155,7 @@ const fields = computed(() => {
         </button>
         <button
           type="button"
-          :class="cm.cn(cm.button({ variant: 'ghost' }), cm.sp('ml', 2))"
+          :class="cm.cn(cm.button({ variant: 'outline' }), cm.sp('ml', 2))"
           data-mol-id="settings-cancel"
           @click="profile.reset()"
         >

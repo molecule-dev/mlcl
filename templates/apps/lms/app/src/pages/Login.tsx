@@ -1,6 +1,9 @@
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router'
+
 // Phase 1 baseline — verbatim JSX of design-lms-login.html
 // Do not hand-edit; Phase 2 will extract sections one at a time.
-import { useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import LoginBranding from '../components/LoginBranding.js'
@@ -9,6 +12,11 @@ import LoginForm from '../components/LoginForm.js'
 import LoginSignupPrompt from '../components/LoginSignupPrompt.js'
 import LoginWelcome from '../components/LoginWelcome.js'
 function Login() {
+  const isAuthenticated = useIsAuthenticated()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [isAuthenticated, navigate])
   const cm = getClassMap()
   const { t } = useTranslation()
   return (

@@ -61,8 +61,7 @@ it('shows Account navigation after sign-in and marks it current after clicking',
       mounted?.container.querySelector<HTMLAnchorElement>('a[href="/"]') ?? null
     const account = () =>
       mounted?.container.querySelector<HTMLAnchorElement>('a[href="/settings"]') ?? null
-    expect(dashboard()).not.toBeNull()
-    expect(dashboard()?.hasAttribute('aria-current')).toBe(false)
+    expect(dashboard()).toBeNull()
     expect(account()).toBeNull()
 
     await act(async () => {
@@ -71,6 +70,8 @@ it('shows Account navigation after sign-in and marks it current after clicking',
         accessToken: 'rust-header-session-fixture',
       })
     })
+    expect(dashboard()).not.toBeNull()
+    expect(dashboard()?.hasAttribute('aria-current')).toBe(false)
     const link = account()
     expect(link).not.toBeNull()
     expect(link?.hasAttribute('aria-current')).toBe(false)
@@ -82,7 +83,7 @@ it('shows Account navigation after sign-in and marks it current after clicking',
     await act(async () => {
       await client.logout()
     })
-    expect(dashboard()).not.toBeNull()
+    expect(dashboard()).toBeNull()
     expect(account()).toBeNull()
   } finally {
     await mounted?.unmount()

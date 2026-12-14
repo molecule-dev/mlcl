@@ -21,10 +21,6 @@
   import { getClassMap } from '@molecule/app-ui'
   import { Separator, usePanelClose } from '@molecule/app-ui-svelte'
 
-{{#feature footer}}
-  import Footer from './Footer.svelte'
-{{/feature}}
-
   let { onClose = undefined }: { onClose?: () => void } = $props()
 
   const cm = getClassMap()
@@ -76,7 +72,4 @@
 {{/feature}}
   <Separator />
   <LogOutDeleteSection />
-{{#feature footer}}
-  <Footer />
-{{/feature}}
 </SettingsContainer>

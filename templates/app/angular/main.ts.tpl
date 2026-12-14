@@ -26,7 +26,7 @@ import { AppLayoutComponent } from './components/app-layout.component.js'
       <h1 [class]="cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))">
         {{ t('notFound.title') }}
       </h1>
-      <a routerLink="/">{{ t('common.goBack') }}</a>
+      <a routerLink="/" [class]="cm.link">{{ t('common.goBack') }}</a>
     </section>
   `,
 })
@@ -54,7 +54,13 @@ const routes: Routes = [
 {{#feature footer}}
   {
     path: 'about',
-    loadComponent: () => import('./pages/about.component.js').then((m) => m.AboutComponent),
+    component: AppLayoutComponent,
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./pages/about.component.js').then((m) => m.AboutComponent),
+      },
+    ],
   },
 {{/feature}}
 {{#feature emails}}

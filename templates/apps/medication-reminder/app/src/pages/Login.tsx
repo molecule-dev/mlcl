@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
-import { useLogin, useTranslation } from '@molecule/app-react'
+import { useAuth, useLogin, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { Button, Flex } from '@molecule/app-ui-react'
 
@@ -18,10 +18,13 @@ export function Login() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard'
+  const rawFrom = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname
+  const from =
+    rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.includes('\\')
+      ? rawFrom
+      : '/dashboard'
+  const { isAuthenticated } = useAuth()
   const { status, error, login } = useLogin()
-  // Cross-view auth form persistence (email shared across Login/Signup/
-  // Forgot/Reset, cleared on success) via the shared @molecule hook.
   const {
     fields: authFormFields,
     setField: setAuthFormField,
@@ -31,11 +34,24 @@ export function Login() {
   const setEmail = (value: string): void => setAuthFormField('email', value)
   const [password, setPassword] = useState('')
   const [twoFactorToken, setTwoFactorToken] = useState('')
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false)
+
+  useEffect(() => {
+    if (isAuthenticated) navigate(from, { replace: true })
+  }, [isAuthenticated, navigate, from])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await login({ email, password })
+      const result = await login({
+        email,
+        password,
+        ...(twoFactorToken.trim() ? { twoFactorToken: twoFactorToken.trim() } : {}),
+      })
+      if (result.twoFactorRequired) {
+        setTwoFactorRequired(true)
+        return
+      }
       clearAuthForm()
       navigate(from, { replace: true })
     } catch (_error) {
@@ -50,19 +66,23 @@ export function Login() {
       <header className={cm.cn(cm.headerBar, cm.headerFixed)}>
         <div className={cm.authHeaderInner}>
           <Flex align="center" justify="between" className={cm.h('full')}>
-            <Flex align="center" gap="xs">
+            <Link to="/" className={cm.flex({ align: 'center', gap: 'xs' })}>
               <BrandWordmark as="span" size="sm" />
-            </Flex>
+            </Link>
             <ThemeToggle />
           </Flex>
         </div>
       </header>
-      <div className={cm.authPageBody}>
+      <main className={cm.authPageBody}>
         <div className={cm.authFormWrapper}>
-          <AuthBrandHeader />
-          <form onSubmit={handleSubmit} className={cm.cn(cm.sp('mt', 8))}>
+          <div className={cm.cn(cm.sp('mb', 6))}>
+            <AuthBrandHeader />
+          </div>
+          <form onSubmit={handleSubmit}>
             <div className={cm.authField}>
               <FloatingInput
+                id="login-email"
+                name="email"
                 type="email"
                 value={email}
                 onChange={({ currentTarget }) => {
@@ -75,6 +95,8 @@ export function Login() {
             </div>
             <div className={cm.authField}>
               <FloatingInput
+                id="login-password"
+                name="password"
                 type="password"
                 value={password}
                 onChange={({ currentTarget }) => {
@@ -85,28 +107,44 @@ export function Login() {
                 placeholder={t('auth.login.password')}
               />
             </div>
-            <div className={cm.authField}>
-              <FloatingInput
-                type="number"
-                value={twoFactorToken}
-                onChange={({ currentTarget }) => {
-                  if (currentTarget instanceof HTMLInputElement)
-                    setTwoFactorToken(currentTarget.value)
-                }}
-                autoComplete="one-time-code"
-                placeholder={t('auth.login.twoFactor')}
-              />
-            </div>
+            {twoFactorRequired && (
+              <>
+                <div className={cm.authField}>
+                  <FloatingInput
+                    id="login-two-factor"
+                    name="twoFactorToken"
+                    type="text"
+                    pattern="[0-9]*"
+                    value={twoFactorToken}
+                    onChange={({ currentTarget }) => {
+                      if (currentTarget instanceof HTMLInputElement)
+                        setTwoFactorToken(currentTarget.value)
+                    }}
+                    autoComplete="one-time-code"
+                    required
+                    placeholder={t('auth.login.twoFactor')}
+                  />
+                </div>
+                <div className={cm.authFormError} role="alert">
+                  {t('user.error.tokenRequired', undefined, {
+                    defaultValue: 'Token is required.',
+                  })}
+                </div>
+              </>
+            )}
             <div className={cm.authButtonRow}>
-              <Button
-                type="button"
-                size="lg"
-                className={isLoggingIn ? cm.authHidden : cm.authLoginSignup}
-                disabled={isLoggingIn}
-                onClick={() => navigate('/signup')}
-              >
-                {t('auth.login.signUp')}
-              </Button>
+              {!isLoggingIn && (
+                <Link
+                  to="/signup"
+                  state={location.state}
+                  className={cm.cn(
+                    cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                    cm.authLoginSignup,
+                  )}
+                >
+                  {t('auth.login.signUp')}
+                </Link>
+              )}
               <Button
                 type="submit"
                 size="lg"
@@ -117,20 +155,20 @@ export function Login() {
                 {isLoggingIn ? t('auth.login.loggingIn') : t('auth.login.logIn')}
               </Button>
             </div>
-            {error && <div className={cm.authFormError}>{error.message}</div>}
+            {error && (
+              <div className={cm.authFormError} role="alert">
+                {error.message}
+              </div>
+            )}
           </form>
           <div className={cm.authAfterSubmit}>
-            <button
-              type="button"
-              onClick={() => navigate('/forgot-password')}
-              className={cm.forgotPasswordLink}
-            >
+            <Link to="/forgot-password" className={cm.forgotPasswordLink}>
               {t('auth.login.forgotPassword')}
-            </button>
+            </Link>
           </div>
           <OAuthButtons />
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   )

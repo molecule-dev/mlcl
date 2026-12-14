@@ -34,7 +34,6 @@ import { getClassMap } from '@molecule/app-ui'
 {{#feature devices}}
 import { Icon } from './Icon.js'
 {{/feature}}
-import { Footer } from './Footer.js'
 {{#feature two-factor}}
 import { TwoFactorSetting } from './TwoFactorSetting.js'
 {{/feature}}
@@ -290,12 +289,10 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <Button color="error" fullWidth onClick={handleLogout}>
           {t('settings.logOut')}
         </Button>
-        <Button variant="ghost" fullWidth onClick={() => setShowDeleteModal(true)}>
+        <Button variant="outline" fullWidth onClick={() => setShowDeleteModal(true)}>
           {t('settings.deleteAccount')}
         </Button>
       </section>
-
-      <Footer />
 
       {/* Password Change Modal */}
       <Modal

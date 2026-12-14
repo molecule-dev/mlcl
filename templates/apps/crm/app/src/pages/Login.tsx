@@ -1,4 +1,7 @@
-import { useTranslation } from '@molecule/app-react'
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router'
+
+import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import LoginBackground from '../components/LoginBackground.js'
@@ -6,6 +9,11 @@ import LoginCard from '../components/LoginCard.js'
 import LoginFooter from '../components/LoginFooter.js'
 import LoginMetaLinks from '../components/LoginMetaLinks.js'
 function Login() {
+  const isAuthenticated = useIsAuthenticated()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [isAuthenticated, navigate])
   const cm = getClassMap()
   const { t } = useTranslation()
   return (

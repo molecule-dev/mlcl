@@ -1,8 +1,9 @@
 // Phase 1 baseline — verbatim JSX of design-helpdesk-ticketing-login.html
 // Do not hand-edit; Phase 2 will extract sections one at a time.
 import { useEffect } from 'react'
+import { useNavigate } from 'react-router'
 
-import { useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -12,6 +13,11 @@ import LoginFooter from '../components/LoginFooter.js'
 import LoginLogo from '../components/LoginLogo.js'
 
 function Login() {
+  const isAuthenticated = useIsAuthenticated()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [isAuthenticated, navigate])
   const cm = getClassMap()
   const { t } = useTranslation()
   useEffect(() => {

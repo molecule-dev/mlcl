@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { AppHeader } from '@molecule/app-header-react'
 import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
@@ -7,6 +7,14 @@ import { getClassMap } from '@molecule/app-ui'
 import { APP_NAME, BRAND_COLOR, LOGO_SIZE } from '../branding.js'
 import { ThemeToggle } from './ThemeToggle.js'
 import { UserMenu } from './UserMenu.js'
+
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+
+function isAuthPath(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return AUTH_PATHS.has(normalized)
+}
 
 /**
  * Public-page header user area: the authenticated account menu when signed
@@ -20,7 +28,9 @@ function HeaderUserArea() {
   const { t } = useTranslation()
   const isAuthenticated = useIsAuthenticated()
 
+  const { pathname } = useLocation()
   if (isAuthenticated) return <UserMenu />
+  if (isAuthPath(pathname)) return null
 
   return (
     <div className={cm.flex({ align: 'center', gap: 'sm' })}>

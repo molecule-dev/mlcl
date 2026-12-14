@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core'
-import { ActivatedRoute } from '@angular/router'
+import { ActivatedRoute, RouterLink } from '@angular/router'
 
 import { useLogin, useNavigate, usePasswordReset, useTranslation } from '@molecule/app-angular'
 import { getClassMap } from '@molecule/app-ui'
-import { Button, Flex } from '@molecule/app-ui-angular'
+import { Button, Flex, Form } from '@molecule/app-ui-angular'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import { FloatingInput } from '../components/floating-input.component.js'
@@ -23,10 +23,10 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
   host: { style: 'display: contents' },
   standalone: true,
 {{#feature footer}}
-  imports: [Button, Flex, FloatingInput, FooterComponent, Icon, ThemeToggle],
+  imports: [Button, Flex, FloatingInput, FooterComponent, Form, Icon, RouterLink, ThemeToggle],
 {{/feature}}
 {{^feature footer}}
-  imports: [Button, Flex, FloatingInput, Icon, ThemeToggle],
+  imports: [Button, Flex, FloatingInput, Form, Icon, RouterLink, ThemeToggle],
 {{/feature}}
   template: `
     <div [class]="cm.cn(cm.page, cm.flex({ direction: 'col' }))">
@@ -48,17 +48,19 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
         </div>
       </header>
       <main [class]="cm.authPageBody">
-        <!-- Screen-reader-only page heading — every page needs exactly one h1
-            (axe page-has-heading-one); the visual design has no heading. -->
-        <h1 [class]="cm.srOnly">{{ t('auth.resetPassword.submit') }}</h1>
         <div [class]="cm.authFormWrapper">
-          <form (submit)="onSubmit($event)">
+          <h1 [class]="cm.cn(cm.pageHeaderTitle, cm.authField)">
+            {{ t('auth.resetPassword.submit') }}
+          </h1>
+          <form mol-form [onFormSubmit]="handleSubmit">
             <div [class]="cm.authField">
               <span
                 mol-floating-input
+                id="reset-password-email"
+                name="email"
                 type="email"
                 [value]="email"
-                (change)="email = inputValue($event)"
+                (valueChange)="email = $event"
                 autocomplete="email"
                 required
                 [placeholder]="t('auth.resetPassword.email')"
@@ -67,9 +69,12 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
             <div [class]="cm.authField">
               <span
                 mol-floating-input
-                type="password"
+                id="reset-password-token"
+                name="token"
+                type="text"
                 [value]="token"
-                (change)="token = inputValue($event)"
+                (valueChange)="token = $event"
+                autocomplete="one-time-code"
                 required
                 [placeholder]="t('auth.resetPassword.token')"
               ></span>
@@ -77,44 +82,50 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
             <div [class]="cm.authField">
               <span
                 mol-floating-input
+                id="reset-password-new"
+                name="password"
                 type="password"
                 [value]="password"
-                (change)="password = inputValue($event)"
+                (valueChange)="password = $event"
                 autocomplete="new-password"
+                minlength="8"
+                aria-describedby="reset-password-hint"
                 required
                 [placeholder]="t('auth.resetPassword.newPassword')"
               ></span>
+              <p id="reset-password-hint" [class]="cm.textMuted">{{ passwordHint() }}</p>
             </div>
 {{#feature two-factor}}
             <div [class]="cm.authField">
               <span
                 mol-floating-input
-                type="number"
+                id="reset-password-two-factor"
+                name="twoFactorToken"
+                type="text"
+                inputmode="numeric"
                 [value]="twoFactorToken"
-                (change)="twoFactorToken = inputValue($event)"
+                (valueChange)="twoFactorToken = $event"
                 autocomplete="one-time-code"
                 [placeholder]="t('auth.resetPassword.twoFactor')"
               ></span>
             </div>
 {{/feature}}
             <div [class]="cm.authButtonRow">
-              <button
-                mol-button
-                type="button"
-                size="lg"
-                color="secondary"
-                [className]="cm.authBackButton"
-                (click)="navigateToLogin()"
-                [attr.aria-label]="t('common.goBack')"
-              >
-                <svg mol-icon-root name="arrow-left" [size]="25"></svg>
-              </button>
+              @if (!isLoggingIn()) {
+                <a
+                  routerLink="/login"
+                  [class]="backButtonClass()"
+                  [attr.aria-label]="t('common.goBack')"
+                >
+                  <svg mol-icon-root name="arrow-left" [size]="25"></svg>
+                </a>
+              }
               <button
                 mol-button
                 type="submit"
                 size="lg"
                 color="success"
-                [className]="cm.authSubmitButton"
+                [className]="isLoggingIn() ? cm.authLoginSubmitFull : cm.authSubmitButton"
                 [disabled]="isLoggingIn()"
               >
                 {{
@@ -123,9 +134,6 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
               </button>
             </div>
           </form>
-          @if (confirmError) {
-            <div [class]="cm.authFormError" role="alert">{{ confirmError.message }}</div>
-          }
         </div>
       </main>
 {{#feature footer}}
@@ -159,59 +167,47 @@ export class ResetPasswordComponent {
   /** The new password. */
   protected password = ''
 {{#feature two-factor}}
-  /** The optional two-factor code (rendered, not sent — React parity). */
+  /** The optional two-factor code. */
   protected twoFactorToken = ''
 {{/feature}}
 
-  /** Whether the confirmation is in flight (React's `confirmStatus === 'pending'`). */
+  /** Password minimum-length helper copy. */
+  protected passwordHint(): string {
+    return this.t(
+      'forms.minLength',
+      { minLength: 8 },
+      { defaultValue: 'Must be at least 8 characters' },
+    )
+  }
+
+  /** Back-link button classes. */
+  protected backButtonClass(): string {
+    return this.cm.cn(
+      this.cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+      this.cm.authBackButton,
+    )
+  }
+
+  /** Whether confirmation or the follow-up sign-in is in flight. */
   protected isLoggingIn(): boolean {
-    return this.reset.confirmStatus === 'pending'
+    return this.reset.confirmStatus === 'pending' || this.login.status === 'pending'
   }
 
-  /** The last confirmation failure, rendered inline (React's `confirmError`). */
-  protected get confirmError(): Error | null {
-    return this.reset.confirmError
-  }
-
-  /**
-   * Confirms the token with the new password, then signs the user in.
-   *
-   * @param event - The native submit event (prevented: the page must not reload).
-   */
-  protected async onSubmit(event: Event): Promise<void> {
-    event.preventDefault()
-    try {
-      await this.reset.confirmReset({ token: this.token, password: this.password })
+  /** Confirms the token with the new password, then signs the user in. */
+  protected readonly handleSubmit = async (): Promise<void> => {
+    await this.reset.confirmReset({ token: this.token, password: this.password })
 {{#feature two-factor}}
-      const result = await this.login.login({
-        email: this.email,
-        password: this.password,
-        ...(this.twoFactorToken.trim() ? { twoFactorToken: this.twoFactorToken.trim() } : {}),
-      })
-      // An account with two-factor on and no code typed signs in on the login page, which asks for it.
-      this.navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
+    const result = await this.login.login({
+      email: this.email,
+      password: this.password,
+      ...(this.twoFactorToken.trim() ? { twoFactorToken: this.twoFactorToken.trim() } : {}),
+    })
+    // An account with two-factor on and no code typed signs in on the login page, which asks for it.
+    this.navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
 {{/feature}}
 {{^feature two-factor}}
-      await this.login.login({ email: this.email, password: this.password })
-      this.navigate('/', { replace: true })
+    await this.login.login({ email: this.email, password: this.password })
+    this.navigate('/', { replace: true })
 {{/feature}}
-    } catch (_error) {
-      // Error tracked in hook state
-    }
-  }
-
-  /**
-   * Reads the typed value from the input event the UI FloatingInput re-emits.
-   *
-   * @param event - The native input event.
-   * @returns The typed value.
-   */
-  protected inputValue(event: Event): string {
-    return (event.target as HTMLInputElement).value
-  }
-
-  /** Returns to the login page. */
-  protected navigateToLogin(): void {
-    this.navigate('/login')
   }
 }

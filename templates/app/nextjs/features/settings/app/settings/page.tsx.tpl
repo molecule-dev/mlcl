@@ -42,7 +42,7 @@ export default function SettingsPage(): JSX.Element {
 
   return (
     <section className={cm.cn(cm.sp('py', 8), cm.sp('px', 4))}>
-      <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
+      <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
         {t('nav.settings', undefined, { defaultValue: 'Settings' })}
       </h1>
       <form {...profile.formProps} className={cm.stack(4)} data-mol-id="settings-form">
@@ -107,7 +107,7 @@ export default function SettingsPage(): JSX.Element {
           </button>
           <button
             type="button"
-            className={cm.cn(cm.button({ variant: 'ghost' }), cm.sp('ml', 2))}
+            className={cm.cn(cm.button({ variant: 'outline' }), cm.sp('ml', 2))}
             onClick={profile.reset}
             data-mol-id="settings-cancel"
           >

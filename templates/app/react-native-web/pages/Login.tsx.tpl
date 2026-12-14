@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { useNavigate, useLocation } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { serverErrorMessage } from '@molecule/app-http'
-import { useLogin, useTranslation } from '@molecule/app-react'
+import { useAuth, useLogin, useTranslation } from '@molecule/app-react'
 import { Button, Flex, FormArea } from '@molecule/app-ui-react-native'
 import { getClassMap } from '@molecule/app-ui'
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
@@ -18,25 +18,37 @@ export function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const rawFrom = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname
-  const from = rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') ? rawFrom : '/'
+  const from =
+    rawFrom && rawFrom.startsWith('/') && !rawFrom.startsWith('//') && !rawFrom.includes('\\')
+      ? rawFrom
+      : '/'
+  const { isAuthenticated } = useAuth()
   const { status, error, login } = useLogin()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 {{#feature two-factor}}
   const [twoFactorToken, setTwoFactorToken] = useState('')
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false)
 {{/feature}}
+
+  useEffect(() => {
+    if (isAuthenticated) navigate(from, { replace: true })
+  }, [isAuthenticated, navigate, from])
 
   const handleSubmit = async () => {
     try {
 {{#feature two-factor}}
-      // Only send a code the user typed; an account with two-factor on gets
-      // `twoFactorRequired` back and stays on this page until a valid code is entered.
+      // Progressive 2FA disclosure: only reveal the authenticator code field when
+      // the server challenges this account with `twoFactorRequired`.
       const result = await login({
         email,
         password,
         ...(twoFactorToken.trim() ? { twoFactorToken: twoFactorToken.trim() } : {}),
       })
-      if (result.twoFactorRequired) return
+      if (result.twoFactorRequired) {
+        setTwoFactorRequired(true)
+        return
+      }
       navigate(from, { replace: true })
 {{/feature}}
 {{^feature two-factor}}
@@ -69,11 +81,13 @@ export function Login() {
           </Flex>
         </div>
       </header>
-      <div className={cm.authPageBody}>
+      <main className={cm.authPageBody}>
         <div className={cm.authFormWrapper}>
+          <h1 className={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.login.logIn')}</h1>
           <FormArea as="form" onSubmit={handleSubmit}>
             <div className={cm.authField}>
               <FloatingInput
+                id="login-email"
                 type="email"
                 name="email"
                 value={email}
@@ -85,6 +99,7 @@ export function Login() {
             </div>
             <div className={cm.authField}>
               <FloatingInput
+                id="login-password"
                 type="password"
                 name="password"
                 value={password}
@@ -95,27 +110,42 @@ export function Login() {
               />
             </div>
 {{#feature two-factor}}
-            <div className={cm.authField}>
-              <FloatingInput
-                type="number"
-                name="twoFactorToken"
-                value={twoFactorToken}
-                onValueChange={setTwoFactorToken}
-                autoComplete="one-time-code"
-                placeholder={t('auth.login.twoFactor')}
-              />
-            </div>
+            {twoFactorRequired && (
+              <>
+                <div className={cm.authField}>
+                  <FloatingInput
+                    id="login-two-factor"
+                    type="text"
+                    pattern="[0-9]*"
+                    name="twoFactorToken"
+                    value={twoFactorToken}
+                    onValueChange={setTwoFactorToken}
+                    autoComplete="one-time-code"
+                    required
+                    placeholder={t('auth.login.twoFactor')}
+                  />
+                </div>
+                <div className={cm.authFormError} role="alert">
+                  {t('user.error.tokenRequired', undefined, {
+                    defaultValue: 'Token is required.',
+                  })}
+                </div>
+              </>
+            )}
 {{/feature}}
             <div className={cm.authButtonRow}>
-              <Button
-                type="button"
-                size="lg"
-                className={isLoggingIn ? cm.authHidden : cm.authLoginSignup}
-                disabled={isLoggingIn}
-                onClick={() => navigate('/signup')}
-              >
-                {t('auth.login.signUp')}
-              </Button>
+              {!isLoggingIn && (
+                <Link
+                  to="/signup"
+                  state={location.state}
+                  className={cm.cn(
+                    cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                    cm.authLoginSignup,
+                  )}
+                >
+                  {t('auth.login.signUp')}
+                </Link>
+              )}
               <Button
                 type="submit"
                 size="lg"
@@ -127,7 +157,7 @@ export function Login() {
               </Button>
             </div>
             {error && (
-              <div className={cm.authFormError}>
+              <div className={cm.authFormError} role="alert">
                 {serverErrorMessage(error) ??
                   t('auth.error.loginFailed', {}, { defaultValue: 'Login failed' })}
               </div>
@@ -135,20 +165,16 @@ export function Login() {
           </FormArea>
 {{#feature emails}}
           <div className={cm.authAfterSubmit}>
-            <button
-              type="button"
-              onClick={() => navigate('/forgot-password')}
-              className={cm.forgotPasswordLink}
-            >
+            <Link to="/forgot-password" className={cm.forgotPasswordLink}>
               {t('auth.login.forgotPassword')}
-            </button>
+            </Link>
           </div>
 {{/feature}}
 {{#feature oauth}}
           <OAuthButtons />
 {{/feature}}
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   )

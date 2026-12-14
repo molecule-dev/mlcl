@@ -114,8 +114,14 @@ class _AccountAppState extends State<AccountApp> {
     redirect: (context, state) {
       final signedIn = auth.user != null;
       final path = state.uri.path;
+      const publicPaths = {
+        '/login',
+        '/signup',
+        '/forgot-password',
+        '/reset-password',
+      };
       if (signedIn && path != '/settings') return '/settings';
-      if (!signedIn && (path == '/' || path == '/settings')) return '/login';
+      if (!signedIn && !publicPaths.contains(path)) return '/login';
       return null;
     },
     routes: [
@@ -313,7 +319,7 @@ class _AccountAppState extends State<AccountApp> {
           ),
           if (signedIn)
             ui.Button(
-              label: t('settings.logOut', defaultValue: 'Sign out'),
+              label: t('settings.logOut', defaultValue: 'Log out'),
               variant: ui.ButtonVariant.text,
               onPressed: () => _signOut(context),
             ),

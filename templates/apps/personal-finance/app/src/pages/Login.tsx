@@ -1,8 +1,9 @@
+import { useEffect } from 'react'
 // Phase 1 baseline — verbatim JSX of design-personal-finance-login.html
 // Do not hand-edit; Phase 2 will extract sections one at a time.
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
-import { useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import LoginBrandingHeader from '../components/LoginBrandingHeader.js'
@@ -10,6 +11,11 @@ import LoginForm from '../components/LoginForm.js'
 import LoginGlobalFooter from '../components/LoginGlobalFooter.js'
 import SocialLoginButtons from '../components/SocialLoginButtons.js'
 function Login() {
+  const isAuthenticated = useIsAuthenticated()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/dashboard', { replace: true })
+  }, [isAuthenticated, navigate])
   const cm = getClassMap()
   const { t } = useTranslation()
   return (

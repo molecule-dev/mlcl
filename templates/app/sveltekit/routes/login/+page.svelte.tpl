@@ -28,7 +28,7 @@
   // written by the guard from a real location, so it names a route.
   const from = $derived.by(() => {
     const raw = ($location.state as { from?: { pathname?: string } } | null)?.from?.pathname
-    return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
+    return raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\') ? raw : '/'
   })
   const { status, login } = useLogin()
   const { isAuthenticated } = useAuth()
@@ -37,6 +37,7 @@
   let password = $state('')
 {{#feature two-factor}}
   let twoFactorToken = $state('')
+  let twoFactorRequired = $state(false)
 {{/feature}}
 
   // Route into the app whenever a session exists — covers the OAuth callback
@@ -50,15 +51,17 @@
 
   async function handleSubmit(): Promise<void> {
 {{#feature two-factor}}
-    // The 2FA field is always rendered; only send a token when the user
-    // typed one (a 2FA-enabled account gets `twoFactorRequired` back and
-    // stays on this page until a valid code is entered).
+    // Progressive 2FA disclosure: only reveal the authenticator code field when
+    // the server challenges this account with `twoFactorRequired`.
     const result = await login({
       email,
       password,
       ...(twoFactorToken.trim() ? { twoFactorToken: twoFactorToken.trim() } : {}),
     })
-    if (result.twoFactorRequired) return
+    if (result.twoFactorRequired) {
+      twoFactorRequired = true
+      return
+    }
 {{/feature}}
 {{^feature two-factor}}
     await login({ email, password })
@@ -80,10 +83,8 @@
     </div>
   </header>
   <main class={cm.authPageBody}>
-    <!-- Screen-reader-only page heading — every page needs exactly one h1
-        (axe page-has-heading-one); the visual design has no heading. -->
-    <h1 class={cm.srOnly}>{t('auth.login.logIn')}</h1>
     <div class={cm.authFormWrapper}>
+      <h1 class={cm.cn(cm.pageHeaderTitle, cm.authField)}>{t('auth.login.logIn')}</h1>
       <Form onFormSubmit={handleSubmit}>
         <div class={cm.authField}>
           <FloatingInput
@@ -110,34 +111,40 @@
           />
         </div>
 {{#feature two-factor}}
-        <div class={cm.authField}>
-          <FloatingInput
-            id="login-two-factor"
-            name="twoFactorToken"
-            type="number"
-            value={twoFactorToken}
-            onChange={(e) => (twoFactorToken = (e.target as HTMLInputElement).value)}
-            autocomplete="one-time-code"
-            placeholder={t('auth.login.twoFactor')}
-          />
-        </div>
+        {#if twoFactorRequired}
+          <div class={cm.authField}>
+            <FloatingInput
+              id="login-two-factor"
+              name="twoFactorToken"
+              type="text"
+              inputmode="numeric"
+              value={twoFactorToken}
+              onChange={(e) => (twoFactorToken = (e.target as HTMLInputElement).value)}
+              autocomplete="one-time-code"
+              required
+              placeholder={t('auth.login.twoFactor')}
+            />
+          </div>
+          <div class={cm.authFormError} role="alert">
+            {t('user.error.tokenRequired', undefined, {
+              defaultValue: 'Token is required.',
+            })}
+          </div>
+        {/if}
 {{/feature}}
         <div class={cm.authButtonRow}>
-          <Link
-            to="/signup"
-            state={$location.state}
-            class={cm.cn(
-              cm.button({ variant: 'solid', size: 'lg' }),
-              isLoggingIn ? cm.authHidden : cm.authLoginSignup,
-            )}
-            aria-disabled={isLoggingIn || undefined}
-            tabindex={isLoggingIn ? -1 : undefined}
-            onclick={(event) => {
-              if (isLoggingIn) event.preventDefault()
-            }}
-          >
-            {t('auth.login.signUp')}
-          </Link>
+          {#if !isLoggingIn}
+            <Link
+              to="/signup"
+              state={$location.state}
+              class={cm.cn(
+                cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                cm.authLoginSignup,
+              )}
+            >
+              {t('auth.login.signUp')}
+            </Link>
+          {/if}
           <Button
             type="submit"
             size="lg"

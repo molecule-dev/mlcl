@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
 import { useLegalModals } from '@molecule/app-legal-pages-react'
-import { useLogin, useTranslation } from '@molecule/app-react'
+import { useIsAuthenticated, useLogin, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -18,6 +18,10 @@ export function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard'
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate(from, { replace: true })
+  }, [isAuthenticated, navigate, from])
   const { status, error, login } = useLogin()
   // Privacy/Terms open IN-PLACE modals instead of navigating away — the
   // bonded legal HTML is pre-loaded via loadContent before each modal opens.

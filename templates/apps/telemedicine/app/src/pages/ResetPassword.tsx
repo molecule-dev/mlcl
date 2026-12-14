@@ -46,7 +46,7 @@ export function ResetPassword() {
       await confirmReset({ token, password })
       await login({ email, password })
       clearAuthForm()
-      navigate('/', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (_error) {
       // Error tracked in hook state
     }

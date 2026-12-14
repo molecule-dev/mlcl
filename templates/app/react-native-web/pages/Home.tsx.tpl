@@ -19,10 +19,10 @@ export function Home() {
 
   return (
     <div className={cm.cn(cm.textCenter, cm.sp('py', 12))}>
-      <h2 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
+      <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('home.greeting')}
         {user?.name || user?.email || t('home.world')}!
-      </h2>
+      </h1>
     </div>
   )
 }

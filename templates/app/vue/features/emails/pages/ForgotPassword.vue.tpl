@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 
 import { getClassMap } from '@molecule/app-ui'
-import { Button, Flex } from '@molecule/app-ui-vue'
-import { usePasswordReset, useRouter, useTranslation } from '@molecule/app-vue'
+import { Button, Flex, Form } from '@molecule/app-ui-vue'
+import { Link as AppLink, usePasswordReset, useTranslation } from '@molecule/app-vue'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import { FloatingInput } from '../components/FloatingInput.js'
@@ -15,8 +15,7 @@ import { ThemeToggle } from '../components/ThemeToggle.js'
 
 const cm = getClassMap()
 const { t } = useTranslation()
-const { navigate } = useRouter()
-const { requestStatus, requestError, requestReset } = usePasswordReset()
+const { requestStatus, requestReset } = usePasswordReset()
 const email = ref('')
 const submitted = ref(false)
 const message = ref('')
@@ -24,13 +23,9 @@ const message = ref('')
 const isSubmitting = computed(() => requestStatus.value === 'pending')
 
 async function handleSubmit(): Promise<void> {
-  try {
-    await requestReset({ email: email.value })
-    message.value = t('auth.forgotPassword.success')
-    submitted.value = true
-  } catch (_error) {
-    // Error tracked in hook state
-  }
+  await requestReset({ email: email.value })
+  message.value = t('auth.forgotPassword.success')
+  submitted.value = true
 }
 </script>
 
@@ -54,70 +49,77 @@ async function handleSubmit(): Promise<void> {
       </div>
     </header>
     <main :class="cm.authPageBody">
-      <!-- Screen-reader-only page heading — every page needs exactly one h1
-          (axe page-has-heading-one); the visual design has no heading. -->
-      <h1 :class="cm.srOnly">{{ t('auth.login.forgotPassword') }}</h1>
       <div :class="cm.authFormWrapper">
+        <h1 :class="cm.cn(cm.pageHeaderTitle, cm.authField)">
+          {{ t('auth.login.forgotPassword') }}
+        </h1>
         <template v-if="!submitted">
-          <form @submit.prevent="handleSubmit">
+          <Form @form-submit="handleSubmit">
             <div :class="cm.authField">
               <FloatingInput
+                id="forgot-password-email"
+                name="email"
                 :value="email"
                 type="email"
                 autocomplete="email"
                 required
                 :placeholder="t('auth.forgotPassword.email')"
-                @change="email = ($event.target as HTMLInputElement).value"
+                @value-change="email = $event"
               />
             </div>
             <div :class="cm.authButtonRow">
-              <Button
-                type="button"
-                size="lg"
-                color="secondary"
-                :class="cm.authBackButton"
+              <AppLink
+                v-if="!isSubmitting"
+                to="/login"
+                :class="
+                  cm.cn(
+                    cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                    cm.authBackButton,
+                  )
+                "
                 :aria-label="t('common.goBack')"
-                @click="navigate('/login')"
               >
                 <Icon name="arrow-left" :size="25" />
-              </Button>
+              </AppLink>
               <Button
                 type="submit"
                 size="lg"
-                color="success"
-                :class="cm.authSubmitButton"
+                color="primary"
+                :class="isSubmitting ? cm.authLoginSubmitFull : cm.authSubmitButton"
                 :disabled="isSubmitting"
               >
                 {{ isSubmitting ? t('auth.forgotPassword.submitting') : t('common.submit') }}
               </Button>
             </div>
-          </form>
-          <div v-if="requestError" role="alert" :class="cm.authFormError">
-            {{ requestError.message }}
-          </div>
+          </Form>
         </template>
         <template v-else>
           <p :class="cm.authField">{{ message }}</p>
           <div :class="cm.authButtonRow">
-            <Button
-              type="button"
-              size="lg"
-              color="secondary"
-              :class="cm.authBackButton"
+            <AppLink
+              to="/login"
+              :class="
+                cm.cn(
+                  cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+                  cm.authBackButton,
+                )
+              "
               :aria-label="t('common.goBack')"
-              @click="navigate('/login')"
             >
               <Icon name="arrow-left" :size="25" />
-            </Button>
-            <Button
-              size="lg"
-              color="success"
-              :class="cm.authSubmitButton"
-              @click="navigate('/reset-password')"
+            </AppLink>
+            <AppLink
+              to="/reset-password"
+              :class="
+                cm.cn(
+                  cm.button({ variant: 'solid', color: 'primary', size: 'lg' }),
+                  cm.authSubmitButton,
+                )
+              "
             >
               {{ t('common.continue') }}
               <Icon name="arrow-right" :size="20" :class="cm.authArrowIcon" />
-            </Button>
+            </AppLink>
           </div>
         </template>
       </div>

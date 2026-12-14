@@ -1,10 +1,12 @@
-import { Component, effect } from '@angular/core'
+import { Component, effect, inject } from '@angular/core'
+import { Router, RouterLink } from '@angular/router'
 
 import { useAuth, useNavigate, useSignup, useTranslation } from '@molecule/app-angular'
 import { getClassMap } from '@molecule/app-ui'
 import { Button, Flex, Form } from '@molecule/app-ui-angular'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
+import { getSafeRedirectFrom } from '../components/auth.guard.js'
 import { FloatingInput } from '../components/floating-input.component.js'
 {{#feature footer}}
 import { FooterComponent } from '../components/footer.component.js'
@@ -34,19 +36,29 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
     Form,
     Icon,
     OAuthButtonsComponent,
+    RouterLink,
     ThemeToggle,
   ],
 {{/feature}}
 {{^feature footer}}
-  imports: [Button, Flex, FloatingInput, Form, Icon, OAuthButtonsComponent, ThemeToggle],
+  imports: [
+    Button,
+    Flex,
+    FloatingInput,
+    Form,
+    Icon,
+    OAuthButtonsComponent,
+    RouterLink,
+    ThemeToggle,
+  ],
 {{/feature}}
 {{/feature}}
 {{^feature oauth}}
 {{#feature footer}}
-  imports: [Button, Flex, FloatingInput, FooterComponent, Form, Icon, ThemeToggle],
+  imports: [Button, Flex, FloatingInput, FooterComponent, Form, Icon, RouterLink, ThemeToggle],
 {{/feature}}
 {{^feature footer}}
-  imports: [Button, Flex, FloatingInput, Form, Icon, ThemeToggle],
+  imports: [Button, Flex, FloatingInput, Form, Icon, RouterLink, ThemeToggle],
 {{/feature}}
 {{/feature}}
   template: `
@@ -69,17 +81,17 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
         </div>
       </header>
       <main [class]="cm.authPageBody">
-        <!-- Screen-reader-only page heading — every page needs exactly one h1
-            (axe page-has-heading-one); the visual design has no heading. -->
-        <h1 [class]="cm.srOnly">{{ t('auth.signup.signUp') }}</h1>
         <div [class]="cm.authFormWrapper">
+          <h1 [class]="cm.cn(cm.pageHeaderTitle, cm.authField)">{{ t('auth.signup.signUp') }}</h1>
           <form mol-form [onFormSubmit]="handleSubmit">
             <div [class]="cm.authField">
               <span
                 mol-floating-input
+                id="signup-email"
+                name="email"
                 type="email"
                 [value]="email"
-                (change)="email = inputValue($event)"
+                (valueChange)="email = $event"
                 autocomplete="email"
                 required
                 [placeholder]="t('auth.signup.email')"
@@ -88,42 +100,48 @@ import { ThemeToggle } from '../components/theme-toggle.component.js'
             <div [class]="cm.authField">
               <span
                 mol-floating-input
+                id="signup-password"
+                name="password"
                 type="password"
                 [value]="password"
-                (change)="password = inputValue($event)"
+                (valueChange)="password = $event"
                 autocomplete="new-password"
+                minlength="8"
+                aria-describedby="signup-password-hint"
                 required
                 [placeholder]="t('auth.signup.password')"
               ></span>
+              <p id="signup-password-hint" [class]="cm.textMuted">{{ passwordHint() }}</p>
             </div>
             <div [class]="cm.authField">
               <span
                 mol-floating-input
+                id="signup-name"
+                name="name"
                 type="text"
                 [value]="name"
-                (change)="name = inputValue($event)"
+                (valueChange)="name = $event"
                 autocomplete="name"
                 [placeholder]="t('auth.signup.name')"
               ></span>
             </div>
             <div [class]="cm.authButtonRow">
-              <button
-                mol-button
-                type="button"
-                size="lg"
-                color="secondary"
-                [className]="cm.authBackButton"
-                (click)="navigateToLogin()"
-                [attr.aria-label]="t('common.goBack')"
-              >
-                <svg mol-icon-root name="arrow-left" [size]="25"></svg>
-              </button>
+              @if (!isSigningUp()) {
+                <a
+                  routerLink="/login"
+                  [state]="redirectState"
+                  [class]="backButtonClass()"
+                  [attr.aria-label]="t('common.goBack')"
+                >
+                  <svg mol-icon-root name="arrow-left" [size]="25"></svg>
+                </a>
+              }
               <button
                 mol-button
                 type="submit"
                 size="lg"
-                color="success"
-                [className]="cm.authSubmitButton"
+                color="primary"
+                [className]="isSigningUp() ? cm.authLoginSubmitFull : cm.authSubmitButton"
                 [disabled]="isSigningUp()"
               >
                 {{ isSigningUp() ? t('auth.signup.signingUp') : t('auth.signup.signUp') }}
@@ -146,6 +164,13 @@ export class SignupComponent {
   private readonly signup = useSignup()
   private readonly navigate = useNavigate()
   private readonly i18n = useTranslation()
+  private readonly router = inject(Router)
+
+  /** The page to return to after signing up. */
+  private readonly from: string
+
+  /** State preserved when returning to the login page. */
+  protected readonly redirectState: { from: { pathname: string } } | undefined
 
   /** The bonded ClassMap (styling tokens resolve at render time). */
   protected readonly cm = getClassMap()
@@ -166,12 +191,31 @@ export class SignupComponent {
   protected name = ''
 
   constructor() {
+    this.from = getSafeRedirectFrom(this.router.getCurrentNavigation()?.extras.state)
+    this.redirectState = this.from !== '/' ? { from: { pathname: this.from } } : undefined
     // Route into the app whenever a session exists — covers the OAuth callback
     // completing on this page (its exchange sets auth state without a submit)
     // and an already-authenticated user landing on /signup directly.
     effect(() => {
-      if (this.auth.isAuthenticated()) this.navigate('/', { replace: true })
+      if (this.auth.isAuthenticated()) this.navigate(this.from, { replace: true })
     })
+  }
+
+  /** Password minimum-length helper copy. */
+  protected passwordHint(): string {
+    return this.t(
+      'forms.minLength',
+      { minLength: 8 },
+      { defaultValue: 'Must be at least 8 characters' },
+    )
+  }
+
+  /** Back-link button classes. */
+  protected backButtonClass(): string {
+    return this.cm.cn(
+      this.cm.button({ variant: 'solid', color: 'secondary', size: 'lg' }),
+      this.cm.authBackButton,
+    )
   }
 
   /** Whether a signup request is in flight (React's `status === 'pending'`). */
@@ -191,21 +235,6 @@ export class SignupComponent {
       password: this.password,
       name: this.name || undefined,
     })
-    this.navigate('/', { replace: true })
-  }
-
-  /**
-   * Reads the typed value from the input event the UI FloatingInput re-emits.
-   *
-   * @param event - The native input event.
-   * @returns The typed value.
-   */
-  protected inputValue(event: Event): string {
-    return (event.target as HTMLInputElement).value
-  }
-
-  /** Returns to the login page. */
-  protected navigateToLogin(): void {
-    this.navigate('/login')
+    this.navigate(this.from, { replace: true })
   }
 }

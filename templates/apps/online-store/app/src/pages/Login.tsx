@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
 import { OAuthProviderLogo } from '@molecule/app-oauth-logos-react'
-import { useAuth, useTranslation } from '@molecule/app-react'
+import { useAuth, useIsAuthenticated, useTranslation } from '@molecule/app-react'
 
 import { APP_NAME } from '../branding.js'
 import { API_BASE_URL, oauthConfig } from '../config.js'
@@ -14,6 +15,10 @@ function startOAuth(provider: string) {
 
 export function Login() {
   const navigate = useNavigate()
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/', { replace: true })
+  }, [isAuthenticated, navigate])
   // Inter is served locally (index.html @font-face) — never load it from Google.
   // Apply it to the body for page-level consistency while this page is mounted.
   React.useEffect(() => {

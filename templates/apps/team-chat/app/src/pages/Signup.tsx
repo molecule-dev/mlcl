@@ -1,12 +1,12 @@
 // Phase 1 — derived copy from Login (same stitch: design-team-chat-login.html).
 // Phase 4 wires it to this screen's own auth flow.
 // Do not hand-edit; Phase 2 will extract sections one at a time.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuthFormState } from '@molecule/app-auth-shell-react'
 import { LegalModalLinks } from '@molecule/app-legal-pages-react'
-import { useAuth, useTranslation } from '@molecule/app-react'
+import { useAuth, useIsAuthenticated, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
@@ -17,6 +17,10 @@ function Signup() {
   const { t } = useTranslation()
   const { register } = useAuth()
   const navigate = useNavigate()
+  const isAuthenticated = useIsAuthenticated()
+  useEffect(() => {
+    if (isAuthenticated) navigate('/', { replace: true })
+  }, [isAuthenticated, navigate])
   // Cross-view auth form persistence via the shared @molecule hook: the
   // non-secret identity fields (email, name) are shared across the auth
   // views (Login/Signup/Forgot/Reset) and cleared on success. Secrets
