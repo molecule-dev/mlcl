@@ -40195,7 +40195,21 @@
       "stack": "app",
       "exports": [
         "AchievementCard",
-        "AchievementCardProps"
+        "AchievementCardIcon",
+        "AchievementCardBody",
+        "AchievementCardHeader",
+        "AchievementCardTitle",
+        "AchievementCardTier",
+        "AchievementCardDescription",
+        "AchievementCardStatus",
+        "AchievementCardProps",
+        "AchievementCardIconProps",
+        "AchievementCardBodyProps",
+        "AchievementCardHeaderProps",
+        "AchievementCardTitleProps",
+        "AchievementCardTierProps",
+        "AchievementCardDescriptionProps",
+        "AchievementCardStatusProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -40237,8 +40251,22 @@
       "description": "Badge / achievement unlock card with icon + name + description + earned-at",
       "stack": "app",
       "exports": [
+        "AchievementCardIcon",
+        "AchievementCardBody",
+        "AchievementCardHeader",
+        "AchievementCardTitle",
+        "AchievementCardTier",
+        "AchievementCardDescription",
+        "AchievementCardStatus",
+        "AchievementCard",
         "AchievementCardProps",
-        "AchievementCard"
+        "AchievementCardIconProps",
+        "AchievementCardBodyProps",
+        "AchievementCardHeaderProps",
+        "AchievementCardTitleProps",
+        "AchievementCardTierProps",
+        "AchievementCardDescriptionProps",
+        "AchievementCardStatusProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -40277,8 +40305,22 @@
       "description": "Badge / achievement unlock card with icon + name + description + earned-at",
       "stack": "app",
       "exports": [
+        "AchievementCardIcon",
+        "AchievementCardBody",
+        "AchievementCardHeader",
+        "AchievementCardTitle",
+        "AchievementCardTier",
+        "AchievementCardDescription",
+        "AchievementCardStatus",
         "AchievementCard",
-        "AchievementCardProps"
+        "AchievementCardProps",
+        "AchievementCardIconProps",
+        "AchievementCardBodyProps",
+        "AchievementCardHeaderProps",
+        "AchievementCardTitleProps",
+        "AchievementCardTierProps",
+        "AchievementCardDescriptionProps",
+        "AchievementCardStatusProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -40317,7 +40359,21 @@
       "stack": "app",
       "exports": [
         "AchievementCard",
-        "AchievementCardProps"
+        "AchievementCardBody",
+        "AchievementCardDescription",
+        "AchievementCardHeader",
+        "AchievementCardIcon",
+        "AchievementCardStatus",
+        "AchievementCardTier",
+        "AchievementCardTitle",
+        "AchievementCardProps",
+        "AchievementCardIconProps",
+        "AchievementCardBodyProps",
+        "AchievementCardHeaderProps",
+        "AchievementCardTitleProps",
+        "AchievementCardTierProps",
+        "AchievementCardDescriptionProps",
+        "AchievementCardStatusProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -40355,8 +40411,22 @@
       "description": "Badge / achievement unlock card with icon + name + description + earned-at",
       "stack": "app",
       "exports": [
+        "AchievementCardIcon",
+        "AchievementCardBody",
+        "AchievementCardHeader",
+        "AchievementCardTitle",
+        "AchievementCardTier",
+        "AchievementCardDescription",
+        "AchievementCardStatus",
         "AchievementCard",
-        "AchievementCardProps"
+        "AchievementCardProps",
+        "AchievementCardIconProps",
+        "AchievementCardBodyProps",
+        "AchievementCardHeaderProps",
+        "AchievementCardTitleProps",
+        "AchievementCardTierProps",
+        "AchievementCardDescriptionProps",
+        "AchievementCardStatusProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -41014,9 +41084,19 @@
       "description": "Formatted multi-line address card with edit/delete actions",
       "stack": "app",
       "exports": [
-        "Address",
         "AddressDisplay",
-        "AddressDisplayProps"
+        "AddressDisplayLeading",
+        "AddressDisplayBody",
+        "AddressDisplayName",
+        "AddressDisplayLines",
+        "AddressDisplayActions",
+        "Address",
+        "AddressDisplayProps",
+        "AddressDisplayLeadingProps",
+        "AddressDisplayBodyProps",
+        "AddressDisplayNameProps",
+        "AddressDisplayLinesProps",
+        "AddressDisplayActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -41056,9 +41136,19 @@
       "description": "Formatted multi-line address card with edit/delete actions",
       "stack": "app",
       "exports": [
+        "AddressDisplayLeading",
+        "AddressDisplayBody",
+        "AddressDisplayName",
+        "AddressDisplayLines",
+        "AddressDisplayActions",
+        "AddressDisplay",
         "Address",
         "AddressDisplayProps",
-        "AddressDisplay"
+        "AddressDisplayLeadingProps",
+        "AddressDisplayBodyProps",
+        "AddressDisplayNameProps",
+        "AddressDisplayLinesProps",
+        "AddressDisplayActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -41095,9 +41185,19 @@
       "description": "Formatted multi-line address card with edit/delete actions",
       "stack": "app",
       "exports": [
-        "Address",
+        "AddressDisplayLeading",
+        "AddressDisplayBody",
+        "AddressDisplayName",
+        "AddressDisplayLines",
+        "AddressDisplayActions",
         "AddressDisplay",
-        "AddressDisplayProps"
+        "Address",
+        "AddressDisplayProps",
+        "AddressDisplayLeadingProps",
+        "AddressDisplayBodyProps",
+        "AddressDisplayNameProps",
+        "AddressDisplayLinesProps",
+        "AddressDisplayActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -41133,9 +41233,19 @@
       "description": "Formatted multi-line address card with edit/delete actions",
       "stack": "app",
       "exports": [
-        "Address",
         "AddressDisplay",
-        "AddressDisplayProps"
+        "AddressDisplayActions",
+        "AddressDisplayBody",
+        "AddressDisplayLeading",
+        "AddressDisplayLines",
+        "AddressDisplayName",
+        "Address",
+        "AddressDisplayProps",
+        "AddressDisplayLeadingProps",
+        "AddressDisplayBodyProps",
+        "AddressDisplayNameProps",
+        "AddressDisplayLinesProps",
+        "AddressDisplayActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -41171,9 +41281,19 @@
       "description": "Formatted multi-line address card with edit/delete actions",
       "stack": "app",
       "exports": [
-        "Address",
+        "AddressDisplayLeading",
+        "AddressDisplayBody",
+        "AddressDisplayName",
+        "AddressDisplayLines",
+        "AddressDisplayActions",
         "AddressDisplay",
-        "AddressDisplayProps"
+        "Address",
+        "AddressDisplayProps",
+        "AddressDisplayLeadingProps",
+        "AddressDisplayBodyProps",
+        "AddressDisplayNameProps",
+        "AddressDisplayLinesProps",
+        "AddressDisplayActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -43720,7 +43840,17 @@
       "stack": "app",
       "exports": [
         "AudioPlayer",
-        "AudioPlayerProps"
+        "AudioPlayerHeader",
+        "AudioPlayerTitle",
+        "AudioPlayerSubtitle",
+        "AudioPlayerVisualizer",
+        "AudioPlayerControls",
+        "AudioPlayerProps",
+        "AudioPlayerHeaderProps",
+        "AudioPlayerTitleProps",
+        "AudioPlayerSubtitleProps",
+        "AudioPlayerVisualizerProps",
+        "AudioPlayerControlsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -43760,8 +43890,18 @@
       "description": "Audio player for React DOM and React Native with play, pause, seek, mute, and captions.",
       "stack": "app",
       "exports": [
-        "AudioPlayerProps",
-        "AudioPlayer"
+        "AudioPlayer",
+        "AudioPlayerControls",
+        "AudioPlayerControlsProps",
+        "AudioPlayerHeader",
+        "AudioPlayerHeaderProps",
+        "AudioPlayerSubtitle",
+        "AudioPlayerSubtitleProps",
+        "AudioPlayerTitle",
+        "AudioPlayerTitleProps",
+        "AudioPlayerVisualizer",
+        "AudioPlayerVisualizerProps",
+        "AudioPlayerProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -43804,8 +43944,18 @@
       "description": "HTML5 audio player chrome — play/pause, scrub, time, mute toggle, optional visualizer slot",
       "stack": "app",
       "exports": [
+        "AudioPlayerHeader",
+        "AudioPlayerTitle",
+        "AudioPlayerSubtitle",
+        "AudioPlayerVisualizer",
+        "AudioPlayerControls",
         "AudioPlayer",
-        "AudioPlayerProps"
+        "AudioPlayerProps",
+        "AudioPlayerHeaderProps",
+        "AudioPlayerTitleProps",
+        "AudioPlayerSubtitleProps",
+        "AudioPlayerVisualizerProps",
+        "AudioPlayerControlsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -43842,7 +43992,17 @@
       "stack": "app",
       "exports": [
         "AudioPlayer",
-        "AudioPlayerProps"
+        "AudioPlayerControls",
+        "AudioPlayerHeader",
+        "AudioPlayerSubtitle",
+        "AudioPlayerTitle",
+        "AudioPlayerVisualizer",
+        "AudioPlayerProps",
+        "AudioPlayerHeaderProps",
+        "AudioPlayerTitleProps",
+        "AudioPlayerSubtitleProps",
+        "AudioPlayerVisualizerProps",
+        "AudioPlayerControlsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -43878,8 +44038,18 @@
       "description": "HTML5 audio player chrome — play/pause, scrub, time, mute toggle, optional visualizer slot",
       "stack": "app",
       "exports": [
+        "AudioPlayerHeader",
+        "AudioPlayerTitle",
+        "AudioPlayerSubtitle",
+        "AudioPlayerVisualizer",
+        "AudioPlayerControls",
         "AudioPlayer",
-        "AudioPlayerProps"
+        "AudioPlayerProps",
+        "AudioPlayerHeaderProps",
+        "AudioPlayerTitleProps",
+        "AudioPlayerSubtitleProps",
+        "AudioPlayerVisualizerProps",
+        "AudioPlayerControlsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -45161,34 +45331,36 @@
       "description": "Auth-page layout shell — centered card with heading/subheading/form/footer + back-link below. Composable children for per-app decorative background + brand mark.",
       "stack": "app",
       "exports": [
-        "AuthFormFields",
-        "AuthFormState",
+        "useAuthFormStateContext",
         "AuthFormStateProvider",
-        "AuthFormStateProviderProps",
         "AuthShell",
-        "AuthShellBackLink",
-        "AuthShellBackLinkProps",
-        "AuthShellCard",
-        "AuthShellCardColumn",
-        "AuthShellCardColumnProps",
-        "AuthShellCardProps",
         "AuthShellContainer",
-        "AuthShellContainerProps",
         "AuthShellDecoration",
-        "AuthShellFooter",
+        "AuthShellCard",
         "AuthShellHeading",
-        "AuthShellHeadingProps",
-        "AuthShellPanel",
-        "AuthShellPanelProps",
-        "AuthShellProps",
+        "AuthShellFooter",
+        "AuthShellBackLink",
         "AuthShellSplit",
-        "AuthShellSplitProps",
         "AuthShellSplitRow",
-        "AuthShellSplitRowProps",
-        "DEFAULT_AUTH_FORM_STATE_KEY",
+        "AuthShellPanel",
+        "AuthShellCardColumn",
+        "AuthFormFields",
         "UseAuthFormStateOptions",
+        "AuthFormState",
+        "AuthFormStateProviderProps",
+        "AuthShellDecorationProps",
+        "AuthShellFooterProps",
+        "AuthShellContainerProps",
+        "AuthShellCardProps",
+        "AuthShellHeadingProps",
+        "AuthShellBackLinkProps",
+        "AuthShellSplitProps",
+        "AuthShellSplitRowProps",
+        "AuthShellPanelProps",
+        "AuthShellCardColumnProps",
+        "AuthShellProps",
         "useAuthFormState",
-        "useAuthFormStateContext"
+        "DEFAULT_AUTH_FORM_STATE_KEY"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -45234,34 +45406,36 @@
       "description": "Auth-page layout shell — centered card with heading/subheading/form/footer + back-link below. Composable children for per-app decorative background + brand mark.",
       "stack": "app",
       "exports": [
-        "AuthFormStateProviderProps",
         "AuthFormStateProvider",
         "useAuthFormStateContext",
-        "AuthShellContainerProps",
+        "AuthFormStateProviderProps",
         "AuthShellContainer",
         "AuthShellDecoration",
-        "AuthShellCardProps",
         "AuthShellCard",
-        "AuthShellHeadingProps",
         "AuthShellHeading",
         "AuthShellFooter",
-        "AuthShellBackLinkProps",
         "AuthShellBackLink",
-        "AuthShellSplitProps",
         "AuthShellSplit",
-        "AuthShellSplitRowProps",
         "AuthShellSplitRow",
-        "AuthShellPanelProps",
         "AuthShellPanel",
-        "AuthShellCardColumnProps",
         "AuthShellCardColumn",
-        "AuthShellProps",
         "AuthShell",
+        "AuthShellContainerProps",
+        "AuthShellDecorationProps",
+        "AuthShellCardProps",
+        "AuthShellHeadingProps",
+        "AuthShellFooterProps",
+        "AuthShellBackLinkProps",
+        "AuthShellSplitProps",
+        "AuthShellSplitRowProps",
+        "AuthShellPanelProps",
+        "AuthShellCardColumnProps",
+        "AuthShellProps",
+        "useAuthFormState",
         "AuthFormFields",
         "UseAuthFormStateOptions",
         "AuthFormState",
-        "DEFAULT_AUTH_FORM_STATE_KEY",
-        "useAuthFormState"
+        "DEFAULT_AUTH_FORM_STATE_KEY"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -45304,34 +45478,36 @@
       "description": "Auth-page layout shell — centered card with heading/subheading/form/footer + back-link below. Composable children for per-app decorative background + brand mark.",
       "stack": "app",
       "exports": [
-        "AuthFormFields",
-        "AuthFormState",
         "AuthFormStateProvider",
-        "AuthFormStateProviderProps",
-        "AuthShell",
-        "AuthShellBackLink",
-        "AuthShellBackLinkProps",
-        "AuthShellCard",
-        "AuthShellCardColumn",
-        "AuthShellCardColumnProps",
-        "AuthShellCardProps",
+        "useAuthFormStateContext",
         "AuthShellContainer",
-        "AuthShellContainerProps",
         "AuthShellDecoration",
-        "AuthShellFooter",
+        "AuthShellCard",
         "AuthShellHeading",
-        "AuthShellHeadingProps",
-        "AuthShellPanel",
-        "AuthShellPanelProps",
-        "AuthShellProps",
+        "AuthShellFooter",
+        "AuthShellBackLink",
         "AuthShellSplit",
-        "AuthShellSplitProps",
         "AuthShellSplitRow",
-        "AuthShellSplitRowProps",
-        "DEFAULT_AUTH_FORM_STATE_KEY",
+        "AuthShellPanel",
+        "AuthShellCardColumn",
+        "AuthShell",
+        "AuthFormFields",
         "UseAuthFormStateOptions",
+        "AuthFormState",
+        "AuthFormStateProviderProps",
+        "AuthShellDecorationProps",
+        "AuthShellFooterProps",
+        "AuthShellContainerProps",
+        "AuthShellCardProps",
+        "AuthShellHeadingProps",
+        "AuthShellBackLinkProps",
+        "AuthShellSplitProps",
+        "AuthShellSplitRowProps",
+        "AuthShellPanelProps",
+        "AuthShellCardColumnProps",
+        "AuthShellProps",
         "useAuthFormState",
-        "useAuthFormStateContext"
+        "DEFAULT_AUTH_FORM_STATE_KEY"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -45373,34 +45549,36 @@
       "description": "Auth-page layout shell — centered card with heading/subheading/form/footer + back-link below. Composable children for per-app decorative background + brand mark.",
       "stack": "app",
       "exports": [
-        "AuthFormFields",
-        "AuthFormState",
         "AuthFormStateProvider",
-        "AuthFormStateProviderProps",
         "AuthShell",
         "AuthShellBackLink",
-        "AuthShellBackLinkProps",
         "AuthShellCard",
         "AuthShellCardColumn",
-        "AuthShellCardColumnProps",
-        "AuthShellCardProps",
         "AuthShellContainer",
-        "AuthShellContainerProps",
         "AuthShellDecoration",
         "AuthShellFooter",
         "AuthShellHeading",
-        "AuthShellHeadingProps",
         "AuthShellPanel",
-        "AuthShellPanelProps",
-        "AuthShellProps",
         "AuthShellSplit",
-        "AuthShellSplitProps",
         "AuthShellSplitRow",
-        "AuthShellSplitRowProps",
-        "DEFAULT_AUTH_FORM_STATE_KEY",
+        "useAuthFormStateContext",
+        "AuthFormFields",
         "UseAuthFormStateOptions",
+        "AuthFormState",
+        "AuthFormStateProviderProps",
+        "AuthShellDecorationProps",
+        "AuthShellFooterProps",
+        "AuthShellContainerProps",
+        "AuthShellCardProps",
+        "AuthShellHeadingProps",
+        "AuthShellBackLinkProps",
+        "AuthShellSplitProps",
+        "AuthShellSplitRowProps",
+        "AuthShellPanelProps",
+        "AuthShellCardColumnProps",
+        "AuthShellProps",
         "useAuthFormState",
-        "useAuthFormStateContext"
+        "DEFAULT_AUTH_FORM_STATE_KEY"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -45442,34 +45620,36 @@
       "description": "Auth-page layout shell — centered card with heading/subheading/form/footer + back-link below. Composable children for per-app decorative background + brand mark.",
       "stack": "app",
       "exports": [
-        "AuthFormFields",
-        "AuthFormState",
+        "useAuthFormStateContext",
         "AuthFormStateProvider",
-        "AuthFormStateProviderProps",
-        "AuthShell",
-        "AuthShellBackLink",
-        "AuthShellBackLinkProps",
-        "AuthShellCard",
-        "AuthShellCardColumn",
-        "AuthShellCardColumnProps",
-        "AuthShellCardProps",
         "AuthShellContainer",
-        "AuthShellContainerProps",
         "AuthShellDecoration",
-        "AuthShellFooter",
+        "AuthShellCard",
         "AuthShellHeading",
-        "AuthShellHeadingProps",
-        "AuthShellPanel",
-        "AuthShellPanelProps",
-        "AuthShellProps",
+        "AuthShellFooter",
+        "AuthShellBackLink",
         "AuthShellSplit",
-        "AuthShellSplitProps",
         "AuthShellSplitRow",
-        "AuthShellSplitRowProps",
-        "DEFAULT_AUTH_FORM_STATE_KEY",
+        "AuthShellPanel",
+        "AuthShellCardColumn",
+        "AuthShell",
+        "AuthFormFields",
         "UseAuthFormStateOptions",
+        "AuthFormState",
+        "AuthFormStateProviderProps",
+        "AuthShellDecorationProps",
+        "AuthShellFooterProps",
+        "AuthShellContainerProps",
+        "AuthShellCardProps",
+        "AuthShellHeadingProps",
+        "AuthShellBackLinkProps",
+        "AuthShellSplitProps",
+        "AuthShellSplitRowProps",
+        "AuthShellPanelProps",
+        "AuthShellCardColumnProps",
+        "AuthShellProps",
         "useAuthFormState",
-        "useAuthFormStateContext"
+        "DEFAULT_AUTH_FORM_STATE_KEY"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -45926,8 +46106,14 @@
         "AvatarStack",
         "AvatarStackPerson",
         "AvatarStackProps",
-        "UserChip",
-        "UserChipProps"
+        "UserChipBodyProps",
+        "UserChipNameProps",
+        "UserChipSubtitleProps",
+        "UserChipProps",
+        "UserChipBody",
+        "UserChipName",
+        "UserChipSubtitle",
+        "UserChip"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -45970,11 +46156,17 @@
       "description": "React stacked avatars and user-chip component",
       "stack": "app",
       "exports": [
+        "AvatarStack",
         "AvatarStackPerson",
         "AvatarStackProps",
-        "AvatarStack",
-        "UserChipProps",
-        "UserChip"
+        "UserChipBody",
+        "UserChipName",
+        "UserChipSubtitle",
+        "UserChip",
+        "UserChipBodyProps",
+        "UserChipNameProps",
+        "UserChipSubtitleProps",
+        "UserChipProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -46019,8 +46211,14 @@
         "AvatarStack",
         "AvatarStackPerson",
         "AvatarStackProps",
-        "UserChip",
-        "UserChipProps"
+        "UserChipBodyProps",
+        "UserChipNameProps",
+        "UserChipSubtitleProps",
+        "UserChipProps",
+        "UserChipBody",
+        "UserChipName",
+        "UserChipSubtitle",
+        "UserChip"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -46060,9 +46258,15 @@
       "stack": "app",
       "exports": [
         "AvatarStack",
+        "UserChip",
+        "UserChipBody",
+        "UserChipName",
+        "UserChipSubtitle",
         "AvatarStackPerson",
         "AvatarStackProps",
-        "UserChip",
+        "UserChipBodyProps",
+        "UserChipNameProps",
+        "UserChipSubtitleProps",
         "UserChipProps"
       ],
       "secrets": [],
@@ -46105,8 +46309,14 @@
         "AvatarStack",
         "AvatarStackPerson",
         "AvatarStackProps",
-        "UserChip",
-        "UserChipProps"
+        "UserChipBodyProps",
+        "UserChipNameProps",
+        "UserChipSubtitleProps",
+        "UserChipProps",
+        "UserChipBody",
+        "UserChipName",
+        "UserChipSubtitle",
+        "UserChip"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -46514,24 +46724,25 @@
       "description": "Angular pricing page + checkout flow that consumes /api/billing/* (provided by @molecule/api-entitlements + the @molecule/api-payments capability, any provider bond)",
       "stack": "app",
       "exports": [
-        "BillingActionState",
-        "BillingStatus",
         "BillingStatusBadge",
-        "BillingStatusBadgeProps",
-        "CancelResponse",
-        "CheckoutResponse",
+        "usePricingTiers",
+        "useBillingStatus",
+        "useStartCheckout",
+        "useCancelSubscription",
+        "BillingActionState",
         "LimitsItem",
-        "LimitsItemProps",
         "LimitsList",
         "PricingPage",
-        "PricingPageProps",
-        "PricingTierEntry",
         "PricingTierPrice",
+        "PricingTierEntry",
         "PricingTiersResponse",
-        "useBillingStatus",
-        "useCancelSubscription",
-        "usePricingTiers",
-        "useStartCheckout"
+        "BillingStatus",
+        "CheckoutResponse",
+        "CancelResponse",
+        "BillingStatusBadgeProps",
+        "LimitsListProps",
+        "LimitsItemProps",
+        "PricingPageProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -46574,18 +46785,19 @@
       "description": "React pricing page + checkout flow that consumes /api/billing/* (provided by @molecule/api-entitlements + the @molecule/api-payments capability, any provider bond)",
       "stack": "app",
       "exports": [
-        "BillingStatusBadgeProps",
         "BillingStatusBadge",
+        "BillingStatusBadgeProps",
         "usePricingTiers",
         "useBillingStatus",
-        "BillingActionState",
         "useStartCheckout",
         "useCancelSubscription",
+        "BillingActionState",
         "LimitsList",
-        "LimitsItemProps",
         "LimitsItem",
-        "PricingPageProps",
         "PricingPage",
+        "LimitsListProps",
+        "LimitsItemProps",
+        "PricingPageProps",
         "PricingTierPrice",
         "PricingTierEntry",
         "PricingTiersResponse",
@@ -46631,24 +46843,25 @@
       "description": "Solid pricing page + checkout flow that consumes /api/billing/* (provided by @molecule/api-entitlements + the @molecule/api-payments capability, any provider bond)",
       "stack": "app",
       "exports": [
-        "BillingActionState",
-        "BillingStatus",
-        "BillingStatusBadge",
         "BillingStatusBadgeProps",
-        "CancelResponse",
-        "CheckoutResponse",
-        "LimitsItem",
+        "BillingStatusBadge",
+        "usePricingTiers",
+        "useBillingStatus",
+        "useStartCheckout",
+        "useCancelSubscription",
+        "BillingActionState",
+        "LimitsListProps",
         "LimitsItemProps",
         "LimitsList",
-        "PricingPage",
+        "LimitsItem",
         "PricingPageProps",
-        "PricingTierEntry",
+        "PricingPage",
         "PricingTierPrice",
+        "PricingTierEntry",
         "PricingTiersResponse",
-        "useBillingStatus",
-        "useCancelSubscription",
-        "usePricingTiers",
-        "useStartCheckout"
+        "BillingStatus",
+        "CheckoutResponse",
+        "CancelResponse"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -46687,24 +46900,25 @@
       "description": "Svelte pricing page + checkout flow that consumes /api/billing/* (provided by @molecule/api-entitlements + the @molecule/api-payments capability, any provider bond)",
       "stack": "app",
       "exports": [
-        "BillingActionState",
-        "BillingStatus",
         "BillingStatusBadge",
-        "BillingStatusBadgeProps",
-        "CancelResponse",
-        "CheckoutResponse",
         "LimitsItem",
-        "LimitsItemProps",
         "LimitsList",
         "PricingPage",
-        "PricingPageProps",
-        "PricingTierEntry",
-        "PricingTierPrice",
-        "PricingTiersResponse",
-        "useBillingStatus",
-        "useCancelSubscription",
         "usePricingTiers",
-        "useStartCheckout"
+        "useBillingStatus",
+        "useStartCheckout",
+        "useCancelSubscription",
+        "BillingActionState",
+        "PricingTierPrice",
+        "PricingTierEntry",
+        "PricingTiersResponse",
+        "BillingStatus",
+        "CheckoutResponse",
+        "CancelResponse",
+        "LimitsListProps",
+        "LimitsItemProps",
+        "BillingStatusBadgeProps",
+        "PricingPageProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -46743,24 +46957,25 @@
       "description": "Vue pricing page + checkout flow that consumes /api/billing/* (provided by @molecule/api-entitlements + the @molecule/api-payments capability, any provider bond)",
       "stack": "app",
       "exports": [
-        "BillingActionState",
-        "BillingStatus",
-        "BillingStatusBadge",
         "BillingStatusBadgeProps",
-        "CancelResponse",
-        "CheckoutResponse",
-        "LimitsItem",
-        "LimitsItemProps",
-        "LimitsList",
-        "PricingPage",
-        "PricingPageProps",
-        "PricingTierEntry",
-        "PricingTierPrice",
-        "PricingTiersResponse",
-        "useBillingStatus",
-        "useCancelSubscription",
+        "BillingStatusBadge",
         "usePricingTiers",
-        "useStartCheckout"
+        "useBillingStatus",
+        "useStartCheckout",
+        "useCancelSubscription",
+        "BillingActionState",
+        "LimitsListProps",
+        "LimitsList",
+        "LimitsItemProps",
+        "LimitsItem",
+        "PricingPageProps",
+        "PricingPage",
+        "PricingTierPrice",
+        "PricingTierEntry",
+        "PricingTiersResponse",
+        "BillingStatus",
+        "CheckoutResponse",
+        "CancelResponse"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -49043,9 +49258,23 @@
       "description": "Angular ChartCard and ChartLegend wrappers around @molecule/app-charts",
       "stack": "app",
       "exports": [
+        "ChartCardHeader",
+        "ChartCardTitle",
+        "ChartCardDescription",
+        "ChartCardActions",
+        "ChartCardSummary",
+        "ChartCardBody",
+        "ChartCardFooter",
         "ChartCard",
-        "ChartCardProps",
         "ChartLegend",
+        "ChartCardHeaderProps",
+        "ChartCardTitleProps",
+        "ChartCardDescriptionProps",
+        "ChartCardActionsProps",
+        "ChartCardSummaryProps",
+        "ChartCardBodyProps",
+        "ChartCardFooterProps",
+        "ChartCardProps",
         "ChartLegendItem",
         "ChartLegendProps"
       ],
@@ -49088,11 +49317,25 @@
       "description": "React ChartCard and ChartLegend wrappers around @molecule/app-charts",
       "stack": "app",
       "exports": [
-        "ChartCardProps",
+        "ChartCardHeader",
+        "ChartCardTitle",
+        "ChartCardDescription",
+        "ChartCardActions",
+        "ChartCardSummary",
+        "ChartCardBody",
+        "ChartCardFooter",
         "ChartCard",
+        "ChartCardHeaderProps",
+        "ChartCardTitleProps",
+        "ChartCardDescriptionProps",
+        "ChartCardActionsProps",
+        "ChartCardSummaryProps",
+        "ChartCardBodyProps",
+        "ChartCardFooterProps",
+        "ChartCardProps",
+        "ChartLegend",
         "ChartLegendItem",
-        "ChartLegendProps",
-        "ChartLegend"
+        "ChartLegendProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -49130,9 +49373,23 @@
       "description": "Solid ChartCard and ChartLegend wrappers around @molecule/app-charts",
       "stack": "app",
       "exports": [
+        "ChartCardHeader",
+        "ChartCardTitle",
+        "ChartCardDescription",
+        "ChartCardActions",
+        "ChartCardSummary",
+        "ChartCardBody",
+        "ChartCardFooter",
         "ChartCard",
-        "ChartCardProps",
         "ChartLegend",
+        "ChartCardHeaderProps",
+        "ChartCardTitleProps",
+        "ChartCardDescriptionProps",
+        "ChartCardActionsProps",
+        "ChartCardSummaryProps",
+        "ChartCardBodyProps",
+        "ChartCardFooterProps",
+        "ChartCardProps",
         "ChartLegendItem",
         "ChartLegendProps"
       ],
@@ -49172,8 +49429,22 @@
       "stack": "app",
       "exports": [
         "ChartCard",
-        "ChartCardProps",
+        "ChartCardActions",
+        "ChartCardBody",
+        "ChartCardDescription",
+        "ChartCardFooter",
+        "ChartCardHeader",
+        "ChartCardSummary",
+        "ChartCardTitle",
         "ChartLegend",
+        "ChartCardHeaderProps",
+        "ChartCardTitleProps",
+        "ChartCardDescriptionProps",
+        "ChartCardActionsProps",
+        "ChartCardSummaryProps",
+        "ChartCardBodyProps",
+        "ChartCardFooterProps",
+        "ChartCardProps",
         "ChartLegendItem",
         "ChartLegendProps"
       ],
@@ -49212,9 +49483,23 @@
       "description": "Vue ChartCard and ChartLegend wrappers around @molecule/app-charts",
       "stack": "app",
       "exports": [
+        "ChartCardHeader",
+        "ChartCardTitle",
+        "ChartCardDescription",
+        "ChartCardActions",
+        "ChartCardSummary",
+        "ChartCardBody",
+        "ChartCardFooter",
         "ChartCard",
-        "ChartCardProps",
         "ChartLegend",
+        "ChartCardHeaderProps",
+        "ChartCardTitleProps",
+        "ChartCardDescriptionProps",
+        "ChartCardActionsProps",
+        "ChartCardSummaryProps",
+        "ChartCardBodyProps",
+        "ChartCardFooterProps",
+        "ChartCardProps",
         "ChartLegendItem",
         "ChartLegendProps"
       ],
@@ -49354,12 +49639,18 @@
       "exports": [
         "ChatbotTester",
         "ChatbotTesterInput",
-        "ChatbotTesterInputProps",
         "ChatbotTesterMessages",
-        "ChatbotTesterMessagesProps",
-        "ChatbotTesterProps",
+        "ChatbotTesterBotBar",
+        "ChatbotTesterEmptyState",
+        "ChatbotTesterError",
+        "TesterMessage",
         "TesterBotOption",
-        "TesterMessage"
+        "ChatbotTesterProps",
+        "ChatbotTesterInputProps",
+        "ChatbotTesterMessagesProps",
+        "ChatbotTesterBotBarProps",
+        "ChatbotTesterEmptyStateProps",
+        "ChatbotTesterErrorProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -49400,12 +49691,18 @@
       "description": "Bot-picker + transcript + composer sandbox UI",
       "stack": "app",
       "exports": [
-        "ChatbotTesterProps",
         "ChatbotTester",
-        "ChatbotTesterInputProps",
+        "ChatbotTesterProps",
         "ChatbotTesterInput",
-        "ChatbotTesterMessagesProps",
+        "ChatbotTesterInputProps",
         "ChatbotTesterMessages",
+        "ChatbotTesterMessagesProps",
+        "ChatbotTesterBotBar",
+        "ChatbotTesterEmptyState",
+        "ChatbotTesterError",
+        "ChatbotTesterBotBarProps",
+        "ChatbotTesterEmptyStateProps",
+        "ChatbotTesterErrorProps",
         "TesterMessage",
         "TesterBotOption"
       ],
@@ -49447,12 +49744,18 @@
       "exports": [
         "ChatbotTester",
         "ChatbotTesterInput",
-        "ChatbotTesterInputProps",
         "ChatbotTesterMessages",
-        "ChatbotTesterMessagesProps",
-        "ChatbotTesterProps",
+        "ChatbotTesterBotBar",
+        "ChatbotTesterEmptyState",
+        "ChatbotTesterError",
+        "TesterMessage",
         "TesterBotOption",
-        "TesterMessage"
+        "ChatbotTesterProps",
+        "ChatbotTesterInputProps",
+        "ChatbotTesterMessagesProps",
+        "ChatbotTesterBotBarProps",
+        "ChatbotTesterEmptyStateProps",
+        "ChatbotTesterErrorProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -49490,13 +49793,19 @@
       "stack": "app",
       "exports": [
         "ChatbotTester",
+        "ChatbotTesterBotBar",
+        "ChatbotTesterEmptyState",
+        "ChatbotTesterError",
         "ChatbotTesterInput",
-        "ChatbotTesterInputProps",
         "ChatbotTesterMessages",
-        "ChatbotTesterMessagesProps",
-        "ChatbotTesterProps",
+        "TesterMessage",
         "TesterBotOption",
-        "TesterMessage"
+        "ChatbotTesterProps",
+        "ChatbotTesterInputProps",
+        "ChatbotTesterMessagesProps",
+        "ChatbotTesterBotBarProps",
+        "ChatbotTesterEmptyStateProps",
+        "ChatbotTesterErrorProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -49535,12 +49844,18 @@
       "exports": [
         "ChatbotTester",
         "ChatbotTesterInput",
-        "ChatbotTesterInputProps",
         "ChatbotTesterMessages",
-        "ChatbotTesterMessagesProps",
-        "ChatbotTesterProps",
+        "ChatbotTesterBotBar",
+        "ChatbotTesterEmptyState",
+        "ChatbotTesterError",
+        "TesterMessage",
         "TesterBotOption",
-        "TesterMessage"
+        "ChatbotTesterProps",
+        "ChatbotTesterInputProps",
+        "ChatbotTesterMessagesProps",
+        "ChatbotTesterBotBarProps",
+        "ChatbotTesterEmptyStateProps",
+        "ChatbotTesterErrorProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -50783,9 +51098,17 @@
       "stack": "app",
       "exports": [
         "CollapsibleSection",
-        "CollapsibleSectionProps",
+        "CollapsibleSectionHeader",
+        "CollapsibleSectionTitle",
+        "CollapsibleSectionActions",
+        "CollapsibleSectionBody",
         "ShowMore",
-        "ShowMoreProps"
+        "CollapsibleSectionProps",
+        "ShowMoreProps",
+        "CollapsibleSectionHeaderProps",
+        "CollapsibleSectionTitleProps",
+        "CollapsibleSectionActionsProps",
+        "CollapsibleSectionBodyProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -50825,10 +51148,18 @@
       "description": "Expandable section with optional \"show more / show less\" and count",
       "stack": "app",
       "exports": [
-        "CollapsibleSectionProps",
         "CollapsibleSection",
+        "ShowMore",
+        "CollapsibleSectionProps",
         "ShowMoreProps",
-        "ShowMore"
+        "CollapsibleSectionHeader",
+        "CollapsibleSectionTitle",
+        "CollapsibleSectionActions",
+        "CollapsibleSectionBody",
+        "CollapsibleSectionHeaderProps",
+        "CollapsibleSectionTitleProps",
+        "CollapsibleSectionActionsProps",
+        "CollapsibleSectionBodyProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -50866,9 +51197,17 @@
       "stack": "app",
       "exports": [
         "CollapsibleSection",
-        "CollapsibleSectionProps",
         "ShowMore",
-        "ShowMoreProps"
+        "CollapsibleSectionHeader",
+        "CollapsibleSectionTitle",
+        "CollapsibleSectionActions",
+        "CollapsibleSectionBody",
+        "CollapsibleSectionProps",
+        "ShowMoreProps",
+        "CollapsibleSectionHeaderProps",
+        "CollapsibleSectionTitleProps",
+        "CollapsibleSectionActionsProps",
+        "CollapsibleSectionBodyProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -50905,9 +51244,17 @@
       "stack": "app",
       "exports": [
         "CollapsibleSection",
-        "CollapsibleSectionProps",
+        "CollapsibleSectionActions",
+        "CollapsibleSectionBody",
+        "CollapsibleSectionHeader",
+        "CollapsibleSectionTitle",
         "ShowMore",
-        "ShowMoreProps"
+        "CollapsibleSectionProps",
+        "ShowMoreProps",
+        "CollapsibleSectionHeaderProps",
+        "CollapsibleSectionTitleProps",
+        "CollapsibleSectionActionsProps",
+        "CollapsibleSectionBodyProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -50944,9 +51291,17 @@
       "stack": "app",
       "exports": [
         "CollapsibleSection",
-        "CollapsibleSectionProps",
         "ShowMore",
-        "ShowMoreProps"
+        "CollapsibleSectionHeader",
+        "CollapsibleSectionTitle",
+        "CollapsibleSectionActions",
+        "CollapsibleSectionBody",
+        "CollapsibleSectionProps",
+        "ShowMoreProps",
+        "CollapsibleSectionHeaderProps",
+        "CollapsibleSectionTitleProps",
+        "CollapsibleSectionActionsProps",
+        "CollapsibleSectionBodyProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -51567,7 +51922,21 @@
       "stack": "app",
       "exports": [
         "ComparisonRow",
-        "ComparisonRowProps"
+        "ComparisonRowHeader",
+        "ComparisonRowLabel",
+        "ComparisonRowPeriod",
+        "ComparisonRowValues",
+        "ComparisonRowValue",
+        "ComparisonRowPrevious",
+        "ComparisonRowDelta",
+        "ComparisonRowProps",
+        "ComparisonRowHeaderProps",
+        "ComparisonRowLabelProps",
+        "ComparisonRowPeriodProps",
+        "ComparisonRowValuesProps",
+        "ComparisonRowValueProps",
+        "ComparisonRowPreviousProps",
+        "ComparisonRowDeltaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -51607,8 +51976,22 @@
       "description": "Period-over-period stat comparison (\" vs \", with delta)",
       "stack": "app",
       "exports": [
+        "ComparisonRow",
         "ComparisonRowProps",
-        "ComparisonRow"
+        "ComparisonRowHeader",
+        "ComparisonRowLabel",
+        "ComparisonRowPeriod",
+        "ComparisonRowValues",
+        "ComparisonRowValue",
+        "ComparisonRowPrevious",
+        "ComparisonRowDelta",
+        "ComparisonRowHeaderProps",
+        "ComparisonRowLabelProps",
+        "ComparisonRowPeriodProps",
+        "ComparisonRowValuesProps",
+        "ComparisonRowValueProps",
+        "ComparisonRowPreviousProps",
+        "ComparisonRowDeltaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -51646,7 +52029,21 @@
       "stack": "app",
       "exports": [
         "ComparisonRow",
-        "ComparisonRowProps"
+        "ComparisonRowHeader",
+        "ComparisonRowLabel",
+        "ComparisonRowPeriod",
+        "ComparisonRowValues",
+        "ComparisonRowValue",
+        "ComparisonRowPrevious",
+        "ComparisonRowDelta",
+        "ComparisonRowProps",
+        "ComparisonRowHeaderProps",
+        "ComparisonRowLabelProps",
+        "ComparisonRowPeriodProps",
+        "ComparisonRowValuesProps",
+        "ComparisonRowValueProps",
+        "ComparisonRowPreviousProps",
+        "ComparisonRowDeltaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -51683,7 +52080,21 @@
       "stack": "app",
       "exports": [
         "ComparisonRow",
-        "ComparisonRowProps"
+        "ComparisonRowDelta",
+        "ComparisonRowHeader",
+        "ComparisonRowLabel",
+        "ComparisonRowPeriod",
+        "ComparisonRowPrevious",
+        "ComparisonRowValue",
+        "ComparisonRowValues",
+        "ComparisonRowProps",
+        "ComparisonRowHeaderProps",
+        "ComparisonRowLabelProps",
+        "ComparisonRowPeriodProps",
+        "ComparisonRowValuesProps",
+        "ComparisonRowValueProps",
+        "ComparisonRowPreviousProps",
+        "ComparisonRowDeltaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -51720,7 +52131,21 @@
       "stack": "app",
       "exports": [
         "ComparisonRow",
-        "ComparisonRowProps"
+        "ComparisonRowHeader",
+        "ComparisonRowLabel",
+        "ComparisonRowPeriod",
+        "ComparisonRowValues",
+        "ComparisonRowValue",
+        "ComparisonRowPrevious",
+        "ComparisonRowDelta",
+        "ComparisonRowProps",
+        "ComparisonRowHeaderProps",
+        "ComparisonRowLabelProps",
+        "ComparisonRowPeriodProps",
+        "ComparisonRowValuesProps",
+        "ComparisonRowValueProps",
+        "ComparisonRowPreviousProps",
+        "ComparisonRowDeltaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -51952,8 +52377,18 @@
       "stack": "app",
       "exports": [
         "ContactForm",
+        "ContactFormHeader",
+        "ContactFormTitle",
+        "ContactFormDescription",
+        "ContactFormError",
+        "ContactFormSuccess",
+        "ContactFormValues",
         "ContactFormProps",
-        "ContactFormValues"
+        "ContactFormHeaderProps",
+        "ContactFormTitleProps",
+        "ContactFormDescriptionProps",
+        "ContactFormErrorProps",
+        "ContactFormSuccessProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -51993,9 +52428,19 @@
       "description": "Generic name + email + message form with submit handler",
       "stack": "app",
       "exports": [
+        "ContactForm",
         "ContactFormValues",
         "ContactFormProps",
-        "ContactForm"
+        "ContactFormHeader",
+        "ContactFormTitle",
+        "ContactFormDescription",
+        "ContactFormError",
+        "ContactFormSuccess",
+        "ContactFormHeaderProps",
+        "ContactFormTitleProps",
+        "ContactFormDescriptionProps",
+        "ContactFormErrorProps",
+        "ContactFormSuccessProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -52033,8 +52478,18 @@
       "stack": "app",
       "exports": [
         "ContactForm",
+        "ContactFormHeader",
+        "ContactFormTitle",
+        "ContactFormDescription",
+        "ContactFormError",
+        "ContactFormSuccess",
+        "ContactFormValues",
         "ContactFormProps",
-        "ContactFormValues"
+        "ContactFormHeaderProps",
+        "ContactFormTitleProps",
+        "ContactFormDescriptionProps",
+        "ContactFormErrorProps",
+        "ContactFormSuccessProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -52071,8 +52526,18 @@
       "stack": "app",
       "exports": [
         "ContactForm",
+        "ContactFormDescription",
+        "ContactFormError",
+        "ContactFormHeader",
+        "ContactFormSuccess",
+        "ContactFormTitle",
+        "ContactFormValues",
         "ContactFormProps",
-        "ContactFormValues"
+        "ContactFormHeaderProps",
+        "ContactFormTitleProps",
+        "ContactFormDescriptionProps",
+        "ContactFormErrorProps",
+        "ContactFormSuccessProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -52109,8 +52574,18 @@
       "stack": "app",
       "exports": [
         "ContactForm",
+        "ContactFormHeader",
+        "ContactFormTitle",
+        "ContactFormDescription",
+        "ContactFormError",
+        "ContactFormSuccess",
+        "ContactFormValues",
         "ContactFormProps",
-        "ContactFormValues"
+        "ContactFormHeaderProps",
+        "ContactFormTitleProps",
+        "ContactFormDescriptionProps",
+        "ContactFormErrorProps",
+        "ContactFormSuccessProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53085,9 +53560,17 @@
       "stack": "app",
       "exports": [
         "ConfirmDialog",
-        "ConfirmDialogProps",
         "DangerZoneSection",
-        "DangerZoneSectionProps"
+        "DangerZoneSectionHeader",
+        "DangerZoneSectionTitle",
+        "DangerZoneSectionDescription",
+        "DangerZoneSectionActions",
+        "ConfirmDialogProps",
+        "DangerZoneSectionProps",
+        "DangerZoneSectionHeaderProps",
+        "DangerZoneSectionTitleProps",
+        "DangerZoneSectionDescriptionProps",
+        "DangerZoneSectionActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53127,10 +53610,18 @@
       "description": "DangerZoneSection + ConfirmDialog for destructive actions (delete account, reset, revoke)",
       "stack": "app",
       "exports": [
-        "ConfirmDialogProps",
         "ConfirmDialog",
+        "ConfirmDialogProps",
+        "DangerZoneSectionHeader",
+        "DangerZoneSectionTitle",
+        "DangerZoneSectionDescription",
+        "DangerZoneSectionActions",
+        "DangerZoneSection",
         "DangerZoneSectionProps",
-        "DangerZoneSection"
+        "DangerZoneSectionHeaderProps",
+        "DangerZoneSectionTitleProps",
+        "DangerZoneSectionDescriptionProps",
+        "DangerZoneSectionActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53169,8 +53660,16 @@
       "exports": [
         "ConfirmDialog",
         "ConfirmDialogProps",
+        "DangerZoneSectionHeader",
+        "DangerZoneSectionTitle",
+        "DangerZoneSectionDescription",
+        "DangerZoneSectionActions",
         "DangerZoneSection",
-        "DangerZoneSectionProps"
+        "DangerZoneSectionProps",
+        "DangerZoneSectionHeaderProps",
+        "DangerZoneSectionTitleProps",
+        "DangerZoneSectionDescriptionProps",
+        "DangerZoneSectionActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53206,10 +53705,18 @@
       "description": "DangerZoneSection + ConfirmDialog for destructive actions (delete account, reset, revoke)",
       "stack": "app",
       "exports": [
-        "ConfirmDialog",
-        "ConfirmDialogProps",
         "DangerZoneSection",
-        "DangerZoneSectionProps"
+        "DangerZoneSectionActions",
+        "DangerZoneSectionDescription",
+        "DangerZoneSectionHeader",
+        "DangerZoneSectionTitle",
+        "ConfirmDialogProps",
+        "ConfirmDialog",
+        "DangerZoneSectionProps",
+        "DangerZoneSectionHeaderProps",
+        "DangerZoneSectionTitleProps",
+        "DangerZoneSectionDescriptionProps",
+        "DangerZoneSectionActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53245,10 +53752,18 @@
       "description": "DangerZoneSection + ConfirmDialog for destructive actions (delete account, reset, revoke)",
       "stack": "app",
       "exports": [
-        "ConfirmDialog",
         "ConfirmDialogProps",
+        "ConfirmDialog",
+        "DangerZoneSectionHeader",
+        "DangerZoneSectionTitle",
+        "DangerZoneSectionDescription",
+        "DangerZoneSectionActions",
         "DangerZoneSection",
-        "DangerZoneSectionProps"
+        "DangerZoneSectionProps",
+        "DangerZoneSectionHeaderProps",
+        "DangerZoneSectionTitleProps",
+        "DangerZoneSectionDescriptionProps",
+        "DangerZoneSectionActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53369,16 +53884,26 @@
       "stack": "app",
       "exports": [
         "DataTableCard",
-        "DataTableCardProps",
-        "DataTableColumn",
+        "DataTableCardHeader",
+        "DataTableCardTitle",
+        "DataTableCardBody",
         "RowWithActions",
-        "RowWithActionsProps",
         "TableEmpty",
-        "TableEmptyProps",
         "TableFooter",
-        "TableFooterProps",
         "TableToolbar",
-        "TableToolbarProps"
+        "TableToolbarRow",
+        "TableToolbarGroup",
+        "DataTableColumn",
+        "DataTableCardProps",
+        "DataTableCardHeaderProps",
+        "DataTableCardTitleProps",
+        "DataTableCardBodyProps",
+        "RowWithActionsProps",
+        "TableEmptyProps",
+        "TableFooterProps",
+        "TableToolbarProps",
+        "TableToolbarRowProps",
+        "TableToolbarGroupProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53420,17 +53945,27 @@
       "description": "Card data table + table chrome primitives (toolbar, footer, row-with-actions, empty row) — standalone, renders its own table elements",
       "stack": "app",
       "exports": [
+        "DataTableCardHeader",
+        "DataTableCardTitle",
+        "DataTableCardBody",
+        "DataTableCard",
         "DataTableColumn",
         "DataTableCardProps",
-        "DataTableCard",
-        "RowWithActionsProps",
+        "DataTableCardHeaderProps",
+        "DataTableCardTitleProps",
+        "DataTableCardBodyProps",
         "RowWithActions",
-        "TableEmptyProps",
+        "RowWithActionsProps",
         "TableEmpty",
-        "TableFooterProps",
+        "TableEmptyProps",
         "TableFooter",
+        "TableFooterProps",
+        "TableToolbarRow",
+        "TableToolbarGroup",
+        "TableToolbar",
         "TableToolbarProps",
-        "TableToolbar"
+        "TableToolbarRowProps",
+        "TableToolbarGroupProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53469,17 +54004,27 @@
       "description": "Card data table + table chrome primitives (toolbar, footer, row-with-actions, empty row) — standalone, renders its own table elements",
       "stack": "app",
       "exports": [
+        "DataTableCardHeader",
+        "DataTableCardTitle",
+        "DataTableCardBody",
         "DataTableCard",
-        "DataTableCardProps",
-        "DataTableColumn",
         "RowWithActions",
-        "RowWithActionsProps",
         "TableEmpty",
-        "TableEmptyProps",
         "TableFooter",
-        "TableFooterProps",
+        "TableToolbarRow",
+        "TableToolbarGroup",
         "TableToolbar",
-        "TableToolbarProps"
+        "DataTableColumn",
+        "DataTableCardProps",
+        "DataTableCardHeaderProps",
+        "DataTableCardTitleProps",
+        "DataTableCardBodyProps",
+        "RowWithActionsProps",
+        "TableEmptyProps",
+        "TableFooterProps",
+        "TableToolbarProps",
+        "TableToolbarRowProps",
+        "TableToolbarGroupProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53518,16 +54063,26 @@
       "stack": "app",
       "exports": [
         "DataTableCard",
-        "DataTableCardProps",
-        "DataTableColumn",
+        "DataTableCardBody",
+        "DataTableCardHeader",
+        "DataTableCardTitle",
         "RowWithActions",
-        "RowWithActionsProps",
         "TableEmpty",
-        "TableEmptyProps",
         "TableFooter",
-        "TableFooterProps",
         "TableToolbar",
-        "TableToolbarProps"
+        "TableToolbarGroup",
+        "TableToolbarRow",
+        "DataTableColumn",
+        "DataTableCardProps",
+        "DataTableCardHeaderProps",
+        "DataTableCardTitleProps",
+        "DataTableCardBodyProps",
+        "RowWithActionsProps",
+        "TableEmptyProps",
+        "TableFooterProps",
+        "TableToolbarProps",
+        "TableToolbarRowProps",
+        "TableToolbarGroupProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53565,17 +54120,27 @@
       "description": "Card data table + table chrome primitives (toolbar, footer, row-with-actions, empty row) — standalone, renders its own table elements",
       "stack": "app",
       "exports": [
+        "DataTableCardHeader",
+        "DataTableCardTitle",
+        "DataTableCardBody",
         "DataTableCard",
-        "DataTableCardProps",
-        "DataTableColumn",
         "RowWithActions",
-        "RowWithActionsProps",
         "TableEmpty",
-        "TableEmptyProps",
         "TableFooter",
-        "TableFooterProps",
+        "TableToolbarRow",
+        "TableToolbarGroup",
         "TableToolbar",
-        "TableToolbarProps"
+        "DataTableColumn",
+        "DataTableCardProps",
+        "DataTableCardHeaderProps",
+        "DataTableCardTitleProps",
+        "DataTableCardBodyProps",
+        "RowWithActionsProps",
+        "TableEmptyProps",
+        "TableFooterProps",
+        "TableToolbarProps",
+        "TableToolbarRowProps",
+        "TableToolbarGroupProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53904,7 +54469,17 @@
       "stack": "app",
       "exports": [
         "DetailHeader",
-        "DetailHeaderProps"
+        "DetailHeaderMain",
+        "DetailHeaderTitle",
+        "DetailHeaderSubtitle",
+        "DetailHeaderActions",
+        "DetailHeaderMeta",
+        "DetailHeaderProps",
+        "DetailHeaderMainProps",
+        "DetailHeaderTitleProps",
+        "DetailHeaderSubtitleProps",
+        "DetailHeaderActionsProps",
+        "DetailHeaderMetaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53944,8 +54519,18 @@
       "description": "React detail-page header: title, subtitle, status, actions, meta row, optional search slot (leading slot for avatar/back-button)",
       "stack": "app",
       "exports": [
+        "DetailHeaderMain",
+        "DetailHeaderTitle",
+        "DetailHeaderSubtitle",
+        "DetailHeaderActions",
+        "DetailHeaderMeta",
+        "DetailHeader",
         "DetailHeaderProps",
-        "DetailHeader"
+        "DetailHeaderMainProps",
+        "DetailHeaderTitleProps",
+        "DetailHeaderSubtitleProps",
+        "DetailHeaderActionsProps",
+        "DetailHeaderMetaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -53982,8 +54567,18 @@
       "description": "Detail-page top bar with title, subtitle, status, actions, breadcrumb, optional search",
       "stack": "app",
       "exports": [
+        "DetailHeaderMain",
+        "DetailHeaderTitle",
+        "DetailHeaderSubtitle",
+        "DetailHeaderActions",
+        "DetailHeaderMeta",
         "DetailHeader",
-        "DetailHeaderProps"
+        "DetailHeaderProps",
+        "DetailHeaderMainProps",
+        "DetailHeaderTitleProps",
+        "DetailHeaderSubtitleProps",
+        "DetailHeaderActionsProps",
+        "DetailHeaderMetaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -54020,7 +54615,17 @@
       "stack": "app",
       "exports": [
         "DetailHeader",
-        "DetailHeaderProps"
+        "DetailHeaderActions",
+        "DetailHeaderMain",
+        "DetailHeaderMeta",
+        "DetailHeaderSubtitle",
+        "DetailHeaderTitle",
+        "DetailHeaderProps",
+        "DetailHeaderMainProps",
+        "DetailHeaderTitleProps",
+        "DetailHeaderSubtitleProps",
+        "DetailHeaderActionsProps",
+        "DetailHeaderMetaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -54056,8 +54661,18 @@
       "description": "Detail-page top bar with title, subtitle, status, actions, breadcrumb, optional search",
       "stack": "app",
       "exports": [
+        "DetailHeaderMain",
+        "DetailHeaderTitle",
+        "DetailHeaderSubtitle",
+        "DetailHeaderActions",
+        "DetailHeaderMeta",
         "DetailHeader",
-        "DetailHeaderProps"
+        "DetailHeaderProps",
+        "DetailHeaderMainProps",
+        "DetailHeaderTitleProps",
+        "DetailHeaderSubtitleProps",
+        "DetailHeaderActionsProps",
+        "DetailHeaderMetaProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -54094,7 +54709,13 @@
       "stack": "app",
       "exports": [
         "DetailPageLayout",
-        "DetailPageLayoutProps"
+        "DetailPageLayoutBody",
+        "DetailPageLayoutMain",
+        "DetailPageLayoutSidebar",
+        "DetailPageLayoutProps",
+        "DetailPageLayoutBodyProps",
+        "DetailPageLayoutMainProps",
+        "DetailPageLayoutSidebarProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -54138,8 +54759,14 @@
       "description": "Two/three-column detail-page layout: breadcrumb + topbar + sidebar + main content",
       "stack": "app",
       "exports": [
+        "DetailPageLayoutBody",
+        "DetailPageLayoutMain",
+        "DetailPageLayoutSidebar",
+        "DetailPageLayout",
         "DetailPageLayoutProps",
-        "DetailPageLayout"
+        "DetailPageLayoutBodyProps",
+        "DetailPageLayoutMainProps",
+        "DetailPageLayoutSidebarProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -54180,8 +54807,14 @@
       "description": "Two/three-column detail-page layout: breadcrumb + topbar + sidebar + main content",
       "stack": "app",
       "exports": [
+        "DetailPageLayoutBody",
+        "DetailPageLayoutMain",
+        "DetailPageLayoutSidebar",
         "DetailPageLayout",
-        "DetailPageLayoutProps"
+        "DetailPageLayoutProps",
+        "DetailPageLayoutBodyProps",
+        "DetailPageLayoutMainProps",
+        "DetailPageLayoutSidebarProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -54222,7 +54855,13 @@
       "stack": "app",
       "exports": [
         "DetailPageLayout",
-        "DetailPageLayoutProps"
+        "DetailPageLayoutBody",
+        "DetailPageLayoutMain",
+        "DetailPageLayoutSidebar",
+        "DetailPageLayoutProps",
+        "DetailPageLayoutBodyProps",
+        "DetailPageLayoutMainProps",
+        "DetailPageLayoutSidebarProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -54262,8 +54901,14 @@
       "description": "Two/three-column detail-page layout: breadcrumb + topbar + sidebar + main content",
       "stack": "app",
       "exports": [
+        "DetailPageLayoutBody",
+        "DetailPageLayoutMain",
+        "DetailPageLayoutSidebar",
         "DetailPageLayout",
-        "DetailPageLayoutProps"
+        "DetailPageLayoutProps",
+        "DetailPageLayoutBodyProps",
+        "DetailPageLayoutMainProps",
+        "DetailPageLayoutSidebarProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55418,8 +56063,16 @@
       "description": "Editor scaffold: top bar with save/publish, main canvas, optional side panel",
       "stack": "app",
       "exports": [
+        "EditorLayoutTopBar",
+        "EditorLayoutBody",
+        "EditorLayoutCanvas",
+        "EditorLayoutSidePanel",
         "EditorLayout",
-        "EditorLayoutProps"
+        "EditorLayoutProps",
+        "EditorLayoutTopBarProps",
+        "EditorLayoutBodyProps",
+        "EditorLayoutCanvasProps",
+        "EditorLayoutSidePanelProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55459,8 +56112,16 @@
       "description": "Editor scaffold: top bar with save/publish, main canvas, optional side panel",
       "stack": "app",
       "exports": [
+        "EditorLayoutTopBar",
+        "EditorLayoutBody",
+        "EditorLayoutCanvas",
+        "EditorLayoutSidePanel",
+        "EditorLayout",
         "EditorLayoutProps",
-        "EditorLayout"
+        "EditorLayoutTopBarProps",
+        "EditorLayoutBodyProps",
+        "EditorLayoutCanvasProps",
+        "EditorLayoutSidePanelProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55497,8 +56158,16 @@
       "description": "Editor scaffold: top bar with save/publish, main canvas, optional side panel",
       "stack": "app",
       "exports": [
+        "EditorLayoutTopBar",
+        "EditorLayoutBody",
+        "EditorLayoutCanvas",
+        "EditorLayoutSidePanel",
         "EditorLayout",
-        "EditorLayoutProps"
+        "EditorLayoutProps",
+        "EditorLayoutTopBarProps",
+        "EditorLayoutBodyProps",
+        "EditorLayoutCanvasProps",
+        "EditorLayoutSidePanelProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55535,7 +56204,15 @@
       "stack": "app",
       "exports": [
         "EditorLayout",
-        "EditorLayoutProps"
+        "EditorLayoutBody",
+        "EditorLayoutCanvas",
+        "EditorLayoutSidePanel",
+        "EditorLayoutTopBar",
+        "EditorLayoutProps",
+        "EditorLayoutTopBarProps",
+        "EditorLayoutBodyProps",
+        "EditorLayoutCanvasProps",
+        "EditorLayoutSidePanelProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55571,8 +56248,16 @@
       "description": "Editor scaffold: top bar with save/publish, main canvas, optional side panel",
       "stack": "app",
       "exports": [
+        "EditorLayoutTopBar",
+        "EditorLayoutBody",
+        "EditorLayoutCanvas",
+        "EditorLayoutSidePanel",
         "EditorLayout",
-        "EditorLayoutProps"
+        "EditorLayoutProps",
+        "EditorLayoutTopBarProps",
+        "EditorLayoutBodyProps",
+        "EditorLayoutCanvasProps",
+        "EditorLayoutSidePanelProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55608,9 +56293,15 @@
       "description": "Top editor toolbar with title + version badge + primary/secondary action buttons",
       "stack": "app",
       "exports": [
+        "EditorToolbarGroup",
+        "EditorToolbarTitle",
+        "EditorToolbarActions",
         "EditorToolbar",
+        "ToolbarAction",
         "EditorToolbarProps",
-        "ToolbarAction"
+        "EditorToolbarGroupProps",
+        "EditorToolbarTitleProps",
+        "EditorToolbarActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55650,9 +56341,15 @@
       "description": "Top editor toolbar with title + version badge + primary/secondary action buttons",
       "stack": "app",
       "exports": [
+        "EditorToolbarGroup",
+        "EditorToolbarTitle",
+        "EditorToolbarActions",
+        "EditorToolbar",
         "ToolbarAction",
         "EditorToolbarProps",
-        "EditorToolbar"
+        "EditorToolbarGroupProps",
+        "EditorToolbarTitleProps",
+        "EditorToolbarActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55689,9 +56386,15 @@
       "description": "Top editor toolbar with title + version badge + primary/secondary action buttons",
       "stack": "app",
       "exports": [
+        "EditorToolbarGroup",
+        "EditorToolbarTitle",
+        "EditorToolbarActions",
         "EditorToolbar",
+        "ToolbarAction",
         "EditorToolbarProps",
-        "ToolbarAction"
+        "EditorToolbarGroupProps",
+        "EditorToolbarTitleProps",
+        "EditorToolbarActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55728,8 +56431,14 @@
       "stack": "app",
       "exports": [
         "EditorToolbar",
+        "EditorToolbarActions",
+        "EditorToolbarGroup",
+        "EditorToolbarTitle",
+        "ToolbarAction",
         "EditorToolbarProps",
-        "ToolbarAction"
+        "EditorToolbarGroupProps",
+        "EditorToolbarTitleProps",
+        "EditorToolbarActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -55765,9 +56474,15 @@
       "description": "Top editor toolbar with title + version badge + primary/secondary action buttons",
       "stack": "app",
       "exports": [
+        "EditorToolbarGroup",
+        "EditorToolbarTitle",
+        "EditorToolbarActions",
         "EditorToolbar",
+        "ToolbarAction",
         "EditorToolbarProps",
-        "ToolbarAction"
+        "EditorToolbarGroupProps",
+        "EditorToolbarTitleProps",
+        "EditorToolbarActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -56541,10 +57256,30 @@
       "description": "Angular empty-state and CTA-card primitives",
       "stack": "app",
       "exports": [
+        "CtaCardMedia",
+        "CtaCardBody",
+        "CtaCardEyebrow",
+        "CtaCardTitle",
+        "CtaCardDescription",
+        "CtaCardActions",
         "CtaCard",
-        "CtaCardProps",
+        "EmptyStateIcon",
+        "EmptyStateTitle",
+        "EmptyStateDescription",
+        "EmptyStateActions",
         "EmptyState",
-        "EmptyStateProps"
+        "EmptyStateProps",
+        "EmptyStateIconProps",
+        "EmptyStateTitleProps",
+        "EmptyStateDescriptionProps",
+        "EmptyStateActionsProps",
+        "CtaCardProps",
+        "CtaCardMediaProps",
+        "CtaCardBodyProps",
+        "CtaCardEyebrowProps",
+        "CtaCardTitleProps",
+        "CtaCardDescriptionProps",
+        "CtaCardActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -56585,10 +57320,30 @@
       "description": "React empty-state and CTA-card primitives",
       "stack": "app",
       "exports": [
-        "CtaCardProps",
+        "CtaCardMedia",
+        "CtaCardBody",
+        "CtaCardEyebrow",
+        "CtaCardTitle",
+        "CtaCardDescription",
+        "CtaCardActions",
         "CtaCard",
+        "CtaCardProps",
+        "CtaCardMediaProps",
+        "CtaCardBodyProps",
+        "CtaCardEyebrowProps",
+        "CtaCardTitleProps",
+        "CtaCardDescriptionProps",
+        "CtaCardActionsProps",
+        "EmptyStateIcon",
+        "EmptyStateTitle",
+        "EmptyStateDescription",
+        "EmptyStateActions",
+        "EmptyState",
         "EmptyStateProps",
-        "EmptyState"
+        "EmptyStateIconProps",
+        "EmptyStateTitleProps",
+        "EmptyStateDescriptionProps",
+        "EmptyStateActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -56626,10 +57381,30 @@
       "description": "Solid empty-state and CTA-card primitives",
       "stack": "app",
       "exports": [
+        "CtaCardMedia",
+        "CtaCardBody",
+        "CtaCardEyebrow",
+        "CtaCardTitle",
+        "CtaCardDescription",
+        "CtaCardActions",
         "CtaCard",
-        "CtaCardProps",
+        "EmptyStateIcon",
+        "EmptyStateTitle",
+        "EmptyStateDescription",
+        "EmptyStateActions",
         "EmptyState",
-        "EmptyStateProps"
+        "EmptyStateProps",
+        "EmptyStateIconProps",
+        "EmptyStateTitleProps",
+        "EmptyStateDescriptionProps",
+        "EmptyStateActionsProps",
+        "CtaCardProps",
+        "CtaCardMediaProps",
+        "CtaCardBodyProps",
+        "CtaCardEyebrowProps",
+        "CtaCardTitleProps",
+        "CtaCardDescriptionProps",
+        "CtaCardActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -56667,9 +57442,29 @@
       "stack": "app",
       "exports": [
         "CtaCard",
-        "CtaCardProps",
+        "CtaCardActions",
+        "CtaCardBody",
+        "CtaCardDescription",
+        "CtaCardEyebrow",
+        "CtaCardMedia",
+        "CtaCardTitle",
         "EmptyState",
-        "EmptyStateProps"
+        "EmptyStateActions",
+        "EmptyStateDescription",
+        "EmptyStateIcon",
+        "EmptyStateTitle",
+        "EmptyStateProps",
+        "EmptyStateIconProps",
+        "EmptyStateTitleProps",
+        "EmptyStateDescriptionProps",
+        "EmptyStateActionsProps",
+        "CtaCardProps",
+        "CtaCardMediaProps",
+        "CtaCardBodyProps",
+        "CtaCardEyebrowProps",
+        "CtaCardTitleProps",
+        "CtaCardDescriptionProps",
+        "CtaCardActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -56706,10 +57501,30 @@
       "description": "Vue empty-state and CTA-card primitives",
       "stack": "app",
       "exports": [
+        "CtaCardMedia",
+        "CtaCardBody",
+        "CtaCardEyebrow",
+        "CtaCardTitle",
+        "CtaCardDescription",
+        "CtaCardActions",
         "CtaCard",
-        "CtaCardProps",
+        "EmptyStateIcon",
+        "EmptyStateTitle",
+        "EmptyStateDescription",
+        "EmptyStateActions",
         "EmptyState",
-        "EmptyStateProps"
+        "EmptyStateProps",
+        "EmptyStateIconProps",
+        "EmptyStateTitleProps",
+        "EmptyStateDescriptionProps",
+        "EmptyStateActionsProps",
+        "CtaCardProps",
+        "CtaCardMediaProps",
+        "CtaCardBodyProps",
+        "CtaCardEyebrowProps",
+        "CtaCardTitleProps",
+        "CtaCardDescriptionProps",
+        "CtaCardActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -62294,9 +63109,15 @@
       "description": "Flashcard flip component with front/back + spaced-repetition grade buttons",
       "stack": "app",
       "exports": [
+        "FlashcardCardProgress",
+        "FlashcardCardBody",
+        "FlashcardCardActions",
         "FlashcardCard",
+        "SrsGrade",
         "FlashcardCardProps",
-        "SrsGrade"
+        "FlashcardCardProgressProps",
+        "FlashcardCardBodyProps",
+        "FlashcardCardActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -62336,9 +63157,15 @@
       "description": "Flashcard study card — front/back reveal + SM-2 grade buttons (Again/Hard/Good/Easy)",
       "stack": "app",
       "exports": [
+        "FlashcardCardProgress",
+        "FlashcardCardBody",
+        "FlashcardCardActions",
+        "FlashcardCard",
         "SrsGrade",
         "FlashcardCardProps",
-        "FlashcardCard"
+        "FlashcardCardProgressProps",
+        "FlashcardCardBodyProps",
+        "FlashcardCardActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -62375,9 +63202,15 @@
       "description": "Flashcard flip component with front/back + spaced-repetition grade buttons",
       "stack": "app",
       "exports": [
+        "FlashcardCardProgress",
+        "FlashcardCardBody",
+        "FlashcardCardActions",
         "FlashcardCard",
+        "SrsGrade",
         "FlashcardCardProps",
-        "SrsGrade"
+        "FlashcardCardProgressProps",
+        "FlashcardCardBodyProps",
+        "FlashcardCardActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -62414,8 +63247,14 @@
       "stack": "app",
       "exports": [
         "FlashcardCard",
+        "FlashcardCardActions",
+        "FlashcardCardBody",
+        "FlashcardCardProgress",
+        "SrsGrade",
         "FlashcardCardProps",
-        "SrsGrade"
+        "FlashcardCardProgressProps",
+        "FlashcardCardBodyProps",
+        "FlashcardCardActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -62451,9 +63290,15 @@
       "description": "Flashcard flip component with front/back + spaced-repetition grade buttons",
       "stack": "app",
       "exports": [
+        "FlashcardCardProgress",
+        "FlashcardCardBody",
+        "FlashcardCardActions",
         "FlashcardCard",
+        "SrsGrade",
         "FlashcardCardProps",
-        "SrsGrade"
+        "FlashcardCardProgressProps",
+        "FlashcardCardBodyProps",
+        "FlashcardCardActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -64778,8 +65623,22 @@
       "description": "Discussion / forum thread row with vote score, reply count, pin/lock badges, tags",
       "stack": "app",
       "exports": [
+        "ForumThreadRowVotes",
+        "ForumThreadRowBody",
+        "ForumThreadRowHeader",
+        "ForumThreadRowTitle",
+        "ForumThreadRowExcerpt",
+        "ForumThreadRowMeta",
+        "ForumThreadRowTags",
         "ForumThreadRow",
-        "ForumThreadRowProps"
+        "ForumThreadRowProps",
+        "ForumThreadRowVotesProps",
+        "ForumThreadRowBodyProps",
+        "ForumThreadRowHeaderProps",
+        "ForumThreadRowTitleProps",
+        "ForumThreadRowExcerptProps",
+        "ForumThreadRowMetaProps",
+        "ForumThreadRowTagsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -64819,8 +65678,22 @@
       "description": "Discussion / forum thread row with vote score, reply count, pin/lock badges, tags",
       "stack": "app",
       "exports": [
+        "ForumThreadRowVotes",
+        "ForumThreadRowBody",
+        "ForumThreadRowHeader",
+        "ForumThreadRowTitle",
+        "ForumThreadRowExcerpt",
+        "ForumThreadRowMeta",
+        "ForumThreadRowTags",
+        "ForumThreadRow",
         "ForumThreadRowProps",
-        "ForumThreadRow"
+        "ForumThreadRowVotesProps",
+        "ForumThreadRowBodyProps",
+        "ForumThreadRowHeaderProps",
+        "ForumThreadRowTitleProps",
+        "ForumThreadRowExcerptProps",
+        "ForumThreadRowMetaProps",
+        "ForumThreadRowTagsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -64857,8 +65730,22 @@
       "description": "Discussion / forum thread row with vote score, reply count, pin/lock badges, tags",
       "stack": "app",
       "exports": [
+        "ForumThreadRowVotes",
+        "ForumThreadRowBody",
+        "ForumThreadRowHeader",
+        "ForumThreadRowTitle",
+        "ForumThreadRowExcerpt",
+        "ForumThreadRowMeta",
+        "ForumThreadRowTags",
         "ForumThreadRow",
-        "ForumThreadRowProps"
+        "ForumThreadRowProps",
+        "ForumThreadRowVotesProps",
+        "ForumThreadRowBodyProps",
+        "ForumThreadRowHeaderProps",
+        "ForumThreadRowTitleProps",
+        "ForumThreadRowExcerptProps",
+        "ForumThreadRowMetaProps",
+        "ForumThreadRowTagsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -64895,7 +65782,21 @@
       "stack": "app",
       "exports": [
         "ForumThreadRow",
-        "ForumThreadRowProps"
+        "ForumThreadRowBody",
+        "ForumThreadRowExcerpt",
+        "ForumThreadRowHeader",
+        "ForumThreadRowMeta",
+        "ForumThreadRowTags",
+        "ForumThreadRowTitle",
+        "ForumThreadRowVotes",
+        "ForumThreadRowProps",
+        "ForumThreadRowVotesProps",
+        "ForumThreadRowBodyProps",
+        "ForumThreadRowHeaderProps",
+        "ForumThreadRowTitleProps",
+        "ForumThreadRowExcerptProps",
+        "ForumThreadRowMetaProps",
+        "ForumThreadRowTagsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -64931,8 +65832,22 @@
       "description": "Discussion / forum thread row with vote score, reply count, pin/lock badges, tags",
       "stack": "app",
       "exports": [
+        "ForumThreadRowVotes",
+        "ForumThreadRowBody",
+        "ForumThreadRowHeader",
+        "ForumThreadRowTitle",
+        "ForumThreadRowExcerpt",
+        "ForumThreadRowMeta",
+        "ForumThreadRowTags",
         "ForumThreadRow",
-        "ForumThreadRowProps"
+        "ForumThreadRowProps",
+        "ForumThreadRowVotesProps",
+        "ForumThreadRowBodyProps",
+        "ForumThreadRowHeaderProps",
+        "ForumThreadRowTitleProps",
+        "ForumThreadRowExcerptProps",
+        "ForumThreadRowMetaProps",
+        "ForumThreadRowTagsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -65617,9 +66532,15 @@
       "description": "Top app-shell header: branded logo + appName on the left, slotted actions (theme toggle, user menu, extras) on the right",
       "stack": "app",
       "exports": [
+        "AppHeaderBrand",
+        "AppHeaderNav",
+        "AppHeaderActions",
         "AppHeader",
         "AppHeaderNavigation",
-        "AppHeaderProps"
+        "AppHeaderProps",
+        "AppHeaderBrandProps",
+        "AppHeaderNavProps",
+        "AppHeaderActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -65660,9 +66581,15 @@
       "description": "Top app-shell header: branded logo + appName on the left, slotted actions (theme toggle, user menu, extras) on the right",
       "stack": "app",
       "exports": [
+        "AppHeaderBrand",
+        "AppHeaderNav",
+        "AppHeaderActions",
+        "AppHeader",
         "AppHeaderNavigation",
         "AppHeaderProps",
-        "AppHeader"
+        "AppHeaderBrandProps",
+        "AppHeaderNavProps",
+        "AppHeaderActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -65702,9 +66629,15 @@
       "description": "Top app-shell header: branded logo + appName on the left, slotted actions (theme toggle, user menu, extras) on the right",
       "stack": "app",
       "exports": [
+        "AppHeaderBrand",
+        "AppHeaderNav",
+        "AppHeaderActions",
         "AppHeader",
         "AppHeaderNavigation",
-        "AppHeaderProps"
+        "AppHeaderProps",
+        "AppHeaderBrandProps",
+        "AppHeaderNavProps",
+        "AppHeaderActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -65742,8 +66675,14 @@
       "stack": "app",
       "exports": [
         "AppHeader",
+        "AppHeaderActions",
+        "AppHeaderBrand",
+        "AppHeaderNav",
         "AppHeaderNavigation",
-        "AppHeaderProps"
+        "AppHeaderProps",
+        "AppHeaderBrandProps",
+        "AppHeaderNavProps",
+        "AppHeaderActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -65780,9 +66719,15 @@
       "description": "Top app-shell header: branded logo + appName on the left, slotted actions (theme toggle, user menu, extras) on the right",
       "stack": "app",
       "exports": [
+        "AppHeaderBrand",
+        "AppHeaderNav",
+        "AppHeaderActions",
         "AppHeader",
         "AppHeaderNavigation",
-        "AppHeaderProps"
+        "AppHeaderProps",
+        "AppHeaderBrandProps",
+        "AppHeaderNavProps",
+        "AppHeaderActionsProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -66305,14 +67250,26 @@
       "description": "Top-of-dashboard hero metric card — large primary value, optional trend chip + progress-ring slot, accent border",
       "stack": "app",
       "exports": [
-        "HeroMetricAccent",
+        "HeroMetricCardBody",
+        "HeroMetricCardTitle",
+        "HeroMetricCardValue",
+        "HeroMetricCardUnit",
+        "HeroMetricCardSubtitle",
+        "HeroMetricCardAside",
         "HeroMetricCard",
-        "HeroMetricCardProps",
-        "HeroMetricSemanticAccent",
-        "HeroMetricTrend",
         "HeroMetricTrendChip",
-        "HeroMetricTrendChipProps",
-        "HeroMetricTrendDirection"
+        "HeroMetricTrendDirection",
+        "HeroMetricTrend",
+        "HeroMetricSemanticAccent",
+        "HeroMetricAccent",
+        "HeroMetricCardProps",
+        "HeroMetricCardBodyProps",
+        "HeroMetricCardTitleProps",
+        "HeroMetricCardValueProps",
+        "HeroMetricCardUnitProps",
+        "HeroMetricCardSubtitleProps",
+        "HeroMetricCardAsideProps",
+        "HeroMetricTrendChipProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -66358,14 +67315,26 @@
       "description": "Top-of-dashboard hero metric card — large primary value, optional trend chip + progress-ring slot, accent border",
       "stack": "app",
       "exports": [
+        "HeroMetricCardBody",
+        "HeroMetricCardTitle",
+        "HeroMetricCardValue",
+        "HeroMetricCardUnit",
+        "HeroMetricCardSubtitle",
+        "HeroMetricCardAside",
         "HeroMetricCard",
-        "HeroMetricTrendChipProps",
         "HeroMetricTrendChip",
+        "HeroMetricTrendChipProps",
         "HeroMetricTrendDirection",
         "HeroMetricTrend",
         "HeroMetricSemanticAccent",
         "HeroMetricAccent",
-        "HeroMetricCardProps"
+        "HeroMetricCardProps",
+        "HeroMetricCardBodyProps",
+        "HeroMetricCardTitleProps",
+        "HeroMetricCardValueProps",
+        "HeroMetricCardUnitProps",
+        "HeroMetricCardSubtitleProps",
+        "HeroMetricCardAsideProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -66408,14 +67377,26 @@
       "description": "Top-of-dashboard hero metric card — large primary value, optional trend chip + progress-ring slot, accent border",
       "stack": "app",
       "exports": [
-        "HeroMetricAccent",
+        "HeroMetricCardBody",
+        "HeroMetricCardTitle",
+        "HeroMetricCardValue",
+        "HeroMetricCardUnit",
+        "HeroMetricCardSubtitle",
+        "HeroMetricCardAside",
         "HeroMetricCard",
-        "HeroMetricCardProps",
-        "HeroMetricSemanticAccent",
-        "HeroMetricTrend",
         "HeroMetricTrendChip",
-        "HeroMetricTrendChipProps",
-        "HeroMetricTrendDirection"
+        "HeroMetricTrendDirection",
+        "HeroMetricTrend",
+        "HeroMetricSemanticAccent",
+        "HeroMetricAccent",
+        "HeroMetricCardProps",
+        "HeroMetricCardBodyProps",
+        "HeroMetricCardTitleProps",
+        "HeroMetricCardValueProps",
+        "HeroMetricCardUnitProps",
+        "HeroMetricCardSubtitleProps",
+        "HeroMetricCardAsideProps",
+        "HeroMetricTrendChipProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -66457,14 +67438,26 @@
       "description": "Top-of-dashboard hero metric card — large primary value, optional trend chip + progress-ring slot, accent border",
       "stack": "app",
       "exports": [
-        "HeroMetricAccent",
         "HeroMetricCard",
-        "HeroMetricCardProps",
-        "HeroMetricSemanticAccent",
-        "HeroMetricTrend",
+        "HeroMetricCardAside",
+        "HeroMetricCardBody",
+        "HeroMetricCardSubtitle",
+        "HeroMetricCardTitle",
+        "HeroMetricCardUnit",
+        "HeroMetricCardValue",
         "HeroMetricTrendChip",
-        "HeroMetricTrendChipProps",
-        "HeroMetricTrendDirection"
+        "HeroMetricTrendDirection",
+        "HeroMetricTrend",
+        "HeroMetricSemanticAccent",
+        "HeroMetricAccent",
+        "HeroMetricCardProps",
+        "HeroMetricCardBodyProps",
+        "HeroMetricCardTitleProps",
+        "HeroMetricCardValueProps",
+        "HeroMetricCardUnitProps",
+        "HeroMetricCardSubtitleProps",
+        "HeroMetricCardAsideProps",
+        "HeroMetricTrendChipProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -66506,14 +67499,26 @@
       "description": "Top-of-dashboard hero metric card — large primary value, optional trend chip + progress-ring slot, accent border",
       "stack": "app",
       "exports": [
-        "HeroMetricAccent",
+        "HeroMetricCardBody",
+        "HeroMetricCardTitle",
+        "HeroMetricCardValue",
+        "HeroMetricCardUnit",
+        "HeroMetricCardSubtitle",
+        "HeroMetricCardAside",
         "HeroMetricCard",
-        "HeroMetricCardProps",
-        "HeroMetricSemanticAccent",
-        "HeroMetricTrend",
         "HeroMetricTrendChip",
-        "HeroMetricTrendChipProps",
-        "HeroMetricTrendDirection"
+        "HeroMetricTrendDirection",
+        "HeroMetricTrend",
+        "HeroMetricSemanticAccent",
+        "HeroMetricAccent",
+        "HeroMetricCardProps",
+        "HeroMetricCardBodyProps",
+        "HeroMetricCardTitleProps",
+        "HeroMetricCardValueProps",
+        "HeroMetricCardUnitProps",
+        "HeroMetricCardSubtitleProps",
+        "HeroMetricCardAsideProps",
+        "HeroMetricTrendChipProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
