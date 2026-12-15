@@ -15,7 +15,7 @@ Before building a reusable capability (auth, DB, payments, email, uploads, searc
 
 ## 2. Reuse — call the interface
 
-Call the bonded `@molecule/*` interface; never re-implement or vendor a local copy of a capability a bond already exposes.
+Call the bonded `@molecule/*` interface; never re-implement or vendor a local copy of a capability a bond already exposes. Every non-void `@molecule/app-*` UI kit and feature component is composable via `children` (default slot / `<ng-content>`), compound sub-components, and `className` — customize and extend existing components by composing inside them instead of hand-rolling custom panels, headers, cards, or rows. Every non-void `@molecule/app-*` UI kit and feature component is composable via `children` (default slot / `<ng-content>`), compound sub-components, and `className` — customize and extend existing components by composing inside them instead of hand-rolling custom panels, headers, cards, or rows.
 
 ## 3. Adapt — fix at the owner
 

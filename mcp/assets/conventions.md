@@ -5,7 +5,7 @@
 **Before you build a capability**
 
 1. **Inspect.** Use `search_packages` or `{{CLI_COMMAND}} search <capability>` (hits carry Quick Starts and env vars). Only grep `## Declared capability map` in the project's AGENTS.md when present or call `read_package_doc` (`section`/`search`) if you need to configure or swap a wired package — never read the whole map or unrelated docs up front.
-2. **Reuse.** Call the declared package/provider; inspect installed source only if a run contradicts its contract.
+2. **Reuse.** Call the declared package/provider; inspect installed source only if a run contradicts its contract. Every non-void `@molecule/app-*` UI kit and feature component is composable via `children` (default slot / `<ng-content>`), compound sub-components, and `className` — compose and extend them instead of hand-rolling custom replacements.
 3. **Adapt.** Fix real gaps in the owning package or bond.
 4. **Create only for a reusable gap.** Put interfaces in a core package and vendor wiring in `src/bonds/`; single-use helpers, app-specific business logic and one-off scripts stay local. When a reusable package, UI component, or vendor provider is genuinely missing after searching, call `report_capability_gap` (or `{{CLI_COMMAND}} gap report <slug>`) with a generic name and no user data (on by default; `{{CLI_COMMAND}} telemetry off` opts out).
 
