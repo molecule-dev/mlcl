@@ -24,8 +24,10 @@ describe('framework-scaffolds sharding', () => {
   }
   const appFrameworks = Object.keys(registry.appFrameworks)
 
-  it('partitions every registry appFramework across 4 shards with no overlap or omission', () => {
-    const shards = [1, 2, 3, 4].map((n) => selectShard(appFrameworks, `${n}/4`) as string[])
+  it('partitions every registry appFramework across 11 shards with no overlap or omission', () => {
+    const shards = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(
+      (n) => selectShard(appFrameworks, `${n}/11`) as string[],
+    )
     for (const shard of shards) {
       expect(shard.length).toBeGreaterThan(0)
     }
@@ -69,18 +71,18 @@ describe('framework-scaffolds sharding', () => {
     expect(singleRunEnv.DATABASE_URL).toBe(baseEnv.DATABASE_URL)
   })
 
-  it('runs framework-scaffolds.yml as 4 sharded jobs without global npm 12 pollution', () => {
+  it('runs framework-scaffolds.yml as 11 sharded jobs without global npm 12 pollution', () => {
     const jobs = jobsOf('framework-scaffolds.yml')
     expect(Object.keys(jobs)).toEqual(['scaffold'])
     const scaffold = jobs.scaffold
-    expect(scaffold.strategy?.matrix?.shard).toEqual([1, 2, 3, 4])
+    expect(scaffold.strategy?.matrix?.shard).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
     expect(scaffold['timeout-minutes']).toBeGreaterThanOrEqual(25)
 
     const runs = (scaffold.steps ?? []).map((step) => step.run ?? '').join('\n')
     expect(runs).not.toContain('npm install -g npm@')
     expect(runs).not.toContain('npm_config_strict_allow_scripts=true')
     expect(runs).toContain('MLCL_REACT_NPM_BIN=')
-    expect(runs).toContain('--shard=${{ matrix.shard }}/4 --both')
+    expect(runs).toContain('--shard=${{ matrix.shard }}/11 --both')
 
     expect(jobsOf('ci.yml')['framework-scaffolds']?.uses).toBe(
       './.github/workflows/framework-scaffolds.yml',

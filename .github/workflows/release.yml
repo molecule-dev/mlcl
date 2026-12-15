@@ -69,12 +69,12 @@ jobs:
       - uses: ./mlcl/.github/actions/check-react-native-providers
 
   test:
-    name: Test (${{ matrix.shard }}/4)
+    name: Test (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Verify publication commit
         env:
@@ -116,8 +116,8 @@ jobs:
       - name: Install Chromium for the native browser feedback tests
         uses: ./mlcl/.github/actions/test-browser
         timeout-minutes: 10
-      - name: Run test suite shard ${{ matrix.shard }}/4
-        run: npm test -- --shard=${{ matrix.shard }}/4
+      - name: Run test suite shard ${{ matrix.shard }}/6
+        run: npm test -- --shard=${{ matrix.shard }}/6
         working-directory: mlcl
 
   release:

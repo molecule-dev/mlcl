@@ -2,7 +2,7 @@ name: Framework scaffolds
 
 # Every app framework's fresh scaffold, installed from npm at the pins registry.json writes, passes
 # its own typecheck, lint, format, test and build (scripts/check-framework-scaffolds.mjs, sharded
-# across 4 runners covering every registry.json appFrameworks key in both plain and --with-features
+# across 11 runners — one per registry.json appFrameworks key — in both plain and --with-features
 # modes). The --with-features pass also checks the project's API the same way, then starts it and
 # asks GET /health. CI runs it on every push, and Release runs it before it publishes, so a template
 # or pin change that breaks one framework's scaffold cannot ship in the CLI.
@@ -16,8 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    name: scaffold (${{ matrix.shard }}/4)
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    name: scaffold (${{ matrix.shard }}/11)
     # Full-stack (--with-features) APIs use the PostgreSQL bond and connect when they start, so the
     # boot check needs a server, as a developer running `npm start` does. DATABASE_URL in the
     # environment wins over the scaffold's .env (`node --env-file-if-exists` keeps a variable
@@ -46,9 +46,9 @@ jobs:
       - run: npm run build
       - name: Install isolated npm 12 for React
         run: |
-          if node scripts/check-framework-scaffolds.mjs --shard=${{ matrix.shard }}/4 --list | grep -q '"react"'; then
+          if node scripts/check-framework-scaffolds.mjs --shard=${{ matrix.shard }}/11 --list | grep -q '"react"'; then
             mkdir -p "$RUNNER_TEMP/npm12"
             npm install --prefix "$RUNNER_TEMP/npm12" --no-audit --no-fund npm@12.2.3
             echo "MLCL_REACT_NPM_BIN=$RUNNER_TEMP/npm12/node_modules/.bin" >> "$GITHUB_ENV"
           fi
-      - run: node scripts/check-framework-scaffolds.mjs --shard=${{ matrix.shard }}/4 --both
+      - run: node scripts/check-framework-scaffolds.mjs --shard=${{ matrix.shard }}/11 --both
