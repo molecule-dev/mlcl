@@ -135,6 +135,15 @@ Enforced by `.npmrc` with `save-exact=true`. When writing code that touches depe
 
 Never hardcode user-visible strings (labels, placeholders, messages, aria-labels) in components or templates. Use `t('key', values, { defaultValue: 'English fallback' })` from `@molecule/app-i18n` or the framework-specific `useTranslation()` hook. Translations live in **companion locale bond packages** (`@molecule/{stack}-locales-{name}`), NOT embedded in feature packages. Each locale bond provides type-safe translations in 79 languages. UI primitives accept optional string props with English defaults. Flagships include their full locale sets. Custom scaffolds copy only the locales selected by `mlcl create --locales`, with English as the default.
 
+### 13. Composable, `children`-First Components (No Rigid Slot Props)
+
+Every exported non-void UI component across all frameworks (`react`, `vue`, `solid`, `svelte`, `angular`, `react-native`) MUST be extensible and composable:
+
+- **Accept and render `children`** (`children?: ReactNode` in React/RN, `children?: JSX.Element` in Solid, `children?: VNodeChild` + `slots.default` in Vue, `children?: Snippet` + `{@render children?.()}` in Svelte, `<ng-content></ng-content>` in Angular). Only true void/leaf primitives (`Input`, `Textarea`, `Select`, `Separator`, `Spinner`, `Icon`, `Skeleton`, etc.) are exempt.
+- **Accept and merge `className?: string`** onto the root element via `cm.cn(..., className)` so consumers can style without wrapping or forking.
+- **Never introduce rigid named component-slot props** (`headerSlot`, `leftSlot`, `footer`, `renderTrigger`, etc.). When a component has multiple visual regions, split it into small composable **compound sub-components** that each accept `children` and `className` so consumers compose freely inside JSX/templates.
+- Enforced on every commit and CI run by `npm run check:component-composability` in `molecule/`.
+
 ---
 
 ## Anti-Patterns (Never Do These)
