@@ -2,6 +2,7 @@ import { A } from '@solidjs/router'
 
 import {
   AccountSection,
+  AppearanceSection,
   AuthSection,
 {{#feature devices}}
   DevicesSection,
@@ -39,6 +40,7 @@ export function SettingsPanel(props: { onClose: () => void }) {
         {t('nav.editProfile', undefined, { defaultValue: 'Edit profile' })}
       </A>
       <AccountSection />
+      <AppearanceSection />
 {{#feature two-factor}}
       <AuthSection />
 {{/feature}}

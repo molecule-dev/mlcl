@@ -3,6 +3,7 @@ import { Component } from '@angular/core'
 import { Link, useTranslation } from '@molecule/app-angular'
 import {
   AccountSection,
+  AppearanceSection,
   AuthSection,
 {{#feature devices}}
   DevicesSection,
@@ -35,6 +36,7 @@ import { Separator, usePanelClose } from '@molecule/app-ui-angular'
   inputs: ['onClose'],
   imports: [
     AccountSection,
+    AppearanceSection,
     AuthSection,
 {{#feature devices}}
     DevicesSection,
@@ -67,6 +69,7 @@ import { Separator, usePanelClose } from '@molecule/app-ui-angular'
         {{ t('nav.editProfile', undefined, { defaultValue: 'Edit profile' }) }}
       </a>
       <section mol-settings-account></section>
+      <section mol-settings-appearance></section>
 {{#feature two-factor}}
       <mol-auth-section></mol-auth-section>
 {{/feature}}

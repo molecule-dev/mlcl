@@ -2,6 +2,7 @@ import { useTranslation } from '@molecule/app-react'
 import { Link } from '@molecule/app-react/link'
 import {
   AccountSection,
+  AppearanceSection,
   AuthSection,
 {{#feature devices}}
   DevicesSection,
@@ -38,6 +39,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         {t('nav.editProfile', undefined, { defaultValue: 'Edit profile' })}
       </Link>
       <AccountSection />
+      <AppearanceSection />
 {{#feature two-factor}}
       <AuthSection />
 {{/feature}}

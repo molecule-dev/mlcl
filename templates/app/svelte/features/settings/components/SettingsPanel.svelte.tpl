@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     AccountSection,
+    AppearanceSection,
     AuthSection,
 {{#feature devices}}
     DevicesSection,
@@ -54,6 +55,7 @@
     {t('nav.editProfile', undefined, { defaultValue: 'Edit profile' })}
   </Link>
   <AccountSection />
+  <AppearanceSection />
 {{#feature two-factor}}
   <AuthSection />
 {{/feature}}
