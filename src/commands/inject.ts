@@ -712,7 +712,20 @@ export default class Inject extends Command {
     // reset route.
     const featurePlans: InjectionPlan[] = []
     if (flags.molecule?.length && !isAppProject) {
-      const features = deriveOptionalFeatures(molecules, registryPackages)
+      const beforeFeatures = deriveOptionalFeatures(
+        [
+          ...Object.keys(projectDeps).filter((name) => !molecules.includes(name)),
+          ...Object.keys({ ...appPkg.dependencies, ...appPkg.devDependencies }),
+        ],
+        registryPackages,
+        [
+          ...recordedOptionalFeatures(projectPkg.molecule),
+          ...recordedOptionalFeatures(appPkg.molecule),
+        ],
+      )
+      const features = new Set(
+        [...optionalFeatures].filter((feature) => !beforeFeatures.has(feature)),
+      )
       for (const name of Object.keys(projectDeps)) {
         if (molecules.includes(name)) continue
         const pkg = registryPackages.find((entry) => entry.name === name)
