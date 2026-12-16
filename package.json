@@ -399,7 +399,7 @@
     "@molecule/app-safe-link-react": "1.2.0",
     "@molecule/app-search-autocomplete-react": "4.3.0",
     "@molecule/app-service-worker-default": "1.0.4",
-    "@molecule/app-settings-panel-react": "6.1.1",
+    "@molecule/app-settings-panel-react": "6.1.2",
     "@molecule/app-shell-layout-react": "4.1.1",
     "@molecule/app-state": "1.3.0",
     "@molecule/app-storage": "1.1.1",
