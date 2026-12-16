@@ -2,7 +2,7 @@
 
 Find, add, wire, and swap `@molecule/*` packages across TypeScript, Python, Go, Rust, Ruby, Java, Elixir, PHP, C#, Swift, Flutter, Kotlin, and Tauri projects, new or existing, from your terminal or your coding agent.
 
-[Molecule](https://www.molecule.dev) is a library of 1924+ composable, swappable
+[Molecule](https://www.molecule.dev) is a library of 1989+ composable, swappable
 packages: auth, database, payments, email, uploads, AI, search, PDFs, push and
 more. Each capability sits behind an interface, and a **bond** (a provider
 package) connects that interface to a vendor. Your code calls `sendMail()` from
@@ -127,7 +127,6 @@ one command; the other ways below cover one agent, or a chat with no install:
 | **Conventions only** | `npx mlcl agent init` | the conventions written into the files your agent reads (AGENTS.md, plus CLAUDE.md or GEMINI.md where that agent reads them) |
 | **MCP tools only** | `npx mlcl mcp install` | the `molecule` MCP server (package search, docs, add, swap, examples, checks, env, deploys, scaffolding and the hosted tasks) registered with one agent — Claude Code, Codex, Cursor, Gemini CLI, Copilot, OpenCode, Devin/Windsurf, Kiro, Amp, Zed, Crush, Trae, Cline, Junie, … |
 | **Hosted URL** | `claude mcp add --transport http molecule https://mcp.molecule.dev/mcp` — or paste the URL into Lovable / v0 / bolt.new / Base44 connectors | the read tools (search/docs/templates/conventions) with no local install |
-| **Claude Code plugin** (at launch) | `/plugin marketplace add molecule-dev/molecule-claude-code` → `/plugin install molecule@molecule` | skills + MCP bundled, marketplace-updated |
 
 The full guide with every harness, config path, and example workflow:
 [docs/AGENTS-AND-HARNESSES.md](docs/AGENTS-AND-HARNESSES.md).

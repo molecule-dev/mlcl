@@ -6,11 +6,11 @@ staged with exact copy so submission is paste-and-click.
 ## Canonical listing copy
 
 - **Name:** `molecule` (server `molecule-mcp`) · **Display:** Molecule.dev
-- **Tagline:** 1924+ composable, swappable `@molecule/*` packages for any JavaScript or TypeScript project — your agent finds, adds, wires and swaps them.
-- **Short description (≤100 chars):** Find, add, wire and swap composable @molecule/* packages in any JS or TS project.
+- **Tagline:** 1989+ composable, swappable building blocks across TypeScript, Python, Go, Rust, Flutter, Swift, and Kotlin — your agent finds, adds, wires and swaps them.
+- **Short description (≤100 chars):** Find, add, wire and swap composable Molecule packages across TS, Python, Go, Rust, and mobile apps.
 - **Long description:**
-  > Molecule.dev is a library of 1924+ composable `@molecule/*` packages for JavaScript and TypeScript projects (auth, database, payments, email, uploads, AI, search, PDFs, push and more), each behind an interface with swappable providers. This server gives your agent structured tools to search the packages by capability, read each one's generated docs, add and wire one into any project (including one Molecule did not create), swap providers without rewrites, find working examples and run the project's checks. It also runs hosted tasks with no vendor account (web search, page fetching, PDF rendering, image generation and more), billed to a molecule.dev project key, and starts new apps from a custom stack or one of 152+ flagship templates — plus the molecule conventions as a resource (`molecule://conventions`) and a self-install tool for your project's agent files.
-- **Tags/categories:** developer-tools, typescript, javascript, packages, ai-agents, mcp, fullstack
+  > Molecule.dev is a library of 1989+ composable building blocks across TypeScript, Python, Go, Rust, Flutter, Swift, and Kotlin (auth, database, payments, email, storage, AI, search, PDFs, push and more), each behind a typed interface with swappable providers. This server gives your agent structured tools to search packages by capability, read each one's generated docs, add and wire one into any project (including one Molecule did not create), swap providers without rewrites, find working examples and run the project's checks. It also runs hosted tasks with no vendor account (web search, page fetching, PDF rendering, image generation and more), billed to a molecule.dev project key, and starts new apps from a custom stack or one of 152+ flagship templates — plus the molecule conventions as a resource (`molecule://conventions`) and a self-install tool for your project's agent files.
+- **Tags/categories:** developer-tools, typescript, python, golang, rust, flutter, packages, ai-agents, mcp, fullstack
 - **Links:** repo `github.com/molecule-dev/mlcl` · npm `npmjs.com/package/molecule-mcp` · site `molecule.dev` · docs `…/blob/main/docs/AGENTS-AND-HARNESSES.md`
 - **Install line:** `npx mlcl setup` (every agent on the machine, with the Molecule conventions), `npx mlcl mcp install` (one agent), or the standard entry `npx -y molecule-mcp`
 

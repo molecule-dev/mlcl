@@ -1,8 +1,9 @@
 # molecule-mcp
 
 The [Molecule.dev](https://molecule.dev) MCP server — structured tools over the
-`mlcl` CLI for any MCP-capable coding agent, in any JavaScript or TypeScript
-project, new or existing: search the `@molecule/*` packages by capability, read
+`mlcl` CLI for any MCP-capable coding agent, across TypeScript, Python, Go,
+Rust, Ruby, Java, Elixir, PHP, C#, Swift, Flutter, Kotlin, and Tauri projects,
+new or existing: search the `@molecule/*` packages by capability, read
 their docs, add and wire them, swap providers, find working examples, run the
 project's checks, manage env and deploys, and run hosted tasks (web search, PDF
 rendering, image generation, …) with no vendor account. It can also start a new
@@ -18,7 +19,7 @@ an `agent_init` tool that writes the convention files your harness reads — so
 connecting this ONE server delivers both the capability and the context. Its
 startup instructions (sent when your agent connects; clients that show server
 instructions put them in context) say when to use Molecule: whenever a task in
-a JavaScript or TypeScript project needs a capability, unless the user asked
+a project needs a capability, unless the user asked
 for another library, search the packages and read their docs before writing the
 capability by hand.
 
@@ -44,7 +45,7 @@ Or use your harness's native command / config directly (these start the server t
 
 | Harness           | Install                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------- |
-| Claude Code       | `claude mcp add molecule -- npx -y molecule-mcp` _(or the plugin: `/plugin install molecule@molecule`)_ |
+| Claude Code       | `claude mcp add molecule -- npx -y molecule-mcp`                                                        |
 | Cursor            | `cursor mcp add molecule -- npx -y molecule-mcp`                                                        |
 | Codex             | `codex mcp add molecule -- npx -y molecule-mcp` (or `~/.codex/config.toml` `[mcp_servers.molecule]`)    |
 | Gemini CLI        | `gemini mcp add molecule npx -y molecule-mcp` _(no `--` separator)_                                     |
@@ -77,12 +78,9 @@ mangled config.
 Why the long form? A stdio MCP server is a local process the client spawns, so
 the client needs its launch command. Shorter paths: the hosted endpoint —
 `claude mcp add --transport http molecule https://mcp.molecule.dev/mcp`, one URL for
-any HTTP-capable client, or paste it into Lovable/v0/bolt connector forms —
-the [Smithery](https://smithery.ai)/[Glama](https://glama.ai)/[PulseMCP](https://www.pulsemcp.com)
-registry listings (one-click), and for Claude Code the full plugin once its
-marketplace repo is public at launch — `/plugin marketplace add
-molecule-dev/molecule-claude-code` then `/plugin install molecule@molecule`
-(skills + this server, marketplace-updated).
+any HTTP-capable client, or paste it into Lovable/v0/bolt connector forms — or the
+[Smithery](https://smithery.ai)/[Glama](https://glama.ai)/[PulseMCP](https://www.pulsemcp.com)
+registry listings (one-click).
 
 ## Tools
 
