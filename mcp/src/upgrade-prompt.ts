@@ -50,8 +50,7 @@ export function registerUpgradePrompt(server: McpServer): void {
     UPGRADE_PROMPT_NAME,
     {
       title: 'Upgrade a Molecule project',
-      description:
-        'Upgrade a Molecule project to the latest mlcl CLI and @molecule/* packages, fix breaking changes, adopt newly composable/default package APIs, refresh project config, and verify with mlcl check.',
+      description: `Upgrade a Molecule project to the latest mlcl CLI and @molecule/* packages, fix breaking changes, adopt newly composable/default package APIs, refresh project config, and verify with ${CLI_COMMAND} check.`,
       argsSchema: {
         scope: z
           .enum(['patch', 'minor', 'all'])

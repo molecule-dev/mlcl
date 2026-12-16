@@ -287,8 +287,9 @@ it('scaffolds React Native Web with its real runtime and web ClassMap CSS', asyn
   expect(css).toContain('/node_modules/@molecule/app-ui-tailwind/dist')
 })
 
-it('writes React Native Web forms using the native kit with and without optional auth', async () => {
+it('writes React Native Web forms using the native kit when auth and optional auth features are enabled', async () => {
   const framework = 'react-native-web'
+  const authRoot = await mkdtemp(join(tmpdir(), 'scaffold-rnw-base-auth-'))
   const featureRoot = await mkdtemp(join(tmpdir(), 'scaffold-rnw-auth-'))
   try {
     const registry = getRawRegistry()
@@ -299,7 +300,26 @@ it('writes React Native Web forms using the native kit with and without optional
           molecule?.optionalFeature === 'emails' || molecule?.optionalFeature === 'two-factor',
       )
       .map(({ name }) => name)
-    await createAppProject(featureRoot, 'app', framework, false, '', {}, features, styling)
+    await createAppProject(
+      authRoot,
+      'app',
+      framework,
+      false,
+      '',
+      {},
+      ['@molecule/app-auth'],
+      styling,
+    )
+    await createAppProject(
+      featureRoot,
+      'app',
+      framework,
+      false,
+      '',
+      {},
+      ['@molecule/app-auth', ...features],
+      styling,
+    )
 
     const baseForms = ['pages/Login.tsx', 'pages/Signup.tsx', 'components/SettingsPanel.tsx']
     const extraForms = [
@@ -307,8 +327,12 @@ it('writes React Native Web forms using the native kit with and without optional
       'pages/ResetPassword.tsx',
       'components/TwoFactorSetting.tsx',
     ]
+    // Plain no-auth scaffold omits auth forms altogether.
+    for (const file of baseForms) {
+      await expect(readFile(join(roots[framework], 'src', file), 'utf8')).rejects.toThrow()
+    }
     for (const { root, forms } of [
-      { root: roots[framework], forms: baseForms },
+      { root: authRoot, forms: baseForms },
       { root: featureRoot, forms: [...baseForms, ...extraForms] },
     ]) {
       for (const file of forms) {
@@ -326,6 +350,7 @@ it('writes React Native Web forms using the native kit with and without optional
     expect(required).toContain('@molecule/app-ui-react-native')
     expect(required).not.toContain('@molecule/app-ui-react')
   } finally {
+    await rm(authRoot, { recursive: true, force: true })
     await rm(featureRoot, { recursive: true, force: true })
   }
 })

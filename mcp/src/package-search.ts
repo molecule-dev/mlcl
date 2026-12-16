@@ -288,13 +288,26 @@ function runtimeFrameworks(
  *   dependencies two frameworks fit equally, which the registry tests refuse).
  */
 export function packageFramework(
-  entry: { stack?: unknown; framework?: unknown; runtimeDependencies?: unknown },
+  entry: {
+    stack?: unknown
+    framework?: unknown
+    runtimeDependencies?: unknown
+    alwaysInclude?: unknown
+  },
   appFrameworks: Record<string, AppFrameworkInstalls>,
 ): string | undefined {
   if (typeof entry.framework === 'string' && entry.framework) return entry.framework
   // UI frameworks are the app stack's: an API package that peers react (to render an
-  // email, say) is not a React binding.
-  if (entry.stack === 'api' || !Array.isArray(entry.runtimeDependencies)) return undefined
+  // email, say) is not a React binding. Likewise, an alwaysInclude core package without
+  // an explicit framework (such as @molecule/app-http, which has an optional expo peer
+  // for its native streaming subpath) is framework-neutral and serves every app framework.
+  if (
+    entry.stack === 'api' ||
+    entry.alwaysInclude === true ||
+    !Array.isArray(entry.runtimeDependencies)
+  ) {
+    return undefined
+  }
   const runtimes = runtimeFrameworks(appFrameworks)
   const named = entry.runtimeDependencies.filter(
     (dep): dep is string =>
