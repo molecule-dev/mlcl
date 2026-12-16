@@ -15,7 +15,7 @@ function guardResult(
 ): { type: unknown; props: Record<string, unknown> } {
   const template = join(
     import.meta.dirname,
-    '../../../templates/app/react-native-web/components/AuthGuard.tsx.tpl',
+    '../../../templates/app/react-native-web/features/auth/components/AuthGuard.tsx.tpl',
   )
   const source = readFileSync(template, 'utf8')
   const compiled = ts.transpileModule(source, {
@@ -73,12 +73,12 @@ describe('React Native Web scaffold auth decision', () => {
 
 describe('React Native Web scaffold form submission', () => {
   it.each<[string, number]>([
-    ['pages/Login', 1],
-    ['pages/Signup', 1],
+    ['features/auth/pages/Login', 1],
+    ['features/auth/pages/Signup', 1],
     ['features/emails/pages/ForgotPassword', 1],
     ['features/emails/pages/ResetPassword', 1],
     ['features/two-factor/components/TwoFactorSetting', 1],
-    ['components/SettingsPanel', 2],
+    ['features/auth/components/SettingsPanel', 2],
   ])('%s submits through FormArea and the native Button', (file, count) => {
     const source = readFileSync(
       join(import.meta.dirname, '../../../templates/app/react-native-web', `${file}.tsx.tpl`),

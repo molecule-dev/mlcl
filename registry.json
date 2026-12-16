@@ -35200,6 +35200,7 @@
           "createAccount"
         ]
       },
+      "optionalFeature": "auth",
       "path": "packages/api/resources/user",
       "declare": [
         "createAccount",
@@ -44654,7 +44655,6 @@
       "label": "Authentication",
       "description": "Client-side authentication interface for molecule.dev",
       "stack": "app",
-      "alwaysInclude": true,
       "exports": [
         "BrowserStorageKind",
         "BrowserStorageAdapterOptions",
@@ -44708,11 +44708,15 @@
         "@molecule/app-i18n",
         "@molecule/app-logger"
       ],
+      "ui": {
+        "order": 4
+      },
       "appBondSetup": {
         "exportName": "authClient",
         "reExport": true
       },
       "bondSetter": "setClient",
+      "optionalFeature": "auth",
       "path": "packages/app/core/auth",
       "defaultBond": "auth-default",
       "defaultBondSetup": {

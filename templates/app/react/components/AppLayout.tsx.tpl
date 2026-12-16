@@ -1,20 +1,36 @@
 import type { ReactNode } from 'react'
+{{#feature auth}}
 import { matchRoutes, useLocation } from 'react-router'
+{{/feature}}
+{{^feature auth}}
+import { matchRoutes, type RouteObject, useLocation } from 'react-router'
+{{/feature}}
 
 import { useTranslation } from '@molecule/app-react'
 import { AppShellLayout } from '@molecule/app-shell-layout-react'
 
+{{#feature auth}}
+import type { AppRoute } from './AuthGuard.js'
+{{/feature}}
 {{#feature footer}}
 import { Footer } from './Footer.js'
 {{/feature}}
 import { Header } from './Header.js'
-import type { AppRoute } from './AuthGuard.js'
 
+{{^feature auth}}
+/** A rendered route and optional layout override, declared in App.tsx. */
+export type AppRoute = RouteObject & {
+  /** Omit to use the app shell; 'none' explicitly opts this branch into its own layout. */
+  layout?: 'none'
+  /** Nested routes. */
+  children?: AppRoute[]
+}
+
+{{/feature}}
 /**
- * Entry-point shell around every page, including public pages. Keep it outside
- * the page route tree: access policy does not decide whether navigation exists.
- * A route with `layout: 'none'` owns its full layout, including any descendants.
- * This component takes explicit children; it is not a nested Route element.
+ * Entry-point shell around every page. A route with `layout: 'none'` owns its
+ * full layout, including any descendants. This component takes explicit children;
+ * it is not a nested Route element.
  */
 export function AppLayout({
   children,

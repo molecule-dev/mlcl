@@ -159,7 +159,9 @@ describe('5/5 scaffold hardening (root start, express.d.ts, server.ts, no __setu
   })
 
   it('adds root npm start and emits api/src/types/express.d.ts for Express scaffolds', async () => {
-    await createFullStackProject(workdir, 'demo-app', 'react')
+    await createFullStackProject(workdir, 'demo-app', 'react', '', {}, [
+      '@molecule/api-resource-user',
+    ])
     const rootPkg = JSON.parse(await readFile(join(workdir, 'package.json'), 'utf-8')) as {
       scripts?: Record<string, string>
     }

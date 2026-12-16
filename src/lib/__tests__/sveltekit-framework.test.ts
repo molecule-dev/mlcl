@@ -87,6 +87,8 @@ describe('SvelteKit SSR framework scaffolding', () => {
         'app',
         '--framework',
         'sveltekit',
+        '--packages',
+        '@molecule/app-auth',
       )
       expect(result).toMatchObject({
         project: 'sveltekit-app',

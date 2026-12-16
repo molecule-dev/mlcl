@@ -14,7 +14,11 @@ import { join } from 'node:path'
 import { CLI_COMMAND } from '#cli-command'
 
 import { defaultProviderEntries, defaultProviderFor } from './default-provider.js'
-import { APP_TEMPLATES_DIR, frameworkTemplateFeatures } from './optional-features.js'
+import {
+  APP_TEMPLATES_DIR,
+  deriveOptionalFeatures,
+  frameworkTemplateFeatures,
+} from './optional-features.js'
 import { frameworksAcceptedBy, isOfferedPackage } from './package-search.js'
 import { getRawRegistry, loadAppFrameworks, loadRegistry } from './registry.js'
 import type { InferredPackage, MoleculeSecret } from './schema.js'
@@ -495,15 +499,24 @@ export function resolveFeatureBundledPackages(
     }
   }
 
-  // Find featureBundled packages in those stack-scoped categories that aren't already selected
+  // Find featureBundled packages in those stack-scoped categories that aren't already selected.
+  // Skip any bundled package whose optionalFeature cannot activate in this stack (for example
+  // `@molecule/api-billing-routes` declares `optionalFeature: "billing"`, which requires `auth`,
+  // so a no-login payments stack does not auto-bundle user-authenticated billing routes).
   const additions: string[] = []
   for (const pkg of allPackages) {
     if (!pkg.molecule?.featureBundled) continue
     if (selected.has(pkg.name)) continue
     if (!pkg.molecule.category) continue
-    if (selectedCategories.has(`${stackOf(pkg)}:${pkg.molecule.category}`)) {
-      additions.push(pkg.name)
+    if (!selectedCategories.has(`${stackOf(pkg)}:${pkg.molecule.category}`)) continue
+    const requiredFeature = pkg.molecule.optionalFeature
+    if (
+      requiredFeature &&
+      !deriveOptionalFeatures([...selectedNames, pkg.name], allPackages).has(requiredFeature)
+    ) {
+      continue
     }
+    additions.push(pkg.name)
   }
 
   return additions

@@ -9,19 +9,32 @@
  * render, and the answer is then dropped on a slow (deployed) server although it always
  * arrives in time on localhost.
  */
+{{#feature auth}}
 import type { UserProfile } from '@molecule/app-auth'
 import { getClassMap } from '@molecule/app-ui'
 import { useAuth, useTranslation } from '@molecule/app-vue'
+{{/feature}}
+{{^feature auth}}
+import { getClassMap } from '@molecule/app-ui'
+import { useTranslation } from '@molecule/app-vue'
+{{/feature}}
 
 const { t } = useTranslation()
 const cm = getClassMap()
+{{#feature auth}}
 const { user } = useAuth<UserProfile>()
+{{/feature}}
 </script>
 
 <template>
   <div :class="cm.cn(cm.textCenter, cm.sp('py', 12))">
     <h1 :class="cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))">
+{{#feature auth}}
       {{ t('home.greeting') }}{{ user?.name || user?.email || t('home.world') }}!
+{{/feature}}
+{{^feature auth}}
+      {{ t('home.greeting') }}{{ t('home.world') }}!
+{{/feature}}
     </h1>
   </div>
 </template>

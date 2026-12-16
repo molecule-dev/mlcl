@@ -167,7 +167,9 @@ describe('scaffold architecture conformance gate', () => {
   it('eliminates duplicated DTO interfaces in generated app resource modules and re-exports MarkdownContent from app/src/bonds/index.ts', async () => {
     const root = await mkdtemp(join(tmpdir(), 'mlcl-arch-app-'))
     roots.push(root)
-    await createFullStackProject(root, 'editorial-hub', 'react')
+    await createFullStackProject(root, 'editorial-hub', 'react', '', {}, [
+      '@molecule/api-resource-user',
+    ])
 
     const registry = loadRegistry()
     const rawRegistry = getRawRegistry()

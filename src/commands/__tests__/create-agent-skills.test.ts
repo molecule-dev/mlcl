@@ -122,7 +122,7 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
       '--framework',
       'vue',
       '--packages',
-      '@molecule/api-database-postgresql,@molecule/app-vue',
+      '@molecule/api-database-postgresql,@molecule/api-resource-user,@molecule/app-vue',
       '--skip-install',
       '--no-interactive',
     ])

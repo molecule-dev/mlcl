@@ -47,25 +47,46 @@ export function deriveOptionalFeatures(
   registryPackages?: readonly InferredPackage[],
   selectedFeatures: readonly string[] = [],
 ): Set<string> {
-  const features = new Set(selectedFeatures)
+  const raw = new Set(selectedFeatures)
   const names = new Set(packageNames)
   for (const pkg of registryPackages ?? []) {
     if (!names.has(pkg.name)) continue
     const feature = pkg.molecule?.optionalFeature
-    if (typeof feature === 'string' && feature) features.add(feature)
+    if (typeof feature === 'string' && feature) raw.add(feature)
   }
   const specs = featureDefinitions()
-  // A Set visits each newly included feature once, even when definitions form a cycle.
-  for (const feature of features) {
-    for (const included of specs[feature]?.includes ?? []) features.add(included)
+  // Fixed-point expansion: a raw feature activates only once every feature listed in its
+  // `requires` is active (e.g. password-reset `emails` and subscription `payments`/`billing`
+  // stay off on a no-auth stack even when an email or payment bond is installed for
+  // transactional mail or one-time checkout). Active features then expand `includes` and
+  // transitive `inside` containers (e.g. `two-factor` -> `settings` -> `auth`).
+  const active = new Set<string>()
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const feature of raw) {
+      if (active.has(feature)) continue
+      const requires = specs[feature]?.requires ?? []
+      if (requires.every((req) => active.has(req))) {
+        active.add(feature)
+        changed = true
+      }
+    }
+    for (const feature of [...active]) {
+      for (const included of specs[feature]?.includes ?? []) {
+        if (!active.has(included)) {
+          active.add(included)
+          changed = true
+        }
+      }
+      const inside = specs[feature]?.inside
+      if (inside && !active.has(inside)) {
+        active.add(inside)
+        changed = true
+      }
+    }
   }
-  // A containing template is a placement requirement. Its capabilities are enabled when
-  // the package that implements them is declared (an API-only stack has no settings panel).
-  for (const feature of [...features]) {
-    const inside = specs[feature]?.inside
-    if (inside) features.add(inside)
-  }
-  return features
+  return active
 }
 
 /** The app templates this mlcl writes (`templates/app`). */
@@ -80,6 +101,7 @@ export const APP_TEMPLATES_DIR = join(
 interface FeatureDefinition {
   inside?: string
   includes?: string[]
+  requires?: string[]
   selectedBy?: string
   packages?: string[]
 }

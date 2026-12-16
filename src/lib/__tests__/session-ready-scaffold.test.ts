@@ -44,11 +44,11 @@ function providersIn(source: string): { auth: boolean; awaitSession: boolean }[]
 
 describe('session readiness in generated apps', () => {
   it.each(['react', 'react-native-web'])(
-    'enables the hold in a generated %s app',
+    'enables the hold in a generated %s app with auth and omits it without auth',
     async (framework) => {
       const target = await mkdtemp(join(tmpdir(), 'session-ready-scaffold-'))
       try {
-        await copyTemplateFiles(target, framework, 'session-ready-app')
+        await copyTemplateFiles(target, framework, 'session-ready-app', {}, new Set(['auth']))
         const files = ['src/App.tsx', 'src/components/AuthGuard.tsx']
         const sources = await Promise.all(
           files
@@ -56,6 +56,19 @@ describe('session readiness in generated apps', () => {
             .map((file) => readFile(join(target, file), 'utf8')),
         )
         expect(sources.flatMap(providersIn)).toEqual([{ auth: true, awaitSession: true }])
+
+        const noAuthTarget = await mkdtemp(join(tmpdir(), 'session-ready-no-auth-'))
+        try {
+          await copyTemplateFiles(noAuthTarget, framework, 'no-auth-app', {}, new Set())
+          const noAuthSources = await Promise.all(
+            files
+              .filter((file) => existsSync(join(noAuthTarget, file)))
+              .map((file) => readFile(join(noAuthTarget, file), 'utf8')),
+          )
+          expect(noAuthSources.flatMap(providersIn)).toEqual([{ auth: false, awaitSession: false }])
+        } finally {
+          await rm(noAuthTarget, { recursive: true, force: true })
+        }
       } finally {
         await rm(target, { recursive: true, force: true })
       }

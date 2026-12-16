@@ -86,7 +86,15 @@ describe('Nuxt framework scaffolding', () => {
       timeout: 90_000,
     },
     async () => {
-      const { root, result } = await runCreate('nuxt-app', '--type', 'app', '--framework', 'nuxt')
+      const { root, result } = await runCreate(
+        'nuxt-app',
+        '--type',
+        'app',
+        '--framework',
+        'nuxt',
+        '--packages',
+        '@molecule/app-auth',
+      )
       expect(result).toMatchObject({ project: 'nuxt-app', type: 'app', framework: 'nuxt' })
 
       const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')) as {

@@ -25,7 +25,7 @@ describe('standard profile transport uses the canonical user resource write cont
   it('delivers the write transport through the actual generated React config', async () => {
     const root = await mkdtemp(join(tmpdir(), 'mlcl-profile-config-'))
     try {
-      await copyTemplateFiles(root, 'react', 'profile-config')
+      await copyTemplateFiles(root, 'react', 'profile-config', {}, new Set(['auth']))
       const content = await readFile(join(root, 'src', 'config.ts'), 'utf8')
       const source = ts.createSourceFile('config.ts', content, ts.ScriptTarget.Latest, true)
       const declaration = source.statements

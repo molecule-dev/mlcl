@@ -65,7 +65,7 @@ describe('custom scaffold: pages are imported statically (splitting measured slo
   })
 
   it('loads the settings panel only when the drawer opens', () => {
-    const menu = read('react', 'components', 'UserMenu.tsx.tpl')
+    const menu = read('react', 'features', 'auth', 'components', 'UserMenu.tsx.tpl')
     expect(menu).not.toContain("import { SettingsPanel } from './SettingsPanel.js'")
     expect(menu).toContain('const SettingsPanel = lazy(')
     expect(menu).toContain("import('./SettingsPanel.js')")

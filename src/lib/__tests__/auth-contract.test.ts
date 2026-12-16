@@ -133,7 +133,7 @@ describe('API-derived app-auth configuration', () => {
         'react',
         'default-contract',
         {},
-        new Set(['oauth', 'footer', 'emails']),
+        new Set(['auth', 'oauth', 'footer', 'emails']),
       )
       const actual = await readFile(join(root, 'src/config.ts'), 'utf8')
       const golden = await readFile(
@@ -166,7 +166,7 @@ describe('API-derived app-auth configuration', () => {
   it('writes the default config.ts as Prettier prints it', async () => {
     const root = await mkdtemp(join(tmpdir(), 'mlcl-auth-config-format-'))
     try {
-      await copyTemplateFiles(root, 'react', 'format-contract', {}, new Set(['oauth']))
+      await copyTemplateFiles(root, 'react', 'format-contract', {}, new Set(['auth', 'oauth']))
       const path = join(root, 'src/config.ts')
       const source = await readFile(path, 'utf8')
       expect(source).toBe(await formatGeneratedSource(source, path))

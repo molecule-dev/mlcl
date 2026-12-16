@@ -1,3 +1,4 @@
+{{#feature auth}}
 <script setup lang="ts">
 // Entry-point providers (moleculePlugin in main.ts) and access boundary, kept
 // separate from page routes. The access policy lives in components/AuthGuard.ts.
@@ -20,3 +21,9 @@ import { RouteAccess } from './components/AuthGuard.js'
     </RouteAccess>
   </SessionReady>
 </template>
+{{/feature}}
+{{^feature auth}}
+<template>
+  <RouterView />
+</template>
+{{/feature}}

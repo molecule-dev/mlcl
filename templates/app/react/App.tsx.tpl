@@ -4,8 +4,14 @@ import { getClient as getHttpClient } from '@molecule/app-http'
 import { MoleculeProvider, useTranslation } from '@molecule/app-react'
 import { getProvider as getStorageProvider } from '@molecule/app-storage'
 import { getClassMap } from '@molecule/app-ui'
+{{#feature auth}}
 import { authClient, i18nProvider, themeProvider } from './bonds/index.js'
 import type { AppRoute } from './components/AuthGuard.js'
+{{/feature}}
+{{^feature auth}}
+import { i18nProvider, themeProvider } from './bonds/index.js'
+import type { AppRoute } from './components/AppLayout.js'
+{{/feature}}
 {{#feature footer}}
 import { About } from './pages/About.js'
 {{/feature}}
@@ -14,14 +20,18 @@ import { ForgotPassword } from './pages/ForgotPassword.js'
 import { ResetPassword } from './pages/ResetPassword.js'
 {{/feature}}
 import { Home } from './pages/Home.js'
+{{#feature auth}}
 import { Login } from './pages/Login.js'
+{{/feature}}
 {{#feature payments}}
 import { PlanUpdated } from './pages/PlanUpdated.js'
 {{/feature}}
 {{#feature settings}}
 import { Settings } from './pages/Settings.js'
 {{/feature}}
+{{#feature auth}}
 import { Signup } from './pages/Signup.js'
+{{/feature}}
 
 // Pages are imported STATICALLY, and that is a measured decision, not an
 // oversight. Route-level splitting was tried here and made this scaffold
@@ -32,13 +42,12 @@ import { Signup } from './pages/Signup.js'
 // `globalMostRecentFallbackTime + 300 ms` (SUSPENSE_FALLBACK_THROTTLE in
 // react-dom). Measured with 150 ms added latency per request: 10-sample cold
 // TTI 402 → 688 ms, warm navigation 372 → 512 ms, 5 → 18 requests. A full
-// document load can land on ANY route here (a deep link, or a session restored
-// from storage by `authClient.initialize()`), so no page can be moved off the
+// document load can land on ANY route here, so no page can be moved off the
 // first-paint path safely. Keep new routes static too. The weight that does
 // leave the entry — 79 companion locale dictionaries, the analytics SDK, the
-// service worker's precache — is the part with a measured gain; see the
-// `UserMenu` drawer for the one interaction-only split that is still worth it.
+// service worker's precache — is the part with a measured gain.
 //
+{{#feature auth}}
 // bootstrap.tsx mounts the browser router outside AppRoot and AppLayout and RouteAccess
 // inside AppRoot's providers. Keep this file focused on providers and page routes.
 // The routes below declare both the page and its access: App and bootstrap.tsx use the same table.
@@ -50,16 +59,24 @@ import { Signup } from './pages/Signup.js'
 // then read the restored user when restoration succeeds. An 'unavailable' session
 // still renders and may have a null user; handle that status separately from sign-out.
 // A visitor with no session to restore makes no request. Keep it.
+{{/feature}}
+{{^feature auth}}
+// bootstrap.tsx mounts the browser router outside AppRoot and AppLayout inside
+// AppRoot's providers. Keep this file focused on providers and page routes.
+// Keep the exported routes table; bootstrap.tsx passes it to AppLayout.
+{{/feature}}
 /**
- * Bonded providers for the application. The entry point supplies the router and access boundary.
+ * Bonded providers for the application. The entry point supplies the router and shell.
  * @param props - The application shell and pages.
  * @returns The children with the application's bonded providers.
  */
 export function AppRoot({ children }: { children: ReactNode }): ReactNode {
   return (
     <MoleculeProvider
+{{#feature auth}}
       auth={authClient}
       awaitSession
+{{/feature}}
       http={getHttpClient()}
       theme={themeProvider}
       storage={getStorageProvider()}
@@ -108,6 +125,7 @@ export function AppRoot({ children }: { children: ReactNode }): ReactNode {
  * ```
  */
 export const routes: AppRoute[] = [
+{{#feature auth}}
   { path: '/login', access: 'public', element: <Login /> },
   { path: '/signup', access: 'public', element: <Signup /> },
 {{#feature footer}}
@@ -141,6 +159,14 @@ export const routes: AppRoute[] = [
 {{/feature}}
   },
   { path: '*', access: 'public', element: <NotFound /> },
+{{/feature}}
+{{^feature auth}}
+  { path: '/', element: <Home /> },
+{{#feature footer}}
+  { path: '/about', element: <About /> },
+{{/feature}}
+  { path: '*', element: <NotFound /> },
+{{/feature}}
 ]
 
 function NotFound(): ReactNode {

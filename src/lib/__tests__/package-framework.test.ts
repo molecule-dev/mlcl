@@ -45,6 +45,12 @@ describe('packageFramework', () => {
       undefined,
     )
     expect(packageFramework(entry('@molecule/app-query'), appFrameworks)).toBe(undefined)
+    // @molecule/app-http lists an optional expo peer for native streaming, but is alwaysInclude
+    // and framework-neutral across all web and native app frameworks.
+    expect(packageFramework(entry('@molecule/app-http'), appFrameworks)).toBeUndefined()
+    expect(
+      loadRegistry('app').find((pkg) => pkg.name === '@molecule/app-http')?.molecule?.framework,
+    ).toBeUndefined()
     // An API package that peers react is not a React binding.
     expect(
       packageFramework({ stack: 'api', runtimeDependencies: ['react'] }, appFrameworks),
@@ -69,7 +75,7 @@ describe('packageFramework', () => {
         }),
     )
     for (const [name, e] of Object.entries(registry.packages)) {
-      if (e.stack !== 'app') continue
+      if (e.stack !== 'app' || e.alwaysInclude) continue
       const derived = packageFramework({ ...e, framework: undefined }, appFrameworks)
       if (e.framework && derived && derived !== e.framework)
         disagree.push(`${name}: registry ${e.framework}, dependencies ${derived}`)

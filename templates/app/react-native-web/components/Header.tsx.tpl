@@ -2,7 +2,9 @@ import { Link } from 'react-router'
 import { Flex } from '@molecule/app-ui-react-native'
 import { getClassMap } from '@molecule/app-ui'
 import { ThemeToggle } from './ThemeToggle.js'
+{{#feature auth}}
 import { UserMenu } from './UserMenu.js'
+{{/feature}}
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 
 export function Header() {
@@ -19,7 +21,9 @@ export function Header() {
           </Link>
           <Flex align="center" gap="sm">
             <ThemeToggle />
+{{#feature auth}}
             <UserMenu />
+{{/feature}}
           </Flex>
         </Flex>
       </div>

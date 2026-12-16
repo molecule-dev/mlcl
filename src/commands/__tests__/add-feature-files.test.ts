@@ -92,7 +92,14 @@ describe('adding the settings panel to an app created without it (OLD MUSTFAIL)'
   let output: string
   beforeAll(async () => {
     app = join(scratch, 'settings-app')
-    create(app, ['--type', 'app', '--framework', 'react', '--packages', '@molecule/app-routing'])
+    create(app, [
+      '--type',
+      'app',
+      '--framework',
+      'react',
+      '--packages',
+      '@molecule/app-auth,@molecule/app-routing',
+    ])
     await symlink(fixtureModules, join(app, 'node_modules'))
     // The project's own edit, away from the lines the feature changes.
     const appFile = join(app, 'src', 'App.tsx')
@@ -178,7 +185,14 @@ describe('an app whose own edit overlaps the lines a feature changes', () => {
   let output: string
   beforeAll(async () => {
     app = join(scratch, 'edited-menu')
-    create(app, ['--type', 'app', '--framework', 'react', '--packages', '@molecule/app-routing'])
+    create(app, [
+      '--type',
+      'app',
+      '--framework',
+      'react',
+      '--packages',
+      '@molecule/app-auth,@molecule/app-routing',
+    ])
     await symlink(fixtureModules, join(app, 'node_modules'))
     const file = join(app, 'src', 'components', 'UserMenu.tsx')
     userMenu = (await readFile(file, 'utf8')).replace('variant="outline"', 'variant="ghost"')
@@ -258,4 +272,51 @@ describe('a package declared earlier without --inject', () => {
     await add(join(project, 'api'), ['@molecule/api-emails-resend'])
     expect(existsSync(join(project, 'app', 'src', 'pages', 'ForgotPassword.tsx'))).toBe(true)
   }, 300_000)
+})
+
+describe('adding user auth to a no-login full-stack project', () => {
+  let project: string
+  let beforePkg: Record<string, string>
+  let output: string
+  beforeAll(async () => {
+    project = join(scratch, 'no-login-then-auth')
+    create(project, [
+      '--type',
+      'full-stack',
+      '--framework',
+      'react',
+      '--packages',
+      '@molecule/api-database-sqlite,@molecule/api-resource-task,@molecule/app-routing',
+    ])
+    for (const half of ['api', 'app'])
+      await symlink(fixtureModules, join(project, half, 'node_modules'))
+    beforePkg =
+      (
+        JSON.parse(await readFile(join(project, 'app', 'package.json'), 'utf8')) as {
+          dependencies?: Record<string, string>
+        }
+      ).dependencies ?? {}
+    output = await add(join(project, 'api'), ['@molecule/api-resource-user'])
+  }, 300_000)
+
+  it('starts without @molecule/app-auth or login/guard pages, then writes and wires them', async () => {
+    const app = join(project, 'app', 'src')
+    expect(Object.keys(beforePkg)).not.toContain('@molecule/app-auth')
+    expect(existsSync(join(app, 'pages', 'Login.tsx'))).toBe(true)
+    expect(existsSync(join(app, 'pages', 'Signup.tsx'))).toBe(true)
+    expect(existsSync(join(app, 'components', 'AuthGuard.tsx'))).toBe(true)
+    expect(existsSync(join(app, 'components', 'UserMenu.tsx'))).toBe(true)
+    expect(await readFile(join(app, 'App.tsx'), 'utf8')).toContain("path: '/login'")
+    expect(await readFile(join(app, 'bootstrap.tsx'), 'utf8')).toContain('RouteAccess')
+    expect(await readFile(join(app, 'config.ts'), 'utf8')).toContain('export const authConfig')
+    const afterPkg =
+      (
+        JSON.parse(await readFile(join(project, 'app', 'package.json'), 'utf8')) as {
+          dependencies?: Record<string, string>
+        }
+      ).dependencies ?? {}
+    expect(Object.keys(afterPkg)).toContain('@molecule/app-auth')
+    expect(await recorded(join(project, 'app'))).toContain('auth')
+    expect(output).toContain('The app files of auth')
+  })
 })

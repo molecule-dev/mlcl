@@ -78,7 +78,7 @@ export function loadStock() {
 describe('declared auth and HTTP reuse in generated verification', () => {
   it('the generated React check keeps writes to the configured session key in the auth bond', async () => {
     const app = join(await directory(), 'app')
-    await createAppProject(app, 'member-directory', 'react')
+    await createAppProject(app, 'member-directory', 'react', false, '', {}, ['@molecule/app-auth'])
     await addPackages(app, ['@molecule/app-auth', '@molecule/app-http'])
     const bond = synthesizeAppProjectFiles([], ['@molecule/app-auth'], app, loadRegistry()).find(
       (file) => file.targetPath.endsWith('bonds/auth-default.ts'),

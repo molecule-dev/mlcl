@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
+{{#feature auth}}
 import { authClient, i18nProvider, setupProviders, themeProvider } from '#lib/bonds/index.js'
+{{/feature}}
+{{^feature auth}}
+import { i18nProvider, setupProviders, themeProvider } from '#lib/bonds/index.js'
+{{/feature}}
 import { flushSync, mount, unmount } from 'svelte'
 import { expect, it } from 'vitest'
 
@@ -10,6 +15,7 @@ import { getProvider as getStorageProvider } from '@molecule/app-storage'
 import Header from '../components/Header.svelte'
 import TestHost from './TestHost.svelte'
 
+{{#feature auth}}
 it('hides redundant auth chrome on /login, shows auth actions on public pages, and marks Dashboard active when signed in', async () => {
   setupProviders()
   await authClient.initialize()
@@ -66,3 +72,37 @@ it('hides redundant auth chrome on /login, shows auth actions on public pages, a
     host.remove()
   }
 })
+{{/feature}}
+{{^feature auth}}
+it('renders primary navigation and marks the active route current', async () => {
+  setupProviders()
+  const router = createMemoryRouter({ initialEntries: ['/other'] })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const app = mount(TestHost, {
+    target: host,
+    props: {
+      config: {
+        i18n: i18nProvider,
+        theme: themeProvider,
+        http: getHttpClient(),
+        storage: getStorageProvider(),
+        router,
+      },
+      component: Header,
+    },
+  })
+  try {
+    flushSync()
+    const home = host.querySelector<HTMLAnchorElement>('nav li a[href="/"]')
+    if (!home) throw new Error('The home link did not render.')
+    expect(home.getAttribute('aria-current')).toBeNull()
+    home.click()
+    flushSync()
+    expect(home.getAttribute('aria-current')).toBe('page')
+  } finally {
+    await unmount(app)
+    host.remove()
+  }
+})
+{{/feature}}

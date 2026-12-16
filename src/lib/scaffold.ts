@@ -243,8 +243,8 @@ const THEME_CSS_HEADER_CUSTOM = `/* ============================================
  * ONLY CSS custom-property tokens (\`--color-*\`, \`--font-*\`) belong here.
  * NEVER add custom page/component CSS classes or \`@font-face\` rules here —
  * style every page and component with \`@molecule/app-ui-react\` + \`getClassMap()\`
- * and keep \`AppLayout\`, \`Header\` (\`AppHeader\`), and \`UserMenu\` so Login, Signup,
- * and every domain page share one unified design system.
+ * and keep \`AppLayout\` and \`Header\` (\`AppHeader\`) so every page shares one
+ * unified design system.
  * ============================================================================= */
 `
 
@@ -3006,7 +3006,7 @@ export async function ensureE2EFiles(
     if (!existsSync(config))
       await writeFile(config, await loadTemplate('app/shared/playwright.config.ts.tpl'))
   }
-  if (honoFeatures && !existsSync(join(e2eDir, 'auth.spec.ts'))) {
+  if (honoFeatures?.has('auth') && !existsSync(join(e2eDir, 'auth.spec.ts'))) {
     await copyTemplateDir(
       join(getTemplatesDir(), 'api/runtime/e2e'),
       e2eDir,
@@ -4126,14 +4126,24 @@ export async function createFullStackProject(
 
   const overlay = apiRuntimeConfig(apiRuntime)?.appOverlays?.[framework]
   if (overlay) {
-    await copyTemplateDir(
-      join(getTemplatesDir(), overlay),
-      join(projectPath, 'app', 'src'),
-      extraVars,
-      {
-        features: deriveOptionalFeatures(selectedPackages, loadRegistry('app'), selectedFeatures),
-      },
+    const overlayDir = join(getTemplatesDir(), overlay)
+    const overlayFeatures = deriveOptionalFeatures(
+      selectedPackages,
+      loadRegistry(),
+      selectedFeatures,
     )
+    await copyTemplateDir(overlayDir, join(projectPath, 'app', 'src'), extraVars, {
+      features: overlayFeatures,
+      skip: [FEATURE_TEMPLATES_DIR],
+    })
+    for (const feature of [...overlayFeatures].sort()) {
+      const featureDir = join(overlayDir, FEATURE_TEMPLATES_DIR, feature)
+      if (existsSync(featureDir)) {
+        await copyTemplateDir(featureDir, join(projectPath, 'app', 'src'), extraVars, {
+          features: overlayFeatures,
+        })
+      }
+    }
   }
 
   // Now that app/src/branding.ts exists, derive the root package.json description
@@ -5860,9 +5870,10 @@ async function copySharedAppFiles(
   locales: readonly string[] | null = ['en'],
 ): Promise<void> {
   const templatesDir = join(getTemplatesDir(), 'app')
+  const configFeatures = extraVars.AUTH_CONTRACT_JSON ? new Set([...features, 'auth']) : features
   const configContent = applyFeatureSections(
     await readFile(join(templatesDir, 'shared', 'config.ts.tpl'), 'utf-8'),
-    features,
+    configFeatures,
     'app/shared/config.ts.tpl',
   )
   const fwCfg = loadAppFrameworks()[framework] ?? {}
@@ -5973,7 +5984,13 @@ export async function copyTemplateFiles(
   if (existsSync(join(frameworkDir, 'components', 'Footer.tsx.tpl'))) {
     sharedFeatures.add('footer')
   }
-  if (existsSync(join(frameworkDir, 'components', 'SettingsPanel.tsx.tpl'))) {
+  if (
+    existsSync(join(frameworkDir, 'components', 'SettingsPanel.tsx.tpl')) ||
+    (features.has('auth') &&
+      existsSync(
+        join(frameworkDir, FEATURE_TEMPLATES_DIR, 'auth', 'components', 'SettingsPanel.tsx.tpl'),
+      ))
+  ) {
     sharedFeatures.add('settings')
   }
   await copySharedAppFiles(projectPath, framework, projectName, extraVars, sharedFeatures, locales)
@@ -9130,12 +9147,15 @@ export function HomeScreen(): React.ReactElement {
   // The same generator every web scaffold uses (`copyTemplateFiles`), so the
   // generated bonds' `../config.js` and `../locales/project.js` imports name files
   // that exist. Written here, before `mlcl inject` runs in this same create.
+  const rnFeatures = deriveOptionalFeatures(selectedPackages, loadRegistry())
+  const sharedRnFeatures = new Set(['footer'])
+  if (rnFeatures.has('auth') || extraVars.AUTH_CONTRACT_JSON) sharedRnFeatures.add('auth')
   await copySharedAppFiles(
     projectPath,
     'react-native',
     projectName,
     extraVars,
-    new Set(['footer']),
+    sharedRnFeatures,
     locales,
   )
 

@@ -1,11 +1,17 @@
 import { render } from 'solid-js/web'
+{{#feature auth}}
 import { authClient, setupProviders } from './bonds/index.js'
+{{/feature}}
+{{^feature auth}}
+import { setupProviders } from './bonds/index.js'
+{{/feature}}
 import { App } from './App.js'
 import './index.css'
 import './theme.css'
 
 setupProviders()
 
+{{#feature auth}}
 // Restore the stored session before the first page renders. A rejected restore
 // needs no handling here: the client keeps the stored token on a network/5xx
 // failure, settles its status as 'unavailable', and publishes that through the
@@ -15,4 +21,5 @@ authClient.initialize().catch((_error) => {
   // Intentionally ignored: the failure is already published as auth status.
 })
 
+{{/feature}}
 render(() => <App />, document.getElementById('root')!)

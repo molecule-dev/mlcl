@@ -95,7 +95,9 @@ describe('scaffolded shared-auth guidance', () => {
     const workdir = await mkdtemp(join(tmpdir(), 'mlcl-auth-guidance-bare-'))
     try {
       const appPath = join(workdir, 'app')
-      await createAppProject(appPath, 'guidance-app', 'react')
+      await createAppProject(appPath, 'guidance-app', 'react', false, '', {}, [
+        '@molecule/app-auth',
+      ])
       const bond = synthesizeAppProjectFiles(
         [],
         ['@molecule/app-auth'],
@@ -114,7 +116,9 @@ describe('scaffolded shared-auth guidance', () => {
     const workdir = await mkdtemp(join(tmpdir(), 'mlcl-auth-guidance-override-'))
     try {
       const appPath = join(workdir, 'app')
-      await createAppProject(appPath, 'guidance-app', 'react')
+      await createAppProject(appPath, 'guidance-app', 'react', false, '', {}, [
+        '@molecule/app-auth',
+      ])
       await addPackages(appPath, ['@molecule/app-auth'])
       const bond = synthesizeAppProjectFiles(
         [],

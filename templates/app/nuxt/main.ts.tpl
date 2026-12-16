@@ -1,3 +1,4 @@
+{{#feature auth}}
 import { authClient, setupProviders } from './bonds/index.js'
 
 let providersInitialized = false
@@ -24,3 +25,18 @@ export function initializeAuth(): void {
     // Intentionally ignored: the failure is already published as auth status.
   })
 }
+{{/feature}}
+{{^feature auth}}
+import { setupProviders } from './bonds/index.js'
+
+let providersInitialized = false
+
+/**
+ * Wire bonded Molecule providers once per process (SSR and browser).
+ */
+export function ensureProviders(): void {
+  if (providersInitialized) return
+  providersInitialized = true
+  setupProviders()
+}
+{{/feature}}

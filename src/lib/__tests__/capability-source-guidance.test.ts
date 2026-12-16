@@ -164,7 +164,7 @@ describe('declared recipes beside editable app source', () => {
   })
 
   it('puts request shaping beside authConfig, independently of response mapping', async () => {
-    await createAppProject(root, 'member-directory', 'react')
+    await createAppProject(root, 'member-directory', 'react', false, '', {}, ['@molecule/app-auth'])
     await addPackages(root, ['@molecule/app-auth', '@molecule/app-react'])
     await ensureAgentsMd(root)
     const config = await readFile(join(root, 'src/config.ts'), 'utf8')

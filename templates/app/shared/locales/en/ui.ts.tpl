@@ -5,7 +5,9 @@ import type { UiTranslations } from '../types.js'
 
 export const ui = {
   ...brandText,
+{{#feature auth}}
   'auth.sessionUnavailable': 'Could not confirm your session.',
+{{/feature}}
   'about.visitWebsite': 'Visit our website →',
   'notFound.title': 'Page not found',
 
@@ -20,6 +22,7 @@ export const ui = {
   'common.cancel': 'Cancel',
   'common.retry': 'Retry',
 
+{{#feature auth}}
   // Auth - Login
   'auth.login.email': 'Email',
   'auth.login.password': 'Password',
@@ -39,8 +42,8 @@ export const ui = {
   'auth.signup.name': 'Your name',
   'auth.signup.signingUp': 'Signing up...',
   'auth.signup.signUp': 'Sign up',
-
 {{#feature emails}}
+
   // Auth - Forgot Password
   'auth.forgotPassword.success':
     'If an account with that email exists, a password reset link has been sent.',
@@ -55,12 +58,15 @@ export const ui = {
   'auth.resetPassword.loggingIn': 'Logging in...',
   'auth.resetPassword.submit': 'Set password & log in',
 {{/feature}}
+{{/feature}}
 
   // Home
   'home.greeting': 'Hello, ',
   'home.world': 'World',
+{{#feature auth}}
   'userMenu.logOut': 'Log out',
   'userMenu.open': 'Open user menu',
+{{/feature}}
   'theme.toggle': 'Toggle theme',
 
 {{#feature settings}}
@@ -137,6 +143,7 @@ export const ui = {
   'planUpdated.returnHome': 'Return home',
 {{/feature}}
 
+{{#feature auth}}
   // User API errors
   'user.error.badRequest': 'Bad request.',
   'user.error.notFound': 'Not found.',
@@ -200,6 +207,7 @@ export const ui = {
   'auth.error.loginFailed': 'Login failed',
   'auth.error.registrationFailed': 'Registration failed',
   'auth.error.noRefreshToken': 'No refresh token available',
+{{/feature}}
 
   // Form validation
   'forms.required': 'This field is required',

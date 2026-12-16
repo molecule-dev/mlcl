@@ -421,8 +421,12 @@ export default class Add extends Command {
   ): Promise<void> {
     if (appPackages.length === 0) return
     const registry = loadRegistry()
-    const features = deriveOptionalFeatures(appPackages, registry, selectedFeatures)
     const declared = new Set(manifestNames(apiDir))
+    const features = deriveOptionalFeatures(
+      [...declared, ...appPackages],
+      registry,
+      selectedFeatures,
+    )
     const resources = registry.filter(
       (pkg) =>
         declared.has(pkg.name) &&
@@ -449,14 +453,12 @@ export default class Add extends Command {
   ): Promise<void> {
     const registry = loadRegistry()
     const names = [...manifestNames(app.appDir), ...manifestNames(app.apiDir)]
-    const before = new Set(app.declared)
-    const brought = deriveOptionalFeatures(
-      [...requested, ...names.filter((name) => !before.has(name))],
-      registry,
-      selectOptionalFeatures(requested),
-    )
-    if (brought.size === 0) return
-    const after = new Set([...app.features, ...brought])
+    const newlyDeclared = names.filter((name) => !app.declared.includes(name))
+    const activeInputs = [...newlyDeclared, ...requested]
+    const after = deriveOptionalFeatures(activeInputs, registry, [
+      ...app.features,
+      ...selectOptionalFeatures(requested),
+    ])
     const added = [...after].filter((feature) => !app.features.has(feature))
     const vars = {
       before: providerTemplateVars(app.declared, registry),
@@ -473,7 +475,8 @@ export default class Add extends Command {
     if (missing.length > 0) {
       const requests = missing.map((name) => this.request(name))
       await this.addTo(app.appDir, requests, flags, await this.planAdd(app.appDir, requests))
-      for (const feature of deriveOptionalFeatures(missing, registry)) after.add(feature)
+      for (const feature of deriveOptionalFeatures(missing, registry, [...after]))
+        after.add(feature)
     }
     const changes = await writeAddedFeatureFiles({
       appDir: app.appDir,
@@ -490,7 +493,14 @@ export default class Add extends Command {
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
     const shown = (path: string): string => relative(process.cwd(), join(app.appDir, path))
     if (changes.created.length + changes.merged.length + changes.conflicted.length === 0) return
-    this.log(t('commands.add.messages.featureFiles', { features: [...brought].sort().join(', ') }))
+    const reported =
+      added.length > 0
+        ? added
+        : activeInputs
+            .map((name) => registry.find((pkg) => pkg.name === name)?.molecule?.optionalFeature)
+            .filter((feature): feature is string => Boolean(feature && after.has(feature)))
+    const loggedFeatures = [...new Set(reported)].sort()
+    this.log(t('commands.add.messages.featureFiles', { features: loggedFeatures.join(', ') }))
     for (const path of changes.created) this.log(`  + ${shown(path)}`)
     for (const path of changes.merged) this.log(`  ~ ${shown(path)}`)
     for (const { path, diff } of changes.conflicted) {

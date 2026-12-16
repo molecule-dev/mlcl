@@ -1,3 +1,4 @@
+{{#feature auth}}
 import { authClient, setupProviders } from '#lib/bonds/index.js'
 
 setupProviders()
@@ -10,3 +11,9 @@ setupProviders()
 authClient.initialize().catch((_error) => {
   // Intentionally ignored: the failure is already published as auth status.
 })
+{{/feature}}
+{{^feature auth}}
+import { setupProviders } from '#lib/bonds/index.js'
+
+setupProviders()
+{{/feature}}

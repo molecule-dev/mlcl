@@ -1,7 +1,12 @@
 'use client'
 
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation'
+{{#feature auth}}
 import { type ReactNode, Suspense, useEffect } from 'react'
+{{/feature}}
+{{^feature auth}}
+import { type ReactNode, Suspense } from 'react'
+{{/feature}}
 
 import { getClient as getHttpClient } from '@molecule/app-http'
 import { MoleculeProvider } from '@molecule/app-react'
@@ -12,13 +17,21 @@ import {
 } from '@molecule/app-routing-next'
 import { getProvider as getStorageProvider } from '@molecule/app-storage'
 
+{{#feature auth}}
 import { authClient, i18nProvider, themeProvider } from '../bonds/index.js'
 import { AppLayout } from '../components/AppLayout.js'
 import { type AppRoute, RouteAccess } from '../components/AuthGuard.js'
 import { ensureProviders, initializeAuth } from '../main.js'
+{{/feature}}
+{{^feature auth}}
+import { i18nProvider, themeProvider } from '../bonds/index.js'
+import { AppLayout, type AppRoute } from '../components/AppLayout.js'
+import { ensureProviders } from '../main.js'
+{{/feature}}
 
 ensureProviders()
 
+{{#feature auth}}
 /**
  * Route access policy declared alongside the Next.js App Router pages.
  * Add a public route once with `access: 'public'`; private routes stay behind `AuthGuard`.
@@ -43,6 +56,19 @@ export const routes: AppRoute[] = [
 {{/feature}}
   { path: '*', access: 'public' },
 ]
+{{/feature}}
+{{^feature auth}}
+/**
+ * Route table declared alongside the Next.js App Router pages.
+ * A route that owns its entire layout opts out with `layout: 'none'`.
+ */
+{{#feature footer}}
+export const routes: AppRoute[] = [{ path: '/' }, { path: '/about' }, { path: '*' }]
+{{/feature}}
+{{^feature footer}}
+export const routes: AppRoute[] = [{ path: '/' }, { path: '*' }]
+{{/feature}}
+{{/feature}}
 
 function normalizeNextParams(
   raw: Record<string, string | string[] | undefined> | null | undefined,
@@ -76,15 +102,19 @@ function normalizeNextSearchParams(
  */
 export function AppRoot({ children }: { children: ReactNode }): ReactNode {
   ensureProviders()
+{{#feature auth}}
 
   useEffect(() => {
     initializeAuth()
   }, [])
+{{/feature}}
 
   return (
     <MoleculeProvider
+{{#feature auth}}
       auth={authClient}
       awaitSession
+{{/feature}}
       http={getHttpClient()}
       theme={themeProvider}
       storage={getStorageProvider()}
@@ -109,9 +139,14 @@ function NextRouterBridge({ children }: { children: ReactNode }): ReactNode {
       params={params}
     >
       <AppRoot>
+{{#feature auth}}
         <AppLayout routes={routes}>
           <RouteAccess routes={routes}>{children}</RouteAccess>
         </AppLayout>
+{{/feature}}
+{{^feature auth}}
+        <AppLayout routes={routes}>{children}</AppLayout>
+{{/feature}}
       </AppRoot>
     </MoleculeRouterProvider>
   )

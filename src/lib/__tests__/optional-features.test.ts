@@ -38,6 +38,7 @@ const ROOT = join(import.meta.dirname, '..', '..', '..')
 
 /** What each feature puts in an app: its pages, links, fields and components. */
 const FEATURE_TEXT: Record<string, RegExp> = {
+  auth: /AuthGuard|RouteAccess|UserMenu|authClient|authConfig|\/login|\/signup|\bLogin\b|\bSignup\b/,
   emails: /forgot-password|reset-password|ForgotPassword|ResetPassword/,
   payments: /plan-updated|PlanUpdated|planUpdated\.verifyFailed/,
   billing:
@@ -65,6 +66,7 @@ const FEATURE_MOUNT: Record<string, RegExp> = {
 
 /** One provider per feature, for the counterexample stack. A payments provider brings billing. */
 const FEATURE_PACKAGES = [
+  '@molecule/api-resource-user',
   '@molecule/api-emails-resend',
   '@molecule/api-payments-stripe',
   '@molecule/api-oauth-github',
@@ -174,6 +176,10 @@ async function featureMentions(src: string): Promise<Record<string, string[]>> {
     // Locale strings are data; bonds/ and their smoke test are generated from the packages' own docs.
     if (/(^|\/)(locales|bonds|__tests__)\//.test(file)) continue
     const text = readFileSync(join(src, file), 'utf8')
+      .replace(
+        /\/\*[\s\S]*?@molecule\/capability-recipes:start[\s\S]*?@molecule\/capability-recipes:end[\s\S]*?\*\//g,
+        '',
+      )
       .split('\n')
       .filter((line) => !/^\s*(forgot|reset)PasswordEndpoint:/.test(line))
       .join('\n')
@@ -221,6 +227,7 @@ async function checkFlutterSelection(root: string, selected: string[]): Promise<
     expect(main).toContain('configureBonds();')
     // Account routes are part of the Dart client independently of optional provider activation.
     expect(await featureMentions(lib)).toEqual({
+      auth: ['main.dart'],
       emails: ['main.dart'],
       settings: ['main.dart'],
       'two-factor': ['main.dart'],
@@ -355,16 +362,38 @@ describe('optional features in the registry', () => {
   })
 
   // Every stack gets the emails capture provider to record mail, which serves no reset page; the
-  // payments capture provider is a whole dev payments vendor, so it serves the plan pages.
-  it('only the payments capture provider serves a feature', () => {
+  // payments capture provider is a whole dev payments vendor, so it serves the plan pages when
+  // auth is enabled. Without `@molecule/api-resource-user` / `@molecule/app-auth`, auth-bound
+  // features (emails password-reset, subscription payments/billing) stay off.
+  it('derives optional features including auth preconditions', () => {
     expect(deriveOptionalFeatures(['@molecule/api-emails-capture'], registry)).toEqual(new Set())
-    expect(deriveOptionalFeatures(['@molecule/api-payments-capture'], registry)).toEqual(
-      new Set(['payments']),
-    )
+    expect(deriveOptionalFeatures(['@molecule/api-emails-resend'], registry)).toEqual(new Set())
+    expect(deriveOptionalFeatures(['@molecule/api-payments-capture'], registry)).toEqual(new Set())
+    expect(
+      deriveOptionalFeatures(
+        ['@molecule/api-resource-user', '@molecule/api-emails-capture'],
+        registry,
+      ),
+    ).toEqual(new Set(['auth']))
+    expect(
+      deriveOptionalFeatures(
+        ['@molecule/api-resource-user', '@molecule/api-emails-resend'],
+        registry,
+      ),
+    ).toEqual(new Set(['auth', 'emails']))
+    expect(
+      deriveOptionalFeatures(
+        ['@molecule/api-resource-user', '@molecule/api-payments-capture'],
+        registry,
+      ),
+    ).toEqual(new Set(['auth', 'payments']))
     // A core is the interface, not a provider: with no provider bonded its routes answer 501.
     expect(
-      deriveOptionalFeatures(['@molecule/api-payments', '@molecule/api-two-factor'], registry),
-    ).toEqual(new Set())
+      deriveOptionalFeatures(
+        ['@molecule/api-resource-user', '@molecule/api-payments', '@molecule/api-two-factor'],
+        registry,
+      ),
+    ).toEqual(new Set(['auth']))
     // A create adds the billing routes to a payments provider (featureBundled); named here.
     expect(
       deriveOptionalFeatures([...FEATURE_PACKAGES, '@molecule/api-billing-routes'], registry),
@@ -435,14 +464,37 @@ describe.each(FRAMEWORKS)('the %s app templates', (framework) => {
 // The real create path, API router included: the injector and the app templates derive the
 // features from the same packages.
 describe.each([
-  { name: 'the default custom stack', extra: [], features: [] as string[] },
+  {
+    name: 'a no-login custom stack',
+    packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-task'],
+    features: [] as string[],
+  },
+  {
+    name: 'a no-login stack with transactional email',
+    packages: ['@molecule/api-database-sqlite', '@molecule/api-emails-resend'],
+    features: [] as string[],
+  },
+  {
+    name: 'a no-login stack with payments',
+    packages: ['@molecule/api-database-sqlite', '@molecule/api-payments-capture'],
+    features: [] as string[],
+  },
+  {
+    name: 'the default auth stack',
+    packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+    features: ['auth'],
+  },
   // Every stack gets the emails capture provider to record mail, which serves no reset page, and
   // the core it brings as a peer serves nothing by itself: the peers are added after the first
   // look at the stack.
   {
     name: 'the emails capture provider',
-    extra: ['@molecule/api-emails-capture'],
-    features: [] as string[],
+    packages: [
+      '@molecule/api-database-sqlite',
+      '@molecule/api-resource-user',
+      '@molecule/api-emails-capture',
+    ],
+    features: ['auth'],
   },
   // The payments capture provider is a whole payments vendor for dev: its checkout returns to the
   // plan-updated page and verifies there, and it brings the billing routes like any provider. The
@@ -450,15 +502,19 @@ describe.each([
   // forcing device management routes.
   {
     name: 'the payments capture provider',
-    extra: ['@molecule/api-payments-capture'],
-    features: ['billing', 'payments', 'settings'],
+    packages: [
+      '@molecule/api-database-sqlite',
+      '@molecule/api-resource-user',
+      '@molecule/api-payments-capture',
+    ],
+    features: ['auth', 'billing', 'payments', 'settings'],
   },
   {
     name: 'a stack with every feature',
-    extra: FEATURE_PACKAGES,
+    packages: ['@molecule/api-database-sqlite', ...FEATURE_PACKAGES],
     features: [...new Set([...Object.keys(FEATURE_TEXT), 'push', 'devices'])],
   },
-])('a full-stack scaffold of $name', ({ extra, features }) => {
+])('a full-stack scaffold of $name', ({ packages, features }) => {
   let scratch: string
   let project: string
   beforeAll(async () => {
@@ -475,7 +531,7 @@ describe.each([
         '--framework',
         'react',
         '--packages',
-        ['@molecule/api-database-sqlite', '@molecule/api-resource-user', ...extra].join(','),
+        packages.join(','),
         '--no-interactive',
         '--skip-install',
       ],
@@ -503,7 +559,10 @@ describe.each([
 
   // r18 scaffold eval (2026-11-24): the four feature routers sat in handlers/auth.ts unmounted.
   it('writes the router code of exactly its features (OLD MUSTFAIL)', async () => {
-    const auth = await readFile(join(project, 'api', 'src', 'handlers', 'auth.ts'), 'utf8')
+    const authPath = join(project, 'api', 'src', 'handlers', 'auth.ts')
+    expect(existsSync(authPath), 'handlers/auth.ts exists').toBe(features.includes('auth'))
+    if (!features.includes('auth')) return
+    const auth = await readFile(authPath, 'utf8')
     for (const [feature, pattern] of Object.entries(FEATURE_ROUTER_CODE)) {
       expect(pattern.test(auth), `${feature} router code`).toBe(features.includes(feature))
     }
@@ -526,13 +585,13 @@ describe.each([
     )
   })
 
-  // The OAuth buttons are the only template that imports the auth-ui package, and the
-  // plan-updated page the only one that imports the shared verifying page.
+  // The auth client, OAuth buttons and plan-updated page are installed only when their feature is on.
   it('installs the packages only a feature page imports with that feature', async () => {
     const pkg = JSON.parse(await readFile(join(project, 'app', 'package.json'), 'utf8')) as {
       dependencies?: Record<string, string>
     }
     const names = Object.keys(pkg.dependencies ?? {})
+    expect(names.includes('@molecule/app-auth')).toBe(features.includes('auth'))
     expect(names.includes('@molecule/app-auth-ui-react')).toBe(features.includes('oauth'))
     expect(names.includes('@molecule/app-plan-updated-page-react')).toBe(
       features.includes('payments'),

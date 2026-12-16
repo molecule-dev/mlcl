@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
-const APP_GUARD = join(MLCL_ROOT, 'templates/app/react/components/AuthGuard.tsx.tpl')
+const APP_GUARD = join(MLCL_ROOT, 'templates/app/react/features/auth/components/AuthGuard.tsx.tpl')
 const APP_TEMPLATES = join(MLCL_ROOT, 'templates/apps')
 
 /** The flagship apps whose guard header must match the canonical source. */

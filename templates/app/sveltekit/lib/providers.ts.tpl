@@ -1,3 +1,4 @@
+{{#feature auth}}
 import { authClient, setupProviders } from '#lib/bonds/index.js'
 
 import { type AuthClient, createJWTAuthClient, type UserProfile } from '@molecule/app-auth'
@@ -29,3 +30,16 @@ export function initializeAuth(): void {
     // The client already publishes the failure through the auth store.
   })
 }
+{{/feature}}
+{{^feature auth}}
+import { setupProviders } from '#lib/bonds/index.js'
+
+let providersReady = false
+
+/** Bond every Molecule provider once (safe during both SSR and client hydration). */
+export function ensureProviders(): void {
+  if (providersReady) return
+  providersReady = true
+  setupProviders()
+}
+{{/feature}}

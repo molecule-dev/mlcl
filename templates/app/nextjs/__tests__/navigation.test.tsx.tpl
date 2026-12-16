@@ -7,9 +7,15 @@ import { RouterProvider } from '@molecule/app-react'
 import { createMemoryRouter } from '@molecule/app-routing'
 
 import { AppRoot } from '../app/providers.js'
+{{#feature auth}}
 import { authClient, setupProviders } from '../bonds/index.js'
+{{/feature}}
+{{^feature auth}}
+import { setupProviders } from '../bonds/index.js'
+{{/feature}}
 import { Header } from '../components/Header.js'
 
+{{#feature auth}}
 it('hides redundant auth chrome on /login, shows auth actions on public pages, and marks Dashboard active when signed in', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const router = createMemoryRouter({ initialEntries: ['/login'] })
@@ -66,3 +72,36 @@ it('hides redundant auth chrome on /login, shows auth actions on public pages, a
     vi.unstubAllGlobals()
   }
 })
+{{/feature}}
+{{^feature auth}}
+it('renders primary navigation and marks the active route current', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const router = createMemoryRouter({ initialEntries: ['/other'] })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  try {
+    await setupProviders()
+    await act(async () => {
+      root.render(
+        <RouterProvider router={router}>
+          <AppRoot>
+            <Header />
+          </AppRoot>
+        </RouterProvider>,
+      )
+    })
+    const home = host.querySelector<HTMLAnchorElement>('nav li a[href="/"]')
+    if (!home) throw new Error('The home link did not render.')
+    expect(home.getAttribute('aria-current')).toBeNull()
+    await act(async () => home.click())
+    expect(home.getAttribute('aria-current')).toBe('page')
+  } finally {
+    await act(async () => {
+      root.unmount()
+    })
+    host.remove()
+    vi.unstubAllGlobals()
+  }
+})
+{{/feature}}

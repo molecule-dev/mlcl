@@ -3,7 +3,9 @@
 import { expect, it, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 
+{{#feature auth}}
 import { createJWTAuthClient } from '@molecule/app-auth'
+{{/feature}}
 import type { AppHeaderNavigation } from '@molecule/app-header-vue'
 import { createMemoryRouter } from '@molecule/app-routing'
 import * as AppVue from '@molecule/app-vue'
@@ -33,6 +35,7 @@ vi.mock('@molecule/app-vue', async (importOriginal) => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 
+{{#feature auth}}
 vi.mock('./UserMenu.vue', () => ({
   default: () => null,
 }))
@@ -74,3 +77,29 @@ it('hides private navigation while signed out and marks it current after sign-in
     container.remove()
   }
 })
+{{/feature}}
+{{^feature auth}}
+it('renders navigation and marks the active route current', async () => {
+  const router = createMemoryRouter({ initialEntries: ['/other'] })
+  const container = document.createElement('div')
+  document.body.append(container)
+  const app = createApp({
+    render: () => h(Header),
+  })
+  app.use(AppVue.moleculePlugin, { router })
+  try {
+    app.mount(container)
+    await nextTick()
+    const link = container.querySelector<HTMLAnchorElement>('a[href="/"]')
+    if (!link) throw new Error('The primary navigation link did not render.')
+    expect(link.getAttribute('aria-current')).toBeNull()
+
+    link.click()
+    await nextTick()
+    expect(link.getAttribute('aria-current')).toBe('page')
+  } finally {
+    app.unmount()
+    container.remove()
+  }
+})
+{{/feature}}

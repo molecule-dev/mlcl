@@ -1,12 +1,20 @@
 import { AppHeader } from '@molecule/app-header-react'
+{{#feature auth}}
 import { useIsAuthenticated, useLocation, useTranslation } from '@molecule/app-react'
+{{/feature}}
+{{^feature auth}}
+import { useLocation, useTranslation } from '@molecule/app-react'
+{{/feature}}
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
+{{#feature auth}}
 import { UserMenu } from './UserMenu.js'
+{{/feature}}
 
 export function Header() {
   const { pathname } = useLocation()
   const { t } = useTranslation()
+{{#feature auth}}
   const isAuthenticated = useIsAuthenticated()
 
   return (
@@ -29,4 +37,23 @@ export function Header() {
       userMenu={<UserMenu />}
     />
   )
+{{/feature}}
+{{^feature auth}}
+
+  return (
+    <AppHeader
+      appName={APP_NAME}
+      logoSize={LOGO_SIZE}
+      navigation={{
+        label: t('appShell.primaryNav'),
+        links: {
+          '/': {
+            children: t('nav.dashboard'),
+            'aria-current': pathname === '/' ? 'page' : undefined,
+          },
+        },
+      }}
+    />
+  )
+{{/feature}}
 }

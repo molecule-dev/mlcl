@@ -95,7 +95,7 @@ describe('Template file inventory', () => {
     // route `validateSession()` calls — keeps it in view when the file is rewritten.
     const root = await mkdtemp(join(tmpdir(), 'mlcl-current-user-config-'))
     try {
-      await copyTemplateFiles(root, 'react', 'current-user-config')
+      await copyTemplateFiles(root, 'react', 'current-user-config', {}, new Set(['auth']))
       const content = await readFile(join(root, 'src', 'config.ts'), 'utf-8')
       expect(content).toContain("currentUserEndpoint: '/users/me'")
       const at = content.indexOf('currentUserEndpoint:')
@@ -115,12 +115,14 @@ describe('Template file inventory', () => {
       '__tests__/navigation.test.tsx.tpl',
       'bootstrap.tsx.tpl',
       'components/AppLayout.tsx.tpl',
-      'components/AuthGuard.tsx.tpl',
-      'components/FloatingInput.tsx.tpl',
       'components/Header.test.tsx.tpl',
       'components/Header.tsx.tpl',
-      'components/Icon.tsx.tpl',
-      'components/UserMenu.tsx.tpl',
+      'features/auth/components/AuthGuard.tsx.tpl',
+      'features/auth/components/FloatingInput.tsx.tpl',
+      'features/auth/components/Icon.tsx.tpl',
+      'features/auth/components/UserMenu.tsx.tpl',
+      'features/auth/pages/Login.tsx.tpl',
+      'features/auth/pages/Signup.tsx.tpl',
       'features/emails/pages/ForgotPassword.tsx.tpl',
       'features/emails/pages/ResetPassword.tsx.tpl',
       'features/footer/components/Footer.tsx.tpl',
@@ -131,8 +133,6 @@ describe('Template file inventory', () => {
       'features/settings/pages/Settings.tsx.tpl',
       'main.tsx.tpl',
       'pages/Home.tsx.tpl',
-      'pages/Login.tsx.tpl',
-      'pages/Signup.tsx.tpl',
     ])
   })
 
@@ -163,12 +163,14 @@ describe('Template file inventory', () => {
     expect(files).toEqual([
       'App.vue.tpl',
       'components/AppLayout.vue.tpl',
-      'components/AuthGuard.ts.tpl',
-      'components/FloatingInput.ts.tpl',
       'components/Header.vue.tpl',
-      'components/Icon.ts.tpl',
       'components/ThemeToggle.ts.tpl',
-      'components/UserMenu.vue.tpl',
+      'features/auth/components/AuthGuard.ts.tpl',
+      'features/auth/components/FloatingInput.ts.tpl',
+      'features/auth/components/Icon.ts.tpl',
+      'features/auth/components/UserMenu.vue.tpl',
+      'features/auth/pages/Login.vue.tpl',
+      'features/auth/pages/Signup.vue.tpl',
       'features/emails/pages/ForgotPassword.vue.tpl',
       'features/emails/pages/ResetPassword.vue.tpl',
       'features/footer/components/Footer.vue.tpl',
@@ -179,8 +181,6 @@ describe('Template file inventory', () => {
       'features/settings/pages/Settings.vue.tpl',
       'main.ts.tpl',
       'pages/Home.vue.tpl',
-      'pages/Login.vue.tpl',
-      'pages/Signup.vue.tpl',
     ])
   })
 
@@ -189,8 +189,10 @@ describe('Template file inventory', () => {
     expect(files).toEqual([
       'components/AppLayout.svelte.tpl',
       'components/Header.svelte.tpl',
-      'components/RouteAccess.svelte.tpl',
-      'components/UserMenu.svelte.tpl',
+      'features/auth/components/RouteAccess.svelte.tpl',
+      'features/auth/components/UserMenu.svelte.tpl',
+      'features/auth/routes/login/+page.svelte.tpl',
+      'features/auth/routes/signup/+page.svelte.tpl',
       'features/emails/routes/forgot-password/+page.svelte.tpl',
       'features/emails/routes/reset-password/+page.svelte.tpl',
       'features/footer/components/Footer.svelte.tpl',
@@ -204,8 +206,6 @@ describe('Template file inventory', () => {
       'routes/+layout.svelte.tpl',
       'routes/+layout.ts.tpl',
       'routes/+page.svelte.tpl',
-      'routes/login/+page.svelte.tpl',
-      'routes/signup/+page.svelte.tpl',
     ])
   })
 
@@ -218,12 +218,14 @@ describe('Template file inventory', () => {
     expect(files).toEqual([
       'App.tsx.tpl',
       'components/AppLayout.tsx.tpl',
-      'components/AuthGuard.tsx.tpl',
-      'components/FloatingInput.tsx.tpl',
       'components/Header.tsx.tpl',
-      'components/Icon.tsx.tpl',
       'components/ThemeToggle.tsx.tpl',
-      'components/UserMenu.tsx.tpl',
+      'features/auth/components/AuthGuard.tsx.tpl',
+      'features/auth/components/FloatingInput.tsx.tpl',
+      'features/auth/components/Icon.tsx.tpl',
+      'features/auth/components/UserMenu.tsx.tpl',
+      'features/auth/pages/Login.tsx.tpl',
+      'features/auth/pages/Signup.tsx.tpl',
       'features/emails/pages/ForgotPassword.tsx.tpl',
       'features/emails/pages/ResetPassword.tsx.tpl',
       'features/footer/components/Footer.tsx.tpl',
@@ -234,8 +236,6 @@ describe('Template file inventory', () => {
       'features/settings/pages/Settings.tsx.tpl',
       'main.tsx.tpl',
       'pages/Home.tsx.tpl',
-      'pages/Login.tsx.tpl',
-      'pages/Signup.tsx.tpl',
     ])
   })
 
@@ -244,12 +244,14 @@ describe('Template file inventory', () => {
     expect(files).toEqual([
       'app.component.ts.tpl',
       'components/app-layout.component.ts.tpl',
-      'components/auth.guard.ts.tpl',
-      'components/floating-input.component.ts.tpl',
       'components/header.component.ts.tpl',
-      'components/icon.component.ts.tpl',
       'components/theme-toggle.component.ts.tpl',
-      'components/user-menu.component.ts.tpl',
+      'features/auth/components/auth.guard.ts.tpl',
+      'features/auth/components/floating-input.component.ts.tpl',
+      'features/auth/components/icon.component.ts.tpl',
+      'features/auth/components/user-menu.component.ts.tpl',
+      'features/auth/pages/login.component.ts.tpl',
+      'features/auth/pages/signup.component.ts.tpl',
       'features/emails/pages/forgot-password.component.ts.tpl',
       'features/emails/pages/reset-password.component.ts.tpl',
       'features/footer/components/footer.component.ts.tpl',
@@ -260,8 +262,6 @@ describe('Template file inventory', () => {
       'features/settings/pages/settings.component.ts.tpl',
       'main.ts.tpl',
       'pages/home.component.ts.tpl',
-      'pages/login.component.ts.tpl',
-      'pages/signup.component.ts.tpl',
     ])
   })
 })
@@ -603,7 +603,7 @@ describe('Framework-specific patterns', () => {
     const files = await listTemplateFiles('svelte')
     expect(files).toContain('routes/+layout.svelte.tpl')
     expect(files).toContain('routes/+page.svelte.tpl')
-    expect(files).toContain('routes/login/+page.svelte.tpl')
+    expect(files).toContain('features/auth/routes/login/+page.svelte.tpl')
     // No client-side router library
     const layout = await readTemplate('svelte', 'routes', '+layout.svelte.tpl')
     expect(layout).toContain("from '$app/state'")
@@ -1142,8 +1142,9 @@ describe('Create pipeline simulation', () => {
     for (const file of files) {
       const parts = file.split('/')
       const content = await readTemplate('svelte', ...parts)
-      const outputName = parts[parts.length - 1].replace(/\.tpl$/, '')
-      const outputDir = join(projectDir, 'src', ...parts.slice(0, -1))
+      const destParts = file.replace(/^features\/[^/]+\//, '').split('/')
+      const outputName = destParts[destParts.length - 1].replace(/\.tpl$/, '')
+      const outputDir = join(projectDir, 'src', ...destParts.slice(0, -1))
       await mkdir(outputDir, { recursive: true })
       await writeFile(
         join(outputDir, outputName),

@@ -1503,8 +1503,9 @@ export default class Create extends Command {
     const alwaysInclude = [...apiMenu.alwaysInclude, ...appMenu.alwaysInclude].filter(
       (pkg) => !runtime?.excludedDefaults.includes(pkg.name),
     )
+    const apiCategories = new Set(apiMenu.features.map((f) => f.category))
     const features = isFullStack
-      ? [...apiMenu.features, ...appMenu.features]
+      ? [...apiMenu.features, ...appMenu.features.filter((f) => !apiCategories.has(f.category))]
       : projectType === 'api'
         ? apiMenu.features
         : appMenu.features
@@ -1644,7 +1645,12 @@ export default class Create extends Command {
       }
       apiAuthContract.resourcePackage = resources[0]
     }
-    if (apiAuthContract) extraVars.AUTH_CONTRACT_JSON = JSON.stringify(apiAuthContract)
+    if (apiAuthContract) {
+      extraVars.AUTH_CONTRACT_JSON = JSON.stringify(apiAuthContract)
+      if (!selectedPackageNames.includes('@molecule/app-auth')) {
+        selectedPackageNames.push('@molecule/app-auth')
+      }
+    }
     if (flags['ide-preview']) extraVars.IDE_PREVIEW = '1'
     Object.assign(extraVars, providerTemplateVars(selectedPackageNames, allPackages))
 

@@ -8,17 +8,29 @@
   // and early-returns on a guard cancels its own request whenever a
   // dependency is rebuilt each render, and the answer is then dropped on a
   // slow (deployed) server although it always arrives in time on localhost.
+{{#feature auth}}
   import type { UserProfile } from '@molecule/app-auth'
   import { useAuth, useTranslation } from '@molecule/app-svelte'
+{{/feature}}
+{{^feature auth}}
+  import { useTranslation } from '@molecule/app-svelte'
+{{/feature}}
   import { getClassMap } from '@molecule/app-ui'
 
   const cm = getClassMap()
   const { t } = useTranslation()
+{{#feature auth}}
   const { user } = useAuth<UserProfile>()
+{{/feature}}
 </script>
 
 <div class={cm.cn(cm.textCenter, cm.sp('py', 12))}>
   <h1 class={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
+{{#feature auth}}
     {t('home.greeting')}{$user?.name || $user?.email || t('home.world')}!
+{{/feature}}
+{{^feature auth}}
+    {t('home.greeting')}{t('home.world')}!
+{{/feature}}
   </h1>
 </div>

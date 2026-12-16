@@ -76,7 +76,15 @@ describe('Astro framework scaffolding', () => {
       timeout: 90_000,
     },
     async () => {
-      const { root, result } = await runCreate('astro-app', '--type', 'app', '--framework', 'astro')
+      const { root, result } = await runCreate(
+        'astro-app',
+        '--type',
+        'app',
+        '--framework',
+        'astro',
+        '--packages',
+        '@molecule/app-auth',
+      )
       expect(result).toMatchObject({ project: 'astro-app', type: 'app', framework: 'astro' })
 
       const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')) as {

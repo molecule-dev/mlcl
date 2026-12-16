@@ -4,6 +4,7 @@ import { getProvider as getI18nProvider, registerContent } from '@molecule/app-i
 {{/feature}}
 export const API_BASE_URL = {{API_BASE_URL_EXPR}}
 
+{{#feature auth}}
 /*
  * What the shared auth client already handles:
  * - `getAccessToken()` returns the stored token. With `storage: 'memory'` a session
@@ -123,6 +124,7 @@ export const API_BASE_URL = {{API_BASE_URL_EXPR}}
   // true only for an API with a refresh endpoint that returns refresh tokens.
   autoRefresh: false,
 }
+{{/feature}}
 
 {{#feature oauth}}
 export const oauthConfig = {
