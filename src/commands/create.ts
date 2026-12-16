@@ -2041,6 +2041,11 @@ export default class Create extends Command {
           envFile.file,
           envVariablesLeftToSet(envFile.secrets, envFile.type, appEnvKey),
         ]),
+        {
+          hasJwtKeys:
+            allSelectedSecrets.some((secret) => secret.name === 'JWT_PRIVATE_KEY') ||
+            selectedPackageNames.includes('@molecule/api-resource-user'),
+        },
       )
       await stampMoleculeMetadata(projectPath)
     }

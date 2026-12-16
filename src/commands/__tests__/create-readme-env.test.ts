@@ -77,7 +77,25 @@ describe('the scaffold README names what the .env files leave empty', () => {
     const projectRoot = join(dir, 'proj')
     const readme = readFileSync(join(projectRoot, 'README.md'), 'utf8')
     expect(readme.split('## Quick start')[0]).toMatch(/`engines\.node`[^\n]*`package\.json`/)
+    expect(readme).toContain('`JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`')
     expect(quickStart(projectRoot)).toBe('npm install\nnpm run dev\n')
+  })
+
+  it('omits JWT production key instructions when the scaffold has no auth', async () => {
+    await runCreate([
+      'no-auth',
+      '--type',
+      'full-stack',
+      '--framework',
+      'react',
+      '--packages',
+      '@molecule/api-database-sqlite',
+      '--skip-install',
+      '--no-interactive',
+    ])
+    const readme = readFileSync(join(dir, 'no-auth', 'README.md'), 'utf8')
+    expect(readme).not.toContain('JWT_PRIVATE_KEY')
+    expect(readme).toContain('TRUST_PROXY=1')
   })
 
   it('names each variable a package needs, by file', async () => {

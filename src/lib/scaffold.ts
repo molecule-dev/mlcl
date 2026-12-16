@@ -2254,14 +2254,60 @@ export async function ensureReadmeMd(
   projectType: string,
   framework: string | undefined,
   envToSet: EnvLeftToSet,
+  options?: { hasJwtKeys?: boolean },
 ): Promise<void> {
   const target = join(projectRoot, 'README.md')
   const { existsSync } = await import('node:fs')
   if (existsSync(target)) return
+  let hasJwtKeys = options?.hasJwtKeys === true
+  if (options?.hasJwtKeys === undefined) {
+    const envCandidates = [
+      join(projectRoot, 'api', '.env.example'),
+      join(projectRoot, 'api', '.env'),
+      join(projectRoot, '.env.example'),
+      join(projectRoot, '.env'),
+    ]
+    const manifestCandidates = [
+      join(projectRoot, 'api', 'package.json'),
+      join(projectRoot, 'package.json'),
+    ]
+    for (const file of envCandidates) {
+      if (!existsSync(file)) continue
+      if (/^\s*#?\s*JWT_PRIVATE_KEY=/m.test(await readFile(file, 'utf8'))) {
+        hasJwtKeys = true
+        break
+      }
+    }
+    if (!hasJwtKeys) {
+      for (const file of manifestCandidates) {
+        if (!existsSync(file)) continue
+        try {
+          const manifest = JSON.parse(await readFile(file, 'utf8')) as {
+            dependencies?: Record<string, string>
+          }
+          const deps = Object.keys(manifest.dependencies ?? {})
+          if (
+            deps.includes('@molecule/api-resource-user') ||
+            deps.some(
+              (name) => name === '@molecule/api-jwt' || name.startsWith('@molecule/api-jwt-'),
+            )
+          ) {
+            hasJwtKeys = true
+            break
+          }
+        } catch (_error) {
+          // Ignore malformed manifests when deciding README hints.
+        }
+      }
+    }
+  }
   const vars = {
     PROJECT_NAME: projectName,
     FRAMEWORK: framework ?? 'React',
     ENV_STEP: readmeEnvStep(envToSet),
+    JWT_PROD_NOTE: hasJwtKeys
+      ? 'set `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY` (RSA PEM keys; see `api/.env.example`), and '
+      : '',
     KOTLIN_ANDROID:
       framework === 'kotlin' && existsSync(join(projectRoot, 'app', 'android', 'build.gradle.kts'))
         ? (await loadTemplate('shared/README.kotlin-android.md.tpl')) + '\n'

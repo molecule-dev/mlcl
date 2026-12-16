@@ -97,13 +97,39 @@ describe('compactScaffoldResult', () => {
           project: 'blog',
           type: 'full-stack',
           framework: 'react',
-          packages: ['@molecule/api-database-sqlite'],
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
         }),
       ),
     ) as { trust: string; editPoints: { app: string } }
     expect(out.trust).toContain('POST /users, POST /users/log-in')
     expect(out.trust).not.toContain('/users/signup')
     expect(out.editPoints.app).toContain('query.refetch()')
+  })
+
+  it('omits auth, Login/UserMenu/AuthGuard, and JWT instructions for no-login scaffolds', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'todo',
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-task'],
+        }),
+      ),
+    ) as {
+      trust: string
+      editPoints: { migrations: string; api: string; app: string; verify: string }
+    }
+    expect(out.trust).toContain('no auth/login scaffolded')
+    expect(out.trust).not.toContain('Login/Signup')
+    expect(out.trust).not.toContain('POST /users')
+    expect(out.editPoints.migrations).not.toContain('REFERENCES "users"')
+    expect(out.editPoints.api).not.toContain('requireUser')
+    expect(out.editPoints.app).not.toContain('UserMenu')
+    expect(out.editPoints.app).not.toContain('useAuth')
+    expect(out.editPoints.verify).not.toContain('JWT_PRIVATE_KEY')
+    expect(out.editPoints.verify).not.toContain('authClient.logout')
+    expect(out.editPoints.verify).toContain('<MemoryRouter signInPath={false}><AppRoot>')
   })
 
   it('extracts mountedRoutes from generated api/src/handlers/*.ts so callers skip reading them', () => {
@@ -227,7 +253,7 @@ describe('compactScaffoldResult', () => {
         project: 'blog',
         type: 'full-stack',
         framework: 'react',
-        packages: ['@molecule/api-database-sqlite'],
+        packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
       }),
     )
     expect(raw.length).toBeLessThan(6000)
