@@ -16,6 +16,12 @@
  * authored once in `templates/host-skills/<name>/SKILL.md`, which `mlcl setup`
  * reads, and copied into the plugin the same way.
  *
+ * The explicit-invocation command skills (`molecule-upgrade`) are authored once
+ * in `templates/command-skills/<name>/SKILL.md`, installed by `mlcl setup` and
+ * `mlcl create`, bundled in the Claude Code plugin, and copied into
+ * `mcp/assets/upgrade-prompt.md` so the MCP `upgrade` prompt serves the exact
+ * same workflow.
+ *
  * A copy that is edited on its own is exactly the drift this script exists to
  * end: the sandbox and the host would teach different orders. Run it after
  * editing the canonical file; `src/lib/__tests__/shared-skills.test.ts` fails
@@ -57,6 +63,18 @@ export const SHARED_SKILLS = [
     name: 'extend-with-packages',
     source: 'templates/host-skills',
     copies: ['integrations/claude-code/plugins/molecule/skills/extend-with-packages/SKILL.md'],
+  },
+  // Command skills: explicitly invoked slash commands (`disable-model-invocation: true`).
+  // Installed by `mlcl setup` for every harness (even when conventions are installed),
+  // scaffolded into new projects by `mlcl create`, bundled in the Claude Code plugin,
+  // and mirrored to `mcp/assets/upgrade-prompt.md` for the MCP `upgrade` prompt.
+  {
+    name: 'molecule-upgrade',
+    source: 'templates/command-skills',
+    copies: [
+      'integrations/claude-code/plugins/molecule/skills/molecule-upgrade/SKILL.md',
+      'mcp/assets/upgrade-prompt.md',
+    ],
   },
 ]
 

@@ -61,7 +61,8 @@ const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
 // their settings): the conventions say the same, and Codex opened a matching skill before every answer
 // (harness eval find, 2026-11-23). capability-first is not among them: every Molecule project receives it
 // in its own .agents/skills, and outside one it points at a capability map and src/bonds/ that do not exist.
-const SKILL_NAMES = ['build-with-molecule', 'extend-with-packages']
+const SKILL_NAMES = ['build-with-molecule', 'extend-with-packages', 'molecule-upgrade']
+const COMMAND_SKILL_NAMES = ['molecule-upgrade']
 
 function largestReactMapPackages(): string[] {
   const registry = getRawRegistry()
@@ -282,14 +283,18 @@ describe('mlcl setup', () => {
     }
   }, 180_000)
 
-  it('machine-wide: MCP and conventions for each chosen agent, skills for the one with no rules file', async () => {
+  it('machine-wide: MCP, conventions, and command skills for each chosen agent; host skills where no rules file exists', async () => {
     await run(['--yes', '--scope', 'machine', '--agent', 'claude-code,codex,cursor,kiro'])
-    // Skills: only Cursor's, in the ~/.agents folder it shares with Codex.
-    expect(existsSync(join(home, '.claude', 'skills'))).toBe(false)
+    // Explicit-invocation command skills go to every harness with a skills directory;
+    // always-on host skills go only to Cursor (which keeps user rules in settings).
+    expect(skillsIn(join(home, '.claude', 'skills'))).toEqual(COMMAND_SKILL_NAMES)
     expect(skillsIn(join(home, '.agents', 'skills'))).toEqual(SKILL_NAMES)
-    expect(existsSync(join(home, '.kiro', 'skills'))).toBe(false)
+    expect(skillsIn(join(home, '.kiro', 'skills'))).toEqual(COMMAND_SKILL_NAMES)
     expect(read(home, '.agents', 'skills', 'extend-with-packages', 'SKILL.md')).toBe(
       read(MLCL_ROOT, 'templates', 'host-skills', 'extend-with-packages', 'SKILL.md'),
+    )
+    expect(read(home, '.claude', 'skills', 'molecule-upgrade', 'SKILL.md')).toBe(
+      read(MLCL_ROOT, 'templates', 'command-skills', 'molecule-upgrade', 'SKILL.md'),
     )
     // MCP: Cursor's file, Codex's TOML (no CLI on PATH), Kiro's file.
     expect(JSON.parse(read(home, '.cursor', 'mcp.json')).mcpServers.molecule.command).toBe('npx')
@@ -324,9 +329,9 @@ describe('mlcl setup', () => {
       args: ['-y', 'molecule-mcp'],
       tools: ['*'],
     })
-    // Every one of them reads a conventions file, so no skill is written.
+    // Every harness gets the explicit-invocation command skill, never always-on host skills.
     for (const dir of ['.claude', '.github', '.agents'])
-      expect(existsSync(join(project, dir, 'skills')), dir).toBe(false)
+      expect(skillsIn(join(project, dir, 'skills')), dir).toEqual(COMMAND_SKILL_NAMES)
     expect(read(project, 'AGENTS.md')).toContain('## Molecule')
     expect(read(project, 'GEMINI.md')).toContain('## Molecule')
     expect(read(project, 'CLAUDE.md')).toBe('@AGENTS.md\n')
@@ -341,10 +346,10 @@ describe('mlcl setup', () => {
     expect(out).toContain('CLAUDE.md (imports AGENTS.md)')
   })
 
-  it('every project: Zed, Crush, Cline, Junie and Goose get their rules files (OLD MUSTFAIL)', async () => {
+  it('every project: Zed, Crush, Cline, Junie and Goose get their rules files and command skills (OLD MUSTFAIL)', async () => {
     await run(['--yes', '--scope', 'machine', '--agent', 'zed,crush,cline,junie,goose,continue'])
-    expect(existsSync(join(home, '.agents', 'skills'))).toBe(false)
-    expect(existsSync(join(home, '.continue', 'skills'))).toBe(false)
+    expect(skillsIn(join(home, '.agents', 'skills'))).toEqual(COMMAND_SKILL_NAMES)
+    expect(skillsIn(join(home, '.continue', 'skills'))).toEqual(COMMAND_SKILL_NAMES)
     for (const path of [
       ['.config', 'zed', 'AGENTS.md'],
       ['.config', 'crush', 'CRUSH.md'],
@@ -377,7 +382,8 @@ describe('mlcl setup', () => {
   it('--dry-run lists the plan and writes nothing', async () => {
     const out = await run(['--dry-run', '--agent', 'claude-code,cursor'])
     expect(out).toContain('~/.agents/skills/')
-    expect(out).not.toContain('~/.claude/skills/')
+    expect(out).toContain('~/.claude/skills/')
+    expect(out).toContain('molecule-upgrade')
     expect(out).toContain('~/.cursor/mcp.json')
     expect(out).toContain('Dry run')
     expect(readdirSync(home)).toEqual([])
@@ -437,7 +443,7 @@ describe('mlcl setup', () => {
       writeFileSync(join(skills, name, 'SKILL.md'), text)
     }
     const out = await run(['--yes', '--agent', 'claude-code', '--skip', 'mcp'])
-    expect(skillsIn(skills)).toEqual(['build-with-molecule'])
+    expect(skillsIn(skills)).toEqual(['build-with-molecule', 'molecule-upgrade'])
     expect(read(skills, 'build-with-molecule', 'SKILL.md')).toBe('my edits\n')
     expect(out).toContain('removed (setup no longer installs it)')
     expect(out).toContain('kept your edited copy')

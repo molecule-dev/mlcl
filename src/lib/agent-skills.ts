@@ -52,6 +52,9 @@ export const RESERVED_SKILL_DIRS: ReadonlySet<string> = new Set(['patterns', 'ex
 /** Where the project skills are authored, relative to an mlcl `templates/` directory. */
 export const PROJECT_SKILLS_DIR = 'project-skills'
 
+/** Where explicit-invocation command skills (`/molecule-upgrade`, etc.) live under `templates/`. */
+export const COMMAND_SKILLS_DIR = 'command-skills'
+
 /** Which project shapes a project skill applies to. */
 interface ProjectSkillScope {
   /** The project has an API (`api`), an app (`app`), or either (both listed). */
@@ -246,6 +249,27 @@ export function loadHostSkills(templatesDir: string): Record<string, string> {
 }
 
 /**
+ * Read the explicit-invocation command skills (`templates/command-skills/<name>/SKILL.md`),
+ * such as `molecule-upgrade`. These carry `disable-model-invocation: true`, so they add zero
+ * automatic turns on ordinary prompts and are installed for every harness by `mlcl setup` as
+ * well as written into every project scaffolded by `mlcl create`.
+ *
+ * @param templatesDir - An mlcl `templates/` directory.
+ * @returns Relative skill path (`<name>/SKILL.md`) → content; empty when absent.
+ */
+export function loadCommandSkills(templatesDir: string): Record<string, string> {
+  const root = join(templatesDir, COMMAND_SKILLS_DIR)
+  if (!existsSync(root)) return {}
+  const out: Record<string, string> = {}
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const file = join(root, entry.name, 'SKILL.md')
+    if (entry.isDirectory() && existsSync(file))
+      out[`${entry.name}/SKILL.md`] = readFileSync(file, 'utf-8')
+  }
+  return out
+}
+
+/**
  * The skills earlier versions of `mlcl setup` installed and this one never does: the shared
  * workflow skills (`capability-first`), which come with each scaffolded project now. Setup removes
  * an unedited copy of each.
@@ -322,6 +346,7 @@ export function buildLocalAgentSkillFiles(opts: {
 }): Record<string, string> {
   const files = {
     ...loadSharedSkills(opts.templatesDir),
+    ...loadCommandSkills(opts.templatesDir),
     ...loadProjectSkills(opts.templatesDir, opts),
   }
   files[PACKAGE_CATALOG_SKILL_FILE] = renderLocalPackageCatalog(opts)

@@ -24,7 +24,7 @@ import {
   type SetupStep,
   type SetupStepResult,
 } from '../lib/agent-setup.js'
-import { loadRetiredSetupSkills, loadSetupSkills } from '../lib/agent-skills.js'
+import { loadCommandSkills, loadRetiredSetupSkills, loadSetupSkills } from '../lib/agent-skills.js'
 import { renderProjectCapabilityMap } from '../lib/capability-map.js'
 import { useMachineMcp } from '../lib/mcp-machine-install.js'
 import { warmMcpServer } from '../lib/mcp-warm.js'
@@ -142,6 +142,7 @@ export default class Setup extends Command {
         components,
         env,
         skills: loadSetupSkills(join(this.config.root, 'templates')),
+        commandSkills: loadCommandSkills(join(this.config.root, 'templates')),
         retiredSkills: loadRetiredSetupSkills(join(this.config.root, 'templates')),
       })
     let steps = plan()

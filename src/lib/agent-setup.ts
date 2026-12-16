@@ -72,6 +72,12 @@ export interface SetupPlanInput {
   /** Skill path relative to a skills directory (`<name>/SKILL.md`) → content. */
   skills: Record<string, string>
   /**
+   * Explicit-invocation command skills (`molecule-upgrade`, etc.) installed for
+   * every harness that has a skills directory, even when always-on instructions
+   * are written.
+   */
+  commandSkills?: Record<string, string>
+  /**
    * Skills an earlier setup installed that this one never does (`<name>/SKILL.md` → the content it
    * installed). An unedited copy is removed, so a re-run ends where a first run does.
    */
@@ -98,7 +104,15 @@ const add = <T extends { agents: string[] }>(
  * @returns The steps, MCP first, then skills, then instructions.
  */
 export function planSetup(input: SetupPlanInput): SetupStep[] {
-  const { scope, harnesses, components, env, skills, retiredSkills = {} } = input
+  const {
+    scope,
+    harnesses,
+    components,
+    env,
+    skills,
+    commandSkills = {},
+    retiredSkills = {},
+  } = input
   const steps: SetupStep[] = []
   const stepKey = (step: SetupStep): string => {
     if (step.kind === 'note') return `note:${step.component}:${step.text}`
@@ -150,7 +164,9 @@ export function planSetup(input: SetupPlanInput): SetupStep[] {
         const instructed =
           components.has('instructions') &&
           harness.instructions(scope, env).some((target) => target.kind !== 'none')
-        for (const [relative, content] of Object.entries(instructed ? {} : skills))
+        for (const [relative, content] of Object.entries(
+          instructed ? commandSkills : { ...skills, ...commandSkills },
+        ))
           add(steps, stepKey, {
             kind: 'skill',
             component,

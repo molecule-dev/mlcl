@@ -40,7 +40,7 @@ import {
   createCliResolver,
   MLCL_NPX_SPEC,
 } from '../../../mcp/src/cli-command.js'
-import { loadSetupSkills } from '../agent-skills.js'
+import { loadCommandSkills, loadSetupSkills } from '../agent-skills.js'
 
 const MLCL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const MCP_DIR = join(MLCL_DIR, 'mcp')
@@ -134,6 +134,7 @@ describe('which mlcl the MCP server runs', () => {
       readFileSync(join(MLCL_DIR, 'templates', 'shared', 'agent-init-section.md.tpl'), 'utf8'),
       readFileSync(join(MCP_DIR, 'assets', 'conventions.md'), 'utf8'),
       ...Object.values(loadSetupSkills(join(MLCL_DIR, 'templates'))),
+      ...Object.values(loadCommandSkills(join(MLCL_DIR, 'templates'))),
     ]
     const specs = new Set(
       texts.flatMap((text) =>

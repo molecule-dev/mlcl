@@ -189,6 +189,33 @@ describe('planSetup', () => {
     ])
   })
 
+  it('installs explicit-invocation commandSkills on every harness even when instructions are written', () => {
+    const commandSkills = {
+      'molecule-upgrade/SKILL.md':
+        '---\nname: molecule-upgrade\ndisable-model-invocation: true\n---\nupgrade\n',
+    }
+    const steps = planSetup({
+      scope: 'machine',
+      harnesses: ['claude-code', 'codex', 'cursor'].map((id) => findHarness(id)!),
+      components: new Set(SETUP_COMPONENTS),
+      env: env(['claude', 'codex']),
+      skills: SKILLS,
+      commandSkills,
+    })
+    const installed = steps
+      .filter((s) => s.kind === 'skill')
+      .map((s) => [s.kind === 'skill' && s.path.slice(home.length + 1), s.agents])
+    expect(installed).toEqual([
+      ['.claude/skills/molecule-upgrade/SKILL.md', ['Claude Code']],
+      ['.agents/skills/molecule-upgrade/SKILL.md', ['Codex', 'Cursor']],
+      ['.agents/skills/capability-first/SKILL.md', ['Cursor']],
+    ])
+    const retired = steps
+      .filter((s) => s.kind === 'retire-skill')
+      .map((s) => (s.kind === 'retire-skill' ? s.path.slice(home.length + 1) : ''))
+    expect(retired).toEqual(['.claude/skills/capability-first/SKILL.md'])
+  })
+
   it('project scope: one AGENTS.md section and one merged .mcp.json entry for every agent', () => {
     const steps = plan('project', ['claude-code', 'copilot', 'codex', 'opencode'])
     const agentsMd = steps.filter((s) => s.kind === 'section' && s.path === join(cwd, 'AGENTS.md'))

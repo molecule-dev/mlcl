@@ -47,6 +47,7 @@ import {
   MAX_UPGRADE_CHECK_PACKAGES,
   type RegistryReleasesIndex,
 } from './upgrade-hint.js'
+import { registerUpgradePrompt } from './upgrade-prompt.js'
 
 const REGISTRY_URL =
   process.env.MOLECULE_REGISTRY_URL ??
@@ -893,6 +894,8 @@ export function buildRemoteServer(): McpServer {
       ],
     }),
   )
+
+  registerUpgradePrompt(server)
 
   return server
 }

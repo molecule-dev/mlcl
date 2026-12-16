@@ -69,6 +69,7 @@ import {
   markDirectoryNotified,
   passiveUpgradeHintForDirectory,
 } from './upgrade-hint.js'
+import { registerUpgradePrompt } from './upgrade-prompt.js'
 
 /**
  * The fixable setup step a CLI that cannot start is, not a raw `spawn mlcl ENOENT`. Without an
@@ -4460,6 +4461,8 @@ server.registerTool(
     text(await runPlatformCli(['domain', 'rm', domain, '--project', projectId])),
   ),
 )
+
+registerUpgradePrompt(server)
 
 /** The configured server — exported so tests can link an in-memory client to it. */
 export { server as moleculeServer }

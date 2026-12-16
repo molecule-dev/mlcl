@@ -103,6 +103,16 @@ function fakeCli(responderSource: string): string {
 
 async function connectLocal(cli: string): Promise<{
   callTool: (name: string, args?: Record<string, unknown>) => Promise<ToolResult>
+  listPrompts: () => Promise<{
+    prompts: Array<{ name: string; description?: string; arguments?: Array<{ name: string }> }>
+  }>
+  getPrompt: (
+    name: string,
+    args?: Record<string, string>,
+  ) => Promise<{
+    description?: string
+    messages: Array<{ role: string; content: { type: string; text?: string } }>
+  }>
   close: () => Promise<void>
 }> {
   process.env.DO_NOT_TRACK = '1'
@@ -122,12 +132,31 @@ async function connectLocal(cli: string): Promise<{
   return {
     callTool: (name, args = {}) =>
       client.callTool({ name, arguments: args }) as Promise<ToolResult>,
+    listPrompts: () =>
+      client.listPrompts() as Promise<{
+        prompts: Array<{ name: string; description?: string; arguments?: Array<{ name: string }> }>
+      }>,
+    getPrompt: (name, args) =>
+      client.getPrompt({ name, arguments: args }) as Promise<{
+        description?: string
+        messages: Array<{ role: string; content: { type: string; text?: string } }>
+      }>,
     close: () => client.close(),
   }
 }
 
 async function connectRemote(): Promise<{
   callTool: (name: string, args?: Record<string, unknown>) => Promise<ToolResult>
+  listPrompts: () => Promise<{
+    prompts: Array<{ name: string; description?: string; arguments?: Array<{ name: string }> }>
+  }>
+  getPrompt: (
+    name: string,
+    args?: Record<string, string>,
+  ) => Promise<{
+    description?: string
+    messages: Array<{ role: string; content: { type: string; text?: string } }>
+  }>
   close: () => Promise<void>
 }> {
   process.env.DO_NOT_TRACK = '1'
@@ -144,6 +173,15 @@ async function connectRemote(): Promise<{
   return {
     callTool: (name, args = {}) =>
       client.callTool({ name, arguments: args }) as Promise<ToolResult>,
+    listPrompts: () =>
+      client.listPrompts() as Promise<{
+        prompts: Array<{ name: string; description?: string; arguments?: Array<{ name: string }> }>
+      }>,
+    getPrompt: (name, args) =>
+      client.getPrompt({ name, arguments: args }) as Promise<{
+        description?: string
+        messages: Array<{ role: string; content: { type: string; text?: string } }>
+      }>,
     close: () => client.close(),
   }
 }
@@ -360,5 +398,49 @@ describe('MCP check_package_upgrades and passive upgrade hints', () => {
     expect(deps['@molecule/api-two-factor-otplib']).toBe('1.0.4')
     expect(deps['@molecule/api-emails-inbound-mailgun']).toBe('1.0.5')
     expect(deps['@molecule/app-routing']).toBeUndefined()
+  })
+
+  it('registers the `upgrade` MCP prompt on both local stdio and hosted remote servers', async (ctx) => {
+    if (skipped(ctx)) return
+    const cli = fakeCli('process.stdout.write("{}")')
+    const local = await connectLocal(cli)
+    const remote = await connectRemote()
+    try {
+      for (const conn of [local, remote]) {
+        const listed = await conn.listPrompts()
+        const prompt = listed.prompts.find((p) => p.name === 'upgrade')
+        expect(prompt).toBeDefined()
+        expect(prompt?.description).toContain('Upgrade')
+        expect(prompt?.arguments?.map((a) => a.name).sort()).toEqual(['filter', 'scope'])
+
+        const defaultResult = await conn.getPrompt('upgrade')
+        expect(defaultResult.messages).toHaveLength(1)
+        const defaultText = defaultResult.messages[0]?.content.text ?? ''
+        expect(defaultText).not.toMatch(/^---/)
+        expect(defaultText).toContain('npx mlcl upgrade --all')
+        expect(defaultText).toContain('npx mlcl check')
+
+        const scopedResult = await conn.getPrompt('upgrade', {
+          scope: 'patch',
+          filter: 'two-factor',
+        })
+        const scopedText = scopedResult.messages[0]?.content.text ?? ''
+        expect(scopedText).toContain(
+          'Requested upgrade command: `npx mlcl upgrade --patch --filter two-factor`',
+        )
+
+        // Unsafe shell metacharacters in filter must never be interpolated into the command hint.
+        const unsafeResult = await conn.getPrompt('upgrade', {
+          scope: 'minor',
+          filter: 'two-factor; rm -rf /',
+        })
+        const unsafeText = unsafeResult.messages[0]?.content.text ?? ''
+        expect(unsafeText).toContain('Requested upgrade command: `npx mlcl upgrade --minor`')
+        expect(unsafeText).not.toContain('rm -rf')
+      }
+    } finally {
+      await local.close()
+      await remote.close()
+    }
   })
 })

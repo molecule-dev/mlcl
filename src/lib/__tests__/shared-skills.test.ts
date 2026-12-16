@@ -165,3 +165,74 @@ describe('host-only skills — authored in templates/host-skills, copied into th
     })
   }
 })
+
+describe('command skills — authored in templates/command-skills, copied into the plugin and MCP assets', () => {
+  const COMMAND_ROOT = join(MLCL_ROOT, 'templates', 'command-skills')
+  const HOST_ROOT = join(MLCL_ROOT, 'templates', 'host-skills')
+  const hostNames = readdirSync(HOST_ROOT, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(HOST_ROOT, entry.name, 'SKILL.md')))
+    .map((entry) => entry.name)
+  const names = readdirSync(COMMAND_ROOT, { withFileTypes: true })
+    .filter(
+      (entry) => entry.isDirectory() && existsSync(join(COMMAND_ROOT, entry.name, 'SKILL.md')),
+    )
+    .map((entry) => entry.name)
+
+  it('authors the explicit-invocation molecule-upgrade command skill', () => {
+    expect(names.sort()).toEqual(['molecule-upgrade'])
+  })
+
+  it('never shadows a shared or host skill name', () => {
+    for (const name of names) {
+      expect(sharedSkillNames()).not.toContain(name)
+      expect(hostNames).not.toContain(name)
+    }
+  })
+
+  for (const name of names) {
+    const canonical = readFileSync(join(COMMAND_ROOT, name, 'SKILL.md'), 'utf8')
+    it(`${name}: frontmatter disables automatic model invocation and describes the command`, () => {
+      const fm = frontmatter(canonical)
+      expect(fm).toMatch(new RegExp(`^name: ${name}$`, 'm'))
+      expect(fm).toMatch(/^disable-model-invocation:\s*true$/m)
+      const description = fm.match(/^description: (.+)$/m)?.[1]?.trim() ?? ''
+      expect(description.length).toBeGreaterThan(40)
+      expect(description.length).toBeLessThan(1024)
+    })
+    it(`${name}: stays sandbox-safe and names real mlcl commands`, () => {
+      for (const leak of [
+        'flyctl',
+        '/home/l/',
+        'molecule-dev/api',
+        'NPM_TOKEN',
+        '.env.flagship',
+        'production API',
+      ]) {
+        expect(canonical).not.toContain(leak)
+      }
+      const commands = new Set([...canonical.matchAll(/npx mlcl ([a-z][\w-]*)/g)].map((m) => m[1]!))
+      expect(commands.size).toBeGreaterThan(0)
+      for (const command of commands) {
+        const file = join(MLCL_ROOT, 'src', 'commands', `${command}.ts`)
+        const topicDir = join(MLCL_ROOT, 'src', 'commands', command)
+        const hasTopic =
+          existsSync(topicDir) && readdirSync(topicDir).some((entry) => entry.endsWith('.ts'))
+        expect(existsSync(file) || hasTopic, `npx mlcl ${command}`).toBe(true)
+      }
+    })
+    it(`${name}: plugin copy and MCP prompt asset are byte-identical`, () => {
+      const pluginCopy = join(PLUGIN_SKILLS, name, 'SKILL.md')
+      expect(existsSync(pluginCopy), 'run node scripts/sync-shared-skills.mjs').toBe(true)
+      expect(readFileSync(pluginCopy, 'utf8'), 'run node scripts/sync-shared-skills.mjs').toBe(
+        canonical,
+      )
+      if (name === 'molecule-upgrade') {
+        const mcpCopy = join(MLCL_ROOT, 'mcp', 'assets', 'upgrade-prompt.md')
+        expect(existsSync(mcpCopy), 'run node scripts/sync-shared-skills.mjs').toBe(true)
+        expect(readFileSync(mcpCopy, 'utf8'), 'run node scripts/sync-shared-skills.mjs').toBe(
+          canonical,
+        )
+      }
+    })
+  }
+})

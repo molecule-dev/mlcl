@@ -31,6 +31,7 @@ import {
   buildLocalAgentSkillFiles,
   catalogStackForProjectType,
   ensureClaudeSkillsLink,
+  loadCommandSkills,
   loadSharedSkills,
   PACKAGE_CATALOG_SKILL_FILE,
   renderLocalPackageCatalog,
@@ -167,7 +168,7 @@ describe('renderLocalPackageCatalog — framework-scoped, locally actionable', (
 })
 
 describe('buildLocalAgentSkillFiles', () => {
-  it('delivers the skills and the catalog together, keyed relative to .agents/skills', () => {
+  it('delivers the skills, command skills, and the catalog together, keyed relative to .agents/skills', () => {
     const files = buildLocalAgentSkillFiles({
       templatesDir: TEMPLATES_DIR,
       registry: getRawRegistry(),
@@ -175,7 +176,11 @@ describe('buildLocalAgentSkillFiles', () => {
       framework: 'vue',
     })
     expect(Object.keys(files)).toContain('capability-first/SKILL.md')
+    expect(Object.keys(files)).toContain('molecule-upgrade/SKILL.md')
     expect(Object.keys(files)).toContain(PACKAGE_CATALOG_SKILL_FILE)
+    expect(loadCommandSkills(TEMPLATES_DIR)['molecule-upgrade/SKILL.md']).toBe(
+      files['molecule-upgrade/SKILL.md'],
+    )
     for (const key of Object.keys(files)) {
       expect(key.startsWith('/'), `${key} must stay relative for path adaptation`).toBe(false)
     }
