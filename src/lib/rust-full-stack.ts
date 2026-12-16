@@ -66,6 +66,7 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
   const api = join(root, 'api')
   const app = join(root, 'app')
   const frontendPackages = new Set([
+    '@molecule/app-auth',
     '@molecule/app-settings-panel-react',
     ...options.packages.filter((item) => item.startsWith('@molecule/app-')),
   ])

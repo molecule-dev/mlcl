@@ -100,7 +100,13 @@ export async function createPythonFullStack(options: PythonFullStackOptions): Pr
     if (options.locales) args.push('--locales', options.locales)
     if (options.theme) args.push('--theme', options.theme)
     if (options.idePreview) args.push('--ide-preview')
-    if (appPackages.length) args.push('--packages', appPackages.join(','))
+    // Full-stack Python backends enable defaultAppResources (`@molecule/api-resource-user`),
+    // so ensure the frontend includes `@molecule/app-auth` to match.
+    const frontendPackages = [
+      ...(appPackages.includes('@molecule/app-auth') ? [] : ['@molecule/app-auth']),
+      ...appPackages,
+    ]
+    if (frontendPackages.length) args.push('--packages', frontendPackages.join(','))
     const result = await execa(process.execPath, args, { cwd: root, reject: false })
     if (result.failed) throw new Error('The frontend scaffold failed before it could finish.')
     const frontend = frontendResult.parse(JSON.parse(result.stdout))

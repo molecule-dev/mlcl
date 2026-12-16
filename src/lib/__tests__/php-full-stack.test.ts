@@ -1,9 +1,11 @@
+import { existsSync } from 'node:fs'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { applyFeatureSections } from '../optional-features.js'
 import { createPhpFullStack } from '../php-full-stack.js'
 import { createPhpProject } from '../php-project.js'
 import { getTemplatesDir } from '../scaffold.js'
@@ -63,9 +65,13 @@ describe('PHP and React workspace', () => {
     })
     const app = join(root, 'app')
     const header = await readFile(join(app, 'src/components/Header.tsx'), 'utf8')
-    expect(header).toBe(
+    const expectedHeader = applyFeatureSections(
       await readFile(join(getTemplatesDir(), 'app/react/components/Header.tsx.tpl'), 'utf8'),
+      new Set(['auth', 'settings']),
     )
+    expect(header).toBe(expectedHeader)
+    expect(existsSync(join(app, 'src/components/UserMenu.tsx'))).toBe(true)
+    expect(existsSync(join(app, 'src/pages/Login.tsx'))).toBe(true)
     const proxy = await readFile(join(app, 'vite.config.ts'), 'utf8')
     expect(proxy).toContain('process.env.MOLECULE_LISTEN_ADDR')
     expect(proxy).toContain('process.env.MOLECULE_REALTIME_ADDR')

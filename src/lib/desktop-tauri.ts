@@ -511,7 +511,7 @@ export async function createDesktopTauri(
     )
   }
 
-  const frontendPackages = new Set(options.packages)
+  const frontendPackages = new Set(['@molecule/app-auth', ...options.packages])
   if (framework === 'react') {
     frontendPackages.add('@molecule/app-settings-panel-react')
   }

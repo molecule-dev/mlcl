@@ -98,7 +98,14 @@ export async function createGoFullStack(options: GoFullStackOptions): Promise<{
     if (options.locales) args.push('--locales', options.locales)
     if (options.theme) args.push('--theme', options.theme)
     if (options.idePreview) args.push('--ide-preview')
-    if (appPackages.length > 0) args.push('--packages', appPackages.join(','))
+    const frontendPackages = [
+      ...(backend.includes('@molecule/api-resource-user') &&
+      !appPackages.includes('@molecule/app-auth')
+        ? ['@molecule/app-auth']
+        : []),
+      ...appPackages,
+    ]
+    if (frontendPackages.length > 0) args.push('--packages', frontendPackages.join(','))
     const result = await execa(process.execPath, args, { cwd: root, reject: false })
     if (result.failed) {
       throw new Error(`The React scaffold failed.\n${result.stderr.trim() || result.shortMessage}`)

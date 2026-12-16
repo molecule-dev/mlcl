@@ -53,6 +53,7 @@ describe('create Go backend selectors', () => {
     })
     expect(existsSync(join(root, 'api', 'molecule.go.json'))).toBe(true)
     expect(existsSync(join(root, 'app', 'package.json'))).toBe(true)
+    expect(existsSync(join(root, 'app', 'src', 'pages', 'Login.tsx'))).toBe(true)
   })
 
   it('refuses conflicting selectors before writing files', async () => {

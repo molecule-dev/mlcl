@@ -205,6 +205,7 @@ describe('createDesktopTauri scaffold', () => {
     })
 
     expect(DESKTOP_FRAMEWORKS).toContain('vue')
+    expect(result.packages).toContain('@molecule/app-auth')
     expect(result.packages).not.toContain('@molecule/app-settings-panel-react')
     const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
       molecule: Record<string, string>
