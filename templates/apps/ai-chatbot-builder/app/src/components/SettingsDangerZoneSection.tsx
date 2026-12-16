@@ -152,18 +152,14 @@ function SettingsDangerZoneSection() {
           </Alert>
         )}
         <form onSubmit={handleDeleteAccount} className={cm.stack(4)}>
-          <div>
-            <label htmlFor="delete-account-password" className={cm.formLabel}>
-              {t('settings.deleteAccountModal.password', {}, { defaultValue: 'Password' })}
-            </label>
-            <Input
-              id="delete-account-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword((e.target as HTMLInputElement).value)}
-              required
-            />
-          </div>
+          <Input
+            id="delete-account-password"
+            type="password"
+            label={t('settings.deleteAccountModal.password', {}, { defaultValue: 'Password' })}
+            value={password}
+            onChange={(e) => setPassword((e.target as HTMLInputElement).value)}
+            required
+          />
           <Button type="submit" color="error" fullWidth loading={loading}>
             {loading
               ? t('settings.deleteAccountModal.deleting', {}, { defaultValue: 'Deleting…' })

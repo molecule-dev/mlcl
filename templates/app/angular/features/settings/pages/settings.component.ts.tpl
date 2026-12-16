@@ -71,61 +71,61 @@ const EMPTY: Fields = { name: '', username: '', bio: '', avatar: '' }
         {{ t('nav.settings', undefined, { defaultValue: 'Settings' }) }}
       </h1>
       <form [class]="cm.stack(4)" data-mol-id="settings-form" (submit)="onSubmit($event)">
-        <div>
-          <label [class]="cm.formLabelSmall" [attr.for]="fieldId('name')">
-            {{ t('settings.name', undefined, { defaultValue: 'Name' }) }}
-          </label>
+        <div [class]="cm.inputInner">
           <input
             [attr.id]="fieldId('name')"
-            [class]="cm.input()"
+            [class]="cm.input({ hasLabel: true })"
             autocomplete="name"
             data-mol-id="settings-name"
             [value]="nameValue()"
             (input)="nameReg.onChange($event)"
             (blur)="nameReg.onBlur()"
           />
-        </div>
-        <div>
-          <label [class]="cm.formLabelSmall" [attr.for]="fieldId('username')">
-            {{ t('auth.username', undefined, { defaultValue: 'Username' }) }}
+          <label [class]="cm.fieldLabelInside()" [attr.for]="fieldId('name')">
+            {{ t('settings.name', undefined, { defaultValue: 'Name' }) }}
           </label>
+        </div>
+        <div [class]="cm.inputInner">
           <input
             [attr.id]="fieldId('username')"
-            [class]="cm.input()"
+            [class]="cm.input({ hasLabel: true })"
             autocomplete="username"
             data-mol-id="settings-username"
             [value]="usernameValue()"
             (input)="usernameReg.onChange($event)"
             (blur)="usernameReg.onBlur()"
           />
-        </div>
-        <div>
-          <label [class]="cm.formLabelSmall" [attr.for]="fieldId('bio')">
-            {{ t('form.bio', undefined, { defaultValue: 'Bio' }) }}
+          <label [class]="cm.fieldLabelInside()" [attr.for]="fieldId('username')">
+            {{ t('auth.username', undefined, { defaultValue: 'Username' }) }}
           </label>
+        </div>
+        <div [class]="cm.inputInner">
           <textarea
             [attr.id]="fieldId('bio')"
-            [class]="cm.textarea()"
+            [class]="cm.textarea({ hasLabel: true })"
             rows="4"
             data-mol-id="settings-bio"
             [value]="bioValue()"
             (input)="bioReg.onChange($event)"
             (blur)="bioReg.onBlur()"
           ></textarea>
-        </div>
-        <div>
-          <label [class]="cm.formLabelSmall" [attr.for]="fieldId('avatar')">
-            {{ t('ui.avatar.alt', undefined, { defaultValue: 'Avatar' }) }}
+          <label [class]="cm.fieldLabelInside()" [attr.for]="fieldId('bio')">
+            {{ t('form.bio', undefined, { defaultValue: 'Bio' }) }}
           </label>
+        </div>
+        <div [class]="cm.inputInner">
           <input
             [attr.id]="fieldId('avatar')"
-            [class]="cm.input()"
+            [class]="cm.input({ hasLabel: true })"
             autocomplete="url"
             data-mol-id="settings-avatar"
             [value]="avatarValue()"
             (input)="avatarReg.onChange($event)"
             (blur)="avatarReg.onBlur()"
           />
+          <label [class]="cm.fieldLabelInside()" [attr.for]="fieldId('avatar')">
+            {{ t('ui.avatar.alt', undefined, { defaultValue: 'Avatar' }) }}
+          </label>
         </div>
         <div [class]="cm.sp('mt', 2)">
           <button

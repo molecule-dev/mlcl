@@ -7,12 +7,10 @@
  * user refresh and publishes the saved user. The README names the `authConfig` route it
  * needs and the default scaffold's page that already uses it.
  */
-import { type FormEvent, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useId, useMemo, useState } from 'react'
 
 import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
-
-const cm = getClassMap()
 
 type Profile = {
   id: string
@@ -24,6 +22,8 @@ type Profile = {
 type Status = 'idle' | 'saving' | 'saved' | 'error'
 
 export function SettingsPage() {
+  const cm = getClassMap()
+  const id = useId()
   const { t } = useTranslation()
   const [original, setOriginal] = useState<Profile | null>(null)
   const [draft, setDraft] = useState<Profile | null>(null)
@@ -163,34 +163,43 @@ export function SettingsPage() {
       <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
         {t('settings.title', undefined, { defaultValue: 'Account settings' })}
       </h1>
-      <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
-        <span>{t('settings.name', undefined, { defaultValue: 'Name' })}</span>
+      <div className={cm.inputInner}>
         <input
+          id={`${id}-name`}
           required
           value={draft.name}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          className={cm.input({})}
+          className={cm.input({ hasLabel: true })}
         />
-      </label>
-      <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
-        <span>{t('settings.email', undefined, { defaultValue: 'Email' })}</span>
+        <label htmlFor={`${id}-name`} className={cm.fieldLabelInside({ required: true })}>
+          {t('settings.name', undefined, { defaultValue: 'Name' })}
+        </label>
+      </div>
+      <div className={cm.inputInner}>
         <input
+          id={`${id}-email`}
           type="email"
           required
           value={draft.email}
           onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-          className={cm.input({})}
+          className={cm.input({ hasLabel: true })}
         />
-      </label>
-      <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
-        <span>{t('settings.timezone', undefined, { defaultValue: 'Timezone' })}</span>
+        <label htmlFor={`${id}-email`} className={cm.fieldLabelInside({ required: true })}>
+          {t('settings.email', undefined, { defaultValue: 'Email' })}
+        </label>
+      </div>
+      <div className={cm.inputInner}>
         <input
+          id={`${id}-timezone`}
           value={draft.timezone}
           onChange={(e) => setDraft({ ...draft, timezone: e.target.value })}
           placeholder="America/Los_Angeles"
-          className={cm.input({})}
+          className={cm.input({ hasLabel: true })}
         />
-      </label>
+        <label htmlFor={`${id}-timezone`} className={cm.fieldLabelInside()}>
+          {t('settings.timezone', undefined, { defaultValue: 'Timezone' })}
+        </label>
+      </div>
       {status === 'saved' ? (
         <p className={cm.textSuccess}>
           {t('settings.saved', undefined, { defaultValue: 'Saved' })}

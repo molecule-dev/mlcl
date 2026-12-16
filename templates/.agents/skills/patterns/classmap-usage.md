@@ -25,7 +25,8 @@ export function PostCard({ post }: { post: Post }) {
 
 **Typical methods you'll reach for:**
 
-- `cm.button({ variant, color, size })`, `cm.input({ error })`, `cm.card({ variant })`
+- `cm.button({ variant, color, size })`, `cm.input({ error, size, align, hasLabel })`, `cm.select({ error, size, align, hasLabel })`, `cm.textarea({ error, size, align, hasLabel })`, `cm.card({ variant })`
+- Form controls (`Input`, `Select`, `Textarea`) share the same heights, font sizes, line heights, and left alignment (`align: 'left'`) by default, and render labels at the top-left inside the field (`labelPosition="inside"`, clickable/focusable across the entire field; opt into above-field labels with `labelPosition="outside"`). Prefer `<Input label={...} />` / `<Select label={...} />` / `<Textarea label={...} />` over manual `<label>` + raw elements; when using raw elements directly, wrap `<input className={cm.input({ hasLabel: true })} />` + `<label className={cm.fieldLabelInside()} htmlFor={id}>` inside `<div className={cm.inputInner}>`.
 - `cm.flex({ direction, align, justify, gap })`, `cm.grid({ cols, gap })`
 - `cm.sp('p', 4)` — spacing, `cm.stack(4)` — vertical space between children
 - `cm.textSize('base' | 'lg' | 'xl')`, `cm.fontWeight('semibold')`

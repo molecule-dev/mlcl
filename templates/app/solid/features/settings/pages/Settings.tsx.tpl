@@ -109,53 +109,53 @@ export function Settings(props: SettingsProps) {
         {t('nav.settings', undefined, { defaultValue: 'Settings' })}
       </h1>
       <form {...profile.formProps} class={cm.stack(4)} data-mol-id="settings-form">
-        <div>
-          <label class={cm.formLabelSmall} for={`${id}-name`}>
-            {t('settings.name', undefined, { defaultValue: 'Name' })}
-          </label>
+        <div class={cm.inputInner}>
           <input
             id={`${id}-name`}
-            class={cm.input()}
+            class={cm.input({ hasLabel: true })}
             autocomplete="name"
             data-mol-id="settings-name"
             {...bindField('name')}
           />
-        </div>
-        <div>
-          <label class={cm.formLabelSmall} for={`${id}-username`}>
-            {t('auth.username', undefined, { defaultValue: 'Username' })}
+          <label class={cm.fieldLabelInside()} for={`${id}-name`}>
+            {t('settings.name', undefined, { defaultValue: 'Name' })}
           </label>
+        </div>
+        <div class={cm.inputInner}>
           <input
             id={`${id}-username`}
-            class={cm.input()}
+            class={cm.input({ hasLabel: true })}
             autocomplete="username"
             data-mol-id="settings-username"
             {...bindField('username')}
           />
-        </div>
-        <div>
-          <label class={cm.formLabelSmall} for={`${id}-bio`}>
-            {t('form.bio', undefined, { defaultValue: 'Bio' })}
+          <label class={cm.fieldLabelInside()} for={`${id}-username`}>
+            {t('auth.username', undefined, { defaultValue: 'Username' })}
           </label>
+        </div>
+        <div class={cm.inputInner}>
           <textarea
             id={`${id}-bio`}
-            class={cm.textarea()}
+            class={cm.textarea({ hasLabel: true })}
             rows={4}
             data-mol-id="settings-bio"
             {...bindField('bio')}
           />
-        </div>
-        <div>
-          <label class={cm.formLabelSmall} for={`${id}-avatar`}>
-            {t('ui.avatar.alt', undefined, { defaultValue: 'Avatar' })}
+          <label class={cm.fieldLabelInside()} for={`${id}-bio`}>
+            {t('form.bio', undefined, { defaultValue: 'Bio' })}
           </label>
+        </div>
+        <div class={cm.inputInner}>
           <input
             id={`${id}-avatar`}
-            class={cm.input()}
+            class={cm.input({ hasLabel: true })}
             autocomplete="url"
             data-mol-id="settings-avatar"
             {...bindField('avatar')}
           />
+          <label class={cm.fieldLabelInside()} for={`${id}-avatar`}>
+            {t('ui.avatar.alt', undefined, { defaultValue: 'Avatar' })}
+          </label>
         </div>
         <div class={cm.sp('mt', 2)}>
           <button

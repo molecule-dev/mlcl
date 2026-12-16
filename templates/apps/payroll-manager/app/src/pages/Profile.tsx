@@ -462,33 +462,25 @@ export function Profile() {
           </Alert>
         ) : null}
         <form onSubmit={onPwSubmit} className={cm.stack(4)}>
-          <div>
-            <label htmlFor="profile-current-pw" className={cm.formLabel}>
-              {t('profile.passwordModal.currentPw', {}, { defaultValue: 'Current password' })}
-            </label>
-            <Input
-              id="profile-current-pw"
-              type="password"
-              value={currentPw}
-              onChange={(e) => setCurrentPw((e.target as HTMLInputElement).value)}
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="profile-new-pw" className={cm.formLabel}>
-              {t('profile.passwordModal.newPw', {}, { defaultValue: 'New password' })}
-            </label>
-            <Input
-              id="profile-new-pw"
-              type="password"
-              value={newPw}
-              onChange={(e) => setNewPw((e.target as HTMLInputElement).value)}
-              autoComplete="new-password"
-              required
-              minLength={8}
-            />
-          </div>
+          <Input
+            id="profile-current-pw"
+            type="password"
+            label={t('profile.passwordModal.currentPw', {}, { defaultValue: 'Current password' })}
+            value={currentPw}
+            onChange={(e) => setCurrentPw((e.target as HTMLInputElement).value)}
+            autoComplete="current-password"
+            required
+          />
+          <Input
+            id="profile-new-pw"
+            type="password"
+            label={t('profile.passwordModal.newPw', {}, { defaultValue: 'New password' })}
+            value={newPw}
+            onChange={(e) => setNewPw((e.target as HTMLInputElement).value)}
+            autoComplete="new-password"
+            required
+            minLength={8}
+          />
           <Button type="submit" fullWidth loading={pwStatus === 'pending'}>
             {pwStatus === 'pending'
               ? t('profile.passwordModal.changing', {}, { defaultValue: 'Changing…' })
@@ -558,19 +550,15 @@ export function Profile() {
             }}
             className={cm.stack(4)}
           >
-            <div>
-              <label htmlFor="profile-tf-token" className={cm.formLabel}>
-                {t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
-              </label>
-              <Input
-                id="profile-tf-token"
-                type="text"
-                value={tfToken}
-                onChange={(e) => setTfToken((e.target as HTMLInputElement).value)}
-                autoComplete="one-time-code"
-                required
-              />
-            </div>
+            <Input
+              id="profile-tf-token"
+              type="text"
+              label={t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
+              value={tfToken}
+              onChange={(e) => setTfToken((e.target as HTMLInputElement).value)}
+              autoComplete="one-time-code"
+              required
+            />
             <Button
               disabled={!userId}
               type="submit"

@@ -868,19 +868,15 @@ export function Settings() {
             }}
             className={cm.stack(4)}
           >
-            <div>
-              <label htmlFor="tf-token" className={cm.cn(cm.formLabel)}>
-                {t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
-              </label>
-              <Input
-                id="tf-token"
-                type="text"
-                value={tfToken}
-                onChange={(e) => setTfToken((e.target as HTMLInputElement).value)}
-                autoComplete="one-time-code"
-                required
-              />
-            </div>
+            <Input
+              id="tf-token"
+              type="text"
+              label={t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
+              value={tfToken}
+              onChange={(e) => setTfToken((e.target as HTMLInputElement).value)}
+              autoComplete="one-time-code"
+              required
+            />
             <Button
               type="submit"
               color={tfModal === 'disable' ? 'error' : 'primary'}
@@ -917,19 +913,15 @@ export function Settings() {
           </Alert>
         ) : null}
         <form onSubmit={handleDeleteAccount} className={cm.stack(4)}>
-          <div>
-            <label htmlFor="delete-pw" className={cm.cn(cm.formLabel)}>
-              {t('settings.deleteAccountModal.password', {}, { defaultValue: 'Password' })}
-            </label>
-            <Input
-              id="delete-pw"
-              type="password"
-              value={deletePassword}
-              onChange={(e) => setDeletePassword((e.target as HTMLInputElement).value)}
-              autoComplete="current-password"
-              required
-            />
-          </div>
+          <Input
+            id="delete-pw"
+            type="password"
+            label={t('settings.deleteAccountModal.password', {}, { defaultValue: 'Password' })}
+            value={deletePassword}
+            onChange={(e) => setDeletePassword((e.target as HTMLInputElement).value)}
+            autoComplete="current-password"
+            required
+          />
           <Button type="submit" color="error" fullWidth loading={deleteLoading}>
             {deleteLoading
               ? t('settings.deleteAccountModal.deleting', {}, { defaultValue: 'Deleting…' })

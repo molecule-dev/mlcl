@@ -771,19 +771,15 @@ function TwoFactorRow({ userId }: { userId: string | undefined }) {
             }}
             className={cm.stack(4)}
           >
-            <div>
-              <label htmlFor="tf-token" className={cm.formLabel}>
-                {t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
-              </label>
-              <Input
-                id="tf-token"
-                type="text"
-                value={token}
-                onChange={(e) => setToken((e.target as HTMLInputElement).value)}
-                autoComplete="one-time-code"
-                required
-              />
-            </div>
+            <Input
+              id="tf-token"
+              type="text"
+              label={t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
+              value={token}
+              onChange={(e) => setToken((e.target as HTMLInputElement).value)}
+              autoComplete="one-time-code"
+              required
+            />
             <Button
               type="submit"
               color={modal === 'disable' ? 'error' : undefined}

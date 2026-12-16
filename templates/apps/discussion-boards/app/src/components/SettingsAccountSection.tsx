@@ -175,43 +175,35 @@ export function SettingsAccountSection(): JSX.Element {
         {saving && <Spinner size="xs" />}
       </Flex>
       <div className={cm.stack(3)}>
-        <div>
-          <label htmlFor="settings-name" className={cm.formLabelSmall}>
-            {t('settings.name', undefined, { defaultValue: 'Name' })}
-          </label>
-          <Input
-            id="settings-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName((e.target as HTMLInputElement).value)}
-            onBlur={() => saveName(name)}
-            autoComplete="name"
-            size="sm"
-          />
-        </div>
-        <div>
-          <label htmlFor="settings-email" className={cm.formLabelSmall}>
-            {t('settings.email')}
-          </label>
-          <Input
-            id="settings-email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail((e.target as HTMLInputElement).value)}
-            onBlur={onEmailBlur}
-            autoComplete="email"
-            size="sm"
-          />
-        </div>
+        <Input
+          id="settings-name"
+          type="text"
+          label={t('settings.name', undefined, { defaultValue: 'Name' })}
+          value={name}
+          onChange={(e) => setName((e.target as HTMLInputElement).value)}
+          onBlur={() => saveName(name)}
+          autoComplete="name"
+          size="sm"
+        />
+        <Input
+          id="settings-email"
+          type="email"
+          label={t('settings.email')}
+          value={email}
+          onChange={(e) => setEmail((e.target as HTMLInputElement).value)}
+          onBlur={onEmailBlur}
+          autoComplete="email"
+          size="sm"
+        />
         {needsPassword && (
           <div>
-            <label htmlFor="settings-current-password" className={cm.formLabelSmall}>
-              {t('settings.currentPasswordLabel', undefined, { defaultValue: 'Current password' })}
-            </label>
             <Input
               id="settings-current-password"
               ref={passwordRef}
               type="password"
+              label={t('settings.currentPasswordLabel', undefined, {
+                defaultValue: 'Current password',
+              })}
               value={currentPassword}
               onChange={(e) => setCurrentPassword((e.target as HTMLInputElement).value)}
               onKeyDown={(e) => {

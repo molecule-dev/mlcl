@@ -1,9 +1,7 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
-
-const cm = getClassMap()
 
 type WizardData = {
   name: string
@@ -16,6 +14,8 @@ type WizardData = {
 const EMPTY: WizardData = { name: '', company: '', role: '', goal: '', newsletter: false }
 
 export function OnboardingWizard() {
+  const cm = getClassMap()
+  const id = useId()
   const { t } = useTranslation()
   const [step, setStep] = useState(0)
   const [data, setData] = useState<WizardData>(EMPTY)
@@ -93,57 +93,63 @@ export function OnboardingWizard() {
       </nav>
 
       {step === 0 ? (
-        <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
-          <span>
-            {t('wizard.namePrompt', undefined, { defaultValue: 'What should we call you?' })}
-          </span>
+        <div className={cm.inputInner}>
           <input
+            id={`${id}-name`}
             autoFocus
             value={data.name}
             onChange={(e) => setData({ ...data, name: e.target.value })}
-            className={cm.input({})}
+            className={cm.input({ hasLabel: true })}
           />
-        </label>
+          <label htmlFor={`${id}-name`} className={cm.fieldLabelInside()}>
+            {t('wizard.namePrompt', undefined, { defaultValue: 'What should we call you?' })}
+          </label>
+        </div>
       ) : null}
 
       {step === 1 ? (
         <>
-          <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
-            <span>
-              {t('wizard.companyPrompt', undefined, { defaultValue: 'Where do you work?' })}
-            </span>
+          <div className={cm.inputInner}>
             <input
+              id={`${id}-company`}
               value={data.company}
               onChange={(e) => setData({ ...data, company: e.target.value })}
-              className={cm.input({})}
+              className={cm.input({ hasLabel: true })}
             />
-          </label>
-          <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
-            <span>{t('wizard.rolePrompt', undefined, { defaultValue: "What's your role?" })}</span>
+            <label htmlFor={`${id}-company`} className={cm.fieldLabelInside()}>
+              {t('wizard.companyPrompt', undefined, { defaultValue: 'Where do you work?' })}
+            </label>
+          </div>
+          <div className={cm.inputInner}>
             <input
+              id={`${id}-role`}
               value={data.role}
               onChange={(e) => setData({ ...data, role: e.target.value })}
-              className={cm.input({})}
+              className={cm.input({ hasLabel: true })}
             />
-          </label>
+            <label htmlFor={`${id}-role`} className={cm.fieldLabelInside()}>
+              {t('wizard.rolePrompt', undefined, { defaultValue: "What's your role?" })}
+            </label>
+          </div>
         </>
       ) : null}
 
       {step === 2 ? (
-        <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
-          <span>
-            {t('wizard.goalPrompt', undefined, {
-              defaultValue: 'What are you hoping to accomplish?',
-            })}
-          </span>
+        <div className={cm.inputInner}>
           <textarea
+            id={`${id}-goal`}
             rows={5}
             minLength={10}
             value={data.goal}
             onChange={(e) => setData({ ...data, goal: e.target.value })}
-            className={cm.textarea({})}
+            className={cm.textarea({ hasLabel: true })}
           />
-        </label>
+          <label htmlFor={`${id}-goal`} className={cm.fieldLabelInside()}>
+            {t('wizard.goalPrompt', undefined, {
+              defaultValue: 'What are you hoping to accomplish?',
+            })}
+          </label>
+        </div>
       ) : null}
 
       {step === 3 ? (

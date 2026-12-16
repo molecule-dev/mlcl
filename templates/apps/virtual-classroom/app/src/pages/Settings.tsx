@@ -855,19 +855,15 @@ export function Settings() {
             }}
             className={cm.stack(4)}
           >
-            <div>
-              <label htmlFor="tf-token" className={cm.formLabel}>
-                {t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
-              </label>
-              <Input
-                id="tf-token"
-                type="text"
-                value={tfToken}
-                onChange={(e) => setTfToken((e.target as HTMLInputElement).value)}
-                autoComplete="one-time-code"
-                required
-              />
-            </div>
+            <Input
+              id="tf-token"
+              type="text"
+              label={t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
+              value={tfToken}
+              onChange={(e) => setTfToken((e.target as HTMLInputElement).value)}
+              autoComplete="one-time-code"
+              required
+            />
             <Button
               type="submit"
               color={tfModal === 'disable' ? 'error' : undefined}

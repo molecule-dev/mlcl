@@ -119,53 +119,53 @@ const fields = computed(() => {
       {{ t('nav.settings', undefined, { defaultValue: 'Settings' }) }}
     </h1>
     <form v-bind="profile.formProps" :class="cm.stack(4)" data-mol-id="settings-form">
-      <div>
-        <label :for="`${id}-name`" :class="cm.formLabelSmall">
-          {{ t('settings.name', undefined, { defaultValue: 'Name' }) }}
-        </label>
+      <div :class="cm.inputInner">
         <input
           :id="`${id}-name`"
           v-bind="fields.name"
-          :class="cm.input()"
+          :class="cm.input({ hasLabel: true })"
           autocomplete="name"
           data-mol-id="settings-name"
         />
-      </div>
-      <div>
-        <label :for="`${id}-username`" :class="cm.formLabelSmall">
-          {{ t('auth.username', undefined, { defaultValue: 'Username' }) }}
+        <label :for="`${id}-name`" :class="cm.fieldLabelInside()">
+          {{ t('settings.name', undefined, { defaultValue: 'Name' }) }}
         </label>
+      </div>
+      <div :class="cm.inputInner">
         <input
           :id="`${id}-username`"
           v-bind="fields.username"
-          :class="cm.input()"
+          :class="cm.input({ hasLabel: true })"
           autocomplete="username"
           data-mol-id="settings-username"
         />
-      </div>
-      <div>
-        <label :for="`${id}-bio`" :class="cm.formLabelSmall">
-          {{ t('form.bio', undefined, { defaultValue: 'Bio' }) }}
+        <label :for="`${id}-username`" :class="cm.fieldLabelInside()">
+          {{ t('auth.username', undefined, { defaultValue: 'Username' }) }}
         </label>
+      </div>
+      <div :class="cm.inputInner">
         <textarea
           :id="`${id}-bio`"
           v-bind="fields.bio"
           rows="4"
-          :class="cm.textarea()"
+          :class="cm.textarea({ hasLabel: true })"
           data-mol-id="settings-bio"
         />
-      </div>
-      <div>
-        <label :for="`${id}-avatar`" :class="cm.formLabelSmall">
-          {{ t('ui.avatar.alt', undefined, { defaultValue: 'Avatar' }) }}
+        <label :for="`${id}-bio`" :class="cm.fieldLabelInside()">
+          {{ t('form.bio', undefined, { defaultValue: 'Bio' }) }}
         </label>
+      </div>
+      <div :class="cm.inputInner">
         <input
           :id="`${id}-avatar`"
           v-bind="fields.avatar"
-          :class="cm.input()"
+          :class="cm.input({ hasLabel: true })"
           autocomplete="url"
           data-mol-id="settings-avatar"
         />
+        <label :for="`${id}-avatar`" :class="cm.fieldLabelInside()">
+          {{ t('ui.avatar.alt', undefined, { defaultValue: 'Avatar' }) }}
+        </label>
       </div>
       <div :class="cm.sp('mt', 2)">
         <button

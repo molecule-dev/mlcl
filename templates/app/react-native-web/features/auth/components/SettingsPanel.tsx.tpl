@@ -25,7 +25,6 @@ import {
   Modal,
   Flex,
   FormArea,
-  TextField,
 } from '@molecule/app-ui-react-native'
 {{#feature push-client}}
 import { Switch } from '@molecule/app-ui-react-native'
@@ -184,12 +183,10 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           {emailSaving && <Spinner size="xs" />}
         </Flex>
         <div>
-          <label htmlFor="settings-email" className={cm.formLabelSmall}>
-            {t('settings.email')}
-          </label>
           <Input
             id="settings-email"
             type="email"
+            label={t('settings.email')}
             value={email}
             onValueChange={setEmail}
             onBlur={handleEmailBlur}
@@ -309,38 +306,26 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           </Alert>
         )}
         <FormArea as="form" onSubmit={handlePasswordChange} className={cm.stack(4)}>
-          <div>
-            <label htmlFor="current-pw" className={cm.formLabel}>
-              {t('settings.changePasswordModal.currentPassword')}
-            </label>
-            <TextField
-              as="input"
-              className={cm.input()}
-              id="current-pw"
-              type="password"
-              name="currentPassword"
-              value={currentPassword}
-              onValueChange={setCurrentPassword}
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="new-pw" className={cm.formLabel}>
-              {t('settings.changePasswordModal.newPassword')}
-            </label>
-            <TextField
-              as="input"
-              className={cm.input()}
-              id="new-pw"
-              type="password"
-              name="newPassword"
-              value={newPassword}
-              onValueChange={setNewPassword}
-              autoComplete="new-password"
-              required
-            />
-          </div>
+          <Input
+            id="current-pw"
+            type="password"
+            name="currentPassword"
+            label={t('settings.changePasswordModal.currentPassword')}
+            value={currentPassword}
+            onValueChange={setCurrentPassword}
+            autoComplete="current-password"
+            required
+          />
+          <Input
+            id="new-pw"
+            type="password"
+            name="newPassword"
+            label={t('settings.changePasswordModal.newPassword')}
+            value={newPassword}
+            onValueChange={setNewPassword}
+            autoComplete="new-password"
+            required
+          />
           <Button type="submit" fullWidth loading={pwStatus === 'pending'}>
             {pwStatus === 'pending'
               ? t('settings.changePasswordModal.changing')
@@ -364,21 +349,15 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           </Alert>
         )}
         <FormArea as="form" onSubmit={handleDeleteAccount} className={cm.stack(4)}>
-          <div>
-            <label htmlFor="delete-pw" className={cm.formLabel}>
-              {t('settings.deleteAccountModal.password')}
-            </label>
-            <TextField
-              as="input"
-              className={cm.input()}
-              id="delete-pw"
-              type="password"
-              name="password"
-              value={deletePassword}
-              onValueChange={setDeletePassword}
-              required
-            />
-          </div>
+          <Input
+            id="delete-pw"
+            type="password"
+            name="password"
+            label={t('settings.deleteAccountModal.password')}
+            value={deletePassword}
+            onValueChange={setDeletePassword}
+            required
+          />
           <Button type="submit" color="error" fullWidth loading={deleteLoading}>
             {deleteLoading
               ? t('settings.deleteAccountModal.deleting')

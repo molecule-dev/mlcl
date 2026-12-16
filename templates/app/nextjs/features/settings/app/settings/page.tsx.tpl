@@ -46,53 +46,53 @@ export default function SettingsPage(): JSX.Element {
         {t('nav.settings', undefined, { defaultValue: 'Settings' })}
       </h1>
       <form {...profile.formProps} className={cm.stack(4)} data-mol-id="settings-form">
-        <div>
-          <label className={cm.formLabelSmall} htmlFor={`${id}-name`}>
-            {t('settings.name', undefined, { defaultValue: 'Name' })}
-          </label>
+        <div className={cm.inputInner}>
           <input
             id={`${id}-name`}
-            className={cm.input()}
+            className={cm.input({ hasLabel: true })}
             autoComplete="name"
             data-mol-id="settings-name"
             {...profile.register('name')}
           />
-        </div>
-        <div>
-          <label className={cm.formLabelSmall} htmlFor={`${id}-username`}>
-            {t('auth.username', undefined, { defaultValue: 'Username' })}
+          <label className={cm.fieldLabelInside()} htmlFor={`${id}-name`}>
+            {t('settings.name', undefined, { defaultValue: 'Name' })}
           </label>
+        </div>
+        <div className={cm.inputInner}>
           <input
             id={`${id}-username`}
-            className={cm.input()}
+            className={cm.input({ hasLabel: true })}
             autoComplete="username"
             data-mol-id="settings-username"
             {...profile.register('username')}
           />
-        </div>
-        <div>
-          <label className={cm.formLabelSmall} htmlFor={`${id}-bio`}>
-            {t('form.bio', undefined, { defaultValue: 'Bio' })}
+          <label className={cm.fieldLabelInside()} htmlFor={`${id}-username`}>
+            {t('auth.username', undefined, { defaultValue: 'Username' })}
           </label>
+        </div>
+        <div className={cm.inputInner}>
           <textarea
             id={`${id}-bio`}
-            className={cm.textarea()}
+            className={cm.textarea({ hasLabel: true })}
             rows={4}
             data-mol-id="settings-bio"
             {...profile.register('bio')}
           />
-        </div>
-        <div>
-          <label className={cm.formLabelSmall} htmlFor={`${id}-avatar`}>
-            {t('ui.avatar.alt', undefined, { defaultValue: 'Avatar' })}
+          <label className={cm.fieldLabelInside()} htmlFor={`${id}-bio`}>
+            {t('form.bio', undefined, { defaultValue: 'Bio' })}
           </label>
+        </div>
+        <div className={cm.inputInner}>
           <input
             id={`${id}-avatar`}
-            className={cm.input()}
+            className={cm.input({ hasLabel: true })}
             autoComplete="url"
             data-mol-id="settings-avatar"
             {...profile.register('avatar')}
           />
+          <label className={cm.fieldLabelInside()} htmlFor={`${id}-avatar`}>
+            {t('ui.avatar.alt', undefined, { defaultValue: 'Avatar' })}
+          </label>
         </div>
         <div className={cm.sp('mt', 2)}>
           <button

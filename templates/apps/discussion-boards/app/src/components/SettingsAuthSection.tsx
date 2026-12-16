@@ -168,36 +168,32 @@ export function SettingsAuthSection(): JSX.Element | null {
           </Alert>
         )}
         <form onSubmit={handleChangePassword} className={cm.stack(4)}>
-          <div>
-            <label htmlFor="current-pw" className={cm.formLabel}>
-              {t(
-                'settings.changePasswordModal.currentPassword',
-                {},
-                { defaultValue: 'Current password' },
-              )}
-            </label>
-            <Input
-              id="current-pw"
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword((e.target as HTMLInputElement).value)}
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="new-pw" className={cm.formLabel}>
-              {t('settings.changePasswordModal.newPassword', {}, { defaultValue: 'New password' })}
-            </label>
-            <Input
-              id="new-pw"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword((e.target as HTMLInputElement).value)}
-              autoComplete="new-password"
-              required
-            />
-          </div>
+          <Input
+            id="current-pw"
+            type="password"
+            label={t(
+              'settings.changePasswordModal.currentPassword',
+              {},
+              { defaultValue: 'Current password' },
+            )}
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword((e.target as HTMLInputElement).value)}
+            autoComplete="current-password"
+            required
+          />
+          <Input
+            id="new-pw"
+            type="password"
+            label={t(
+              'settings.changePasswordModal.newPassword',
+              {},
+              { defaultValue: 'New password' },
+            )}
+            value={newPassword}
+            onChange={(e) => setNewPassword((e.target as HTMLInputElement).value)}
+            autoComplete="new-password"
+            required
+          />
           <Button type="submit" fullWidth loading={status === 'pending'}>
             {status === 'pending'
               ? t('settings.changePasswordModal.changing', {}, { defaultValue: 'Changing…' })
@@ -380,19 +376,15 @@ function TwoFactorModal({
       )}
 
       <form onSubmit={submit} className={cm.stack(4)}>
-        <div>
-          <label htmlFor="two-factor-token" className={cm.formLabel}>
-            {t('settings.twofa.tokenLabel', {}, { defaultValue: 'Authenticator code' })}
-          </label>
-          <Input
-            id="two-factor-token"
-            autoComplete="one-time-code"
-            value={token}
-            onChange={(e) => setToken((e.target as HTMLInputElement).value)}
-            data-mol-id="two-factor-token"
-            required
-          />
-        </div>
+        <Input
+          id="two-factor-token"
+          label={t('settings.twofa.tokenLabel', {}, { defaultValue: 'Authenticator code' })}
+          autoComplete="one-time-code"
+          value={token}
+          onChange={(e) => setToken((e.target as HTMLInputElement).value)}
+          data-mol-id="two-factor-token"
+          required
+        />
         <Button type="submit" fullWidth loading={busy} data-mol-id="two-factor-submit">
           {mode === 'enable'
             ? t('settings.twofa.verifyEnable', {}, { defaultValue: 'Verify & enable' })
