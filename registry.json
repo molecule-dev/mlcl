@@ -11962,25 +11962,64 @@
       "type": "provider",
       "category": "code-sandbox",
       "label": "Fly Sprites",
-      "description": "Fly Sprites (persistent hardware-isolated microVM) code sandbox provider",
+      "description": "Fly Sprites 2 (persistent hardware-isolated microVM) code sandbox provider",
       "stack": "api",
       "implements": "@molecule/api-code-sandbox",
       "exports": [
         "provider",
         "SPRITES_ACCESS_SHIM_PATH",
         "SPRITES_ACCESS_SHIM_SOURCE",
+        "encodeSpriteLabels",
+        "decodeSpriteLabels",
+        "SPRITES_FS_WRITE_MAX_BYTES",
+        "SPRITES_EXEC_MAX_TIMEOUT_MS",
+        "SPRITES_EXEC_MAX_OUTPUT_BYTES",
+        "DEFAULT_SPRITES_BASE_URL",
+        "SpritesApiError",
+        "SpriteV2Config",
+        "SpriteV2UrlSettings",
+        "SpriteV2ServiceEndpoint",
+        "SpriteV2ServiceProcess",
+        "SpriteV2ServiceDefinition",
+        "SpriteV2ServiceRecord",
+        "SpriteV2LastStart",
+        "SpriteV2ForkOrigin",
+        "SpriteV2Record",
+        "SpriteV2ListResponse",
+        "CreateSpriteV2Request",
+        "UpdateSpriteV2Request",
+        "ExecV2Request",
+        "ExecV2Result",
+        "ExecV2BytesResult",
+        "StartSpriteV2Result",
+        "StopSpriteV2Result",
+        "SpriteV2Checkpoint",
+        "ForkSpriteV2Request",
+        "KeepAwakeV2Response",
+        "SpritesV2ClientOptions",
+        "SpritesV2Client",
         "spriteNameFor",
+        "mapSpriteStatus",
+        "renderPlatformEnv",
+        "createProvider",
         "SpriteExecResultLike",
         "SpriteDirentLike",
         "SpriteFilesystemLike",
         "SpriteLike",
         "SpritesClientLike",
-        "mapSpriteStatus",
-        "renderPlatformEnv",
         "SpritesSandboxProvider",
-        "createProvider",
-        "ServiceSpec",
+        "ensureServiceV2",
         "ensureService",
+        "ServiceSpec",
+        "ServiceTarget",
+        "SPRITES_API_VERSION",
+        "PolicyRuleAction",
+        "PolicyRuleInclude",
+        "PolicyRuleProtocol",
+        "PolicyRule",
+        "SpritesAutoIdle",
+        "SpritesInitMode",
+        "SpritesWebSocketCtor",
         "SpritesConfig"
       ],
       "secrets": [
@@ -12002,7 +12041,6 @@
         }
       ],
       "runtimeDependencies": [
-        "@fly/sprites",
         "@molecule/api-bond",
         "@molecule/api-code-sandbox",
         "@molecule/api-i18n"
@@ -12011,12 +12049,6 @@
         "@molecule/api-bond",
         "@molecule/api-i18n"
       ],
-      "thirdPartyDependencies": {
-        "dependencies": {
-          "@fly/sprites": "0.2.4"
-        },
-        "peerDependencies": {}
-      },
       "path": "packages/api/bonds/code-sandbox/flyio-sprites",
       "intentHints": [
         "fly sprites sandbox",
@@ -12025,7 +12057,7 @@
         "sandbox that sleeps and wakes",
         "hardware isolated sandbox"
       ],
-      "quickStart": "import { bond } from '@molecule/api-bond'\nimport { provider } from '@molecule/api-code-sandbox-flyio-sprites'\n\nbond('codeSandbox', provider)\n// Requires SPRITE_TOKEN in the environment (see `sprite org auth`).",
+      "quickStart": "import { bond } from '@molecule/api-bond'\nimport { provider } from '@molecule/api-code-sandbox-flyio-sprites'\n\nbond('codeSandbox', provider)\n// Requires SPRITE_TOKEN (or SPRITES_TOKEN) in the environment.",
       "egressHosts": [
         "api.sprites.dev"
       ]
