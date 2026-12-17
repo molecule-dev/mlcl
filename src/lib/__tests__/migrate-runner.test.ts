@@ -196,6 +196,9 @@ describe('migrateTemplateFor', () => {
     // D1 has no filesystem migrator on Workers — an out-of-band guidance
     // runner, never one that opens a local driver.
     expect(migrateTemplateFor(['@molecule/api-database-d1'])).toBe('api/migrate-outofband.ts.tpl')
+    expect(migrateTemplateFor(['@molecule/api-database-turso'])).toBe(
+      'api/migrate-outofband.ts.tpl',
+    )
     // …and it wins even next to a declared server database: a D1 project must
     // not run the SQLite/Postgres runner against a Workers binding.
     expect(migrateTemplateFor(['@molecule/api-database-d1', '@molecule/api-database-sqlite'])).toBe(

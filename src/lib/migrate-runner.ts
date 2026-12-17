@@ -49,19 +49,24 @@ export const MIGRATE_RUNNER_PROVIDERS: readonly string[] = [
   '@molecule/api-database-sqlite',
   '@molecule/api-database-mysql',
   '@molecule/api-database-d1',
+  '@molecule/api-database-turso',
   '@molecule/api-database-duckdb',
   '@molecule/api-database-motherduck',
 ]
 
 /**
- * Providers whose bond runs where no filesystem migrator can (Workers): they
- * apply migrations OUT OF BAND with their own tooling (D1: `wrangler d1
- * migrations apply` — see the bond's README), so their runner is a guidance
+ * Providers whose bond does not ship an in-app filesystem migrator (D1 on
+ * Workers: `wrangler d1 migrations apply`; Turso over Hrana HTTP: `turso db
+ * shell <database> < migrations/…` — see each bond's README): they apply
+ * migrations OUT OF BAND with their own tooling, so their runner is a guidance
  * no-op that imports no database package at all. Keeping server.ts's boot
  * import and `db:setup` resolving is the point — a runner that crashed, or one
  * still importing the provider the swap removed, would take the API down.
  */
-const OUT_OF_BAND_TEMPLATE_PROVIDERS: readonly string[] = ['@molecule/api-database-d1']
+const OUT_OF_BAND_TEMPLATE_PROVIDERS: readonly string[] = [
+  '@molecule/api-database-d1',
+  '@molecule/api-database-turso',
+]
 
 /** The providers rendered from the Postgres template (PGlite included, via its browser branch). */
 const POSTGRES_TEMPLATE_PROVIDERS: readonly string[] = [
