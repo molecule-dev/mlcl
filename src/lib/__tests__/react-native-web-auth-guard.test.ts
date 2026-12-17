@@ -77,7 +77,7 @@ describe('React Native Web scaffold form submission', () => {
     ['features/auth/pages/Signup', 1],
     ['features/emails/pages/ForgotPassword', 1],
     ['features/emails/pages/ResetPassword', 1],
-    ['features/two-factor/components/TwoFactorSetting', 1],
+    ['features/two-factor/components/TwoFactorSetting', 2],
     ['features/auth/components/SettingsPanel', 2],
   ])('%s submits through FormArea and the native Button', (file, count) => {
     const source = readFileSync(
