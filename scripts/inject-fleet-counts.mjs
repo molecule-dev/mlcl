@@ -18,6 +18,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import prettier from 'prettier'
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const check = process.argv.includes('--check')
 
@@ -66,7 +68,8 @@ function countTemplates() {
 const templates = countTemplates()
 
 /** Replace every count claim with the true count; staleness = the text changed. */
-function syncClaims(text, path) {
+async function syncClaims(text, relPath) {
+  const fullPath = join(root, relPath)
   let claims = 0
   let out = text.replace(/\blist \d+ flagship app templates/g, () => {
     claims++
@@ -78,30 +81,35 @@ function syncClaims(text, path) {
     claims++
     return `${templates}+ flagship`
   })
-  out = out.replace(/\b\d{3,4}\+ composable/g, () => {
+  out = out.replace(/\b\d[\d,]*\+ composable/g, () => {
     claims++
-    return `${packages}+ composable`
+    return `${packages.toLocaleString('en-US')}+ composable`
   })
+  if (out !== text && relPath.endsWith('.md')) {
+    const config = (await prettier.resolveConfig(fullPath)) ?? {}
+    out = await prettier.format(out, { ...config, filepath: fullPath })
+  }
   if (out === text) {
-    if (check) console.log(`inject-fleet-counts: ${path} current`)
+    if (check) console.log(`inject-fleet-counts: ${relPath} current`)
     return false
   }
   if (check) {
     console.error(
-      `inject-fleet-counts: ${path} holds stale count claim(s) — run npm run sync:fleet-counts`,
+      `inject-fleet-counts: ${relPath} holds stale count claim(s) — run npm run sync:fleet-counts`,
     )
     process.exitCode = 1
     return true
   }
-  writeFileSync(path, out)
-  console.log(`inject-fleet-counts: ${path} — ${claims} claim site(s) refreshed`)
+  writeFileSync(fullPath, out)
+  console.log(`inject-fleet-counts: ${relPath} — ${claims} claim site(s) refreshed`)
   return true
 }
 
 let changed = false
-changed = syncClaims(readFileSync(join(root, 'README.md'), 'utf8'), 'README.md') || changed
-const listings = join(root, 'docs', 'LISTINGS.md')
-if (existsSync(listings)) {
-  changed = syncClaims(readFileSync(listings, 'utf8'), 'docs/LISTINGS.md') || changed
+for (const relPath of ['README.md', 'docs/LISTINGS.md', 'docs/FROM-VIBECODING.md']) {
+  const fullPath = join(root, relPath)
+  if (existsSync(fullPath)) {
+    changed = (await syncClaims(readFileSync(fullPath, 'utf8'), relPath)) || changed
+  }
 }
 if (!check && !changed) console.log('inject-fleet-counts: all claims already current')

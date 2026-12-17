@@ -55,13 +55,13 @@ fleet mid-build the same way a CLI harness can via the local server.
 
 ## The honest comparison
 
-|                         | vibe-coded prototype | molecule build                   |
-| ----------------------- | -------------------- | -------------------------------- |
-| Time to first demo      | minutes              | minutes (150 flagship templates) |
-| Auth/payments/email     | stubbed or glued     | production packages, swappable   |
-| Provider change         | rewrite              | `mlcl swap`                      |
-| Agent works on it later | improvises           | follows the scaffolded AGENTS.md |
-| Ownership               | exported code        | exported code — same             |
+|                         | vibe-coded prototype | molecule build                    |
+| ----------------------- | -------------------- | --------------------------------- |
+| Time to first demo      | minutes              | minutes (152+ flagship templates) |
+| Auth/payments/email     | stubbed or glued     | production packages, swappable    |
+| Provider change         | rewrite              | `mlcl swap`                       |
+| Agent works on it later | improvises           | follows the scaffolded AGENTS.md  |
+| Ownership               | exported code        | exported code — same              |
 
 The prototype tools are great at the demo. Molecule is what's still standing
 at version 3.

@@ -2,7 +2,7 @@
 
 Find, add, wire, and swap `@molecule/*` packages across TypeScript, Python, Go, Rust, Ruby, Java, Elixir, PHP, C#, Swift, Flutter, Kotlin, and Tauri projects, new or existing, from your terminal or your coding agent.
 
-[Molecule](https://www.molecule.dev) is a library of 1989+ composable, swappable
+[Molecule](https://www.molecule.dev) is a library of 1,997+ composable, swappable
 packages: auth, database, payments, email, uploads, AI, search, PDFs, push and
 more. Each capability sits behind an interface, and a **bond** (a provider
 package) connects that interface to a vendor. Your code calls `sendMail()` from
@@ -120,13 +120,13 @@ Most people build through an agent (Claude Code, Codex, Cursor, Gemini CLI,
 OpenCode, Windsurf, Cline, Zed, …). `npx mlcl setup` wires every one of them in
 one command; the other ways below cover one agent, or a chat with no install:
 
-| Method | What to run / paste | Get |
-|---|---|---|
-| **Recommended** | `npx mlcl setup` | for every agent on the machine (or `--scope project` for this project): the `molecule` MCP server and the conventions (or the Molecule skills, for an agent with no rules file), each in the place that agent reads them |
-| **Zero setup** | paste the block below into any agent chat | the agent finds, adds and wires packages (or starts a new app) through the CLI and follows the conventions |
-| **Conventions only** | `npx mlcl agent init` | the conventions written into the files your agent reads (AGENTS.md, plus CLAUDE.md or GEMINI.md where that agent reads them) |
-| **MCP tools only** | `npx mlcl mcp install` | the `molecule` MCP server (package search, docs, add, swap, examples, checks, env, deploys, scaffolding and the hosted tasks) registered with one agent (Claude Code, Codex, Cursor, Gemini CLI, Copilot, OpenCode, Devin/Windsurf, Kiro, Amp, Zed, Crush, Trae, Cline, Junie, …) |
-| **Hosted URL** | `claude mcp add --transport http molecule https://mcp.molecule.dev/mcp` (or paste the URL into Lovable / v0 / bolt.new / Base44 connectors) | the read tools (search/docs/templates/conventions) with no local install |
+| Method               | What to run / paste                                                                                                                         | Get                                                                                                                                                                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Recommended**      | `npx mlcl setup`                                                                                                                            | for every agent on the machine (or `--scope project` for this project): the `molecule` MCP server and the conventions (or the Molecule skills, for an agent with no rules file), each in the place that agent reads them                                                          |
+| **Zero setup**       | paste the block below into any agent chat                                                                                                   | the agent finds, adds and wires packages (or starts a new app) through the CLI and follows the conventions                                                                                                                                                                        |
+| **Conventions only** | `npx mlcl agent init`                                                                                                                       | the conventions written into the files your agent reads (AGENTS.md, plus CLAUDE.md or GEMINI.md where that agent reads them)                                                                                                                                                      |
+| **MCP tools only**   | `npx mlcl mcp install`                                                                                                                      | the `molecule` MCP server (package search, docs, add, swap, examples, checks, env, deploys, scaffolding and the hosted tasks) registered with one agent (Claude Code, Codex, Cursor, Gemini CLI, Copilot, OpenCode, Devin/Windsurf, Kiro, Amp, Zed, Crush, Trae, Cline, Junie, …) |
+| **Hosted URL**       | `claude mcp add --transport http molecule https://mcp.molecule.dev/mcp` (or paste the URL into Lovable / v0 / bolt.new / Base44 connectors) | the read tools (search/docs/templates/conventions) with no local install                                                                                                                                                                                                          |
 
 The full guide with every harness, config path, and example workflow:
 [docs/AGENTS-AND-HARNESSES.md](docs/AGENTS-AND-HARNESSES.md).
@@ -183,35 +183,35 @@ Types: `api` · `app` · `full-stack` · `desktop` · `static` · `status-page` 
 
 **Backends and desktop**
 
-| Stack | Runtime / Framework | CLI flags |
-| --- | --- | --- |
-| TypeScript (Express) | Node.js (default) | `--backend node` |
-| TypeScript (Hono) | Node.js, Bun, Deno, Cloudflare Workers | `--runtime node`, `bun`, `deno`, `cloudflare` |
-| TypeScript (Fastify) | Fastify 5 | `--runtime fastify` |
-| TypeScript (NestJS) | NestJS 12 | `--runtime nestjs` |
-| Python | FastAPI | `--backend python` |
-| Go | `net/http` | `--backend go` |
-| Rust | Axum | `--backend rust` |
-| Ruby | Ruby on Rails | `--backend ruby` |
-| Java | Spring Boot (JVM 21+) | `--backend java` |
-| Elixir | Phoenix / OTP | `--backend elixir` |
-| PHP | Laravel | `--backend php` ([guide](docs/PHP-BACKEND.md)) |
-| C# | ASP.NET Core (.NET 10) | `--backend csharp` |
-| Desktop | Tauri v2 (embedded Rust Axum + web) | `--type desktop` |
+| Stack                | Runtime / Framework                    | CLI flags                                      |
+| -------------------- | -------------------------------------- | ---------------------------------------------- |
+| TypeScript (Express) | Node.js (default)                      | `--backend node`                               |
+| TypeScript (Hono)    | Node.js, Bun, Deno, Cloudflare Workers | `--runtime node`, `bun`, `deno`, `cloudflare`  |
+| TypeScript (Fastify) | Fastify 5                              | `--runtime fastify`                            |
+| TypeScript (NestJS)  | NestJS 12                              | `--runtime nestjs`                             |
+| Python               | FastAPI                                | `--backend python`                             |
+| Go                   | `net/http`                             | `--backend go`                                 |
+| Rust                 | Axum                                   | `--backend rust`                               |
+| Ruby                 | Ruby on Rails                          | `--backend ruby`                               |
+| Java                 | Spring Boot (JVM 21+)                  | `--backend java`                               |
+| Elixir               | Phoenix / OTP                          | `--backend elixir`                             |
+| PHP                  | Laravel                                | `--backend php` ([guide](docs/PHP-BACKEND.md)) |
+| C#                   | ASP.NET Core (.NET 10)                 | `--backend csharp`                             |
+| Desktop              | Tauri v2 (embedded Rust Axum + web)    | `--type desktop`                               |
 
 **Web, SSR, and native frontends**
 
-| Stack | Target | CLI flags |
-| --- | --- | --- |
-| React, Vue, Svelte, Solid, Angular | Web SPAs (`UIClassMap`) | `--framework react`, `vue`, `svelte`, `solid`, `angular` |
-| React Native | iOS, Android, Web (`react-native-web`) | `--framework react-native` |
-| Next.js (App Router) | SSR / Full-stack React | `--framework nextjs` |
-| Astro | Content / Islands | `--framework astro` |
-| SvelteKit | SSR / Full-stack Svelte | `--framework sveltekit` |
-| Nuxt | SSR / Full-stack Vue | `--framework nuxt` |
-| Swift (SwiftUI) | Native Apple (iOS, macOS via SwiftPM) | `--framework swift` ([guide](templates/swift/README.md)) |
-| Flutter (Dart) | Web, iOS, Android, Desktop | `--framework flutter` |
-| Kotlin (Compose Multiplatform) | Android, iOS, Desktop, Web (Wasm) | `--framework kotlin` |
+| Stack                              | Target                                 | CLI flags                                                |
+| ---------------------------------- | -------------------------------------- | -------------------------------------------------------- |
+| React, Vue, Svelte, Solid, Angular | Web SPAs (`UIClassMap`)                | `--framework react`, `vue`, `svelte`, `solid`, `angular` |
+| React Native                       | iOS, Android, Web (`react-native-web`) | `--framework react-native`                               |
+| Next.js (App Router)               | SSR / Full-stack React                 | `--framework nextjs`                                     |
+| Astro                              | Content / Islands                      | `--framework astro`                                      |
+| SvelteKit                          | SSR / Full-stack Svelte                | `--framework sveltekit`                                  |
+| Nuxt                               | SSR / Full-stack Vue                   | `--framework nuxt`                                       |
+| Swift (SwiftUI)                    | Native Apple (iOS, macOS via SwiftPM)  | `--framework swift` ([guide](templates/swift/README.md)) |
+| Flutter (Dart)                     | Web, iOS, Android, Desktop             | `--framework flutter`                                    |
+| Kotlin (Compose Multiplatform)     | Android, iOS, Desktop, Web (Wasm)      | `--framework kotlin`                                     |
 
 ```bash
 # Any backend standalone or paired with a React frontend:
@@ -260,41 +260,41 @@ npx mlcl add @molecule/app-stepper @molecule/app-stepper-linear --inject
 npx mlcl swap @molecule/app-stepper-default --replace @molecule/app-stepper-linear
 ```
 
-| Core | Default provider | Alternative |
-| --- | --- | --- |
-| `@molecule/app-fonts` | `@molecule/app-fonts-system` | `@molecule/app-fonts-inter` and 24 other bundled fonts |
-| `@molecule/app-charts` | `@molecule/app-charts-compose` | — |
-| `@molecule/app-calendar` | `@molecule/app-calendar-compose` | — |
-| `@molecule/app-forms` | `@molecule/app-forms-compose` | — |
-| `@molecule/app-file-upload` | `@molecule/app-file-upload-ktor` | — |
-| `@molecule/app-drag-drop` | `@molecule/app-drag-drop-compose` | — |
-| `@molecule/app-status-dashboard` | `@molecule/app-status-dashboard-http` | — |
-| `@molecule/app-query` | `@molecule/app-query-memory` | — |
-| `@molecule/app-logger` | `@molecule/app-logger-compose` | — |
-| `@molecule/app-markdown` | `@molecule/app-markdown-compose` | — |
-| `@molecule/app-routing` | `@molecule/app-routing-compose` | — |
-| `@molecule/app-maps` | `@molecule/app-maps-compose` | — |
-| `@molecule/app-http` | `@molecule/app-http-ktor` | — |
-| `@molecule/app-auth` | `@molecule/app-auth-ktor` | — |
-| `@molecule/app-realtime` | `@molecule/app-realtime-ktor` | — |
-| `@molecule/app-virtual-scroll` | `@molecule/app-virtual-scroll-compose` | — |
-| `@molecule/app-kanban` | `@molecule/app-kanban-default` | — |
-| `@molecule/app-state` | `@molecule/app-state-flow` | `@molecule/app-state-compose` |
-| `@molecule/app-storage` | `@molecule/app-storage-preferences` | `@molecule/app-storage-memory` |
-| `@molecule/app-theme` | `@molecule/app-theme-material` | `@molecule/app-theme-glass` |
-| `@molecule/app-timeline` | `@molecule/app-timeline-default` | `@molecule/app-timeline-insertion-order` |
-| `@molecule/app-color-picker` | `@molecule/app-color-picker-default` | `@molecule/app-color-picker-rgb` |
-| `@molecule/app-date-range-picker` | `@molecule/app-date-range-picker-default` | `@molecule/app-date-range-picker-single` |
-| `@molecule/app-tree-view` | `@molecule/app-tree-view-default` | `@molecule/app-tree-view-expanded` |
-| `@molecule/app-stepper` | `@molecule/app-stepper-default` | `@molecule/app-stepper-linear` |
-| `@molecule/app-notification-center` | `@molecule/app-notification-center-default` | `@molecule/app-notification-center-compact` |
-| `@molecule/app-country-flags` | `@molecule/app-country-flags-country-flag-icons` | — |
-| `@molecule/app-client-search` | `@molecule/app-client-search-local` | — |
-| `@molecule/app-gallery` | `@molecule/app-gallery-compose` | — |
-| `@molecule/app-keyboard-shortcuts` | `@molecule/app-keyboard-shortcuts-compose` | — |
-| `@molecule/app-command-palette` | `@molecule/app-command-palette-compose` | — |
-| `@molecule/app-tour` | `@molecule/app-tour-compose` | — |
-| `@molecule/app-data-table` | `@molecule/app-data-table-compose` | — |
+| Core                                | Default provider                                 | Alternative                                            |
+| ----------------------------------- | ------------------------------------------------ | ------------------------------------------------------ |
+| `@molecule/app-fonts`               | `@molecule/app-fonts-system`                     | `@molecule/app-fonts-inter` and 24 other bundled fonts |
+| `@molecule/app-charts`              | `@molecule/app-charts-compose`                   | —                                                      |
+| `@molecule/app-calendar`            | `@molecule/app-calendar-compose`                 | —                                                      |
+| `@molecule/app-forms`               | `@molecule/app-forms-compose`                    | —                                                      |
+| `@molecule/app-file-upload`         | `@molecule/app-file-upload-ktor`                 | —                                                      |
+| `@molecule/app-drag-drop`           | `@molecule/app-drag-drop-compose`                | —                                                      |
+| `@molecule/app-status-dashboard`    | `@molecule/app-status-dashboard-http`            | —                                                      |
+| `@molecule/app-query`               | `@molecule/app-query-memory`                     | —                                                      |
+| `@molecule/app-logger`              | `@molecule/app-logger-compose`                   | —                                                      |
+| `@molecule/app-markdown`            | `@molecule/app-markdown-compose`                 | —                                                      |
+| `@molecule/app-routing`             | `@molecule/app-routing-compose`                  | —                                                      |
+| `@molecule/app-maps`                | `@molecule/app-maps-compose`                     | —                                                      |
+| `@molecule/app-http`                | `@molecule/app-http-ktor`                        | —                                                      |
+| `@molecule/app-auth`                | `@molecule/app-auth-ktor`                        | —                                                      |
+| `@molecule/app-realtime`            | `@molecule/app-realtime-ktor`                    | —                                                      |
+| `@molecule/app-virtual-scroll`      | `@molecule/app-virtual-scroll-compose`           | —                                                      |
+| `@molecule/app-kanban`              | `@molecule/app-kanban-default`                   | —                                                      |
+| `@molecule/app-state`               | `@molecule/app-state-flow`                       | `@molecule/app-state-compose`                          |
+| `@molecule/app-storage`             | `@molecule/app-storage-preferences`              | `@molecule/app-storage-memory`                         |
+| `@molecule/app-theme`               | `@molecule/app-theme-material`                   | `@molecule/app-theme-glass`                            |
+| `@molecule/app-timeline`            | `@molecule/app-timeline-default`                 | `@molecule/app-timeline-insertion-order`               |
+| `@molecule/app-color-picker`        | `@molecule/app-color-picker-default`             | `@molecule/app-color-picker-rgb`                       |
+| `@molecule/app-date-range-picker`   | `@molecule/app-date-range-picker-default`        | `@molecule/app-date-range-picker-single`               |
+| `@molecule/app-tree-view`           | `@molecule/app-tree-view-default`                | `@molecule/app-tree-view-expanded`                     |
+| `@molecule/app-stepper`             | `@molecule/app-stepper-default`                  | `@molecule/app-stepper-linear`                         |
+| `@molecule/app-notification-center` | `@molecule/app-notification-center-default`      | `@molecule/app-notification-center-compact`            |
+| `@molecule/app-country-flags`       | `@molecule/app-country-flags-country-flag-icons` | —                                                      |
+| `@molecule/app-client-search`       | `@molecule/app-client-search-local`              | —                                                      |
+| `@molecule/app-gallery`             | `@molecule/app-gallery-compose`                  | —                                                      |
+| `@molecule/app-keyboard-shortcuts`  | `@molecule/app-keyboard-shortcuts-compose`       | —                                                      |
+| `@molecule/app-command-palette`     | `@molecule/app-command-palette-compose`          | —                                                      |
+| `@molecule/app-tour`                | `@molecule/app-tour-compose`                     | —                                                      |
+| `@molecule/app-data-table`          | `@molecule/app-data-table-compose`               | —                                                      |
 
 Use `npm run desktop` for the JVM app. The web development server forwards
 `/api` to `http://localhost:4000` by default. Set `MOLECULE_API_URL` to change
@@ -589,6 +589,7 @@ peers while the toolchain pins eslint 10. The file explains itself and tells
 you when to delete it.
 
 <!-- usage -->
+
 ```sh-session
 $ npm install -g mlcl
 $ mlcl COMMAND
@@ -600,138 +601,140 @@ USAGE
   $ mlcl COMMAND
 ...
 ```
+
 <!-- usagestop -->
 
 <!-- commands -->
-* [`mlcl account delete`](#mlcl-account-delete)
-* [`mlcl account export`](#mlcl-account-export)
-* [`mlcl activities list`](#mlcl-activities-list)
-* [`mlcl add MOLECULE`](#mlcl-add-molecule)
-* [`mlcl agent init`](#mlcl-agent-init)
-* [`mlcl apikey create`](#mlcl-apikey-create)
-* [`mlcl apikey list`](#mlcl-apikey-list)
-* [`mlcl apikey rm KEYID`](#mlcl-apikey-rm-keyid)
-* [`mlcl auth login`](#mlcl-auth-login)
-* [`mlcl auth logout`](#mlcl-auth-logout)
-* [`mlcl auth whoami`](#mlcl-auth-whoami)
-* [`mlcl build desktop`](#mlcl-build-desktop)
-* [`mlcl build list`](#mlcl-build-list)
-* [`mlcl build mobile`](#mlcl-build-mobile)
-* [`mlcl build status`](#mlcl-build-status)
-* [`mlcl check`](#mlcl-check)
-* [`mlcl create [NAME]`](#mlcl-create-name)
-* [`mlcl db backup`](#mlcl-db-backup)
-* [`mlcl db backup-list`](#mlcl-db-backup-list)
-* [`mlcl db console`](#mlcl-db-console)
-* [`mlcl db info`](#mlcl-db-info)
-* [`mlcl db migrate`](#mlcl-db-migrate)
-* [`mlcl db query SQL`](#mlcl-db-query-sql)
-* [`mlcl db reset`](#mlcl-db-reset)
-* [`mlcl db restore BACKUPID`](#mlcl-db-restore-backupid)
-* [`mlcl db tables`](#mlcl-db-tables)
-* [`mlcl db url`](#mlcl-db-url)
-* [`mlcl deploy`](#mlcl-deploy)
-* [`mlcl deploy cancel`](#mlcl-deploy-cancel)
-* [`mlcl deploy list`](#mlcl-deploy-list)
-* [`mlcl deploy status`](#mlcl-deploy-status)
-* [`mlcl deploy workflow-github`](#mlcl-deploy-workflow-github)
-* [`mlcl deploy workflow-gitlab`](#mlcl-deploy-workflow-gitlab)
-* [`mlcl device current`](#mlcl-device-current)
-* [`mlcl device list`](#mlcl-device-list)
-* [`mlcl device rename ID NAME`](#mlcl-device-rename-id-name)
-* [`mlcl device revoke [ID]`](#mlcl-device-revoke-id)
-* [`mlcl domain add DOMAIN`](#mlcl-domain-add-domain)
-* [`mlcl domain list`](#mlcl-domain-list)
-* [`mlcl domain rm DOMAINID`](#mlcl-domain-rm-domainid)
-* [`mlcl domain verify DOMAINID`](#mlcl-domain-verify-domainid)
-* [`mlcl egress approve HOST`](#mlcl-egress-approve-host)
-* [`mlcl egress get`](#mlcl-egress-get)
-* [`mlcl egress revoke HOST`](#mlcl-egress-revoke-host)
-* [`mlcl env check`](#mlcl-env-check)
-* [`mlcl env detected`](#mlcl-env-detected)
-* [`mlcl env get KEY`](#mlcl-env-get-key)
-* [`mlcl env list`](#mlcl-env-list)
-* [`mlcl env pull`](#mlcl-env-pull)
-* [`mlcl env push`](#mlcl-env-push)
-* [`mlcl env set PAIR [VALUE]`](#mlcl-env-set-pair-value)
-* [`mlcl env unset KEY`](#mlcl-env-unset-key)
-* [`mlcl git pull`](#mlcl-git-pull)
-* [`mlcl git push`](#mlcl-git-push)
-* [`mlcl git ssh-key PATH`](#mlcl-git-ssh-key-path)
-* [`mlcl help [COMMAND]`](#mlcl-help-command)
-* [`mlcl import repos`](#mlcl-import-repos)
-* [`mlcl import source`](#mlcl-import-source)
-* [`mlcl import upload PATH`](#mlcl-import-upload-path)
-* [`mlcl init`](#mlcl-init)
-* [`mlcl inject`](#mlcl-inject)
-* [`mlcl invitations accept INVITEID`](#mlcl-invitations-accept-inviteid)
-* [`mlcl invitations decline INVITEID`](#mlcl-invitations-decline-inviteid)
-* [`mlcl invitations list`](#mlcl-invitations-list)
-* [`mlcl login`](#mlcl-login)
-* [`mlcl logout`](#mlcl-logout)
-* [`mlcl logs`](#mlcl-logs)
-* [`mlcl mcp install`](#mlcl-mcp-install)
-* [`mlcl models`](#mlcl-models)
-* [`mlcl profile get`](#mlcl-profile-get)
-* [`mlcl profile update`](#mlcl-profile-update)
-* [`mlcl project create NAME`](#mlcl-project-create-name)
-* [`mlcl project delete`](#mlcl-project-delete)
-* [`mlcl project export ID`](#mlcl-project-export-id)
-* [`mlcl project get ID`](#mlcl-project-get-id)
-* [`mlcl project list`](#mlcl-project-list)
-* [`mlcl project open NAMEORID`](#mlcl-project-open-nameorid)
-* [`mlcl project protect`](#mlcl-project-protect)
-* [`mlcl project settings`](#mlcl-project-settings)
-* [`mlcl resources`](#mlcl-resources)
-* [`mlcl sandbox exec`](#mlcl-sandbox-exec)
-* [`mlcl sandbox restart`](#mlcl-sandbox-restart)
-* [`mlcl sandbox start`](#mlcl-sandbox-start)
-* [`mlcl sandbox status`](#mlcl-sandbox-status)
-* [`mlcl sandbox stop`](#mlcl-sandbox-stop)
-* [`mlcl search QUERY`](#mlcl-search-query)
-* [`mlcl setup`](#mlcl-setup)
-* [`mlcl share clone SLUG`](#mlcl-share-clone-slug)
-* [`mlcl share create`](#mlcl-share-create)
-* [`mlcl share list`](#mlcl-share-list)
-* [`mlcl share rm SHAREID`](#mlcl-share-rm-shareid)
-* [`mlcl share visibility`](#mlcl-share-visibility)
-* [`mlcl snapshot create`](#mlcl-snapshot-create)
-* [`mlcl snapshot list`](#mlcl-snapshot-list)
-* [`mlcl snapshot restore SNAPID`](#mlcl-snapshot-restore-snapid)
-* [`mlcl snapshot rm SNAPID`](#mlcl-snapshot-rm-snapid)
-* [`mlcl stage down`](#mlcl-stage-down)
-* [`mlcl stage list`](#mlcl-stage-list)
-* [`mlcl stage logs`](#mlcl-stage-logs)
-* [`mlcl stage status [SLUG]`](#mlcl-stage-status-slug)
-* [`mlcl stage up`](#mlcl-stage-up)
-* [`mlcl status`](#mlcl-status)
-* [`mlcl swap MOLECULE`](#mlcl-swap-molecule)
-* [`mlcl sync [DIR]`](#mlcl-sync-dir)
-* [`mlcl tasks cancel TASKID`](#mlcl-tasks-cancel-taskid)
-* [`mlcl tasks list`](#mlcl-tasks-list)
-* [`mlcl team invite`](#mlcl-team-invite)
-* [`mlcl team list`](#mlcl-team-list)
-* [`mlcl team revoke INVITEID`](#mlcl-team-revoke-inviteid)
-* [`mlcl team rm MEMBERID`](#mlcl-team-rm-memberid)
-* [`mlcl team set-role MEMBERID ROLE`](#mlcl-team-set-role-memberid-role)
-* [`mlcl templates`](#mlcl-templates)
-* [`mlcl test-feedback`](#mlcl-test-feedback)
-* [`mlcl token create NAME`](#mlcl-token-create-name)
-* [`mlcl token list`](#mlcl-token-list)
-* [`mlcl token revoke REF`](#mlcl-token-revoke-ref)
-* [`mlcl transcripts import [FILES]`](#mlcl-transcripts-import-files)
-* [`mlcl transcripts list`](#mlcl-transcripts-list)
-* [`mlcl transcripts rm TRANSCRIPTID`](#mlcl-transcripts-rm-transcriptid)
-* [`mlcl usage`](#mlcl-usage)
-* [`mlcl usage chat`](#mlcl-usage-chat)
-* [`mlcl usage tiers`](#mlcl-usage-tiers)
-* [`mlcl validate`](#mlcl-validate)
-* [`mlcl vault broker`](#mlcl-vault-broker)
-* [`mlcl vault list`](#mlcl-vault-list)
-* [`mlcl vault rm KEY`](#mlcl-vault-rm-key)
-* [`mlcl vault set KEY VALUE`](#mlcl-vault-set-key-value)
-* [`mlcl vault token`](#mlcl-vault-token)
-* [`mlcl whoami`](#mlcl-whoami)
+
+- [`mlcl account delete`](#mlcl-account-delete)
+- [`mlcl account export`](#mlcl-account-export)
+- [`mlcl activities list`](#mlcl-activities-list)
+- [`mlcl add MOLECULE`](#mlcl-add-molecule)
+- [`mlcl agent init`](#mlcl-agent-init)
+- [`mlcl apikey create`](#mlcl-apikey-create)
+- [`mlcl apikey list`](#mlcl-apikey-list)
+- [`mlcl apikey rm KEYID`](#mlcl-apikey-rm-keyid)
+- [`mlcl auth login`](#mlcl-auth-login)
+- [`mlcl auth logout`](#mlcl-auth-logout)
+- [`mlcl auth whoami`](#mlcl-auth-whoami)
+- [`mlcl build desktop`](#mlcl-build-desktop)
+- [`mlcl build list`](#mlcl-build-list)
+- [`mlcl build mobile`](#mlcl-build-mobile)
+- [`mlcl build status`](#mlcl-build-status)
+- [`mlcl check`](#mlcl-check)
+- [`mlcl create [NAME]`](#mlcl-create-name)
+- [`mlcl db backup`](#mlcl-db-backup)
+- [`mlcl db backup-list`](#mlcl-db-backup-list)
+- [`mlcl db console`](#mlcl-db-console)
+- [`mlcl db info`](#mlcl-db-info)
+- [`mlcl db migrate`](#mlcl-db-migrate)
+- [`mlcl db query SQL`](#mlcl-db-query-sql)
+- [`mlcl db reset`](#mlcl-db-reset)
+- [`mlcl db restore BACKUPID`](#mlcl-db-restore-backupid)
+- [`mlcl db tables`](#mlcl-db-tables)
+- [`mlcl db url`](#mlcl-db-url)
+- [`mlcl deploy`](#mlcl-deploy)
+- [`mlcl deploy cancel`](#mlcl-deploy-cancel)
+- [`mlcl deploy list`](#mlcl-deploy-list)
+- [`mlcl deploy status`](#mlcl-deploy-status)
+- [`mlcl deploy workflow-github`](#mlcl-deploy-workflow-github)
+- [`mlcl deploy workflow-gitlab`](#mlcl-deploy-workflow-gitlab)
+- [`mlcl device current`](#mlcl-device-current)
+- [`mlcl device list`](#mlcl-device-list)
+- [`mlcl device rename ID NAME`](#mlcl-device-rename-id-name)
+- [`mlcl device revoke [ID]`](#mlcl-device-revoke-id)
+- [`mlcl domain add DOMAIN`](#mlcl-domain-add-domain)
+- [`mlcl domain list`](#mlcl-domain-list)
+- [`mlcl domain rm DOMAINID`](#mlcl-domain-rm-domainid)
+- [`mlcl domain verify DOMAINID`](#mlcl-domain-verify-domainid)
+- [`mlcl egress approve HOST`](#mlcl-egress-approve-host)
+- [`mlcl egress get`](#mlcl-egress-get)
+- [`mlcl egress revoke HOST`](#mlcl-egress-revoke-host)
+- [`mlcl env check`](#mlcl-env-check)
+- [`mlcl env detected`](#mlcl-env-detected)
+- [`mlcl env get KEY`](#mlcl-env-get-key)
+- [`mlcl env list`](#mlcl-env-list)
+- [`mlcl env pull`](#mlcl-env-pull)
+- [`mlcl env push`](#mlcl-env-push)
+- [`mlcl env set PAIR [VALUE]`](#mlcl-env-set-pair-value)
+- [`mlcl env unset KEY`](#mlcl-env-unset-key)
+- [`mlcl git pull`](#mlcl-git-pull)
+- [`mlcl git push`](#mlcl-git-push)
+- [`mlcl git ssh-key PATH`](#mlcl-git-ssh-key-path)
+- [`mlcl help [COMMAND]`](#mlcl-help-command)
+- [`mlcl import repos`](#mlcl-import-repos)
+- [`mlcl import source`](#mlcl-import-source)
+- [`mlcl import upload PATH`](#mlcl-import-upload-path)
+- [`mlcl init`](#mlcl-init)
+- [`mlcl inject`](#mlcl-inject)
+- [`mlcl invitations accept INVITEID`](#mlcl-invitations-accept-inviteid)
+- [`mlcl invitations decline INVITEID`](#mlcl-invitations-decline-inviteid)
+- [`mlcl invitations list`](#mlcl-invitations-list)
+- [`mlcl login`](#mlcl-login)
+- [`mlcl logout`](#mlcl-logout)
+- [`mlcl logs`](#mlcl-logs)
+- [`mlcl mcp install`](#mlcl-mcp-install)
+- [`mlcl models`](#mlcl-models)
+- [`mlcl profile get`](#mlcl-profile-get)
+- [`mlcl profile update`](#mlcl-profile-update)
+- [`mlcl project create NAME`](#mlcl-project-create-name)
+- [`mlcl project delete`](#mlcl-project-delete)
+- [`mlcl project export ID`](#mlcl-project-export-id)
+- [`mlcl project get ID`](#mlcl-project-get-id)
+- [`mlcl project list`](#mlcl-project-list)
+- [`mlcl project open NAMEORID`](#mlcl-project-open-nameorid)
+- [`mlcl project protect`](#mlcl-project-protect)
+- [`mlcl project settings`](#mlcl-project-settings)
+- [`mlcl resources`](#mlcl-resources)
+- [`mlcl sandbox exec`](#mlcl-sandbox-exec)
+- [`mlcl sandbox restart`](#mlcl-sandbox-restart)
+- [`mlcl sandbox start`](#mlcl-sandbox-start)
+- [`mlcl sandbox status`](#mlcl-sandbox-status)
+- [`mlcl sandbox stop`](#mlcl-sandbox-stop)
+- [`mlcl search QUERY`](#mlcl-search-query)
+- [`mlcl setup`](#mlcl-setup)
+- [`mlcl share clone SLUG`](#mlcl-share-clone-slug)
+- [`mlcl share create`](#mlcl-share-create)
+- [`mlcl share list`](#mlcl-share-list)
+- [`mlcl share rm SHAREID`](#mlcl-share-rm-shareid)
+- [`mlcl share visibility`](#mlcl-share-visibility)
+- [`mlcl snapshot create`](#mlcl-snapshot-create)
+- [`mlcl snapshot list`](#mlcl-snapshot-list)
+- [`mlcl snapshot restore SNAPID`](#mlcl-snapshot-restore-snapid)
+- [`mlcl snapshot rm SNAPID`](#mlcl-snapshot-rm-snapid)
+- [`mlcl stage down`](#mlcl-stage-down)
+- [`mlcl stage list`](#mlcl-stage-list)
+- [`mlcl stage logs`](#mlcl-stage-logs)
+- [`mlcl stage status [SLUG]`](#mlcl-stage-status-slug)
+- [`mlcl stage up`](#mlcl-stage-up)
+- [`mlcl status`](#mlcl-status)
+- [`mlcl swap MOLECULE`](#mlcl-swap-molecule)
+- [`mlcl sync [DIR]`](#mlcl-sync-dir)
+- [`mlcl tasks cancel TASKID`](#mlcl-tasks-cancel-taskid)
+- [`mlcl tasks list`](#mlcl-tasks-list)
+- [`mlcl team invite`](#mlcl-team-invite)
+- [`mlcl team list`](#mlcl-team-list)
+- [`mlcl team revoke INVITEID`](#mlcl-team-revoke-inviteid)
+- [`mlcl team rm MEMBERID`](#mlcl-team-rm-memberid)
+- [`mlcl team set-role MEMBERID ROLE`](#mlcl-team-set-role-memberid-role)
+- [`mlcl templates`](#mlcl-templates)
+- [`mlcl test-feedback`](#mlcl-test-feedback)
+- [`mlcl token create NAME`](#mlcl-token-create-name)
+- [`mlcl token list`](#mlcl-token-list)
+- [`mlcl token revoke REF`](#mlcl-token-revoke-ref)
+- [`mlcl transcripts import [FILES]`](#mlcl-transcripts-import-files)
+- [`mlcl transcripts list`](#mlcl-transcripts-list)
+- [`mlcl transcripts rm TRANSCRIPTID`](#mlcl-transcripts-rm-transcriptid)
+- [`mlcl usage`](#mlcl-usage)
+- [`mlcl usage chat`](#mlcl-usage-chat)
+- [`mlcl usage tiers`](#mlcl-usage-tiers)
+- [`mlcl validate`](#mlcl-validate)
+- [`mlcl vault broker`](#mlcl-vault-broker)
+- [`mlcl vault list`](#mlcl-vault-list)
+- [`mlcl vault rm KEY`](#mlcl-vault-rm-key)
+- [`mlcl vault set KEY VALUE`](#mlcl-vault-set-key-value)
+- [`mlcl vault token`](#mlcl-vault-token)
+- [`mlcl whoami`](#mlcl-whoami)
 
 ## `mlcl account delete`
 
@@ -3730,6 +3733,7 @@ DESCRIPTION
 ALIASES
   $ mlcl whoami
 ```
+
 <!-- commandsstop -->
 
 ## Documentation
