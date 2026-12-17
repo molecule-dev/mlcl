@@ -7779,8 +7779,8 @@
           "required": false,
           "label": "Mistral default model",
           "setupUrl": "https://docs.mistral.ai/getting-started/models/models_overview/",
-          "instructions": "Optional. The model id used when a chat call names none; defaults to mistral-medium-latest.",
-          "example": "mistral-large-latest"
+          "instructions": "Optional. The model id used when a chat call names none; defaults to mistral-large-4.",
+          "example": "mistral-5-flash"
         },
         {
           "name": "MISTRAL_BASE_URL",
