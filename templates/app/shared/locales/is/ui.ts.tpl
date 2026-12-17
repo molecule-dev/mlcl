@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Staðfesta og virkja',
   'settings.twoFactorInvalidCode': 'Ógildur kóði',
   'settings.twoFactorUnavailable': 'Tvíþátta auðkenning er ekki í boði fyrir þetta forrit.',
+  'settings.twoFactorPassword': 'Núverandi lykilorð',
+  'settings.currentPasswordRequired': 'Sláðu inn núverandi lykilorð þitt.',
+  'settings.continue': 'Halda áfram',
+  'settings.twoFactorRecoveryCodesTitle': 'Endurheimtarkóðar',
+  'settings.twoFactorRecoveryCodes':
+    'Geymið þessa endurheimtarkóða á öruggum stað. Hægt er að nota hvern kóða einu sinni.',
+  'settings.done': 'Lokið',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Uppfærðu áætlunina þína',

@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'ధృవీకరించి, ప్రారంభించండి',
   'settings.twoFactorInvalidCode': 'చెల్లని కోడ్',
   'settings.twoFactorUnavailable': 'ఈ యాప్‌కు టూ-ఫ్యాక్టర్ అథెంటికేషన్ అందుబాటులో లేదు.',
+  'settings.twoFactorPassword': 'ప్రస్తుత పాస్‌వర్డ్',
+  'settings.currentPasswordRequired': 'మీ ప్రస్తుత పాస్‌వర్డ్‌ను నమోదు చేయండి.',
+  'settings.continue': 'కొనసాగించండి',
+  'settings.twoFactorRecoveryCodesTitle': 'రికవరీ కోడ్‌లు',
+  'settings.twoFactorRecoveryCodes':
+    'ఈ రికవరీ కోడ్‌లను సురక్షితమైన చోట భద్రపరచుకోండి. ప్రతి కోడ్‌ను ఒక్కసారి మాత్రమే ఉపయోగించవచ్చు.',
+  'settings.done': 'పూర్తయింది',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'మీ ప్లాన్‌ను అప్‌గ్రేడ్ చేసుకోండి',

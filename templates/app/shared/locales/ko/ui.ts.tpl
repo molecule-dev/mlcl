@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': '확인 및 활성화',
   'settings.twoFactorInvalidCode': '잘못된 코드',
   'settings.twoFactorUnavailable': '이 앱에서는 2단계 인증을 사용할 수 없습니다.',
+  'settings.twoFactorPassword': '현재 비밀번호',
+  'settings.currentPasswordRequired': '현재 비밀번호를 입력하세요.',
+  'settings.continue': '계속하다',
+  'settings.twoFactorRecoveryCodesTitle': '복구 코드',
+  'settings.twoFactorRecoveryCodes':
+    '이 복구 코드를 안전한 곳에 보관하세요. 각 코드는 한 번만 사용할 수 있습니다.',
+  'settings.done': '완료',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': '요금제를 업그레이드하세요',

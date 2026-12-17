@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'যাচাই ও সক্রিয় করুন',
   'settings.twoFactorInvalidCode': 'অবৈধ কোড',
   'settings.twoFactorUnavailable': 'এই অ্যাপটির জন্য দ্বি-স্তরীয় প্রমাণীকরণ উপলব্ধ নেই।',
+  'settings.twoFactorPassword': 'বর্তমান পাসওয়ার্ড',
+  'settings.currentPasswordRequired': 'আপনার বর্তমান পাসওয়ার্ডটি লিখুন।',
+  'settings.continue': 'চালিয়ে যান',
+  'settings.twoFactorRecoveryCodesTitle': 'পুনরুদ্ধার কোড',
+  'settings.twoFactorRecoveryCodes':
+    'এই রিকভারি কোডগুলো কোনো নিরাপদ স্থানে সংরক্ষণ করুন। প্রতিটি কোড একবার ব্যবহার করা যাবে।',
+  'settings.done': 'সম্পন্ন হয়েছে',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'আপনার প্ল্যান আপগ্রেড করুন',

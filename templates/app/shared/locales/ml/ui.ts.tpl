@@ -264,6 +264,13 @@ export const ui = {
   'settings.twoFactorVerify': 'പരിശോധിച്ചുറപ്പിക്കുക, പ്രാപ്തമാക്കുക',
   'settings.twoFactorInvalidCode': 'കോഡ് അസാധുവാണ്',
   'settings.twoFactorUnavailable': 'ഈ ആപ്പിന് ടു-ഫാക്ടർ പ്രാമാണീകരണം ലഭ്യമല്ല.',
+  'settings.twoFactorPassword': 'നിലവിലെ പാസ്വേഡ്',
+  'settings.currentPasswordRequired': 'നിങ്ങളുടെ നിലവിലെ പാസ്‌വേഡ് നൽകുക.',
+  'settings.continue': 'തുടരുക',
+  'settings.twoFactorRecoveryCodesTitle': 'വീണ്ടെടുക്കൽ കോഡുകൾ',
+  'settings.twoFactorRecoveryCodes':
+    'ഈ വീണ്ടെടുക്കൽ കോഡുകൾ എവിടെയെങ്കിലും സുരക്ഷിതമായി സൂക്ഷിക്കുക. ഓരോ കോഡും ഒരിക്കൽ ഉപയോഗിക്കാം.',
+  'settings.done': 'ചെയ്തുകഴിഞ്ഞു',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'നിങ്ങളുടെ പ്ലാൻ അപ്‌ഗ്രേഡ് ചെയ്യുക',

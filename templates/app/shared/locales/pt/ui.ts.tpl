@@ -264,6 +264,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Código inválido',
   'settings.twoFactorUnavailable':
     'A autenticação de dois fatores não está disponível para este aplicativo.',
+  'settings.twoFactorPassword': 'Senha atual',
+  'settings.currentPasswordRequired': 'Digite sua senha atual.',
+  'settings.continue': 'Continuar',
+  'settings.twoFactorRecoveryCodesTitle': 'Códigos de recuperação',
+  'settings.twoFactorRecoveryCodes':
+    'Guarde esses códigos de recuperação em um local seguro. Cada código pode ser usado apenas uma vez.',
+  'settings.done': 'Feito',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Atualize seu plano',

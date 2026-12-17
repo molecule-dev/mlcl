@@ -264,6 +264,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Kodiċi invalidu',
   'settings.twoFactorUnavailable':
     "L-awtentikazzjoni b'żewġ fatturi mhijiex disponibbli għal din l-app.",
+  'settings.twoFactorPassword': 'Password attwali',
+  'settings.currentPasswordRequired': 'Daħħal il-password attwali tiegħek.',
+  'settings.continue': 'Kompli',
+  'settings.twoFactorRecoveryCodesTitle': "Kodiċijiet ta' rkupru",
+  'settings.twoFactorRecoveryCodes':
+    "Żomm dawn il-kodiċijiet ta' rkupru f'post sigur. Kull kodiċi jista' jintuża darba.",
+  'settings.done': 'Magħmul',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Aġġorna l-pjan tiegħek',

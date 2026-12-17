@@ -273,6 +273,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Verify & enable',
   'settings.twoFactorInvalidCode': 'Invalid code',
   'settings.twoFactorUnavailable': 'Two-factor authentication is not available for this app.',
+  'settings.twoFactorPassword': 'Current password',
+  'settings.currentPasswordRequired': 'Enter your current password.',
+  'settings.continue': 'Continue',
+  'settings.twoFactorRecoveryCodesTitle': 'Recovery codes',
+  'settings.twoFactorRecoveryCodes':
+    'Save these recovery codes somewhere safe. Each code can be used once.',
+  'settings.done': 'Done',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Upgrade your plan',

@@ -264,6 +264,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Virheellinen koodi',
   'settings.twoFactorUnavailable':
     'Kaksivaiheinen todennus ei ole käytettävissä tälle sovellukselle.',
+  'settings.twoFactorPassword': 'Nykyinen salasana',
+  'settings.currentPasswordRequired': 'Anna nykyinen salasanasi.',
+  'settings.continue': 'Jatkaa',
+  'settings.twoFactorRecoveryCodesTitle': 'Palautuskoodit',
+  'settings.twoFactorRecoveryCodes':
+    'Tallenna nämä palautuskoodit turvalliseen paikkaan. Jokaista koodia voi käyttää kerran.',
+  'settings.done': 'Tehty',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Päivitä sopimuksesi',

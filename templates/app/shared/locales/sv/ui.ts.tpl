@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Ogiltig kod',
   'settings.twoFactorUnavailable':
     'Tvåfaktorsautentisering är inte tillgängligt för den här appen.',
+  'settings.twoFactorPassword': 'Nuvarande lösenord',
+  'settings.currentPasswordRequired': 'Ange ditt nuvarande lösenord.',
+  'settings.continue': 'Fortsätta',
+  'settings.twoFactorRecoveryCodesTitle': 'Återställningskoder',
+  'settings.twoFactorRecoveryCodes':
+    'Spara dessa återställningskoder på ett säkert ställe. Varje kod kan användas en gång.',
+  'settings.done': 'Gjort',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Uppgradera din plan',

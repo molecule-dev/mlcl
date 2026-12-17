@@ -271,6 +271,13 @@ export const ui = {
   'settings.twoFactorVerify': 'დადასტურება და ჩართვა',
   'settings.twoFactorInvalidCode': 'არასწორი კოდი',
   'settings.twoFactorUnavailable': 'ორფაქტორიანი ავთენტიფიკაცია ამ აპლიკაციისთვის მიუწვდომელია.',
+  'settings.twoFactorPassword': 'მიმდინარე პაროლი',
+  'settings.currentPasswordRequired': 'შეიყვანეთ თქვენი მიმდინარე პაროლი.',
+  'settings.continue': 'გაგრძელება',
+  'settings.twoFactorRecoveryCodesTitle': 'აღდგენის კოდები',
+  'settings.twoFactorRecoveryCodes':
+    'შეინახეთ ეს აღდგენის კოდები უსაფრთხო ადგილას. თითოეული კოდის გამოყენება ერთხელ არის შესაძლებელი.',
+  'settings.done': 'დასრულებულია',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'განაახლეთ თქვენი გეგმა',

@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Kode baliogabea',
   'settings.twoFactorUnavailable':
     'Bi faktoreko autentifikazioa ez dago erabilgarri aplikazio honetarako.',
+  'settings.twoFactorPassword': 'Uneko pasahitza',
+  'settings.currentPasswordRequired': 'Sartu zure uneko pasahitza.',
+  'settings.continue': 'Jarraitu',
+  'settings.twoFactorRecoveryCodesTitle': 'Berreskuratze kodeak',
+  'settings.twoFactorRecoveryCodes':
+    'Gorde berreskuratze-kode hauek leku seguru batean. Kode bakoitza behin bakarrik erabil daiteke.',
+  'settings.done': 'Eginda',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Berritu zure plana',

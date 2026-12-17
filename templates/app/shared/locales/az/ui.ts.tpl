@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Təsdiqləyin və aktivləşdirin',
   'settings.twoFactorInvalidCode': 'Yanlış kod',
   'settings.twoFactorUnavailable': 'Bu tətbiq üçün iki faktorlu identifikasiya mövcud deyil.',
+  'settings.twoFactorPassword': 'Cari parol',
+  'settings.currentPasswordRequired': 'Cari parolunuzu daxil edin.',
+  'settings.continue': 'Davam et',
+  'settings.twoFactorRecoveryCodesTitle': 'Bərpa kodları',
+  'settings.twoFactorRecoveryCodes':
+    'Bu bərpa kodlarını təhlükəsiz bir yerdə saxlayın. Hər kod bir dəfə istifadə edilə bilər.',
+  'settings.done': 'Hazırdır',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Planınızı təkmilləşdirin',

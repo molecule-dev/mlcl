@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Érvénytelen kód',
   'settings.twoFactorUnavailable':
     'A kétfaktoros hitelesítés nem érhető el ehhez az alkalmazáshoz.',
+  'settings.twoFactorPassword': 'Jelenlegi jelszó',
+  'settings.currentPasswordRequired': 'Add meg a jelenlegi jelszavadat.',
+  'settings.continue': 'Folytatás',
+  'settings.twoFactorRecoveryCodesTitle': 'Helyreállítási kódok',
+  'settings.twoFactorRecoveryCodes':
+    'Mentsd el ezeket a helyreállítási kódokat biztonságos helyre. Minden kód egyszer használható.',
+  'settings.done': 'Kész',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Frissítse csomagját',

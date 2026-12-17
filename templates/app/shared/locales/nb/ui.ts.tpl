@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Bekreft og aktiver',
   'settings.twoFactorInvalidCode': 'Ugyldig kode',
   'settings.twoFactorUnavailable': 'Tofaktorautentisering er ikke tilgjengelig for denne appen.',
+  'settings.twoFactorPassword': 'Nåværende passord',
+  'settings.currentPasswordRequired': 'Skriv inn ditt nåværende passord.',
+  'settings.continue': 'Fortsette',
+  'settings.twoFactorRecoveryCodesTitle': 'Gjenopprettingskoder',
+  'settings.twoFactorRecoveryCodes':
+    'Lagre disse gjenopprettingskodene et trygt sted. Hver kode kan brukes én gang.',
+  'settings.done': 'Ferdig',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Oppgrader planen din',

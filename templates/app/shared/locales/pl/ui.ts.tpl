@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Nieprawidłowy kod',
   'settings.twoFactorUnavailable':
     'Uwierzytelnianie dwuskładnikowe nie jest dostępne w tej aplikacji.',
+  'settings.twoFactorPassword': 'Aktualne hasło',
+  'settings.currentPasswordRequired': 'Wprowadź swoje aktualne hasło.',
+  'settings.continue': 'Kontynuować',
+  'settings.twoFactorRecoveryCodesTitle': 'Kody odzyskiwania',
+  'settings.twoFactorRecoveryCodes':
+    'Zapisz te kody odzyskiwania w bezpiecznym miejscu. Każdego kodu można użyć tylko raz.',
+  'settings.done': 'Zrobione',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Ulepsz swój plan',

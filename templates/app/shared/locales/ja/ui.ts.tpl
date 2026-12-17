@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': '確認して有効化する',
   'settings.twoFactorInvalidCode': '無効なコード',
   'settings.twoFactorUnavailable': 'このアプリでは二段階認証は利用できません。',
+  'settings.twoFactorPassword': '現在のパスワード',
+  'settings.currentPasswordRequired': '現在のパスワードを入力してください。',
+  'settings.continue': '続く',
+  'settings.twoFactorRecoveryCodesTitle': '復旧コード',
+  'settings.twoFactorRecoveryCodes':
+    'これらの復旧コードは安全な場所に保管してください。各コードは一度だけ使用できます。',
+  'settings.done': '終わり',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'プランをアップグレードする',

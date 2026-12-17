@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Проверка и активиране',
   'settings.twoFactorInvalidCode': 'Невалиден код',
   'settings.twoFactorUnavailable': 'Двуфакторното удостоверяване не е налично за това приложение.',
+  'settings.twoFactorPassword': 'Текуща парола',
+  'settings.currentPasswordRequired': 'Въведете текущата си парола.',
+  'settings.continue': 'Продължи',
+  'settings.twoFactorRecoveryCodesTitle': 'Кодове за възстановяване',
+  'settings.twoFactorRecoveryCodes':
+    'Запазете тези кодове за възстановяване на сигурно място. Всеки код може да се използва веднъж.',
+  'settings.done': 'Готово',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Надстройте плана си',

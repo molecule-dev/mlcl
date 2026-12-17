@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'تأیید و فعال کردن',
   'settings.twoFactorInvalidCode': 'کد نامعتبر',
   'settings.twoFactorUnavailable': 'احراز هویت دو مرحله‌ای برای این برنامه در دسترس نیست.',
+  'settings.twoFactorPassword': 'رمز عبور فعلی',
+  'settings.currentPasswordRequired': 'رمز عبور فعلی خود را وارد کنید.',
+  'settings.continue': 'ادامه',
+  'settings.twoFactorRecoveryCodesTitle': 'کدهای بازیابی',
+  'settings.twoFactorRecoveryCodes':
+    'این کدهای بازیابی را در جایی امن ذخیره کنید. هر کد فقط یک بار قابل استفاده است.',
+  'settings.done': 'انجام شد',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'طرح خود را ارتقا دهید',

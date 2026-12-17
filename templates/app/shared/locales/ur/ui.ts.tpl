@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'تصدیق کریں اور فعال کریں۔',
   'settings.twoFactorInvalidCode': 'غلط کوڈ',
   'settings.twoFactorUnavailable': 'اس ایپ کے لیے دو عنصر کی توثیق دستیاب نہیں ہے۔',
+  'settings.twoFactorPassword': 'موجودہ پاس ورڈ',
+  'settings.currentPasswordRequired': 'اپنا موجودہ پاس ورڈ درج کریں۔',
+  'settings.continue': 'جاری رکھیں',
+  'settings.twoFactorRecoveryCodesTitle': 'ریکوری کوڈز',
+  'settings.twoFactorRecoveryCodes':
+    'ان ریکوری کوڈز کو کسی محفوظ جگہ پر محفوظ کریں۔ ہر کوڈ کو ایک بار استعمال کیا جا سکتا ہے۔',
+  'settings.done': 'ہو گیا',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'اپنا منصوبہ اپ گریڈ کریں۔',

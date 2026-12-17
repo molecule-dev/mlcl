@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Fíoraigh & cumasaigh',
   'settings.twoFactorInvalidCode': 'Cód neamhbhailí',
   'settings.twoFactorUnavailable': 'Níl fíordheimhniú dhá fhachtóir ar fáil don aip seo.',
+  'settings.twoFactorPassword': 'Focal faire reatha',
+  'settings.currentPasswordRequired': 'Cuir isteach do phasfhocal reatha.',
+  'settings.continue': 'Lean ar aghaidh',
+  'settings.twoFactorRecoveryCodesTitle': 'Cóid aisghabhála',
+  'settings.twoFactorRecoveryCodes':
+    'Sábháil na cóid aisghabhála seo in áit shábháilte. Is féidir gach cód a úsáid uair amháin.',
+  'settings.done': 'Déanta',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Uasghrádaigh do phlean',

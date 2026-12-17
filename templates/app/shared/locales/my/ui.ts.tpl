@@ -272,6 +272,13 @@ export const ui = {
   'settings.twoFactorVerify': 'အတည်ပြုပြီး ဖွင့်ပါ',
   'settings.twoFactorInvalidCode': 'ကုဒ် မမှန်ကန်ပါ',
   'settings.twoFactorUnavailable': 'ဤအက်ပ်အတွက် နှစ်ဆင့်အထောက်အထားစိစစ်ခြင်း မရရှိနိုင်ပါ။',
+  'settings.twoFactorPassword': 'လက်ရှိစကားဝှက်',
+  'settings.currentPasswordRequired': 'သင့်လက်ရှိ စကားဝှက်ကို ရိုက်ထည့်ပါ။',
+  'settings.continue': 'ဆက်လုပ်ပါ',
+  'settings.twoFactorRecoveryCodesTitle': 'ပြန်လည်ရယူရေးကုဒ်များ',
+  'settings.twoFactorRecoveryCodes':
+    'ဤပြန်လည်ရယူရေးကုဒ်များကို လုံခြုံသောနေရာတွင် သိမ်းဆည်းပါ။ ကုဒ်တစ်ခုစီကို တစ်ကြိမ်သာ အသုံးပြုနိုင်ပါသည်။',
+  'settings.done': 'ပြီးပါပြီ',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'သင့်အစီအစဉ်ကို အဆင့်မြှင့်တင်ပါ',

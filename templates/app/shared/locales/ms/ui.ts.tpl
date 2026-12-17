@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Sahkan & dayakan',
   'settings.twoFactorInvalidCode': 'Kod tidak sah',
   'settings.twoFactorUnavailable': 'Pengesahan dua faktor tidak tersedia untuk aplikasi ini.',
+  'settings.twoFactorPassword': 'Kata laluan semasa',
+  'settings.currentPasswordRequired': 'Masukkan kata laluan semasa anda.',
+  'settings.continue': 'Teruskan',
+  'settings.twoFactorRecoveryCodesTitle': 'Kod pemulihan',
+  'settings.twoFactorRecoveryCodes':
+    'Simpan kod pemulihan ini di tempat yang selamat. Setiap kod boleh digunakan sekali sahaja.',
+  'settings.done': 'Selesai',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Naik taraf pelan anda',

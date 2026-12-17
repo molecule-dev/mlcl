@@ -260,6 +260,13 @@ export const ui = {
   'settings.twoFactorVerify': 'ਪੁਸ਼ਟੀ ਕਰੋ ਅਤੇ ਸਮਰੱਥ ਬਣਾਓ',
   'settings.twoFactorInvalidCode': 'ਅਵੈਧ ਕੋਡ',
   'settings.twoFactorUnavailable': 'ਇਸ ਐਪ ਲਈ ਦੋ-ਕਾਰਕ ਪ੍ਰਮਾਣੀਕਰਨ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।',
+  'settings.twoFactorPassword': 'ਵਰਤਮਾਨ ਪਾਸਵਰਡ',
+  'settings.currentPasswordRequired': 'ਆਪਣਾ ਮੌਜੂਦਾ ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ।',
+  'settings.continue': 'ਜਾਰੀ ਰੱਖੋ',
+  'settings.twoFactorRecoveryCodesTitle': 'ਰਿਕਵਰੀ ਕੋਡ',
+  'settings.twoFactorRecoveryCodes':
+    'ਇਹਨਾਂ ਰਿਕਵਰੀ ਕੋਡਾਂ ਨੂੰ ਕਿਤੇ ਸੁਰੱਖਿਅਤ ਰੱਖੋ। ਹਰੇਕ ਕੋਡ ਨੂੰ ਇੱਕ ਵਾਰ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।',
+  'settings.done': 'ਹੋ ਗਿਆ',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'ਆਪਣੀ ਯੋਜਨਾ ਨੂੰ ਅੱਪਗ੍ਰੇਡ ਕਰੋ',

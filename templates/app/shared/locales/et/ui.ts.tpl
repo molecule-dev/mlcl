@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Kehtetu kood',
   'settings.twoFactorUnavailable':
     'Kahefaktoriline autentimine pole selle rakenduse jaoks saadaval.',
+  'settings.twoFactorPassword': 'Praegune parool',
+  'settings.currentPasswordRequired': 'Sisestage oma praegune parool.',
+  'settings.continue': 'Jätka',
+  'settings.twoFactorRecoveryCodesTitle': 'Taastamiskoodid',
+  'settings.twoFactorRecoveryCodes':
+    'Salvesta need taastekoodid kuhugi kindlasse kohta. Iga koodi saab kasutada üks kord.',
+  'settings.done': 'Valmis',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Uuenda oma paketti',

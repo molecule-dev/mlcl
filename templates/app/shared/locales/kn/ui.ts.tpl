@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಸಕ್ರಿಯಗೊಳಿಸಿ',
   'settings.twoFactorInvalidCode': 'ಅಮಾನ್ಯ ಕೋಡ್',
   'settings.twoFactorUnavailable': 'ಈ ಅಪ್ಲಿಕೇಶನ್‌ಗೆ ಎರಡು-ಅಂಶದ ದೃಢೀಕರಣ ಲಭ್ಯವಿಲ್ಲ.',
+  'settings.twoFactorPassword': 'ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್',
+  'settings.currentPasswordRequired': 'ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
+  'settings.continue': 'ಮುಂದುವರಿಸಿ',
+  'settings.twoFactorRecoveryCodesTitle': 'ಮರುಪಡೆಯುವಿಕೆ ಕೋಡ್‌ಗಳು',
+  'settings.twoFactorRecoveryCodes':
+    'ಈ ಮರುಪಡೆಯುವಿಕೆ ಕೋಡ್‌ಗಳನ್ನು ಎಲ್ಲೋ ಸುರಕ್ಷಿತ ಸ್ಥಳದಲ್ಲಿ ಉಳಿಸಿ. ಪ್ರತಿಯೊಂದು ಕೋಡ್ ಅನ್ನು ಒಮ್ಮೆ ಬಳಸಬಹುದು.',
+  'settings.done': 'ಮುಗಿದಿದೆ',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'ನಿಮ್ಮ ಯೋಜನೆಯನ್ನು ಅಪ್‌ಗ್ರೇಡ್ ಮಾಡಿ',

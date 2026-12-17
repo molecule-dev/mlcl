@@ -264,6 +264,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Codi no vàlid',
   'settings.twoFactorUnavailable':
     "L'autenticació de dos factors no està disponible per a aquesta aplicació.",
+  'settings.twoFactorPassword': 'Contrasenya actual',
+  'settings.currentPasswordRequired': 'Introduïu la vostra contrasenya actual.',
+  'settings.continue': 'Continua',
+  'settings.twoFactorRecoveryCodesTitle': 'Codis de recuperació',
+  'settings.twoFactorRecoveryCodes':
+    'Guarda aquests codis de recuperació en un lloc segur. Cada codi es pot utilitzar una vegada.',
+  'settings.done': 'Fet',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Actualitza el teu pla',

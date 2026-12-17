@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Patvirtinti ir įgalinti',
   'settings.twoFactorInvalidCode': 'Neteisingas kodas',
   'settings.twoFactorUnavailable': 'Dviejų veiksnių autentifikavimas šiai programai negalimas.',
+  'settings.twoFactorPassword': 'Dabartinis slaptažodis',
+  'settings.currentPasswordRequired': 'Įveskite dabartinį slaptažodį.',
+  'settings.continue': 'Tęsti',
+  'settings.twoFactorRecoveryCodesTitle': 'Atkūrimo kodai',
+  'settings.twoFactorRecoveryCodes':
+    'Šiuos atkūrimo kodus išsaugokite saugioje vietoje. Kiekvieną kodą galima panaudoti vieną kartą.',
+  'settings.done': 'Atlikta',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Atnaujinkite savo planą',

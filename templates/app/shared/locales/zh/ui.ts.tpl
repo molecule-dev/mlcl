@@ -257,6 +257,12 @@ export const ui = {
   'settings.twoFactorVerify': '验证并启用',
   'settings.twoFactorInvalidCode': '无效代码',
   'settings.twoFactorUnavailable': '此应用不支持双重身份验证。',
+  'settings.twoFactorPassword': '当前密码',
+  'settings.currentPasswordRequired': '请输入您当前的密码。',
+  'settings.continue': '继续',
+  'settings.twoFactorRecoveryCodesTitle': '恢复代码',
+  'settings.twoFactorRecoveryCodes': '请将这些恢复代码保存在安全的地方。每个代码只能使用一次。',
+  'settings.done': '完毕',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': '升级您的套餐',

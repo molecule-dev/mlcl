@@ -266,6 +266,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Ikhodi engavumelekile',
   'settings.twoFactorUnavailable':
     'Ukuqinisekiswa kwezinto ezimbili akutholakali kulolu hlelo lokusebenza.',
+  'settings.twoFactorPassword': 'I-password Yamanje',
+  'settings.currentPasswordRequired': 'Faka iphasiwedi yakho yamanje.',
+  'settings.continue': 'Qhubeka',
+  'settings.twoFactorRecoveryCodesTitle': 'Amakhodi okutakula',
+  'settings.twoFactorRecoveryCodes':
+    'Londoloza lawa makhodi okutakula endaweni ephephile. Ikhodi ngayinye ingasetshenziswa kanye.',
+  'settings.done': 'Kuqediwe',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Thuthukisa uhlelo lwakho',

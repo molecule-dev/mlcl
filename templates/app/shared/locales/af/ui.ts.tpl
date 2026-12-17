@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Ongeldige kode',
   'settings.twoFactorUnavailable':
     'Tweefaktor-verifikasie is nie vir hierdie toepassing beskikbaar nie.',
+  'settings.twoFactorPassword': 'Huidige wagwoord',
+  'settings.currentPasswordRequired': 'Voer jou huidige wagwoord in.',
+  'settings.continue': 'Gaan voort',
+  'settings.twoFactorRecoveryCodesTitle': 'Herstelkodes',
+  'settings.twoFactorRecoveryCodes':
+    'Stoor hierdie herstelkodes êrens veilig. Elke kode kan een keer gebruik word.',
+  'settings.done': 'Klaar',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Gradeer jou plan op',

@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Nambari batili',
   'settings.twoFactorUnavailable':
     'Uthibitishaji wa vipengele viwili haupatikani kwa programu hii.',
+  'settings.twoFactorPassword': 'Nenosiri la sasa',
+  'settings.currentPasswordRequired': 'Ingiza nenosiri lako la sasa.',
+  'settings.continue': 'Endelea',
+  'settings.twoFactorRecoveryCodesTitle': 'Misimbo ya kurejesha',
+  'settings.twoFactorRecoveryCodes':
+    'Hifadhi misimbo hii ya urejeshaji mahali salama. Kila msimbo unaweza kutumika mara moja.',
+  'settings.done': 'Imekamilika',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Boresha mpango wako',

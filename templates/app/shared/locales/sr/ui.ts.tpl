@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Провери и омогући',
   'settings.twoFactorInvalidCode': 'Неважећи код',
   'settings.twoFactorUnavailable': 'Двофакторска аутентификација није доступна за ову апликацију.',
+  'settings.twoFactorPassword': 'Тренутна лозинка',
+  'settings.currentPasswordRequired': 'Унесите своју тренутну лозинку.',
+  'settings.continue': 'Настави',
+  'settings.twoFactorRecoveryCodesTitle': 'Кодови за опоравак',
+  'settings.twoFactorRecoveryCodes':
+    'Сачувајте ове кодове за опоравак на сигурном месту. Сваки код се може користити једном.',
+  'settings.done': 'Готово',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Надоградите свој план',

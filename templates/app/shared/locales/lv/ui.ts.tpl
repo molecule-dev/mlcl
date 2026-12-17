@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Verificēt un iespējot',
   'settings.twoFactorInvalidCode': 'Nederīgs kods',
   'settings.twoFactorUnavailable': 'Divfaktoru autentifikācija šai lietotnei nav pieejama.',
+  'settings.twoFactorPassword': 'Pašreizējā parole',
+  'settings.currentPasswordRequired': 'Ievadiet savu pašreizējo paroli.',
+  'settings.continue': 'Turpināt',
+  'settings.twoFactorRecoveryCodesTitle': 'Atkopšanas kodi',
+  'settings.twoFactorRecoveryCodes':
+    'Saglabājiet šos atkopšanas kodus drošā vietā. Katru kodu var izmantot vienu reizi.',
+  'settings.done': 'Pabeigts',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Jauniniet savu plānu',

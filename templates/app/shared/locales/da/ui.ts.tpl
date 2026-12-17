@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Bekræft og aktiver',
   'settings.twoFactorInvalidCode': 'Ugyldig kode',
   'settings.twoFactorUnavailable': 'Tofaktorgodkendelse er ikke tilgængelig for denne app.',
+  'settings.twoFactorPassword': 'Nuværende adgangskode',
+  'settings.currentPasswordRequired': 'Indtast din nuværende adgangskode.',
+  'settings.continue': 'Fortsætte',
+  'settings.twoFactorRecoveryCodesTitle': 'Gendannelseskoder',
+  'settings.twoFactorRecoveryCodes':
+    'Gem disse gendannelseskoder et sikkert sted. Hver kode kan bruges én gang.',
+  'settings.done': 'Færdig',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Opgrader din plan',

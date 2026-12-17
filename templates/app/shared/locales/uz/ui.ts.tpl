@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Tasdiqlash va yoqish',
   'settings.twoFactorInvalidCode': "Noto'g'ri kod",
   'settings.twoFactorUnavailable': 'Ushbu ilova uchun ikki faktorli autentifikatsiya mavjud emas.',
+  'settings.twoFactorPassword': 'Joriy parol',
+  'settings.currentPasswordRequired': 'Joriy parolingizni kiriting.',
+  'settings.continue': 'Davom etish',
+  'settings.twoFactorRecoveryCodesTitle': 'Qayta tiklash kodlari',
+  'settings.twoFactorRecoveryCodes':
+    'Ushbu tiklash kodlarini xavfsiz joyda saqlang. Har bir koddan bir marta foydalanish mumkin.',
+  'settings.done': 'Bajarildi',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Rejangizni yangilang',

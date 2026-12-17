@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Буруу код',
   'settings.twoFactorUnavailable':
     'Энэ аппликейшнд хоёр хүчин зүйлийн баталгаажуулалт боломжгүй байна.',
+  'settings.twoFactorPassword': 'Одоогийн нууц үг',
+  'settings.currentPasswordRequired': 'Одоогийн нууц үгээ оруулна уу.',
+  'settings.continue': 'Үргэлжлүүлэх',
+  'settings.twoFactorRecoveryCodesTitle': 'Сэргээх кодууд',
+  'settings.twoFactorRecoveryCodes':
+    'Эдгээр сэргээх кодуудыг аюулгүй газар хадгална уу. Код бүрийг нэг удаа ашиглаж болно.',
+  'settings.done': 'Дууссан',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Төлөвлөгөөгөө сайжруулна уу',

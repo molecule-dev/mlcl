@@ -264,6 +264,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Ungültiger Code',
   'settings.twoFactorUnavailable':
     'Die Zwei-Faktor-Authentifizierung ist für diese App nicht verfügbar.',
+  'settings.twoFactorPassword': 'Aktuelles Passwort',
+  'settings.currentPasswordRequired': 'Geben Sie Ihr aktuelles Passwort ein.',
+  'settings.continue': 'Weitermachen',
+  'settings.twoFactorRecoveryCodesTitle': 'Wiederherstellungscodes',
+  'settings.twoFactorRecoveryCodes':
+    'Bewahren Sie diese Wiederherstellungscodes an einem sicheren Ort auf. Jeder Code kann nur einmal verwendet werden.',
+  'settings.done': 'Erledigt',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Aktualisieren Sie Ihren Tarif',

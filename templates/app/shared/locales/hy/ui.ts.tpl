@@ -302,6 +302,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Հաստատել և միացնել',
   'settings.twoFactorInvalidCode': 'Անվավեր կոդ',
   'settings.twoFactorUnavailable': 'Երկփուլային նույնականացումը հասանելի չէ այս հավելվածի համար։',
+  'settings.twoFactorPassword': 'Ընթացիկ գաղտնաբառ',
+  'settings.currentPasswordRequired': 'Մուտքագրեք ձեր ներկայիս գաղտնաբառը։',
+  'settings.continue': 'Շարունակել',
+  'settings.twoFactorRecoveryCodesTitle': 'Վերականգնման կոդեր',
+  'settings.twoFactorRecoveryCodes':
+    'Պահպանեք այս վերականգնման կոդերը անվտանգ տեղում: Յուրաքանչյուր կոդ կարող է օգտագործվել մեկ անգամ:',
+  'settings.done': 'Կատարված է',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Թարմացրեք ձեր պլանը',

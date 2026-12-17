@@ -258,6 +258,13 @@ export const ui = {
   'settings.twoFactorVerify': 'አረጋግጥ እና አንቃ',
   'settings.twoFactorInvalidCode': 'ልክ ያልሆነ ኮድ',
   'settings.twoFactorUnavailable': 'ለዚህ መተግበሪያ የሁለት-ደረጃ ማረጋገጫ አይገኝም።',
+  'settings.twoFactorPassword': 'የአሁኑ ሚስጥራዊ ማለፊያ ቁልፍ',
+  'settings.currentPasswordRequired': 'የአሁኑን የይለፍ ቃልዎን ያስገቡ።',
+  'settings.continue': 'ቀጥል',
+  'settings.twoFactorRecoveryCodesTitle': 'የመልሶ ማግኛ ኮዶች',
+  'settings.twoFactorRecoveryCodes':
+    'እነዚህን የመልሶ ማግኛ ኮዶች ደህንነቱ በተጠበቀ ቦታ ያስቀምጡ። እያንዳንዱ ኮድ አንድ ጊዜ ጥቅም ላይ ሊውል ይችላል።',
+  'settings.done': 'ተጠናቅቋል',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'ዕቅድዎን ያሻሽሉ',

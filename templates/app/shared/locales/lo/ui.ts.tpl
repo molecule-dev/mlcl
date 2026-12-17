@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'ຢືນຢັນ ແລະ ເປີດໃຊ້',
   'settings.twoFactorInvalidCode': 'ລະຫັດບໍ່ຖືກຕ້ອງ',
   'settings.twoFactorUnavailable': 'ການພິສູດຢືນຢັນສອງປັດໄຈບໍ່ສາມາດໃຊ້ໄດ້ສຳລັບແອັບນີ້.',
+  'settings.twoFactorPassword': 'ລະຫັດຜ່ານປັດຈຸບັນ',
+  'settings.currentPasswordRequired': 'ໃສ່ລະຫັດຜ່ານປັດຈຸບັນຂອງທ່ານ.',
+  'settings.continue': 'ສືບຕໍ່',
+  'settings.twoFactorRecoveryCodesTitle': 'ລະຫັດກູ້ຄືນ',
+  'settings.twoFactorRecoveryCodes':
+    'ບັນທຶກລະຫັດກູ້ຄືນເຫຼົ່ານີ້ໄວ້ບ່ອນທີ່ປອດໄພ. ລະຫັດແຕ່ລະອັນສາມາດໃຊ້ໄດ້ພຽງຄັ້ງດຽວ.',
+  'settings.done': 'ສຳເລັດແລ້ວ',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'ອັບເກຣດແຜນການຂອງທ່ານ',

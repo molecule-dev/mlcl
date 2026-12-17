@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'සත්‍යාපනය කර සබල කරන්න',
   'settings.twoFactorInvalidCode': 'අවලංගු කේතයකි',
   'settings.twoFactorUnavailable': 'මෙම යෙදුම සඳහා ද්වි-සාධක සත්‍යාපනය ලබා ගත නොහැක.',
+  'settings.twoFactorPassword': 'වත්මන් මුර පදය',
+  'settings.currentPasswordRequired': 'ඔබගේ වත්මන් මුරපදය ඇතුළත් කරන්න.',
+  'settings.continue': 'ඉදිරියට යන්න',
+  'settings.twoFactorRecoveryCodesTitle': 'ප්‍රතිසාධන කේත',
+  'settings.twoFactorRecoveryCodes':
+    'මෙම ප්‍රතිසාධන කේත ආරක්ෂිත ස්ථානයක සුරකින්න. සෑම කේතයක්ම එක් වරක් භාවිතා කළ හැක.',
+  'settings.done': 'කළා',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'ඔබේ සැලැස්ම උත්ශ්‍රේණි කරන්න',

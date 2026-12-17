@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Xác minh và kích hoạt',
   'settings.twoFactorInvalidCode': 'Mã không hợp lệ',
   'settings.twoFactorUnavailable': 'Ứng dụng này không hỗ trợ xác thực hai yếu tố.',
+  'settings.twoFactorPassword': 'Mật khẩu hiện tại',
+  'settings.currentPasswordRequired': 'Nhập mật khẩu hiện tại của bạn.',
+  'settings.continue': 'Tiếp tục',
+  'settings.twoFactorRecoveryCodesTitle': 'Mã khôi phục',
+  'settings.twoFactorRecoveryCodes':
+    'Hãy lưu giữ các mã khôi phục này ở một nơi an toàn. Mỗi mã chỉ có thể được sử dụng một lần.',
+  'settings.done': 'Xong',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Nâng cấp gói dịch vụ của bạn',

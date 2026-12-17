@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Ověřit a povolit',
   'settings.twoFactorInvalidCode': 'Neplatný kód',
   'settings.twoFactorUnavailable': 'Dvoufázové ověřování není pro tuto aplikaci k dispozici.',
+  'settings.twoFactorPassword': 'Aktuální heslo',
+  'settings.currentPasswordRequired': 'Zadejte své aktuální heslo.',
+  'settings.continue': 'Pokračovat',
+  'settings.twoFactorRecoveryCodesTitle': 'Kódy pro obnovení',
+  'settings.twoFactorRecoveryCodes':
+    'Tyto kódy pro obnovení si uložte na bezpečné místo. Každý kód lze použít jednou.',
+  'settings.done': 'Hotovo',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Upgradujte svůj tarif',

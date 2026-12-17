@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Проверить и включить',
   'settings.twoFactorInvalidCode': 'Неверный код',
   'settings.twoFactorUnavailable': 'Двухфакторная аутентификация для этого приложения недоступна.',
+  'settings.twoFactorPassword': 'Текущий пароль',
+  'settings.currentPasswordRequired': 'Введите ваш текущий пароль.',
+  'settings.continue': 'Продолжать',
+  'settings.twoFactorRecoveryCodesTitle': 'коды восстановления',
+  'settings.twoFactorRecoveryCodes':
+    'Сохраните эти коды восстановления в надежном месте. Каждый код можно использовать только один раз.',
+  'settings.done': 'Сделанный',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Обновите свой тарифный план',

@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Перевірити та ввімкнути',
   'settings.twoFactorInvalidCode': 'Недійсний код',
   'settings.twoFactorUnavailable': 'Двофакторна автентифікація недоступна для цього додатка.',
+  'settings.twoFactorPassword': 'Поточний пароль',
+  'settings.currentPasswordRequired': 'Введіть свій поточний пароль.',
+  'settings.continue': 'Продовжити',
+  'settings.twoFactorRecoveryCodesTitle': 'Коди відновлення',
+  'settings.twoFactorRecoveryCodes':
+    'Збережіть ці коди відновлення в безпечному місці. Кожен код можна використати один раз.',
+  'settings.done': 'Готово',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Оновіть свій план',

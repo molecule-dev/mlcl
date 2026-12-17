@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'ચકાસો અને સક્ષમ કરો',
   'settings.twoFactorInvalidCode': 'અમાન્ય કોડ',
   'settings.twoFactorUnavailable': 'આ એપ્લિકેશન માટે દ્વિ-પરિબળ પ્રમાણીકરણ ઉપલબ્ધ નથી.',
+  'settings.twoFactorPassword': 'હાલનો પાસવર્ડ',
+  'settings.currentPasswordRequired': 'તમારો હાલનો પાસવર્ડ દાખલ કરો.',
+  'settings.continue': 'ચાલુ રાખો',
+  'settings.twoFactorRecoveryCodesTitle': 'પુનઃપ્રાપ્તિ કોડ્સ',
+  'settings.twoFactorRecoveryCodes':
+    'આ રિકવરી કોડ્સને ક્યાંક સુરક્ષિત જગ્યાએ સાચવો. દરેક કોડનો ઉપયોગ એકવાર કરી શકાય છે.',
+  'settings.done': 'થઈ ગયું',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'તમારા પ્લાનને અપગ્રેડ કરો',

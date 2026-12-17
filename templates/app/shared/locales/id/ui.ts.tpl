@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Verifikasi & aktifkan',
   'settings.twoFactorInvalidCode': 'Kode tidak valid',
   'settings.twoFactorUnavailable': 'Autentikasi dua faktor tidak tersedia untuk aplikasi ini.',
+  'settings.twoFactorPassword': 'Kata sandi saat ini',
+  'settings.currentPasswordRequired': 'Masukkan kata sandi Anda saat ini.',
+  'settings.continue': 'Melanjutkan',
+  'settings.twoFactorRecoveryCodesTitle': 'Kode pemulihan',
+  'settings.twoFactorRecoveryCodes':
+    'Simpan kode pemulihan ini di tempat yang aman. Setiap kode hanya dapat digunakan sekali.',
+  'settings.done': 'Selesai',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Tingkatkan paket Anda',

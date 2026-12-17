@@ -258,6 +258,12 @@ export const ui = {
   'settings.twoFactorVerify': 'אימות והפעלה',
   'settings.twoFactorInvalidCode': 'קוד לא חוקי',
   'settings.twoFactorUnavailable': 'אימות דו-שלבי אינו זמין עבור אפליקציה זו.',
+  'settings.twoFactorPassword': 'סיסמה נוכחית',
+  'settings.currentPasswordRequired': 'הזן את הסיסמה הנוכחית שלך.',
+  'settings.continue': 'לְהַמשִׁיך',
+  'settings.twoFactorRecoveryCodesTitle': 'קודי שחזור',
+  'settings.twoFactorRecoveryCodes': 'שמור את קודי השחזור במקום בטוח. ניתן להשתמש בכל קוד פעם אחת.',
+  'settings.done': 'נַעֲשָׂה',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'שדרגו את התוכנית שלכם',

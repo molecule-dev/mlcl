@@ -257,6 +257,12 @@ export const ui = {
   'settings.twoFactorVerify': '驗證並啟用',
   'settings.twoFactorInvalidCode': '無效代碼',
   'settings.twoFactorUnavailable': '此應用程式不支援雙重身份驗證。',
+  'settings.twoFactorPassword': '目前密碼',
+  'settings.currentPasswordRequired': '請輸入您目前的密碼。',
+  'settings.continue': '繼續',
+  'settings.twoFactorRecoveryCodesTitle': '恢復程式碼',
+  'settings.twoFactorRecoveryCodes': '請將這些恢復代碼保存在安全的地方。每個代碼只能使用一次。',
+  'settings.done': '完畢',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': '升級您的套餐',

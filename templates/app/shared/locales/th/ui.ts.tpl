@@ -260,6 +260,13 @@ export const ui = {
   'settings.twoFactorVerify': 'ตรวจสอบและเปิดใช้งาน',
   'settings.twoFactorInvalidCode': 'รหัสไม่ถูกต้อง',
   'settings.twoFactorUnavailable': 'แอปนี้ไม่รองรับการยืนยันตัวตนสองขั้นตอน',
+  'settings.twoFactorPassword': 'รหัสผ่านปัจจุบัน',
+  'settings.currentPasswordRequired': 'ป้อนรหัสผ่านปัจจุบันของคุณ',
+  'settings.continue': 'ดำเนินการต่อ',
+  'settings.twoFactorRecoveryCodesTitle': 'รหัสกู้คืน',
+  'settings.twoFactorRecoveryCodes':
+    'โปรดเก็บรหัสกู้คืนเหล่านี้ไว้ในที่ปลอดภัย รหัสแต่ละรหัสสามารถใช้ได้เพียงครั้งเดียว',
+  'settings.done': 'เสร็จแล้ว',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'อัปเกรดแพ็กเกจของคุณ',

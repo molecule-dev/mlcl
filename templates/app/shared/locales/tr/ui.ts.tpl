@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Geçersiz kod',
   'settings.twoFactorUnavailable':
     'Bu uygulama için iki faktörlü kimlik doğrulama özelliği mevcut değil.',
+  'settings.twoFactorPassword': 'Mevcut Şifre',
+  'settings.currentPasswordRequired': 'Mevcut şifrenizi girin.',
+  'settings.continue': 'Devam etmek',
+  'settings.twoFactorRecoveryCodesTitle': 'Kurtarma kodları',
+  'settings.twoFactorRecoveryCodes':
+    'Bu kurtarma kodlarını güvenli bir yere kaydedin. Her kod yalnızca bir kez kullanılabilir.',
+  'settings.done': 'Tamamlamak',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Planınızı yükseltin',

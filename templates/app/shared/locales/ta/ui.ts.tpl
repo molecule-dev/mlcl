@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'சரிபார்த்து இயக்கு',
   'settings.twoFactorInvalidCode': 'தவறான குறியீடு',
   'settings.twoFactorUnavailable': 'இந்த செயலியில் இரு காரணி அங்கீகாரம் கிடைக்காது.',
+  'settings.twoFactorPassword': 'தற்போதைய கடவுச்சொல்',
+  'settings.currentPasswordRequired': 'உங்கள் தற்போதைய கடவுச்சொல்லை உள்ளிடவும்.',
+  'settings.continue': 'தொடரவும்',
+  'settings.twoFactorRecoveryCodesTitle': 'மீட்பு குறியீடுகள்',
+  'settings.twoFactorRecoveryCodes':
+    'இந்த மீட்புக் குறியீடுகளைப் பாதுகாப்பான இடத்தில் சேமித்து வைக்கவும். ஒவ்வொரு குறியீட்டையும் ஒருமுறை மட்டுமே பயன்படுத்த முடியும்.',
+  'settings.done': 'முடிந்தது',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'உங்கள் திட்டத்தை மேம்படுத்துங்கள்',

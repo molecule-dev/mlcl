@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Overiť a povoliť',
   'settings.twoFactorInvalidCode': 'Neplatný kód',
   'settings.twoFactorUnavailable': 'Dvojfaktorové overenie nie je pre túto aplikáciu k dispozícii.',
+  'settings.twoFactorPassword': 'Aktuálne heslo',
+  'settings.currentPasswordRequired': 'Zadajte svoje aktuálne heslo.',
+  'settings.continue': 'Pokračovať',
+  'settings.twoFactorRecoveryCodesTitle': 'Kódy na obnovenie',
+  'settings.twoFactorRecoveryCodes':
+    'Tieto kódy na obnovenie si uložte na bezpečné miesto. Každý kód je možné použiť raz.',
+  'settings.done': 'Hotovo',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Zlepšite si svoj plán',

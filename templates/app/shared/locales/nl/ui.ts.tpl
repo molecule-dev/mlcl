@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Verifiëren en inschakelen',
   'settings.twoFactorInvalidCode': 'Ongeldige code',
   'settings.twoFactorUnavailable': 'Tweefactorauthenticatie is niet beschikbaar voor deze app.',
+  'settings.twoFactorPassword': 'Huidig wachtwoord',
+  'settings.currentPasswordRequired': 'Voer uw huidige wachtwoord in.',
+  'settings.continue': 'Doorgaan',
+  'settings.twoFactorRecoveryCodesTitle': 'Herstelcodes',
+  'settings.twoFactorRecoveryCodes':
+    'Bewaar deze herstelcodes op een veilige plek. Elke code kan slechts één keer worden gebruikt.',
+  'settings.done': 'Klaar',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Upgrade uw abonnement',

@@ -260,6 +260,13 @@ export const ui = {
   'settings.twoFactorVerify': 'التحقق والتفعيل',
   'settings.twoFactorInvalidCode': 'رمز غير صالح',
   'settings.twoFactorUnavailable': 'لا تتوفر خاصية المصادقة الثنائية لهذا التطبيق.',
+  'settings.twoFactorPassword': 'كلمة المرور الحالية',
+  'settings.currentPasswordRequired': 'أدخل كلمة المرور الحالية الخاصة بك.',
+  'settings.continue': 'يكمل',
+  'settings.twoFactorRecoveryCodesTitle': 'رموز الاسترداد',
+  'settings.twoFactorRecoveryCodes':
+    'احفظ رموز الاسترداد هذه في مكان آمن. يمكن استخدام كل رمز مرة واحدة فقط.',
+  'settings.done': 'منتهي',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'قم بترقية خطتك',

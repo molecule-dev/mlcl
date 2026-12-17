@@ -271,6 +271,13 @@ export const ui = {
   'settings.twoFactorVerify': 'ផ្ទៀងផ្ទាត់ និងបើក',
   'settings.twoFactorInvalidCode': 'លេខកូដមិនត្រឹមត្រូវ',
   'settings.twoFactorUnavailable': 'ការផ្ទៀងផ្ទាត់ពីរកត្តាមិនអាចប្រើសម្រាប់កម្មវិធីនេះបានទេ។',
+  'settings.twoFactorPassword': 'ពាក្យសម្ងាត់បច្ចុប្បន្ន',
+  'settings.currentPasswordRequired': 'បញ្ចូលពាក្យសម្ងាត់បច្ចុប្បន្នរបស់អ្នក។',
+  'settings.continue': 'បន្ត',
+  'settings.twoFactorRecoveryCodesTitle': 'លេខកូដសង្គ្រោះ',
+  'settings.twoFactorRecoveryCodes':
+    'រក្សាទុកលេខកូដសង្គ្រោះទាំងនេះនៅកន្លែងដែលមានសុវត្ថិភាព។ លេខកូដនីមួយៗអាចប្រើបានតែម្តង។',
+  'settings.done': 'រួចរាល់',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'ធ្វើឱ្យប្រសើរឡើងនូវផែនការរបស់អ្នក',

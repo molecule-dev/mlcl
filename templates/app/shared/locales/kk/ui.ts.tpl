@@ -262,6 +262,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Тексеру және қосу',
   'settings.twoFactorInvalidCode': 'Жарамсыз код',
   'settings.twoFactorUnavailable': 'Бұл қолданба үшін екі факторлы аутентификация қолжетімді емес.',
+  'settings.twoFactorPassword': 'Ағымдағы құпия сөз',
+  'settings.currentPasswordRequired': 'Ағымдағы құпия сөзіңізді енгізіңіз.',
+  'settings.continue': 'Жалғастыру',
+  'settings.twoFactorRecoveryCodesTitle': 'Қалпына келтіру кодтары',
+  'settings.twoFactorRecoveryCodes':
+    'Бұл қалпына келтіру кодтарын қауіпсіз жерде сақтаңыз. Әрбір кодты бір рет пайдалануға болады.',
+  'settings.done': 'Дайын',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Жоспарыңызды жаңартыңыз',

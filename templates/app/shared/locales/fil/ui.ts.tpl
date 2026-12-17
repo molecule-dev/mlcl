@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Hindi wastong code',
   'settings.twoFactorUnavailable':
     'Hindi available ang two-factor authentication para sa app na ito.',
+  'settings.twoFactorPassword': 'Kasalukuyang password',
+  'settings.currentPasswordRequired': 'Ilagay ang kasalukuyan mong password.',
+  'settings.continue': 'Magpatuloy',
+  'settings.twoFactorRecoveryCodesTitle': 'Mga recovery code',
+  'settings.twoFactorRecoveryCodes':
+    'I-save ang mga recovery code na ito sa isang ligtas na lugar. Maaaring gamitin ang bawat code nang isang beses.',
+  'settings.done': 'Tapos na',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'I-upgrade ang iyong plano',

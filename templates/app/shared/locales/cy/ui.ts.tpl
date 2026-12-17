@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'Dilysu a galluogi',
   'settings.twoFactorInvalidCode': 'Cod annilys',
   'settings.twoFactorUnavailable': 'Nid yw dilysu dau ffactor ar gael ar gyfer yr ap hwn.',
+  'settings.twoFactorPassword': 'Cyfrinair cyfredol',
+  'settings.currentPasswordRequired': 'Rhowch eich cyfrinair cyfredol.',
+  'settings.continue': 'Parhau',
+  'settings.twoFactorRecoveryCodesTitle': 'Codau adfer',
+  'settings.twoFactorRecoveryCodes':
+    'Cadwch y codau adfer hyn yn rhywle diogel. Gellir defnyddio pob cod unwaith.',
+  'settings.done': "Wedi'i wneud",
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Uwchraddiwch eich cynllun',

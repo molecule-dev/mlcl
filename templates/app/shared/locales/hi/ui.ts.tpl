@@ -261,6 +261,13 @@ export const ui = {
   'settings.twoFactorVerify': 'सत्यापित करें और सक्षम करें',
   'settings.twoFactorInvalidCode': 'अवैध कोड',
   'settings.twoFactorUnavailable': 'इस ऐप के लिए टू-फैक्टर ऑथेंटिकेशन उपलब्ध नहीं है।',
+  'settings.twoFactorPassword': 'वर्तमान पासवर्ड',
+  'settings.currentPasswordRequired': 'अपने वर्तमान पासवर्ड को दर्ज करें।',
+  'settings.continue': 'जारी रखना',
+  'settings.twoFactorRecoveryCodesTitle': 'रिकवरी कोड',
+  'settings.twoFactorRecoveryCodes':
+    'इन रिकवरी कोड्स को किसी सुरक्षित स्थान पर सहेज कर रखें। प्रत्येक कोड का उपयोग केवल एक बार किया जा सकता है।',
+  'settings.done': 'हो गया',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'अपनी योजना को अपग्रेड करें',

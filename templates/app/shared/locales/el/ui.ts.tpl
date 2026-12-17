@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Μη έγκυρος κωδικός',
   'settings.twoFactorUnavailable':
     'Ο έλεγχος ταυτότητας δύο παραγόντων δεν είναι διαθέσιμος για αυτήν την εφαρμογή.',
+  'settings.twoFactorPassword': 'Τρέχων κωδικός πρόσβασης',
+  'settings.currentPasswordRequired': 'Εισαγάγετε τον τρέχοντα κωδικό πρόσβασής σας.',
+  'settings.continue': 'Συνεχίζω',
+  'settings.twoFactorRecoveryCodesTitle': 'Κωδικοί ανάκτησης',
+  'settings.twoFactorRecoveryCodes':
+    'Αποθηκεύστε αυτούς τους κωδικούς ανάκτησης σε ασφαλές μέρος. Κάθε κωδικός μπορεί να χρησιμοποιηθεί μία φορά.',
+  'settings.done': 'Γινώμενος',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Αναβαθμίστε το πρόγραμμά σας',

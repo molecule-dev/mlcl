@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Kod i pavlefshëm',
   'settings.twoFactorUnavailable':
     'Autentifikimi me dy faktorë nuk është i disponueshëm për këtë aplikacion.',
+  'settings.twoFactorPassword': 'Fjalëkalimi aktual',
+  'settings.currentPasswordRequired': 'Fut fjalëkalimin tënd aktual.',
+  'settings.continue': 'Vazhdo',
+  'settings.twoFactorRecoveryCodesTitle': 'Kodet e rikuperimit',
+  'settings.twoFactorRecoveryCodes':
+    'Ruaji këto kode rikuperimi diku të sigurt. Çdo kod mund të përdoret një herë.',
+  'settings.done': 'U krye',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Përmirësoni planin tuaj',

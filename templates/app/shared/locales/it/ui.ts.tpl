@@ -264,6 +264,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Codice non valido',
   'settings.twoFactorUnavailable':
     "L'autenticazione a due fattori non è disponibile per questa app.",
+  'settings.twoFactorPassword': 'Password attuale',
+  'settings.currentPasswordRequired': 'Inserisci la tua password attuale.',
+  'settings.continue': 'Continuare',
+  'settings.twoFactorRecoveryCodesTitle': 'codici di recupero',
+  'settings.twoFactorRecoveryCodes':
+    'Conserva questi codici di recupero in un luogo sicuro. Ogni codice può essere utilizzato una sola volta.',
+  'settings.done': 'Fatto',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Passa a un piano superiore',

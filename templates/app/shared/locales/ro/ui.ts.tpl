@@ -263,6 +263,13 @@ export const ui = {
   'settings.twoFactorInvalidCode': 'Cod nevalid',
   'settings.twoFactorUnavailable':
     'Autentificarea cu doi factori nu este disponibilă pentru această aplicație.',
+  'settings.twoFactorPassword': 'Parola actuală',
+  'settings.currentPasswordRequired': 'Introduceți parola curentă.',
+  'settings.continue': 'Continua',
+  'settings.twoFactorRecoveryCodesTitle': 'Coduri de recuperare',
+  'settings.twoFactorRecoveryCodes':
+    'Păstrează aceste coduri de recuperare într-un loc sigur. Fiecare cod poate fi folosit o singură dată.',
+  'settings.done': 'Făcut',
 {{/feature}}
 {{#feature billing}}
   'settings.billing.upgradeTitle': 'Actualizați-vă planul',
