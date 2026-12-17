@@ -111360,6 +111360,7 @@
         "ThisDeviceSection",
         "useTiersUpgrade",
         "Tier",
+        "TierFeature",
         "TierPrice",
         "TiersUpgradeContextValue",
         "TiersUpgradeLayout",
@@ -111387,7 +111388,8 @@
         "@molecule/app-push",
         "@molecule/app-ui",
         "@molecule/app-ui-angular",
-        "@molecule/app-utilities"
+        "@molecule/app-utilities",
+        "qrcode-generator"
       ],
       "moleculePeers": [
         "@molecule/app-angular",
@@ -111398,7 +111400,9 @@
         "@molecule/app-utilities"
       ],
       "thirdPartyDependencies": {
-        "dependencies": {},
+        "dependencies": {
+          "qrcode-generator": "2.0.4"
+        },
         "peerDependencies": {
           "@angular/common": "^22.0.0",
           "@angular/core": "^22.0.0",
@@ -111459,6 +111463,7 @@
         "useTiersUpgrade",
         "TiersUpgradeSection",
         "TierPrice",
+        "TierFeature",
         "Tier",
         "TiersUpgradeLayout",
         "TiersUpgradeContextValue",
@@ -111474,6 +111479,7 @@
         "@molecule/app-ui",
         "@molecule/app-ui-react",
         "@molecule/app-utilities",
+        "qrcode-generator",
         "react"
       ],
       "moleculePeers": [
@@ -111485,7 +111491,9 @@
         "@molecule/app-utilities"
       ],
       "thirdPartyDependencies": {
-        "dependencies": {},
+        "dependencies": {
+          "qrcode-generator": "2.0.4"
+        },
         "peerDependencies": {
           "react": "^18.0.0 || ^19.0.0"
         }
@@ -111535,6 +111543,7 @@
         "useTiersUpgrade",
         "TiersUpgradeSection",
         "TierPrice",
+        "TierFeature",
         "Tier",
         "TiersUpgradeLayout",
         "TiersUpgradeContextValue",
@@ -111560,6 +111569,7 @@
         "@molecule/app-ui",
         "@molecule/app-ui-solid",
         "@molecule/app-utilities",
+        "qrcode-generator",
         "solid-js"
       ],
       "moleculePeers": [
@@ -111571,7 +111581,9 @@
         "@molecule/app-utilities"
       ],
       "thirdPartyDependencies": {
-        "dependencies": {},
+        "dependencies": {
+          "qrcode-generator": "2.0.4"
+        },
         "peerDependencies": {
           "solid-js": "^1.8.0"
         }
@@ -111634,6 +111646,7 @@
         "AccountValues",
         "TwoFactorSetup",
         "TierPrice",
+        "TierFeature",
         "Tier"
       ],
       "secrets": [],
@@ -111645,6 +111658,7 @@
         "@molecule/app-ui",
         "@molecule/app-ui-svelte",
         "@molecule/app-utilities",
+        "qrcode-generator",
         "svelte"
       ],
       "moleculePeers": [
@@ -111656,7 +111670,9 @@
         "@molecule/app-utilities"
       ],
       "thirdPartyDependencies": {
-        "dependencies": {},
+        "dependencies": {
+          "qrcode-generator": "2.0.4"
+        },
         "peerDependencies": {
           "svelte": "^5.0.0"
         }
@@ -111706,6 +111722,7 @@
         "ThisDeviceSection",
         "useTiersUpgrade",
         "TierPrice",
+        "TierFeature",
         "Tier",
         "TiersUpgradeLayout",
         "TiersUpgradeContextValue",
@@ -111731,6 +111748,7 @@
         "@molecule/app-ui-vue",
         "@molecule/app-utilities",
         "@molecule/app-vue",
+        "qrcode-generator",
         "vue"
       ],
       "moleculePeers": [
@@ -111742,7 +111760,9 @@
         "@molecule/app-vue"
       ],
       "thirdPartyDependencies": {
-        "dependencies": {},
+        "dependencies": {
+          "qrcode-generator": "2.0.4"
+        },
         "peerDependencies": {
           "vue": "^3.4.0"
         }
