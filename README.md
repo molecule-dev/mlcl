@@ -47,7 +47,7 @@ npx mlcl setup   # asks where (every project, or this one) and which agents
 It registers the `molecule` MCP server and writes the Molecule conventions for
 each agent (an agent with no rules file gets the Molecule skills instead). Details: [Using it with AI agents](#using-it-with-ai-agents).
 
-> `mlcl` and `molecule-mcp` are on npm — every `npx mlcl …` and
+> `mlcl` and `molecule-mcp` are on npm. Every `npx mlcl …` and
 > `npx -y molecule-mcp` below runs as written, as do the `@molecule/*` packages.
 
 ## Quickstart
@@ -93,7 +93,7 @@ npx mlcl add @molecule/api-emails-mailgun --inject
 # Add without wiring (just the dependency):
 npx mlcl add @molecule/api-logger
 
-# Swap a provider — same interface, different vendor, no rewrite:
+# Swap a provider (same interface, different vendor, no rewrite):
 npx mlcl swap @molecule/api-database-mysql            # PostgreSQL → MySQL
 npx mlcl swap @molecule/api-emails-ses -r @molecule/api-emails-mailgun   # several wired? name the one to replace
 
@@ -125,8 +125,8 @@ one command; the other ways below cover one agent, or a chat with no install:
 | **Recommended** | `npx mlcl setup` | for every agent on the machine (or `--scope project` for this project): the `molecule` MCP server and the conventions (or the Molecule skills, for an agent with no rules file), each in the place that agent reads them |
 | **Zero setup** | paste the block below into any agent chat | the agent finds, adds and wires packages (or starts a new app) through the CLI and follows the conventions |
 | **Conventions only** | `npx mlcl agent init` | the conventions written into the files your agent reads (AGENTS.md, plus CLAUDE.md or GEMINI.md where that agent reads them) |
-| **MCP tools only** | `npx mlcl mcp install` | the `molecule` MCP server (package search, docs, add, swap, examples, checks, env, deploys, scaffolding and the hosted tasks) registered with one agent — Claude Code, Codex, Cursor, Gemini CLI, Copilot, OpenCode, Devin/Windsurf, Kiro, Amp, Zed, Crush, Trae, Cline, Junie, … |
-| **Hosted URL** | `claude mcp add --transport http molecule https://mcp.molecule.dev/mcp` — or paste the URL into Lovable / v0 / bolt.new / Base44 connectors | the read tools (search/docs/templates/conventions) with no local install |
+| **MCP tools only** | `npx mlcl mcp install` | the `molecule` MCP server (package search, docs, add, swap, examples, checks, env, deploys, scaffolding and the hosted tasks) registered with one agent (Claude Code, Codex, Cursor, Gemini CLI, Copilot, OpenCode, Devin/Windsurf, Kiro, Amp, Zed, Crush, Trae, Cline, Junie, …) |
+| **Hosted URL** | `claude mcp add --transport http molecule https://mcp.molecule.dev/mcp` (or paste the URL into Lovable / v0 / bolt.new / Base44 connectors) | the read tools (search/docs/templates/conventions) with no local install |
 
 The full guide with every harness, config path, and example workflow:
 [docs/AGENTS-AND-HARNESSES.md](docs/AGENTS-AND-HARNESSES.md).
@@ -423,7 +423,7 @@ The full gallery with screenshots: <https://www.molecule.dev/templates>.
 The IDE's operational surface, on your machine:
 
 ```bash
-# Environment variables — which ones the code and installed packages need:
+# Environment variables (which ones the code and installed packages need):
 npx mlcl env check                     # --fix writes the fixable ones
 
 # Local .env (format-preserving, values masked on list):
@@ -482,14 +482,14 @@ npx mlcl tasks list/cancel --project <id>
 npx mlcl models                               # AI model catalog
 npx mlcl account delete/export
 
-# Devices/sessions (the kill-switch for a stolen login — each CLI token is a device):
+# Devices/sessions (kill-switch for a stolen login; each CLI token is a device):
 npx mlcl device list                   # all logged-in browsers + CLIs, current marked
 npx mlcl device current                # this machine's device id (offline)
 npx mlcl device rename <id> "laptop"   # label it in the IDE session list
 npx mlcl device revoke <id>            # kills that token (~10s)
 npx mlcl device revoke --all-but-current   # sign out everywhere except here
 
-# Personal API tokens (CI and scripts — named, revocable, expiring):
+# Personal API tokens (CI and scripts: named, revocable, expiring):
 npx mlcl token create ci               # prints the token once, alone on stdout
 npx mlcl token list                    # name, created, expires, last used (never the value)
 npx mlcl token revoke ci               # by name or id; it stops working
@@ -502,7 +502,7 @@ personal API token: it has a name, expires, and can be revoked on its own
 without signing anything else out.
 
 ```bash
-mlcl token create ci --expires-in-days 30   # shown once — store it as a CI secret
+mlcl token create ci --expires-in-days 30   # shown once; store it as a CI secret
 export MOLECULE_TOKEN=<token>                # every mlcl command then uses it
 mlcl deploy --project <id> --follow
 
@@ -536,8 +536,8 @@ npx mlcl create app --type api --packages @molecule/api-database-sqlite \
   --no-interactive --json
 ```
 
-`create --json` prints a single result object — path, type, packages,
-secrets to fill in `.env` — and no step-by-step output. While a slow step runs
+`create --json` prints a single result object (path, type, packages,
+secrets to fill in `.env`) and no step-by-step output. While a slow step runs
 (`npm install`, which takes a few minutes the first time, and the code
 generation after it) a line on stderr says it is still running, every 30 s.
 
@@ -553,12 +553,12 @@ npx mlcl validate ./packages/api-my-feature
 
 `mlcl` (and `molecule-mcp`) collect **anonymous, opt-out usage telemetry** so
 development is data-driven: which commands run, whether they succeed, and how
-long they take. The pipeline is molecule dogfooding itself — the CLI bonds the
+long they take. The pipeline is molecule dogfooding itself: the CLI bonds the
 same `@molecule/api-analytics` interface apps built on the packages use.
 
 - **What's collected:** command/tool name, outcome (ok/failed), duration,
-  CLI/server version, Node major version, platform/arch, and — for the
-  commands that take them — the template name and the names of public
+  CLI/server version, Node major version, platform/arch, and (for the
+  commands that take them) the template name and the names of public
   `@molecule/*` packages. No paths, no project names, no search text, no
   private package names, no user identity, no code.
 - **The only identifier** is a random per-install id (a UUID at
