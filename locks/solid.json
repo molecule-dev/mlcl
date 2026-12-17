@@ -40,12 +40,12 @@
       "@molecule/api-rate-limit-memory": "1.2.0",
       "@molecule/api-resource": "1.7.1",
       "@molecule/api-resource-device": "1.5.0",
-      "@molecule/api-resource-user": "1.13.1",
+      "@molecule/api-resource-user": "1.13.2",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.4",
       "@molecule/api-uptime": "1.1.1",
       "@molecule/api-utilities-validation": "1.2.1",
-      "@molecule/app-auth": "3.6.2",
+      "@molecule/app-auth": "3.6.3",
       "@molecule/app-bond": "1.1.0",
       "@molecule/app-device": "1.1.1",
       "@molecule/app-e2e": "1.3.3",
@@ -86,7 +86,7 @@
       "@molecule/app-routing": "1.5.3",
       "@molecule/app-routing-solid-router": "1.4.1",
       "@molecule/app-shell-layout-solid": "1.1.1",
-      "@molecule/app-solid": "4.0.3",
+      "@molecule/app-solid": "4.0.4",
       "@molecule/app-state": "1.3.0",
       "@molecule/app-storage": "1.1.1",
       "@molecule/app-storage-localstorage": "1.1.2",
@@ -1568,9 +1568,9 @@
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.13.1",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.13.1.tgz",
-      "integrity": "sha512-2Mcaau4s0mx164pUpfhYqE3XV9KL5G2G6b/XwLRzx80Np3fBSOZapiMrO3GtwQ2YIde5M+M5Y271QLb8UnXv8Q==",
+      "version": "1.13.2",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.13.2.tgz",
+      "integrity": "sha512-EJ502+Z8ijb/EyP+jG0ZHUhZuv/aBtJ/yKBbqPQUxFxIJaySpNqoW95Mzgq4lQVaV0a2MKnB9KM7f/EXbAtkqQ==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/api-uptime": "1.1.1",
@@ -1670,9 +1670,9 @@
       }
     },
     "node_modules/@molecule/app-auth": {
-      "version": "3.6.2",
-      "resolved": "https://registry.npmjs.org/@molecule/app-auth/-/app-auth-3.6.2.tgz",
-      "integrity": "sha512-jArcWwWazOoWOsBsSeFnvZnbN22aj734kJaNDFeo0FpuH/2MrdVdy7r/OMDqza7tEu8OYZ9BEJlvNfhkzqbrTw==",
+      "version": "3.6.3",
+      "resolved": "https://registry.npmjs.org/@molecule/app-auth/-/app-auth-3.6.3.tgz",
+      "integrity": "sha512-xSTxDq9B3cvFSNJwuvXyDFpKIHAm03ihKFo2jGDKgLw6jAu0X+OmBJ09MoTCJv7iCDrJzM7a2n5D6Kbl9fbLhA==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
@@ -2118,9 +2118,9 @@
       }
     },
     "node_modules/@molecule/app-solid": {
-      "version": "4.0.3",
-      "resolved": "https://registry.npmjs.org/@molecule/app-solid/-/app-solid-4.0.3.tgz",
-      "integrity": "sha512-XIr5ipxXCcO+i+NSVejH4MO89d7JP+awOqlj97u7fppvmdGMpaWeNBSGCwe7UCOJrmFq7EaibHT5StG9atciiw==",
+      "version": "4.0.4",
+      "resolved": "https://registry.npmjs.org/@molecule/app-solid/-/app-solid-4.0.4.tgz",
+      "integrity": "sha512-941B//wGCjk2M9RNDQNBuwUdj1wLyt8yVmR0wMTd2cNbFM1FhyJKy/DDPKkGK8JBhqW43AG1Dm60zPo3c54T1g==",
       "license": "Apache-2.0",
       "engines": {
         "node": ">=20"
@@ -4558,9 +4558,9 @@
       "license": "MIT"
     },
     "node_modules/electron-to-chromium": {
-      "version": "1.5.508",
-      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.508.tgz",
-      "integrity": "sha512-DfBuqAC5g5yYB89ZFtyngJbzHHFyM2+P5llLo8NqgMxPAAtbCrZ5JMOu/Jb9Xc8iiXfymzyrz8j7xfM4Zj4JVA==",
+      "version": "1.5.510",
+      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.510.tgz",
+      "integrity": "sha512-v+4S/htY4lE6iVOmTR1aA+gi4K8GpZBwRD079gBMSqq1CdNzUcYSr4jzNjoAzRWpZCEMg+zUsPNHA8Xdts6e1A==",
       "dev": true,
       "license": "ISC"
     },
@@ -8535,16 +8535,16 @@
       }
     },
     "node_modules/vite": {
-      "version": "8.3.5",
-      "resolved": "https://registry.npmjs.org/vite/-/vite-8.3.5.tgz",
-      "integrity": "sha512-z1YpjieJ9g0ebTmQpLBv/oq9E3F9EIlOe+7LahW8SrE3LTiG3udBRUXQOlYXP9b+IC2q2phHeVxj9xGlw34OEQ==",
+      "version": "8.3.8",
+      "resolved": "https://registry.npmjs.org/vite/-/vite-8.3.8.tgz",
+      "integrity": "sha512-LzOn3h9rG/0vhLdXrV4yJ4QFA9eEoqCl+Yx+kGJd7aB9w6nfNgVHKSYwLPZUHrz4ZGa+t+kXjV9itvcHDLQouA==",
       "dev": true,
       "license": "MIT",
       "dependencies": {
         "lightningcss": "^1.33.0",
         "picomatch": "^4.0.7",
-        "postcss": "^8.5.30",
-        "rolldown": "~1.2.14",
+        "postcss": "^8.5.32",
+        "rolldown": "~1.2.18",
         "tinyglobby": "^0.2.17"
       },
       "bin": {
