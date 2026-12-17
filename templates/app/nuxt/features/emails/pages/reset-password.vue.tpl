@@ -38,17 +38,18 @@ const isLoggingIn = computed(
 )
 
 async function handleSubmit(): Promise<void> {
-  await confirmReset({ token: token.value, password: password.value })
 {{#feature two-factor}}
-  const result = await login({
-    email: email.value,
+  const code = twoFactorToken.value.trim()
+  await confirmReset({
+    token: token.value,
     password: password.value,
-    ...(twoFactorToken.value.trim() ? { twoFactorToken: twoFactorToken.value.trim() } : {}),
+    ...(code ? { twoFactorToken: code } : {}),
   })
-  // An account with two-factor on and no code typed signs in on the login page, which asks for it.
+  const result = await login({ email: email.value, password: password.value })
   navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
 {{/feature}}
 {{^feature two-factor}}
+  await confirmReset({ token: token.value, password: password.value })
   await login({ email: email.value, password: password.value })
   navigate('/', { replace: true })
 {{/feature}}

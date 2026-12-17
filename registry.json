@@ -26130,6 +26130,103 @@
       ],
       "quickStart": "import { setProvider } from '@molecule/api-permissions'\nimport { provider } from '@molecule/api-permissions-custom'\n\nsetProvider(provider)\n\n// Or create a custom instance\nimport { createProvider } from '@molecule/api-permissions-custom'\n\nconst perms = createProvider({ wildcards: true })\nsetProvider(perms)"
     },
+    "@molecule/api-phone-verification": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "core",
+      "category": "phone-verification",
+      "label": "Phone Verification",
+      "description": "Phone number verification interface for molecule.dev",
+      "stack": "api",
+      "defaultProvider": "@molecule/api-phone-verification-sms",
+      "exports": [
+        "isPhoneVerificationError",
+        "maskPhoneNumber",
+        "PhoneVerificationErrorOptions",
+        "PhoneVerificationError",
+        "setProvider",
+        "getProvider",
+        "hasProvider",
+        "normalizePhone",
+        "requestPhoneCode",
+        "confirmPhoneCode",
+        "getPhoneVerificationStatus",
+        "revokePendingPhoneCodes",
+        "PhoneVerificationErrorCode",
+        "PhoneVerificationRequestParams",
+        "PhoneVerificationRequestResult",
+        "PhoneVerificationConfirmParams",
+        "PhoneVerificationConfirmResult",
+        "PhoneVerificationStatus",
+        "PhoneVerificationProvider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-bond"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond"
+      ],
+      "bondSetter": "setProvider",
+      "path": "packages/api/core/phone-verification",
+      "intentHints": [
+        "phone verification api",
+        "verify phone number backend",
+        "sms otp verification",
+        "phone number confirmation",
+        "sms verification code",
+        "verify mobile number"
+      ],
+      "quickStart": "import { Router } from 'express'\nimport {\n  confirmPhoneCode,\n  getPhoneVerificationStatus,\n  isPhoneVerificationError,\n  requestPhoneCode,\n} from '@molecule/api-phone-verification'\n\nconst router = Router()\n\nrouter.get('/phone-verification/status', async (req, res) => {\n  const status = await getPhoneVerificationStatus(req.user.id)\n  res.json(status)\n})\n\nrouter.post('/phone-verification/request', async (req, res) => {\n  try {\n    const result = await requestPhoneCode({\n      subjectId: req.user.id,\n      phone: req.body.phone,\n      currentPhone: req.user.phone,\n      currentPassword: req.body.currentPassword,\n      twoFactorCode: req.body.twoFactorCode,\n    })\n    res.json(result)\n  } catch (error) {\n    if (isPhoneVerificationError(error)) {\n      return res.status(error.httpStatus).json({\n        error: error.message,\n        code: error.code,\n        retryAfterSeconds: error.retryAfterSeconds,\n      })\n    }\n    throw error\n  }\n})\n\nrouter.post('/phone-verification/confirm', async (req, res) => {\n  try {\n    const result = await confirmPhoneCode({\n      subjectId: req.user.id,\n      code: req.body.code,\n      phone: req.body.phone,\n    })\n    res.json(result)\n  } catch (error) {\n    if (isPhoneVerificationError(error)) {\n      return res.status(error.httpStatus).json({\n        error: error.message,\n        code: error.code,\n        remainingAttempts: error.remainingAttempts,\n      })\n    }\n    throw error\n  }\n})"
+    },
+    "@molecule/api-phone-verification-sms": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "phone-verification",
+      "label": "SMS Phone Verification",
+      "description": "SMS-backed phone number verification provider for molecule.dev",
+      "stack": "api",
+      "implements": "@molecule/api-phone-verification",
+      "exports": [
+        "normalizeE164Phone",
+        "NormalizePhoneOptions",
+        "createProvider",
+        "provider",
+        "getPhoneVerificationMigrationSql",
+        "createMemoryPhoneVerificationStore",
+        "createDatabasePhoneVerificationStore",
+        "PHONE_VERIFICATION_MIGRATION_SQL",
+        "PhoneVerificationRateLimit",
+        "StoredPhoneVerificationChallenge",
+        "StoredPhoneVerificationRecord",
+        "IncrementAttemptsResult",
+        "PhoneVerificationStore",
+        "DatabasePhoneVerificationStoreOptions",
+        "PhoneVerificationMessageParams",
+        "SmsPhoneVerificationConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-database",
+        "@molecule/api-phone-verification",
+        "@molecule/api-sms"
+      ],
+      "moleculePeers": [
+        "@molecule/api-phone-verification",
+        "@molecule/api-sms"
+      ],
+      "path": "packages/api/bonds/phone-verification/sms",
+      "intentHints": [
+        "sms phone verification",
+        "otp sms provider",
+        "phone verification sms bond",
+        "verify phone via sms",
+        "e164 phone otp"
+      ],
+      "quickStart": "import { setProvider } from '@molecule/api-phone-verification'\nimport {\n  createDatabasePhoneVerificationStore,\n  createProvider,\n} from '@molecule/api-phone-verification-sms'\n\nsetProvider(\n  createProvider({\n    store: createDatabasePhoneVerificationStore(),\n    hashSecret: process.env.PHONE_VERIFICATION_SECRET,\n    checkPhoneInUse: async (phone, subjectId) => {\n      // return true if another user already verified `phone`\n      return false\n    },\n    verifyReauth: async ({ subjectId, currentPassword, twoFactorCode }) => {\n      // verify current password / 2FA before replacing an existing verified number\n      return Boolean(currentPassword)\n    },\n    onVerified: async ({ subjectId, phone, verifiedAt }) => {\n      // persist phone + phone_verified_at on your users table\n    },\n  }),\n)"
+    },
     "@molecule/api-process-lifecycle": {
       "language": "typescript",
       "runtime": "node",
@@ -30179,7 +30276,8 @@
         "deviceService",
         "Resource",
         "DeviceServiceOptions",
-        "DeviceService"
+        "DeviceService",
+        "BuiltDeviceService"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -30278,7 +30376,7 @@
       ],
       "declarations": {
         "configureDeviceService": "function configureDeviceService(options: DeviceServiceOptions): void;",
-        "createDeviceService": "function createDeviceService(options?: DeviceServiceOptions): DeviceService;"
+        "createDeviceService": "function createDeviceService(options?: DeviceServiceOptions): BuiltDeviceService;"
       },
       "intentHints": [
         "device",
@@ -34934,7 +35032,32 @@
         "AccountResult",
         "CreateAccountInput",
         "SignInInput",
+        "configureUserResource",
+        "getUserResourceHooks",
+        "resetUserResourceHooks",
+        "resolveUserResourceHooks",
+        "PasswordValidationResult",
+        "PasswordValidationContext",
+        "ResetAccountInfo",
+        "ResetAccountLookupResult",
+        "ResetLinkParams",
+        "ResetEmailEntry",
+        "ResetEmailParams",
+        "ResetEmailContent",
+        "SessionsRevokedReason",
+        "SessionsRevokedEvent",
+        "RateLimitWindowConfig",
+        "ForgotPasswordLimitsConfig",
+        "UserResourceHooks",
+        "DEFAULT_FORGOT_PASSWORD_PER_ACCOUNT_LIMIT",
+        "DEFAULT_FORGOT_PASSWORD_PER_RECIPIENT_LIMIT",
+        "DEFAULT_FORGOT_PASSWORD_PER_RECIPIENT_DAILY_LIMIT",
+        "DEFAULT_FORGOT_PASSWORD_GLOBAL_LIMIT",
+        "DEFAULT_TWO_FACTOR_GUESS_LIMIT",
+        "DEFAULT_RECOVERY_CODE_COUNT",
         "i18nRegistered",
+        "getPublicProfiles",
+        "PublicProfile",
         "ProvisionUserProps",
         "ProvisionUserInput",
         "ProvisionUserFailureReason",
@@ -34973,9 +35096,7 @@
         "sessionSchema",
         "Session",
         "z",
-        "resourceUserSecretDefinitions",
-        "getPublicProfiles",
-        "PublicProfile"
+        "resourceUserSecretDefinitions"
       ],
       "secrets": [
         {
@@ -35210,7 +35331,7 @@
       ],
       "setupSql": {
         "src/__setup__/users.sql": "CREATE TABLE IF NOT EXISTS \"users\" (\n  \"id\" uuid PRIMARY KEY NOT NULL,\n  \"createdAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"updatedAt\" timestamptz DEFAULT current_timestamp NOT NULL,\n  \"username\" varchar(255),\n  \"name\" text,\n  \"email\" varchar(1023) UNIQUE,\n  \"emailVerified\" boolean DEFAULT false NOT NULL,\n  \"avatar\" text,\n  \"bio\" text,\n  \"twoFactorEnabled\" boolean DEFAULT false NOT NULL,\n  \"oauthServer\" text,\n  \"oauthId\" text,\n  \"oauthData\" jsonb,\n  \"planKey\" text,\n  \"planExpiresAt\" timestamptz,\n  \"planAutoRenews\" boolean DEFAULT false NOT NULL\n);\nCREATE INDEX IF NOT EXISTS \"users_createdAt_index\" ON \"users\" (\"createdAt\");\nCREATE INDEX IF NOT EXISTS \"users_updatedAt_index\" ON \"users\" (\"updatedAt\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"users_username_unique\" ON \"users\" (\"username\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"users_oauth_identity_unique\" ON \"users\" (\"oauthServer\", \"oauthId\");\n",
-        "src/__setup__/usersSecrets.sql": "CREATE TABLE IF NOT EXISTS \"usersSecrets\" (\n  \"id\" uuid PRIMARY KEY NOT NULL,\n  \"passwordHash\" text,\n  \"passwordResetToken\" text,\n  \"passwordResetTokenAt\" timestamptz,\n  \"pendingTwoFactorSecret\" text,\n  \"twoFactorSecret\" text,\n  \"lastTwoFactorTimeStep\" integer\n);\nCREATE UNIQUE INDEX IF NOT EXISTS \"usersSecrets_password_reset_token_unique\" ON \"usersSecrets\" (\"passwordResetToken\");\n"
+        "src/__setup__/usersSecrets.sql": "CREATE TABLE IF NOT EXISTS \"usersSecrets\" (\n  \"id\" uuid PRIMARY KEY NOT NULL,\n  \"passwordHash\" text,\n  \"passwordResetToken\" text,\n  \"passwordResetTokenAt\" timestamptz,\n  \"pendingTwoFactorSecret\" text,\n  \"twoFactorSecret\" text,\n  \"lastTwoFactorTimeStep\" integer,\n  \"twoFactorRecoveryCodes\" text\n);\nCREATE UNIQUE INDEX IF NOT EXISTS \"usersSecrets_password_reset_token_unique\" ON \"usersSecrets\" (\"passwordResetToken\");\n"
       },
       "setupSqlByVersion": {
         "1.12.0": {
@@ -65376,6 +65497,7 @@
       "exports": [
         "AppFooter",
         "AppFooterLoadContent",
+        "AppFooterVariant",
         "AppFooterProps"
       ],
       "secrets": [],
@@ -65425,6 +65547,7 @@
       "exports": [
         "AppFooter",
         "AppFooterLoadContent",
+        "AppFooterVariant",
         "AppFooterProps"
       ],
       "secrets": [],
@@ -65471,6 +65594,7 @@
       "exports": [
         "AppFooter",
         "AppFooterLoadContent",
+        "AppFooterVariant",
         "AppFooterProps"
       ],
       "secrets": [],
@@ -65516,6 +65640,7 @@
       "exports": [
         "AppFooter",
         "AppFooterLoadContent",
+        "AppFooterVariant",
         "AppFooterProps"
       ],
       "secrets": [],
@@ -65561,6 +65686,7 @@
       "exports": [
         "AppFooter",
         "AppFooterLoadContent",
+        "AppFooterVariant",
         "AppFooterProps"
       ],
       "secrets": [],
@@ -88745,6 +88871,106 @@
       ],
       "path": "packages/app/locales/password-strength-meter"
     },
+    "@molecule/app-locales-phone-verification": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "locales",
+      "category": "i18n",
+      "label": "Phone Verification Translations",
+      "description": "Translations for @molecule/app-phone-verification-react in 79 languages",
+      "stack": "app",
+      "exports": [
+        "af",
+        "am",
+        "ar",
+        "az",
+        "be",
+        "bg",
+        "bn",
+        "bs",
+        "ca",
+        "cs",
+        "cy",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "eu",
+        "fa",
+        "fi",
+        "fil",
+        "fr",
+        "ga",
+        "gl",
+        "gu",
+        "ha",
+        "he",
+        "hi",
+        "hr",
+        "hu",
+        "hy",
+        "id",
+        "ig",
+        "is",
+        "it",
+        "ja",
+        "ka",
+        "kk",
+        "km",
+        "kn",
+        "ko",
+        "ky",
+        "lo",
+        "lt",
+        "lv",
+        "mk",
+        "ml",
+        "mn",
+        "mr",
+        "ms",
+        "mt",
+        "my",
+        "nb",
+        "ne",
+        "nl",
+        "pa",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "si",
+        "sk",
+        "sl",
+        "sq",
+        "sr",
+        "sv",
+        "sw",
+        "ta",
+        "te",
+        "th",
+        "tr",
+        "PhoneVerificationTranslationKey",
+        "PhoneVerificationTranslations",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "yo",
+        "zh",
+        "zhTW",
+        "zu"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-i18n"
+      ],
+      "moleculePeers": [
+        "@molecule/app-i18n"
+      ],
+      "path": "packages/app/locales/phone-verification"
+    },
     "@molecule/app-locales-photo-lightbox": {
       "language": "typescript",
       "runtime": "node",
@@ -102755,6 +102981,246 @@
         "zxcvbn"
       ]
     },
+    "@molecule/app-phone-verification-angular": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "phone-verification",
+      "label": "Phone Verification Angular",
+      "description": "Composable phone number verification row and two-step SMS OTP modal for Angular apps on molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "PhoneVerification",
+        "PhoneVerificationModal",
+        "PhoneVerificationRequestInput",
+        "PhoneVerificationRequestOutput",
+        "PhoneVerificationConfirmInput",
+        "PhoneVerificationConfirmOutput",
+        "PhoneVerificationModalProps",
+        "PhoneVerificationProps"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@angular/common",
+        "@angular/core",
+        "@angular/platform-browser",
+        "@molecule/app-angular",
+        "@molecule/app-http",
+        "@molecule/app-ui",
+        "@molecule/app-ui-angular"
+      ],
+      "moleculePeers": [
+        "@molecule/app-angular",
+        "@molecule/app-http",
+        "@molecule/app-ui",
+        "@molecule/app-ui-angular"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "@angular/common": "^22.0.0",
+          "@angular/core": "^22.0.0",
+          "@angular/platform-browser": "^22.0.0"
+        }
+      },
+      "path": "packages/app/features/phone-verification-angular",
+      "intentHints": [
+        "phone verification",
+        "verify phone number",
+        "sms verification modal",
+        "phone number settings row",
+        "otp phone input"
+      ]
+    },
+    "@molecule/app-phone-verification-react": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "phone-verification",
+      "label": "Phone Verification React",
+      "description": "Composable phone number verification row and two-step SMS OTP modal for React apps on molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "PhoneVerification",
+        "PhoneVerificationModal",
+        "PhoneVerificationRequestInput",
+        "PhoneVerificationRequestOutput",
+        "PhoneVerificationConfirmInput",
+        "PhoneVerificationConfirmOutput",
+        "PhoneVerificationModalProps",
+        "PhoneVerificationProps"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-http",
+        "@molecule/app-react",
+        "@molecule/app-ui",
+        "@molecule/app-ui-react",
+        "react"
+      ],
+      "moleculePeers": [
+        "@molecule/app-http",
+        "@molecule/app-react",
+        "@molecule/app-ui",
+        "@molecule/app-ui-react"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "react": "^18.0.0 || ^19.0.0"
+        }
+      },
+      "path": "packages/app/features/phone-verification-react",
+      "intentHints": [
+        "phone verification",
+        "verify phone number",
+        "sms verification modal",
+        "phone number settings row",
+        "otp phone input"
+      ],
+      "quickStart": "import { PhoneVerification } from '@molecule/app-phone-verification-react'\n\nfunction AccountPhone({ phone, verified, onUpdated }: Props) {\n  return (\n    <PhoneVerification\n      phone={phone}\n      verified={verified}\n      requirePasswordOnChange\n      onVerified={(verifiedPhone) => onUpdated(verifiedPhone)}\n    />\n  )\n}"
+    },
+    "@molecule/app-phone-verification-solid": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "phone-verification",
+      "label": "Phone Verification Solid",
+      "description": "Composable phone number verification row and two-step SMS OTP modal for Solid apps on molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "PhoneVerification",
+        "PhoneVerificationModal",
+        "PhoneVerificationRequestInput",
+        "PhoneVerificationRequestOutput",
+        "PhoneVerificationConfirmInput",
+        "PhoneVerificationConfirmOutput",
+        "PhoneVerificationModalProps",
+        "PhoneVerificationProps"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-http",
+        "@molecule/app-solid",
+        "@molecule/app-ui",
+        "@molecule/app-ui-solid",
+        "solid-js"
+      ],
+      "moleculePeers": [
+        "@molecule/app-http",
+        "@molecule/app-solid",
+        "@molecule/app-ui",
+        "@molecule/app-ui-solid"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "solid-js": "^1.8.0"
+        }
+      },
+      "path": "packages/app/features/phone-verification-solid",
+      "intentHints": [
+        "phone verification",
+        "verify phone number",
+        "sms verification modal",
+        "phone number settings row",
+        "otp phone input"
+      ]
+    },
+    "@molecule/app-phone-verification-svelte": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "phone-verification",
+      "label": "Phone Verification Svelte",
+      "description": "Composable phone number verification row and two-step SMS OTP modal for Svelte apps on molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "PhoneVerification",
+        "PhoneVerificationModal",
+        "PhoneVerificationRequestInput",
+        "PhoneVerificationRequestOutput",
+        "PhoneVerificationConfirmInput",
+        "PhoneVerificationConfirmOutput",
+        "PhoneVerificationModalProps",
+        "PhoneVerificationProps"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-http",
+        "@molecule/app-svelte",
+        "@molecule/app-ui",
+        "@molecule/app-ui-svelte",
+        "svelte"
+      ],
+      "moleculePeers": [
+        "@molecule/app-http",
+        "@molecule/app-svelte",
+        "@molecule/app-ui",
+        "@molecule/app-ui-svelte"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "svelte": "^5.0.0"
+        }
+      },
+      "path": "packages/app/features/phone-verification-svelte",
+      "intentHints": [
+        "phone verification",
+        "verify phone number",
+        "sms verification modal",
+        "phone number settings row",
+        "otp phone input"
+      ]
+    },
+    "@molecule/app-phone-verification-vue": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "phone-verification",
+      "label": "Phone Verification Vue",
+      "description": "Composable phone number verification row and two-step SMS OTP modal for Vue apps on molecule.dev.",
+      "stack": "app",
+      "exports": [
+        "PhoneVerification",
+        "PhoneVerificationModal",
+        "PhoneVerificationRequestInput",
+        "PhoneVerificationRequestOutput",
+        "PhoneVerificationConfirmInput",
+        "PhoneVerificationConfirmOutput",
+        "PhoneVerificationModalProps",
+        "PhoneVerificationProps"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/app-http",
+        "@molecule/app-ui",
+        "@molecule/app-ui-vue",
+        "@molecule/app-vue",
+        "vue"
+      ],
+      "moleculePeers": [
+        "@molecule/app-http",
+        "@molecule/app-ui",
+        "@molecule/app-ui-vue",
+        "@molecule/app-vue"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {},
+        "peerDependencies": {
+          "vue": "^3.4.0"
+        }
+      },
+      "path": "packages/app/features/phone-verification-vue",
+      "intentHints": [
+        "phone verification",
+        "verify phone number",
+        "sms verification modal",
+        "phone number settings row",
+        "otp phone input"
+      ]
+    },
     "@molecule/app-photo-lightbox-angular": {
       "language": "typescript",
       "runtime": "node",
@@ -104939,6 +105405,17 @@
       "stack": "app",
       "webOnlyReason": "registers a browser service worker",
       "exports": [
+        "createInstallPrompt",
+        "getInstallPrompt",
+        "getInstallPromptState",
+        "promptInstall",
+        "subscribeInstallPrompt",
+        "resetInstallPromptForTests",
+        "BeforeInstallPromptEvent",
+        "InstallPromptOutcome",
+        "InstallPromptState",
+        "InstallPromptOptions",
+        "InstallPromptController",
         "registerPWA",
         "PWAUpdateRenderContext",
         "RegisterPWAOptions"
@@ -104968,7 +105445,7 @@
         "installable app",
         "offline support"
       ],
-      "quickStart": "// If your Vite config does not inject registration, call it at app startup.\nimport { registerPWA } from '@molecule/app-pwa-default'\n\nregisterPWA()"
+      "quickStart": "// If your Vite config does not inject registration, call it at app startup.\nimport {\n  getInstallPromptState,\n  promptInstall,\n  registerPWA,\n  subscribeInstallPrompt,\n} from '@molecule/app-pwa-default'\n\nregisterPWA()\nsubscribeInstallPrompt((state) => {\n  if (state.canInstall) void promptInstall()\n})"
     },
     "@molecule/app-qr-code-angular": {
       "language": "typescript",

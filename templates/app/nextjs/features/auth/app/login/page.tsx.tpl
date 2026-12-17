@@ -95,7 +95,6 @@ export default function LoginPage() {
                   id="login-two-factor"
                   name="twoFactorToken"
                   type="text"
-                  pattern="[0-9]*"
                   value={twoFactorToken}
                   onValueChange={setTwoFactorToken}
                   autoComplete="one-time-code"

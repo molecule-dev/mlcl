@@ -195,17 +195,18 @@ export class ResetPasswordComponent {
 
   /** Confirms the token with the new password, then signs the user in. */
   protected readonly handleSubmit = async (): Promise<void> => {
-    await this.reset.confirmReset({ token: this.token, password: this.password })
 {{#feature two-factor}}
-    const result = await this.login.login({
-      email: this.email,
+    const code = this.twoFactorToken.trim()
+    await this.reset.confirmReset({
+      token: this.token,
       password: this.password,
-      ...(this.twoFactorToken.trim() ? { twoFactorToken: this.twoFactorToken.trim() } : {}),
+      ...(code ? { twoFactorToken: code } : {}),
     })
-    // An account with two-factor on and no code typed signs in on the login page, which asks for it.
+    const result = await this.login.login({ email: this.email, password: this.password })
     this.navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
 {{/feature}}
 {{^feature two-factor}}
+    await this.reset.confirmReset({ token: this.token, password: this.password })
     await this.login.login({ email: this.email, password: this.password })
     this.navigate('/', { replace: true })
 {{/feature}}

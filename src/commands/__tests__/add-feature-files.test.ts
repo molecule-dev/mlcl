@@ -320,3 +320,87 @@ describe('adding user auth to a no-login full-stack project', () => {
     expect(output).toContain('The app files of auth')
   })
 })
+
+describe('adding a UI-only package (@molecule/app-footer-react) to a customized full-stack app', () => {
+  let project: string
+  let beforeRouter: string
+  let beforeAuth: string
+  let output: string
+  beforeAll(async () => {
+    project = join(scratch, 'footer-no-api-clobber')
+    create(project, [
+      '--type',
+      'full-stack',
+      '--framework',
+      'react',
+      '--packages',
+      '@molecule/api-database-sqlite,@molecule/api-resource-user,@molecule/api-emails-resend,@molecule/api-two-factor-otplib,@molecule/api-resource-device,@molecule/app-routing,@molecule/app-settings-panel-react',
+    ])
+    for (const half of ['api', 'app'])
+      await symlink(fixtureModules, join(project, half, 'node_modules'))
+    // Simulate a customized API whose stock reset/2FA routes were replaced, and an older
+    // app manifest whose `templateFeatures` listed `settings` without explicit `auth`
+    // and whose stock Signup/FloatingInput/Icon files were replaced/removed.
+    const routerPath = join(project, 'api', 'src', 'App', 'router.ts')
+    const authPath = join(project, 'api', 'src', 'handlers', 'auth.ts')
+    beforeRouter = '// custom hardened router\nexport default {}\n'
+    beforeAuth = '// custom hardened auth handler\nexport default {}\n'
+    await writeFile(routerPath, beforeRouter)
+    await writeFile(authPath, beforeAuth)
+    const appPkgPath = join(project, 'app', 'package.json')
+    const appPkg = JSON.parse(await readFile(appPkgPath, 'utf8')) as {
+      molecule?: { templateFeatures?: string[] }
+    }
+    if (appPkg.molecule?.templateFeatures) {
+      appPkg.molecule.templateFeatures = appPkg.molecule.templateFeatures.filter(
+        (f) => f !== 'auth',
+      )
+    }
+    await writeFile(appPkgPath, `${JSON.stringify(appPkg, null, 2)}\n`)
+    for (const removed of [
+      join(project, 'app', 'src', 'pages', 'Signup.tsx'),
+      join(project, 'app', 'src', 'components', 'FloatingInput.tsx'),
+      join(project, 'app', 'src', 'components', 'Icon.tsx'),
+    ]) {
+      await rm(removed, { force: true })
+    }
+    const appTsxPath = join(project, 'app', 'src', 'App.tsx')
+    const appTsx = (await readFile(appTsxPath, 'utf8'))
+      .replace(/^import \{ Signup \} from '\.\/pages\/Signup\.js'\n/m, '')
+      .replace(/^.*path:\s*'\/signup'.*\n/m, '')
+    await writeFile(appTsxPath, appTsx)
+    await writeFile(
+      join(project, 'app', 'src', 'pages', 'Login.tsx'),
+      'export function Login() { return null }\n',
+    )
+    for (const page of ['ResetPassword.tsx', 'ForgotPassword.tsx']) {
+      const pagePath = join(project, 'app', 'src', 'pages', page)
+      if (existsSync(pagePath)) {
+        const content = (await readFile(pagePath, 'utf8'))
+          .replace("'../components/FloatingInput.js'", "'@molecule/app-ui-react'")
+          .replace("'../components/Icon.js'", "'@molecule/app-ui-react'")
+        await writeFile(pagePath, content)
+      }
+    }
+    output = await add(project, ['@molecule/app-footer-react'])
+  }, 300_000)
+
+  it('does not re-inject unrelated API routes into api/src/App/router.ts or api/src/handlers/auth.ts', async () => {
+    expect(await readFile(join(project, 'api', 'src', 'App', 'router.ts'), 'utf8')).toBe(
+      beforeRouter,
+    )
+    expect(await readFile(join(project, 'api', 'src', 'handlers', 'auth.ts'), 'utf8')).toBe(
+      beforeAuth,
+    )
+  })
+
+  it('writes only footer feature files and does not retroactively recreate deleted auth files', () => {
+    expect(existsSync(join(project, 'app', 'src', 'components', 'Footer.tsx'))).toBe(true)
+    expect(existsSync(join(project, 'app', 'src', 'pages', 'About.tsx'))).toBe(true)
+    expect(existsSync(join(project, 'app', 'src', 'pages', 'Signup.tsx'))).toBe(false)
+    expect(existsSync(join(project, 'app', 'src', 'components', 'FloatingInput.tsx'))).toBe(false)
+    expect(existsSync(join(project, 'app', 'src', 'components', 'Icon.tsx'))).toBe(false)
+    expect(output).toContain('The app files of footer')
+    expect(output).not.toContain('The app files of auth')
+  })
+})

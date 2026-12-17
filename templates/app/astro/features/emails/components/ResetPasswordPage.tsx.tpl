@@ -34,17 +34,14 @@ export function ResetPasswordPage() {
   const isLoggingIn = confirmStatus === 'pending' || loginStatus === 'pending'
 
   const handleSubmit = async () => {
-    await confirmReset({ token, password })
 {{#feature two-factor}}
-    const result = await login({
-      email,
-      password,
-      ...(twoFactorToken.trim() ? { twoFactorToken: twoFactorToken.trim() } : {}),
-    })
-    // An account with two-factor on and no code typed signs in on the login page, which asks for it.
+    const code = twoFactorToken.trim()
+    await confirmReset({ token, password, ...(code ? { twoFactorToken: code } : {}) })
+    const result = await login({ email, password })
     navigate(result.twoFactorRequired ? '/login' : '/', { replace: true })
 {{/feature}}
 {{^feature two-factor}}
+    await confirmReset({ token, password })
     await login({ email, password })
     navigate('/', { replace: true })
 {{/feature}}
@@ -108,7 +105,6 @@ export function ResetPasswordPage() {
               id="reset-two-factor"
               name="twoFactorToken"
               type="text"
-              pattern="[0-9]*"
               value={twoFactorToken}
               onValueChange={setTwoFactorToken}
               autoComplete="one-time-code"

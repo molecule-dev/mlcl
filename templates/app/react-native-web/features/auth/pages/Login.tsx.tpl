@@ -116,7 +116,6 @@ export function Login() {
                   <FloatingInput
                     id="login-two-factor"
                     type="text"
-                    pattern="[0-9]*"
                     name="twoFactorToken"
                     value={twoFactorToken}
                     onValueChange={setTwoFactorToken}

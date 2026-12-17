@@ -405,6 +405,8 @@ export default class Add extends Command {
       const added = manifestNames(appDir).filter((name) => !appBefore.has(name))
       await this.injectAppFeatureRoutes(
         apiDir,
+        appBefore,
+        appRequests,
         [...appRequests, ...added],
         selectOptionalFeatures(appRequests),
         flags,
@@ -415,6 +417,8 @@ export default class Add extends Command {
   /** Let a newly selected app capability mount the optional API routes it consumes. */
   private async injectAppFeatureRoutes(
     apiDir: string,
+    appBefore: ReadonlySet<string>,
+    appRequests: string[],
     appPackages: string[],
     selectedFeatures: string[],
     flags: AddFlags,
@@ -422,15 +426,24 @@ export default class Add extends Command {
     if (appPackages.length === 0) return
     const registry = loadRegistry()
     const declared = new Set(manifestNames(apiDir))
-    const features = deriveOptionalFeatures(
-      [...declared, ...appPackages],
+    const requestedSet = new Set(appRequests)
+    // Only mount optional API routes newly enabled by the packages being added,
+    // never re-injecting unrelated API resources that were already declared.
+    const priorApp = [...appBefore].filter((name) => !requestedSet.has(name))
+    const beforeFeatures = deriveOptionalFeatures([...declared, ...priorApp], registry)
+    const afterFeatures = deriveOptionalFeatures(
+      [...declared, ...priorApp, ...appPackages],
       registry,
       selectedFeatures,
     )
+    const addedFeatures = new Set(
+      [...afterFeatures].filter((feature) => !beforeFeatures.has(feature)),
+    )
+    if (addedFeatures.size === 0) return
     const resources = registry.filter(
       (pkg) =>
         declared.has(pkg.name) &&
-        pkg.routes.some((route) => route.optional && features.has(route.optional)),
+        pkg.routes.some((route) => route.optional && addedFeatures.has(route.optional)),
     )
     if (resources.length > 0)
       await this.config.runCommand('inject', [
@@ -455,11 +468,15 @@ export default class Add extends Command {
     const names = [...manifestNames(app.appDir), ...manifestNames(app.apiDir)]
     const newlyDeclared = names.filter((name) => !app.declared.includes(name))
     const activeInputs = [...newlyDeclared, ...requested]
+    // Transitively close `app.features` before diffing so older scaffolds whose
+    // recorded `templateFeatures` omitted an implied container (such as `auth`
+    // implied by `settings`) do not retroactively re-write unrelated feature files.
+    const before = deriveOptionalFeatures([], registry, [...app.features])
     const after = deriveOptionalFeatures(activeInputs, registry, [
-      ...app.features,
+      ...before,
       ...selectOptionalFeatures(requested),
     ])
-    const added = [...after].filter((feature) => !app.features.has(feature))
+    const added = [...after].filter((feature) => !before.has(feature))
     const vars = {
       before: providerTemplateVars(app.declared, registry),
       after: providerTemplateVars(names, registry),
@@ -482,7 +499,7 @@ export default class Add extends Command {
       appDir: app.appDir,
       framework: app.framework,
       projectName: app.projectName,
-      before: app.features,
+      before,
       after,
       varsBefore: vars.before,
       varsAfter: vars.after,
