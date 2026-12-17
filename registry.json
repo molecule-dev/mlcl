@@ -131090,6 +131090,8 @@
       "@molecule/api-permissions-casbin@1.0.5": null,
       "@molecule/api-permissions-custom@1.0.5": null,
       "@molecule/api-permissions@1.0.4": null,
+      "@molecule/api-phone-verification-sms@1.0.0": null,
+      "@molecule/api-phone-verification@1.0.0": null,
       "@molecule/api-process-lifecycle-express@1.4.0": ">=20",
       "@molecule/api-process-lifecycle@1.2.1": ">=20",
       "@molecule/api-project-archive-external-state-d1@1.0.6": null,
@@ -132083,6 +132085,7 @@
       "@molecule/app-locales-pagination-bar@1.1.0": null,
       "@molecule/app-locales-password-generator@1.1.0": null,
       "@molecule/app-locales-password-strength-meter@1.1.0": null,
+      "@molecule/app-locales-phone-verification@1.0.0": null,
       "@molecule/app-locales-photo-lightbox@1.1.0": null,
       "@molecule/app-locales-plan-updated-page@1.1.0": null,
       "@molecule/app-locales-presence-indicator@1.2.0": null,
@@ -132306,6 +132309,11 @@
       "@molecule/app-password-strength-meter-solid@1.2.0": ">=20",
       "@molecule/app-password-strength-meter-svelte@1.2.0": ">=20",
       "@molecule/app-password-strength-meter-vue@1.2.0": ">=20",
+      "@molecule/app-phone-verification-angular@1.0.0": ">=20",
+      "@molecule/app-phone-verification-react@1.0.0": null,
+      "@molecule/app-phone-verification-solid@1.0.0": ">=20",
+      "@molecule/app-phone-verification-svelte@1.0.0": ">=20",
+      "@molecule/app-phone-verification-vue@1.0.0": ">=20",
       "@molecule/app-photo-lightbox-angular@1.2.0": ">=20",
       "@molecule/app-photo-lightbox-react@4.2.0": null,
       "@molecule/app-photo-lightbox-solid@1.2.0": ">=20",
@@ -134962,7 +134970,15 @@
       "@molecule/app-pull-to-refresh-react": "1.0.0",
       "@molecule/app-pull-to-refresh-solid": "1.0.0",
       "@molecule/app-pull-to-refresh-svelte": "1.0.0",
-      "@molecule/app-pull-to-refresh-vue": "1.0.0"
+      "@molecule/app-pull-to-refresh-vue": "1.0.0",
+      "@molecule/api-phone-verification": "1.0.0",
+      "@molecule/api-phone-verification-sms": "1.0.0",
+      "@molecule/app-locales-phone-verification": "1.0.0",
+      "@molecule/app-phone-verification-angular": "1.0.0",
+      "@molecule/app-phone-verification-react": "1.0.0",
+      "@molecule/app-phone-verification-solid": "1.0.0",
+      "@molecule/app-phone-verification-svelte": "1.0.0",
+      "@molecule/app-phone-verification-vue": "1.0.0"
     }
   }
 }
