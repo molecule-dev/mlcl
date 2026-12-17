@@ -25,42 +25,50 @@ the actual code files you copy from.
 
 ### Auth
 
-| Example                         | When users say…                                                                                                                    |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `auth/oauth-google-login/`      | "log in with Google" / "sign up with my Google account" / "let people use SSO" / "use my Google login" / "one-click signup"        |
-| `auth/email-password-login/`    | "let people sign up" / "email and password" / "registration form" / "forgot password" / "reset password" / "create an account"     |
-| `auth/passwordless-magic-link/` | "passwordless login" / "magic link" / "email me a login link" / "no-password signin" / "login without remembering a password"      |
-| `auth/two-factor-auth/`         | "two-factor authentication" / "2FA" / "MFA" / "TOTP" / "authenticator app" / "make logins more secure"                             |
-| `auth/api-keys/`                | "API keys" / "personal access tokens" / "programmatic access" / "let users build integrations" / "service tokens"                  |
-| `auth/role-based-access/`       | "roles / permissions" / "admin vs member vs viewer" / "RBAC" / "restrict access by role" / "permission system"                     |
-| `auth/account-deletion/`        | "delete my account" / "account deletion" / "GDPR right to be forgotten" / "close my account" / "wipe my data"                      |
-| `auth/email-verification/`      | "verify email address" / "confirm email after signup" / "click the link to activate" / "double opt-in" / "make sure email is real" |
+| Example                           | When users say…                                                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auth/oauth-google-login/`        | "log in with Google" / "sign up with my Google account" / "let people use SSO" / "use my Google login" / "one-click signup"                                                                |
+| `auth/email-password-login/`      | "let people sign up" / "email and password" / "registration form" / "forgot password" / "reset password" / "create an account"                                                             |
+| `auth/passwordless-magic-link/`   | "passwordless login" / "magic link" / "email me a login link" / "no-password signin" / "login without remembering a password"                                                              |
+| `auth/two-factor-auth/`           | "two-factor authentication" / "2FA" / "MFA" / "TOTP" / "authenticator app" / "make logins more secure"                                                                                     |
+| `auth/api-keys/`                  | "API keys" / "personal access tokens" / "programmatic access" / "let users build integrations" / "service tokens"                                                                          |
+| `auth/role-based-access/`         | "roles / permissions" / "admin vs member vs viewer" / "RBAC" / "restrict access by role" / "permission system"                                                                             |
+| `auth/account-deletion/`          | "delete my account" / "account deletion" / "GDPR right to be forgotten" / "close my account" / "wipe my data"                                                                              |
+| `auth/email-verification/`        | "verify email address" / "confirm email after signup" / "click the link to activate" / "double opt-in" / "make sure email is real"                                                         |
+| `auth/phone-otp-verification/`    | "verify phone number" / "send an SMS code" / "phone OTP / text me a code" / "add a mobile number to my account" / "make sure the phone number is real"                                     |
+| `auth/external-auth-supabase/`    | "my app already uses Supabase auth" / "verify the Supabase JWT on the server" / "protect my API with the Lovable login" / "know which Supabase user is calling" / "keep my existing login" |
+| `auth/kyc-identity-verification/` | "verify identity with a photo ID" / "KYC" / "Stripe Identity" / "ID + selfie check before payouts" / "know your customer compliance"                                                       |
+| `auth/multi-tenant-workspaces/`   | "multi-tenant" / "workspaces / organizations / teams" / "each company only sees its own data" / "invite members to a workspace" / "switch between organizations"                           |
 
 (For OAuth providers other than Google: same example, swap the
 provider package name — `@molecule/api-oauth-github`,
-`@molecule/api-oauth-gitlab`, `@molecule/api-oauth-twitter`. Do not
-invent OAuth packages for Auth0, Okta, Clerk, Supabase — none have
-@molecule wrappers; wire them with their own SDKs.)
+`@molecule/api-oauth-gitlab`, `@molecule/api-oauth-twitter`. For an app
+whose users already sign in with a hosted auth provider like Supabase,
+keep that login and verify its tokens on the API with
+`auth/external-auth-supabase/`.)
 
 ### Data display
 
-| Example                             | When users say…                                                                                                                                             |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-display/paginated-user-list/` | "list of users" / "table with pagination" / "browse all my customers" / "admin panel for $resource" / "long list and it's slow" / "I want to see all the X" |
-| `data-display/sortable-table/`      | "sortable table" / "table with sort and filter" / "spreadsheet-like view" / "filter by status / date" / "admin grid with bulk actions"                      |
-| `data-display/csv-export/`          | "export to CSV" / "download as Excel" / "bulk export" / "let me download my data" / "GDPR data export"                                                      |
-| `data-display/csv-import/`          | "import from CSV" / "upload a spreadsheet" / "bulk add records" / "migrate from another tool via CSV" / "Excel import"                                      |
-| `data-display/charts-dashboard/`    | "charts" / "graphs" / "analytics dashboard" / "plot X over time" / "line / bar / pie chart" / "visualize my metrics"                                        |
-| `data-display/kanban-board/`        | "kanban board" / "task board with drag and drop" / "Trello-style columns" / "move cards between columns" / "project / issue board"                          |
-| `data-display/leaderboard/`         | "leaderboard" / "ranked scores / top users" / "gamification points ranking" / "weekly / all-time standings" / "competition board"                           |
+| Example                             | When users say…                                                                                                                                                                        |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-display/paginated-user-list/` | "list of users" / "table with pagination" / "browse all my customers" / "admin panel for $resource" / "long list and it's slow" / "I want to see all the X"                            |
+| `data-display/sortable-table/`      | "sortable table" / "table with sort and filter" / "spreadsheet-like view" / "filter by status / date" / "admin grid with bulk actions"                                                 |
+| `data-display/csv-export/`          | "export to CSV" / "download as Excel" / "bulk export" / "let me download my data" / "GDPR data export"                                                                                 |
+| `data-display/csv-import/`          | "import from CSV" / "upload a spreadsheet" / "bulk add records" / "migrate from another tool via CSV" / "Excel import"                                                                 |
+| `data-display/charts-dashboard/`    | "charts" / "graphs" / "analytics dashboard" / "plot X over time" / "line / bar / pie chart" / "visualize my metrics"                                                                   |
+| `data-display/kanban-board/`        | "kanban board" / "task board with drag and drop" / "Trello-style columns" / "move cards between columns" / "project / issue board"                                                     |
+| `data-display/leaderboard/`         | "leaderboard" / "ranked scores / top users" / "gamification points ranking" / "weekly / all-time standings" / "competition board"                                                      |
+| `data-display/virtual-scroll-list/` | "10,000 rows and the page is slow" / "virtual scrolling / windowing" / "infinite scroll through thousands of records" / "long activity log or feed" / "only render the rows on screen" |
 
 ### Content
 
-| Example                     | When users say…                                                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `content/markdown-blog/`    | "I want to write articles" / "a blog" / "newsletter posts" / "documentation site" / "changelog" / "knowledge base" / "I want to publish things"        |
-| `content/rich-text-editor/` | "rich text editor" / "WYSIWYG" / "formatted text input" / "bold / italic / lists" / "compose a post / note / comment with formatting" / "Quill editor" |
-| `content/video-player/`     | "play a video" / "video player" / "live stream" / "HLS / .m3u8" / "embed a video" / "watch videos in the app" / "course lesson video"                  |
+| Example                           | When users say…                                                                                                                                                                                    |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content/markdown-blog/`          | "I want to write articles" / "a blog" / "newsletter posts" / "documentation site" / "changelog" / "knowledge base" / "I want to publish things"                                                    |
+| `content/rich-text-editor/`       | "rich text editor" / "WYSIWYG" / "formatted text input" / "bold / italic / lists" / "compose a post / note / comment with formatting" / "Quill editor"                                             |
+| `content/video-player/`           | "play a video" / "video player" / "live stream" / "HLS / .m3u8" / "embed a video" / "watch videos in the app" / "course lesson video"                                                              |
+| `content/image-gallery-lightbox/` | "photo gallery" / "lightbox" / "click a thumbnail to see it full size" / "zoomable full-screen image viewer" / "swipe through album photos"                                                        |
+| `content/pdf-text-extraction/`    | "extract text from a PDF" / "upload a PDF and read it" / "index PDFs for search" / "preview PDF pages" / "parse documents for AI / RAG" (creating PDFs → `@molecule/api-pdf`; scanned pages → OCR) |
 
 ### Commerce
 
@@ -75,11 +83,15 @@ invent OAuth packages for Auth0, Okta, Clerk, Supabase — none have
 
 ### Messaging
 
-| Example                      | When users say…                                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `messaging/in-app-chat/`     | "let users chat" / "DMs between users" / "support chat widget" / "conversation thread" / "real-time messaging"           |
-| `messaging/comment-threads/` | "comment threads" / "nested / threaded comments" / "discussion under a post" / "replies to comments" / "comment section" |
-| `messaging/emoji-reactions/` | "emoji reactions" / "react with 👍 ❤️ 😂" / "like / reaction bar" / "reaction counts" / "react to a post"                |
+| Example                                 | When users say…                                                                                                                                                                                                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `messaging/in-app-chat/`                | "let users chat" / "DMs between users" / "support chat widget" / "conversation thread" / "real-time messaging"                                                                                                                                               |
+| `messaging/comment-threads/`            | "comment threads" / "nested / threaded comments" / "discussion under a post" / "replies to comments" / "comment section"                                                                                                                                     |
+| `messaging/emoji-reactions/`            | "emoji reactions" / "react with 👍 ❤️ 😂" / "like / reaction bar" / "reaction counts" / "react to a post"                                                                                                                                                    |
+| `messaging/server-sent-events/`         | "push live updates from the server" / "live activity feed without refreshing" / "Server-Sent Events / EventSource" / "stream new items to every open tab" / "realtime feed that reconnects" (browser sends events too → `messaging/websocket-live-updates/`) |
+| `messaging/websocket-live-updates/`     | "use WebSockets for live two-way updates" / "live reactions everyone sees" / "how many people are watching right now" / "broadcast an announcement to everyone on the page" / "bidirectional realtime rooms"                                                 |
+| `messaging/collaborative-document-yjs/` | "several people edit the same document at once" / "Google Docs style collaboration" / "show who else is editing" / "notes that merge edits without conflicts" / "Yjs / CRDT shared editing"                                                                  |
+| `messaging/video-rooms-call/`           | "add video calls" / "video meeting with an invite link" / "group video chat with mute, camera and screen share" / "LiveKit video rooms" / "host can lock or end the call" (scheduled Zoom meetings → `@molecule/api-video-meetings`)                         |
 
 ### Uploads
 
@@ -90,25 +102,30 @@ invent OAuth packages for Auth0, Okta, Clerk, Supabase — none have
 
 ### Forms
 
-| Example                    | When users say…                                                                                                                          |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `forms/contact-form/`      | "a contact form" / "let people email me" / "get-in-touch page" / "support form" / "feedback form" / "simple form on the home page"       |
-| `forms/settings-page/`     | "settings page" / "account settings" / "profile settings" / "preferences page" / "update my profile" / "change my email or display name" |
-| `forms/multi-step-wizard/` | "a multi-step form" / "wizard" / "stepped signup" / "application form across multiple pages" / "intake questionnaire"                    |
-| `forms/onboarding-tour/`   | "product tour" / "onboarding tour with tooltips" / "walk new users through the UI" / "highlight features step-by-step" / "coach marks"   |
-| `forms/version-history/`   | "version history" / "revisions" / "undo / restore previous version" / "change history" / "track changes over time"                       |
-| `forms/dark-mode/`         | "dark mode toggle" / "light / dark theme" / "theme switcher" / "match system preference"                                                 |
-| `forms/tags-input/`        | "tags input" / "add labels / keywords" / "chip / token input" / "multi-value field" / "categorize with tags"                             |
-| `forms/color-picker/`      | "color picker" / "pick a color / hex" / "brand / theme color input" / "swatch selector"                                                  |
+| Example                    | When users say…                                                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `forms/contact-form/`      | "a contact form" / "let people email me" / "get-in-touch page" / "support form" / "feedback form" / "simple form on the home page"           |
+| `forms/settings-page/`     | "settings page" / "account settings" / "profile settings" / "preferences page" / "update my profile" / "change my email or display name"     |
+| `forms/multi-step-wizard/` | "a multi-step form" / "wizard" / "stepped signup" / "application form across multiple pages" / "intake questionnaire"                        |
+| `forms/onboarding-tour/`   | "product tour" / "onboarding tour with tooltips" / "walk new users through the UI" / "highlight features step-by-step" / "coach marks"       |
+| `forms/version-history/`   | "version history" / "revisions" / "undo / restore previous version" / "change history" / "track changes over time"                           |
+| `forms/dark-mode/`         | "dark mode toggle" / "light / dark theme" / "theme switcher" / "match system preference"                                                     |
+| `forms/tags-input/`        | "tags input" / "add labels / keywords" / "chip / token input" / "multi-value field" / "categorize with tags"                                 |
+| `forms/color-picker/`      | "color picker" / "pick a color / hex" / "brand / theme color input" / "swatch selector"                                                      |
+| `forms/command-palette/`   | "command palette" / "Cmd+K / Ctrl+K menu" / "quick switcher" / "jump to any page from the keyboard" / "Spotlight-style launcher"             |
+| `forms/date-range-picker/` | "date range filter" / "last 7 / last 30 days" / "custom from–to dates" / "filter the report / dashboard by date" / "sales between two dates" |
 
 ### Notifications
 
-| Example                               | When users say…                                                                                                                                                       |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `notifications/in-app-notifications/` | "notifications" / "notification center" / "bell icon with unread count" / "activity feed" / "tell users when something happens"                                       |
-| `notifications/transactional-emails/` | "send a welcome email" / "email receipt after purchase" / "password reset email" / "order confirmation email" / "transactional email"                                 |
-| `notifications/web-push/`             | "push notifications" / "browser notifications" / "notify when app is closed" / "re-engagement notifications" / "mobile-style alerts"                                  |
-| `notifications/sms-alerts/`           | "send SMS" / "text message notification" / "SMS alert / reminder" / "text the user" / "Twilio / Vonage" (for SMS one-time-code login, add `@molecule/api-two-factor`) |
+| Example                                 | When users say…                                                                                                                                                                                          |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notifications/in-app-notifications/`   | "notifications" / "notification center" / "bell icon with unread count" / "activity feed" / "tell users when something happens"                                                                          |
+| `notifications/transactional-emails/`   | "send a welcome email" / "email receipt after purchase" / "password reset email" / "order confirmation email" / "transactional email"                                                                    |
+| `notifications/web-push/`               | "push notifications" / "browser notifications" / "notify when app is closed" / "re-engagement notifications" / "mobile-style alerts"                                                                     |
+| `notifications/sms-alerts/`             | "send SMS" / "text message notification" / "SMS alert / reminder" / "text the user" / "Twilio / Vonage" (for SMS one-time-code login, add `@molecule/api-two-factor`)                                    |
+| `notifications/inbound-email-inbox/`    | "receive emails in my app" / "support inbox / email-to-ticket" / "reply to customer emails from the app" / "give my app or AI agent its own email address" / "AgentMail / Mailgun / SES inbound webhook" |
+| `notifications/slack-discord-channels/` | "send alerts to Slack" / "post notifications to a Slack or Discord channel" / "notify my team in chat when something happens" / "Telegram / WhatsApp alerts" / "ChatOps / ops alerts"                    |
+| `notifications/mobile-push-fcm/`        | "native push notifications on iOS / Android" / "Firebase Cloud Messaging / FCM" / "push to my mobile app" / "register device tokens" / "Capacitor push notifications"                                    |
 
 ### Search
 
@@ -132,15 +149,23 @@ invent OAuth packages for Auth0, Okta, Clerk, Supabase — none have
 
 ### Integrations
 
-| Example                            | When users say…                                                                                                                                                                                       |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `integrations/incoming-webhooks/`  | "receive webhooks" / "integrate with Stripe / GitHub / Slack" / "listen for events from another app" / "webhook endpoint"                                                                             |
-| `integrations/outbound-webhooks/`  | "send webhooks to my users" / "let users subscribe to events" / "notify external systems when something happens" / "Zapier-style / outgoing integrations" / "deliver events to a customer URL"        |
-| `integrations/feature-flags/`      | "feature flags" / "A/B test" / "gradual rollout" / "turn features on for some users" / "beta toggle" / "kill switch"                                                                                  |
-| `integrations/localization-setup/` | "internationalization / i18n" / "translate my app" / "language switcher" / "multi-language" / "localize for Spanish/French/etc"                                                                       |
-| `integrations/analytics-events/`   | "track events" / "analytics" / "Mixpanel / PostHog / Amplitude" / "funnel tracking" / "user behavior tracking"                                                                                        |
-| `integrations/maps-location/`      | "maps" / "location picker" / "address autocomplete" / "show pins on a map" / "near me"                                                                                                                |
-| `integrations/ai-text-generation/` | "add AI" / "summarize / rewrite / draft with AI" / "AI writing assistant" / "generate text with an LLM (Claude / GPT)" / "AI button" (for a full streaming chat, use `@molecule/app-ai-chat` instead) |
+| Example                                     | When users say…                                                                                                                                                                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `integrations/incoming-webhooks/`           | "receive webhooks" / "integrate with Stripe / GitHub / Slack" / "listen for events from another app" / "webhook endpoint"                                                                                                                              |
+| `integrations/outbound-webhooks/`           | "send webhooks to my users" / "let users subscribe to events" / "notify external systems when something happens" / "Zapier-style / outgoing integrations" / "deliver events to a customer URL"                                                         |
+| `integrations/feature-flags/`               | "feature flags" / "A/B test" / "gradual rollout" / "turn features on for some users" / "beta toggle" / "kill switch"                                                                                                                                   |
+| `integrations/localization-setup/`          | "internationalization / i18n" / "translate my app" / "language switcher" / "multi-language" / "localize for Spanish/French/etc"                                                                                                                        |
+| `integrations/analytics-events/`            | "track events" / "analytics" / "Mixpanel / PostHog / Amplitude" / "funnel tracking" / "user behavior tracking"                                                                                                                                         |
+| `integrations/maps-location/`               | "maps" / "location picker" / "address autocomplete" / "show pins on a map" / "near me"                                                                                                                                                                 |
+| `integrations/ai-text-generation/`          | "add AI" / "summarize / rewrite / draft with AI" / "AI writing assistant" / "generate text with an LLM (Claude / GPT)" / "AI button" (for a full streaming chat, use `@molecule/app-ai-chat` instead)                                                  |
+| `integrations/ai-image-generation/`         | "generate images with AI" / "text to image" / "DALL-E / gpt-image" / "AI art / illustration generator" / "make a picture from a prompt"                                                                                                                |
+| `integrations/ai-translation/`              | "translate user posts / comments" / "see translation button" / "translate a document" / "DeepL / Google Translate" / "read content in my language" (translating the app's own UI → use `integrations/localization-setup`)                              |
+| `integrations/ai-workflow-automation/`      | "workflow automation" / "Zapier / IFTTT inside my app" / "if this then that rules" / "multi-step workflows with AI and HTTP steps" / "run history / run status"                                                                                        |
+| `integrations/calendar-sync/`               | "connect Google Calendar" / "show my free time and let people book a slot" / "add bookings to my calendar" / "check availability before scheduling" / "Calendly-style scheduling" (Google sign-in only → use `auth/oauth-google-login/`)               |
+| `integrations/esign-documents/`             | "send a contract for e-signature" / "let customers sign documents online" / "Dropbox Sign / HelloSign / DocuSign" / "track who has signed" / "download the signed PDF" (generate the PDF first → pair with `commerce/pdf-invoices/`)                   |
+| `integrations/shipping-labels-tracking/`    | "show live shipping rates at checkout" / "compare USPS / UPS / FedEx prices" / "buy and print shipping labels" / "track a package" / "EasyPost or Shippo integration"                                                                                  |
+| `integrations/audit-log-trail/`             | "add an audit log" / "track who changed what and when" / "activity history for admins" / "export audit logs for compliance (SOC 2)" / "record every delete and permission change" (per-user activity feed → use `notifications/in-app-notifications/`) |
+| `integrations/gdpr-data-export-compliance/` | "GDPR data export" / "download all my data" / "right to erasure / right to be forgotten" / "data subject access request (DSAR)" / "privacy compliance self-service" (30-day undo window → use `auth/account-deletion/`)                                |
 
 ## Compound roadmaps (whole-app asks)
 
@@ -181,7 +206,7 @@ right example(s):
 | "an app like Calendly"                      | `compound/booking-app/`                                                                                               |
 | "an app like Substack / Medium"             | `content/markdown-blog/` + `auth/email-password-login/`                                                               |
 | "a Slack / Discord clone"                   | `messaging/in-app-chat/` + `auth/oauth-google-login/`                                                                 |
-| "a Zoom clone"                              | NO example — needs WebRTC, custom build                                                                               |
+| "a Zoom clone"                              | `messaging/video-rooms-call/` (live rooms via LiveKit / Daily.co)                                                     |
 | "a Spotify clone"                           | NO example — audio licensing is the hard part, not the code                                                           |
 | "a real estate / job listings site"         | `compound/marketplace/` (rename listings, drop checkout)                                                              |
 | "an admin dashboard for my X"               | `data-display/paginated-user-list/` (start there, add per-row actions)                                                |
