@@ -5948,7 +5948,7 @@
       ],
       "quickStart": "// npm install @molecule/api-ai-bedrock --workspace=api\nimport { requireProvider, setProvider } from '@molecule/api-ai'\nimport { createProvider, provider } from '@molecule/api-ai-bedrock'\n\n// Named registration — several AI providers can be bonded side by side\n// (getProviderByName('bedrock') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('bedrock', provider) // reads the AWS_* / BEDROCK_* env vars on each request\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n  if (event.type === 'error') throw new Error(event.message)\n}\n\n// A specific region and model (an inference profile id), with a tool.\nconst regional = createProvider({ region: 'eu-west-1', defaultModel: 'eu.amazon.nova-pro-v1:0' })\nfor await (const event of regional.chat({\n  messages: [{ role: 'user', content: 'What is the weather in Paris?' }],\n  tools: [\n    {\n      name: 'get_weather',\n      description: 'Current weather for a city',\n      parameters: { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] },\n      execute: async (input) => ({ input, forecast: 'sunny' }),\n    },\n  ],\n})) {\n  if (event.type === 'tool_use') console.log(event.name, event.input)\n  if (event.type === 'done') console.log(event.usage.inputTokens, event.provider?.traceId)\n}\nconsole.log(reply)",
       "egressHosts": [
-        "bedrock-runtime.*.amazonaws.com"
+        "*.amazonaws.com"
       ]
     },
     "@molecule/api-ai-classification": {
@@ -35798,7 +35798,7 @@
       ],
       "quickStart": "import http from 'node:http'\n\nimport { setProvider } from '@molecule/api-realtime'\nimport { createProvider } from '@molecule/api-realtime-pusher'\n\n// PUSHER_APP_ID, PUSHER_KEY, PUSHER_SECRET (and PUSHER_CLUSTER) are read on each call.\nconst pusher = createProvider({\n  // Resolve the signed-in user behind an auth request; undefined = anonymous.\n  getUserId: ({ auth }) => (typeof auth.userId === 'string' ? auth.userId : undefined),\n})\nsetProvider(pusher)\n\n// Decide who may subscribe to which room. Runs on every room subscription.\npusher.onJoinRequest(({ room }) => room === 'lobby')\n\n// Serve POST /pusher/auth, /pusher/user-auth and /pusher/webhook on the API's server.\nconst server = http.createServer((_req, res) => res.end())\npusher.attachHttpServer(server)\nserver.listen(3000)\n\n// Everyone subscribed to \"private-room-lobby\" receives this.\nawait pusher.broadcast('lobby', 'message', { text: 'Hello!' })",
       "egressHosts": [
-        "api-*.pusher.com"
+        "*.pusher.com"
       ]
     },
     "@molecule/api-realtime-rooms": {
@@ -45168,7 +45168,7 @@
       ],
       "quickStart": "import { get, setProvider } from '@molecule/api-secrets'\nimport { createAwsSecretsProvider, provider } from '@molecule/api-secrets-aws'\n\n// Reads AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION (default us-east-1)\n// and AWS_SECRETS_PREFIX from process.env on every call.\nsetProvider(provider)\n\n// Confirm Secrets Manager is really serving secrets, rather than the env fallback.\nif (!(await provider.isAvailable())) {\n  console.error('AWS Secrets Manager is unreachable or misconfigured')\n}\nconst stripeKey = await get('STRIPE_SECRET_KEY')\n\n// Every key inside one key/value secret, in another region.\nconst bundle = createAwsSecretsProvider({ bundleSecretId: 'myapp/prod', region: 'eu-west-1' })\nconst databaseUrl = await bundle.get('DATABASE_URL')",
       "egressHosts": [
-        "secretsmanager.*.amazonaws.com"
+        "*.amazonaws.com"
       ]
     },
     "@molecule/api-secrets-doppler": {
@@ -46375,7 +46375,7 @@
       ],
       "quickStart": "import { send, setProvider } from '@molecule/api-sms'\nimport { createProvider } from '@molecule/api-sms-sns'\n\n// Bond at startup. AWS_* env vars are read on every call, so this never throws.\nsetProvider(createProvider())\n\n// Recipients must be E.164. SNS only accepts the message: status is 'queued'.\nconst result = await send('+15551234567', 'Your code is 123456')\nconsole.log(result.id, result.status)\n\n// Explicit settings, and a per-message SMS type.\nconst sns = createProvider({ region: 'eu-west-1', senderId: 'MyApp', smsType: 'Transactional' })\nawait sns.send('+447700900123', 'Your order has shipped', { smsType: 'Promotional' })",
       "egressHosts": [
-        "sns.*.amazonaws.com"
+        "*.amazonaws.com"
       ]
     },
     "@molecule/api-sms-telnyx": {
@@ -53682,6 +53682,7 @@
       "label": "Plausible",
       "description": "Plausible Analytics provider for molecule.dev frontend",
       "stack": "app",
+      "webOnlyReason": "uses browser navigator privacy checks (doNotTrack, webdriver) and navigator.sendBeacon",
       "implements": "@molecule/app-analytics",
       "exports": [
         "PLAUSIBLE_PAGEVIEW_EVENT",
@@ -68595,6 +68596,7 @@
       "label": "Console",
       "description": "Console error tracking provider for molecule.dev frontend development and tests",
       "stack": "app",
+      "webOnlyReason": "uses Web Crypto for browser event IDs",
       "implements": "@molecule/app-error-tracking",
       "exports": [
         "DEFAULT_MAX_BREADCRUMBS",
@@ -68643,6 +68645,7 @@
       "label": "PostHog",
       "description": "PostHog error tracking provider for molecule.dev frontend",
       "stack": "app",
+      "webOnlyReason": "captures browser page URL and user-agent and uses Web Crypto and btoa for PostHog exception payloads",
       "implements": "@molecule/app-error-tracking",
       "exports": [
         "LIB_NAME",
@@ -68693,6 +68696,7 @@
       "label": "Sentry",
       "description": "Sentry error tracking provider for molecule.dev frontend",
       "stack": "app",
+      "webOnlyReason": "captures browser page URL and uses Web Crypto for Sentry event IDs",
       "implements": "@molecule/app-error-tracking",
       "exports": [
         "SDK_NAME",

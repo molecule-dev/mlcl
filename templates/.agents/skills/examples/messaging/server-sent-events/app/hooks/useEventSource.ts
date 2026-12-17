@@ -6,14 +6,15 @@ export type StreamStatus = 'connecting' | 'open' | 'reconnecting' | 'denied' | '
 /** Options for {@link useEventSource}. */
 export interface UseEventSourceOptions {
   /**
-   * Builds the stream URL for every (re)connect, or returns null to stay
-   * disconnected (e.g. signed out). It receives the id of the last event this
-   * hook saw (null before the first one): a NEW `EventSource` starts with no
-   * `Last-Event-ID`, so a manual reconnect passes it as `?lastEventId=` — the
-   * SSE bond reads either — and the server replays what was missed. Called
-   * again on every reconnect, so a refreshed access token is picked up.
+   * Builds the query parameters for `/api/realtime` on every (re)connect, or
+   * returns null to stay disconnected (e.g. signed out). It receives the id of
+   * the last event this hook saw (null before the first one): a NEW
+   * `EventSource` starts with no `Last-Event-ID`, so a manual reconnect passes
+   * it as `?lastEventId=` — the SSE bond reads either — and the server replays
+   * what was missed. Called again on every reconnect, so a refreshed access
+   * token is picked up.
    */
-  buildUrl: (lastEventId: string | null) => string | null
+  buildParams: (lastEventId: string | null) => URLSearchParams | null
   /**
    * Handlers for the stream's NAMED events (`event: feed:item`). Each receives
    * the frame's raw `data` string — parse it defensively, a frame is untrusted
@@ -60,14 +61,17 @@ function backoffMs(attempt: number): number {
  * @param options - The URL builder and named-event handlers.
  * @returns The live status and a manual reconnect.
  */
-export function useEventSource({ buildUrl, events }: UseEventSourceOptions): UseEventSourceResult {
+export function useEventSource({
+  buildParams,
+  events,
+}: UseEventSourceOptions): UseEventSourceResult {
   const [status, setStatus] = useState<StreamStatus>('connecting')
   const [generation, setGeneration] = useState(0)
   // Latest callbacks, read at event time so a re-render never re-subscribes.
-  const buildUrlRef = useRef(buildUrl)
+  const buildParamsRef = useRef(buildParams)
   const eventsRef = useRef(events)
   useEffect(() => {
-    buildUrlRef.current = buildUrl
+    buildParamsRef.current = buildParams
     eventsRef.current = events
   })
   // Survives reconnects: the cursor the server replays from.
@@ -104,14 +108,15 @@ export function useEventSource({ buildUrl, events }: UseEventSourceOptions): Use
       clearRetry()
       closeSource()
       if (disposed) return
-      const url = buildUrlRef.current(lastEventIdRef.current)
-      if (!url) {
+      const params = buildParamsRef.current(lastEventIdRef.current)
+      if (!params) {
         setStatus('closed')
         return
       }
-      currentUrl = url
+      const query = params.toString()
+      currentUrl = `/api/realtime?${query}`
       setStatus(attempt === 0 ? 'connecting' : 'reconnecting')
-      const es = new EventSource(url, { withCredentials: true })
+      const es = new EventSource(`/api/realtime?${query}`, { withCredentials: true })
       source = es
 
       es.onopen = () => {
@@ -142,9 +147,10 @@ export function useEventSource({ buildUrl, events }: UseEventSourceOptions): Use
       es.addEventListener('molecule:join-denied', () => {
         if (source !== es) return
         closeSource()
-        // One retry with a freshly built URL (a refreshed token); a URL that
-        // did not change would only be denied again.
-        const next = buildUrlRef.current(lastEventIdRef.current)
+        // One retry with freshly built query params (a refreshed token); params
+        // that did not change would only be denied again.
+        const nextParams = buildParamsRef.current(lastEventIdRef.current)
+        const next = nextParams ? `/api/realtime?${nextParams.toString()}` : null
         if (next && next !== currentUrl) {
           connect()
         } else {

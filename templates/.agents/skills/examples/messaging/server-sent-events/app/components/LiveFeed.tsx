@@ -109,12 +109,12 @@ export function LiveFeed(): ReactElement {
     // segment), the access token is read fresh (bearer-token apps — cookie apps
     // get null and the browser sends the session cookie instead), and the
     // last event id lets the server replay what this tab missed.
-    buildUrl: (lastEventId) => {
+    buildParams: (lastEventId) => {
       const params = new URLSearchParams({ room: FEED_ROOM })
       const token = authClient.getAccessToken()
       if (token) params.set('token', token)
       if (lastEventId) params.set('lastEventId', lastEventId)
-      return `/api/realtime?${params.toString()}`
+      return params
     },
     events: {
       [FEED_ITEM_EVENT]: (data) => {

@@ -114,7 +114,7 @@ export const sqlCapabilities = duckdbSqlCapabilities
     const providers = registry.filter(
       (pkg) => pkg.molecule?.category === 'database' && pkg.molecule?.type === 'provider',
     )
-    expect(providers.length).toBe(7)
+    expect(providers.length).toBe(8)
     if (!providers.every((pkg) => existsSync(join(pkg.path, 'src', 'capabilities.ts')))) {
       expect(providers.every((pkg) => pkg.molecule?.sqlCapabilities)).toBe(true)
       return

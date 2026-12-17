@@ -998,6 +998,7 @@ describe('classifies the whole registry setup library', () => {
       '@molecule/api-resource-thread',
       '@molecule/api-resource-wiki-page',
       '@molecule/api-resource-workspace',
+      '@molecule/api-short-links-database',
       '@molecule/api-workflow-database',
     ])
     expect(refusedFiles).toEqual([
@@ -1027,6 +1028,7 @@ describe('classifies the whole registry setup library', () => {
       '@molecule/api-resource-thread/threads.sql',
       '@molecule/api-resource-wiki-page/wiki_pages.sql',
       '@molecule/api-resource-workspace/workspaces.sql',
+      '@molecule/api-short-links-database/short-links.sql',
       '@molecule/api-workflow-database/workflow.sql',
     ])
     // And every refusal is the semantic one, not a missing declaration: the

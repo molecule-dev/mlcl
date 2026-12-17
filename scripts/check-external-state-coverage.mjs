@@ -165,6 +165,16 @@ const EXEMPT_PROVIDERS = [
       "the bucket belongs to the deployment, which mirrors it server-side; a generic bond cannot tell WHICH objects are one project's (upload() takes no key — both bonds mint a bare uuid at the root)",
   },
   {
+    package: '@molecule/api-uploads-azure-blob',
+    reason:
+      "the container belongs to the deployment, which mirrors it server-side; a generic bond cannot tell WHICH blobs are one project's (upload() takes no key — it mints a bare uuid at the root, same as uploads-s3)",
+  },
+  {
+    package: '@molecule/api-uploads-gcs',
+    reason:
+      "the bucket belongs to the deployment, which mirrors it server-side; a generic bond cannot tell WHICH objects are one project's (upload() takes no key — it mints a bare uuid at the root, same as uploads-s3)",
+  },
+  {
     package: '@molecule/api-uploads-mirror',
     reason:
       'holds no state of its own: it writes every file to its target upload providers, each covered or exempt in its own right',

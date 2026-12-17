@@ -59,6 +59,7 @@ export const DATABASE_DIALECTS: ReadonlyMap<string, MigrationDialect> = new Map(
   ['@molecule/api-database-pglite', 'postgresql'],
   ['@molecule/api-database-mysql', 'mysql'],
   ['@molecule/api-database-d1', 'sqlite'],
+  ['@molecule/api-database-turso', 'sqlite'],
   ['@molecule/api-database-duckdb', 'duckdb'],
   ['@molecule/api-database-motherduck', 'duckdb'],
 ])

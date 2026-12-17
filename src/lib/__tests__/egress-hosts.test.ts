@@ -353,6 +353,24 @@ const COVERAGE_EXEMPT: Record<string, string> = {
     "Default base URL is `http://localhost:8008` (`kev.serve`'s default bind on the same host) " +
     '— not egress at all. A project pointing it at a remote host supplies that host itself, so ' +
     'it belongs in that project’s allowlist, not in the package.',
+  '@molecule/api-ai-vector-store-qdrant':
+    'Default base URL is `http://localhost:6333` (local Qdrant) — not egress at all. A project ' +
+    'pointing it at a remote Qdrant cluster supplies that host in its own allowlist.',
+  '@molecule/api-ai-vector-store-weaviate':
+    'Default base URL is `http://localhost:8080` (local Weaviate) — not egress at all. A project ' +
+    'pointing it at a remote Weaviate cluster supplies that host in its own allowlist.',
+  '@molecule/api-monitoring-opentelemetry':
+    'Default base URL is `http://localhost:4318` (local OTLP HTTP collector) — not egress at ' +
+    'all. A project pointing it at a remote OTLP collector supplies that host in its own allowlist.',
+  '@molecule/api-cms-ghost':
+    'Self-hosted/per-site Ghost CMS: `https://example.ghost.io` in src/config.ts is only an ' +
+    'error-message example, never dialed. Each project supplies its own `GHOST_URL` host.',
+  '@molecule/api-cms-strapi':
+    'Self-hosted Strapi CMS: `https://cms.example.com` in src/config.ts is only an error-message ' +
+    'example, never dialed. Each project supplies its own `STRAPI_URL` host.',
+  '@molecule/api-commerce-platform-woocommerce':
+    'Self-hosted WooCommerce store: `https://shop.example.com` in src/config.ts is only an ' +
+    'error-message example, never dialed. Each project supplies its own `WOOCOMMERCE_URL` host.',
 }
 
 describe('registry egressHosts coverage vs molecule bond sources', () => {

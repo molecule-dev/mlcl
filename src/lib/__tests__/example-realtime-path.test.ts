@@ -223,6 +223,7 @@ describe('example SSE clients open the path their bond serves', () => {
   it('finds the SSE slices', () => {
     expect(slices.map(({ slice }) => slice).sort()).toEqual([
       'messaging/in-app-chat',
+      'messaging/server-sent-events',
       'notifications/in-app-notifications',
     ])
   })
