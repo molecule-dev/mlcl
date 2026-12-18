@@ -1135,7 +1135,7 @@ async function verifyScaffolds(browser) {
       DEEPSEEK_COMPLETIONS_PATH: '/chat/completions',
       GOOGLE_AI_API_KEY: '',
       GOOGLE_AI_BASE_URL: 'http://127.0.0.1:1',
-      GOOGLE_AI_MODEL: 'gemini-4-hydrogen',
+      GOOGLE_AI_MODEL: 'gemini-helium',
       LOCAL_AI_API_KEY: '',
       LOCAL_AI_BASE_URL: 'http://127.0.0.1:1/v1',
       MINIMAX_API_KEY: 'rust-loopback-fixture',
