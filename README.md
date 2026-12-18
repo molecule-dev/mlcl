@@ -2,7 +2,7 @@
 
 Find, add, wire, and swap `@molecule/*` packages across TypeScript, Python, Go, Rust, Ruby, Java, Elixir, PHP, C#, Swift, Flutter, Kotlin, and Tauri projects, new or existing, from your terminal or your coding agent.
 
-[Molecule](https://www.molecule.dev) is a library of 2,139+ composable, swappable
+[Molecule](https://www.molecule.dev) is a library of 2,140+ composable, swappable
 packages: auth, database, payments, email, uploads, AI, search, PDFs, push and
 more. Each capability sits behind an interface, and a **bond** (a provider
 package) connects that interface to a vendor. Your code calls `sendMail()` from
