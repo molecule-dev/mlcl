@@ -35369,7 +35369,6 @@
         "@molecule/api-rate-limit"
       ],
       "moleculePeers": [
-        "@molecule/api-analytics",
         "@molecule/api-bond",
         "@molecule/api-database",
         "@molecule/api-rate-limit"
