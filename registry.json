@@ -35382,7 +35382,7 @@
       "setupSql": {
         "setup/rateLimits.sql": "CREATE TABLE IF NOT EXISTS \"rateLimits\" (\n  \"key\" text PRIMARY KEY NOT NULL,\n  \"consumed\" integer NOT NULL DEFAULT 0,\n  \"windowStart\" bigint NOT NULL,\n  \"windowMs\" integer NOT NULL,\n  \"max\" integer NOT NULL,\n  \"expiresAt\" bigint NOT NULL\n);\nCREATE INDEX IF NOT EXISTS \"rateLimits_expiresAt_index\" ON \"rateLimits\" (\"expiresAt\");\n"
       },
-      "setupSqlVersion": "1.0.0",
+      "setupSqlVersion": "1.0.1",
       "path": "packages/api/bonds/rate-limit/database",
       "intentHints": [
         "rate limit database",
@@ -142435,7 +142435,7 @@
       "@molecule/api-queue@1.1.2": null,
       "@molecule/api-quiz-grading@1.0.4": null,
       "@molecule/api-rank-score@1.0.4": null,
-      "@molecule/api-rate-limit-database@1.0.0": null,
+      "@molecule/api-rate-limit-database@1.0.1": null,
       "@molecule/api-rate-limit-memory@1.2.0": null,
       "@molecule/api-rate-limit-redis@1.1.0": null,
       "@molecule/api-rate-limit@1.2.0": null,
@@ -146479,8 +146479,7 @@
       "@molecule/app-error-tracking-sentry": "1.0.0",
       "@molecule/app-realtime-sse": "1.0.0",
       "@molecule/app-realtime-ws": "1.0.0",
-      "@molecule/api-project-archive-external-state-turso": "1.0.0",
-      "@molecule/api-rate-limit-database": "1.0.0"
+      "@molecule/api-project-archive-external-state-turso": "1.0.0"
     }
   }
 }
