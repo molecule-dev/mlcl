@@ -306,7 +306,7 @@
     "@molecule/api-webhook-capture": "1.0.4",
     "@molecule/api-webhook-http": "1.0.6",
     "@molecule/app-ai-chat": "1.9.1",
-    "@molecule/app-ai-models": "1.4.5",
+    "@molecule/app-ai-models": "1.5.0",
     "@molecule/app-analytics": "1.1.4",
     "@molecule/app-analytics-posthog": "1.0.6",
     "@molecule/app-analytics-react": "1.1.1",
