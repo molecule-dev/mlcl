@@ -34013,6 +34013,36 @@
       ],
       "quickStart": "import { setExternalStateProvider } from '@molecule/api-project-archive'\nimport { createSqliteExternalStateProvider } from '@molecule/api-project-archive-external-state-sqlite'\n\nsetExternalStateProvider(\n  createSqliteExternalStateProvider({\n    databasePaths: (projectId) => [`/var/lib/app/${projectId}/app.db`],\n  }),\n)"
     },
+    "@molecule/api-project-archive-external-state-turso": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "project-archive-external-state",
+      "label": "Turso Database",
+      "description": "Captures and restores a project's Turso libSQL databases via the Turso CLI, so archiving a project does not silently drop its data.",
+      "stack": "api",
+      "implements": "@molecule/api-project-archive",
+      "exports": [
+        "KIND",
+        "createTursoExternalStateProvider",
+        "TursoExternalStateConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-project-archive"
+      ],
+      "moleculePeers": [
+        "@molecule/api-project-archive"
+      ],
+      "path": "packages/api/bonds/project-archive-external-state/turso",
+      "intentHints": [
+        "archive turso databases",
+        "turso backup during archive",
+        "turso db shell dump",
+        "restore turso data"
+      ],
+      "quickStart": "import { setExternalStateProvider } from '@molecule/api-project-archive'\nimport { createTursoExternalStateProvider } from '@molecule/api-project-archive-external-state-turso'\n\nsetExternalStateProvider(\n  createTursoExternalStateProvider({\n    // A DECLARATION of what the project owns — never a lookup.\n    databaseNames: (projectId) => [`mol-${projectId}`],\n  }),\n)"
+    },
     "@molecule/api-project-archive-object-storage": {
       "language": "typescript",
       "runtime": "node",
@@ -142304,6 +142334,7 @@
       "@molecule/api-project-archive-external-state-pglite@1.0.3": ">=22",
       "@molecule/api-project-archive-external-state-postgresql@1.0.5": null,
       "@molecule/api-project-archive-external-state-sqlite@1.0.4": null,
+      "@molecule/api-project-archive-external-state-turso@1.0.0": null,
       "@molecule/api-project-archive-object-storage@1.0.3": null,
       "@molecule/api-project-archive@1.0.3": null,
       "@molecule/api-project-management-jira@1.0.0": null,
@@ -146372,39 +146403,8 @@
       "@molecule/app-error-tracking-posthog": "1.0.0",
       "@molecule/app-error-tracking-sentry": "1.0.0",
       "@molecule/app-realtime-sse": "1.0.0",
-      "@molecule/app-realtime-ws": "1.0.0"
-    }
-  },
-  "pendingPackages": {
-    "@molecule/api-project-archive-external-state-turso": {
-      "language": "typescript",
-      "runtime": "node",
-      "type": "provider",
-      "category": "project-archive-external-state",
-      "label": "Turso Database",
-      "description": "Captures and restores a project's Turso libSQL databases via the Turso CLI, so archiving a project does not silently drop its data.",
-      "stack": "api",
-      "implements": "@molecule/api-project-archive",
-      "exports": [
-        "KIND",
-        "createTursoExternalStateProvider",
-        "TursoExternalStateConfig"
-      ],
-      "secrets": [],
-      "runtimeDependencies": [
-        "@molecule/api-project-archive"
-      ],
-      "moleculePeers": [
-        "@molecule/api-project-archive"
-      ],
-      "path": "packages/api/bonds/project-archive-external-state/turso",
-      "intentHints": [
-        "archive turso databases",
-        "turso backup during archive",
-        "turso db shell dump",
-        "restore turso data"
-      ],
-      "quickStart": "import { setExternalStateProvider } from '@molecule/api-project-archive'\nimport { createTursoExternalStateProvider } from '@molecule/api-project-archive-external-state-turso'\n\nsetExternalStateProvider(\n  createTursoExternalStateProvider({\n    // A DECLARATION of what the project owns — never a lookup.\n    databaseNames: (projectId) => [`mol-${projectId}`],\n  }),\n)"
+      "@molecule/app-realtime-ws": "1.0.0",
+      "@molecule/api-project-archive-external-state-turso": "1.0.0"
     }
   }
 }
