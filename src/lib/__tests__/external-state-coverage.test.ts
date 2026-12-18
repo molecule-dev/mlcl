@@ -137,6 +137,7 @@ const REAL_BONDS: Record<string, string[]> = {
   postgresql: [],
   pglite: [],
   sqlite: [],
+  turso: [],
 }
 
 /** The registry entry + on-disk fixture for a synthetic category-wide uploads bond. */
@@ -264,19 +265,19 @@ describe('project-archive external-state coverage', () => {
   })
 
   it('DEMANDS coverage for a new uploads bond, because none is exempt by default', () => {
-    // The two shipped uploads bonds are exempt by name, with written reasons. A
-    // THIRD one inherits nothing: `upload()` takes no key and every bond mints a
+    // Shipped uploads bonds are exempt by name, with written reasons. A new
+    // one inherits nothing: `upload()` takes no key and every bond mints a
     // bare uuid at the backend root, so no generic bond can tell which objects
-    // belong to one project. Whoever adds GCS has to say where its bytes survive.
+    // belong to one project. Whoever adds Backblaze B2 has to say where its bytes survive.
     const path = registryWith('new-uploads-bond.json', {
-      '@molecule/api-uploads-gcs': {
+      '@molecule/api-uploads-backblaze': {
         type: 'provider',
         category: 'storage',
         stack: 'api',
-        label: 'Google Cloud Storage',
-        description: 'GCS uploads provider.',
+        label: 'Backblaze B2',
+        description: 'Backblaze B2 uploads provider.',
         implements: '@molecule/api-uploads',
-        path: 'packages/api/bonds/uploads/gcs',
+        path: 'packages/api/bonds/uploads/backblaze',
         exports: [],
         secrets: [],
       },
@@ -284,7 +285,7 @@ describe('project-archive external-state coverage', () => {
 
     const { code, output } = runGate(path)
     expect(code).toBe(1)
-    expect(output).toContain('@molecule/api-uploads-gcs')
+    expect(output).toContain('@molecule/api-uploads-backblaze')
   })
 
   it('a category-wide bond DOES cover every provider of the core it composes', () => {
@@ -293,14 +294,14 @@ describe('project-archive external-state coverage', () => {
     // covering every provider of it, present and future.
     const path = registryWith('category-wide.json', {
       ...categoryWideUploads(),
-      '@molecule/api-uploads-gcs': {
+      '@molecule/api-uploads-backblaze': {
         type: 'provider',
         category: 'storage',
         stack: 'api',
-        label: 'Google Cloud Storage',
-        description: 'GCS uploads provider.',
+        label: 'Backblaze B2',
+        description: 'Backblaze B2 uploads provider.',
         implements: '@molecule/api-uploads',
-        path: 'packages/api/bonds/uploads/gcs',
+        path: 'packages/api/bonds/uploads/backblaze',
         exports: [],
         secrets: [],
       },
