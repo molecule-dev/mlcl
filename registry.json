@@ -33295,6 +33295,7 @@
         "getPhoneVerificationStatus",
         "revokePendingPhoneCodes",
         "PhoneVerificationErrorCode",
+        "PhoneVerificationLimitScope",
         "PhoneVerificationRequestParams",
         "PhoneVerificationRequestResult",
         "PhoneVerificationConfirmParams",
@@ -33351,11 +33352,13 @@
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/api-analytics",
+        "@molecule/api-bond",
         "@molecule/api-database",
         "@molecule/api-phone-verification",
         "@molecule/api-sms"
       ],
       "moleculePeers": [
+        "@molecule/api-bond",
         "@molecule/api-phone-verification",
         "@molecule/api-sms"
       ],
@@ -35333,6 +35336,63 @@
         "brute force protection"
       ],
       "quickStart": "import { setProvider, consume, createRateLimitMiddleware } from '@molecule/api-rate-limit'\nimport { provider as memory } from '@molecule/api-rate-limit-memory'\n\nsetProvider(memory)\n\n// Use convenience functions directly\nconst result = await consume('user:123')\nif (!result.allowed) console.log('Rate limited, retry after', result.retryAfter)\n\n// Or as Express middleware\napp.use(createRateLimitMiddleware({ windowMs: 60_000, max: 100 }))"
+    },
+    "@molecule/api-rate-limit-database": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "rate-limit",
+      "label": "Database rate limit",
+      "description": "Database-backed rate-limit provider for molecule.dev",
+      "stack": "api",
+      "implements": "@molecule/api-rate-limit",
+      "exports": [
+        "getRateLimitsMigrationSql",
+        "RATE_LIMITS_MIGRATION_SQL",
+        "normalizeRateLimitIp",
+        "createProvider",
+        "provider",
+        "RateLimitConsumeOptions",
+        "RateLimitOptions",
+        "RateLimitProvider",
+        "RateLimitResult",
+        "DatabaseRateLimitFailMode",
+        "DatabaseBucket",
+        "DatabaseRateLimitOptions",
+        "DatabaseRateLimitProvider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-database",
+        "@molecule/api-rate-limit"
+      ],
+      "moleculePeers": [
+        "@molecule/api-analytics",
+        "@molecule/api-bond",
+        "@molecule/api-database",
+        "@molecule/api-rate-limit"
+      ],
+      "tables": [
+        {
+          "name": "rateLimits",
+          "sqlFile": "setup/rateLimits.sql"
+        }
+      ],
+      "setupSql": {
+        "setup/rateLimits.sql": "CREATE TABLE IF NOT EXISTS \"rateLimits\" (\n  \"key\" text PRIMARY KEY NOT NULL,\n  \"consumed\" integer NOT NULL DEFAULT 0,\n  \"windowStart\" bigint NOT NULL,\n  \"windowMs\" integer NOT NULL,\n  \"max\" integer NOT NULL,\n  \"expiresAt\" bigint NOT NULL\n);\nCREATE INDEX IF NOT EXISTS \"rateLimits_expiresAt_index\" ON \"rateLimits\" (\"expiresAt\");\n"
+      },
+      "setupSqlVersion": "1.0.0",
+      "path": "packages/api/bonds/rate-limit/database",
+      "intentHints": [
+        "rate limit database",
+        "sql rate limit",
+        "postgres rate limit",
+        "database backed rate limit",
+        "persistent rate limit"
+      ],
+      "quickStart": "import { setProvider, consume } from '@molecule/api-rate-limit'\nimport { createProvider, provider } from '@molecule/api-rate-limit-database'\n\n// Bond the default singleton (uses the bonded @molecule/api-database pool):\nsetProvider(provider)\nprovider.configure({ windowMs: 60_000, max: 100 })\n\nconst result = await consume('login:ip:203.0.113.10', 1, { windowMs: 900_000, max: 5 })\nif (!result.allowed) console.log('Retry after', result.retryAfter)\n\n// Or customize table name, fail mode, and pruning interval:\nconst custom = createProvider({\n  tableName: 'apiRateLimits',\n  failMode: 'open',\n  pruneIntervalMs: 300_000,\n})\nsetProvider(custom)\nawait custom.pruneExpired()"
     },
     "@molecule/api-rate-limit-memory": {
       "language": "typescript",
@@ -38310,6 +38370,7 @@
         "createDeviceService",
         "deviceService",
         "Resource",
+        "CreateSessionOptions",
         "DeviceServiceOptions",
         "DeviceService",
         "BuiltDeviceService"
@@ -43056,6 +43117,10 @@
         "handlers",
         "types",
         "utilities",
+        "verifyUserTwoFactor",
+        "VerifyUserTwoFactorInput",
+        "VerifyUserTwoFactorOptions",
+        "VerifyUserTwoFactorResult",
         "createAccount",
         "signIn",
         "checkPassword",
@@ -43090,6 +43155,8 @@
         "DEFAULT_FORGOT_PASSWORD_GLOBAL_LIMIT",
         "DEFAULT_TWO_FACTOR_GUESS_LIMIT",
         "DEFAULT_RECOVERY_CODE_COUNT",
+        "DEFAULT_RECOVERY_CODE_LENGTH",
+        "MIN_RECOVERY_CODE_LENGTH",
         "i18nRegistered",
         "getPublicProfiles",
         "PublicProfile",
@@ -122986,6 +123053,7 @@
         "ThisDeviceSection",
         "useTiersUpgrade",
         "Tier",
+        "TierActionLabels",
         "TierFeature",
         "TierPrice",
         "TiersUpgradeContextValue",
@@ -123090,6 +123158,7 @@
         "TiersUpgradeSection",
         "TierPrice",
         "TierFeature",
+        "TierActionLabels",
         "Tier",
         "TiersUpgradeLayout",
         "TiersUpgradeContextValue",
@@ -123170,6 +123239,7 @@
         "TiersUpgradeSection",
         "TierPrice",
         "TierFeature",
+        "TierActionLabels",
         "Tier",
         "TiersUpgradeLayout",
         "TiersUpgradeContextValue",
@@ -123273,6 +123343,7 @@
         "TwoFactorSetup",
         "TierPrice",
         "TierFeature",
+        "TierActionLabels",
         "Tier"
       ],
       "secrets": [],
@@ -123349,6 +123420,7 @@
         "useTiersUpgrade",
         "TierPrice",
         "TierFeature",
+        "TierActionLabels",
         "Tier",
         "TiersUpgradeLayout",
         "TiersUpgradeContextValue",
@@ -142364,6 +142436,7 @@
       "@molecule/api-queue@1.1.2": null,
       "@molecule/api-quiz-grading@1.0.4": null,
       "@molecule/api-rank-score@1.0.4": null,
+      "@molecule/api-rate-limit-database@1.0.0": null,
       "@molecule/api-rate-limit-memory@1.2.0": null,
       "@molecule/api-rate-limit-redis@1.1.0": null,
       "@molecule/api-rate-limit@1.2.0": null,
@@ -146412,7 +146485,8 @@
       "@molecule/app-error-tracking-sentry": "1.0.0",
       "@molecule/app-realtime-sse": "1.0.0",
       "@molecule/app-realtime-ws": "1.0.0",
-      "@molecule/api-project-archive-external-state-turso": "1.0.0"
+      "@molecule/api-project-archive-external-state-turso": "1.0.0",
+      "@molecule/api-rate-limit-database": "1.0.0"
     }
   }
 }
