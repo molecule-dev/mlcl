@@ -56785,7 +56785,25 @@
       "description": "Angular auth OAuth button row — config-driven providers + callback exchange (OAuthButtons)",
       "stack": "app",
       "exports": [
+        "AuthPageLayoutProps",
+        "AuthPageLayout",
+        "AuthFormFieldProps",
+        "AuthFormField",
+        "ForgotPasswordFormValues",
+        "ForgotPasswordFormProps",
+        "ForgotPasswordForm",
+        "TwoFactorDisplayMode",
+        "LoginFormValues",
+        "LoginFormResult",
+        "LoginFormProps",
+        "LoginForm",
         "OAuthButtons",
+        "ResetPasswordFormValues",
+        "ResetPasswordFormProps",
+        "ResetPasswordForm",
+        "SignupFormValues",
+        "SignupFormProps",
+        "SignupForm",
         "OAuthButtonsProps"
       ],
       "secrets": [],
@@ -56795,12 +56813,14 @@
         "@angular/platform-browser",
         "@molecule/app-angular",
         "@molecule/app-oauth-buttons-angular",
-        "@molecule/app-ui"
+        "@molecule/app-ui",
+        "@molecule/app-ui-angular"
       ],
       "moleculePeers": [
         "@molecule/app-angular",
         "@molecule/app-oauth-buttons-angular",
-        "@molecule/app-ui"
+        "@molecule/app-ui",
+        "@molecule/app-ui-angular"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -56828,8 +56848,26 @@
       "description": "React auth OAuth button row — config-driven providers + callback exchange (OAuthButtons)",
       "stack": "app",
       "exports": [
+        "AuthPageLayout",
+        "AuthFormField",
+        "AuthPageLayoutProps",
+        "AuthFormFieldProps",
+        "ForgotPasswordForm",
+        "ForgotPasswordFormValues",
+        "ForgotPasswordFormProps",
+        "LoginForm",
+        "TwoFactorDisplayMode",
+        "LoginFormValues",
+        "LoginFormResult",
+        "LoginFormProps",
         "OAuthButtons",
-        "OAuthButtonsProps"
+        "OAuthButtonsProps",
+        "ResetPasswordForm",
+        "ResetPasswordFormValues",
+        "ResetPasswordFormProps",
+        "SignupForm",
+        "SignupFormValues",
+        "SignupFormProps"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -56859,7 +56897,7 @@
         "auth ui primitives",
         "email password form"
       ],
-      "quickStart": "import { OAuthButtons } from '@molecule/app-auth-ui-react'\nimport { oauthConfig } from './config.js'\n\n// On the Login/Signup page (the OAuth redirect must land back here):\n;<OAuthButtons oauthConfig={oauthConfig} showLabels onSuccess={() => navigate('/dashboard')} />"
+      "quickStart": "import { AuthPageLayout, LoginForm, OAuthButtons } from '@molecule/app-auth-ui-react'\nimport { oauthConfig } from './config.js'\n\nexport function Login() {\n  return (\n    <AuthPageLayout heading=\"Log in\">\n      <LoginForm twoFactor=\"progressive\" redirectTo=\"/dashboard\">\n        <OAuthButtons oauthConfig={oauthConfig} />\n      </LoginForm>\n    </AuthPageLayout>\n  )\n}"
     },
     "@molecule/app-auth-ui-solid": {
       "language": "typescript",
@@ -56870,20 +56908,40 @@
       "description": "Solid auth OAuth button row — config-driven providers + callback exchange (OAuthButtons)",
       "stack": "app",
       "exports": [
+        "AuthPageLayoutProps",
+        "AuthPageLayout",
+        "AuthFormFieldProps",
+        "AuthFormField",
+        "ForgotPasswordFormValues",
+        "ForgotPasswordFormProps",
+        "ForgotPasswordForm",
+        "TwoFactorDisplayMode",
+        "LoginFormValues",
+        "LoginFormResult",
+        "LoginFormProps",
+        "LoginForm",
         "OAuthButtonsProps",
-        "OAuthButtons"
+        "OAuthButtons",
+        "ResetPasswordFormValues",
+        "ResetPasswordFormProps",
+        "ResetPasswordForm",
+        "SignupFormValues",
+        "SignupFormProps",
+        "SignupForm"
       ],
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/app-oauth-buttons-solid",
         "@molecule/app-solid",
         "@molecule/app-ui",
+        "@molecule/app-ui-solid",
         "solid-js"
       ],
       "moleculePeers": [
         "@molecule/app-oauth-buttons-solid",
         "@molecule/app-solid",
-        "@molecule/app-ui"
+        "@molecule/app-ui",
+        "@molecule/app-ui-solid"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -56909,7 +56967,25 @@
       "description": "Svelte auth OAuth button row — config-driven providers + callback exchange (OAuthButtons)",
       "stack": "app",
       "exports": [
+        "AuthFormField",
+        "AuthPageLayout",
+        "ForgotPasswordForm",
+        "LoginForm",
         "OAuthButtons",
+        "ResetPasswordForm",
+        "SignupForm",
+        "TwoFactorDisplayMode",
+        "AuthPageLayoutProps",
+        "AuthFormFieldProps",
+        "LoginFormValues",
+        "LoginFormResult",
+        "LoginFormProps",
+        "SignupFormValues",
+        "SignupFormProps",
+        "ForgotPasswordFormValues",
+        "ForgotPasswordFormProps",
+        "ResetPasswordFormValues",
+        "ResetPasswordFormProps",
         "OAuthButtonsProps"
       ],
       "secrets": [],
@@ -56917,12 +56993,14 @@
         "@molecule/app-oauth-buttons-svelte",
         "@molecule/app-svelte",
         "@molecule/app-ui",
+        "@molecule/app-ui-svelte",
         "svelte"
       ],
       "moleculePeers": [
         "@molecule/app-oauth-buttons-svelte",
         "@molecule/app-svelte",
-        "@molecule/app-ui"
+        "@molecule/app-ui",
+        "@molecule/app-ui-svelte"
       ],
       "thirdPartyDependencies": {
         "dependencies": {},
@@ -56948,19 +57026,39 @@
       "description": "Vue auth OAuth button row — config-driven providers + callback exchange (OAuthButtons)",
       "stack": "app",
       "exports": [
+        "AuthPageLayoutProps",
+        "AuthPageLayout",
+        "AuthFormFieldProps",
+        "AuthFormField",
+        "ForgotPasswordFormValues",
+        "ForgotPasswordFormProps",
+        "ForgotPasswordForm",
+        "TwoFactorDisplayMode",
+        "LoginFormValues",
+        "LoginFormResult",
+        "LoginFormProps",
+        "LoginForm",
         "OAuthButtonsProps",
-        "OAuthButtons"
+        "OAuthButtons",
+        "ResetPasswordFormValues",
+        "ResetPasswordFormProps",
+        "ResetPasswordForm",
+        "SignupFormValues",
+        "SignupFormProps",
+        "SignupForm"
       ],
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/app-oauth-buttons-vue",
         "@molecule/app-ui",
+        "@molecule/app-ui-vue",
         "@molecule/app-vue",
         "vue"
       ],
       "moleculePeers": [
         "@molecule/app-oauth-buttons-vue",
         "@molecule/app-ui",
+        "@molecule/app-ui-vue",
         "@molecule/app-vue"
       ],
       "thirdPartyDependencies": {
@@ -76625,8 +76723,11 @@
       "description": "App-shell footer with About link, Privacy/Terms modals (i18n-loaded HTML), language picker, and version display",
       "stack": "app",
       "exports": [
+        "LegalModal",
         "AppFooter",
+        "LegalDocumentKey",
         "AppFooterLoadContent",
+        "LegalModalProps",
         "AppFooterVariant",
         "AppFooterProps"
       ],
@@ -76675,8 +76776,11 @@
       "description": "App-shell footer with About link, Privacy/Terms modals (i18n-loaded HTML), language picker, and version display",
       "stack": "app",
       "exports": [
+        "LegalModal",
         "AppFooter",
+        "LegalDocumentKey",
         "AppFooterLoadContent",
+        "LegalModalProps",
         "AppFooterVariant",
         "AppFooterProps"
       ],
@@ -76722,8 +76826,11 @@
       "description": "App-shell footer with About link, Privacy/Terms modals (i18n-loaded HTML), language picker, and version display",
       "stack": "app",
       "exports": [
+        "LegalModal",
         "AppFooter",
+        "LegalDocumentKey",
         "AppFooterLoadContent",
+        "LegalModalProps",
         "AppFooterVariant",
         "AppFooterProps"
       ],
@@ -76769,7 +76876,10 @@
       "stack": "app",
       "exports": [
         "AppFooter",
+        "LegalModal",
+        "LegalDocumentKey",
         "AppFooterLoadContent",
+        "LegalModalProps",
         "AppFooterVariant",
         "AppFooterProps"
       ],
@@ -76814,8 +76924,11 @@
       "description": "App-shell footer with About link, Privacy/Terms modals (i18n-loaded HTML), language picker, and version display",
       "stack": "app",
       "exports": [
+        "LegalModal",
         "AppFooter",
+        "LegalDocumentKey",
         "AppFooterLoadContent",
+        "LegalModalProps",
         "AppFooterVariant",
         "AppFooterProps"
       ],
