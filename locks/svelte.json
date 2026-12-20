@@ -94,9 +94,9 @@
       "@molecule/app-svelte": "4.0.6",
       "@molecule/app-theme": "1.0.4",
       "@molecule/app-theme-css-variables": "1.0.8",
-      "@molecule/app-ui": "1.22.0",
-      "@molecule/app-ui-svelte": "1.15.0",
-      "@molecule/app-ui-tailwind": "1.8.1",
+      "@molecule/app-ui": "1.23.0",
+      "@molecule/app-ui-svelte": "1.16.0",
+      "@molecule/app-ui-tailwind": "1.8.2",
       "@molecule/app-utilities": "1.2.0",
       "@molecule/app-version": "1.2.0",
       "@molecule/app-vite-config-default": "1.14.1",
@@ -2265,9 +2265,9 @@
       }
     },
     "node_modules/@molecule/app-ui": {
-      "version": "1.22.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui/-/app-ui-1.22.0.tgz",
-      "integrity": "sha512-I00B+hM2afMpLuspkKDyxZUmdtCodYbqmTjcwj/UT40QyMsDRAo0aaCQnIarv6s1yY9jJbJwX6bz0e6v7kCS2g==",
+      "version": "1.23.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui/-/app-ui-1.23.0.tgz",
+      "integrity": "sha512-B8HYFEgYRnWBG0TdNs6ftd6PlknRUiB1y1sggB4GizONMPqlO3tbV1hrw9ZmEiLwUmLJbhFuZ/8HnqS2TI0PEA==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
@@ -2275,9 +2275,9 @@
       }
     },
     "node_modules/@molecule/app-ui-svelte": {
-      "version": "1.15.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui-svelte/-/app-ui-svelte-1.15.0.tgz",
-      "integrity": "sha512-BsWoZR2MdBPqifoKusaOq7ymQ5ipIlIJgUzsNwmcu/bQNja8vh9DLGK8wsHPVW1ZPCL+W99kC3YLNGDpsaRfVA==",
+      "version": "1.16.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui-svelte/-/app-ui-svelte-1.16.0.tgz",
+      "integrity": "sha512-sPnLlS44xcIakHFtAk29RGKV1JgLIVJGteIaBCd5wJ4fsKL9M6EfP1VgoKNz1mbga99REss2BVz3NFE4bNlvQw==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/app-inline-style-dom": "1.2.0",
@@ -2297,9 +2297,9 @@
       }
     },
     "node_modules/@molecule/app-ui-tailwind": {
-      "version": "1.8.1",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui-tailwind/-/app-ui-tailwind-1.8.1.tgz",
-      "integrity": "sha512-HA9tYGxYw9TPalYpRabDZkF2pofAdsko0mFvjuiVy4ti7M6eaNBiAOMA+X/ovtoKe/rM1m2PUjlAVfF9Vwf2pQ==",
+      "version": "1.8.2",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui-tailwind/-/app-ui-tailwind-1.8.2.tgz",
+      "integrity": "sha512-DWgQewX+3mmvny5qGzidqncZNDHfROyZK7FEhm614vWFmD9IlaxnX7MO5yKH8QtXcLTqmxfsO62OtWCoE0aExw==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-styling": "^1.1.0",
@@ -4063,9 +4063,9 @@
       }
     },
     "node_modules/browserslist": {
-      "version": "4.29.6",
-      "resolved": "https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz",
-      "integrity": "sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==",
+      "version": "4.30.0",
+      "resolved": "https://registry.npmjs.org/browserslist/-/browserslist-4.30.0.tgz",
+      "integrity": "sha512-t4ozzUM4hG9tl8A7aKwCVFmXBSbKDkYeduivsnuYQ50ZremInN4uYkxAq4AnwqLxOp03cC4cMf3Dl2VkCxOUEQ==",
       "dev": true,
       "funding": [
         {
@@ -4083,10 +4083,10 @@
       ],
       "license": "MIT",
       "dependencies": {
-        "baseline-browser-mapping": "^2.11.37",
-        "caniuse-lite": "^1.0.30001826",
-        "electron-to-chromium": "^1.5.486",
-        "node-releases": "^2.0.64",
+        "baseline-browser-mapping": "^2.11.45",
+        "caniuse-lite": "^1.0.30001835",
+        "electron-to-chromium": "^1.5.513",
+        "node-releases": "^2.0.70",
         "update-browserslist-db": "^1.4.0"
       },
       "bin": {
@@ -8576,9 +8576,9 @@
       "license": "MIT"
     },
     "node_modules/tinyexec": {
-      "version": "1.5.1",
-      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.5.1.tgz",
-      "integrity": "sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==",
+      "version": "1.6.0",
+      "resolved": "https://registry.npmjs.org/tinyexec/-/tinyexec-1.6.0.tgz",
+      "integrity": "sha512-0NVlXz0MHQ2c6UkCEgasj3w0M8hMj3KBF1Gy35yH0yJtOowfcoRj3pei9jZYJz5a4Z4MMLL/S7/5d2Tg0fX4Cw==",
       "dev": true,
       "license": "MIT",
       "engines": {
@@ -8613,22 +8613,22 @@
       }
     },
     "node_modules/tldts": {
-      "version": "7.6.9",
-      "resolved": "https://registry.npmjs.org/tldts/-/tldts-7.6.9.tgz",
-      "integrity": "sha512-+fZ1JHVP1v8QVngQV2sh6E3gajCG6xB3rw8gteAud/JzE7zQn8THIA44Dtgz5maH7sjXpc6MHa5d7Q3QWBlCiQ==",
+      "version": "7.6.10",
+      "resolved": "https://registry.npmjs.org/tldts/-/tldts-7.6.10.tgz",
+      "integrity": "sha512-wtF8fVtodOhD/V/JmDIE9HrE1y6tTaLWlCQXHiJ3C7dMEMQqd6QPVMnY4zHlYaLwHZ27vrNSMkb2HAGgPobH7Q==",
       "dev": true,
       "license": "MIT",
       "dependencies": {
-        "tldts-core": "^7.6.9"
+        "tldts-core": "^7.6.10"
       },
       "bin": {
         "tldts": "bin/cli.js"
       }
     },
     "node_modules/tldts-core": {
-      "version": "7.6.9",
-      "resolved": "https://registry.npmjs.org/tldts-core/-/tldts-core-7.6.9.tgz",
-      "integrity": "sha512-Zg/E+Ea4gdr/IyTKRb6oZIR5e5DmtHZxwaYZTd1reO0zF68TgmFBbBlVmmewzmT+qpFZ9U9jKKR/eLlThcBhjQ==",
+      "version": "7.6.10",
+      "resolved": "https://registry.npmjs.org/tldts-core/-/tldts-core-7.6.10.tgz",
+      "integrity": "sha512-vzgx1/xfJPXPeq9CsQn1iWvAAlwRiMuy62EXUNo8Sxgb5T2BHKhSt0uFLmx0OCTIECZS5qwaRz1IdolM4UneRA==",
       "dev": true,
       "license": "MIT"
     },
