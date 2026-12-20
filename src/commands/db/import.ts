@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 
 import { Args, Command, Flags } from '@oclif/core'
+import { CLI_COMMAND } from '#cli-command'
 
 import { importDatabaseDump, isValidRuntimeEnvironment } from '../../lib/platform.js'
 import { ui } from '../../lib/ui.js'
@@ -56,7 +57,7 @@ export default class DbImportCmd extends Command {
       raw.subarray(0, PGDMP_MAGIC.length).toString('ascii') !== PGDMP_MAGIC
     ) {
       this.error(
-        `Invalid dump format in "${args.file}": missing PGDMP header. Export with \`pg_dump -Fc\` (custom format). For plain SQL or custom scripts, use \`mlcl run\`.`,
+        `Invalid dump format in "${args.file}": missing PGDMP header. Export with \`pg_dump -Fc\` (custom format). For plain SQL or custom scripts, use \`${CLI_COMMAND} run\`.`,
       )
     }
 

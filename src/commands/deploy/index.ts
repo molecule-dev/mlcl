@@ -25,8 +25,7 @@ export default class Deploy extends Command {
   static override flags = {
     project: Flags.string({ char: 'p', description: 'molecule.dev project id', required: true }),
     env: Flags.string({
-      description: 'Target deploy environment (prod, staging, or custom name)',
-      default: 'prod',
+      description: 'Target deploy environment (defaults to prod; accepts staging or a custom name)',
     }),
     hosting: Flags.option({
       options: ['auto', 'static', 'machine'] as const,
@@ -40,18 +39,19 @@ export default class Deploy extends Command {
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(Deploy)
-    const env = flags.env.trim().toLowerCase()
-    if (!isValidDeployEnvironment(env)) {
+    const explicitEnv = flags.env?.trim().toLowerCase()
+    if (explicitEnv !== undefined && !isValidDeployEnvironment(explicitEnv)) {
       this.error(
         `Invalid deploy environment "${flags.env}". Use "prod", "staging", or a lowercase name matching ^[a-z][a-z0-9-]{0,31}$ (not ending with "-").`,
       )
     }
+    const env = explicitEnv ?? 'prod'
     await requireAuth()
 
     this.log(ui.dim(`Triggering deploy (${env})…`))
     const deployment = await createDeployment(flags.project, undefined, {
       hosting: flags.hosting,
-      environment: env,
+      ...(explicitEnv ? { environment: explicitEnv } : {}),
     })
     this.log(
       `${ui.check('Deployment started')} ${ui.id(deployment.id)} ${ui.dim(`(${deployment.status})`)}`,
