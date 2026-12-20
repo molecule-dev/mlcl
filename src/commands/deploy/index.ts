@@ -1,7 +1,12 @@
 import { Command, Flags } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 
-import { createDeployment, DEPLOY_STATUS_LOGIN_EXIT, getDeployment } from '../../lib/platform.js'
+import {
+  createDeployment,
+  DEPLOY_STATUS_LOGIN_EXIT,
+  getDeployment,
+  isValidDeployEnvironment,
+} from '../../lib/platform.js'
 import { LoginRequiredError } from '../../lib/platform-login.js'
 import { setTelemetryContext } from '../../lib/telemetry.js'
 import { ui } from '../../lib/ui.js'
@@ -13,11 +18,16 @@ export default class Deploy extends Command {
 
   static override examples = [
     '<%= config.bin %> deploy --project <id>',
+    '<%= config.bin %> deploy --project <id> --env staging --follow',
     '<%= config.bin %> deploy --project <id> --follow',
   ]
 
   static override flags = {
     project: Flags.string({ char: 'p', description: 'molecule.dev project id', required: true }),
+    env: Flags.string({
+      description: 'Target deploy environment (prod, staging, or custom name)',
+      default: 'prod',
+    }),
     hosting: Flags.option({
       options: ['auto', 'static', 'machine'] as const,
       description: 'Choose the hosting target for this deployment',
@@ -30,10 +40,19 @@ export default class Deploy extends Command {
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(Deploy)
+    const env = flags.env.trim().toLowerCase()
+    if (!isValidDeployEnvironment(env)) {
+      this.error(
+        `Invalid deploy environment "${flags.env}". Use "prod", "staging", or a lowercase name matching ^[a-z][a-z0-9-]{0,31}$ (not ending with "-").`,
+      )
+    }
     await requireAuth()
 
-    this.log(ui.dim('Triggering deploy…'))
-    const deployment = await createDeployment(flags.project, undefined, { hosting: flags.hosting })
+    this.log(ui.dim(`Triggering deploy (${env})…`))
+    const deployment = await createDeployment(flags.project, undefined, {
+      hosting: flags.hosting,
+      environment: env,
+    })
     this.log(
       `${ui.check('Deployment started')} ${ui.id(deployment.id)} ${ui.dim(`(${deployment.status})`)}`,
     )

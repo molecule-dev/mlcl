@@ -16,6 +16,9 @@ export default class DomainListCmd extends Command {
     await requireAuth()
     const domains = await listDomains(flags.project)
     this.log(ui.heading(`${domains.length} domains`))
-    for (const d of domains) this.log(`  ${d.domain}  ${d.verified ? 'verified' : 'unverified'}`)
+    for (const d of domains) {
+      const verified = d.verified || d.status === 'verified' ? 'verified' : 'unverified'
+      this.log(`  ${d.domain}  ${ui.dim(d.environment ?? 'prod')}  ${verified}`)
+    }
   }
 }

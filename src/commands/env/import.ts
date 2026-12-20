@@ -13,7 +13,7 @@ import {
   redactImportPlan,
 } from '../../lib/env-import.js'
 import { defaultEnvPath, loadEnvFile, saveEnvFile, setEnvValue } from '../../lib/env-store.js'
-import { type PlatformEnvScope, putProjectEnv } from '../../lib/platform.js'
+import { isValidEnvironmentName, type PlatformEnvScope, putProjectEnv } from '../../lib/platform.js'
 import { ui } from '../../lib/ui.js'
 import { requireAuth } from '../../shared/project-flag.js'
 
@@ -70,8 +70,8 @@ export default class EnvImport extends Command {
       description: 'molecule.dev project id (required with --push)',
     }),
     scope: Flags.string({
-      description: 'Platform environment scope when using --push (all, dev, or prod)',
-      options: ['all', 'dev', 'prod'],
+      description:
+        'Platform environment scope when using --push (all, dev, staging, prod, or custom lowercase name)',
       default: 'all',
     }),
     json: Flags.boolean({
@@ -88,6 +88,12 @@ export default class EnvImport extends Command {
     }
     if (flags.push && !flags.project) {
       this.error('--push requires --project <id>')
+    }
+    const rawScope = flags.scope.trim().toLowerCase()
+    if (!isValidEnvironmentName(rawScope)) {
+      this.error(
+        `Invalid environment scope "${flags.scope}". Use all, dev, staging, prod, or a lowercase name matching ^[a-z][a-z0-9-]{0,31}$ (not ending with "-").`,
+      )
     }
 
     const customMaps = parseCustomMaps(flags.map ?? [])
@@ -119,7 +125,7 @@ export default class EnvImport extends Command {
     })
 
     const redacted = redactImportPlan(plan)
-    const scope = flags.scope as PlatformEnvScope
+    const scope = rawScope as PlatformEnvScope
 
     if (!flags['dry-run'] && plan.apply.length > 0) {
       if (flags.push && flags.project) {

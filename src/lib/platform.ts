@@ -151,7 +151,34 @@ export function listProjects(token?: string): Promise<PlatformProject[]> {
   return request('/projects', { token })
 }
 
-export type PlatformEnvScope = 'all' | 'dev' | 'prod'
+export type PlatformEnvScope = 'all' | 'dev' | 'staging' | 'prod' | (string & {})
+
+const ENV_NAME_RE = /^[a-z][a-z0-9-]{0,31}$/
+const FORBIDDEN_ENV_NAMES = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'tostring',
+  'valueof',
+])
+
+/** Whether `value` is a valid environment scope name (`all`, `dev`, `staging`, `prod`, or custom lowercase label). */
+export function isValidEnvironmentName(value: string): boolean {
+  if (!ENV_NAME_RE.test(value)) return false
+  if (value.endsWith('-')) return false
+  if (FORBIDDEN_ENV_NAMES.has(value)) return false
+  return true
+}
+
+/** Whether `value` is a valid runtime environment (`dev`, `staging`, `prod`, or custom — not `all`). */
+export function isValidRuntimeEnvironment(value: string): boolean {
+  return isValidEnvironmentName(value) && value !== 'all'
+}
+
+/** Whether `value` is a valid deploy environment (`prod`, `staging`, or custom — not `all` or `dev`). */
+export function isValidDeployEnvironment(value: string): boolean {
+  return isValidEnvironmentName(value) && value !== 'all' && value !== 'dev'
+}
 
 export interface PlatformEnvVar {
   key: string
@@ -228,6 +255,7 @@ export function putProjectEnv(
 export interface PlatformDeployment {
   id: string
   status: string
+  environment?: string
   createdAt?: string
   /** The deployment's public address, set by the platform once it is ready. */
   url?: string | null
@@ -235,16 +263,19 @@ export interface PlatformDeployment {
   liveUrl?: string
 }
 
-/** POST /projects/:id/deployments — trigger a production deploy (builds in the sandbox, launches the runtime container). */
+/** POST /projects/:id/deployments — trigger a production/staging deploy (builds in the sandbox, launches the runtime container). */
 export function createDeployment(
   projectId: string,
   token?: string,
-  options: { hosting?: 'auto' | 'static' | 'machine' } = {},
+  options: { hosting?: 'auto' | 'static' | 'machine'; environment?: string } = {},
 ): Promise<PlatformDeployment> {
+  const body: { hosting?: 'auto' | 'static' | 'machine'; environment?: string } = {}
+  if (options.hosting !== undefined) body.hosting = options.hosting
+  if (options.environment !== undefined) body.environment = options.environment
   // The platform wraps the row in `{ data }`; older builds returned it bare.
   return request<{ data?: PlatformDeployment } & PlatformDeployment>(
     `/projects/${projectId}/deployments`,
-    { method: 'POST', body: { hosting: options.hosting }, token },
+    { method: 'POST', body, token },
   ).then((r) => r.data ?? r)
 }
 
@@ -476,9 +507,11 @@ export function gitPull(projectId: string, token?: string): Promise<unknown> {
 export async function listDeployments(
   projectId: string,
   token?: string,
+  options: { environment?: string } = {},
 ): Promise<PlatformDeployment[]> {
+  const query = options.environment ? `?environment=${encodeURIComponent(options.environment)}` : ''
   return unwrapRows<PlatformDeployment>(
-    await request<unknown>(`/projects/${projectId}/deployments`, { token }),
+    await request<unknown>(`/projects/${projectId}/deployments${query}`, { token }),
   )
 }
 
@@ -515,6 +548,7 @@ export function applyWorkflow(
 export interface CustomDomain {
   id: string
   domain: string
+  environment?: string
   verified?: boolean
   status?: string
 }
@@ -526,12 +560,22 @@ export async function listDomains(projectId: string, token?: string): Promise<Cu
   )
 }
 
-export function addDomain(
+export async function addDomain(
   projectId: string,
   domain: string,
   token?: string,
+  options: { environment?: string } = {},
 ): Promise<CustomDomain> {
-  return request(`/projects/${projectId}/domains`, { method: 'POST', body: { domain }, token })
+  const body: { domain: string; environment?: string } = { domain }
+  if (options.environment) body.environment = options.environment
+  const raw = await request<{ domain?: CustomDomain | string } & Partial<CustomDomain>>(
+    `/projects/${projectId}/domains`,
+    { method: 'POST', body, token },
+  )
+  if (raw && typeof raw.domain === 'object' && raw.domain !== null) {
+    return raw.domain as CustomDomain
+  }
+  return raw as CustomDomain
 }
 
 export function verifyDomain(
@@ -739,8 +783,18 @@ export async function listBackups(projectId: string, token?: string): Promise<Db
   )
 }
 
-export function createBackup(projectId: string, token?: string): Promise<DbBackup> {
-  return request(`/projects/${projectId}/database/backups`, { method: 'POST', body: {}, token })
+export async function createBackup(
+  projectId: string,
+  token?: string,
+  options: { env?: string } = {},
+): Promise<DbBackup> {
+  const body: { env?: string } = {}
+  if (options.env) body.env = options.env
+  const raw = await request<{ data?: DbBackup } & DbBackup>(
+    `/projects/${projectId}/database/backups`,
+    { method: 'POST', body, token },
+  )
+  return raw.data ?? raw
 }
 
 export function restoreBackup(
@@ -844,11 +898,17 @@ export async function listActivities(projectId: string, token?: string): Promise
 export interface VaultSecret {
   key: string
   description?: string
+  environment?: string
   createdAt?: string
 }
 
-export async function listVault(projectId: string, token?: string): Promise<VaultSecret[]> {
-  const raw = (await request<unknown>(`/projects/${projectId}/vault`, { token })) as {
+export async function listVault(
+  projectId: string,
+  token?: string,
+  options: { environment?: PlatformEnvScope } = {},
+): Promise<VaultSecret[]> {
+  const query = options.environment ? `?environment=${encodeURIComponent(options.environment)}` : ''
+  const raw = (await request<unknown>(`/projects/${projectId}/vault${query}`, { token })) as {
     secrets?: VaultSecret[]
     data?: VaultSecret[]
   }
@@ -860,10 +920,13 @@ export function setVaultSecret(
   key: string,
   value: string,
   token?: string,
+  options: { environment?: PlatformEnvScope } = {},
 ): Promise<unknown> {
+  const body: { value: string; environment?: PlatformEnvScope } = { value }
+  if (options.environment) body.environment = options.environment
   return request(`/projects/${projectId}/vault/${encodeURIComponent(key)}`, {
     method: 'PUT',
-    body: { value },
+    body,
     token,
   })
 }
@@ -872,8 +935,10 @@ export function deleteVaultSecret(
   projectId: string,
   key: string,
   token?: string,
+  options: { environment?: PlatformEnvScope } = {},
 ): Promise<unknown> {
-  return request(`/projects/${projectId}/vault/${encodeURIComponent(key)}`, {
+  const query = options.environment ? `?environment=${encodeURIComponent(options.environment)}` : ''
+  return request(`/projects/${projectId}/vault/${encodeURIComponent(key)}${query}`, {
     method: 'DELETE',
     token,
   })
@@ -987,15 +1052,23 @@ export function putProductionRoutingCanary(projectId: string): Promise<{ project
 // ── Cloud DB inspection ──────────────────────────────────────────────────────
 
 export interface DatabaseInfo {
+  env?: string
   host?: string
   port?: number
   database?: string
   username?: string
+  user?: string
   passwordMasked?: string
+  maskedUrl?: string
 }
 
-export async function getDatabaseInfo(projectId: string, token?: string): Promise<DatabaseInfo> {
-  const raw = await request<unknown>(`/projects/${projectId}/database`, { token })
+export async function getDatabaseInfo(
+  projectId: string,
+  token?: string,
+  options: { env?: string } = {},
+): Promise<DatabaseInfo> {
+  const query = options.env ? `?env=${encodeURIComponent(options.env)}` : ''
+  const raw = await request<unknown>(`/projects/${projectId}/database${query}`, { token })
   return (raw as { props?: DatabaseInfo }).props ?? (raw as DatabaseInfo)
 }
 
@@ -1007,9 +1080,11 @@ export interface DatabaseTable {
 export async function getDatabaseTables(
   projectId: string,
   token?: string,
+  options: { env?: string } = {},
 ): Promise<DatabaseTable[]> {
+  const query = options.env ? `?env=${encodeURIComponent(options.env)}` : ''
   return unwrapRows<DatabaseTable>(
-    await request<unknown>(`/projects/${projectId}/database/tables`, { token }),
+    await request<unknown>(`/projects/${projectId}/database/tables${query}`, { token }),
     'tables',
   )
 }
@@ -1018,8 +1093,11 @@ export function queryDatabase(
   projectId: string,
   sql: string,
   token?: string,
+  options: { env?: string } = {},
 ): Promise<{ rows?: unknown[]; error?: string }> {
-  return request(`/projects/${projectId}/database/query`, { method: 'POST', body: { sql }, token })
+  const body: { sql: string; env?: string } = { sql }
+  if (options.env) body.env = options.env
+  return request(`/projects/${projectId}/database/query`, { method: 'POST', body, token })
 }
 
 // ── Account deletion + GDPR export ──────────────────────────────────────────
@@ -1318,9 +1396,15 @@ export interface LogLine {
   service?: string
 }
 
-export async function getLogs(projectId: string, tail = 100, token?: string): Promise<LogLine[]> {
+export async function getLogs(
+  projectId: string,
+  tail = 100,
+  token?: string,
+  options: { env?: string } = {},
+): Promise<LogLine[]> {
+  const envQuery = options.env ? `&env=${encodeURIComponent(options.env)}` : ''
   return unwrapRows<LogLine>(
-    await request<unknown>(`/projects/${projectId}/logs?tail=${tail}`, { token }),
+    await request<unknown>(`/projects/${projectId}/logs?tail=${tail}${envQuery}`, { token }),
     'logs',
   )
 }
@@ -1330,8 +1414,15 @@ export async function streamLogs(
   projectId: string,
   onLine: (line: LogLine) => void,
   token?: string,
+  options: { env?: string } = {},
 ): Promise<void> {
-  const response = await platformFetch(`/projects/${projectId}/logs/stream`, {}, 600_000, token)
+  const envQuery = options.env ? `?env=${encodeURIComponent(options.env)}` : ''
+  const response = await platformFetch(
+    `/projects/${projectId}/logs/stream${envQuery}`,
+    {},
+    600_000,
+    token,
+  )
   if (!response.ok) await readResponse<never>(response)
   if (!response.body) throw new PlatformApiError(response.status, 'log stream failed')
   const reader = response.body.getReader()
@@ -1421,4 +1512,221 @@ export async function getAiModels(token?: string): Promise<AiModel[]> {
 export async function getChatUsage(projectId: string, token?: string): Promise<unknown> {
   const raw = await request<unknown>(`/projects/${projectId}/chat-usage`, { token })
   return (raw as { props?: unknown }).props ?? raw
+}
+
+// ── Environments ────────────────────────────────────────────────────────────
+
+export interface PlatformEnvironment {
+  environment: string
+  status: string
+  url: string | null
+  hostnameLabel?: string | null
+  hostingTarget?: string
+  servedDeploymentId?: string | null
+  updatedAt?: string | null
+  domains?: Array<{ domain: string; status: string }>
+}
+
+/** GET /projects/:id/environments — list active/deployed environments and their live URLs. */
+export async function listEnvironments(
+  projectId: string,
+  token?: string,
+): Promise<PlatformEnvironment[]> {
+  return unwrapRows<PlatformEnvironment>(
+    await request<unknown>(`/projects/${projectId}/environments`, { token }),
+    'environments',
+  )
+}
+
+// ── Proxy routes & linkable backends ────────────────────────────────────────
+
+export interface ProxyRouteRule {
+  pathPrefix: string
+  target?: string
+  targetProjectId?: string
+  targetEnvironment?: string
+  stripPrefix?: boolean
+  rewriteCookies?: boolean
+}
+
+export interface ResolvedProxyRoute {
+  pathPrefix: string
+  target: string
+  stripPrefix: boolean
+  rewriteCookies: boolean
+}
+
+export interface ProxyRoutesResponse {
+  environment: string
+  routes: ProxyRouteRule[]
+  resolved: ResolvedProxyRoute[]
+  scopes: Record<string, ProxyRouteRule[]>
+}
+
+export interface LinkableBackendProject {
+  id: string
+  name: string
+  slug: string
+  projectType: string | null
+  environments: Array<{
+    environment: string
+    url: string
+    status: string
+    customDomains: string[]
+  }>
+}
+
+/** GET /projects/:id/proxy-routes?environment=... — list raw and resolved proxy routes for one scope. */
+export function listProxyRoutes(
+  projectId: string,
+  environment: PlatformEnvScope = 'all',
+  token?: string,
+): Promise<ProxyRoutesResponse> {
+  const query = `?environment=${encodeURIComponent(environment)}`
+  return request<ProxyRoutesResponse>(`/projects/${projectId}/proxy-routes${query}`, { token })
+}
+
+/** PUT /projects/:id/proxy-routes — replace proxy routes for one environment scope. */
+export function putProxyRoutes(
+  projectId: string,
+  environment: PlatformEnvScope,
+  routes: ProxyRouteRule[],
+  token?: string,
+): Promise<ProxyRoutesResponse & { ok?: boolean }> {
+  return request<ProxyRoutesResponse & { ok?: boolean }>(`/projects/${projectId}/proxy-routes`, {
+    method: 'PUT',
+    body: { environment, routes },
+    token,
+  })
+}
+
+/** GET /projects/:id/linkable-backends — list same-team/org backend projects eligible as proxy targets. */
+export async function listLinkableBackends(
+  projectId: string,
+  token?: string,
+): Promise<LinkableBackendProject[]> {
+  return unwrapRows<LinkableBackendProject>(
+    await request<unknown>(`/projects/${projectId}/linkable-backends`, { token }),
+    'backends',
+  )
+}
+
+// ── One-off production / staging jobs ───────────────────────────────────────
+
+export type ProductionJobStatus = 'running' | 'succeeded' | 'failed' | 'cancelled' | 'timed_out'
+
+export interface ProductionJob {
+  id: string
+  projectId: string
+  userId?: string | null
+  environment: string
+  command: string
+  cwd?: string | null
+  status: ProductionJobStatus
+  exitCode: number | null
+  targetContainerId?: string | null
+  outputTail?: string | null
+  error?: string | null
+  startedAt?: string
+  completedAt?: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface StartProductionJobInput {
+  command: string
+  environment?: string
+  cwd?: string
+  timeoutMs?: number
+}
+
+export interface ProductionJobDetail {
+  job: ProductionJob
+  output: string
+}
+
+/** POST /projects/:id/jobs — start a one-off job inside a deployed environment. */
+export async function startProductionJob(
+  projectId: string,
+  body: StartProductionJobInput,
+  token?: string,
+): Promise<ProductionJob> {
+  const raw = await request<{ job?: ProductionJob; data?: ProductionJob } & ProductionJob>(
+    `/projects/${projectId}/jobs`,
+    { method: 'POST', body, token },
+  )
+  return raw.job ?? raw.data ?? raw
+}
+
+/** GET /projects/:id/jobs — list recent jobs (optionally filtered by environment). */
+export async function listProductionJobs(
+  projectId: string,
+  environment?: string,
+  token?: string,
+): Promise<ProductionJob[]> {
+  const query = environment ? `?environment=${encodeURIComponent(environment)}` : ''
+  return unwrapRows<ProductionJob>(
+    await request<unknown>(`/projects/${projectId}/jobs${query}`, { token }),
+    'jobs',
+  )
+}
+
+/** GET /projects/:id/jobs/:jobId — poll a job's status and accumulated output. */
+export async function getProductionJob(
+  projectId: string,
+  jobId: string,
+  token?: string,
+): Promise<ProductionJobDetail> {
+  const raw = await request<
+    { job?: ProductionJob; data?: ProductionJob; output?: string } & ProductionJob
+  >(`/projects/${projectId}/jobs/${encodeURIComponent(jobId)}`, { token })
+  const job = raw.job ?? raw.data ?? raw
+  const output = typeof raw.output === 'string' ? raw.output : (job.outputTail ?? '')
+  return { job, output }
+}
+
+/** POST /projects/:id/jobs/:jobId/cancel — cancel a running job. */
+export async function cancelProductionJob(
+  projectId: string,
+  jobId: string,
+  token?: string,
+): Promise<ProductionJob> {
+  const raw = await request<{ job?: ProductionJob; data?: ProductionJob } & ProductionJob>(
+    `/projects/${projectId}/jobs/${encodeURIComponent(jobId)}/cancel`,
+    { method: 'POST', body: {}, token },
+  )
+  return raw.job ?? raw.data ?? raw
+}
+
+// ── Database dump import ────────────────────────────────────────────────────
+
+export interface ImportDatabaseDumpInput {
+  env?: string
+  environment?: string
+  confirm: true
+  dumpBase64: string
+}
+
+export interface ImportDatabaseDumpResult {
+  imported: boolean
+  env: string
+  sizeBytes: number
+}
+
+/** POST /projects/:id/database/import — restore a PostgreSQL custom-format dump (`pg_dump -Fc`). */
+export async function importDatabaseDump(
+  projectId: string,
+  body: ImportDatabaseDumpInput,
+  token?: string,
+): Promise<ImportDatabaseDumpResult> {
+  const raw = await request<{ data?: ImportDatabaseDumpResult } & ImportDatabaseDumpResult>(
+    `/projects/${projectId}/database/import`,
+    {
+      method: 'POST',
+      body,
+      token,
+      timeoutMs: 5 * 60_000,
+    },
+  )
+  return raw.data ?? raw
 }

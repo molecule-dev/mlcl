@@ -3,7 +3,7 @@ import { Command, Flags } from '@oclif/core'
 import { detectLocalEnvVars } from '../../lib/env-detect.js'
 import { filterPushableEnvEntries } from '../../lib/env-import.js'
 import { loadEnvFile } from '../../lib/env-store.js'
-import { type PlatformEnvScope, putProjectEnv } from '../../lib/platform.js'
+import { isValidEnvironmentName, type PlatformEnvScope, putProjectEnv } from '../../lib/platform.js'
 import { ui } from '../../lib/ui.js'
 import { requireAuth } from '../../shared/project-flag.js'
 import { envPath } from './list.js'
@@ -25,8 +25,8 @@ export default class EnvPush extends Command {
       description: 'Comma-separated allowlist of keys to push (default: all pushable set keys)',
     }),
     scope: Flags.string({
-      description: 'Platform environment scope for the values (all = shared, dev, or prod)',
-      options: ['all', 'dev', 'prod'],
+      description:
+        'Platform environment scope for the values (all = shared, dev, staging, prod, or custom lowercase name)',
       default: 'all',
     }),
     app: Flags.boolean({
@@ -72,7 +72,13 @@ export default class EnvPush extends Command {
     })
 
     const pushedKeys = Object.keys(values)
-    const scope = flags.scope as PlatformEnvScope
+    const rawScope = flags.scope.trim().toLowerCase()
+    if (!isValidEnvironmentName(rawScope)) {
+      this.error(
+        `Invalid environment scope "${flags.scope}". Use all, dev, staging, prod, or a lowercase name matching ^[a-z][a-z0-9-]{0,31}$ (not ending with "-").`,
+      )
+    }
+    const scope = rawScope as PlatformEnvScope
 
     if (pushedKeys.length === 0) {
       if (skipped.length > 0) {

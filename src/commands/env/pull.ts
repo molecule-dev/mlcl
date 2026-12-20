@@ -2,7 +2,7 @@ import { Command, Flags } from '@oclif/core'
 
 import { encodeEnvSingleLine } from '../../lib/env-import.js'
 import { loadEnvFile, saveEnvFile, setEnvValue } from '../../lib/env-store.js'
-import { getProjectEnv, type PlatformEnvScope } from '../../lib/platform.js'
+import { getProjectEnv, isValidEnvironmentName, type PlatformEnvScope } from '../../lib/platform.js'
 import { ui } from '../../lib/ui.js'
 import { requireAuth } from '../../shared/project-flag.js'
 import { envPath } from './list.js'
@@ -19,8 +19,8 @@ export default class EnvPull extends Command {
   static override flags = {
     project: Flags.string({ char: 'p', description: 'molecule.dev project id', required: true }),
     scope: Flags.string({
-      description: 'Platform environment scope to pull (all, dev, or prod)',
-      options: ['all', 'dev', 'prod'],
+      description:
+        'Platform environment scope to pull (all, dev, staging, prod, or custom lowercase name)',
       default: 'all',
     }),
     app: Flags.boolean({
@@ -31,8 +31,14 @@ export default class EnvPull extends Command {
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(EnvPull)
+    const rawScope = flags.scope.trim().toLowerCase()
+    if (!isValidEnvironmentName(rawScope)) {
+      this.error(
+        `Invalid environment scope "${flags.scope}". Use all, dev, staging, prod, or a lowercase name matching ^[a-z][a-z0-9-]{0,31}$ (not ending with "-").`,
+      )
+    }
     await requireAuth()
-    const scope = flags.scope as PlatformEnvScope
+    const scope = rawScope as PlatformEnvScope
     const remote = await getProjectEnv(flags.project, undefined, { environment: scope, raw: true })
     const file = loadEnvFile(envPath(flags.app))
     let applied = 0
