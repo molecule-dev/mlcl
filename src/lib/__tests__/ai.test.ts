@@ -66,7 +66,7 @@ describe('ai', () => {
 
       expect(mockCreate).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'claude-sonnet-5-5',
+          model: 'claude-sonnet-5-6',
           max_tokens: 8192,
           system: 'system prompt',
           messages: [
