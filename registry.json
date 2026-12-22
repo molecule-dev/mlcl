@@ -144256,7 +144256,6 @@
       "base64-js@1.5.1": null,
       "bcryptjs@3.0.3": null,
       "better-sqlite3@13.0.3": ">=22",
-      "bullmq@5.81.3": ">=12.22.0",
       "bullmq@6.9.0": ">=14.18.0",
       "busboy@1.6.0": ">=10.16.0",
       "casbin@5.51.1": null,
