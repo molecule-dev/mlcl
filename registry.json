@@ -15635,7 +15635,8 @@
       "runtimeDependencies": [
         "@molecule/api-bond",
         "@molecule/api-cron",
-        "bullmq"
+        "bullmq",
+        "ioredis"
       ],
       "moleculePeers": [
         "@molecule/api-bond",
@@ -15643,7 +15644,8 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "bullmq": "5.81.3"
+          "bullmq": "6.9.0",
+          "ioredis": "5.11.1"
         },
         "peerDependencies": {}
       },
@@ -16226,7 +16228,7 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "mysql2": "3.24.6"
+          "mysql2": "3.27.0"
         },
         "peerDependencies": {}
       },
@@ -22115,7 +22117,7 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "jimp": "1.6.1"
+          "jimp": "2.3.1"
         },
         "peerDependencies": {}
       },
@@ -35070,7 +35072,8 @@
         "@molecule/api-bond",
         "@molecule/api-queue",
         "@molecule/api-secrets",
-        "bullmq"
+        "bullmq",
+        "ioredis"
       ],
       "moleculePeers": [
         "@molecule/api-bond",
@@ -35079,7 +35082,8 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "bullmq": "5.81.3"
+          "bullmq": "6.9.0",
+          "ioredis": "5.11.1"
         },
         "peerDependencies": {}
       },
