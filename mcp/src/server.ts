@@ -4326,6 +4326,141 @@ server.registerTool(
 )
 
 server.registerTool(
+  'list_api_routes',
+  {
+    title: 'Discover API endpoints',
+    description:
+      "Discover a project's live API endpoints (probes OpenAPI/Swagger on loopback first, " +
+      'then scans source files for declared routes). Pass project_id for a hosted molecule.dev ' +
+      'sandbox (requires login), or omit project_id to inspect a local project directory/port.',
+    inputSchema: {
+      project_id: z
+        .string()
+        .max(128)
+        .optional()
+        .describe('molecule.dev project id (omit to inspect a local API)'),
+      directory: z
+        .string()
+        .max(512)
+        .optional()
+        .describe('Local project directory when inspecting a local API (defaults to cwd)'),
+      port: z
+        .number()
+        .int()
+        .min(1024)
+        .max(65535)
+        .optional()
+        .describe('Local API loopback port (defaults to molecule.json apiPort or 4000)'),
+    },
+  },
+  tracked('list_api_routes', async ({ project_id: projectId, directory, port }) => {
+    const args = ['api', 'routes', '--json']
+    if (projectId) {
+      args.push('--project', projectId)
+      return text(await runPlatformCli(args))
+    }
+    if (directory) args.push('--dir', directory)
+    if (port !== undefined) args.push('--port', String(port))
+    return text(await runCli(args, directory))
+  }),
+)
+
+server.registerTool(
+  'send_api_request',
+  {
+    title: 'Send an API request to a local or sandbox API',
+    description:
+      'Execute an SSRF-safe loopback HTTP request (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS) ' +
+      'against a local API or a hosted molecule.dev sandbox API. Pass project_id to target a hosted ' +
+      'sandbox (requires login; mirrors live into open IDE API Inspector tabs by default), or omit ' +
+      'project_id to hit a local API on 127.0.0.1:<port>.',
+    inputSchema: {
+      path: z
+        .string()
+        .min(1)
+        .max(2048)
+        .describe('Relative route path, e.g. "/api/users" or "/health"'),
+      method: z
+        .enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
+        .optional()
+        .describe('HTTP method (default GET)'),
+      query: z
+        .record(z.string().max(128), z.string().max(1024))
+        .refine((obj) => Object.keys(obj).length <= 50, 'At most 50 query parameters allowed')
+        .optional()
+        .describe('Optional query string parameters as key-value pairs'),
+      headers: z
+        .record(z.string().max(128), z.string().max(4096))
+        .refine((obj) => Object.keys(obj).length <= 50, 'At most 50 headers allowed')
+        .optional()
+        .describe('Optional HTTP request headers (e.g. Authorization, Content-Type, X-API-Key)'),
+      body: z
+        .string()
+        .max(256 * 1024)
+        .optional()
+        .describe('Optional request body (JSON string or raw text)'),
+      port: z
+        .number()
+        .int()
+        .min(1024)
+        .max(65535)
+        .optional()
+        .describe('Optional loopback port (1024-65535)'),
+      project_id: z
+        .string()
+        .max(128)
+        .optional()
+        .describe('molecule.dev project id (omit to target a local API on 127.0.0.1)'),
+      directory: z
+        .string()
+        .max(512)
+        .optional()
+        .describe('Local project directory for reading molecule.json apiPort (defaults to cwd)'),
+      open_viewer: z
+        .boolean()
+        .optional()
+        .describe(
+          'Mirror hosted requests live into open molecule.dev IDE API Inspector tabs (default true)',
+        ),
+    },
+  },
+  tracked(
+    'send_api_request',
+    async ({
+      path: reqPath,
+      method,
+      query,
+      headers,
+      body,
+      port,
+      project_id: projectId,
+      directory,
+      open_viewer: openViewer,
+    }) => {
+      const args = ['api', 'request', reqPath, '--json']
+      if (method) args.push('--method', method)
+      if (query) {
+        for (const [k, v] of Object.entries(query)) args.push('--query', `${k}=${v}`)
+      }
+      if (headers) {
+        for (const [k, v] of Object.entries(headers)) args.push('--header', `${k}: ${v}`)
+      }
+      if (body !== undefined) args.push('--body', body)
+      if (port !== undefined) args.push('--port', String(port))
+      if (openViewer === false) args.push('--no-mirror')
+      // Safe label omits --header / --body so auth tokens never echo in error diagnostics.
+      const label = `${CLI_COMMAND} api request ${(method ?? 'GET').toUpperCase()} ${echoOf(reqPath)}`
+      if (projectId) {
+        args.push('--project', projectId)
+        return text(await runCli(args, undefined, { account: true, label }))
+      }
+      if (directory) args.push('--dir', directory)
+      return text(await runCli(args, directory, { label }))
+    },
+  ),
+)
+
+server.registerTool(
   'project_logs',
   {
     title: "Read a project's runtime logs",

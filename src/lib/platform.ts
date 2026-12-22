@@ -456,6 +456,55 @@ export function sandboxExec(
   })
 }
 
+export function getProjectApiRoutes(
+  projectId: string,
+  token?: string,
+): Promise<{
+  source: 'openapi' | 'routes' | 'default'
+  specPath?: string
+  title?: string
+  version?: string
+  endpoints: Array<{
+    method: string
+    path: string
+    summary?: string
+    tag?: string
+    sampleBody?: string
+  }>
+}> {
+  return request(`/projects/${projectId}/ops/routes`, { token })
+}
+
+export function sendProjectApiRequest(
+  projectId: string,
+  input: {
+    method?: string
+    path: string
+    query?: Record<string, string>
+    headers?: Record<string, string>
+    body?: string
+    port?: number
+    mirror?: boolean
+  },
+  token?: string,
+): Promise<{
+  ok: boolean
+  status: number
+  statusText: string
+  durationMs: number
+  headers: Record<string, string>
+  body: string
+  truncated: boolean
+  url: string
+  error?: string
+}> {
+  return request(`/projects/${projectId}/ops/request`, {
+    method: 'POST',
+    body: input,
+    token,
+  })
+}
+
 // ── Snapshots ────────────────────────────────────────────────────────────────
 
 export interface Snapshot {
