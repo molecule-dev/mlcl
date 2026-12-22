@@ -59,7 +59,7 @@
     "@molecule/app-theme-css-variables": "1.0.8",
     "@molecule/app-ui": "1.23.0",
     "@molecule/app-ui-react": "4.19.0",
-    "@molecule/app-ui-tailwind": "1.8.2",
+    "@molecule/app-ui-tailwind": "1.8.3",
     "marked": "14.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

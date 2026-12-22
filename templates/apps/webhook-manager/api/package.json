@@ -69,7 +69,7 @@
     "@molecule/api-push-notifications": "1.3.0",
     "@molecule/api-queue": "1.1.2",
     "@molecule/api-queue-memory": "1.0.6",
-    "@molecule/api-queue-redis": "1.1.4",
+    "@molecule/api-queue-redis": "1.1.5",
     "@molecule/api-rate-limit": "1.2.0",
     "@molecule/api-rate-limit-memory": "1.2.0",
     "@molecule/api-resource": "1.7.1",
