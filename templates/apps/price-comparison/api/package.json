@@ -36,7 +36,7 @@
     "@molecule/api-geolocation": "1.0.4",
     "@molecule/api-geolocation-nominatim": "1.0.3",
     "@molecule/api-http": "1.0.6",
-    "@molecule/api-http-axios": "1.0.6",
+    "@molecule/api-http-axios": "1.0.7",
     "@molecule/api-i18n": "1.0.7",
     "@molecule/api-jwt": "1.1.0",
     "@molecule/api-jwt-jsonwebtoken": "1.0.6",
