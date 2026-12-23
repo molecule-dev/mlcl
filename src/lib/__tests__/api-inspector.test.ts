@@ -197,6 +197,52 @@ describe('api-inspector (canonical mlcl module)', () => {
     }
   })
 
+  it('resolves multi-level Express sub-router mounts so router.post("/") never shows as bare "/api"', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-api-mounts-'))
+    try {
+      mkdirSync(join(dir, 'api', 'src', 'App'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(dir, 'api', 'src', 'server.ts'),
+        `import { router } from './App/router.js'\napp.use('/api', router)\napp.get('/health', ok)\n`,
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'App', 'router.ts'),
+        `import handlersRouter from '../handlers/index.js'\nimport billingRouter from '../handlers/billing.js'\nrouter.use(handlersRouter)\nrouter.use('/billing', billingRouter)\n`,
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'index.ts'),
+        `import todos from './todos.js'\nrouter.use('/todos', todos)\n`,
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'todos.ts'),
+        `router.get('/', list)\nrouter.post('/', create)\nrouter.post('/reorder', reorder)\nrouter.patch('/:id', update)\n`,
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'billing.ts'),
+        `router.get('/status', status)\n`,
+      )
+
+      const discovered = await discoverLocalApiRoutes({ dir, port: 59_992 })
+      const keys = discovered.endpoints.map((e) => `${e.method} ${e.path}`)
+      expect(keys).toEqual(
+        expect.arrayContaining([
+          'GET /health',
+          'GET /api/todos',
+          'POST /api/todos',
+          'POST /api/todos/reorder',
+          'PATCH /api/todos/:id',
+          'GET /api/billing/status',
+        ]),
+      )
+      // Never emit a bogus bare `/api` route for a mounted sub-router's `/` handler.
+      expect(keys).not.toContain('POST /api')
+      expect(keys).not.toContain('GET /api')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('stays byte-identical to molecule-dev/api/src/ai/api-inspector.ts when checked out beside mlcl', () => {
     const mlclPath = join(import.meta.dirname, '..', 'api-inspector.ts')
     const mdevPath = join(

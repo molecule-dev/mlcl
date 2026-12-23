@@ -448,18 +448,141 @@ export function scanSourceApiRoutes(
   }
   walk(rootDir, 0)
 
-  let apiPrefix = ''
+  const fileSet = new Set(files)
+  const fileSrc = new Map<string, string>()
+  for (const file of files) {
+    try {
+      const src = readFileSync(file, 'utf8')
+      if (src.length <= 256 * 1024) fileSrc.set(file, src)
+    } catch (_error) {
+      // Ignore unreadable source file.
+    }
+  }
+
+  const resolveImport = (fromFile: string, spec: string): string | null => {
+    if (!spec.startsWith('./') && !spec.startsWith('../')) return null
+    const baseDir = dirname(fromFile)
+    const stripped = spec.replace(/\.(?:[cm]?js|tsx?)$/, '')
+    const candidates = [
+      join(baseDir, spec),
+      join(baseDir, `${stripped}.ts`),
+      join(baseDir, `${stripped}.tsx`),
+      join(baseDir, `${stripped}.js`),
+      join(baseDir, `${stripped}.mjs`),
+      join(baseDir, `${stripped}.cjs`),
+      join(baseDir, stripped, 'index.ts'),
+      join(baseDir, stripped, 'index.js'),
+      join(baseDir, stripped, 'index.mjs'),
+    ]
+    for (const candidate of candidates) {
+      if (fileSet.has(candidate)) return candidate
+    }
+    return null
+  }
+
+  const parseImports = (file: string, src: string): Map<string, string> => {
+    const map = new Map<string, string>()
+    const importRe = /\bimport\s+(?:type\s+)?([\s\S]*?)\s+from\s+['"`]([^'"`]+)['"`]/g
+    let m: RegExpExecArray | null
+    while ((m = importRe.exec(src)) !== null) {
+      const clause = (m[1] ?? '').trim()
+      const spec = m[2] ?? ''
+      const target = resolveImport(file, spec)
+      if (!target) continue
+      const defMatch = clause.match(/^([A-Za-z_$][\w$]*)/)
+      if (defMatch?.[1]) map.set(defMatch[1], target)
+      const namedMatch = clause.match(/\{([\s\S]*?)\}/)
+      if (namedMatch?.[1]) {
+        for (const part of namedMatch[1].split(',')) {
+          const clean = part.trim().replace(/^type\s+/, '')
+          if (!clean) continue
+          const alias = clean.match(/\bas\s+([A-Za-z_$][\w$]*)$/)
+          const ident = alias?.[1] ?? clean.match(/^([A-Za-z_$][\w$]*)$/)?.[1]
+          if (ident) map.set(ident, target)
+        }
+      }
+    }
+    return map
+  }
+
+  const joinMount = (parent: string, seg: string): string => {
+    const cleanParent = parent === '/' ? '' : parent.replace(/\/+$/, '')
+    const cleanSeg = seg === '/' ? '' : seg.replace(/\/+$/, '')
+    if (!cleanParent) return cleanSeg
+    if (!cleanSeg) return cleanParent
+    return `${cleanParent}${cleanSeg.startsWith('/') ? cleanSeg : `/${cleanSeg}`}`.replace(
+      /\/+/g,
+      '/',
+    )
+  }
+
   const serverFile =
     files.find(
       (f) => dirname(f) === rootDir && /^(server|app|main|index)\.(ts|js|mjs)$/.test(basename(f)),
     ) ?? files.find((f) => /\/(server|app|main)\.(ts|js|mjs)$/.test(f))
-  if (serverFile) {
-    try {
-      const serverSrc = readFileSync(serverFile, 'utf8')
-      const m = serverSrc.match(/\.use\(\s*['"`](\/api(?:\/v\d+)?)['"`]\s*,\s*router\b/)
+
+  // Build sub-router mount edges (`router.use('/todos', todos)` and transparent `router.use(handlersRouter)`).
+  const mountEdges = new Map<string, Array<{ target: string; prefix: string }>>()
+  const mountWithPrefixRe =
+    /\b(?:app|router|server|fastify|r)\.use\(\s*['"`](\/[^'"`\s$]*)['"`]\s*,([^;)\n]+)\)/g
+  const mountBareRe = /\b(?:app|router|server|fastify|r)\.use\(\s*([A-Za-z_$][\w$]*)\s*\)/g
+  let apiPrefix = ''
+  for (const [file, src] of fileSrc) {
+    const imports = parseImports(file, src)
+    const edges: Array<{ target: string; prefix: string }> = []
+    if (file === serverFile) {
+      const m = src.match(/\.use\(\s*['"`](\/api(?:\/v\d+)?)['"`]\s*,\s*router\b/)
       if (m?.[1]) apiPrefix = m[1]
-    } catch (_error) {
-      // Ignore unreadable server file.
+    }
+    mountWithPrefixRe.lastIndex = 0
+    let m: RegExpExecArray | null
+    while ((m = mountWithPrefixRe.exec(src)) !== null) {
+      const prefix = m[1] ?? ''
+      const args = m[2] ?? ''
+      for (const identMatch of args.matchAll(/\b([A-Za-z_$][\w$]*)\b/g)) {
+        const target = imports.get(identMatch[1] ?? '')
+        if (target && target !== file) edges.push({ target, prefix })
+      }
+    }
+    mountBareRe.lastIndex = 0
+    while ((m = mountBareRe.exec(src)) !== null) {
+      const target = imports.get(m[1] ?? '')
+      if (target && target !== file) edges.push({ target, prefix: '' })
+    }
+    if (edges.length > 0) mountEdges.set(file, edges)
+  }
+
+  // Resolve full mount prefixes for every reachable router file via BFS from serverFile (or any root mounter).
+  const fileMountPrefixes = new Map<string, string[]>()
+  const addFilePrefix = (file: string, prefix: string): boolean => {
+    const list = fileMountPrefixes.get(file) ?? []
+    if (list.includes(prefix)) return false
+    list.push(prefix)
+    fileMountPrefixes.set(file, list)
+    return true
+  }
+  const queue: Array<{ file: string; prefix: string; depth: number }> = []
+  if (serverFile) {
+    addFilePrefix(serverFile, '')
+    queue.push({ file: serverFile, prefix: '', depth: 0 })
+  }
+  while (queue.length > 0) {
+    const cur = queue.shift()!
+    if (cur.depth >= 8) continue
+    for (const edge of mountEdges.get(cur.file) ?? []) {
+      const nextPrefix = joinMount(cur.prefix, edge.prefix)
+      if (addFilePrefix(edge.target, nextPrefix)) {
+        queue.push({ file: edge.target, prefix: nextPrefix, depth: cur.depth + 1 })
+      }
+    }
+  }
+  // If a router file mounts sub-routers outside serverFile reachability, still honor its explicit prefix.
+  for (const [file, edges] of mountEdges) {
+    if (fileMountPrefixes.has(file)) continue
+    const basePrefix = file === serverFile ? '' : apiPrefix
+    for (const edge of edges) {
+      if (fileMountPrefixes.has(edge.target)) continue
+      addFilePrefix(edge.target, joinMount(basePrefix, edge.prefix))
     }
   }
 
@@ -478,39 +601,42 @@ export function scanSourceApiRoutes(
     /\b(?:app|router|server|fastify|r)\.(get|post|put|patch|delete|head|options)\(\s*['"`](\/[^'"`\s$]*)['"`]/g
   const pyRe = /@(?:app|router|bp)\.(get|post|put|patch|delete)\(\s*['"](\/[^'"\s]*)['"]/g
   for (const file of files) {
-    let src: string
-    try {
-      src = readFileSync(file, 'utf8')
-    } catch (_error) {
-      continue
-    }
-    if (src.length > 256 * 1024) continue
+    const src = fileSrc.get(file)
+    if (!src) continue
     const isServer = file === serverFile
     const baseTag = basename(file).replace(/\.[^.]+$/, '')
     const prettyTag =
       baseTag === 'index' || baseTag === 'router' || baseTag === 'server'
         ? undefined
         : baseTag.charAt(0).toUpperCase() + baseTag.slice(1)
+    const mountedPrefixes = fileMountPrefixes.get(file)
+    const prefixes =
+      mountedPrefixes && mountedPrefixes.length > 0
+        ? mountedPrefixes
+        : [!isServer && apiPrefix ? apiPrefix : '']
     for (const re of [jsRe, pyRe]) {
       re.lastIndex = 0
       let match: RegExpExecArray | null
       while ((match = re.exec(src)) !== null) {
         const method = (match[1] ?? 'GET').toUpperCase()
-        let routePath = match[2] ?? '/'
-        if (
-          !isServer &&
-          apiPrefix &&
-          !routePath.startsWith(apiPrefix) &&
-          routePath !== healthPath
-        ) {
-          routePath = apiPrefix + (routePath === '/' ? '' : routePath)
+        const rawPath = match[2] ?? '/'
+        for (const mountPrefix of prefixes) {
+          let routePath = rawPath
+          if (
+            mountPrefix &&
+            routePath !== healthPath &&
+            routePath !== mountPrefix &&
+            !routePath.startsWith(`${mountPrefix}/`)
+          ) {
+            routePath = mountPrefix + (routePath === '/' ? '' : routePath)
+          }
+          const seg = routePath
+            .replace(/^\/api\//, '/')
+            .split('/')
+            .filter(Boolean)[0]
+          const tag = prettyTag ?? (seg ? seg.charAt(0).toUpperCase() + seg.slice(1) : 'General')
+          add(method, routePath, tag)
         }
-        const seg = routePath
-          .replace(/^\/api\//, '/')
-          .split('/')
-          .filter(Boolean)[0]
-        const tag = prettyTag ?? (seg ? seg.charAt(0).toUpperCase() + seg.slice(1) : 'General')
-        add(method, routePath, tag)
       }
     }
   }
@@ -814,16 +940,131 @@ function scanSourceRoutes() {
   }
   walk(rootDir, 0);
 
-  let apiPrefix = '';
+  const fileSet = new Set(files);
+  const fileSrc = new Map();
+  for (const file of files) {
+    try {
+      const src = fs.readFileSync(file, 'utf8');
+      if (src.length <= 256 * 1024) fileSrc.set(file, src);
+    } catch (_e) {}
+  }
+
+  function resolveImport(fromFile, spec) {
+    if (!spec.startsWith('./') && !spec.startsWith('../')) return null;
+    const baseDir = path.dirname(fromFile);
+    const stripped = spec.replace(/\\.(?:[cm]?js|tsx?)$/, '');
+    const cands = [
+      path.join(baseDir, spec),
+      path.join(baseDir, stripped + '.ts'),
+      path.join(baseDir, stripped + '.tsx'),
+      path.join(baseDir, stripped + '.js'),
+      path.join(baseDir, stripped + '.mjs'),
+      path.join(baseDir, stripped + '.cjs'),
+      path.join(baseDir, stripped, 'index.ts'),
+      path.join(baseDir, stripped, 'index.js'),
+      path.join(baseDir, stripped, 'index.mjs'),
+    ];
+    for (const c of cands) {
+      if (fileSet.has(c)) return c;
+    }
+    return null;
+  }
+
+  function parseImports(file, src) {
+    const map = new Map();
+    const importRe = /\\bimport\\s+(?:type\\s+)?([\\s\\S]*?)\\s+from\\s+['"\`]([^'"\`]+)['"\`]/g;
+    let m;
+    while ((m = importRe.exec(src)) !== null) {
+      const clause = (m[1] || '').trim();
+      const target = resolveImport(file, m[2] || '');
+      if (!target) continue;
+      const defMatch = clause.match(/^([A-Za-z_$][\\w$]*)/);
+      if (defMatch && defMatch[1]) map.set(defMatch[1], target);
+      const namedMatch = clause.match(/\\{([\\s\\S]*?)\\}/);
+      if (namedMatch && namedMatch[1]) {
+        for (const part of namedMatch[1].split(',')) {
+          const clean = part.trim().replace(/^type\\s+/, '');
+          if (!clean) continue;
+          const alias = clean.match(/\\bas\\s+([A-Za-z_$][\\w$]*)$/);
+          const ident = (alias && alias[1]) || (clean.match(/^([A-Za-z_$][\\w$]*)$/) || [])[1];
+          if (ident) map.set(ident, target);
+        }
+      }
+    }
+    return map;
+  }
+
+  function joinMount(parent, seg) {
+    const cleanParent = parent === '/' ? '' : parent.replace(/\\/+$/, '');
+    const cleanSeg = seg === '/' ? '' : seg.replace(/\\/+$/, '');
+    if (!cleanParent) return cleanSeg;
+    if (!cleanSeg) return cleanParent;
+    return (cleanParent + (cleanSeg.startsWith('/') ? cleanSeg : '/' + cleanSeg)).replace(/\\/+/g, '/');
+  }
+
   const serverFile =
     files.find((f) => path.dirname(f) === rootDir && /^(server|app|main|index)\\.(ts|js|mjs)$/.test(path.basename(f))) ||
     files.find((f) => /\\/(server|app|main)\\.(ts|js|mjs)$/.test(f));
-  if (serverFile) {
-    try {
-      const serverSrc = fs.readFileSync(serverFile, 'utf8');
-      const m = serverSrc.match(/\\.use\\(\\s*['"\`](\\/api(?:\\/v\\d+)?)['"\`]\\s*,\\s*router\\b/);
+
+  const mountEdges = new Map();
+  const mountWithPrefixRe = /\\b(?:app|router|server|fastify|r)\\.use\\(\\s*['"\`](\\/[^'"\`\\s$]*)['"\`]\\s*,([^;)\\n]+)\\)/g;
+  const mountBareRe = /\\b(?:app|router|server|fastify|r)\\.use\\(\\s*([A-Za-z_$][\\w$]*)\\s*\\)/g;
+  let apiPrefix = '';
+  for (const [file, src] of fileSrc) {
+    const imports = parseImports(file, src);
+    const edges = [];
+    if (file === serverFile) {
+      const m = src.match(/\\.use\\(\\s*['"\`](\\/api(?:\\/v\\d+)?)['"\`]\\s*,\\s*router\\b/);
       if (m) apiPrefix = m[1];
-    } catch (_e) {}
+    }
+    mountWithPrefixRe.lastIndex = 0;
+    let m;
+    while ((m = mountWithPrefixRe.exec(src)) !== null) {
+      const prefix = m[1] || '';
+      const args = m[2] || '';
+      for (const identMatch of args.matchAll(/\\b([A-Za-z_$][\\w$]*)\\b/g)) {
+        const target = imports.get(identMatch[1] || '');
+        if (target && target !== file) edges.push({ target, prefix });
+      }
+    }
+    mountBareRe.lastIndex = 0;
+    while ((m = mountBareRe.exec(src)) !== null) {
+      const target = imports.get(m[1] || '');
+      if (target && target !== file) edges.push({ target, prefix: '' });
+    }
+    if (edges.length > 0) mountEdges.set(file, edges);
+  }
+
+  const fileMountPrefixes = new Map();
+  function addFilePrefix(file, prefix) {
+    const list = fileMountPrefixes.get(file) || [];
+    if (list.includes(prefix)) return false;
+    list.push(prefix);
+    fileMountPrefixes.set(file, list);
+    return true;
+  }
+  const queue = [];
+  if (serverFile) {
+    addFilePrefix(serverFile, '');
+    queue.push({ file: serverFile, prefix: '', depth: 0 });
+  }
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    if (cur.depth >= 8) continue;
+    for (const edge of mountEdges.get(cur.file) || []) {
+      const nextPrefix = joinMount(cur.prefix, edge.prefix);
+      if (addFilePrefix(edge.target, nextPrefix)) {
+        queue.push({ file: edge.target, prefix: nextPrefix, depth: cur.depth + 1 });
+      }
+    }
+  }
+  for (const [file, edges] of mountEdges) {
+    if (fileMountPrefixes.has(file)) continue;
+    const basePrefix = file === serverFile ? '' : apiPrefix;
+    for (const edge of edges) {
+      if (fileMountPrefixes.has(edge.target)) continue;
+      addFilePrefix(edge.target, joinMount(basePrefix, edge.prefix));
+    }
   }
 
   const seen = new Set();
@@ -840,26 +1081,32 @@ function scanSourceRoutes() {
   const jsRe = /\\b(?:app|router|server|fastify|r)\\.(get|post|put|patch|delete|head|options)\\(\\s*['"\`](\\/[^'"\`\\s$]*)['"\`]/g;
   const pyRe = /@(?:app|router|bp)\\.(get|post|put|patch|delete)\\(\\s*['"](\\/[^'"\\s]*)['"]/g;
   for (const file of files) {
-    let src;
-    try { src = fs.readFileSync(file, 'utf8'); } catch (_e) { continue; }
-    if (src.length > 256 * 1024) continue;
+    const src = fileSrc.get(file);
+    if (!src) continue;
     const isServer = file === serverFile;
     const baseTag = path.basename(file).replace(/\\.[^.]+$/, '');
     const prettyTag = baseTag === 'index' || baseTag === 'router' || baseTag === 'server'
       ? undefined
       : baseTag.charAt(0).toUpperCase() + baseTag.slice(1);
+    const mountedPrefixes = fileMountPrefixes.get(file);
+    const prefixes = mountedPrefixes && mountedPrefixes.length > 0
+      ? mountedPrefixes
+      : [!isServer && apiPrefix ? apiPrefix : ''];
     for (const re of [jsRe, pyRe]) {
       re.lastIndex = 0;
       let match;
       while ((match = re.exec(src)) !== null) {
         const method = match[1].toUpperCase();
-        let routePath = match[2];
-        if (!isServer && apiPrefix && !routePath.startsWith(apiPrefix) && routePath !== cfg.healthPath) {
-          routePath = apiPrefix + (routePath === '/' ? '' : routePath);
+        const rawPath = match[2];
+        for (const mountPrefix of prefixes) {
+          let routePath = rawPath;
+          if (mountPrefix && routePath !== cfg.healthPath && routePath !== mountPrefix && !routePath.startsWith(mountPrefix + '/')) {
+            routePath = mountPrefix + (routePath === '/' ? '' : routePath);
+          }
+          const seg = routePath.replace(/^\\/api\\//, '/').split('/').filter(Boolean)[0];
+          const tag = prettyTag || (seg ? seg.charAt(0).toUpperCase() + seg.slice(1) : 'General');
+          add(method, routePath, tag);
         }
-        const seg = routePath.replace(/^\\/api\\//, '/').split('/').filter(Boolean)[0];
-        const tag = prettyTag || (seg ? seg.charAt(0).toUpperCase() + seg.slice(1) : 'General');
-        add(method, routePath, tag);
       }
     }
   }
