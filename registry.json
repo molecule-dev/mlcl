@@ -21603,7 +21603,7 @@
       ],
       "thirdPartyDependencies": {
         "dependencies": {
-          "axios": "1.20.0"
+          "axios": "1.23.0"
         },
         "peerDependencies": {}
       },
@@ -79343,7 +79343,7 @@
       "thirdPartyDependencies": {
         "dependencies": {},
         "peerDependencies": {
-          "axios": "^1.20.0"
+          "axios": "^1.21.0"
         }
       },
       "appBondSetup": {
