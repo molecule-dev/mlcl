@@ -65,6 +65,12 @@ describe('readIsGuarded', () => {
     expect(readIsGuarded(` === undefined`).guarded).toBe(true)
     expect(readIsGuarded(` ? a : b`).guarded).toBe(true)
   })
+
+  it('does NOT count explicit throw / process.exit assertions as handled absence', () => {
+    expect(readIsGuarded(`) throw new Error('missing')`, 'if (!').guarded).toBe(false)
+    expect(readIsGuarded(`) { process.exit(1) }`, 'if (!').guarded).toBe(false)
+    expect(readIsGuarded(` === undefined) throw new Error('missing')`, 'if (').guarded).toBe(false)
+  })
 })
 
 describe('variableIsGuarded', () => {
@@ -75,6 +81,15 @@ describe('variableIsGuarded', () => {
 
   it('does NOT credit a plain truthiness branch — it supplies no fallback', () => {
     expect(variableIsGuarded(`if (raw) { useIt() }`, 'raw').guarded).toBe(false)
+  })
+
+  it('does NOT credit throw / process.exit required-var assertions as optional guards', () => {
+    expect(
+      variableIsGuarded(`if (!sourceUrl) throw new Error('missing')`, 'sourceUrl').guarded,
+    ).toBe(false)
+    expect(
+      variableIsGuarded(`if (sourceUrl === undefined) process.exit(1)`, 'sourceUrl').guarded,
+    ).toBe(false)
   })
 })
 

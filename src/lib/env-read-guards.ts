@@ -125,7 +125,14 @@ export function readIsGuarded(
   if (/\bdelete\s+$/.test(before) || /^\s*(?:[?|&]{2})?=(?!=)/.test(rest)) {
     return { guarded: true }
   }
-  if (/\bif\s*\(\s*!?\s*$/.test(before) && /^\s*\)/.test(rest)) return { guarded: true }
+  if (/\bif\s*\(\s*!?\s*$/.test(before) && /^\s*\)/.test(rest)) {
+    // `if (!process.env.X) throw ...` / `process.exit(...)` asserts the variable
+    // IS required — the opposite of an optional flag.
+    if (/^\s*\)\s*(?:\{[^}]*)?(?:\bthrow\b|\bprocess\.exit\s*\()/.test(rest)) {
+      return { guarded: false }
+    }
+    return { guarded: true }
+  }
   // Peel property/call chains, TypeScript wrappers and closing parentheses until
   // neither applies, so the operator after `(X as string) || '/api'` is seen.
   let cursor = 0
@@ -143,7 +150,10 @@ export function readIsGuarded(
   const guard = GUARD.exec(afterChain)
   if (!guard) return { guarded: false }
   const operator = guard[1]
-  if (operator !== '??' && operator !== '||') return { guarded: true }
+  if (operator !== '??' && operator !== '||') {
+    if (/\bthrow\b|\bprocess\.exit\s*\(/.test(afterChain)) return { guarded: false }
+    return { guarded: true }
+  }
   const literal = LITERAL.exec(afterChain.slice(guard[0].length))
   if (!literal) return { guarded: true }
   const value = literal.slice(1).find((group) => group !== undefined)
@@ -194,8 +204,17 @@ export function variableIsGuarded(
     const value = literal?.slice(1).find((group) => group !== undefined)
     return { guarded: true, defaultValue: value?.slice(0, MAX_DEFAULT_VALUE) }
   }
-  if (new RegExp(`(?:^|[^.\\w$])!\\s*${v}\\b`).test(text)) return { guarded: true }
-  if (new RegExp(`\\b${v}\\s*(?:===|!==|==|!=)\\s*(?:undefined|null|''|""|\`\`)`).test(text)) {
+  // An explicit throw / process.exit on absence (`if (!v) throw ...`,
+  // `if (v === undefined) process.exit(1)`) asserts the variable IS required —
+  // the opposite of tolerating absence.
+  const isRequiredAssertion = /\bthrow\b|\bprocess\.exit\s*\(/.test(text)
+  if (!isRequiredAssertion && new RegExp(`(?:^|[^.\\w$])!\\s*${v}\\b`).test(text)) {
+    return { guarded: true }
+  }
+  if (
+    !isRequiredAssertion &&
+    new RegExp(`\\b${v}\\s*(?:===|!==|==|!=)\\s*(?:undefined|null|''|""|\`\`)`).test(text)
+  ) {
     return { guarded: true }
   }
   if (new RegExp(`\\b${v}\\s*\\?(?!\\.)`).test(text)) return { guarded: true }
