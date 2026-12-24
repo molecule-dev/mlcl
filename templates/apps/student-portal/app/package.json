@@ -62,7 +62,7 @@
     "@molecule/app-locales-http": "1.1.0",
     "@molecule/app-locales-i18n": "1.1.0",
     "@molecule/app-locales-icons": "1.1.0",
-    "@molecule/app-locales-ide": "1.13.0",
+    "@molecule/app-locales-ide": "1.14.0",
     "@molecule/app-locales-legal-default": "1.1.0",
     "@molecule/app-locales-lifecycle": "1.2.0",
     "@molecule/app-locales-live-preview": "1.1.0",
