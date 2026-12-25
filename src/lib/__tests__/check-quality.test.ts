@@ -2161,4 +2161,30 @@ describe('envExampleLines & server log path', () => {
     expect(res.warnings.some((w) => w.includes('never imported'))).toBe(false)
     expect(res.warnings.some((w) => w.includes('without a provider bond'))).toBe(false)
   })
+
+  it('catches untouched placeholder README and stale template refs on static/app projects without api/', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'project',
+        scripts: { dev: 'vite', build: 'vite build', test: 'vitest run' },
+      }),
+      'README.md': '# project\n\nSet `VITE_POSTHOG_KEY` and put posts in `app/content/`.\n',
+      'app/package.json': JSON.stringify({
+        name: 'my-static-blog-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '4.0.0',
+        },
+      }),
+      'app/src/pages/Home.tsx': 'export function Home() { return <main>Hi</main> }\n',
+      'app/src/__tests__/app.test.tsx':
+        "import { expect, it } from 'vitest'\nit('ok', () => { expect(1).toBe(1) })\n",
+    })
+
+    const res = runStaticQualityChecks(root, join(root, 'app'))
+    expect(res.errors.some((e) => e.includes("untouched '# project'"))).toBe(true)
+    expect(res.errors.some((e) => e.includes('VITE_POSTHOG_KEY'))).toBe(true)
+    expect(res.errors.some((e) => e.includes('app/content/'))).toBe(true)
+    expect(res.errors.some((e) => e.includes("placeholder name 'project'"))).toBe(true)
+  })
 })

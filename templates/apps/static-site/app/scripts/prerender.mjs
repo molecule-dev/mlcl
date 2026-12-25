@@ -24,7 +24,7 @@
  * never a valid static page.
  */
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -62,58 +62,100 @@ async function loadEntry() {
   return import(pathToFileURL(file).href)
 }
 
-/** `/` → dist/index.html, `/about/` → dist/about/index.html, `/x.md` → dist/x.md. */
-function outputFileFor(sitePath) {
-  if (sitePath === '/') return join(DIST, 'index.html')
+/** `/` → <out>/index.html, `/about/` → <out>/about/index.html, `/x.md` → <out>/x.md. */
+function outputFileFor(outDir, sitePath) {
+  if (sitePath === '/') return join(outDir, 'index.html')
   const relative = sitePath.replace(/^\/+/, '')
   const candidate = /\.[a-z0-9]+$/i.test(relative)
-    ? resolve(DIST, relative)
-    : resolve(DIST, relative.replace(/\/+$/, ''), 'index.html')
-  if (candidate !== DIST && !candidate.startsWith(`${DIST}${sep}`)) {
+    ? resolve(outDir, relative)
+    : resolve(outDir, relative.replace(/\/+$/, ''), 'index.html')
+  if (candidate !== outDir && !candidate.startsWith(`${outDir}${sep}`)) {
     throw new Error(`prerender: refusing to write outside dist/: ${sitePath}`)
   }
   return candidate
 }
 
-async function writeOutput(sitePath, content) {
-  const file = outputFileFor(sitePath)
+async function writeOutput(outDir, sitePath, content) {
+  const file = outputFileFor(outDir, sitePath)
   await mkdir(dirname(file), { recursive: true })
   await writeFile(file, content)
   return file
 }
 
-async function main() {
-  if (buildClient) await build({ root: appRoot, configFile, plugins })
-  const shellPath = join(DIST, 'index.html')
-  if (!existsSync(shellPath)) {
-    throw new Error(`prerender: ${shellPath} is missing — run \`vite build\` first`)
-  }
-  const shell = await readFile(shellPath, 'utf8')
-  const entry = await loadEntry()
-
-  const paths = await entry.getStaticPaths()
-  if (!Array.isArray(paths) || paths.length === 0) {
-    throw new Error('prerender: getStaticPaths() returned no routes')
-  }
-  const seen = new Set()
-  for (const sitePath of paths) {
-    if (seen.has(sitePath)) throw new Error(`prerender: route listed twice: ${sitePath}`)
-    seen.add(sitePath)
-    const page = await entry.render(sitePath)
-    if (!page || typeof page.html !== 'string' || !page.html.trim()) {
-      throw new Error(`prerender: ${sitePath} rendered no markup`)
+/**
+ * Swap a completed staging directory into `dist/` atomically, preserving the
+ * previous `dist/` if any step before the swap fails (and restoring it if the
+ * rename fails).
+ */
+async function swapIntoDist(stagingDir) {
+  const backupDir = `${DIST}.prev-${process.pid}-${Date.now()}`
+  const hadDist = existsSync(DIST)
+  if (hadDist) await rename(DIST, backupDir)
+  try {
+    await rename(stagingDir, DIST)
+  } catch (error) {
+    if (hadDist && !existsSync(DIST) && existsSync(backupDir)) {
+      await rename(backupDir, DIST)
     }
-    await writeOutput(sitePath, injectPage(shell, page))
+    throw error
   }
-
-  const files = await entry.getStaticFiles()
-  for (const file of files) {
-    if (seen.has(file.path)) throw new Error(`prerender: ${file.path} is both a route and a file`)
-    seen.add(file.path)
-    await writeOutput(file.path, file.content)
+  if (hadDist && existsSync(backupDir)) {
+    await rm(backupDir, { recursive: true, force: true })
   }
+}
 
-  console.log(`prerender: ${paths.length} page(s) + ${files.length} file(s) → ${DIST}`)
+async function main() {
+  // Stage into a sibling temp directory when --build runs so a malformed post
+  // or render failure never destroys an existing working dist/.
+  const staging = buildClient ? await mkdtemp(join(appRoot, '.dist-staging-')) : null
+  if (staging) await chmod(staging, 0o755)
+  const outDir = staging ?? DIST
+  try {
+    if (buildClient) {
+      await build({
+        root: appRoot,
+        configFile,
+        plugins,
+        build: { outDir, emptyOutDir: true },
+      })
+    }
+    const shellPath = join(outDir, 'index.html')
+    if (!existsSync(shellPath)) {
+      throw new Error(`prerender: ${shellPath} is missing — run \`vite build\` first`)
+    }
+    const shell = await readFile(shellPath, 'utf8')
+    const entry = await loadEntry()
+
+    const paths = await entry.getStaticPaths()
+    if (!Array.isArray(paths) || paths.length === 0) {
+      throw new Error('prerender: getStaticPaths() returned no routes')
+    }
+    const seen = new Set()
+    for (const sitePath of paths) {
+      if (seen.has(sitePath)) throw new Error(`prerender: route listed twice: ${sitePath}`)
+      seen.add(sitePath)
+      const page = await entry.render(sitePath)
+      if (!page || typeof page.html !== 'string' || !page.html.trim()) {
+        throw new Error(`prerender: ${sitePath} rendered no markup`)
+      }
+      await writeOutput(outDir, sitePath, injectPage(shell, page))
+    }
+
+    const files = await entry.getStaticFiles()
+    for (const file of files) {
+      if (seen.has(file.path)) throw new Error(`prerender: ${file.path} is both a route and a file`)
+      seen.add(file.path)
+      await writeOutput(outDir, file.path, file.content)
+    }
+
+    if (staging) await swapIntoDist(staging)
+    console.log(`prerender: ${paths.length} page(s) + ${files.length} file(s) → ${DIST}`)
+  } catch (error) {
+    if (staging && existsSync(staging)) {
+      await rm(staging, { recursive: true, force: true })
+    }
+    throw error
+  }
 }
 
 main().catch((error) => {

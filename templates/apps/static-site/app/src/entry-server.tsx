@@ -161,7 +161,10 @@ export async function getStaticFiles(): Promise<StaticFile[]> {
   const site = feed()
   return [
     { path: FEED_RSS_PATH, content: serializeRss2(site, { pretty: true }) },
-    { path: FEED_ATOM_PATH, content: serializeAtom1(site, { pretty: true }) },
+    {
+      path: FEED_ATOM_PATH,
+      content: serializeAtom1({ ...site, feedUrl: absoluteUrl(FEED_ATOM_PATH) }, { pretty: true }),
+    },
     { path: SITEMAP_PATH, content: await sitemap() },
     { path: LLMS_PATH, content: llmsTxt() },
     { path: POSTS_JSON_PATH, content: postsJson() },
@@ -193,7 +196,10 @@ export async function render(path: string): Promise<RenderedPage> {
     },
   )
   const html = await new Response(prelude).text()
-  if (errors.length) throw new AggregateError(errors, `Unable to prerender ${path}`)
+  if (errors.length) {
+    const detail = errors.map((e) => (e instanceof Error ? e.message : String(e))).join('; ')
+    throw new AggregateError(errors, `Unable to prerender ${path}: ${detail}`)
+  }
   const head = [
     `<link rel="canonical" href="${escapeAttr(absoluteUrl(path))}" />`,
     `<link rel="alternate" type="application/rss+xml" title="${escapeAttr(APP_NAME)}" href="${escapeAttr(withBase(FEED_RSS_PATH))}" />`,

@@ -1,7 +1,6 @@
 import { Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 
-import { AnalyticsRouteListener } from '@molecule/app-analytics-react'
 import { MoleculeProvider } from '@molecule/app-react'
 import { lazyPage } from '@molecule/app-routing-react-router'
 import { getProvider as getStorageProvider } from '@molecule/app-storage'
@@ -29,8 +28,6 @@ const Tags = lazyPage(() => import('./pages/Tags.js').then((m) => ({ default: m.
 export function App() {
   return (
     <MoleculeProvider theme={themeProvider} storage={getStorageProvider()} i18n={i18nProvider}>
-      {/* Page views on every client-side navigation — no-op without a provider. */}
-      <AnalyticsRouteListener />
       <Suspense fallback={null}>
         <Routes>
           <Route element={<SiteLayout />}>

@@ -34,6 +34,7 @@ describe('static-site template & scaffold hygiene', () => {
     const deps = Object.keys(pkg.dependencies ?? {})
     for (const forbidden of [
       '@molecule/app-auth',
+      '@molecule/app-analytics-posthog',
       '@molecule/app-code-editor',
       '@molecule/app-forms',
       '@molecule/app-http',
@@ -41,6 +42,7 @@ describe('static-site template & scaffold hygiene', () => {
       '@molecule/app-live-preview',
       '@molecule/app-locales-auth',
       '@molecule/app-locales-ide',
+      'marked',
     ]) {
       expect(deps, forbidden).not.toContain(forbidden)
     }
@@ -58,21 +60,32 @@ describe('static-site template & scaffold hygiene', () => {
     }
   })
 
-  it('uses %BASE_URL% for static-site index.html font and OG asset paths and avoids inline icon-healer scripts', () => {
+  it('uses %BASE_URL% for static-site index.html font and OG asset paths and keeps IDE preview bridges out', () => {
     const html = readFileSync(join(STATIC_SITE_APP, 'index.html'), 'utf8')
     expect(html).not.toMatch(/url\('\/fonts\//)
     expect(html).not.toMatch(/href="\/fonts\//)
     expect(html).not.toMatch(/content="\/og-image\.svg"/)
     expect(html).not.toContain('mol:icon-healer')
+    expect(html).not.toContain('mol:preview-bridge:start')
+    expect(html).not.toContain('mol:nav-bridge')
+    expect(html).not.toContain('mol:interact-bridge')
     expect(html).not.toContain('MaterialSymbolsOutlined')
     expect(html).not.toContain('Inter-VariableFont')
     expect(html).toContain('%BASE_URL%fonts/')
     expect(html).toContain('%BASE_URL%og-image.svg')
   })
 
-  it('guards prerender output paths against escaping dist/', () => {
+  it('guards prerender output paths against escaping dist/ and swaps atomically via staging', () => {
     const src = readFileSync(join(STATIC_SITE_APP, 'scripts', 'prerender.mjs'), 'utf8')
     expect(src).toContain('refusing to write outside dist/')
+    expect(src).toContain('swapIntoDist')
+    expect(src).toContain('.dist-staging-')
+  })
+
+  it('loads .env in static-site vite.config.ts before reading BASE_PATH and SITE_URL', () => {
+    const src = readFileSync(join(STATIC_SITE_APP, 'vite.config.ts'), 'utf8')
+    expect(src).toContain('loadEnv(')
+    expect(src).toContain('env.BASE_PATH')
   })
 
   it('mentions static-site in local MCP instructions so static projects discover Molecule', () => {

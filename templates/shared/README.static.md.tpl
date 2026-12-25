@@ -1,6 +1,6 @@
 # {{PROJECT_NAME}}
 
-Built from [Molecule.dev](https://molecule.dev) packages: each build-time and UI capability (markdown, feeds, sitemap, theme, i18n, …) is a `@molecule/*` package wired in `app/src/bonds/`, so any provider can change without rewriting the site.
+Built from [Molecule.dev](https://molecule.dev) packages: each build-time and UI capability (markdown, feeds, sitemap, theme, i18n, and more) is a `@molecule/*` package wired in `app/src/bonds/`, so any provider can change without rewriting the site.
 
 Use a Node.js version accepted by `engines.node` in the root `package.json`.
 
@@ -23,8 +23,8 @@ Writes plain static files into `app/dist/` (`index.html`, per-route HTML, feeds,
 
 ## Architecture
 
-- **`app/content/`** — Markdown posts and site content
-- **`app/src/bonds/`** — `@molecule/*` provider wiring (the swappable layer)
-- **`app/src/pages/`** — Prerendered {{FRAMEWORK}} pages
-- **`app/src/components/`** — UI components
-- **`app/scripts/`** — Build-time prerender and asset helpers
+- **`app/content/`**: Markdown posts and site content
+- **`app/src/bonds/`**: `@molecule/*` provider wiring (the swappable layer)
+- **`app/src/pages/`**: Prerendered {{FRAMEWORK}} pages
+- **`app/src/components/`**: UI components
+- **`app/scripts/`**: Build-time prerender and asset helpers

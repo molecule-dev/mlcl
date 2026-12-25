@@ -1,7 +1,5 @@
-import { useEffect } from 'react'
 import { useParams } from 'react-router'
 
-import { track } from '@molecule/app-analytics'
 import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
@@ -14,24 +12,15 @@ import { NotFound } from './NotFound.js'
 
 /**
  * One post at `/<slug>/`. The body is the HTML the build rendered from the
- * markdown (sanitized by `@molecule/app-markdown-marked`, so it is safe to
- * inject). The raw markdown is linked at `/<slug>.md`.
+ * markdown (sanitized by `@molecule/app-markdown-marked` with `sanitize: true`
+ * by default, escaping raw HTML and refusing unsafe URL schemes). The raw
+ * markdown is linked at `/<slug>.md`.
  */
 export function Post() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const { slug = '' } = useParams<{ slug: string }>()
   const post = findPost(slug)
-  // Reading a post is this site's conversion: fire once per mounted post,
-  // client-side only (an effect never runs in the prerender). No-op without
-  // an analytics provider.
-  useEffect(() => {
-    if (post)
-      void track({
-        name: 'post.read',
-        properties: { slug: post.slug, minutes: post.readingMinutes },
-      })
-  }, [post])
   if (!post) return <NotFound />
 
   return (

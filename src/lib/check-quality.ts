@@ -2816,14 +2816,20 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             name !== 'index.ts' &&
             name !== 'auth.ts',
         ).length > 0
-      if (hasBuiltDomainApi && PLACEHOLDER_README_TITLE_RE.test(firstHeading)) {
+      const hasBuiltAppProject =
+        !existsSync(join(root, 'api')) &&
+        (existsSync(join(root, 'app', 'src', 'pages')) ||
+          existsSync(join(root, 'app', 'vite-content-plugin.ts')) ||
+          existsSync(join(root, 'posts')))
+      const hasBuiltProject = hasBuiltDomainApi || hasBuiltAppProject
+      const readmeText = readmeLines.join('\n')
+      if (hasBuiltProject && PLACEHOLDER_README_TITLE_RE.test(firstHeading)) {
         reportError(
           readmePath,
           1,
           "README.md still has the untouched '# project' template title — update README.md with the app name, features, and local run/test commands.",
         )
       } else if (hasBuiltDomainApi) {
-        const readmeText = readmeLines.join('\n')
         if (
           !/\bnpm\s+run\s+build\b/.test(readmeText) ||
           !/\bnpm\s+(?:run\s+)?start\b/.test(readmeText)
@@ -2881,6 +2887,44 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             'README.md omits required production environment variables (JWT_PRIVATE_KEY, JWT_PUBLIC_KEY, SQLITE_PATH, or api/.env.example) — document required env vars for NODE_ENV=production npm start.',
           )
         }
+      } else if (hasBuiltAppProject) {
+        if (!/\bnpm\s+run\s+build\b/.test(readmeText)) {
+          reportError(
+            readmePath,
+            1,
+            'README.md omits production build instructions (`npm run build`) — document both local development and production build commands.',
+          )
+        }
+        const sandboxJargon = /\bmolecule\s+sandbox\b|\bpreview\s+port\b/i.exec(readmeText)
+        if (sandboxJargon) {
+          reportError(
+            readmePath,
+            lineAt(readmeText, sandboxJargon.index),
+            'README.md leaks internal sandbox jargon ("molecule sandbox" / "preview port") — write standalone local and production instructions for a developer cloning the repo.',
+          )
+        }
+      }
+      if (hasBuiltProject) {
+        const appDeps = readPackageManifest(join(root, 'app')).all
+        if (
+          /\bVITE_POSTHOG_KEY\b/.test(readmeText) &&
+          !appDeps.has('@molecule/app-analytics-posthog')
+        ) {
+          const match = /\bVITE_POSTHOG_KEY\b/.exec(readmeText)
+          reportError(
+            readmePath,
+            match ? lineAt(readmeText, match.index) : 1,
+            'README.md mentions VITE_POSTHOG_KEY, but @molecule/app-analytics-posthog is not installed — remove stale template env vars.',
+          )
+        }
+        if (/`app\/content\/`/.test(readmeText) && !existsSync(join(root, 'app', 'content'))) {
+          const match = /`app\/content\/`/.exec(readmeText)
+          reportError(
+            readmePath,
+            match ? lineAt(readmeText, match.index) : 1,
+            'README.md documents `app/content/`, which does not exist in this project — update README.md to document the actual content directory.',
+          )
+        }
       }
       const rootPkgPath = join(root, 'package.json')
       if (existsSync(rootPkgPath)) {
@@ -2890,7 +2934,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             scripts?: Record<string, string>
           }
           if (
-            hasBuiltDomainApi &&
+            hasBuiltProject &&
             typeof rootPkg.name === 'string' &&
             /^(?:project|my-app|app)$/i.test(rootPkg.name.trim())
           ) {

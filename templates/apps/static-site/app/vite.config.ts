@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 import { stripPreviewBridgePlugin } from '@molecule/app-e2e-preview/vite'
 import { classMapCandidatesPlugin } from '@molecule/app-vite-config-default/class-map'
@@ -31,14 +31,7 @@ const normalizeBase = (raw: string | undefined): string => {
   if (!trimmed || trimmed === '/') return '/'
   return `/${trimmed.replace(/^\/+|\/+$/g, '')}/`
 }
-const BASE_PATH = normalizeBase(process.env.BASE_PATH)
-
-// SITE_URL — the public origin for feeds, the sitemap and llms.txt. Hosts and
-// deploy tools set SITE_URL; the app reads it as VITE_SITE_URL. Without this,
-// a build that was given SITE_URL published http://localhost:3000 links.
-if (process.env.SITE_URL && !process.env.VITE_SITE_URL) {
-  process.env.VITE_SITE_URL = process.env.SITE_URL
-}
+const appConfigDir = dirname(fileURLToPath(import.meta.url))
 
 // Discover @molecule/* packages to exclude from pre-bundling.
 // Bond state uses module-level singletons — pre-bundling creates duplicate
@@ -157,8 +150,21 @@ const watchPolling =
     ? existsSync('/etc/mol')
     : process.env.VITE_WATCH_POLLING !== '0' && process.env.VITE_WATCH_POLLING !== 'false'
 
-export default defineConfig(({ command }) => ({
-  base: BASE_PATH,
+// Load .env files (including repo root .env and app/.env) before resolving
+// BASE_PATH and SITE_URL so both shell env vars and .env files work identically.
+const resolveStaticBasePath = (mode: string): string => {
+  const repoEnv = loadEnv(mode, resolve(appConfigDir, '..'), '')
+  const appEnv = loadEnv(mode, appConfigDir, '')
+  const env = { ...repoEnv, ...appEnv, ...process.env }
+  const siteUrl = env.SITE_URL || env.VITE_SITE_URL
+  if (siteUrl && !process.env.VITE_SITE_URL) {
+    process.env.VITE_SITE_URL = siteUrl
+  }
+  return normalizeBase(env.BASE_PATH)
+}
+
+export default defineConfig(({ command, mode }) => ({
+  base: resolveStaticBasePath(mode),
   plugins: [
     // First: the classes of the app's class-map calls reach Tailwind before it compiles the stylesheet.
     classMapCandidatesPlugin({ moleculeDir, packages: declaredMoleculePackages }),

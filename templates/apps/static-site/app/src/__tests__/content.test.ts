@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { provider as markdown } from '@molecule/app-markdown-marked'
+
 import {
   ABOUT_PATH,
   findPost,
@@ -71,5 +73,16 @@ describe('site content', () => {
     for (const post of posts) expect(paths).toContain(postPath(post.slug))
     for (const path of paths) expect(path.endsWith('/')).toBe(true)
     expect(postMarkdownPath('x')).toBe('/x.md')
+  })
+
+  it('sanitizes raw HTML and unsafe URL schemes in rendered markdown', () => {
+    const { html } = markdown.render(
+      'Hello <script>alert(1)</script> <img src=x onerror=alert(1)> [click](javascript:alert(1))',
+    )
+    expect(html).not.toContain('<script>')
+    expect(html).not.toContain('<img')
+    expect(html).not.toContain('javascript:')
+    expect(html).toContain('&lt;script&gt;')
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
   })
 })
