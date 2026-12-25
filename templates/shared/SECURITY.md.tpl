@@ -48,10 +48,10 @@ never disable the scan.
 config, and that is a deliberate decision, not an oversight:
 
 - Its high-value, low-false-positive rules target classes this stack's
-  architecture already removes: there is **no raw SQL in handler code** (data
-  access goes through the abstract `DataStore`), **no direct filesystem access**
-  in request handlers, and **no `eval`**. Secrets flow through the config/secrets
-  bond, not string concatenation.
+  architecture already removes: full-stack APIs use the abstract `DataStore`
+  rather than raw SQL, static and frontend builds validate content paths at
+  build time, there is no `eval`, and secrets flow through environment/config
+  bonds rather than string concatenation.
 - Its remaining rules (`detect-object-injection`,
   `detect-non-literal-fs-filename`, `detect-possible-timing-attacks`) are
   notoriously noisy — they fire on ordinary `obj[key]` access and any

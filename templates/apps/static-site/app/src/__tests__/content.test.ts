@@ -18,6 +18,7 @@ import {
   tagPath,
   TAGS_PATH,
 } from '../content.js'
+import { toClientContent } from '../content-loader.js'
 
 // `posts` comes from content/posts/*.md through the content plugin (vitest
 // loads vite.config.ts), so these tests run against the real sample content.
@@ -84,5 +85,15 @@ describe('site content', () => {
     expect(html).not.toContain('javascript:')
     expect(html).toContain('&lt;script&gt;')
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+  })
+
+  it('strips raw markdown in toClientContent while preserving rendered HTML and metadata', () => {
+    const client = toClientContent({ posts })
+    expect(client.posts).toHaveLength(posts.length)
+    for (const post of client.posts) {
+      expect(post.markdown).toBe('')
+      expect(post.html).toContain('<')
+      expect(post.title).not.toBe('')
+    }
   })
 })
