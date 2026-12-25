@@ -20,7 +20,7 @@
     "@molecule/api-ai": "1.6.3",
     "@molecule/api-ai-agents": "1.0.4",
     "@molecule/api-ai-agents-llm": "1.1.2",
-    "@molecule/api-ai-openai": "1.5.5",
+    "@molecule/api-ai-openai": "1.5.6",
     "@molecule/api-ai-speech": "1.1.1",
     "@molecule/api-ai-speech-elevenlabs": "1.0.4",
     "@molecule/api-ai-speech-openai": "1.0.5",

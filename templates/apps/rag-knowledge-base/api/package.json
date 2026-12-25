@@ -22,7 +22,7 @@
     "@molecule/api-ai": "1.6.3",
     "@molecule/api-ai-embeddings": "1.1.1",
     "@molecule/api-ai-embeddings-openai": "1.0.7",
-    "@molecule/api-ai-openai": "1.5.5",
+    "@molecule/api-ai-openai": "1.5.6",
     "@molecule/api-ai-rag": "1.0.4",
     "@molecule/api-ai-vector-store": "1.0.3",
     "@molecule/api-ai-vector-store-pgvector": "1.0.5",
