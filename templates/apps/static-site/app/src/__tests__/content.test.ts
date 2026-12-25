@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { provider as markdown } from '@molecule/app-markdown-marked'
 
+import { injectPage } from '../../scripts/inject-page.mjs'
 import {
   ABOUT_PATH,
   findPost,
@@ -95,5 +99,21 @@ describe('site content', () => {
       expect(post.html).toContain('<')
       expect(post.title).not.toBe('')
     }
+  })
+
+  it('injects per-page title and multiline description meta tags into index.html', () => {
+    const shell = readFileSync(resolve(import.meta.dirname, '../../index.html'), 'utf8')
+    const out = injectPage(shell, {
+      html: '<main>Post body</main>',
+      title: 'Custom Post Title',
+      description: 'Custom per-post description & summary.',
+    })
+    expect(out).toContain('<title>Custom Post Title</title>')
+    expect(out).toContain('property="og:title" content="Custom Post Title"')
+    expect(out).toContain('name="twitter:title" content="Custom Post Title"')
+    expect(out).toContain('content="Custom per-post description &amp; summary."')
+    expect(out).not.toContain(
+      'Short notes on building software, published as a static site from markdown files.',
+    )
   })
 })

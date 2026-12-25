@@ -38,7 +38,7 @@ export function injectPage(shell, page) {
     html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`)
     for (const name of ['og:title', 'twitter:title']) {
       html = html.replace(
-        new RegExp(`(<meta (?:property|name)="${name}" content=")[^"]*(")`),
+        new RegExp(`(<meta\\s+(?:property|name)="${name}"\\s+content=")[^"]*(")`),
         (_m, open, close) => `${open}${escapeAttr(page.title)}${close}`,
       )
     }
@@ -46,7 +46,7 @@ export function injectPage(shell, page) {
   if (page.description) {
     for (const name of ['description', 'og:description', 'twitter:description']) {
       html = html.replace(
-        new RegExp(`(<meta (?:property|name)="${name}" content=")[^"]*(")`),
+        new RegExp(`(<meta\\s+(?:property|name)="${name}"\\s+content=")[^"]*(")`),
         (_m, open, close) => `${open}${escapeAttr(page.description)}${close}`,
       )
     }
