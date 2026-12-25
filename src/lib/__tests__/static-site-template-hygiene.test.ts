@@ -60,14 +60,19 @@ describe('static-site template & scaffold hygiene', () => {
     }
   })
 
-  it('uses %BASE_URL% for static-site index.html font and OG asset paths and keeps IDE preview bridges out', () => {
+  it('uses %BASE_URL% for static-site index.html font and OG asset paths and keeps leaked inline bridges out', () => {
     const html = readFileSync(join(STATIC_SITE_APP, 'index.html'), 'utf8')
     expect(html).not.toMatch(/url\('\/fonts\//)
     expect(html).not.toMatch(/href="\/fonts\//)
     expect(html).not.toMatch(/content="\/og-image\.svg"/)
     expect(html).not.toContain('mol:icon-healer')
-    expect(html).not.toContain('mol:preview-bridge:start')
+    // Only the canonical mol:preview-bridge:start..end region belongs in flagship
+    // templates (applyPreviewBridges strips it for standalone CLI scaffolds and
+    // extracts it to public/__mol/bridges/preview-bridge.js for IDE previews).
+    expect(html).toContain('mol:preview-bridge:start')
     expect(html).not.toContain('mol:nav-bridge')
+    expect(html).not.toContain('mol:snapshot-bridge')
+    expect(html).not.toContain('mol:runtime-bridge')
     expect(html).not.toContain('mol:interact-bridge')
     expect(html).not.toContain('MaterialSymbolsOutlined')
     expect(html).not.toContain('Inter-VariableFont')

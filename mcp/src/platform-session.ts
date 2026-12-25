@@ -168,9 +168,7 @@ export async function requestDeviceCode(): Promise<DeviceCodeSession> {
   }
   const path = data.verificationUrl
   const verificationPath =
-    typeof path === 'string' && /^\/(?!\/)[A-Za-z0-9/?&=%._-]*$/.test(path)
-      ? path
-      : `/cli?code=${data.userCode}`
+    typeof path === 'string' && /^\/(?!\/)[A-Za-z0-9/?&=%._-]*$/.test(path) ? path : '/cli'
   return {
     deviceCode: data.deviceCode,
     userCode: data.userCode,
