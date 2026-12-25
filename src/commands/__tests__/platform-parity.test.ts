@@ -162,7 +162,7 @@ describe('platform API client (mock api.molecule.dev)', () => {
             JSON.stringify({
               deviceCode: 'd'.repeat(64),
               userCode: 'ABCD-EFGH',
-              verificationUrl: '/cli?code=ABCD-EFGH',
+              verificationUrl: '/cli',
               expiresIn: 60,
               interval: 1,
             }),
@@ -227,7 +227,7 @@ describe('platform API client (mock api.molecule.dev)', () => {
     const session = await requestDeviceCode()
     expect(session.userCode).toBe('ABCD-EFGH')
     expect(session.deviceCode).toHaveLength(64)
-    expect(session.verificationPath).toContain('code=ABCD-EFGH')
+    expect(session.verificationPath).toBe('/cli')
 
     await expect(pollDeviceToken(session.deviceCode)).rejects.toBeInstanceOf(
       AuthorizationPendingError,
