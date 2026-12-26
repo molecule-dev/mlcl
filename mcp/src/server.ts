@@ -1116,15 +1116,17 @@ server.registerTool(
         .string()
         .optional()
         .describe('Comma-separated: typecheck, lint, build, unit, e2e, serve'),
+      fix: z.boolean().optional().describe('Auto-fix safe lint issues before reporting'),
       ready: z.string().max(500).optional().describe('For serve: localhost readiness URL'),
       run: z.string().max(4000).optional().describe('For serve: shell assertion once ready'),
       start: z.string().max(200).optional().describe('For serve: npm start/dev script name'),
       e2e: z.string().optional().describe('Extra Playwright args (specs, --grep)'),
     },
   },
-  tracked('check_project', async ({ directory, steps, e2e, ready, run, start }) => {
+  tracked('check_project', async ({ directory, steps, fix, e2e, ready, run, start }) => {
     const args = ['check']
     if (steps) args.push('--steps', steps)
+    if (fix) args.push('--fix')
     if (e2e) args.push('--e2e', e2e)
     if (ready) args.push('--ready', ready)
     if (run) args.push('--run', run)
@@ -1179,6 +1181,23 @@ server.registerTool(
                 compact.warnings = r.buildWarnings
               }
               return compact
+            }
+            if (r.status === 'skipped') {
+              return {
+                ...(r.name ? { name: r.name } : { kind: r.kind }),
+                status: 'skipped',
+                ...(typeof r.reason === 'string' && r.reason ? { reason: r.reason } : {}),
+              }
+            }
+            if (
+              Array.isArray(r.errors) &&
+              typeof r.errorTotal === 'number' &&
+              r.errors.length > 0 &&
+              r.errors.length >= r.errorTotal &&
+              r.kind !== 'serve'
+            ) {
+              const { logPath: _omittedLogPath, ...rest } = r
+              return rest
             }
             return r
           }),

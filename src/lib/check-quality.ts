@@ -2359,7 +2359,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         (TEST_FILE_RE.test(name) || rel.includes('__tests__/') || rel.includes('test-utils/')),
     )
     const mountsComponent = allUiTestAndHelperFiles.some((file) =>
-      /\b(?:createRoot|render(?:[A-Z]\w*)?)\s*\(/.test(
+      /\b(?:createRoot|mountApp|render(?:[A-Z]\w*)?)\s*\(/.test(
         stripCommentsPreservingLines(readFileSync(file, 'utf8')),
       ),
     )
@@ -2386,7 +2386,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       }
       const combinedUiTests = uiTestEntries.map((e) => e.src).join('\n')
       const mountedUiTests = uiTestEntries
-        .filter((e) => /\b(?:createRoot|render(?:[A-Z]\w*)?)\s*\(/.test(e.src))
+        .filter((e) => /\b(?:createRoot|mountApp|render(?:[A-Z]\w*)?)\s*\(/.test(e.src))
         .map((e) => e.src)
         .join('\n')
       const hasInteraction =

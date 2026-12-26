@@ -591,4 +591,22 @@ describe('search capability and symbol relevance', () => {
     // Explicit locale queries still find locale packages.
     expect(names('locales user').some((name) => name.includes('-locales-'))).toBe(true)
   })
+
+  it('does not promote multi-word sub-capability providers above parent chat providers on text AI queries', () => {
+    const hits = names('AI text generation DeepSeek OpenAI chat completions').slice(0, 3)
+    expect(hits.slice(0, 2).sort()).toEqual([
+      '@molecule/api-ai-deepseek',
+      '@molecule/api-ai-openai',
+    ])
+    expect(hits).not.toContain('@molecule/api-ai-image-generation-openai')
+    expect(hits).not.toContain('@molecule/api-ai-embeddings-openai')
+    // Counterexample: asking for OpenAI image generation still puts the image provider first.
+    expect(names('AI image generation OpenAI')[0]).toBe('@molecule/api-ai-image-generation-openai')
+  })
+
+  it('ranks an explicit hyphenated package slug ahead of incidental substring matches in multi-word queries', () => {
+    expect(names('margin-notes-html section sticky prompt summary panel switch vanilla')[0]).toBe(
+      '@molecule/app-margin-notes-html',
+    )
+  })
 })

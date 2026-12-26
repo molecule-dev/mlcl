@@ -24,6 +24,7 @@ import {
   missingPlaywrightBrowsers,
   planCheckSteps,
   runCheckLocal,
+  selectRepresentativeErrors,
 } from '../check.js'
 
 const dirs: string[] = []
@@ -1191,6 +1192,61 @@ describe('formatCheckReport', () => {
     const persistedLog = readFileSync(step.logPath, 'utf8')
     expect(persistedLog).toContain('[molecule:quality:warning]')
     expect(persistedLog).toContain(unusedWarning!)
+  })
+
+  it('groups extracted errors by cause before applying MAX_REPORTED_ERRORS so distinct error codes surface together', () => {
+    const errors = [
+      'src/a.ts:1: TS2322 Type string is not assignable',
+      'src/a.ts:2: TS2322 Type number is not assignable',
+      'src/a.ts:3: TS2322 Type boolean is not assignable',
+      'src/a.ts:4: TS2322 Type null is not assignable',
+      'src/a.ts:5: TS2322 Type undefined is not assignable',
+      'src/b.ts:10: TS2307 Cannot find module foo',
+      'src/c.ts:4: TS2554 Expected 2 arguments',
+    ]
+    const selected = selectRepresentativeErrors(errors, 5)
+    expect(selected).toHaveLength(5)
+    expect(selected.some((e) => e.includes('TS2322'))).toBe(true)
+    expect(selected.some((e) => e.includes('TS2307'))).toBe(true)
+    expect(selected.some((e) => e.includes('TS2554'))).toBe(true)
+  })
+
+  it('passes -- --fix to simple eslint scripts when fix=true and leaves compound scripts untouched', () => {
+    const simple = planCheckSteps([pkg({ scripts: { lint: 'eslint --max-warnings 0 src' } })], {
+      budgetMs: BUDGET,
+      steps: ['lint'],
+      fix: true,
+    })
+    expect(simple.steps[0].command).toBe('npm run --silent lint -- --fix')
+
+    const compound = planCheckSteps(
+      [pkg({ scripts: { lint: 'eslint src && prettier --check src' } })],
+      { budgetMs: BUDGET, steps: ['lint'], fix: true },
+    )
+    expect(compound.steps[0].command).toBe('npm run --silent lint')
+  })
+
+  it('deduplicates build errors already reported by the matching typecheck step', async () => {
+    const errCmd =
+      "printf 'src/index.ts(12,5): error TS2322: Type string is not assignable to number\\n' && exit 1"
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        scripts: {
+          typecheck: errCmd,
+          build: errCmd,
+        },
+      }),
+    })
+    const result = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'build'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in result) throw new Error(result.error)
+    const tc = result.results.find((r) => r.kind === 'typecheck')!
+    const build = result.results.find((r) => r.kind === 'build')!
+    expect(tc.errors[0]).toContain('TS2322')
+    expect(build.errors).toEqual(['Same type errors as typecheck (fix typecheck first).'])
   })
 })
 

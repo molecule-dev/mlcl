@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { act } from 'react'
-import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 
 {{#feature auth}}
@@ -14,6 +13,7 @@ import { AuthProvider } from '@molecule/app-react'
 {{/feature}}
 import { MemoryRouter } from '@molecule/app-routing-react-router'
 
+import { renderApp } from '../test-utils/renderApp.js'
 import { Header } from './Header.js'
 
 vi.mock('@molecule/app-header-react', async () => {
@@ -43,25 +43,22 @@ vi.mock('@molecule/app-react', async (importOriginal) => ({
 vi.mock('./UserMenu.js', () => ({ UserMenu: () => null }))
 
 it('hides private navigation while signed out and marks it current after sign-in', async () => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  const container = document.createElement('div')
-  const root = createRoot(container)
   const client = createJWTAuthClient({
     storage: 'memory',
     autoRefresh: false,
     logoutEndpoint: null,
   })
+  let mounted: Awaited<ReturnType<typeof renderApp>> | undefined
   try {
     await client.initialize()
-    await act(() =>
-      root.render(
-        <MemoryRouter initialEntries={['/login']} signInPath={false}>
-          <AuthProvider client={client}>
-            <Header />
-          </AuthProvider>
-        </MemoryRouter>,
-      ),
+    mounted = await renderApp(
+      <MemoryRouter initialEntries={['/login']} signInPath={false}>
+        <AuthProvider client={client}>
+          <Header />
+        </AuthProvider>
+      </MemoryRouter>,
     )
+    const { container } = mounted
     expect(container.querySelector('a[href="/"]')).toBeNull()
 
     await act(() => {
@@ -77,25 +74,20 @@ it('hides private navigation while signed out and marks it current after sign-in
     await act(() => dashboard?.click())
     expect(container.querySelector('a[href="/"]')?.getAttribute('aria-current')).toBe('page')
   } finally {
-    await act(() => root.unmount())
+    await mounted?.unmount()
     client.destroy()
-    vi.unstubAllGlobals()
   }
 })
 {{/feature}}
 {{^feature auth}}
 it('renders navigation and marks the active route current', async () => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  const container = document.createElement('div')
-  const root = createRoot(container)
+  const mounted = await renderApp(
+    <MemoryRouter initialEntries={['/other']} signInPath={false}>
+      <Header />
+    </MemoryRouter>,
+  )
+  const { container } = mounted
   try {
-    await act(() =>
-      root.render(
-        <MemoryRouter initialEntries={['/other']} signInPath={false}>
-          <Header />
-        </MemoryRouter>,
-      ),
-    )
     const home = container.querySelector<HTMLAnchorElement>('a[href="/"]')
     expect(home).not.toBeNull()
     expect(home?.getAttribute('aria-current')).toBeNull()
@@ -103,8 +95,7 @@ it('renders navigation and marks the active route current', async () => {
     await act(() => home?.click())
     expect(container.querySelector('a[href="/"]')?.getAttribute('aria-current')).toBe('page')
   } finally {
-    await act(() => root.unmount())
-    vi.unstubAllGlobals()
+    await mounted.unmount()
   }
 })
 {{/feature}}

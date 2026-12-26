@@ -210,6 +210,8 @@ export interface PlanCheckOptions {
   swiftDefaults?: boolean
   /** Extra arguments for the e2e run (spec files, `--grep …`). */
   e2e?: string
+  /** Auto-fix safe lint issues (such as ESLint import sorting) during the lint step. */
+  fix?: boolean
   /** Validated inputs for the opt-in service check. */
   serve?: { ready: URL; run: string; start?: string; apiPort?: number }
   /** The whole call's budget; no step may exceed it. */
@@ -675,7 +677,14 @@ export function planCheckSteps(
     if (wanted.has('lint')) {
       const lint = p.scripts.lint
       if (!lint) skip('lint', label('lint', p), 'no lint script')
-      else add('lint', p, 'npm run --silent lint')
+      else {
+        const canAutoFix =
+          options.fix === true &&
+          /^eslint\b/.test(lint.trim()) &&
+          !/[;&|]/.test(lint) &&
+          !/--fix\b/.test(lint)
+        add('lint', p, canAutoFix ? 'npm run --silent lint -- --fix' : 'npm run --silent lint')
+      }
     }
     if (wanted.has('build')) {
       if (p.scripts.build)
@@ -809,6 +818,55 @@ function displayPath(file: string, root: string, dir: string): string {
   if (file.startsWith('/')) return relative(root, file)
   const clean = file.replace(/^\.\//, '')
   return base ? `${base}/${clean}` : clean
+}
+
+/** Classify an extracted diagnostic line into a coarse cause key (TS code, ESLint rule, or FAIL file). */
+function errorCauseKey(line: string): string {
+  const ts = /:\s+(TS\d+)\b/.exec(line)
+  if (ts) return ts[1]
+  const eslint = /\(([^()\s]+)\)$/.exec(line)
+  if (eslint) return eslint[1]
+  const fail = /^FAIL\s+([^\s>]+)/.exec(line)
+  if (fail) return `FAIL:${fail[1]}`
+  return line.slice(0, 60)
+}
+
+/**
+ * Pick up to `limit` errors so every distinct error class gets one representative
+ * before filling remaining slots in original order. Prevents repeated instances of
+ * one error code or lint rule from hiding other error categories behind the log file.
+ *
+ * @param errors - Deduplicated error lines in discovery order.
+ * @param limit - Maximum errors to include.
+ * @returns Representative errors capped to `limit`.
+ */
+export function selectRepresentativeErrors(
+  errors: readonly string[],
+  limit = MAX_REPORTED_ERRORS,
+): string[] {
+  if (errors.length <= limit) return [...errors]
+  const buckets = new Map<string, string[]>()
+  for (const err of errors) {
+    const key = errorCauseKey(err)
+    const list = buckets.get(key)
+    if (list) list.push(err)
+    else buckets.set(key, [err])
+  }
+  const chosen: string[] = []
+  const queues = [...buckets.values()]
+  let round = 0
+  while (chosen.length < limit) {
+    let added = false
+    for (const queue of queues) {
+      if (round < queue.length && chosen.length < limit) {
+        chosen.push(queue[round])
+        added = true
+      }
+    }
+    if (!added) break
+    round++
+  }
+  return chosen
 }
 
 /**
@@ -1029,7 +1087,11 @@ export function extractStepErrors(
     for (const l of tail) push(l)
     return { errors: found, total: found.length, summary }
   }
-  return { errors: found.slice(0, MAX_REPORTED_ERRORS), total: found.length, summary }
+  return {
+    errors: selectRepresentativeErrors(found, MAX_REPORTED_ERRORS),
+    total: found.length,
+    summary,
+  }
 }
 
 /** Extract eslint stylish warnings (`file:line warning: msg (rule)`) from a passing lint log. */
@@ -1535,7 +1597,7 @@ async function runStepCapture(
   const extracted = extractStepErrors(step.kind, cleanLog, root, step.dir, stepFailed)
   const combinedErrors =
     quality.errors.length > 0
-      ? [...extracted.errors, ...quality.errors].slice(0, MAX_REPORTED_ERRORS)
+      ? selectRepresentativeErrors([...extracted.errors, ...quality.errors], MAX_REPORTED_ERRORS)
       : extracted.errors
   const errors = combinedErrors
   const total = extracted.total + quality.errors.length
@@ -1696,6 +1758,8 @@ function appendLog(step: PlannedCheckStep, text: string): void {
 export interface CheckInput {
   steps?: unknown
   e2e?: unknown
+  /** Auto-fix safe lint issues (such as ESLint import sorting) before reporting. */
+  fix?: unknown
   /** HTTP readiness URL on localhost or 127.0.0.1 for `serve`. */
   ready?: unknown
   /** Shell assertion to run in the project root once the service answers. */
@@ -1875,6 +1939,7 @@ export async function runCheckLocal(
       {
         steps,
         e2e,
+        fix: input.fix === true,
         serve,
         budgetMs: remaining,
         kotlinUnit: input.steps === undefined,
@@ -1906,16 +1971,18 @@ async function executePlannedCheck(
     flutterUnit: boolean
     swiftDefaults: boolean
     e2e: string | undefined
+    fix?: boolean
     serve: Exclude<ReturnType<typeof serveOptions>, { error: string }> | undefined
     budgetMs: number
   },
   options: { signal?: AbortSignal; onProgress?: (event: CheckProgress) => void },
 ): Promise<{ ok: boolean; report: string; results: CheckStepResult[] }> {
   const started = Date.now()
-  const { steps, e2e, serve, budgetMs } = selection
+  const { steps, e2e, fix, serve, budgetMs } = selection
   const plan = planCheckSteps(packages, {
     steps,
     e2e,
+    fix,
     serve,
     budgetMs,
     kotlinUnit: selection.kotlinUnit,
@@ -2014,6 +2081,31 @@ async function executePlannedCheck(
   )
   for (const s of plan.skipped) {
     all.push({ ...s, status: 'skipped', durationMs: 0, errors: [], errorTotal: 0, logPath: '' })
+  }
+  // Deduplicate build errors that merely repeat the same package's failed typecheck output.
+  for (const step of all) {
+    if (step.kind !== 'build' || step.status !== 'failed' || step.errors.length === 0) continue
+    const suffix = step.name.startsWith('build') ? step.name.slice('build'.length) : ''
+    const typecheck = all.find(
+      (other) =>
+        other.kind === 'typecheck' &&
+        other.status === 'failed' &&
+        other.name === `typecheck${suffix}` &&
+        other.errors.length > 0,
+    )
+    if (!typecheck) continue
+    const tcSet = new Set(typecheck.errors)
+    const unique = step.errors.filter((line) => !tcSet.has(line))
+    if (unique.length === 0) {
+      step.errors = [`Same type errors as ${typecheck.name} (fix ${typecheck.name} first).`]
+      step.errorTotal = 1
+    } else if (unique.length < step.errors.length) {
+      step.errorTotal = Math.max(
+        unique.length,
+        step.errorTotal - (step.errors.length - unique.length),
+      )
+      step.errors = unique
+    }
   }
   const ok = all.every((r) => r.status === 'passed' || r.status === 'skipped')
   return { ok, report: formatCheckReport(all, Date.now() - started), results: all }

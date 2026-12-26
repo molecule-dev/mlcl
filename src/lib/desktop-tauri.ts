@@ -618,11 +618,7 @@ export async function createDesktopTauri(
       await mkdir(join(app, 'src', '__tests__'), { recursive: true })
       await mkdir(join(app, 'src', 'test-utils'), { recursive: true })
       await mkdir(join(app, 'e2e'), { recursive: true })
-      for (const rel of [
-        'src/__tests__/Home.test.tsx',
-        'src/test-utils/renderApp.tsx',
-        'vitest.config.ts',
-      ]) {
+      for (const rel of ['src/__tests__/Home.test.tsx', 'vitest.config.ts']) {
         await writeFile(join(app, rel), await readFile(join(rustTemplates, `${rel}.tpl`)), {
           flag: 'wx',
         })

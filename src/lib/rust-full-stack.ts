@@ -160,7 +160,6 @@ export async function createRustFullStack(options: RustFullStackOptions): Promis
     for (const path of [
       ...(java ? [] : [`e2e/${backend}-auth.spec.ts`]),
       'src/__tests__/Home.test.tsx',
-      'src/test-utils/renderApp.tsx',
       'vitest.config.ts',
     ]) {
       await writeFile(

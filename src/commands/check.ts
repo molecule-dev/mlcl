@@ -62,6 +62,10 @@ export default class Check extends Command {
     e2e: Flags.string({
       description: 'Run e2e too, with these extra arguments (spec files, `--grep …`)',
     }),
+    fix: Flags.boolean({
+      description: 'Auto-fix safe lint issues (e.g. import sorting) before reporting',
+      default: false,
+    }),
     ready: Flags.string({
       description: `HTTP URL on localhost or 127.0.0.1 for serve. Any HTTP response within ${SERVE_READY_TIMEOUT_MS / 1000}s counts as ready.`,
       helpValue: '<url>',
@@ -109,6 +113,7 @@ export default class Check extends Command {
     const input = {
       steps: flags.steps,
       e2e: flags.e2e,
+      fix: flags.fix,
       ready: flags.ready,
       run: flags.run,
       start: flags.start,

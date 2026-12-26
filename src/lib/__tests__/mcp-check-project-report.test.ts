@@ -219,6 +219,46 @@ describe('check_project — the CLI’s answer is the report, whatever shape it 
     })
     expect(items[1]).not.toHaveProperty('warnings')
   })
+
+  it('compacts skipped steps and omits redundant logPath when every error is already inline', async (ctx) => {
+    if (skipped(ctx)) return
+    const { callTool } = await connect(
+      fakeCli(
+        report(false, [
+          {
+            kind: 'lint',
+            name: 'lint (app)',
+            status: 'failed',
+            durationMs: 300,
+            errors: ['src/App.tsx:1: Bad import (simple-import-sort/imports)'],
+            errorTotal: 1,
+            logPath: '/tmp/proj/node_modules/.cache/mlcl-check/lint-app.log',
+          },
+          {
+            kind: 'e2e',
+            name: 'e2e',
+            status: 'skipped',
+            durationMs: 0,
+            errors: [],
+            errorTotal: 0,
+            reason: 'no playwright.config.* and no e2e script',
+            logPath: '',
+          },
+        ]),
+        0,
+      ),
+    )
+
+    const text = textOf(await callTool('check_project', { directory: tmpdir() }))
+    const [, json] = text.split('\n')
+    const items = JSON.parse(json) as Array<Record<string, unknown>>
+    expect(items[0]).not.toHaveProperty('logPath')
+    expect(items[1]).toEqual({
+      name: 'e2e',
+      status: 'skipped',
+      reason: 'no playwright.config.* and no e2e script',
+    })
+  })
 })
 
 describe('check_project — the serve step', () => {
@@ -261,6 +301,17 @@ describe('check_project — the serve step', () => {
       'dev',
       '--json',
     ])
+  })
+
+  it('passes --fix to mlcl check when fix is true', async (ctx) => {
+    if (skipped(ctx)) return
+    const { callTool } = await connect(echoCli())
+
+    const text = textOf(
+      await callTool('check_project', { directory: tmpdir(), steps: 'lint', fix: true }),
+    )
+
+    expect(JSON.parse(text)).toEqual(['check', '--steps', 'lint', '--fix', '--json'])
   })
 
   it('counterexample: a check without serve passes none of them', async (ctx) => {

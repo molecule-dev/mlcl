@@ -20,7 +20,24 @@ import {
   renderTagPage,
   renderTagsPage,
 } from './render.js'
-import { absoluteUrl, resolveSiteConfig, type SiteConfigOverrides } from './site.js'
+import {
+  absoluteUrl,
+  resolveSiteConfig,
+  type SiteConfig,
+  type SiteConfigOverrides,
+} from './site.js'
+
+/** Optional hooks to enrich posts or emit extra static files without rewriting {@link buildSite}. */
+export interface BuildSiteHooks {
+  /** Transform or augment parsed posts before rendering HTML, feeds, and indexes. */
+  enrichPosts?: (posts: Post[], site: SiteConfig) => Promise<Post[]> | Post[]
+  /** Emit additional files into staging (`relPath -> content`, e.g. `posts/<slug>/provenance.json`). */
+  extraFiles?: (ctx: {
+    site: SiteConfig
+    posts: readonly Post[]
+    tags: ReadonlyMap<string, Post[]>
+  }) => Promise<Record<string, string>> | Record<string, string>
+}
 
 /** Summary returned by {@link buildSite}. */
 export interface BuildSummary {
@@ -97,9 +114,13 @@ function buildLlmsTxt(
  * Build the complete static site atomically into `dist/` (or `overrides.outDir`).
  * Uses a staging directory so a failed build never leaves partial output behind.
  */
-export async function buildSite(overrides: SiteConfigOverrides = {}): Promise<BuildSummary> {
+export async function buildSite(
+  overrides: SiteConfigOverrides = {},
+  hooks: BuildSiteHooks = {},
+): Promise<BuildSummary> {
   const site = resolveSiteConfig(overrides)
-  const posts = await loadPosts(site.postsDir)
+  const loadedPosts = await loadPosts(site.postsDir)
+  const posts = hooks.enrichPosts ? await hooks.enrichPosts(loadedPosts, site) : loadedPosts
   const tags = collectTags(posts)
   const pages = paginate(posts, site.postsPerPage)
 
@@ -231,6 +252,13 @@ export async function buildSite(overrides: SiteConfigOverrides = {}): Promise<Bu
         2,
       ) + '\n',
     )
+
+    if (hooks.extraFiles) {
+      const extras = await hooks.extraFiles({ site, posts, tags })
+      for (const [relPath, content] of Object.entries(extras)) {
+        await writeTextFile(stagingDir, relPath, content)
+      }
+    }
 
     const fileCount = await verifyStagedOutput(stagingDir)
 

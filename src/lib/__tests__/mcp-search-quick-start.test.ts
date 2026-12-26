@@ -7,7 +7,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { withQuickStarts } from '../../../mcp/src/search-quick-start.js'
-import { EXPORTS_HITS, QUICK_START_HITS, quickStartOf, searchPackages } from '../package-search.js'
+import {
+  EXPORTS_HITS,
+  QUICK_START_HITS,
+  quickStartOf,
+  searchPackages,
+  searchResultsJson,
+  trimQuickStart,
+} from '../package-search.js'
 
 const readme = (name: string, code: string): string =>
   `# @molecule/${name}\n\nWhat it does.\n\n## Quick Start\n\n\`\`\`ts\n${code}\n\`\`\`\n\n## Type\n\n\`core\`\n`
@@ -137,5 +144,39 @@ describe('withQuickStarts', () => {
       false,
       false,
     ])
+  })
+
+  it('keeps typical Quick Starts intact and trims long snippets on full line boundaries', () => {
+    const medium = Array.from({ length: 12 }, (_, i) => `const step${i} = runStep(${i})`).join('\n')
+    expect(medium.length).toBeGreaterThan(250)
+    expect(medium.length).toBeLessThan(750)
+    expect(trimQuickStart(medium)).toBe(medium)
+
+    const long = Array.from(
+      { length: 40 },
+      (_, i) => `export const value_${i} = computeSomething(${i})`,
+    ).join('\n')
+    const trimmed = trimQuickStart(long, 200)
+    expect(trimmed).toContain('// ... (full example: read_package_doc)')
+    // Every kept line before the ellipsis marker must be a complete original line (never sliced mid-token).
+    const keptLines = trimmed.split('\n').slice(0, -1)
+    expect(keptLines.length).toBeGreaterThan(0)
+    for (const line of keptLines) {
+      expect(long.split('\n')).toContain(line)
+    }
+
+    const serialized = JSON.parse(
+      searchResultsJson([
+        {
+          name: '@molecule/api-demo',
+          stack: 'api',
+          category: 'demo',
+          label: 'Demo',
+          description: 'Demo',
+          quickStart: long,
+        },
+      ]),
+    ) as Array<{ quickStart?: string }>
+    expect(serialized[0]?.quickStart).toBe(trimQuickStart(long))
   })
 })

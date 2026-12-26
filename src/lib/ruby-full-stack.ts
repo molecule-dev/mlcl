@@ -139,11 +139,7 @@ export async function createRubyFullStack(options: RubyFullStackOptions): Promis
       await readFile(join(getTemplatesDir(), 'ruby/full-stack/e2e/ruby-auth.spec.ts.tpl')),
       { flag: 'wx' },
     )
-    for (const path of [
-      'src/__tests__/Home.test.tsx',
-      'src/test-utils/renderApp.tsx',
-      'vitest.config.ts',
-    ]) {
+    for (const path of ['src/__tests__/Home.test.tsx', 'vitest.config.ts']) {
       await writeFile(join(app, path), await readFile(join(templates, `${path}.tpl`)), {
         flag: 'wx',
       })

@@ -136,7 +136,6 @@ export async function createCSharpFullStack(options: CSharpFullStackOptions): Pr
     for (const path of [
       'e2e/rust-auth.spec.ts',
       'src/__tests__/Home.test.tsx',
-      'src/test-utils/renderApp.tsx',
       'vitest.config.ts',
     ]) {
       let template = await readFile(join(templates, `${path}.tpl`), 'utf8')

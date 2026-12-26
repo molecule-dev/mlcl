@@ -168,10 +168,10 @@ description: Large generated index of all @molecule/* packages. Prefer search_pa
 # Available @molecule/* packages
 
 Everything below is published on the public npm registry. Add one with
-\`${CLI_COMMAND} add @molecule/<name> --inject\` — it writes the dependency, the bond
-wiring, and any peer packages a provider needs. Read its docs with
-\`${CLI_COMMAND} docs @molecule/<name>\` before using its API; they document the
-interface, usage examples and wiring.
+\`${CLI_COMMAND} add @molecule/<name> --inject\` to write the dependency, the bond
+wiring, and any peer packages a provider needs. Trust its Quick Start and typed
+exports first; read full docs with \`${CLI_COMMAND} docs @molecule/<name>\` (or
+\`read_package_doc\`) only when a detail is unclear or behaves unexpectedly.
 
 **Prefer a @molecule/* package over writing custom code.** If a package exists
 for the feature, use it — unless the user named a specific library or asked for
@@ -378,7 +378,7 @@ export function renderSkillIndex(projectRoot: string): string {
   return [
     '## Skills',
     '',
-    'Detailed guides for this project. Read the one that matches the work before writing it.',
+    'On-demand project guides. Follow the scaffolded patterns and Quick Starts first; open a guide only when you need deeper rules or hit an unexpected error.',
     '',
     '| Skill | When to read | Path |',
     '| --- | --- | --- |',

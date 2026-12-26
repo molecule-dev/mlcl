@@ -389,15 +389,23 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     /^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(symbolQuery) &&
     exportsList.some((symbol) => typeof symbol === 'string' && symbol.toLowerCase() === symbolQuery)
   if (!query && !exactSymbol) return 0
-  const containsPhrase = (text: string, candidate: string): boolean =>
-    ` ${text} `.includes(` ${candidate} `)
+  const sameWord = (a: string, b: string): boolean =>
+    wordForms(a).includes(b) || wordForms(b).includes(a)
+  const containsPhrase = (text: string, candidate: string): boolean => {
+    if (` ${text} `.includes(` ${candidate} `)) return true
+    const haystack = text.split(' ')
+    const needle = candidate.split(' ')
+    if (needle.length === 0 || needle.length > haystack.length) return false
+    for (let i = 0; i <= haystack.length - needle.length; i++) {
+      if (needle.every((word, offset) => sameWord(haystack[i + offset], word))) return true
+    }
+    return false
+  }
   const hints = (entry.intentHints ?? []).map(phrase)
   const nameWords = name.toLowerCase().split('-')
   // The words of the name past its stack prefix: `api-resource-user` → resource, user.
   const capabilityWords =
     nameWords[0] === 'api' || nameWords[0] === 'app' ? nameWords.slice(1) : nameWords
-  const sameWord = (a: string, b: string): boolean =>
-    wordForms(a).includes(b) || wordForms(b).includes(a)
   if (
     q.trim().toLowerCase() === entry.name.toLowerCase() ||
     q.trim().toLowerCase() === name.toLowerCase()
@@ -478,22 +486,30 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
   }
   for (const tok of tokens) {
     const forms = wordForms(tok)
+    const slugWords = tok.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+    if (slugWords[0] === 'molecule') slugWords.shift()
+    if (slugWords.length > 1 && (slugWords[0] === 'api' || slugWords[0] === 'app')) {
+      slugWords.shift()
+    }
+    const isHyphenatedSlug = tok !== slugWords.join('') && slugWords.length > 0
+    const matchesSlugInName =
+      isHyphenatedSlug &&
+      slugWords.every((word) => wordForms(word).some((form) => nameWords.includes(form)))
+    const exactCapabilitySlug =
+      matchesSlugInName &&
+      slugWords.length === capabilityWords.length &&
+      slugWords.every((word, idx) => sameWord(word, capabilityWords[idx]))
     if (name === tok) score += 40
-    else if (
+    else if (exactCapabilitySlug) {
+      score += 160 + slugWords.reduce((sum, word) => sum + fieldScore(wordForms(word), word), 0)
+    } else if (
       forms.some((form) => nameWords.some((word) => sameWord(word, form) || word.startsWith(form)))
-    )
+    ) {
       score += 20
-    else if (forms.some((form) => name.includes(form))) score += 8
-    else {
-      const words = tok.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-      if (words[0] === 'molecule') words.shift()
-      if (words.length > 1 && (words[0] === 'api' || words[0] === 'app')) words.shift()
-      if (
-        tok !== words.join('') &&
-        words.length > 0 &&
-        words.every((word) => wordForms(word).some((form) => nameWords.includes(form)))
-      )
-        score += 40 + words.reduce((sum, word) => sum + fieldScore(wordForms(word), word), 0)
+    } else if (matchesSlugInName) {
+      score += 40 + slugWords.reduce((sum, word) => sum + fieldScore(wordForms(word), word), 0)
+    } else if (forms.some((form) => name.includes(form))) {
+      score += 8
     }
     score += fieldScore(forms, tok)
   }
@@ -526,7 +542,35 @@ function namesVendorAndCapability(
   const vendor = own.slice(base.length)
   if (!vendor.every((word) => words.includes(word))) return false
   const rest = words.filter((word) => !vendor.includes(word))
-  return rest.length > 0 && scoreSearchEntry(core, rest.join(' ')) > 0
+  if (rest.length === 0) return false
+  const sameWord = (a: string, b: string): boolean =>
+    wordForms(a).includes(b) || wordForms(b).includes(a)
+  const coreCapWords = base[0] === 'api' || base[0] === 'app' ? base.slice(1) : base
+  if (coreCapWords.length > 1) {
+    // Multi-word sub-capabilities (e.g. `api-ai-image-generation`, `api-ai-embeddings`,
+    // `api-ai-speech`, `api-content-moderation`) must not be promoted as vendor+capability
+    // matches merely because one broad prefix word (`ai`, `content`) appeared in a query
+    // aimed at the parent capability. Require every core capability word or a full intentHint.
+    const allCoreWordsMatched = coreCapWords.every((cw) =>
+      rest.some(
+        (rw) =>
+          sameWord(cw, rw) ||
+          (rw.length >= 4 && cw.startsWith(rw)) ||
+          (cw.length >= 4 && rw.startsWith(cw)),
+      ),
+    )
+    const hintMatched = (core.intentHints ?? []).some((hint) => {
+      const hintWords = hint
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim()
+        .split(' ')
+        .filter(Boolean)
+      return hintWords.length > 0 && hintWords.every((hw) => rest.some((rw) => sameWord(hw, rw)))
+    })
+    if (!allCoreWordsMatched && !hintMatched) return false
+  }
+  return scoreSearchEntry(core, rest.join(' ')) > 0
 }
 
 /**
@@ -698,6 +742,34 @@ export function installCommand(name: string): string {
   return `${CLI_COMMAND} add ${name} --inject`
 }
 
+/** Maximum Quick Start characters serialized per search hit before clean line truncation. */
+export const QUICK_START_MAX_CHARS = 750
+
+/**
+ * Bound a Quick Start snippet without slicing mid-identifier or mid-expression.
+ * Snippets within `maxChars` stay verbatim; longer ones break cleanly on a full
+ * line boundary so callers never see syntactically broken code.
+ *
+ * @param quickStart - The raw Quick Start code snippet.
+ * @param maxChars - Soft character budget before line-boundary truncation.
+ * @returns The full or line-bounded Quick Start snippet.
+ */
+export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CHARS): string {
+  if (quickStart.length <= maxChars) return quickStart
+  const lines = quickStart.split('\n')
+  const kept: string[] = []
+  let used = 0
+  for (const line of lines) {
+    const add = (kept.length > 0 ? 1 : 0) + line.length
+    if (used + add > maxChars) break
+    kept.push(line)
+    used += add
+  }
+  while (kept.length > 0 && kept[kept.length - 1].trim() === '') kept.pop()
+  if (kept.length === 0) return `${quickStart.slice(0, maxChars).trimEnd()}\n// ...`
+  return `${kept.join('\n')}\n// ... (full example: read_package_doc)`
+}
+
 /**
  * Search hits as the JSON text `mlcl search --json` prints and both MCP servers return.
  *
@@ -708,9 +780,7 @@ export function searchResultsJson(hits: readonly SearchHit[]): string {
   return JSON.stringify(
     hits.map(({ includes, quickStart, ...hit }) => ({
       ...hit,
-      ...(quickStart
-        ? { quickStart: quickStart.length > 400 ? `${quickStart.slice(0, 400)}\n...` : quickStart }
-        : {}),
+      ...(quickStart ? { quickStart: trimQuickStart(quickStart) } : {}),
       install: installCommand(hit.name),
       ...(includes ? { includes } : {}),
     })),

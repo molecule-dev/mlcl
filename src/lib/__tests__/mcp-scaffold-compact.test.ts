@@ -533,7 +533,39 @@ describe('compactScaffoldResult', () => {
     expect(out.ports).toEqual({ app: 4173 })
     expect(out.trust).toContain('Node + TypeScript static-site generator')
     expect(out.editPoints.static).toContain('src/build.ts')
+    expect(out.editPoints.static).toContain('enrichPosts')
+    expect(out.editPoints.static).toContain('extraFiles')
     expect(out.editPoints.static).toContain('posts/*.md')
     expect(out.editPoints.static).not.toContain('prerender.mjs')
+  })
+
+  it('reports Installed scaffold truthfully when verification was skipped and Verified scaffold only when verified.ok is true', () => {
+    const unverified = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'blog',
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      ),
+    ) as { trust: string; editPoints: { verify: string } }
+    expect(unverified.trust).toContain('Installed scaffold')
+    expect(unverified.trust).not.toContain('Verified scaffold')
+    expect(unverified.editPoints.verify).toContain('renderApp')
+    expect(unverified.editPoints.verify).toContain('fix: true')
+
+    const verified = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'blog',
+          type: 'full-stack',
+          framework: 'react',
+          verified: { ok: true },
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      ),
+    ) as { trust: string }
+    expect(verified.trust).toContain('Verified scaffold')
   })
 })

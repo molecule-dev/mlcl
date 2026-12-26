@@ -133,6 +133,7 @@ describe('Template file inventory', () => {
       'features/settings/pages/Settings.tsx.tpl',
       'main.tsx.tpl',
       'pages/Home.tsx.tpl',
+      'test-utils/renderApp.tsx.tpl',
     ])
   })
 

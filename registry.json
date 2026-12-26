@@ -5479,6 +5479,8 @@
       "exports": [
         "looksLikeConversation",
         "readConversation",
+        "looksLikeMarkdownExport",
+        "readMarkdownExport",
         "provider"
       ],
       "secrets": [],
@@ -8992,6 +8994,7 @@
       "label": "Ai Summarization",
       "description": "AI summarization core interface — the AISummarizationProvider contract composed over any bonded @molecule/api-ai LLM; default provider lives in @molecule/api-ai-summarization-llm",
       "stack": "api",
+      "defaultProvider": "@molecule/api-ai-summarization-llm",
       "exports": [
         "setProvider",
         "getProvider",
