@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { serverInstructions } from '../../../mcp/src/instructions.js'
+import { runStaticQualityChecks } from '../check-quality.js'
 import { ensureReadmeMd, stripInternalReplayReporter } from '../scaffold.js'
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
@@ -132,5 +133,13 @@ describe('static-site template & scaffold hygiene', () => {
     expect(cleaned).not.toContain('findReporterRoot')
     expect(cleaned).not.toContain('\n\n\n')
     expect(cleaned).toContain("  reporter: [['list']],")
+  })
+
+  it('passes static quality checks on the untouched static-site template with zero errors', () => {
+    const res = runStaticQualityChecks(
+      join(MLCL_ROOT, 'templates', 'apps', 'static-site'),
+      STATIC_SITE_APP,
+    )
+    expect(res.errors).toEqual([])
   })
 })

@@ -623,6 +623,17 @@ export default class Add extends Command {
         isPythonProject(join(root, 'api')) ||
         isPhpProject(join(root, 'api'))) &&
       existsSync(join(root, 'app', 'package.json'))
+    // Single-app workspace root (e.g. a static-site repo with `workspaces: ["app"]`
+    // and no `api/`): route added packages into `app/` so static-site metadata
+    // (`molecule.projectType === 'static'`) applies and deps stay out of root.
+    if (
+      !isFullStackRoot &&
+      existsSync(join(root, 'app', 'package.json')) &&
+      rootWorkspaces(root).includes('app') &&
+      !rootWorkspaces(root).includes('api')
+    ) {
+      return join(root, 'app')
+    }
     if (!isFullStackRoot) return root
     if (stack === 'tooling') {
       p.cancel(t('commands.add.errors.toolingAtRoot', { name }))
@@ -872,14 +883,35 @@ export default class Add extends Command {
       // otherwise a command that promised not to install started an `npm install`
       // (r6 acceptance review, F11).
       if (flags.inject) {
+        // On a static site (`projectType: 'static'`), `@molecule/api-*` packages
+        // are build-time library imports (Vite plugins, prerender scripts), not an
+        // HTTP server with `src/bonds/index.mjs`. Only inject `@molecule/app-*`
+        // bonds so static projects never get phantom server bond files or noisy
+        // Express startup instructions dumped into stdout.
+        const injectTargets = isStaticApp
+          ? toInject.filter((name) => !name.startsWith('@molecule/api-'))
+          : toInject
+        const guideTargets = isStaticApp
+          ? names.filter((name) => !name.startsWith('@molecule/api-'))
+          : names
         p.outro(chalk.green(`✓ ${t('commands.add.messages.success', { name: label })}`))
-        await this.config.runCommand('inject', [
-          ...toInject.flatMap((name) => ['--molecule', name]),
-          '-p',
-          workDir,
-          ...(flags['no-install'] ? ['--no-install'] : []),
-          ...names.flatMap((name) => ['--guide', name]),
-        ])
+        if (injectTargets.length > 0) {
+          await this.config.runCommand('inject', [
+            ...injectTargets.flatMap((name) => ['--molecule', name]),
+            '-p',
+            workDir,
+            ...(flags['no-install'] ? ['--no-install'] : []),
+            ...guideTargets.flatMap((name) => ['--guide', name]),
+          ])
+        } else {
+          try {
+            await refreshAgentsCapabilityMap(
+              workDir === process.cwd() ? npmInstallRoot(workDir) : process.cwd(),
+            )
+          } catch (error) {
+            this.warn(`Could not update the capability map in AGENTS.md: ${error}`)
+          }
+        }
         // When an API resource package is added to a full-stack project, generate its typed
         // app-side client (`app/src/resources/<name>.ts`) if not already present.
         const projectRoot = workDir === process.cwd() ? npmInstallRoot(workDir) : process.cwd()

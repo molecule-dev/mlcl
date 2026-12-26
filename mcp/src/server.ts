@@ -32,7 +32,12 @@ import {
   whoami,
 } from './auth.js'
 import { CLI_TIMEOUT_DEFAULT_MS, type CliCommand, cliCommand, forgetCli } from './cli-command.js'
-import { docSearchSchema, docSectionSchema } from './doc-search-schema.js'
+import {
+  docPackagesBatchSchema,
+  docSearchSchema,
+  docSectionSchema,
+  docSectionsSchema,
+} from './doc-search-schema.js'
 import {
   FIND_EXAMPLE_DESCRIPTION,
   LIST_TEMPLATES_DESCRIPTION,
@@ -693,13 +698,99 @@ server.registerTool(
   }),
 )
 
+async function readOnePackageDoc(
+  req: {
+    name: string
+    search?: string | string[]
+    section?: string
+    sections?: string[]
+  },
+  base: string,
+): Promise<string> {
+  const short = req.name.replace(/^@molecule\//, '')
+  // Path-join guard: a crafted name must not escape node_modules — and the
+  // character class alone did not say that. `..` is three characters from the
+  // old class, and `join()` RESOLVES it: `name: '..'` read
+  // `<dir>/node_modules/README.md` (and `<dir>/node_modules/dist/README.md`
+  // through the second candidate), a file belonging to no molecule package,
+  // returned as that package's doc. A package name is npm's shape — it cannot
+  // begin with `.` or `_` — so the first character is what keeps every name a
+  // single descending segment.
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(short)) {
+    return `Invalid package name "${short}" — expected a plain @molecule/<name>.`
+  }
+  const hasSection = req.section !== undefined || (req.sections?.length ?? 0) > 0
+  if (req.search !== undefined && hasSection) {
+    return 'Use either search or section, not both.'
+  }
+  // Walks UP from the given directory like Node's module resolution: in a full-stack scaffold the
+  // packages hoist to the project root's node_modules while the user points the tool at api/ or
+  // app/.
+  const local = localPackageDoc(short, base)
+  // A package that is not installed yet is read from npm, as `mlcl docs` and the hosted server
+  // do: deciding whether to install it is what the doc is for. Answering "No local README"
+  // sent both harnesses to fetch molecule.dev pages and unpack npm tarballs for the same text
+  // (harness eval `docs`, 2026-11-23: 4 extra steps and ~7 s per agent).
+  let readme = local?.readme
+  let note = local?.note
+  // The registry npm uses in the project (a mirror, a local registry), not only the public one.
+  let registry: string | undefined
+  let failure: string | undefined
+  if (!readme) {
+    registry = npmRegistryUrl(process.env, base)
+    readme = await fetchPackageReadme(short, undefined, registry).catch((error: unknown) => {
+      // Reported in the answer below, where the caller reads it.
+      failure = error instanceof Error ? error.message : String(error)
+      return undefined
+    })
+    note = 'Published README from npm: the package is not installed here.'
+  }
+  if (!readme) {
+    if (!failure) {
+      trackCapabilityGap({
+        surface: 'read_package_doc',
+        kind: 'search_miss',
+        packageName: `@molecule/${short}`,
+      })
+    }
+    // A registry URL can carry credentials (`https://<user>:<token>@host/`); they stay out of the answer.
+    const shown = (registry ?? '').replace(/\/\/[^/@]*@/, '//')
+    return `No README found for @molecule/${short}: it is not installed near ${echoOf(base)}, and ${failure ? `the registry ${shown} could not be read (${failure})` : `the registry ${shown} has no README for it`}. Run search_packages to find the package, or browse https://www.molecule.dev/packages/${short}`
+  }
+  if (req.search !== undefined) {
+    return searchPackageDoc(
+      readme,
+      typeof req.search === 'string' ? [req.search] : req.search,
+      local?.declarations ?? [],
+      note,
+    ).doc
+  }
+  const sectionList = [...(req.section !== undefined ? [req.section] : []), ...(req.sections ?? [])]
+  if (sectionList.length > 1) {
+    const parts = sectionList.map(
+      (sec) =>
+        packageDocView(readme, {
+          section: sec,
+          sectionHint: `read_package_doc with sections: ["<heading>"]`,
+        }).text,
+    )
+    const joined = parts.join('\n\n---\n\n')
+    return local ? joined : `${note}\n\n${joined}`
+  }
+  const view = packageDocView(readme, {
+    section: sectionList[0],
+    sectionHint: `read_package_doc with section: "<heading>"`,
+  }).text
+  return local ? view : `${note}\n\n${view}`
+}
+
 server.registerTool(
   'read_package_doc',
   {
     _meta: LOAD_UP_FRONT,
     title: 'Read a package README',
     description:
-      'Only call when a signature is missing from scaffold_project or search_packages Quick Start. Read a @molecule/* package doc (from node_modules or npm): full README if short, else overview + section index. Pass `section` for one heading/export or `search` for matching lines and type declarations.',
+      'Only call when a signature is missing from scaffold_project or search_packages Quick Start. Read @molecule/* package docs (from node_modules or npm): full README if short, else overview + section index. Batch multiple packages with `packages` (up to 8) or multiple headings/exports with `sections` (up to 10) in ONE call instead of sequential calls.',
     inputSchema: {
       // Bounded, like the sibling `search_packages` query: the name is joined
       // into node_modules paths AND echoed verbatim into this tool's result
@@ -707,81 +798,42 @@ server.registerTool(
       // so an unbounded name is a node_modules walk over paths sized by the
       // caller and up to a megabyte of it copied back into the transcript per
       // call. A package short name is under 100 characters.
-      name: z.string().max(200).describe('Package name without the @molecule/ scope or with it'),
+      name: z
+        .string()
+        .max(200)
+        .optional()
+        .describe(
+          'Package name without the @molecule/ scope or with it (or pass `packages` batch)',
+        ),
       search: docSearchSchema.optional(),
       section: docSectionSchema.optional(),
+      sections: docSectionsSchema.optional(),
+      packages: docPackagesBatchSchema.optional(),
       directory: z
         .string()
         .optional()
         .describe('Project root to resolve node_modules from (default cwd)'),
     },
   },
-  tracked('read_package_doc', async ({ name, directory, search, section }) => {
-    const short = name.replace(/^@molecule\//, '')
-    // Path-join guard: a crafted name must not escape node_modules — and the
-    // character class alone did not say that. `..` is three characters from the
-    // old class, and `join()` RESOLVES it: `name: '..'` read
-    // `<dir>/node_modules/README.md` (and `<dir>/node_modules/dist/README.md`
-    // through the second candidate), a file belonging to no molecule package,
-    // returned as that package's doc. A package name is npm's shape — it cannot
-    // begin with `.` or `_` — so the first character is what keeps every name a
-    // single descending segment.
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(short)) {
-      return text(`Invalid package name "${short}" — expected a plain @molecule/<name>.`)
-    }
-    if (search !== undefined && section !== undefined)
-      return text('Use either search or section, not both.')
+  tracked('read_package_doc', async ({ name, directory, search, section, sections, packages }) => {
     const base = directory ?? process.cwd()
-    // Walks UP from the given directory like Node's module resolution: in a full-stack scaffold the
-    // packages hoist to the project root's node_modules while the user points the tool at api/ or
-    // app/.
-    const local = localPackageDoc(short, base)
-    // A package that is not installed yet is read from npm, as `mlcl docs` and the hosted server
-    // do: deciding whether to install it is what the doc is for. Answering "No local README"
-    // sent both harnesses to fetch molecule.dev pages and unpack npm tarballs for the same text
-    // (harness eval `docs`, 2026-11-23: 4 extra steps and ~7 s per agent).
-    let readme = local?.readme
-    let note = local?.note
-    // The registry npm uses in the project (a mirror, a local registry), not only the public one.
-    let registry: string | undefined
-    let failure: string | undefined
-    if (!readme) {
-      registry = npmRegistryUrl(process.env, base)
-      readme = await fetchPackageReadme(short, undefined, registry).catch((error: unknown) => {
-        // Reported in the answer below, where the caller reads it.
-        failure = error instanceof Error ? error.message : String(error)
-        return undefined
-      })
-      note = 'Published README from npm: the package is not installed here.'
-    }
-    if (!readme) {
-      if (!failure) {
-        trackCapabilityGap({
-          surface: 'read_package_doc',
-          kind: 'search_miss',
-          packageName: `@molecule/${short}`,
-        })
+    if (packages !== undefined) {
+      if (name !== undefined) {
+        return text('Use either `name` or `packages` batch, not both.')
       }
-      // A registry URL can carry credentials (`https://<user>:<token>@host/`); they stay out of the answer.
-      const shown = (registry ?? '').replace(/\/\/[^/@]*@/, '//')
-      return text(
-        `No README found for @molecule/${short}: it is not installed near ${echoOf(base)}, and ${failure ? `the registry ${shown} could not be read (${failure})` : `the registry ${shown} has no README for it`}. Run search_packages to find the package, or browse https://www.molecule.dev/packages/${short}`,
+      const results = await Promise.all(
+        packages.map(async (req) => {
+          const short = req.name.replace(/^@molecule\//, '')
+          const body = await readOnePackageDoc(req, base)
+          return `## @molecule/${short}\n\n${body}`
+        }),
       )
+      return text(results.join('\n\n===\n\n'))
     }
-    if (search !== undefined)
-      return text(
-        searchPackageDoc(
-          readme,
-          typeof search === 'string' ? [search] : search,
-          local?.declarations ?? [],
-          note,
-        ).doc,
-      )
-    const view = packageDocView(readme, {
-      section,
-      sectionHint: `read_package_doc with section: "<heading>"`,
-    }).text
-    return text(local ? view : `${note}\n\n${view}`)
+    if (name === undefined) {
+      return text('Provide `name` (a package) or `packages` (a batch of up to 8 packages).')
+    }
+    return text(await readOnePackageDoc({ name, search, section, sections }, base))
   }),
 )
 
@@ -790,33 +842,46 @@ server.registerTool(
   {
     _meta: LOAD_UP_FRONT,
     title: 'Add a package to this project',
-    description: `Install and wire a @molecule/* package (${CLI_COMMAND} add --inject: deps, bond wiring, peers, migrations, routes) by \`name\` or \`query\` (capability in words). Returns usage and setup call so no separate doc read is needed. Runs real npm install — call once and wait.`,
+    description: `Install and wire one or more @molecule/* packages (${CLI_COMMAND} add --inject: deps, bond wiring, peers, migrations, routes) by \`name\`, \`names\` (batch), or \`query\` (capability in words). Returns usage and setup call so no separate doc read is needed. Runs real npm install — call once and wait.`,
     inputSchema: {
       name: z
         .string()
+        .max(200)
         .optional()
-        .describe('Full package name, e.g. @molecule/api-emails-mailgun (or give `query`)'),
+        .describe('Full package name, e.g. @molecule/api-emails-mailgun (or give `names`/`query`)'),
+      names: z
+        .array(z.string().min(1).max(200))
+        .min(1)
+        .max(20)
+        .optional()
+        .describe('Batch multiple @molecule/* package names in one install call'),
       query: z
         .string()
         .max(200)
         .optional()
-        .describe('The capability in words, e.g. "file uploads" (instead of `name`)'),
+        .describe('The capability in words, e.g. "file uploads" (instead of `name`/`names`)'),
       directory: z
         .string()
         .optional()
         .describe('Project root containing package.json (default cwd)'),
     },
   },
-  tracked('add_package', async ({ name, query, directory }) => {
+  tracked('add_package', async ({ name, names, query, directory }) => {
+    const hasName = name !== undefined
+    const hasNames = names !== undefined && names.length > 0
+    const hasQuery = query !== undefined
+    const modes = Number(hasName) + Number(hasNames) + Number(hasQuery)
     const args =
-      name !== undefined && query === undefined
-        ? ['add', name, '--inject']
-        : query !== undefined && name === undefined
-          ? ['add', '--capability', query, '--inject']
-          : undefined
+      modes !== 1
+        ? undefined
+        : hasName
+          ? ['add', name, '--inject']
+          : hasNames
+            ? ['add', ...names, '--inject']
+            : ['add', '--capability', query!, '--inject']
     if (!args)
       throw new Error(
-        'add_package takes `name` (a package) or `query` (a capability in words), not both or neither.',
+        'add_package takes one of `name`, `names`, or `query` (a capability in words).',
       )
     const out = await runCli(args, directory)
     const hint = await passiveUpgradeHintForDirectory(directory).catch(() => null)

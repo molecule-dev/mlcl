@@ -201,15 +201,18 @@ function readPackageManifest(dir: string): {
   all: Set<string>
   runtime: Set<string>
   hasManifest: boolean
+  isStatic: boolean
 } {
   const manifestPath = join(dir, 'package.json')
-  if (!existsSync(manifestPath)) return { all: new Set(), runtime: new Set(), hasManifest: false }
+  if (!existsSync(manifestPath))
+    return { all: new Set(), runtime: new Set(), hasManifest: false, isStatic: false }
   try {
     const raw = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
       dependencies?: Record<string, string>
       devDependencies?: Record<string, string>
       peerDependencies?: Record<string, string>
       optionalDependencies?: Record<string, string>
+      molecule?: { projectType?: string }
     }
     const runtime = new Set([
       ...Object.keys(raw.dependencies ?? {}),
@@ -217,9 +220,9 @@ function readPackageManifest(dir: string): {
       ...Object.keys(raw.optionalDependencies ?? {}),
     ])
     const all = new Set([...runtime, ...Object.keys(raw.devDependencies ?? {})])
-    return { all, runtime, hasManifest: true }
+    return { all, runtime, hasManifest: true, isStatic: raw.molecule?.projectType === 'static' }
   } catch (_error) {
-    return { all: new Set(), runtime: new Set(), hasManifest: false }
+    return { all: new Set(), runtime: new Set(), hasManifest: false, isStatic: false }
   }
 }
 
@@ -282,7 +285,7 @@ export interface StaticQualityResult {
  * @returns Blocking `errors` and actionable `warnings` (`path:line: message`).
  */
 export function runStaticQualityChecks(root: string, dir: string): StaticQualityResult {
-  const { all: deps, runtime: runtimeDeps, hasManifest } = readPackageManifest(dir)
+  const { all: deps, runtime: runtimeDeps, hasManifest, isStatic } = readPackageManifest(dir)
   const hasMoleculeUi = deps.has('@molecule/app-ui')
   const hasMoleculeReact = deps.has('@molecule/app-react')
   const hasMoleculeApi = [...deps].some((d) => d.startsWith('@molecule/api-'))
@@ -448,6 +451,10 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
         const pkg = barePackageName(impMatch[1])
         if (!pkg || runtimeDeps.has(pkg)) continue
+        // On static sites (`projectType: 'static'`), build-time Node generators
+        // (`content-loader.ts`, `entry-server.tsx`, Vite plugins) legitimately
+        // declare `@molecule/api-*` and build-time libs in `devDependencies`.
+        if (isStatic && deps.has(pkg)) continue
         reportError(
           file,
           lineAt(stripped, impMatch.index),
@@ -2205,6 +2212,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
         if (
+          !isStatic &&
           /<AppHeader\b/.test(hdrSrc) &&
           /<nav\b/.test(hdrSrc) &&
           !/\bnavigation\s*=/.test(hdrSrc)
@@ -2292,7 +2300,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     }
   }
 
-  if (hasMoleculeUi) {
+  if (hasMoleculeUi && !isStatic) {
     const cssFiles = walkFiles(
       srcDir,
       (rel, name) =>
@@ -2334,7 +2342,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     }
   }
 
-  if (hasMoleculeReact && scannedTestFiles.length > 0) {
+  if (hasMoleculeReact && !isStatic && scannedTestFiles.length > 0) {
     const allUiTestAndHelperFiles = walkFiles(
       srcDir,
       (rel, name) =>
@@ -2509,10 +2517,11 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         )
           .map((f) => stripCommentsPreservingLines(readFileSync(f, 'utf8')))
           .join('\n')
-        if (
-          /\.delete\s*(?:<[^>]*>)?\s*\(/.test(appNonTestSrc) &&
-          !/\b(?:DELETE|delete|confirm|Cancel)\b/i.test(mountedUiTests)
-        ) {
+        // Match real HTTP DELETE calls (client.delete('/...') or fetch method:'DELETE'),
+        // not Map.prototype.delete() / Set.prototype.delete() / URLSearchParams.delete().
+        const hasHttpDelete =
+          /\.delete\s*(?:<[^>]*>)?\s*\(\s*['"`/]|\bmethod\s*:\s*['"]DELETE['"]/.test(appNonTestSrc)
+        if (hasHttpDelete && !/\b(?:DELETE|delete|confirm|Cancel)\b/i.test(mountedUiTests)) {
           reportError(
             scannedTestFiles[0].file,
             1,

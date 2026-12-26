@@ -524,7 +524,10 @@ export default class Create extends Command {
     if (args.name !== undefined) {
       const segments = args.name.split(/[\\/]/).filter((seg) => seg.length > 0 && seg !== '.')
       const here = segments.length === 0 && /^\.[\\/]?$/.test(args.name)
-      const finalSegment = here ? basename(process.cwd()) : segments[segments.length - 1]
+      const explicitSlug = flags['project-name']?.trim()
+      const finalSegment = here
+        ? explicitSlug || basename(process.cwd())
+        : segments[segments.length - 1]
       if (
         (segments.length === 0 && !here) ||
         segments.includes('..') ||
@@ -1056,13 +1059,20 @@ export default class Create extends Command {
     // is the normal case; an existing project needs an explicit --force.
     if (!flags.force) {
       const { existsSync } = await import('node:fs')
+      // Only treat real project manifests or generated `.env` files that this
+      // command would overwrite as an existing project. For workspace layouts
+      // (`full-stack`, `static`, or `--template`), a pre-seeded root `.env` in an
+      // otherwise empty directory is preserved rather than blocking `mlcl create .`.
+      const preservesRootEnv =
+        Boolean(flags.template) || flags.type === 'full-stack' || flags.type === 'static'
       const markers = [
         join('app', 'build.gradle.kts'),
         join('app', 'pubspec.yaml'),
         'package.json',
-        '.env',
+        ...(preservesRootEnv ? [] : ['.env']),
         join('api', '.env'),
         join('app', 'package.json'),
+        join('api', 'package.json'),
       ]
       const found = markers.find((marker) => existsSync(join(projectPath, marker)))
       if (found) {

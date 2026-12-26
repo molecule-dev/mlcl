@@ -105,4 +105,31 @@ describe('mlcl add of a tooling package from a full-stack root', () => {
     expect(pkg.devDependencies).toHaveProperty('@molecule/api-ai-summarization')
     expect(pkg.devDependencies).toHaveProperty('@molecule/api-ai')
   })
+
+  it('routes @molecule/api-* into app/ devDependencies when run from a static-site workspace root', async () => {
+    const wsRoot = join(dir, 'static-ws')
+    mkdirSync(join(wsRoot, 'app'), { recursive: true })
+    const rootManifest =
+      JSON.stringify({ name: 'static-ws', private: true, workspaces: ['app'] }) + '\n'
+    writeFileSync(join(wsRoot, 'package.json'), rootManifest)
+    writeFileSync(
+      join(wsRoot, 'app', 'package.json'),
+      JSON.stringify({
+        name: 'static-ws-app',
+        dependencies: { react: '19.3.1' },
+        molecule: { projectType: 'static', framework: 'react' },
+      }) + '\n',
+    )
+    process.chdir(wsRoot)
+    const config = await Config.load(MLCL_ROOT)
+    const cmd = new Add(['@molecule/api-ai-summarization-llm', '--no-install'], config)
+    vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+    vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
+    await cmd.run()
+    expect(readFileSync(join(wsRoot, 'package.json'), 'utf8')).toBe(rootManifest)
+    const appPkg = JSON.parse(readFileSync(join(wsRoot, 'app', 'package.json'), 'utf8'))
+    expect(appPkg.dependencies).toEqual({ react: '19.3.1' })
+    expect(appPkg.devDependencies).toHaveProperty('@molecule/api-ai-summarization-llm')
+    expect(appPkg.devDependencies).toHaveProperty('@molecule/api-ai')
+  })
 })

@@ -57,4 +57,26 @@ describe('mlcl create into an existing project', () => {
     expect(readFileSync(envPath, 'utf8')).toBe(envBefore)
     expect(readFileSync(serverPath, 'utf8')).toBe(serverBefore)
   })
+
+  it('allows scaffolding static-site into "." with --project-name when only a pre-seeded .env exists, preserving .env', async () => {
+    const seedDir = join(dir, 'Temp.Seed_Dir')
+    const { mkdirSync } = await import('node:fs')
+    mkdirSync(seedDir, { recursive: true })
+    const seededEnv = 'BASE_PATH=/blog/\nDEEPSEEK_API_KEY=sk-test-keep\n'
+    writeFileSync(join(seedDir, '.env'), seededEnv)
+    process.chdir(seedDir)
+
+    const config = await Config.load(MLCL_ROOT)
+    const cmd = new Create(
+      ['.', '--project-name', 'my-blog', '--template', 'static-site', '--skip-install'],
+      config,
+    )
+    vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
+    vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+    await cmd.run()
+
+    expect(readFileSync(join(seedDir, '.env'), 'utf8')).toBe(seededEnv)
+    const appPkg = JSON.parse(readFileSync(join(seedDir, 'app', 'package.json'), 'utf8'))
+    expect(appPkg.name).toBe('my-blog-app')
+  })
 })

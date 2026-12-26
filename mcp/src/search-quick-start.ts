@@ -63,7 +63,7 @@ export async function withQuickStarts(
       const readme = await Promise.race([read, deadline])
       const quickStart = readme && quickStartOf(readme)
       if (quickStart) {
-        hit.quickStart = quickStart.length > 400 ? `${quickStart.slice(0, 400)}\n...` : quickStart
+        hit.quickStart = quickStart.length > 900 ? `${quickStart.slice(0, 900)}\n...` : quickStart
       }
     }),
   )

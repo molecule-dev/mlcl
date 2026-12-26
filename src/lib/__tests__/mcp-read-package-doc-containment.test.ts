@@ -61,9 +61,17 @@ beforeAll(() => {
     writeFileSync(join(nm, 'README.md'), OUTSIDE_SCOPE_MARKER)
     mkdirSync(join(nm, 'dist'), { recursive: true })
     writeFileSync(join(nm, 'dist', 'README.md'), OUTSIDE_SCOPE_MARKER)
-    // The positive control: a real installed package.
+    // The positive control: real installed packages with multiple sections.
     mkdirSync(join(nm, '@molecule', 'api-demo'), { recursive: true })
-    writeFileSync(join(nm, '@molecule', 'api-demo', 'README.md'), PKG_DOC_MARKER)
+    writeFileSync(
+      join(nm, '@molecule', 'api-demo', 'README.md'),
+      `# @molecule/api-demo\n\n${PKG_DOC_MARKER}\n\n## Quick Start\n\n\`\`\`ts\nrunDemo()\n\`\`\`\n\n## \`DemoConfig\`\n\nConfig fields here.\n`,
+    )
+    mkdirSync(join(nm, '@molecule', 'api-other'), { recursive: true })
+    writeFileSync(
+      join(nm, '@molecule', 'api-other', 'README.md'),
+      '# @molecule/api-other\n\nSecond package doc.\n\n## Quick Start\n\n```ts\nrunOther()\n```\n',
+    )
   }
 })
 
@@ -132,6 +140,41 @@ describe('read_package_doc stays inside the package it was asked for', () => {
         ).not.toContain(OUTSIDE_SCOPE_MARKER)
         expect(output, `"${name}" is not a package name`).toContain('Invalid package name')
       }
+    } finally {
+      await close()
+    }
+  })
+
+  it('batches multiple sections and multiple packages in one call while enforcing containment', async (ctx) => {
+    if (skipped(ctx)) return
+    const { call, close } = await connect()
+    try {
+      const multiSec = textOf(
+        await call('read_package_doc', {
+          name: 'api-demo',
+          sections: ['Quick Start', 'DemoConfig'],
+          directory: project,
+        }),
+      )
+      expect(multiSec).toContain('runDemo()')
+      expect(multiSec).toContain('Config fields here.')
+
+      const batch = textOf(
+        await call('read_package_doc', {
+          packages: [
+            { name: 'api-demo', section: 'DemoConfig' },
+            { name: '@molecule/api-other', section: 'Quick Start' },
+            { name: '..' },
+          ],
+          directory: project,
+        }),
+      )
+      expect(batch).toContain('## @molecule/api-demo')
+      expect(batch).toContain('Config fields here.')
+      expect(batch).toContain('## @molecule/api-other')
+      expect(batch).toContain('runOther()')
+      expect(batch).toContain('Invalid package name')
+      expect(batch).not.toContain(OUTSIDE_SCOPE_MARKER)
     } finally {
       await close()
     }

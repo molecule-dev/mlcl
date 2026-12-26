@@ -20,7 +20,12 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { CLI_COMMAND, renderCliCommands } from '#cli-command'
 import { z } from 'zod'
 
-import { docSearchSchema, docSectionSchema } from './doc-search-schema.js'
+import {
+  docPackagesBatchSchema,
+  docSearchSchema,
+  docSectionSchema,
+  docSectionsSchema,
+} from './doc-search-schema.js'
 import {
   LIST_TEMPLATES_DESCRIPTION,
   LIST_TEMPLATES_QUERY_DESCRIPTION,
@@ -549,69 +554,115 @@ export function buildRemoteServer(): McpServer {
     }),
   )
 
+  async function readOneRemotePackageDoc(req: {
+    name: string
+    search?: string | string[]
+    section?: string
+    sections?: string[]
+  }): Promise<string> {
+    const short = req.name.replace(/^@molecule\//, '')
+    // The same package-name shape the stdio server's path guard enforces (see
+    // mcp/src/server.ts): a name is a single descending segment, so it cannot
+    // begin with `.` — `..` is a relative path, and this value is
+    // interpolated into an outbound URL and echoed back.
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(short)) {
+      return `Invalid package name "${short}" — expected @molecule/<name>.`
+    }
+    const hasSection = req.section !== undefined || (req.sections?.length ?? 0) > 0
+    if (req.search !== undefined && hasSection) {
+      return 'Use either search or section, not both.'
+    }
+    const terms = typeof req.search === 'string' ? [req.search] : req.search
+    const local = terms ? localPackageDoc(short, import.meta.dirname) : null
+    if (local && terms) {
+      return searchPackageDoc(local.readme, terms, local.declarations, local.note).doc
+    }
+    try {
+      const doc = await fetchPackageReadme(short)
+      if (doc) {
+        if (terms) {
+          return searchPackageDoc(
+            doc,
+            terms,
+            [],
+            'Published README; declaration files are unavailable on this host.',
+          ).doc
+        }
+        const sectionList = [
+          ...(req.section !== undefined ? [req.section] : []),
+          ...(req.sections ?? []),
+        ]
+        if (sectionList.length > 1) {
+          return sectionList
+            .map(
+              (sec) =>
+                packageDocView(doc, {
+                  section: sec,
+                  sectionHint: `read_package_doc with sections: ["<heading>"]`,
+                }).text,
+            )
+            .join('\n\n---\n\n')
+        }
+        return packageDocView(doc, {
+          section: sectionList[0],
+          sectionHint: `read_package_doc with section: "<heading>"`,
+        }).text
+      }
+    } catch (_error) {
+      // fall through to the pointer below
+    }
+    trackCapabilityGap({
+      surface: 'read_package_doc',
+      kind: 'search_miss',
+      packageName: `@molecule/${short}`,
+    })
+    return `Doc not fetched for @molecule/${short} — browse https://www.molecule.dev/packages/${short}`
+  }
+
   server.registerTool(
     'read_package_doc',
     {
       _meta: LOAD_UP_FRONT,
       title: 'Read a package README',
       description:
-        "Only call when a signature is missing from scaffold_project or search_packages Quick Start. Fetch a @molecule/* package's generated usage reference (API, examples, wiring): the whole README when short, else overview and section index. Pass section for one heading or exported function/type, or search for matching lines and type declarations.",
+        "Only call when a signature is missing from scaffold_project or search_packages Quick Start. Fetch @molecule/* packages' generated usage reference (API, examples, wiring): the whole README when short, else overview and section index. Batch multiple packages with `packages` (up to 8) or multiple headings/exports with `sections` (up to 10) in ONE call instead of sequential calls.",
       inputSchema: {
         // Bounded, like the sibling `search_packages` query: this is a public,
         // unauthenticated server, and the name is interpolated into the outbound
         // npm registry URL verbatim — an unbounded name is an outbound request
         // sized by the caller, up to the HTTP body cap, at the per-address
         // budget's full rate. A package short name is under 100 characters.
-        name: z.string().max(200).describe('Package name, with or without the @molecule/ scope'),
+        name: z
+          .string()
+          .max(200)
+          .optional()
+          .describe(
+            'Package name, with or without the @molecule/ scope (or pass `packages` batch)',
+          ),
         search: docSearchSchema.optional(),
         section: docSectionSchema.optional(),
+        sections: docSectionsSchema.optional(),
+        packages: docPackagesBatchSchema.optional(),
       },
     },
-    tracked('read_package_doc', async ({ name, search, section }) => {
-      const short = name.replace(/^@molecule\//, '')
-      // The same package-name shape the stdio server's path guard enforces (see
-      // mcp/src/server.ts): a name is a single descending segment, so it cannot
-      // begin with `.` — `..` is a relative path, and this value is
-      // interpolated into an outbound URL and echoed back.
-      if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(short)) {
-        return text(`Invalid package name "${short}" — expected @molecule/<name>.`)
-      }
-      if (search !== undefined && section !== undefined)
-        return text('Use either search or section, not both.')
-      const terms = typeof search === 'string' ? [search] : search
-      const local = terms ? localPackageDoc(short, import.meta.dirname) : null
-      if (local && terms)
-        return text(searchPackageDoc(local.readme, terms, local.declarations, local.note).doc)
-      try {
-        const doc = await fetchPackageReadme(short)
-        if (doc) {
-          if (terms)
-            return text(
-              searchPackageDoc(
-                doc,
-                terms,
-                [],
-                'Published README; declaration files are unavailable on this host.',
-              ).doc,
-            )
-          return text(
-            packageDocView(doc, {
-              section,
-              sectionHint: `read_package_doc with section: "<heading>"`,
-            }).text,
-          )
+    tracked('read_package_doc', async ({ name, search, section, sections, packages }) => {
+      if (packages !== undefined) {
+        if (name !== undefined) {
+          return text('Use either `name` or `packages` batch, not both.')
         }
-      } catch (_error) {
-        // fall through to the pointer below
+        const results = await Promise.all(
+          packages.map(async (req) => {
+            const short = req.name.replace(/^@molecule\//, '')
+            const body = await readOneRemotePackageDoc(req)
+            return `## @molecule/${short}\n\n${body}`
+          }),
+        )
+        return text(results.join('\n\n===\n\n'))
       }
-      trackCapabilityGap({
-        surface: 'read_package_doc',
-        kind: 'search_miss',
-        packageName: `@molecule/${short}`,
-      })
-      return text(
-        `Doc not fetched for @molecule/${short} — browse https://www.molecule.dev/packages/${short}`,
-      )
+      if (name === undefined) {
+        return text('Provide `name` (a package) or `packages` (a batch of up to 8 packages).')
+      }
+      return text(await readOneRemotePackageDoc({ name, search, section, sections }))
     }),
   )
 

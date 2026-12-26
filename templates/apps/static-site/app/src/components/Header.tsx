@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { AppHeader } from '@molecule/app-header-react'
 import { useTranslation } from '@molecule/app-react'
@@ -22,6 +22,7 @@ import { withBase } from '../site.js'
 export function Header() {
   const cm = getClassMap()
   const { t } = useTranslation()
+  const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
 
   const navLink = (to: string, label: string, dataMolId: string): ReactNode => (
@@ -29,6 +30,7 @@ export function Header() {
       key={to}
       className={cm.link}
       to={to}
+      aria-current={pathname === to ? 'page' : undefined}
       data-mol-id={dataMolId}
       onClick={() => setMenuOpen(false)}
     >
@@ -87,13 +89,14 @@ export function Header() {
         }
       />
       {menuOpen ? (
-        <nav
+        <div
           id="site-mobile-nav"
           className="site-mobile-nav"
-          aria-label={t('nav.label', undefined, { defaultValue: 'Site' })}
+          role="region"
+          aria-label={t('nav.mobileLabel', undefined, { defaultValue: 'Mobile navigation' })}
         >
           {links}
-        </nav>
+        </div>
       ) : null}
     </>
   )

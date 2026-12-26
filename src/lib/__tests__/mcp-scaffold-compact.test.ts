@@ -489,4 +489,27 @@ describe('compactScaffoldResult', () => {
       },
     ])
   })
+
+  it('emits static-site orientation without full-stack API/SQLite instructions for type="static"', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'my-blog',
+          type: 'static',
+          framework: 'react',
+          template: 'static-site',
+          packages: ['@molecule/app-ui-tailwind'],
+        }),
+      ),
+    ) as { trust: string; editPoints: { static: string; verify: string } }
+
+    expect(out.trust).toContain('static-site')
+    expect(out.trust).not.toContain('migrations')
+    expect(out.editPoints.static).toContain('createSiteBuilder')
+    expect(out.editPoints.static).toContain('devDependencies')
+    expect(out.editPoints.static).toContain('read_package_doc')
+    expect(out.editPoints.verify).not.toContain('SQLITE_PATH')
+    expect(out.editPoints.verify).not.toContain('getQueryClient')
+    expect(out.editPoints.verify).not.toContain('npm start')
+  })
 })
