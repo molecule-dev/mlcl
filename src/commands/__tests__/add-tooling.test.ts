@@ -81,4 +81,28 @@ describe('mlcl add of a tooling package from a full-stack root', () => {
     ).toHaveProperty('@molecule/app-i18n')
     expect(readFileSync(join(dir, 'api', 'package.json'), 'utf8')).toBe(EMPTY)
   })
+
+  it('writes @molecule/api-* packages and their peers into devDependencies on static sites without --dev', async () => {
+    const staticDir = join(dir, 'static-app')
+    mkdirSync(staticDir, { recursive: true })
+    writeFileSync(
+      join(staticDir, 'package.json'),
+      JSON.stringify({
+        name: 'static-app',
+        dependencies: { react: '19.3.1' },
+        molecule: { projectType: 'static', framework: 'react' },
+      }) + '\n',
+    )
+    process.chdir(staticDir)
+    const config = await Config.load(MLCL_ROOT)
+    const cmd = new Add(['@molecule/api-ai-summarization-llm', '--no-install'], config)
+    vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+    vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
+    await cmd.run()
+    const pkg = JSON.parse(readFileSync(join(staticDir, 'package.json'), 'utf8'))
+    expect(pkg.dependencies).toEqual({ react: '19.3.1' })
+    expect(pkg.devDependencies).toHaveProperty('@molecule/api-ai-summarization-llm')
+    expect(pkg.devDependencies).toHaveProperty('@molecule/api-ai-summarization')
+    expect(pkg.devDependencies).toHaveProperty('@molecule/api-ai')
+  })
 })

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { serverInstructions } from '../../../mcp/src/instructions.js'
-import { ensureReadmeMd } from '../scaffold.js'
+import { ensureReadmeMd, stripInternalReplayReporter } from '../scaffold.js'
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
 const STATIC_SITE_APP = join(MLCL_ROOT, 'templates', 'apps', 'static-site', 'app')
@@ -90,7 +90,7 @@ describe('static-site template & scaffold hygiene', () => {
   it('loads .env in static-site vite.config.ts before reading BASE_PATH and SITE_URL', () => {
     const src = readFileSync(join(STATIC_SITE_APP, 'vite.config.ts'), 'utf8')
     expect(src).toContain('loadEnv(')
-    expect(src).toContain('env.BASE_PATH')
+    expect(src).toContain('staticEnv.BASE_PATH')
   })
 
   it('mentions static-site in local MCP instructions so static projects discover Molecule', () => {
@@ -111,10 +111,25 @@ describe('static-site template & scaffold hygiene', () => {
     expect(enUi).not.toContain("'about.description'")
     const prerender = readFileSync(join(STATIC_SITE_APP, 'scripts', 'prerender.mjs'), 'utf8')
     expect(prerender).toContain('verifyStagedOutput')
+    expect(prerender).toContain('jsonl')
+    const viteCfg = readFileSync(join(STATIC_SITE_APP, 'vite.config.ts'), 'utf8')
+    expect(viteCfg).toContain('contentPlugin({ env: staticEnv })')
     const mainTsx = readFileSync(join(STATIC_SITE_APP, 'src', 'main.tsx'), 'utf8')
     expect(mainTsx).toContain('await preloadRoute(')
     expect(mainTsx.indexOf('await preloadRoute(')).toBeLessThan(
       mainTsx.indexOf('hydrateRoot(root,'),
     )
+  })
+
+  it('strips internal replay reporter lookup when copying template playwright.config.ts', () => {
+    const raw = readFileSync(
+      join(MLCL_ROOT, 'templates', 'apps', 'static-site', 'playwright.config.ts'),
+      'utf8',
+    )
+    expect(raw).toContain('scripts/replay/reporter.mjs')
+    const cleaned = stripInternalReplayReporter(raw)
+    expect(cleaned).not.toContain('scripts/replay/reporter.mjs')
+    expect(cleaned).not.toContain('findReporterRoot')
+    expect(cleaned).toContain("reporter: [['list']],")
   })
 })

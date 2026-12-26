@@ -123,11 +123,21 @@ describe('site content', () => {
     expect(tagPath('c++')).toBe('/tags/c%2B%2B/')
 
     const appRoot = resolve(import.meta.dirname, '../..')
+    let seenMode: string | undefined
+    let seenKey: string | undefined
     const builder = createSiteBuilder({
       root: appRoot,
-      enrichPosts: (loaded) => loaded.map((p) => ({ ...p, title: `${p.title} [enriched]` })),
+      mode: 'dev',
+      env: { CUSTOM_FLAG: 'enabled' },
+      enrichPosts: (loaded, ctx) => {
+        seenMode = ctx.mode
+        seenKey = ctx.env.CUSTOM_FLAG
+        return loaded.map((p) => ({ ...p, title: `${p.title} [enriched]` }))
+      },
     })
     const built = await builder.load()
+    expect(seenMode).toBe('dev')
+    expect(seenKey).toBe('enabled')
     expect(built.posts.length).toBeGreaterThan(0)
     expect(built.posts.every((p) => p.title.endsWith(' [enriched]'))).toBe(true)
   })

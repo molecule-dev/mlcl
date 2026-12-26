@@ -73,19 +73,32 @@ export interface ClientSiteContent {
   posts: ClientPost[]
 }
 
+/** Build context passed into {@link SiteBuilderOptions.enrichPosts}. */
+export interface SiteBuildContext {
+  /** `'build'` during production/prerender builds; `'dev'` during live Vite dev reloads. */
+  mode: 'build' | 'dev'
+  /** Resolved environment variables (including `.env` files loaded by Vite). */
+  env: Record<string, string | undefined>
+}
+
 /** Options for {@link createSiteBuilder}. */
 export interface SiteBuilderOptions {
   /** Directory holding `content/` (usually the app root). */
   root: string
   /** Optional relative posts directory override (defaults to {@link CONTENT_DIR}). */
   contentDir?: string
+  /** Whether this load runs for a production build (`'build'`) or dev reload (`'dev'`). */
+  mode?: 'build' | 'dev'
+  /** Optional environment map (defaults to `process.env`; Vite passes merged `.env` values). */
+  env?: Record<string, string | undefined>
   /**
    * Optional whole-corpus enrichment stage run once after all published posts are
    * parsed and sorted (drafts and superseded samples already excluded). Use this
    * to plug in search indexes, related-post rankings, or other build-only modules
-   * without mutating module globals.
+   * without mutating module globals. Check `context.mode === 'build'` before
+   * making networked build-time calls so `npm run dev` stays offline and fast.
    */
-  enrichPosts?: (posts: Post[]) => Promise<Post[]> | Post[]
+  enrichPosts?: (posts: Post[], context: SiteBuildContext) => Promise<Post[]> | Post[]
 }
 
 setContentProvider(markdownFiles)
@@ -167,7 +180,11 @@ export function createSiteBuilder(options: SiteBuilderOptions): {
           readingMinutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
         }
       })
-      const posts = options.enrichPosts ? await options.enrichPosts(basePosts) : basePosts
+      const context: SiteBuildContext = {
+        mode: options.mode ?? 'build',
+        env: options.env ?? process.env,
+      }
+      const posts = options.enrichPosts ? await options.enrichPosts(basePosts, context) : basePosts
       return { posts }
     },
   }
@@ -181,9 +198,13 @@ export function createSiteBuilder(options: SiteBuilderOptions): {
  * unmarked post exists. An unmarked post is never left out.
  *
  * @param root - The app root (the directory holding `content/`).
+ * @param options - Optional build context (`mode`, `env`, `contentDir`, `enrichPosts`).
  * @returns The posts, newest first; drafts and superseded samples excluded.
  * @throws When any post is malformed — the error names the file.
  */
-export async function loadSiteContent(root: string): Promise<SiteContent> {
-  return createSiteBuilder({ root }).load()
+export async function loadSiteContent(
+  root: string,
+  options?: Omit<SiteBuilderOptions, 'root'>,
+): Promise<SiteContent> {
+  return createSiteBuilder({ root, ...options }).load()
 }

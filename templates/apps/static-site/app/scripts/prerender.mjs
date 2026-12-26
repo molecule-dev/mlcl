@@ -126,7 +126,8 @@ function configuredSecretValues() {
  */
 async function verifyStagedOutput(outDir) {
   const secrets = configuredSecretValues()
-  const TEXT_EXT_RE = /\.(?:html|js|css|json|xml|txt|md|svg)$/i
+  const TEXT_EXT_RE =
+    /\.(?:html|js|mjs|cjs|css|json|jsonl|ndjson|xml|txt|md|svg|yaml|yml|csv|tsv|log)$/i
   async function walk(dir) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name)

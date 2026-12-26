@@ -2606,6 +2606,34 @@ export async function useFullStackDevScript(projectRoot: string): Promise<void> 
  *   package's template is read from the cache its tree manifest unpacks into, template-tree.ts).
  * @returns Each `.env` it wrote and the variables that file leaves empty.
  */
+/**
+ * Strips the internal Molecule workspace replay-reporter lookup when copying a
+ * flagship template's `playwright.config.ts` into a standalone user project.
+ *
+ * @param source - Raw `playwright.config.ts` template contents.
+ * @returns Cleaned `playwright.config.ts` using the plain `list` reporter.
+ */
+export function stripInternalReplayReporter(source: string): string {
+  if (!source.includes('scripts/replay/reporter.mjs')) return source
+  let out = source
+    .replace(
+      /\nconst WORKSPACE_ROOT = process\.env\.REPLAY_WORKSPACE_ROOT \|\| findReporterRoot\(\)\n[\s\S]*?^}\n/m,
+      '\n',
+    )
+    .replace(
+      /reporter:\s*\n\s*!sandbox && existsSync\(`\$\{WORKSPACE_ROOT\}\/scripts\/replay\/reporter\.mjs`\)\s*\n\s*\? \[\['list'\], \[`\$\{WORKSPACE_ROOT\}\/scripts\/replay\/reporter\.mjs`\]\]\s*\n\s*: \[\['list'\]\],/,
+      "reporter: [['list']],",
+    )
+    .replace(
+      /\/\/ 'list' for console output; the replay reporter writes the per-app\n\s*\/\/ chapter video \+ actions\.json \+ viewer to \.app-screenshots\/replays\/<slug>\/\.\n\s*/,
+      '',
+    )
+  if (!/\bdirname\b/.test(out.replace(/^import .*$/gm, ''))) {
+    out = out.replace(/^import \{ dirname, join \} from 'node:path'\n/m, '')
+  }
+  return out
+}
+
 export async function copyTemplateInstance(
   templateDir: string,
   destDir: string,
@@ -2734,11 +2762,19 @@ export async function copyTemplateInstance(
   const e2eDestDir = join(destDir, 'app', 'e2e')
   if (existsSync(e2eSrcDir)) {
     await mkdir(e2eDestDir, { recursive: true })
-    await copyTreeSkipping(e2eSrcDir, e2eDestDir, shouldSkipDuringCopy)
+    // Omit internal fleet inventory/observation artifacts from user projects.
+    const INTERNAL_E2E_ARTIFACTS = new Set(['INVENTORY.md', 'inventory.json', 'observations'])
+    await copyTreeSkipping(
+      e2eSrcDir,
+      e2eDestDir,
+      (name) => shouldSkipDuringCopy(name) || INTERNAL_E2E_ARTIFACTS.has(name),
+    )
   }
   const playwrightConfigSrc = join(templateDir, 'playwright.config.ts')
   if (existsSync(playwrightConfigSrc)) {
-    await copyFile(playwrightConfigSrc, join(destDir, 'app', 'playwright.config.ts'))
+    const rawConfig = await readFile(playwrightConfigSrc, 'utf8')
+    const cleanedConfig = stripInternalReplayReporter(rawConfig)
+    await writeFile(join(destDir, 'app', 'playwright.config.ts'), cleanedConfig)
   }
   // Templates' per-app playwright.config.ts and specs reference
   // `../_e2e-shared/...` from `<project>/app/`. Vendor the workspace

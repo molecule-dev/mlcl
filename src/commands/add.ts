@@ -769,8 +769,15 @@ export default class Add extends Command {
       }
 
       // Dev tooling (stack `tooling`) is a devDependency without `--dev`.
+      // On a static site (`projectType: 'static'`), `@molecule/api-*` packages
+      // run only at build time (Vite plugins, prerender scripts), never in the
+      // browser bundle, so they also default to `devDependencies`.
+      const isStaticApp =
+        (packageJson as { molecule?: { projectType?: string } }).molecule?.projectType === 'static'
       const depKeyOf = (stack: AddRequest['stack']): 'dependencies' | 'devDependencies' =>
-        flags.dev || stack === 'tooling' ? 'devDependencies' : 'dependencies'
+        flags.dev || stack === 'tooling' || (isStaticApp && stack === 'api')
+          ? 'devDependencies'
+          : 'dependencies'
       const added = new Map<string, string[]>()
       for (const { name, stack } of requests) {
         const depKey = depKeyOf(stack)

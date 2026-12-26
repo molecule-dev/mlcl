@@ -151,129 +151,133 @@ const watchPolling =
     : process.env.VITE_WATCH_POLLING !== '0' && process.env.VITE_WATCH_POLLING !== 'false'
 
 // Load .env files (including repo root .env and app/.env) before resolving
-// BASE_PATH and SITE_URL so both shell env vars and .env files work identically.
-const resolveStaticBasePath = (mode: string): string => {
+// BASE_PATH, SITE_URL, and build-time content plugin env vars so both shell
+// env vars and .env files work identically.
+const loadStaticEnv = (mode: string): Record<string, string | undefined> => {
   const repoEnv = loadEnv(mode, resolve(appConfigDir, '..'), '')
   const appEnv = loadEnv(mode, appConfigDir, '')
-  const env = { ...repoEnv, ...appEnv, ...process.env }
+  const env: Record<string, string | undefined> = { ...repoEnv, ...appEnv, ...process.env }
   const siteUrl = env.SITE_URL || env.VITE_SITE_URL
   if (siteUrl && !process.env.VITE_SITE_URL) {
     process.env.VITE_SITE_URL = siteUrl
   }
-  return normalizeBase(env.BASE_PATH)
+  return env
 }
 
-export default defineConfig(({ command, mode }) => ({
-  base: resolveStaticBasePath(mode),
-  plugins: [
-    // First: the classes of the app's class-map calls reach Tailwind before it compiles the stylesheet.
-    classMapCandidatesPlugin({ moleculeDir, packages: declaredMoleculePackages }),
-    singleReactPlugin,
-    react(),
-    tailwindcss(),
-    contentPlugin(),
-    staticSitePlugin(),
-    stripPreviewBridgePlugin(),
-  ],
-  resolve: {
-    preserveSymlinks: true,
-    // One module identity per @molecule package, whichever install path an
-    // importer reaches it through. `preserveSymlinks` keeps each importer's
-    // path, so the same install reached two ways (a `node_modules/node_modules`
-    // self-link, a nested copy, a bind-mounted workspace) loads as two modules
-    // — two bond registries, so `setProvider()` in the app's copy is invisible
-    // to `getQueryClient()` in the other ("No provider bonded" right after a
-    // setup that ran), and React contexts duplicate the same way. Dedupe
-    // resolves each listed package from the project root through Vite's normal
-    // package resolution, so exports maps, conditions and subpaths still apply.
-    // The browser also pins React to one copy (`singleReactPlugin` above).
-    dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom', ...moleculePackages],
-  },
-  optimizeDeps: {
-    exclude: moleculePackages.filter((name) => !isLocaleBondPackage(name)),
-    include: [
-      ...localePackages,
-      'react',
-      'react-dom',
-      'react-dom/client',
-      'react/jsx-runtime',
-      'react/jsx-dev-runtime',
-      'html-parse-stringify',
-      'use-sync-external-store',
-      'use-sync-external-store/shim',
-      'use-sync-external-store/shim/with-selector',
-      ...declaredOptimizeIncludes,
-    ].filter((spec) => {
-      try {
-        optimizeResolver.resolve(spec)
-        return true
-      } catch (_error) {
-        return false
-      }
-    }),
-  },
-  server: {
-    port: parseInt(process.env.VITE_PORT || '3000'),
-    allowedHosts: (
-      process.env.VITE_ALLOWED_HOSTS || '.mlcl.dev,.e2b.app,.fly.dev,.sprites.app'
-    ).split(','),
-    headers: { 'Origin-Agent-Cluster': '?1' },
-    open: process.env.VITE_OPEN !== 'false' && process.env.BROWSER !== 'none',
-    fs: {
-      strict: false,
-    },
-    // Sandbox-only: a replaced directory cannot kill a stat-based watcher (see above).
-    ...(watchPolling ? { watch: { usePolling: true, interval: 500, binaryInterval: 1000 } } : {}),
-    warmup: {
-      clientFiles: ['src/main.tsx', 'src/App.tsx', 'src/bonds/*.ts'],
-    },
-  },
-  preview: {
-    headers: { 'Origin-Agent-Cluster': '?1' },
-  },
-  build: {
-    outDir: 'dist',
-    sourcemap: process.env.VITE_SOURCEMAP === 'true',
-  },
-  ssr: {
-    // The prerender (scripts/prerender.mjs) bundles src/entry-server.tsx with
-    // this config. At BUILD time, bundle EVERY dependency into that one file
-    // rather than leaving any external: an external is resolved by Node at
-    // run time from wherever it happens to be installed, and in a workspace
-    // with more than one physical `react` (a nested install, a linked
-    // package) two modules can end up with two React copies — which breaks
-    // every hook ("Cannot read properties of null (reading 'useContext')").
-    // Bundled, everything resolves through `resolve.dedupe` above — one
-    // React, same as the browser — whatever the install topology. Node
-    // built-ins stay external.
-    //
-    // In DEV the static-site plugin loads the same entry through Vite's SSR
-    // module runner and renders every route with it (the preview hydrates the
-    // same markup the build ships). The runner cannot inline CommonJS
-    // (`require is not defined` from react-dom/server), so only the
-    // `@molecule/*` packages — ESM, and the ones that import React — are
-    // inlined there: their `react` then resolves through `resolve.dedupe` to
-    // the app's copy, the same one the external react-dom/server loads, so
-    // hooks see one React whatever the install topology. Everything else
-    // stays external, the default.
-    noExternal: command === 'build' ? true : [/^@molecule\//],
-  },
-  envPrefix: 'VITE_',
-  test: {
-    // Linked Molecule packages must resolve React through this app's dedupe
-    // configuration in tests too, including the real server-rendering tests.
-    server: { deps: { inline: [/@molecule\//] } },
-    // Playwright owns e2e/ (playwright.config.ts → testDir './e2e'); its
-    // *.spec.ts files match vitest's default include, so without this
-    // `npm test` collects them and each fails with "Playwright Test did not
-    // expect test.describe() to be called here". `exclude` REPLACES vitest's
-    // defaults, so they are re-listed.
-    exclude: [
-      '@molecule/app-icons-molecule',
-      '**/node_modules/**',
-      '**/.git/**',
-      '**/dist/**',
-      '**/e2e/**',
+export default defineConfig(({ command, mode }) => {
+  const staticEnv = loadStaticEnv(mode)
+  return {
+    base: normalizeBase(staticEnv.BASE_PATH),
+    plugins: [
+      // First: the classes of the app's class-map calls reach Tailwind before it compiles the stylesheet.
+      classMapCandidatesPlugin({ moleculeDir, packages: declaredMoleculePackages }),
+      singleReactPlugin,
+      react(),
+      tailwindcss(),
+      contentPlugin({ env: staticEnv }),
+      staticSitePlugin(),
+      stripPreviewBridgePlugin(),
     ],
-  },
-}))
+    resolve: {
+      preserveSymlinks: true,
+      // One module identity per @molecule package, whichever install path an
+      // importer reaches it through. `preserveSymlinks` keeps each importer's
+      // path, so the same install reached two ways (a `node_modules/node_modules`
+      // self-link, a nested copy, a bind-mounted workspace) loads as two modules
+      // — two bond registries, so `setProvider()` in the app's copy is invisible
+      // to `getQueryClient()` in the other ("No provider bonded" right after a
+      // setup that ran), and React contexts duplicate the same way. Dedupe
+      // resolves each listed package from the project root through Vite's normal
+      // package resolution, so exports maps, conditions and subpaths still apply.
+      // The browser also pins React to one copy (`singleReactPlugin` above).
+      dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom', ...moleculePackages],
+    },
+    optimizeDeps: {
+      exclude: moleculePackages.filter((name) => !isLocaleBondPackage(name)),
+      include: [
+        ...localePackages,
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'html-parse-stringify',
+        'use-sync-external-store',
+        'use-sync-external-store/shim',
+        'use-sync-external-store/shim/with-selector',
+        ...declaredOptimizeIncludes,
+      ].filter((spec) => {
+        try {
+          optimizeResolver.resolve(spec)
+          return true
+        } catch (_error) {
+          return false
+        }
+      }),
+    },
+    server: {
+      port: parseInt(process.env.VITE_PORT || '3000'),
+      allowedHosts: (
+        process.env.VITE_ALLOWED_HOSTS || '.mlcl.dev,.e2b.app,.fly.dev,.sprites.app'
+      ).split(','),
+      headers: { 'Origin-Agent-Cluster': '?1' },
+      open: process.env.VITE_OPEN !== 'false' && process.env.BROWSER !== 'none',
+      fs: {
+        strict: false,
+      },
+      // Sandbox-only: a replaced directory cannot kill a stat-based watcher (see above).
+      ...(watchPolling ? { watch: { usePolling: true, interval: 500, binaryInterval: 1000 } } : {}),
+      warmup: {
+        clientFiles: ['src/main.tsx', 'src/App.tsx', 'src/bonds/*.ts'],
+      },
+    },
+    preview: {
+      headers: { 'Origin-Agent-Cluster': '?1' },
+    },
+    build: {
+      outDir: 'dist',
+      sourcemap: process.env.VITE_SOURCEMAP === 'true',
+    },
+    ssr: {
+      // The prerender (scripts/prerender.mjs) bundles src/entry-server.tsx with
+      // this config. At BUILD time, bundle EVERY dependency into that one file
+      // rather than leaving any external: an external is resolved by Node at
+      // run time from wherever it happens to be installed, and in a workspace
+      // with more than one physical `react` (a nested install, a linked
+      // package) two modules can end up with two React copies — which breaks
+      // every hook ("Cannot read properties of null (reading 'useContext')").
+      // Bundled, everything resolves through `resolve.dedupe` above — one
+      // React, same as the browser — whatever the install topology. Node
+      // built-ins stay external.
+      //
+      // In DEV the static-site plugin loads the same entry through Vite's SSR
+      // module runner and renders every route with it (the preview hydrates the
+      // same markup the build ships). The runner cannot inline CommonJS
+      // (`require is not defined` from react-dom/server), so only the
+      // `@molecule/*` packages — ESM, and the ones that import React — are
+      // inlined there: their `react` then resolves through `resolve.dedupe` to
+      // the app's copy, the same one the external react-dom/server loads, so
+      // hooks see one React whatever the install topology. Everything else
+      // stays external, the default.
+      noExternal: command === 'build' ? true : [/^@molecule\//],
+    },
+    envPrefix: 'VITE_',
+    test: {
+      // Linked Molecule packages must resolve React through this app's dedupe
+      // configuration in tests too, including the real server-rendering tests.
+      server: { deps: { inline: [/@molecule\//] } },
+      // Playwright owns e2e/ (playwright.config.ts → testDir './e2e'); its
+      // *.spec.ts files match vitest's default include, so without this
+      // `npm test` collects them and each fails with "Playwright Test did not
+      // expect test.describe() to be called here". `exclude` REPLACES vitest's
+      // defaults, so they are re-listed.
+      exclude: [
+        '@molecule/app-icons-molecule',
+        '**/node_modules/**',
+        '**/.git/**',
+        '**/dist/**',
+        '**/e2e/**',
+      ],
+    },
+  }
+})

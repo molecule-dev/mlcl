@@ -18,6 +18,7 @@ export {
   loadSiteContent,
   type Post,
   type PostHeading,
+  type SiteBuildContext,
   type SiteBuilderOptions,
   type SiteContent,
   toClientContent,
@@ -45,7 +46,7 @@ export function resetSiteContentCache(root?: string): void {
  * markdown for `/<slug>.md`); browser client bundles receive `toClientContent()`
  * so raw sources never bloat client JavaScript.
  */
-export function contentPlugin(): Plugin {
+export function contentPlugin(options?: { env?: Record<string, string | undefined> }): Plugin {
   let root = process.cwd()
   let isBuild = false
   return {
@@ -57,17 +58,21 @@ export function contentPlugin(): Plugin {
     resolveId(id) {
       return id === VIRTUAL_ID ? RESOLVED_ID : undefined
     },
-    async load(id, options) {
+    async load(id, loadOptions) {
       if (id !== RESOLVED_ID) return undefined
+      const loaderOptions = {
+        mode: isBuild ? ('build' as const) : ('dev' as const),
+        env: options?.env ?? process.env,
+      }
       let contentPromise: Promise<SiteContent>
       if (isBuild) {
-        contentPromise = buildCache.get(root) ?? loadSiteContent(root)
+        contentPromise = buildCache.get(root) ?? loadSiteContent(root, loaderOptions)
         buildCache.set(root, contentPromise)
       } else {
-        contentPromise = loadSiteContent(root)
+        contentPromise = loadSiteContent(root, loaderOptions)
       }
       const content = await contentPromise
-      const payload = options?.ssr ? content : toClientContent(content)
+      const payload = loadOptions?.ssr ? content : toClientContent(content)
       return `export default ${JSON.stringify(payload)}`
     },
     configureServer(server: ViteDevServer) {
