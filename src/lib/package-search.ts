@@ -109,6 +109,8 @@ export interface SearchHit {
   configuration?: string[]
   /** Its README's Quick Start code (the import and the call), on the first {@link QUICK_START_HITS} hits. */
   quickStart?: string
+  /** Key exported functions and types from the package, on the first {@link QUICK_START_HITS} hits. */
+  exports?: string[]
   /**
    * The environment variables it reads, an optional one marked `(optional)`. Asked which email
    * package to use, Codex searched and then read the provider's README for these names alone
@@ -579,6 +581,11 @@ export function searchPackages(
         )
       : []
     const envVars = envVarsOf(entry.secrets)
+    const exportedNames = Array.isArray(entry.exports)
+      ? entry.exports
+          .filter((n): n is string => typeof n === 'string' && n.length > 0 && !n.startsWith('_'))
+          .slice(0, 16)
+      : []
     ranked.push({
       name: entry.name,
       stack: resolveStack(entry),
@@ -589,6 +596,7 @@ export function searchPackages(
       ...(typeof entry.quickStart === 'string' && entry.quickStart
         ? { quickStart: entry.quickStart }
         : {}),
+      ...(exportedNames.length > 0 ? { exports: exportedNames } : {}),
       ...(envVars.length > 0 ? { envVars } : {}),
       ...includesOf(entry),
       score,
@@ -636,10 +644,18 @@ export function searchPackages(
           namedCore: _namedCore,
           namedVendor: _namedVendor,
           quickStart,
+          exports: exportedNames,
           ...hit
         },
         index,
-      ) => (index < QUICK_START_HITS && quickStart ? { ...hit, quickStart } : hit),
+      ) =>
+        index < QUICK_START_HITS
+          ? {
+              ...hit,
+              ...(quickStart ? { quickStart } : {}),
+              ...(exportedNames ? { exports: exportedNames } : {}),
+            }
+          : hit,
     )
 }
 

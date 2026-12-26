@@ -4,11 +4,11 @@ import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_DESCRIPTION, APP_NAME } from '../branding.js'
+import { NotFoundView } from '../components/NotFoundView.js'
 import { PageMeta } from '../components/PageMeta.js'
 import { Pagination } from '../components/Pagination.js'
 import { PostCard } from '../components/PostCard.js'
 import { pageCount, posts, postsOnPage } from '../content.js'
-import { NotFound } from './NotFound.js'
 
 /**
  * The index: the newest posts, PAGE_SIZE per page. `/` is page 1 and
@@ -20,7 +20,7 @@ export function Home() {
   const params = useParams<{ page?: string }>()
   const page = params.page ? Number.parseInt(params.page, 10) : 1
   const pages = pageCount(posts)
-  if (!Number.isInteger(page) || page < 1 || page > pages) return <NotFound />
+  if (!Number.isInteger(page) || page < 1 || page > pages) return <NotFoundView />
   const list = postsOnPage(posts, page)
 
   return (

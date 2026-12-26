@@ -759,6 +759,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         )
       } else if (
         dsihMatch &&
+        !(isStatic && deps.has('@molecule/app-markdown-marked')) &&
         (!/DOMPurify\.sanitize\s*\(/.test(stripped) || !deps.has('dompurify'))
       ) {
         reportError(

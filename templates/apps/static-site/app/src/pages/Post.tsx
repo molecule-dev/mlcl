@@ -3,12 +3,12 @@ import { useParams } from 'react-router'
 import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
+import { NotFoundView } from '../components/NotFoundView.js'
 import { PageMeta } from '../components/PageMeta.js'
 import { PostDate } from '../components/PostDate.js'
 import { TagList } from '../components/TagList.js'
 import { findPost, postMarkdownPath } from '../content.js'
 import { withBase } from '../site.js'
-import { NotFound } from './NotFound.js'
 
 /**
  * One post at `/<slug>/`. The body is the HTML the build rendered from the
@@ -21,7 +21,7 @@ export function Post() {
   const { t } = useTranslation()
   const { slug = '' } = useParams<{ slug: string }>()
   const post = findPost(slug)
-  if (!post) return <NotFound />
+  if (!post) return <NotFoundView />
 
   return (
     <article

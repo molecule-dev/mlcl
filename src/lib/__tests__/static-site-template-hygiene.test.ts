@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -135,11 +135,17 @@ describe('static-site template & scaffold hygiene', () => {
     expect(cleaned).toContain("  reporter: [['list']],")
   })
 
-  it('passes static quality checks on the untouched static-site template with zero errors', () => {
-    const res = runStaticQualityChecks(
-      join(MLCL_ROOT, 'templates', 'apps', 'static-site'),
-      STATIC_SITE_APP,
-    )
-    expect(res.errors).toEqual([])
+  it('passes static quality checks on an un-versioned copy of the untouched static-site template with zero errors', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'mlcl-static-cq-'))
+    try {
+      cpSync(STATIC_SITE_APP, join(tmp, 'app'), {
+        recursive: true,
+        filter: (src) => !src.includes('node_modules') && !src.includes('/dist'),
+      })
+      const res = runStaticQualityChecks(tmp, join(tmp, 'app'))
+      expect(res.errors).toEqual([])
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
   })
 })

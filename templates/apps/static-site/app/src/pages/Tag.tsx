@@ -3,10 +3,10 @@ import { useParams } from 'react-router'
 import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
+import { NotFoundView } from '../components/NotFoundView.js'
 import { PageMeta } from '../components/PageMeta.js'
 import { PostCard } from '../components/PostCard.js'
 import { postsWithTag } from '../content.js'
-import { NotFound } from './NotFound.js'
 
 /** The posts carrying one tag, at `/tags/<tag>/`. An unknown tag is a 404. */
 export function Tag() {
@@ -14,7 +14,7 @@ export function Tag() {
   const { t } = useTranslation()
   const { tag = '' } = useParams<{ tag: string }>()
   const list = postsWithTag(tag)
-  if (list.length === 0) return <NotFound />
+  if (list.length === 0) return <NotFoundView />
   const title = t('tag.title', { tag }, { defaultValue: 'Posts tagged {{tag}}' })
 
   return (

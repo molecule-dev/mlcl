@@ -328,6 +328,7 @@ describe.skipIf(!available)('hosted MCP search — actual protocol parity with t
       category: string
       description: string
       quickStart?: string
+      exports?: string[]
       implements?: string
       moleculePeers?: string[]
     }
@@ -345,6 +346,7 @@ describe.skipIf(!available)('hosted MCP search — actual protocol parity with t
     // brings it: both come from the entry, as the CLI's do.
     const extra = [
       ...(entry.quickStart ? ['quickStart'] : []),
+      ...(Array.isArray(entry.exports) && entry.exports.length > 0 ? ['exports'] : []),
       ...(entry.implements && entry.moleculePeers?.includes(entry.implements) ? ['includes'] : []),
     ]
     expect(extra).toContain('includes')
