@@ -5,7 +5,7 @@ import { createProvider as createSitemap } from '@molecule/api-sitemap-xml'
 import { StaticRouter } from '@molecule/app-routing-react-router'
 
 import type { StaticFile } from '../vite-static-site-plugin.js'
-import { App } from './App.js'
+import { App, preloadRoute } from './App.js'
 import { setupProviders } from './bonds/index.js'
 import { APP_DESCRIPTION, APP_NAME } from './branding.js'
 import { PageMetaContext, type PageMetaValues } from './components/PageMeta.js'
@@ -181,6 +181,9 @@ export async function getStaticFiles(): Promise<StaticFile[]> {
 export async function render(path: string): Promise<RenderedPage> {
   const meta: PageMetaValues = { title: '', description: '' }
   const errors: unknown[] = []
+  // Resolve the matched lazy route before prerendering so the static HTML
+  // carries the concrete page markup without streaming Suspense markers.
+  await preloadRoute(path)
   // Await every lazy route before writing HTML. renderToString leaves an
   // unfinished Suspense fallback, while static markup cannot be hydrated.
   const { prelude } = await prerender(

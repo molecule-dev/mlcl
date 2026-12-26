@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -144,6 +144,32 @@ describe('static-site template & scaffold hygiene', () => {
       })
       const res = runStaticQualityChecks(tmp, join(tmp, 'app'))
       expect(res.errors).toEqual([])
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  it('recognizes devDependencies providers for build-time api cores on static sites without unbonded-core warnings', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'mlcl-static-cq-dev-'))
+    try {
+      cpSync(STATIC_SITE_APP, join(tmp, 'app'), {
+        recursive: true,
+        filter: (src) => !src.includes('node_modules') && !src.includes('/dist'),
+      })
+      const pkgPath = join(tmp, 'app', 'package.json')
+      const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+        devDependencies?: Record<string, string>
+      }
+      pkg.devDependencies = {
+        ...pkg.devDependencies,
+        '@molecule/api-agent-transcript': '1.0.0',
+        '@molecule/api-agent-transcript-autodetect': '1.0.0',
+      }
+      writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
+      const res = runStaticQualityChecks(tmp, join(tmp, 'app'))
+      expect(
+        res.warnings.filter((w) => w.message.includes('@molecule/api-agent-transcript')),
+      ).toEqual([])
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }

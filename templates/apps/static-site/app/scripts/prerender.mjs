@@ -167,6 +167,7 @@ async function main() {
         root: appRoot,
         configFile,
         plugins,
+        logLevel: 'warn',
         build: { outDir, emptyOutDir: true },
       })
     }

@@ -9,7 +9,7 @@ import { BrowserRouter } from '@molecule/app-routing-react-router'
 
 import { App, preloadRoute } from './App.js'
 import { setupProviders } from './bonds/index.js'
-import { ROUTER_BASENAME } from './site.js'
+import { ROUTER_BASENAME, stripBasename } from './site.js'
 
 setupProviders()
 
@@ -53,12 +53,6 @@ const entryWindow = window as HydrationWindow
 // own path, and mount the requested route when the host served a fallback.
 const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
 const normalizePath = (path: string): string => path.replace(/\/+$/, '') || '/'
-const stripBasename = (pathname: string, basename: string): string => {
-  if (!basename) return pathname || '/'
-  if (pathname === basename) return '/'
-  if (pathname.startsWith(`${basename}/`)) return pathname.slice(basename.length) || '/'
-  return pathname || '/'
-}
 const matchingDocument =
   !canonical ||
   normalizePath(new URL(canonical.href).pathname) === normalizePath(window.location.pathname)

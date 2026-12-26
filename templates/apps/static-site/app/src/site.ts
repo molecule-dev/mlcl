@@ -48,3 +48,15 @@ export function withBase(path: string): string {
 export function absoluteUrl(path: string): string {
   return SITE_URL + withBase(path)
 }
+
+/**
+ * Strip `basename` (with or without trailing slash) from a browser `pathname`
+ * so route lookup sees a router-relative path such as `/` or `/about/`.
+ */
+export function stripBasename(pathname: string, basename: string): string {
+  const base = basename.replace(/\/+$/, '')
+  if (!base) return pathname || '/'
+  if (pathname === base) return '/'
+  if (pathname.startsWith(`${base}/`)) return pathname.slice(base.length) || '/'
+  return pathname || '/'
+}

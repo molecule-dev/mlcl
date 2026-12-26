@@ -237,6 +237,7 @@ export default defineConfig(({ command, mode }) => {
     build: {
       outDir: 'dist',
       sourcemap: process.env.VITE_SOURCEMAP === 'true',
+      chunkSizeWarningLimit: 600,
     },
     ssr: {
       // The prerender (scripts/prerender.mjs) bundles src/entry-server.tsx with

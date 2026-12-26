@@ -62,5 +62,5 @@ export const docPackagesBatchSchema = z
   .min(1)
   .max(8)
   .describe(
-    'Batch up to 8 packages in one call (each with optional `section`, `sections`, or `search`) instead of making sequential `read_package_doc` calls.',
+    'Batch up to 8 packages in one call (each with EITHER `section`/`sections` OR `search`, never both on the same entry) instead of making sequential `read_package_doc` calls.',
   )

@@ -41,10 +41,20 @@ const SERVED = /\.(xml|json|txt|md)$/i
  * configured `base`. Nothing is cached — every request re-evaluates the entry
  * through Vite's SSR loader, so editing content shows up on reload.
  */
+const MOLECULE_SOURCEMAP_NOISE =
+  /Sourcemap for ".*node_modules\/@molecule\/[^"]*" points to (?:missing source files|a source file outside its package)/
+
 export function staticSitePlugin(): Plugin {
   return {
     name: 'molecule-static-site',
     apply: 'serve',
+    configResolved(config) {
+      const origWarnOnce = config.logger.warnOnce.bind(config.logger)
+      config.logger.warnOnce = (msg, options) => {
+        if (MOLECULE_SOURCEMAP_NOISE.test(msg)) return
+        origWarnOnce(msg, options)
+      }
+    },
     configureServer(server: ViteDevServer) {
       const base = server.config.base
       server.middlewares.use((req, res, next) => {

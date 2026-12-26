@@ -19,9 +19,12 @@ import { loadLocaleModule as uiLocales } from '@molecule/app-locales-ui/loader.j
 
 import { ui as en } from '../locales/en/ui.js'
 
-// A language is offered when its locales/<code>/ui.ts exists. Each file is a separate chunk,
-// fetched only when the app switches to that language; nothing is fetched to build the list.
-const localeFiles = import.meta.glob<{ ui: Record<string, string> }>('../locales/*/ui.ts')
+// A language is offered when its locales/<code>/ui.ts exists. English is imported statically above
+// so exclude it from the lazy glob to avoid an ineffective-dynamic-import warning at build time.
+const localeFiles = import.meta.glob<{ ui: Record<string, string> }>([
+  '../locales/*/ui.ts',
+  '!../locales/en/ui.ts',
+])
 
 /** `../locales/it/ui.ts` → `it`. */
 const localeCode = (file: string): string => file.replace('../locales/', '').replace('/ui.ts', '')
@@ -34,7 +37,7 @@ const lazyLoadUi = async (code: string): Promise<Record<string, string>> => {
 export const i18nProvider = setupI18nProvider({
   enUi: en,
   lazyLoadUi,
-  supportedLocales: Object.keys(localeFiles).map(localeCode),
+  supportedLocales: ['en', ...Object.keys(localeFiles).map(localeCode)],
   packageLocaleLoaders: [
     footerLocales,
     i18nLocales,

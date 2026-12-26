@@ -23,7 +23,8 @@ beforeAll(async () => {
   })
   await server.listen()
   const { port } = server.httpServer!.address() as AddressInfo
-  origin = `http://127.0.0.1:${port}`
+  const base = (server.config.base || '/').replace(/\/+$/, '')
+  origin = `http://127.0.0.1:${port}${base}`
 }, 60_000)
 
 afterAll(async () => {

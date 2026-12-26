@@ -43,9 +43,11 @@ test.describe('index', () => {
     const cards = page.locator('[data-mol-id="post-list"] > li')
     await expect(cards).toHaveCount(postsOnPage(1).length)
     await expect(cards.first().getByRole('link', { name: FIRST_POST.title })).toBeVisible()
-    await expect(page.locator('[data-mol-id="pagination-position"]')).toHaveText(
-      `Page 1 of ${PAGE_COUNT}`,
-    )
+    if (PAGE_COUNT > 1) {
+      await expect(page.locator('[data-mol-id="pagination-position"]')).toHaveText(
+        `Page 1 of ${PAGE_COUNT}`,
+      )
+    }
     await expect(page.locator('[data-mol-id="pagination-newer"]')).toHaveCount(0)
   })
 

@@ -81,10 +81,20 @@ const wantsHtml = (accept: string | undefined): boolean =>
  * - Every file `getStaticFiles()` returns is served on the path it will have
  *   in `dist/`, under the configured `base`.
  */
+const MOLECULE_SOURCEMAP_NOISE =
+  /Sourcemap for ".*node_modules\/@molecule\/[^"]*" points to (?:missing source files|a source file outside its package)/
+
 export function staticSitePlugin(): Plugin {
   return {
     name: 'molecule-static-site',
     apply: 'serve',
+    configResolved(config) {
+      const origWarnOnce = config.logger.warnOnce.bind(config.logger)
+      config.logger.warnOnce = (msg, options) => {
+        if (MOLECULE_SOURCEMAP_NOISE.test(msg)) return
+        origWarnOnce(msg, options)
+      }
+    },
     configureServer(server: ViteDevServer) {
       const base = server.config.base
       const shellPath = join(server.config.root, 'index.html')

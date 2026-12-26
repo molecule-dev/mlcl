@@ -9,6 +9,7 @@ import {
   FEED_ATOM_PATH,
   FEED_RSS_PATH,
   LLMS_PATH,
+  posts,
   POSTS_JSON_PATH,
   SITEMAP_PATH,
 } from '../content.js'
@@ -18,7 +19,7 @@ import { withBase } from '../site.js'
 export function Footer() {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const year = new Date().getFullYear()
+  const year = posts[0]?.date.slice(0, 4) ?? String(new Date().getFullYear())
   const files: Array<{ id: string; path: string; label: string }> = [
     { id: 'rss', path: FEED_RSS_PATH, label: t('footer.rss', undefined, { defaultValue: 'RSS' }) },
     {

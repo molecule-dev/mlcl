@@ -294,6 +294,12 @@ export default class Remove extends Command {
           addToGroup(appDir, name)
           continue
         }
+        // Single-app static workspaces (`app/` with no `api/`) declare build-time
+        // `@molecule/api-*` packages inside `app/package.json` `devDependencies`.
+        if (!apiDir && appDir && (stack === 'api' || name.startsWith('@molecule/api-'))) {
+          addToGroup(appDir, name)
+          continue
+        }
       }
       if (!existsSync(join(targetRoot, 'package.json'))) {
         this.error(`No package.json found in ${targetRoot}.`)

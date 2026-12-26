@@ -686,7 +686,19 @@ export default class Add extends Command {
       p.cancel(t('commands.add.errors.webOnly', { list: describeWebOnlyChains(refused) }))
       this.exit(1)
     }
-    return { packageJsonPath, packageJson, peers: workerAdded ? [worker, ...missing] : missing }
+    // Static sites have no Express runtime and read build-time env vars directly
+    // (Vite loadEnv / --env-file), so auto-pulling the server-only env secrets
+    // provider would only leave an unused package warning.
+    const isStaticManifest =
+      (packageJson as { molecule?: { projectType?: string } }).molecule?.projectType === 'static'
+    const filteredMissing = isStaticManifest
+      ? missing.filter((peer) => peer !== '@molecule/api-secrets-env' || names.includes(peer))
+      : missing
+    return {
+      packageJsonPath,
+      packageJson,
+      peers: workerAdded ? [worker, ...filteredMissing] : filteredMissing,
+    }
   }
 
   /** Pin, install and (with `--inject`) wire the packages that belong in one workspace. */
@@ -796,11 +808,12 @@ export default class Add extends Command {
         packageJson[depKey][name] = versions[name]
         added.set(depKey, [...(added.get(depKey) ?? []), name])
       }
-      // Peers go beside the packages that need them: dependencies, unless every one is dev tooling.
-      const peerKey = requests.every(({ stack }) => depKeyOf(stack) === 'devDependencies')
-        ? 'devDependencies'
-        : 'dependencies'
-      packageJson[peerKey] = packageJson[peerKey] ?? {}
+      // Peers go beside the packages that need them: each peer follows its own
+      // stack's placement (so a mixed static-site batch puts `@molecule/api-*`
+      // peers into `devDependencies` and `@molecule/app-*` peers into
+      // `dependencies`), or `devDependencies` when every requested package is dev.
+      const allDev = requests.every(({ stack }) => depKeyOf(stack) === 'devDependencies')
+      const addedPeers = new Map<'dependencies' | 'devDependencies', string[]>()
 
       // Declare the required `@molecule/*` peers with them, at their registry pins. A
       // scaffold installs with `--legacy-peer-deps` (its `.npmrc`), which installs no
@@ -808,7 +821,10 @@ export default class Add extends Command {
       // first import of it failed. Closed over BOTH dependency maps so a peer that is
       // already declared anywhere is never declared twice.
       for (const peer of peers) {
-        packageJson[peerKey][peer] = runtime?.versions?.[peer] ?? getMoleculeVersion(peer)
+        const key = allDev ? 'devDependencies' : depKeyOf(getPackageStack(peer) ?? undefined)
+        packageJson[key] = packageJson[key] ?? {}
+        packageJson[key][peer] = runtime?.versions?.[peer] ?? getMoleculeVersion(peer)
+        addedPeers.set(key, [...(addedPeers.get(key) ?? []), peer])
       }
 
       // The packages --inject wires: the providers and locale bonds declared with them too, or
@@ -843,10 +859,8 @@ export default class Add extends Command {
         spinner.stop(first)
         for (const line of rest) this.log(line)
       }
-      if (peers.length > 0) {
-        this.log(
-          t('commands.add.messages.peersAdded', { names: peers.join(', '), depKey: peerKey }),
-        )
+      for (const [depKey, list] of addedPeers) {
+        this.log(t('commands.add.messages.peersAdded', { names: list.join(', '), depKey }))
       }
 
       // A registered package is pinned at the registry version on purpose (resolveAddVersion), so

@@ -16,6 +16,7 @@ import { Config } from '@oclif/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Add from '../add.js'
+import Remove from '../remove.js'
 
 vi.mock('@clack/prompts', async (original) => ({
   ...(await original<typeof prompts>()),
@@ -131,5 +132,49 @@ describe('mlcl add of a tooling package from a full-stack root', () => {
     expect(appPkg.dependencies).toEqual({ react: '19.3.1' })
     expect(appPkg.devDependencies).toHaveProperty('@molecule/api-ai-summarization-llm')
     expect(appPkg.devDependencies).toHaveProperty('@molecule/api-ai')
+  })
+
+  it('places mixed static-site batch peers by stack, omits api-secrets-env, and supports remove from workspace root', async () => {
+    const wsRoot = join(dir, 'static-mixed')
+    mkdirSync(join(wsRoot, 'app'), { recursive: true })
+    const rootManifest =
+      JSON.stringify({ name: 'static-mixed', private: true, workspaces: ['app'] }) + '\n'
+    writeFileSync(join(wsRoot, 'package.json'), rootManifest)
+    writeFileSync(
+      join(wsRoot, 'app', 'package.json'),
+      JSON.stringify({
+        name: 'static-mixed-app',
+        dependencies: { react: '19.3.1' },
+        molecule: { projectType: 'static', framework: 'react' },
+      }) + '\n',
+    )
+    process.chdir(wsRoot)
+    const config = await Config.load(MLCL_ROOT)
+    const addCmd = new Add(
+      [
+        '@molecule/api-agent-transcript-autodetect',
+        '@molecule/api-ai-deepseek',
+        '@molecule/app-margin-notes-html',
+        '--no-install',
+      ],
+      config,
+    )
+    vi.spyOn(addCmd, 'log').mockImplementation(() => undefined)
+    vi.spyOn(addCmd, 'warn').mockImplementation((input) => input)
+    await addCmd.run()
+    const appPkg = JSON.parse(readFileSync(join(wsRoot, 'app', 'package.json'), 'utf8'))
+    expect(appPkg.dependencies).toHaveProperty('@molecule/app-margin-notes-html')
+    expect(appPkg.dependencies).not.toHaveProperty('@molecule/api-agent-transcript')
+    expect(appPkg.dependencies).not.toHaveProperty('@molecule/api-secrets')
+    expect(appPkg.devDependencies).toHaveProperty('@molecule/api-agent-transcript-autodetect')
+    expect(appPkg.devDependencies).toHaveProperty('@molecule/api-agent-transcript')
+    expect(appPkg.devDependencies).toHaveProperty('@molecule/api-ai-deepseek')
+    expect(appPkg.devDependencies).not.toHaveProperty('@molecule/api-secrets-env')
+
+    const rmCmd = new Remove(['@molecule/api-agent-transcript-autodetect', '--no-install'], config)
+    vi.spyOn(rmCmd, 'log').mockImplementation(() => undefined)
+    await rmCmd.run()
+    const afterRm = JSON.parse(readFileSync(join(wsRoot, 'app', 'package.json'), 'utf8'))
+    expect(afterRm.devDependencies).not.toHaveProperty('@molecule/api-agent-transcript-autodetect')
   })
 })

@@ -115,7 +115,7 @@ async function writeOutput(sitePath, content) {
 }
 
 async function main() {
-  if (buildClient) await build({ root: appRoot, configFile, plugins })
+  if (buildClient) await build({ root: appRoot, configFile, plugins, logLevel: 'warn' })
   const shellPath = join(DIST, 'index.html')
   if (!existsSync(shellPath)) {
     throw new Error(`prerender: ${shellPath} is missing — run \`vite build\` first`)

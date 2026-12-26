@@ -7,6 +7,7 @@ import { App, preloadRoute } from '../App.js'
 import { APP_DESCRIPTION, APP_NAME } from '../branding.js'
 import { ABOUT_PATH, FEED_RSS_PATH, pagePath, postPath, posts } from '../content.js'
 import { getStaticFiles, render } from '../entry-server.js'
+import { stripBasename } from '../site.js'
 
 describe('static rendering with lazy routes', () => {
   it('writes the first index page before its lazy route has been loaded', async () => {
@@ -14,6 +15,8 @@ describe('static rendering with lazy routes', () => {
     expect(page.html).toContain('data-mol-id="post-list"')
     expect(page.html).toContain(posts[0].title)
     expect(page.html).not.toContain('<!--$!-->')
+    expect(page.html).not.toContain('<!--$?-->')
+    expect(page.html).not.toContain('<template')
     expect(page.title).toBe(APP_NAME)
     expect(page.description).toBe(APP_DESCRIPTION)
   })
@@ -60,5 +63,13 @@ describe('static rendering with lazy routes', () => {
     expect(html).toContain(posts[0].title)
     expect(html).not.toContain('<!--$!-->')
     expect(html).not.toContain('<!--$?-->')
+  })
+
+  it('strips ROUTER_BASENAME with or without a trailing slash before preloading routes', () => {
+    expect(stripBasename('/blog/', '/blog/')).toBe('/')
+    expect(stripBasename('/blog', '/blog/')).toBe('/')
+    expect(stripBasename('/blog/about/', '/blog/')).toBe('/about/')
+    expect(stripBasename('/blog/my-post/', '/blog')).toBe('/my-post/')
+    expect(stripBasename('/about/', '/')).toBe('/about/')
   })
 })
