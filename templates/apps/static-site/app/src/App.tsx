@@ -18,6 +18,23 @@ const Tag = lazyPage(() => import('./pages/Tag.js').then((m) => ({ default: m.Ta
 const Tags = lazyPage(() => import('./pages/Tags.js').then((m) => ({ default: m.Tags })))
 
 /**
+ * Preload the lazy page chunk matching `pathname` before `hydrateRoot()` so
+ * SSR hydration mounts the resolved route synchronously without flashing
+ * `<Suspense fallback={null}>`.
+ *
+ * @param pathname - Router-relative path (with `ROUTER_BASENAME` stripped).
+ */
+export function preloadRoute(pathname: string): Promise<void> {
+  const clean = pathname.replace(/\/+$/, '') || '/'
+  if (clean === '/' || /^\/page\/[^/]+$/.test(clean)) return Home.preload()
+  if (clean === '/tags') return Tags.preload()
+  if (/^\/tags\/[^/]+$/.test(clean)) return Tag.preload()
+  if (clean === '/about') return About.preload()
+  if (/^\/[^/]+$/.test(clean)) return Post.preload()
+  return NotFound.preload()
+}
+
+/**
  * The site's routes — the URL space src/content.ts describes. The router
  * around this component is the entry's job: `main.tsx` mounts it in a
  * `BrowserRouter` (dev + hydration) and `entry-server.tsx` renders it in a

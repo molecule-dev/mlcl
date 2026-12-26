@@ -1,5 +1,9 @@
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import { StaticRouter } from '@molecule/app-routing-react-router'
+
+import { App, preloadRoute } from '../App.js'
 import { APP_DESCRIPTION, APP_NAME } from '../branding.js'
 import { ABOUT_PATH, FEED_RSS_PATH, pagePath, postPath, posts } from '../content.js'
 import { getStaticFiles, render } from '../entry-server.js'
@@ -43,5 +47,18 @@ describe('static rendering with lazy routes', () => {
     expect(page.html).toContain('data-mol-id="not-found-page"')
     const files = await getStaticFiles()
     expect(files.find((file) => file.path === FEED_RSS_PATH)?.content).toContain('<rss')
+  })
+
+  it('preloads the matched lazy route so synchronous rendering produces the page without Suspense fallback', async () => {
+    const slugPath = postPath(posts[0].slug)
+    await preloadRoute(slugPath)
+    const html = renderToString(
+      <StaticRouter location={slugPath}>
+        <App />
+      </StaticRouter>,
+    )
+    expect(html).toContain(posts[0].title)
+    expect(html).not.toContain('<!--$!-->')
+    expect(html).not.toContain('<!--$?-->')
   })
 })

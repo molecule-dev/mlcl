@@ -7,7 +7,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 
 import { BrowserRouter } from '@molecule/app-routing-react-router'
 
-import { App } from './App.js'
+import { App, preloadRoute } from './App.js'
 import { setupProviders } from './bonds/index.js'
 import { ROUTER_BASENAME } from './site.js'
 
@@ -53,26 +53,45 @@ const entryWindow = window as HydrationWindow
 // own path, and mount the requested route when the host served a fallback.
 const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
 const normalizePath = (path: string): string => path.replace(/\/+$/, '') || '/'
+const stripBasename = (pathname: string, basename: string): string => {
+  if (!basename) return pathname || '/'
+  if (pathname === basename) return '/'
+  if (pathname.startsWith(`${basename}/`)) return pathname.slice(basename.length) || '/'
+  return pathname || '/'
+}
 const matchingDocument =
   !canonical ||
   normalizePath(new URL(canonical.href).pathname) === normalizePath(window.location.pathname)
-if (entryWindow.__molRoot) {
-  entryWindow.__molRoot.render(tree)
-} else if (root.hasChildNodes() && matchingDocument) {
-  entryWindow.__molRoot = hydrateRoot(root, tree, {
-    // A mismatch between the server markup and the client render is recoverable
-    // to React — it drops the markup and renders again on the client — and fatal
-    // to the page: the second render has only what the client can produce. Keep
-    // every one on the window, where `open()` in e2e/_helpers.ts fails the spec
-    // and the preview's console log shows it.
-    onRecoverableError(error) {
-      const w = window as HydrationWindow
-      ;(w.__molHydrationErrors ??= []).push(error instanceof Error ? error.message : String(error))
-      console.error(error)
-    },
-  })
-} else {
+const routePath = stripBasename(window.location.pathname, ROUTER_BASENAME)
+
+async function mount(): Promise<void> {
+  if (entryWindow.__molRoot) {
+    entryWindow.__molRoot.render(tree)
+    return
+  }
+  if (root.hasChildNodes() && matchingDocument) {
+    // Resolve the initial lazy route before hydrating so prerendered markup
+    // never flashes blank behind `<Suspense fallback={null}>`.
+    await preloadRoute(routePath).catch(() => undefined)
+    entryWindow.__molRoot = hydrateRoot(root, tree, {
+      // A mismatch between the server markup and the client render is recoverable
+      // to React — it drops the markup and renders again on the client — and fatal
+      // to the page: the second render has only what the client can produce. Keep
+      // every one on the window, where `open()` in e2e/_helpers.ts fails the spec
+      // and the preview's console log shows it.
+      onRecoverableError(error) {
+        const w = window as HydrationWindow
+        ;(w.__molHydrationErrors ??= []).push(
+          error instanceof Error ? error.message : String(error),
+        )
+        console.error(error)
+      },
+    })
+    return
+  }
   root.replaceChildren()
   entryWindow.__molRoot = createRoot(root)
   entryWindow.__molRoot.render(tree)
 }
+
+void mount()

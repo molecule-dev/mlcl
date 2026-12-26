@@ -111,5 +111,10 @@ describe('static-site template & scaffold hygiene', () => {
     expect(enUi).not.toContain("'about.description'")
     const prerender = readFileSync(join(STATIC_SITE_APP, 'scripts', 'prerender.mjs'), 'utf8')
     expect(prerender).toContain('verifyStagedOutput')
+    const mainTsx = readFileSync(join(STATIC_SITE_APP, 'src', 'main.tsx'), 'utf8')
+    expect(mainTsx).toContain('await preloadRoute(')
+    expect(mainTsx.indexOf('await preloadRoute(')).toBeLessThan(
+      mainTsx.indexOf('hydrateRoot(root,'),
+    )
   })
 })
