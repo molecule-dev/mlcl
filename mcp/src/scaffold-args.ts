@@ -299,9 +299,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const editPoints: Record<string, string> = isStaticNode
       ? {
           static:
-            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/SITE_URL/withBase/absoluteUrl), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post loader/tags/pagination), src/render.ts (semantic HTML5 shell + dark/light theme toggle + home/post/tags/about/404 views), src/build.ts (atomic staging build into dist/ + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Add packages via add_package({ names }) in one batch.',
+            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/SITE_URL/withBase/absoluteUrl), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post loader/tags/pagination), src/render.ts (semantic HTML5 shell + dark/light theme toggle + home/post/tags/about/404 views), src/build.ts (atomic staging build into dist/ + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Batch all needed packages in ONE add_package({ names }) call (auto-declares cores + prints Quick Starts/types).',
           verify:
-            'Edit code + tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit" }) ONCE (0 errors/warnings).',
+            'Edit code + fast Vitest unit tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit" }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium, launch browsers, or take screenshots unless explicitly requested.',
         }
       : isStatic
         ? {

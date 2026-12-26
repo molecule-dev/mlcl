@@ -676,8 +676,19 @@ export default class Add extends Command {
         ? undefined
         : serviceWorkerPackageFor(names)
     const workerAdded = worker !== undefined && !(worker in projected)
-    const roots = Object.keys(projected)
-    const addedSeeds = workerAdded ? [...names, worker] : names
+    const rawRegistry = getRawRegistry()
+    // Any provider whose core interface (`implements`) the caller imports from
+    // must be declared directly in package.json so strict/non-hoisted imports,
+    // `addedDeclarations`, and static quality checks succeed on the first add.
+    const implementedCores: string[] = []
+    for (const name of names) {
+      const core = rawRegistry.packages[name]?.implements
+      if (core && !(core in projected) && !implementedCores.includes(core)) {
+        implementedCores.push(core)
+      }
+    }
+    const roots = [...Object.keys(projected), ...implementedCores]
+    const addedSeeds = [...names, ...(workerAdded ? [worker] : []), ...implementedCores]
     if (workerAdded) roots.push(worker)
     const { missing, refused } = inspectMoleculePeers(roots, undefined, framework, addedSeeds, [], {
       scopeToRequested: true,
@@ -697,7 +708,9 @@ export default class Add extends Command {
     return {
       packageJsonPath,
       packageJson,
-      peers: workerAdded ? [worker, ...filteredMissing] : filteredMissing,
+      peers: [
+        ...new Set([...(workerAdded ? [worker] : []), ...implementedCores, ...filteredMissing]),
+      ],
     }
   }
 
@@ -938,7 +951,23 @@ export default class Add extends Command {
             this.warn(`Could not update the capability map in AGENTS.md: ${error}`)
           }
         }
+        const seenApiGuides = new Set<string>()
+        const guideRegistry = getRawRegistry()
         for (const name of staticApiTargets) {
+          const api = guideRegistry.packages[name]?.implements ?? name
+          if (seenApiGuides.has(api)) {
+            const secrets = guideRegistry.packages[name]?.secrets ?? []
+            if (secrets.length > 0) {
+              const envNames = secrets.map((secret) =>
+                secret.required === false
+                  ? t('commands.add.messages.envVarOptional', { name: secret.name })
+                  : secret.name,
+              )
+              this.log(t('commands.add.messages.envVars', { names: envNames.join(', ') }))
+            }
+            continue
+          }
+          seenApiGuides.add(api)
           for (const line of afterAddGuidance(
             name,
             declaredNames(packageJson),

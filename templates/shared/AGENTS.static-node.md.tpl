@@ -7,7 +7,7 @@ This static site generator was scaffolded with [mlcl](https://molecule.dev) (`--
 ## The Molecule way
 
 - **Snap-together packages**: every `@molecule/*` bond follows one pattern (`setProvider(provider)` or `createProvider(config)` -> call the core interface). Content parsing uses `@molecule/api-content` + `@molecule/api-content-markdown`, Markdown rendering uses `@molecule/app-markdown` + `@molecule/app-markdown-marked`, and feeds/sitemap use `@molecule/api-sitemap` + `@molecule/api-sitemap-xml`.
-- **Adding capabilities**: search with `{{CLI_COMMAND}} search <capability>` (or MCP `search_packages` with `limit: 6`) and install with `{{CLI_COMMAND}} add @molecule/<name> --inject` (or MCP `add_package` with `names` batch). `add_package` installs peers and prints Quick Starts/types directly; call `read_package_doc` only if `tsc` or tests hit a missing signature.
+- **Adding capabilities**: batch all needed packages in ONE `add_package({ names })` (or `{{CLI_COMMAND}} add ... --inject`) call after searching (`search_packages` with `limit: 6`). `add_package` auto-declares each provider's core interface + peers and prints Quick Starts and TypeScript declarations; call `read_package_doc` (`packages`/`sections`) only if `tsc` or tests hit a missing signature.
 
 ## Project layout
 
@@ -23,5 +23,6 @@ This static site generator was scaffolded with [mlcl](https://molecule.dev) (`--
 
 ## Verifying a change
 
-- `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit` runs typecheck, lint, build, and unit tests in one call (0 errors, 0 warnings).
+- Run `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit` ONCE before hand-back (0 errors, 0 warnings).
+- Test build outputs, HTML/CSS/feeds/sitemap, and edge cases with fast Node Vitest unit tests (`npm test`); do NOT install Playwright/Chromium (`npx playwright install`), write browser E2E specs, or take screenshots unless explicitly requested.
 - `npm run dev` builds and serves `dist/` with live rebuild; `npm run build` writes `dist/`; `npm test` runs Vitest.

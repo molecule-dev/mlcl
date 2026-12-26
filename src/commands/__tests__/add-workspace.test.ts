@@ -247,4 +247,15 @@ describe('mlcl add from a full-stack project root', () => {
     expect(injected).not.toContain('@molecule/app-file-upload-filepond')
     expect(injected).not.toContain('@molecule/app-virtual-scroll-tanstack')
   })
+
+  it('auto-declares a provider core interface (implements) even when it is not a peerDependency', async () => {
+    const config = await Config.load(MLCL_ROOT)
+    const cmd = new Add(['@molecule/api-ai-deepseek', '--no-install'], config)
+    vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
+    vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+    await cmd.run()
+    const api = JSON.parse(readFileSync(join(dir, 'api', 'package.json'), 'utf8')).dependencies
+    expect(api['@molecule/api-ai-deepseek']).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(api['@molecule/api-ai']).toMatch(/^\d+\.\d+\.\d+$/)
+  })
 })
