@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { serverInstructions } from '../../../mcp/src/instructions.js'
 import { runStaticQualityChecks } from '../check-quality.js'
-import { ensureReadmeMd, stripInternalReplayReporter } from '../scaffold.js'
+import { ensureAgentsMd, ensureReadmeMd, stripInternalReplayReporter } from '../scaffold.js'
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
 const STATIC_SITE_APP = join(MLCL_ROOT, 'templates', 'apps', 'static-site', 'app')
@@ -164,12 +164,35 @@ describe('static-site template & scaffold hygiene', () => {
         ...pkg.devDependencies,
         '@molecule/api-agent-transcript': '1.0.0',
         '@molecule/api-agent-transcript-autodetect': '1.0.0',
+        '@molecule/api-secrets': '1.0.0',
       }
       writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
       const res = runStaticQualityChecks(tmp, join(tmp, 'app'))
       expect(
-        res.warnings.filter((w) => w.message.includes('@molecule/api-agent-transcript')),
+        res.warnings.filter(
+          (w) =>
+            w.message.includes('@molecule/api-agent-transcript') ||
+            w.message.includes('@molecule/api-secrets'),
+        ),
       ).toEqual([])
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  it('writes compact AGENTS.static.md.tpl (not full-stack Express/SQLite rules) for static-site projects', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'mlcl-static-agents-'))
+    try {
+      cpSync(STATIC_SITE_APP, join(tmp, 'app'), {
+        recursive: true,
+        filter: (src) => !src.includes('node_modules') && !src.includes('/dist'),
+      })
+      await ensureAgentsMd(tmp)
+      const agents = readFileSync(join(tmp, 'AGENTS.md'), 'utf8')
+      expect(agents).toContain('This static site project was scaffolded')
+      expect(agents).toContain('app/src/content-loader.ts')
+      expect(agents).not.toContain('SQLITE_PATH')
+      expect(agents).not.toContain('POST /users/log-in')
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }

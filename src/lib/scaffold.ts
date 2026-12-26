@@ -2165,7 +2165,10 @@ export async function ensureAgentsMd(
       ? 'shared/AGENTS.kotlin.md.tpl'
       : existsSync(join(projectRoot, 'app', 'pubspec.yaml'))
         ? 'shared/AGENTS.flutter.md.tpl'
-        : 'shared/AGENTS.md.tpl',
+        : existsSync(join(projectRoot, 'app', 'scripts', 'prerender.mjs')) ||
+            existsSync(join(projectRoot, 'scripts', 'prerender.mjs'))
+          ? 'shared/AGENTS.static.md.tpl'
+          : 'shared/AGENTS.md.tpl',
   )
   const map = await renderProjectCapabilityMap(projectRoot, registry, packages)
   const { section } = await writeCapabilityMapReference(projectRoot, map)

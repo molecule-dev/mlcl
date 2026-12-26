@@ -155,13 +155,19 @@ describe('mlcl add of a tooling package from a full-stack root', () => {
         '@molecule/api-agent-transcript-autodetect',
         '@molecule/api-ai-deepseek',
         '@molecule/app-margin-notes-html',
+        '--inject',
         '--no-install',
       ],
       config,
     )
-    vi.spyOn(addCmd, 'log').mockImplementation(() => undefined)
+    const logged: string[] = []
+    vi.spyOn(addCmd, 'log').mockImplementation((msg = '') => {
+      logged.push(String(msg))
+    })
     vi.spyOn(addCmd, 'warn').mockImplementation((input) => input)
     await addCmd.run()
+    expect(logged.join('\n')).toContain('@molecule/api-agent-transcript')
+    expect(logged.join('\n')).toContain('@molecule/api-ai')
     const appPkg = JSON.parse(readFileSync(join(wsRoot, 'app', 'package.json'), 'utf8'))
     expect(appPkg.dependencies).toHaveProperty('@molecule/app-margin-notes-html')
     expect(appPkg.dependencies).not.toHaveProperty('@molecule/api-agent-transcript')

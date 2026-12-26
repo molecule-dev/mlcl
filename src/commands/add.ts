@@ -908,6 +908,9 @@ export default class Add extends Command {
         const guideTargets = isStaticApp
           ? names.filter((name) => !name.startsWith('@molecule/api-'))
           : names
+        const staticApiTargets = isStaticApp
+          ? names.filter((name) => name.startsWith('@molecule/api-'))
+          : []
         p.outro(chalk.green(`✓ ${t('commands.add.messages.success', { name: label })}`))
         if (injectTargets.length > 0) {
           await this.config.runCommand('inject', [
@@ -924,6 +927,16 @@ export default class Add extends Command {
             )
           } catch (error) {
             this.warn(`Could not update the capability map in AGENTS.md: ${error}`)
+          }
+        }
+        for (const name of staticApiTargets) {
+          for (const line of afterAddGuidance(
+            name,
+            declaredNames(packageJson),
+            undefined,
+            flags['no-install'] ? [] : addedDeclarations(name, workDir),
+          )) {
+            this.log(line)
           }
         }
         // When an API resource package is added to a full-stack project, generate its typed
