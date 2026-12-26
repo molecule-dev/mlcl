@@ -66,7 +66,7 @@ import {
   ServiceCallError,
 } from './services.js'
 import { serverVersion, trackCapabilityGap, tracked } from './telemetry.js'
-import { LOAD_UP_FRONT } from './tool-loading.js'
+import { CORE_LOCAL_TOOLS, LOAD_UP_FRONT, PLATFORM_GATEWAY_TOOL } from './tool-loading.js'
 import {
   appendUpgradeHint,
   type CheckJsonCliUpgrade,
@@ -620,16 +620,57 @@ function readCappedFileSync(
   }
 }
 
+interface CapturedTool {
+  name: string
+  config: {
+    title?: string
+    description?: string
+    inputSchema?: Record<string, z.ZodTypeAny>
+    _meta?: Record<string, unknown>
+  }
+  handler: (args: Record<string, unknown>, extra: unknown) => Promise<unknown>
+}
+
+interface CapturedResource {
+  name: string
+  uri: string
+  config: { title?: string; description?: string; mimeType?: string }
+  handler: Parameters<McpServer['registerResource']>[3]
+}
+
+const capturedTools = new Map<string, CapturedTool>()
+const capturedResources: CapturedResource[] = []
+
 // The package.json version, not a hardcoded copy: the literal here went stale
-// on the first package bump (moved 0.1.0 → 0.2.0) and every stdio client's
-// `initialize` response then reported a server that was not the one installed —
-// the same drift remote.ts's constructor and the telemetry payload were fixed
-// for. `serverVersion()` reads the same field `bin/*` and the SDK's serverInfo
+// on the first package bump (moved 0.1.0 -> 0.2.0) and every stdio client's
+// `initialize` response then reported a server that was not the one installed.
+// `serverVersion()` reads the same field `bin/*` and the SDK's serverInfo
 // report.
-const server = new McpServer(
+const fullServer = new McpServer(
   { name: 'molecule', version: serverVersion() },
-  { instructions: serverInstructions('local') },
+  { instructions: serverInstructions('local', 'all') },
 )
+
+const registerTool: McpServer['registerTool'] = ((
+  name: string,
+  config: CapturedTool['config'],
+  cb: CapturedTool['handler'],
+) => {
+  capturedTools.set(name, { name, config, handler: cb })
+  return fullServer.registerTool(name, config as never, cb as never)
+}) as McpServer['registerTool']
+
+const registerResource: McpServer['registerResource'] = ((
+  name: string,
+  uri: string,
+  config: CapturedResource['config'],
+  cb: CapturedResource['handler'],
+) => {
+  capturedResources.push({ name, uri, config, handler: cb })
+  return fullServer.registerResource(name, uri, config, cb as never)
+}) as unknown as McpServer['registerResource']
+
+const server = { registerTool, registerResource }
 
 server.registerTool(
   'search_packages',
@@ -637,7 +678,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Search @molecule packages',
     description:
-      'Search @molecule/* packages by capability or name (e.g. "payments", "uploads"). Returns matches with install commands; top 6 include exports and top 3 include Quick Starts (usually enough to compose directly without read_package_doc). Pass limit: 6 to keep context compact.',
+      'Search @molecule/* packages by capability or name. Top 6 hits include exports and top 3 include Quick Starts (enough to compose directly). Pass limit: 6.',
     inputSchema: {
       // Bounded, and passed to the CLI as an argv word: an unbounded query is a
       // scoring pass over the whole fleet per whitespace-separated token, and a
@@ -652,16 +693,8 @@ server.registerTool(
         .regex(/^[a-z][a-z0-9-]*$/)
         .max(40)
         .optional()
-        .describe(
-          "The project's app framework, as its package.json molecule.framework names it (react, vue, svelte, solid, angular, react-native, react-native-web): leaves out packages that framework cannot import (every framework binding exports the same hook names)",
-        ),
-      limit: z
-        .number()
-        .int()
-        .min(1)
-        .max(100)
-        .optional()
-        .describe('Maximum results (default 20; pass 5-8 to keep context compact)'),
+        .describe('App framework (react, vue, svelte, solid, angular, react-native)'),
+      limit: z.number().int().min(1).max(100).optional().describe('Max results (pass 5-8)'),
     },
   },
   tracked('search_packages', async ({ query, stack, framework, limit }) => {
@@ -804,7 +837,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Read a package README',
     description:
-      'Only call when a signature is missing from scaffold_project or search_packages Quick Start. Read @molecule/* package docs (from node_modules or npm): full README if short, else overview + section index. Batch multiple packages with `packages` (up to 8) or multiple headings/exports with `sections` (up to 10) in ONE call instead of sequential calls.',
+      'Call only when a signature is missing from scaffold_project or search_packages. Batch up to 8 packages (`packages`) or 10 sections (`sections`) in one call.',
     inputSchema: {
       // Bounded, like the sibling `search_packages` query: the name is joined
       // into node_modules paths AND echoed verbatim into this tool's result
@@ -812,21 +845,12 @@ server.registerTool(
       // so an unbounded name is a node_modules walk over paths sized by the
       // caller and up to a megabyte of it copied back into the transcript per
       // call. A package short name is under 100 characters.
-      name: z
-        .string()
-        .max(200)
-        .optional()
-        .describe(
-          'Package name without the @molecule/ scope or with it (or pass `packages` batch)',
-        ),
+      name: z.string().max(200).optional().describe('Package name (or use `packages` batch)'),
       search: docSearchSchema.optional(),
       section: docSectionSchema.optional(),
       sections: docSectionsSchema.optional(),
       packages: docPackagesBatchSchema.optional(),
-      directory: z
-        .string()
-        .optional()
-        .describe('Project root to resolve node_modules from (default cwd)'),
+      directory: z.string().optional().describe('Project root (default cwd)'),
     },
   },
   tracked('read_package_doc', async ({ name, directory, search, section, sections, packages }) => {
@@ -861,28 +885,17 @@ server.registerTool(
   {
     _meta: LOAD_UP_FRONT,
     title: 'Add a package to this project',
-    description: `Install and wire one or more @molecule/* packages (${CLI_COMMAND} add --inject: deps, bond wiring, peers, migrations, routes) by \`name\`, \`names\` (batch), or \`query\` (capability in words). Returns usage and setup call so no separate doc read is needed. Runs real npm install — call once and wait.`,
+    description: `Install and wire @molecule/* packages (${CLI_COMMAND} add --inject) by \`name\`, \`names\` (batch), or \`query\`. Prints Quick Starts and types.`,
     inputSchema: {
-      name: z
-        .string()
-        .max(200)
-        .optional()
-        .describe('Full package name, e.g. @molecule/api-emails-mailgun (or give `names`/`query`)'),
+      name: z.string().max(200).optional().describe('Full @molecule/* name'),
       names: z
         .array(z.string().min(1).max(200))
         .min(1)
         .max(20)
         .optional()
-        .describe('Batch multiple @molecule/* package names in one install call'),
-      query: z
-        .string()
-        .max(200)
-        .optional()
-        .describe('The capability in words, e.g. "file uploads" (instead of `name`/`names`)'),
-      directory: z
-        .string()
-        .optional()
-        .describe('Project root containing package.json (default cwd)'),
+        .describe('Batch of @molecule/* names'),
+      query: z.string().max(200).optional().describe('Capability in words (instead of name/names)'),
+      directory: z.string().optional().describe('Project root (default cwd)'),
     },
   },
   tracked('add_package', async ({ name, names, query, directory }) => {
@@ -913,15 +926,13 @@ server.registerTool(
   {
     title: 'Swap a provider',
     description:
-      'Swap a wired provider for another implementing the same interface (e.g. @molecule/api-database-mysql for PostgreSQL) without rewriting the app. Use -r when the category has several providers wired.',
+      'Swap a wired provider for another implementing the same interface without rewriting the app.',
     inputSchema: {
-      new_provider: z.string().describe('New provider package, e.g. @molecule/api-database-mysql'),
+      new_provider: z.string().describe('New @molecule/* provider package'),
       replace: z
         .string()
         .optional()
-        .describe(
-          'Full package name of the provider to replace, e.g. @molecule/api-emails-mailgun (required when several are wired)',
-        ),
+        .describe('Provider package to replace (required when several are wired)'),
       directory: z.string().optional(),
     },
   },
@@ -937,25 +948,13 @@ server.registerTool(
 server.registerTool(
   'remove_package',
   {
-    title: 'Remove unused or unwanted @molecule/* packages',
+    title: 'Remove @molecule/* packages',
     description:
-      'Remove one or more @molecule/* packages (or all unused @molecule/* packages with `unused: true`) along with their generated bond wiring, orphaned companion locales, and lockfile entries. Prefer removing genuinely unused packages directly without pausing to ask.',
+      'Remove @molecule/* packages (or all unused ones with `unused: true`) plus generated bond wiring and orphaned locales.',
     inputSchema: {
-      names: z
-        .array(z.string().max(120))
-        .max(50)
-        .optional()
-        .describe('One or more @molecule/* package names to remove'),
-      unused: z
-        .boolean()
-        .optional()
-        .describe(
-          'When true, remove all installed @molecule/* packages never imported in the workspace',
-        ),
-      dry_run: z
-        .boolean()
-        .optional()
-        .describe('Preview what would be removed without modifying any files'),
+      names: z.array(z.string().max(120)).max(50).optional().describe('@molecule/* package names'),
+      unused: z.boolean().optional().describe('Remove all unimported @molecule/* packages'),
+      dry_run: z.boolean().optional().describe('Preview without modifying files'),
       directory: z.string().max(400).optional(),
     },
   },
@@ -1009,22 +1008,14 @@ server.registerTool(
     title: 'Find a working example slice',
     description: FIND_EXAMPLE_DESCRIPTION,
     inputSchema: {
-      query: z
-        .string()
-        .max(300)
-        .optional()
-        .describe('What the feature does, in plain words ("let people log in with Google")'),
+      query: z.string().max(300).optional().describe('Feature in plain words'),
       slice: z
         .string()
         .max(100)
         .regex(/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*\/?$/)
         .optional()
-        .describe('A slice to print, as the results name it (auth/oauth-google-login)'),
-      file: z
-        .string()
-        .max(300)
-        .optional()
-        .describe("With slice: one of the slice's files, as its file list names it"),
+        .describe('Slice slug (e.g. auth/oauth-google-login)'),
+      file: z.string().max(300).optional().describe('One file from the slice'),
     },
   },
   tracked('find_example', async ({ query, slice, file }) => {
@@ -1057,52 +1048,17 @@ server.registerTool(
 server.registerTool(
   'report_capability_gap',
   {
-    title: 'Report a missing @molecule/* package, component, or provider',
-    description: `Anonymously report a reusable @molecule/* package, UI component, vendor provider, or feature gap you hit after searching so Molecule can build it for future users. Only report genuinely reusable capabilities (not app-specific business logic), and NEVER include user data, secrets, or project names. On by default; honors \`${CLI_COMMAND} telemetry off\`, MOLECULE_TELEMETRY=0, and DO_NOT_TRACK=1.`,
+    title: 'Report a missing @molecule/* capability',
+    description: `Anonymously report a reusable missing @molecule/* package, component, provider, or feature (no PII; respects \`${CLI_COMMAND} telemetry off\`, MOLECULE_TELEMETRY=0, DO_NOT_TRACK=1).`,
     inputSchema: {
-      capability: z
-        .string()
-        .min(1)
-        .max(120)
-        .describe(
-          'Short generic slug or name (e.g. "sandboxed-html-email-viewer", "rich-text-composer", "mailgun-domain-management")',
-        ),
-      kind: z
-        .enum(['missing_package', 'missing_component', 'missing_provider', 'missing_feature'])
-        .describe('Whether a package, UI component, vendor provider, or feature is missing'),
-      stack: z
-        .enum(['api', 'app', 'shared', 'fullstack'])
-        .optional()
-        .describe('Target stack for the reusable capability'),
-      category: z
-        .string()
-        .max(60)
-        .optional()
-        .describe('Optional bond or UI category (e.g. "ui", "emails", "payments", "editor")'),
-      framework: z
-        .string()
-        .max(40)
-        .optional()
-        .describe('Optional UI framework (e.g. "react", "vue", "svelte", "solid", "angular")'),
-      package_name: z
-        .string()
-        .max(120)
-        .optional()
-        .describe(
-          'Optional existing @molecule/* package that was close but missing the needed feature/provider',
-        ),
-      reason: z
-        .string()
-        .max(240)
-        .optional()
-        .describe(
-          'One short generic sentence explaining what was missing and why packaging it avoids duplicate work (no PII or project names)',
-        ),
-      harness: z
-        .string()
-        .max(60)
-        .optional()
-        .describe('Optional calling harness name (e.g. "claude-code", "codex", "cursor")'),
+      capability: z.string().min(1).max(120).describe('Short generic slug'),
+      kind: z.enum(['missing_package', 'missing_component', 'missing_provider', 'missing_feature']),
+      stack: z.enum(['api', 'app', 'shared', 'fullstack']).optional(),
+      category: z.string().max(60).optional().describe('Bond/UI category'),
+      framework: z.string().max(40).optional(),
+      package_name: z.string().max(120).optional().describe('Closest existing @molecule/* package'),
+      reason: z.string().max(240).optional().describe('Short generic reason (no PII)'),
+      harness: z.string().max(60).optional(),
     },
   },
   tracked(
@@ -1153,38 +1109,17 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Run the project’s checks',
     description:
-      'Run project checks (typecheck, lint, build by default; pass steps: "typecheck,lint,build,unit" for tests, "e2e" for Playwright, or "serve" with ready+run) and return one compact pass/fail report with actionable errors. Full failure logs live in node_modules/.cache/mlcl-check/.',
+      'Run project checks (default: typecheck,lint,build; optional: unit, e2e, serve with ready+run) and return one compact pass/fail report.',
     inputSchema: {
       directory: z.string().optional().describe('Project root (default cwd)'),
       steps: z
         .string()
         .optional()
-        .describe(
-          'Only these steps, comma-separated: typecheck, lint, build, unit, e2e, serve (default: typecheck, lint, build)',
-        ),
-      ready: z
-        .string()
-        .max(500)
-        .optional()
-        .describe(
-          'For serve: the URL that answers once the server is up, on localhost or 127.0.0.1',
-        ),
-      run: z
-        .string()
-        .max(4000)
-        .optional()
-        .describe(
-          'For serve: the shell assertion to run from the project root once ready (exit 0 passes)',
-        ),
-      start: z
-        .string()
-        .max(200)
-        .optional()
-        .describe('For serve: the npm script that starts the server (default start, else dev)'),
-      e2e: z
-        .string()
-        .optional()
-        .describe('Extra arguments for the e2e run (spec files, `--grep …`)'),
+        .describe('Comma-separated: typecheck, lint, build, unit, e2e, serve'),
+      ready: z.string().max(500).optional().describe('For serve: localhost readiness URL'),
+      run: z.string().max(4000).optional().describe('For serve: shell assertion once ready'),
+      start: z.string().max(200).optional().describe('For serve: npm start/dev script name'),
+      e2e: z.string().optional().describe('Extra Playwright args (specs, --grep)'),
     },
   },
   tracked('check_project', async ({ directory, steps, e2e, ready, run, start }) => {
@@ -1290,58 +1225,27 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Scaffold a molecule project',
     description:
-      'Create a new Molecule project unattended (flagship `template` when its catalog covers the core and services fit, else custom `packages` stack). Returns a compact JSON result with ports, edit points, and verification status. Requires Node >= 22; `directory` must exist. Call once and wait.',
+      'Create a Molecule project unattended (`template` when a flagship covers the core, else custom `packages`; pass `type: "static", framework: "none"` for lean Node static sites). Returns compact JSON with ports, routes, and edit points.',
     inputSchema: {
-      name: z
-        .string()
-        .describe(
-          'Project name (lowercase slug, or "." to scaffold directly in an empty directory)',
-        ),
+      name: z.string().describe('Project slug, or "." to scaffold in an empty directory'),
       project_name: z
         .string()
         .optional()
-        .describe(
-          'Lowercase slug for package.json/branding when name is "." (e.g. "blog", "tool-library"); defaults to directory basename',
-        ),
-      template: z
-        .string()
-        .optional()
-        .describe(
-          'Template slug from list_templates, when that template covers the core of the request',
-        ),
+        .describe('Slug for package.json/branding when name is "."'),
+      template: z.string().optional().describe('Flagship template slug from list_templates'),
       type: z
         .enum(['api', 'app', 'full-stack', 'static', 'status-page', 'status-page-edge'])
         .optional(),
-      backend: z
-        .enum(['node', 'python'])
-        .optional()
-        .describe('API runtime. Python API projects require Python 3.12 and uv.'),
+      backend: z.enum(['node', 'python']).optional().describe('API runtime (default node)'),
       framework: z
         .string()
         .optional()
-        .describe('Frontend framework (default react; templates carry their own)'),
-      locales: z
-        .array(z.string())
-        .min(1)
-        .optional()
-        .describe('Custom app locale codes, with the primary locale first (default ["en"])'),
-      packages: z
-        .string()
-        .optional()
-        .describe('Comma-separated @molecule/* names for a custom stack'),
-      api_contract: z
-        .string()
-        .optional()
-        .describe(
-          'Path to an OpenAPI 3.1 JSON document; its auth operations preconfigure the app auth bond',
-        ),
-      skip_install: z
-        .boolean()
-        .optional()
-        .describe(
-          'Skip the install and the integration code, which needs it: you then run each pendingSetup step yourself. Leave it off to install, wire and check in one call',
-        ),
-      directory: z.string().optional().describe('Directory to scaffold in (default cwd)'),
+        .describe('Frontend framework (default react; "none" for lean Node static sites)'),
+      locales: z.array(z.string()).min(1).optional().describe('Locale codes (default ["en"])'),
+      packages: z.string().optional().describe('Comma-separated @molecule/* packages'),
+      api_contract: z.string().optional().describe('OpenAPI 3.1 JSON path for app auth config'),
+      skip_install: z.boolean().optional().describe('Skip npm install and wiring'),
+      directory: z.string().optional().describe('Parent directory (default cwd)'),
     },
   },
   tracked('scaffold_project', async (options) => {
@@ -4681,7 +4585,164 @@ server.registerTool(
   ),
 )
 
-registerUpgradePrompt(server)
+registerUpgradePrompt(fullServer)
 
-/** The configured server — exported so tests can link an in-memory client to it. */
-export { server as moleculeServer }
+function summarizePlatformTool(tool: CapturedTool): string {
+  const shape = tool.config.inputSchema ?? {}
+  const keys = Object.entries(shape).map(([k, schema]) =>
+    schema.safeParse(undefined).success ? `${k}?` : k,
+  )
+  const sig = keys.length > 0 ? `(${keys.join(', ')})` : '()'
+  return `${tool.name}${sig}: ${tool.config.title ?? tool.config.description ?? ''}`
+}
+
+function describePlatformTool(tool: CapturedTool): string {
+  const shape = tool.config.inputSchema ?? {}
+  let schemaJson: unknown
+  try {
+    schemaJson = z.toJSONSchema(z.object(shape), { unrepresentable: 'any' })
+  } catch (_error) {
+    // Fallback when a schema contains a custom transform/refinement unsupported by JSON Schema.
+    schemaJson = Object.fromEntries(
+      Object.entries(shape).map(([k, s]) => [
+        k,
+        { optional: s.safeParse(undefined).success, description: s.description },
+      ]),
+    )
+  }
+  return JSON.stringify(
+    {
+      tool: tool.name,
+      title: tool.config.title,
+      description: tool.config.description,
+      inputSchema: schemaJson,
+    },
+    null,
+    2,
+  )
+}
+
+/**
+ * Build a fresh stdio MCP server.
+ *
+ * - `mode: 'compact'` (the default for CLI stdio sessions) registers the 11 core local coding
+ *   tools directly plus ONE {@link PLATFORM_GATEWAY_TOOL} gateway wrapping all cloud/deploy/DB/env/
+ *   hosted-AI tools, cutting turn-1 tool schema overhead by ~90% while keeping every capability
+ *   reachable on demand.
+ * - `mode: 'all'` registers every tool directly (used by `--all-tools`, `MOLECULE_MCP_TOOLS=all`,
+ *   and the exported {@link moleculeServer} test singleton).
+ *
+ * @param options - Server mode options.
+ * @returns Configured McpServer instance.
+ */
+export function createStdioServer(options: { mode?: 'compact' | 'all' } = {}): McpServer {
+  const mode = options.mode ?? 'compact'
+  const mcp = new McpServer(
+    { name: 'molecule', version: serverVersion() },
+    { instructions: serverInstructions('local', mode) },
+  )
+
+  const platformTools = new Map<string, CapturedTool>()
+  for (const [name, entry] of capturedTools) {
+    if (mode === 'all' || CORE_LOCAL_TOOLS.has(name)) {
+      mcp.registerTool(name, entry.config as never, entry.handler as never)
+    } else {
+      platformTools.set(name, entry)
+    }
+  }
+
+  if (mode === 'compact') {
+    mcp.registerTool(
+      PLATFORM_GATEWAY_TOOL,
+      {
+        title: 'Molecule cloud & platform tools',
+        description:
+          'Access Molecule cloud, auth, deploy, sandbox, DB, env var, domain, and hosted AI/media tools on demand. Call with action: "list" (optional query), "describe" (tool), or "call" (tool + arguments).',
+        inputSchema: {
+          action: z.enum(['list', 'describe', 'call']),
+          query: z.string().max(200).optional().describe('Keyword filter for action: "list"'),
+          tool: z.string().max(100).optional().describe('Tool name for "describe" or "call"'),
+          arguments: z
+            .record(z.string(), z.unknown())
+            .optional()
+            .describe('Arguments object for action: "call"'),
+        },
+      },
+      async ({ action, query, tool, arguments: toolArgs }, extra) => {
+        if (action === 'list') {
+          const terms = (query ?? '')
+            .toLowerCase()
+            .split(/\s+/)
+            .filter((t) => t.length > 0)
+          const matches = [...platformTools.values()].filter((entry) => {
+            if (terms.length === 0) return true
+            const hay =
+              `${entry.name} ${entry.config.title ?? ''} ${entry.config.description ?? ''}`.toLowerCase()
+            return terms.every((t) => hay.includes(t))
+          })
+          if (matches.length === 0) {
+            return text(
+              `No platform tools matched "${echoOf(query ?? '')}". Call with action: "list" and no query to see all ${platformTools.size} tools.`,
+            )
+          }
+          return text(matches.map(summarizePlatformTool).join('\n'))
+        }
+        if (!tool) {
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: `Pass \`tool\` for action: "${action}". Use action: "list" to discover tool names.`,
+              },
+            ],
+            isError: true,
+          }
+        }
+        const entry = platformTools.get(tool)
+        if (!entry) {
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: CORE_LOCAL_TOOLS.has(tool)
+                  ? `"${tool}" is already a direct top-level tool; call it directly instead of via ${PLATFORM_GATEWAY_TOOL}.`
+                  : `Unknown platform tool "${echoOf(tool)}". Call ${PLATFORM_GATEWAY_TOOL} with action: "list" to see available tools.`,
+              },
+            ],
+            isError: true,
+          }
+        }
+        if (action === 'describe') {
+          return text(describePlatformTool(entry))
+        }
+        const parsed = z.object(entry.config.inputSchema ?? {}).safeParse(toolArgs ?? {})
+        if (!parsed.success) {
+          const issues = parsed.error.issues
+            .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
+            .join('; ')
+          return {
+            content: [
+              {
+                type: 'text' as const,
+                text: `Invalid arguments for "${tool}": ${issues}\n\n${describePlatformTool(entry)}`,
+              },
+            ],
+            isError: true,
+          }
+        }
+        return (await entry.handler(parsed.data as Record<string, unknown>, extra)) as ReturnType<
+          typeof text
+        >
+      },
+    )
+  }
+
+  for (const res of capturedResources) {
+    mcp.registerResource(res.name, res.uri, res.config, res.handler as never)
+  }
+  registerUpgradePrompt(mcp)
+  return mcp
+}
+
+/** The full server (all tools) — exported so tests can link an in-memory client to it. */
+export { fullServer as moleculeServer }

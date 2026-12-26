@@ -28,14 +28,14 @@ export const LIST_TEMPLATES_DESCRIPTION =
   "Search flagship app templates with `query` (e.g. 'blog', 'crm') to get only top matches, or pass `slug` for one template's catalog. Start from a template only when its catalog covers the core of the request and its services fit; otherwise scaffold a custom stack."
 
 export const LIST_TEMPLATES_QUERY_DESCRIPTION =
-  'Keywords describing the app (e.g. "blog", "crm", "inventory") — returns only the top matching templates to save context'
+  'Keywords describing the app (e.g. "blog", "crm", "inventory") to return only top matching templates'
 
 /** `list_templates`'s `slug` argument. */
 export const FIND_EXAMPLE_DESCRIPTION =
-  'Find a working, tested example slice for a feature (Google sign-in, Stripe checkout, file uploads, an audit log) to copy and adapt instead of writing it from scratch. Pass `query` with what the feature does in plain words; pass `slice` (a slug from the results) for its README, which maps each file to where it goes and names the packages and variables it needs, and add `file` for one of its files.'
+  'Find a working, tested example slice for a feature (Google sign-in, Stripe checkout, file uploads, an audit log). Pass `query` in plain words, `slice` for its README, and `file` for one file.'
 
 export const LIST_TEMPLATES_SLUG_DESCRIPTION =
-  "A template's slug: return its catalog (data model, API handlers, screens) to judge whether it fits"
+  'Template slug: return its catalog (data model, API handlers, screens) to judge whether it fits'
 
 const WHEN = [
   'Molecule (molecule.dev) provides uniform, snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Every bond follows the same pattern (`setProvider(provider)` or `createProvider(config)` -> call the core interface) and works as its name/exports imply. Trust `search_packages` (`exports` + `quickStart`) and compose packages directly without auditing READMEs; dig deeper only if `tsc` or tests hit a surprise.',
@@ -46,17 +46,22 @@ const ADD =
 
 const GAPS = `- Gaps: when \`search_packages\` has no fit for a reusable package/component/provider, call \`report_capability_gap\` (no PII; \`${CLI_COMMAND} telemetry off\` opts out).`
 
-const LOCAL = [
+const LOCAL_BASE = [
   ...WHEN,
-  `- Packages: \`search_packages\` (\`limit: 6\`; hits carry \`exports\` + Quick Starts, usually enough to code directly); \`add_package\` (\`names\` batch/\`name\`/\`query\`) installs & wires; \`swap_provider\` swaps vendors; \`remove_package\` (\`names\`/\`unused: true\`) removes unused packages; \`read_package_doc\` (batch with \`packages\`/\`sections\`, or \`search\`) ONLY if a compiler or test error names a missing signature. ${ADD}`,
-  '- New app: call `scaffold_project` right away for local SQLite stacks (`@molecule/api-database-sqlite`, `@molecule/api-resource-user` if auth, `@molecule/api-search-sqlite` if searchable, matching `@molecule/api-resource-*`; `framework: "react"`, `name: "."`). Use `list_templates` (`query`) when a flagship template (e.g. `static-site`) covers the core of the request, and `search_packages` for capabilities. Trust `scaffold_project` (`mountedRoutes`, `contractExports`, `resourceModels`, `editPoints`) and write code in 2 batches; NEVER read untouched scaffold files or installed packages unless a check fails; add `t()` keys to `app/src/locales/en/ui.ts`; verify ONCE with `check_project`.',
+  `- Packages: \`search_packages\` (\`limit: 6\`; hits carry \`exports\` + Quick Starts, usually enough to code directly); \`add_package\` (\`names\` batch/\`name\`/\`query\`) installs, wires & prints Quick Starts/types; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (\`packages\`/\`sections\`/\`search\`) ONLY if \`tsc\` or tests hit a missing signature. ${ADD}`,
+  '- New app: call `scaffold_project` (`name: "."`) right away. For static sites with no React SPA, pass `type: "static", framework: "none"` (lean 1-workspace Node + HTML/CSS generator). For local SQLite full-stack apps, pass `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (if auth), `@molecule/api-search-sqlite` (if searchable), plus matching `@molecule/*` packages (`framework: "react"`). Use `list_templates` (`query`) only when a flagship template covers the core of the request. Trust `scaffold_project` (`mountedRoutes`, `resourceModels`, `editPoints`) and code directly without reading untouched scaffold files or installed dependencies; verify ONCE with `check_project`.',
   GAPS,
+]
+
+const LOCAL_COMPACT = [
+  ...LOCAL_BASE,
+  '- Platform: call `molecule_platform` (`action: "list" | "describe" | "call"`) for cloud deploy, login, env vars, hosted DB, domains, sandboxes, or hosted AI/media tools.',
 ]
 
 const HOSTED = [
   ...WHEN,
   `- Packages: \`search_packages\` compares (top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (batch with \`packages\`/\`sections\`, or \`search\`) only if a compiler or test error names a missing signature. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\`, swap via \`${CLI_COMMAND} swap\`, remove unused via \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
-  `- New app: \`list_templates\` with \`query\` (at most 1–2 \`slug\`s); use a template only when it covers the core of the request, otherwise \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (or \`--template <slug>\`). Full rules: \`molecule://conventions\`.`,
+  `- New app: \`list_templates\` with \`query\` (at most 1-2 \`slug\`s); use a template only when it covers the core of the request, otherwise \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (or \`--template <slug>\`). Full rules: \`molecule://conventions\`.`,
   GAPS,
 ]
 
@@ -64,8 +69,11 @@ const HOSTED = [
  * The instructions one server sends.
  *
  * @param face - `local` for the stdio server, `hosted` for the read-only HTTP one.
+ * @param mode - `all` (default) when all platform tools are exposed directly, or `compact` when
+ *   platform tools sit behind `molecule_platform`.
  * @returns The text, naming only tools that server registers.
  */
-export function serverInstructions(face: ServerFace): string {
-  return (face === 'local' ? LOCAL : HOSTED).join('\n')
+export function serverInstructions(face: ServerFace, mode: 'all' | 'compact' = 'all'): string {
+  if (face === 'hosted') return HOSTED.join('\n')
+  return (mode === 'compact' ? LOCAL_COMPACT : LOCAL_BASE).join('\n')
 }

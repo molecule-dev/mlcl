@@ -27,5 +27,22 @@ export const UP_FRONT_TOOLS: readonly string[] = [
   'check_project',
 ]
 
+/**
+ * The core local coding tools registered directly in compact default stdio mode.
+ * Cloud/deploy/sandbox/DB/domain/env/hosted-AI tools stay behind {@link PLATFORM_GATEWAY_TOOL}
+ * unless `--all-tools` or `MOLECULE_MCP_TOOLS=all` is requested.
+ */
+export const CORE_LOCAL_TOOLS: ReadonlySet<string> = new Set([
+  ...UP_FRONT_TOOLS,
+  'swap_provider',
+  'remove_package',
+  'find_example',
+  'add_locale',
+  'report_capability_gap',
+])
+
+/** Single progressive-disclosure tool exposing all platform/cloud/hosted-AI tools on demand. */
+export const PLATFORM_GATEWAY_TOOL = 'molecule_platform'
+
 /** The `_meta` a tool in {@link UP_FRONT_TOOLS} registers with. */
 export const LOAD_UP_FRONT = { 'anthropic/alwaysLoad': true } as const
