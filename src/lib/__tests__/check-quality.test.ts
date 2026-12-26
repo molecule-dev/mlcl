@@ -2187,4 +2187,22 @@ describe('envExampleLines & server log path', () => {
     expect(res.errors.some((e) => e.includes('app/content/'))).toBe(true)
     expect(res.errors.some((e) => e.includes("placeholder name 'project'"))).toBe(true)
   })
+
+  it('does not flag api/src/types/contracts.ts as unused when handlers only wrap @molecule/api-resource-* packages', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'resource-blog-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-article': '1.0.0',
+        },
+      }),
+      'api/src/types/contracts.ts': 'export interface HealthCheck { ok: boolean }\n',
+      'api/src/handlers/articles.ts':
+        "import { createArticle } from '@molecule/api-resource-article'\nexport const handler = createArticle\n",
+    })
+
+    const res = runStaticQualityChecks(root, join(root, 'api'))
+    expect(res.errors.some((e) => e.includes('api/src/types/contracts.ts is unused'))).toBe(false)
+  })
 })

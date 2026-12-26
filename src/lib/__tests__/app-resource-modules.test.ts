@@ -580,4 +580,9 @@ describe('every module the registry can produce', () => {
       ),
     ).toBe(true)
   })
+
+  it('allows preserveSlug on updateArticle for @molecule/api-resource-article', () => {
+    const articlesMod = modules.find((m) => m.resource === '@molecule/api-resource-article')
+    expect(articlesMod?.source).toContain('Partial<Article> & { preserveSlug?: boolean }')
+  })
 })

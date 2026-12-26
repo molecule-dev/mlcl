@@ -306,12 +306,17 @@ export function planAppResourceModule(
       read: `viewerValue === null ? null : ${exportName}(viewerValue).detail(viewerValue, idValue == null ? null : String(idValue))`,
     },
   ])
+  const updateType =
+    resource === '@molecule/api-resource-article'
+      ? `Partial<${typeName}> & { preserveSlug?: boolean }`
+      : undefined
   const namedWrites = resourceWrites({
     resource: exportName,
     type: typeName,
     parents: [],
     create: collection.create,
     update: collection.update !== null,
+    updateType,
     remove: collection.remove,
     toggles: collection.toggles.map((action) => ({ action })),
   })

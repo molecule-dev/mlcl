@@ -1958,7 +1958,11 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           !TEST_FILE_RE.test(name) &&
           name !== 'index.ts' &&
           name !== 'auth.ts',
-      ).filter(inScope)
+      )
+        .filter(inScope)
+        // Scaffolded wrappers around @molecule/api-resource-* packages use those
+        // packages' own exported types rather than custom DTOs in contracts.ts.
+        .filter((f) => !/from\s+['"]@molecule\/api-resource-/.test(readFileSync(f, 'utf8')))
       if (customHandlers.length > 0) {
         const apiDomainFiles = walkFiles(
           srcDir,
@@ -1996,7 +2000,11 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           !TEST_FILE_RE.test(name) &&
           name !== 'index.ts' &&
           name !== 'auth.ts',
-      ).filter(inScope)
+      )
+        .filter(inScope)
+        // Scaffolded wrappers around @molecule/api-resource-* packages use those
+        // packages' own exported types rather than custom DTOs in contracts.ts.
+        .filter((f) => !/from\s+['"]@molecule\/api-resource-/.test(readFileSync(f, 'utf8')))
       if (customHandlers.length > 0) {
         const apiDomainFiles = walkFiles(
           srcDir,
