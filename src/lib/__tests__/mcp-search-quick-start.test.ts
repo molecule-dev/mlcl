@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { withQuickStarts } from '../../../mcp/src/search-quick-start.js'
-import { QUICK_START_HITS, quickStartOf } from '../package-search.js'
+import { EXPORTS_HITS, QUICK_START_HITS, quickStartOf, searchPackages } from '../package-search.js'
 
 const readme = (name: string, code: string): string =>
   `# @molecule/${name}\n\nWhat it does.\n\n## Quick Start\n\n\`\`\`ts\n${code}\n\`\`\`\n\n## Type\n\n\`core\`\n`
@@ -102,5 +102,40 @@ describe('withQuickStarts', () => {
     const message = 'Unknown framework "x". Known: react'
     expect(await withQuickStarts(message, async () => readme('x', 'y'))).toBe(message)
     expect(await withQuickStarts('[]', async () => readme('x', 'y'))).toBe('[]')
+  })
+
+  it('includes compact exports on top EXPORTS_HITS (6) search hits while Quick Start stays on top 3', () => {
+    expect(EXPORTS_HITS).toBe(6)
+    const entries = Array.from({ length: 8 }, (_, idx) => ({
+      name: `@molecule/api-widget-${idx + 1}`,
+      stack: 'api' as const,
+      category: 'widgets',
+      label: `Widget ${idx + 1}`,
+      description: 'widget helper',
+      quickStart: `runWidget${idx + 1}()`,
+      exports: [`runWidget${idx + 1}`, 'setProvider'],
+    }))
+    const found = searchPackages(entries, 'widget', { limit: 8 })
+    expect(found).toHaveLength(8)
+    expect(found.map((h) => Boolean(h.quickStart))).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ])
+    expect(found.map((h) => Boolean(h.exports))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+    ])
   })
 })

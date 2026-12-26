@@ -637,7 +637,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Search @molecule packages',
     description:
-      'Search @molecule/* packages by capability or name (e.g. "payments", "uploads"). Returns matches with install commands; top 3 include Quick Starts. Prefer an existing package over hand-rolling.',
+      'Search @molecule/* packages by capability or name (e.g. "payments", "uploads"). Returns matches with install commands; top 6 include exports and top 3 include Quick Starts (usually enough to compose directly without read_package_doc). Pass limit: 6 to keep context compact.',
     inputSchema: {
       // Bounded, and passed to the CLI as an argv word: an unbounded query is a
       // scoring pass over the whole fleet per whitespace-separated token, and a
@@ -655,7 +655,13 @@ server.registerTool(
         .describe(
           "The project's app framework, as its package.json molecule.framework names it (react, vue, svelte, solid, angular, react-native, react-native-web): leaves out packages that framework cannot import (every framework binding exports the same hook names)",
         ),
-      limit: z.number().int().min(1).max(100).optional(),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('Maximum results (default 20; pass 5-8 to keep context compact)'),
     },
   },
   tracked('search_packages', async ({ query, stack, framework, limit }) => {
@@ -738,11 +744,19 @@ async function readOnePackageDoc(
   let failure: string | undefined
   if (!readme) {
     registry = npmRegistryUrl(process.env, base)
-    readme = await fetchPackageReadme(short, undefined, registry).catch((error: unknown) => {
-      // Reported in the answer below, where the caller reads it.
-      failure = error instanceof Error ? error.message : String(error)
-      return undefined
-    })
+    for (let attempt = 0; attempt < 2 && !readme; attempt++) {
+      failure = undefined
+      readme = await fetchPackageReadme(short, undefined, registry).catch((error: unknown) => {
+        // Reported in the answer below, where the caller reads it.
+        failure = error instanceof Error ? error.message : String(error)
+        return undefined
+      })
+      if (!readme && attempt === 0 && failure && /\bHTTP (429|503)\b/.test(failure)) {
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+      } else {
+        break
+      }
+    }
     note = 'Published README from npm: the package is not installed here.'
   }
   if (!readme) {
@@ -821,13 +835,18 @@ server.registerTool(
       if (name !== undefined) {
         return text('Use either `name` or `packages` batch, not both.')
       }
-      const results = await Promise.all(
-        packages.map(async (req) => {
+      const results: string[] = new Array(packages.length)
+      let next = 0
+      const worker = async (): Promise<void> => {
+        while (next < packages.length) {
+          const i = next++
+          const req = packages[i]!
           const short = req.name.replace(/^@molecule\//, '')
           const body = await readOnePackageDoc(req, base)
-          return `## @molecule/${short}\n\n${body}`
-        }),
-      )
+          results[i] = `## @molecule/${short}\n\n${body}`
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(2, packages.length) }, () => worker()))
       return text(results.join('\n\n===\n\n'))
     }
     if (name === undefined) {

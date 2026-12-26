@@ -515,7 +515,13 @@ export function buildRemoteServer(): McpServer {
           .describe(
             "The project's app framework, as its package.json molecule.framework names it (react, vue, svelte, solid, angular, react-native, react-native-web): leaves out packages that framework cannot import (every framework binding exports the same hook names)",
           ),
-        limit: z.number().int().min(1).max(100).optional(),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('Maximum results (default 20; pass 5-8 to keep context compact)'),
       },
     },
     tracked('search_packages', async ({ query, stack, framework, limit }) => {
@@ -650,13 +656,18 @@ export function buildRemoteServer(): McpServer {
         if (name !== undefined) {
           return text('Use either `name` or `packages` batch, not both.')
         }
-        const results = await Promise.all(
-          packages.map(async (req) => {
+        const results: string[] = new Array(packages.length)
+        let next = 0
+        const worker = async (): Promise<void> => {
+          while (next < packages.length) {
+            const i = next++
+            const req = packages[i]!
             const short = req.name.replace(/^@molecule\//, '')
             const body = await readOneRemotePackageDoc(req)
-            return `## @molecule/${short}\n\n${body}`
-          }),
-        )
+            results[i] = `## @molecule/${short}\n\n${body}`
+          }
+        }
+        await Promise.all(Array.from({ length: Math.min(2, packages.length) }, () => worker()))
         return text(results.join('\n\n===\n\n'))
       }
       if (name === undefined) {

@@ -216,6 +216,24 @@ describe('read_package_doc', () => {
       expect(doc).toContain('has no README for it')
       expect(doc).toContain('search_packages')
     })
+
+    it('retries once on transient HTTP 429 when reading an uninstalled package README', async (ctx) => {
+      if (skipped(ctx)) return
+      let attempts = 0
+      const serve = registryFetch({ readme: '# @molecule/api-throttled\n\nRecovered after 429.\n' })
+      vi.stubGlobal('fetch', async (url: string) => {
+        if (String(url).endsWith('/latest') && attempts++ === 0) {
+          return new Response('{"error":"too many requests"}', { status: 429 })
+        }
+        return serve(url)
+      })
+      const call = await connect()
+      const doc = textOf(
+        await call('read_package_doc', { name: 'api-throttled', directory: temp() }),
+      )
+      expect(doc).toContain('Recovered after 429.')
+      expect(attempts).toBe(2)
+    })
   })
 })
 

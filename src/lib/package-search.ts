@@ -109,7 +109,7 @@ export interface SearchHit {
   configuration?: string[]
   /** Its README's Quick Start code (the import and the call), on the first {@link QUICK_START_HITS} hits. */
   quickStart?: string
-  /** Key exported functions and types from the package, on the first {@link QUICK_START_HITS} hits. */
+  /** Key exported functions and types from the package, on the first {@link EXPORTS_HITS} hits. */
   exports?: string[]
   /**
    * The environment variables it reads, an optional one marked `(optional)`. Asked which email
@@ -147,6 +147,12 @@ export function envVarsOf(secrets: SearchSourceEntry['secrets']): string[] {
  * `find`, 2026-11-23).
  */
 export const QUICK_START_HITS = 3
+
+/**
+ * How many of the first hits carry their compact exported symbol list (`exports`): covers a
+ * multi-capability query's core + provider hits without needing separate `read_package_doc` calls.
+ */
+export const EXPORTS_HITS = 6
 
 /**
  * The code of a README's Quick Start: the first fenced block under its `## Quick Start` heading.
@@ -649,10 +655,10 @@ export function searchPackages(
         },
         index,
       ) =>
-        index < QUICK_START_HITS
+        index < EXPORTS_HITS
           ? {
               ...hit,
-              ...(quickStart ? { quickStart } : {}),
+              ...(index < QUICK_START_HITS && quickStart ? { quickStart } : {}),
               ...(exportedNames ? { exports: exportedNames } : {}),
             }
           : hit,
