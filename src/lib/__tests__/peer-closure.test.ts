@@ -55,6 +55,26 @@ describe('closeMoleculePeers', () => {
     expect(manifest.dependencies).not.toHaveProperty('@molecule/api-emails')
   })
 
+  it('closes peers required only by devDependencies into devDependencies, not runtime dependencies', () => {
+    const manifest: {
+      dependencies: Record<string, string>
+      devDependencies: Record<string, string>
+    } = {
+      dependencies: { react: '19.3.1' },
+      devDependencies: { '@molecule/api-ai-summarization-llm': '1.2.0' },
+    }
+    const added = closeMoleculePeers(manifest)
+    expect(added).toContain('@molecule/api-ai-summarization')
+    expect(added).toContain('@molecule/api-ai')
+    for (const name of added) {
+      expect(manifest.devDependencies[name]).toBe(getMoleculeVersion(name))
+      expect(manifest.dependencies).not.toHaveProperty(name)
+    }
+    expect(manifest.dependencies).toEqual({ react: '19.3.1' })
+    const devKeys = Object.keys(manifest.devDependencies)
+    expect(devKeys).toEqual([...devKeys].sort())
+  })
+
   it('adds no default provider for a core whose provider is declared', () => {
     // api-database's default bond is not wanted next to an explicit database provider.
     const withProvider = missingMoleculePeers([

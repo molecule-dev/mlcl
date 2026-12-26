@@ -222,9 +222,12 @@ export interface MoleculePeerManifest extends RendererManifest {
 }
 
 /**
- * Declare a manifest's missing `@molecule/*` peers in its `dependencies`, at the
- * registry pins (exact versions), keeping `dependencies` sorted. A peer already
- * declared in either dependency map is never declared again.
+ * Declare a manifest's missing `@molecule/*` peers at the registry pins (exact
+ * versions), keeping dependency maps sorted and preserving dependency scope:
+ * peers reachable from `dependencies` go into `dependencies`, while peers
+ * required solely by `devDependencies` (such as build-only `@molecule/api-*`
+ * tools on a static site) go into `devDependencies`. A peer already declared in
+ * either dependency map is never declared again.
  *
  * @param manifest - The parsed `package.json`; changed in place.
  * @param registryPackages - The registry by name, when already loaded by the caller.
@@ -234,16 +237,35 @@ export function closeMoleculePeers(
   manifest: MoleculePeerManifest,
   registryPackages?: ReadonlyMap<string, InferredPackage>,
 ): string[] {
-  const missing = missingMoleculePeers(
-    Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }),
-    registryPackages,
-    rendererFramework(manifest),
+  const framework = rendererFramework(manifest)
+  const runtimeKeys = Object.keys(manifest.dependencies ?? {})
+  const devKeys = Object.keys(manifest.devDependencies ?? {})
+  const allMissing = missingMoleculePeers([...runtimeKeys, ...devKeys], registryPackages, framework)
+  if (allMissing.length === 0) return []
+
+  const declared = new Set([...runtimeKeys, ...devKeys])
+  const runtimeMissing = new Set(
+    missingMoleculePeers(runtimeKeys, registryPackages, framework).filter(
+      (name) => !declared.has(name),
+    ),
   )
-  if (missing.length === 0) return []
-  const deps = { ...manifest.dependencies }
-  for (const name of missing) deps[name] = getMoleculeVersion(name)
-  manifest.dependencies = Object.fromEntries(
-    Object.entries(deps).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-  )
-  return missing
+
+  const depsToAdd = allMissing.filter((name) => runtimeMissing.has(name))
+  const devToAdd = allMissing.filter((name) => !runtimeMissing.has(name))
+
+  if (depsToAdd.length > 0) {
+    const deps = { ...manifest.dependencies }
+    for (const name of depsToAdd) deps[name] = getMoleculeVersion(name)
+    manifest.dependencies = Object.fromEntries(
+      Object.entries(deps).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+    )
+  }
+  if (devToAdd.length > 0) {
+    const devDeps = { ...manifest.devDependencies }
+    for (const name of devToAdd) devDeps[name] = getMoleculeVersion(name)
+    manifest.devDependencies = Object.fromEntries(
+      Object.entries(devDeps).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+    )
+  }
+  return allMissing
 }
