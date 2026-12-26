@@ -139,8 +139,17 @@ export function decodeTemplateLocales(bytes: Buffer, file: string): Record<strin
 }
 
 /** Restore packed locales before the scaffold's normal source transformations. */
-export async function restoreTemplateLocales(templateDir: string, destDir: string): Promise<void> {
+export async function restoreTemplateLocales(
+  templateDir: string,
+  destDir: string,
+  locales?: readonly string[] | null,
+): Promise<void> {
+  const allowed = locales ? new Set(locales.map((l) => l.toLowerCase())) : null
   for (const [rel, text] of Object.entries(readTemplateLocales(templateDir))) {
+    if (allowed) {
+      const top = rel.split('/')[0]?.toLowerCase() ?? ''
+      if (!allowed.has(top)) continue
+    }
     // A source checkout can have a stale prepack manifest. Its real files win.
     if (existsSync(join(templateDir, LOCALES, rel))) continue
     const dst = join(destDir, LOCALES, rel)

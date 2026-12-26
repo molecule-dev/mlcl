@@ -57,9 +57,35 @@ export interface Post {
   readingMinutes: number
 }
 
+/** One published post as serialized into the browser client bundle (raw source omitted). */
+export type ClientPost = Omit<Post, 'markdown'> & {
+  /** Empty in client bundles; full raw source is emitted at `/<slug>.md` during prerender. */
+  markdown: ''
+}
+
 /** Everything the content directory holds, newest post first. */
 export interface SiteContent {
   posts: Post[]
+}
+
+/** Client-safe projection of {@link SiteContent} with server-only raw sources omitted. */
+export interface ClientSiteContent {
+  posts: ClientPost[]
+}
+
+/** Options for {@link createSiteBuilder}. */
+export interface SiteBuilderOptions {
+  /** Directory holding `content/` (usually the app root). */
+  root: string
+  /** Optional relative posts directory override (defaults to {@link CONTENT_DIR}). */
+  contentDir?: string
+  /**
+   * Optional whole-corpus enrichment stage run once after all published posts are
+   * parsed and sorted (drafts and superseded samples already excluded). Use this
+   * to plug in search indexes, related-post rankings, or other build-only modules
+   * without mutating module globals.
+   */
+  enrichPosts?: (posts: Post[]) => Promise<Post[]> | Post[]
 }
 
 setContentProvider(markdownFiles)
@@ -88,12 +114,62 @@ function readTags(raw: unknown, path: string): string[] {
  * @param content - Full build-time site content.
  * @returns Client-safe projection with raw markdown omitted.
  */
-export function toClientContent(content: SiteContent): SiteContent {
+export function toClientContent(content: SiteContent): ClientSiteContent {
   return {
     posts: content.posts.map((post) => ({
       ...post,
       markdown: '',
     })),
+  }
+}
+
+/**
+ * Creates a composable, build-scoped site content builder with an optional
+ * whole-corpus enrichment stage. Keeps domain build steps (such as related
+ * posts, search indexes, or summaries) in separate modules with injected
+ * dependencies instead of module-level singletons.
+ *
+ * @param options - Builder root, optional content directory, and optional `enrichPosts` stage.
+ * @returns An object with `load()` returning full build-time {@link SiteContent}.
+ */
+export function createSiteBuilder(options: SiteBuilderOptions): {
+  load: () => Promise<SiteContent>
+} {
+  return {
+    async load(): Promise<SiteContent> {
+      const all = await readContentDirectory(
+        join(options.root, options.contentDir ?? CONTENT_DIR),
+        {
+          requiredFields: REQUIRED_FIELDS,
+        },
+      )
+      const real = all.filter((record) => record.frontMatter[DEMO_FIELD] !== true)
+      const records = real.length > 0 ? real : all
+      if (records.length !== all.length) {
+        const left = all.filter((record) => !records.includes(record))
+        console.info(
+          `[content] ${left.length} template sample post(s) left out — the site has real posts now. ` +
+            `Delete them when you like: ${left.map((record) => record.path).join(', ')}`,
+        )
+      }
+      const basePosts: Post[] = records.map((record) => {
+        const { html, toc } = markdown.render(record.body)
+        const words = record.body.split(/\s+/).filter(Boolean).length
+        return {
+          slug: record.slug,
+          title: String(record.title),
+          date: String(record.date),
+          description: String(record.frontMatter.description),
+          tags: readTags(record.frontMatter.tags, record.path),
+          html,
+          headings: toc ?? [],
+          markdown: readFileSync(record.path, 'utf8'),
+          readingMinutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
+        }
+      })
+      const posts = options.enrichPosts ? await options.enrichPosts(basePosts) : basePosts
+      return { posts }
+    },
   }
 }
 
@@ -109,32 +185,5 @@ export function toClientContent(content: SiteContent): SiteContent {
  * @throws When any post is malformed — the error names the file.
  */
 export async function loadSiteContent(root: string): Promise<SiteContent> {
-  const all = await readContentDirectory(join(root, CONTENT_DIR), {
-    requiredFields: REQUIRED_FIELDS,
-  })
-  const real = all.filter((record) => record.frontMatter[DEMO_FIELD] !== true)
-  const records = real.length > 0 ? real : all
-  if (records.length !== all.length) {
-    const left = all.filter((record) => !records.includes(record))
-    console.info(
-      `[content] ${left.length} template sample post(s) left out — the site has real posts now. ` +
-        `Delete them when you like: ${left.map((record) => record.path).join(', ')}`,
-    )
-  }
-  const posts: Post[] = records.map((record) => {
-    const { html, toc } = markdown.render(record.body)
-    const words = record.body.split(/\s+/).filter(Boolean).length
-    return {
-      slug: record.slug,
-      title: String(record.title),
-      date: String(record.date),
-      description: String(record.frontMatter.description),
-      tags: readTags(record.frontMatter.tags, record.path),
-      html,
-      headings: toc ?? [],
-      markdown: readFileSync(record.path, 'utf8'),
-      readingMinutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
-    }
-  })
-  return { posts }
+  return createSiteBuilder({ root }).load()
 }

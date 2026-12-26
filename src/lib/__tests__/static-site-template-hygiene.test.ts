@@ -96,4 +96,20 @@ describe('static-site template & scaffold hygiene', () => {
   it('mentions static-site in local MCP instructions so static projects discover Molecule', () => {
     expect(serverInstructions('local')).toContain('static-site')
   })
+
+  it('declares jsdom in devDependencies, keeps localhost out of site defaults, and lets APP_DESCRIPTION render', () => {
+    const pkg = JSON.parse(readFileSync(join(STATIC_SITE_APP, 'package.json'), 'utf8')) as {
+      devDependencies?: Record<string, string>
+    }
+    expect(pkg.devDependencies?.jsdom).toBeTruthy()
+    const envExample = readFileSync(join(STATIC_SITE_APP, '.env.example'), 'utf8')
+    expect(envExample).not.toContain('http://localhost')
+    const siteTs = readFileSync(join(STATIC_SITE_APP, 'src', 'site.ts'), 'utf8')
+    expect(siteTs).not.toContain('http://localhost')
+    const enUi = readFileSync(join(STATIC_SITE_APP, 'src', 'locales', 'en', 'ui.ts'), 'utf8')
+    expect(enUi).not.toContain("'home.tagline'")
+    expect(enUi).not.toContain("'about.description'")
+    const prerender = readFileSync(join(STATIC_SITE_APP, 'scripts', 'prerender.mjs'), 'utf8')
+    expect(prerender).toContain('verifyStagedOutput')
+  })
 })

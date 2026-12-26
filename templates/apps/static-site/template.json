@@ -25,7 +25,7 @@
     },
     "VITE_SITE_URL": {
       "description": "Public origin of the site, for absolute URLs in feeds, sitemap and llms.txt",
-      "default": "http://localhost:3000"
+      "default": "https://example.com"
     },
     "BASE_PATH": {
       "description": "Sub-path the site is served from (build-time; `BASE_PATH=/my-site npm run build`)",

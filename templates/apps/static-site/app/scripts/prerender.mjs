@@ -24,7 +24,7 @@
  * never a valid static page.
  */
 import { existsSync } from 'node:fs'
-import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -104,6 +104,56 @@ async function swapIntoDist(stagingDir) {
   }
 }
 
+/**
+ * Collects configured secret values from the build environment so the staged
+ * output verifier can refuse to publish a build that leaked a credential.
+ */
+function configuredSecretValues() {
+  const SECRET_KEY_RE = /(?:^|_)(?:API_KEY|SECRET|SECRET_KEY|ACCESS_TOKEN|PRIVATE_KEY)$/i
+  const values = []
+  for (const [key, raw] of Object.entries(process.env)) {
+    if (!SECRET_KEY_RE.test(key)) continue
+    const val = (raw ?? '').trim()
+    if (val.length >= 16) values.push({ key, val })
+  }
+  return values
+}
+
+/**
+ * Verifies the staged output before swapping it into `dist/`:
+ * - Every HTML page carries non-empty `#root` markup and no unreplaced `%BASE_URL%`.
+ * - No emitted text file leaks a configured secret environment value.
+ */
+async function verifyStagedOutput(outDir) {
+  const secrets = configuredSecretValues()
+  const TEXT_EXT_RE = /\.(?:html|js|css|json|xml|txt|md|svg)$/i
+  async function walk(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        await walk(full)
+        continue
+      }
+      if (!entry.isFile() || !TEXT_EXT_RE.test(entry.name)) continue
+      const content = await readFile(full, 'utf8')
+      if (entry.name.endsWith('.html')) {
+        if (content.includes('%BASE_URL%')) {
+          throw new Error(`prerender verify: unreplaced %BASE_URL% in ${full}`)
+        }
+        if (/<div id="root">\s*<\/div>/.test(content)) {
+          throw new Error(`prerender verify: empty #root in ${full}`)
+        }
+      }
+      for (const { key, val } of secrets) {
+        if (content.includes(val)) {
+          throw new Error(`prerender verify: configured secret ${key} leaked into ${full}`)
+        }
+      }
+    }
+  }
+  await walk(outDir)
+}
+
 async function main() {
   // Stage into a sibling temp directory when --build runs so a malformed post
   // or render failure never destroys an existing working dist/.
@@ -148,6 +198,7 @@ async function main() {
       await writeOutput(outDir, file.path, file.content)
     }
 
+    await verifyStagedOutput(outDir)
     if (staging) await swapIntoDist(staging)
     console.log(`prerender: ${paths.length} page(s) + ${files.length} file(s) → ${DIST}`)
   } catch (error) {

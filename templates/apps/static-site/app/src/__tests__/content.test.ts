@@ -22,7 +22,7 @@ import {
   tagPath,
   TAGS_PATH,
 } from '../content.js'
-import { toClientContent } from '../content-loader.js'
+import { createSiteBuilder, toClientContent } from '../content-loader.js'
 
 // `posts` comes from content/posts/*.md through the content plugin (vitest
 // loads vite.config.ts), so these tests run against the real sample content.
@@ -115,5 +115,20 @@ describe('site content', () => {
     expect(out).not.toContain(
       'Short notes on building software, published as a static site from markdown files.',
     )
+  })
+
+  it('encodes path segments in URL helpers and supports composable createSiteBuilder enrichment', async () => {
+    expect(postPath('a/b c')).toBe('/a%2Fb%20c/')
+    expect(postMarkdownPath('a/b c')).toBe('/a%2Fb%20c.md')
+    expect(tagPath('c++')).toBe('/tags/c%2B%2B/')
+
+    const appRoot = resolve(import.meta.dirname, '../..')
+    const builder = createSiteBuilder({
+      root: appRoot,
+      enrichPosts: (loaded) => loaded.map((p) => ({ ...p, title: `${p.title} [enriched]` })),
+    })
+    const built = await builder.load()
+    expect(built.posts.length).toBeGreaterThan(0)
+    expect(built.posts.every((p) => p.title.endsWith(' [enriched]'))).toBe(true)
   })
 })

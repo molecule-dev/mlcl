@@ -25,7 +25,7 @@ export const BASE_PATH: string = import.meta.env.BASE_URL || '/'
  */
 export const ROUTER_BASENAME: string = BASE_PATH
 
-export const SITE_URL: string = String(import.meta.env.VITE_SITE_URL || 'http://localhost:3000')
+export const SITE_URL: string = String(import.meta.env.VITE_SITE_URL || 'https://example.com')
   .trim()
   .replace(/\/+$/, '')
 

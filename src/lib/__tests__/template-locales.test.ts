@@ -400,6 +400,17 @@ describe('offline npm template locales', () => {
       expect(
         Object.keys(tree(after)).filter((p) => p.includes('/locales/')).length,
       ).toBeGreaterThan(75)
+
+      // Opt-in `--locales en` filters flagship locales to only English while keeping
+      // the template's authored translations intact for default CLI installs.
+      const enOnly = join(f.dir, 'en-only')
+      await copyTemplateInstance(installed, enOnly, 'same-project', versions, undefined, {
+        templatesRoot: join(p.root, 'templates'),
+        locales: ['en'],
+      })
+      const enLocales = Object.keys(tree(enOnly)).filter((p) => p.includes('/locales/'))
+      expect(enLocales.some((p) => p.includes('/locales/en/'))).toBe(true)
+      expect(enLocales.some((p) => p.includes('/locales/fr/'))).toBe(false)
     },
     60_000,
   )

@@ -2612,7 +2612,12 @@ export async function copyTemplateInstance(
   projectName: string,
   setupSqlVersions: Readonly<Record<string, string | undefined>>,
   authContract?: AuthContract,
-  options: { idePreview?: boolean; activityCapture?: boolean; templatesRoot?: string } = {},
+  options: {
+    idePreview?: boolean
+    activityCapture?: boolean
+    templatesRoot?: string
+    locales?: readonly string[] | null
+  } = {},
 ): Promise<EnvLeftToSet> {
   if (!existsSync(templateDir)) {
     throw new Error(`Template directory not found: ${templateDir}`)
@@ -2631,7 +2636,20 @@ export async function copyTemplateInstance(
   await restoreTemplateDotfiles(templateDir, destDir)
   // Non-English locale trees are compressed only in the npm representation.
   // Materialize into the project, offline, before branding and other transforms.
-  await restoreTemplateLocales(templateDir, destDir)
+  // When `options.locales` is explicitly requested (e.g. `--locales en`), keep
+  // only the requested locale directories under `app/src/locales/`.
+  await restoreTemplateLocales(templateDir, destDir, options.locales)
+  if (options.locales && options.locales.length > 0) {
+    const allowedLocales = new Set(options.locales.map((l) => l.toLowerCase()))
+    const localesDir = join(destDir, 'app', 'src', 'locales')
+    if (existsSync(localesDir)) {
+      for (const entry of await readdir(localesDir, { withFileTypes: true })) {
+        if (entry.isDirectory() && !allowedLocales.has(entry.name.toLowerCase())) {
+          await rm(join(localesDir, entry.name), { recursive: true, force: true })
+        }
+      }
+    }
+  }
 
   // Fonts ship deduped in templates/shared/fonts (one shared copy per face
   // instead of ~1,400 per-app copies — roughly a 1 GB tarball saving). Each

@@ -42,12 +42,12 @@ export const posts: Post[] = content.posts
 
 /** The path of one post. */
 export function postPath(slug: string): string {
-  return `/${slug}/`
+  return `/${encodeURIComponent(slug)}/`
 }
 
 /** The path of a post's raw markdown. */
 export function postMarkdownPath(slug: string): string {
-  return `/${slug}.md`
+  return `/${encodeURIComponent(slug)}.md`
 }
 
 /** The path of an index page; page 1 is the front page. */
@@ -57,7 +57,7 @@ export function pagePath(page: number): string {
 
 /** The path of one tag's page. */
 export function tagPath(tag: string): string {
-  return `/tags/${tag}/`
+  return `/tags/${encodeURIComponent(tag)}/`
 }
 
 /** How many index pages a list of posts needs (at least 1). */

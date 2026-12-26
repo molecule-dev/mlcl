@@ -19,8 +19,6 @@ export const ui: UiTranslations = {
 
   // Index
   'home.pageTitle': 'Page {{page}}',
-  'home.tagline':
-    'Short notes on building software, published as a static site from markdown files.',
 
   // Post
   'post.readingTime': '{{minutes}} min read',
@@ -42,8 +40,6 @@ export const ui: UiTranslations = {
 
   // About
   'about.title': 'About {{appName}}',
-  'about.description':
-    'Short notes on building software, published as a static site from markdown files.',
   'about.visitWebsite': 'Visit our website',
 
   // Not found

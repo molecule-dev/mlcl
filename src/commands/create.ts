@@ -914,12 +914,10 @@ export default class Create extends Command {
     // dependencies declared in template.json (e.g. `@molecule/api-entitlements`,
     // `@molecule/api-payments-stripe`), which then crash at runtime with
     // "Entitlements provider not configured" or 503 on /billing/checkout.
+    let templateLocales: readonly string[] | null = null
     if (flags.template) {
-      if (flags.locales !== undefined) {
-        this.error(
-          'Flagship templates keep their own locale sets. Use --locales with a custom app.',
-        )
-      }
+      templateLocales =
+        flags.locales !== undefined ? parseAppLocales(flags.locales, getTemplatesDir()) : null
       // The slug is joined into filesystem paths below (and again for the
       // fast-path template-instance copy) — reject anything that is not a
       // plain slug BEFORE those joins, or `--template ../../foo` reads its
@@ -1176,6 +1174,7 @@ export default class Create extends Command {
             idePreview: flags['ide-preview'],
             activityCapture: flags['activity-capture'],
             templatesRoot: join(this.config.root, 'templates'),
+            ...(templateLocales ? { locales: templateLocales } : {}),
           },
         )
         await ensureRootFormatterConfig(projectPath)
