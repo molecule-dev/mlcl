@@ -490,7 +490,7 @@ export function buildRemoteServer(): McpServer {
       _meta: LOAD_UP_FRONT,
       title: 'Search @molecule packages',
       description:
-        'Search the @molecule/* package fleet by name or capability (e.g. "payments", "social login"). Returns matching packages with stack, category, label, description, common-shape configuration when declared, and the install command; the first three carry their Quick Start (the import and the call); `stack` restricts results to one stack and `framework` to one UI framework (plus framework-neutral packages). Prefer an existing package over hand-rolling any capability and read its doc before rejecting it.',
+        'Search @molecule/* packages by capability or name. Top 6 hits include exports and top 3 include Quick Starts (enough to compose directly). Pass limit: 6.',
       inputSchema: {
         // Bounded: the scorer splits the query on whitespace and runs one pass
         // over EVERY fleet package (~900) for each token, so the work one
@@ -512,16 +512,8 @@ export function buildRemoteServer(): McpServer {
           .regex(/^[a-z][a-z0-9-]*$/)
           .max(40)
           .optional()
-          .describe(
-            "The project's app framework, as its package.json molecule.framework names it (react, vue, svelte, solid, angular, react-native, react-native-web): leaves out packages that framework cannot import (every framework binding exports the same hook names)",
-          ),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(100)
-          .optional()
-          .describe('Maximum results (default 20; pass 5-8 to keep context compact)'),
+          .describe('App framework (react, vue, svelte, solid, angular, react-native)'),
+        limit: z.number().int().min(1).max(100).optional().describe('Max results (pass 5-8)'),
       },
     },
     tracked('search_packages', async ({ query, stack, framework, limit }) => {
@@ -631,20 +623,14 @@ export function buildRemoteServer(): McpServer {
       _meta: LOAD_UP_FRONT,
       title: 'Read a package README',
       description:
-        "Only call when a signature is missing from scaffold_project or search_packages Quick Start. Fetch @molecule/* packages' generated usage reference (API, examples, wiring): the whole README when short, else overview and section index. Batch multiple packages with `packages` (up to 8) or multiple headings/exports with `sections` (up to 10) in ONE call instead of sequential calls.",
+        'Call only when a signature is missing from scaffold_project or search_packages. Batch up to 8 packages (`packages`) or 10 sections (`sections`) in one call.',
       inputSchema: {
         // Bounded, like the sibling `search_packages` query: this is a public,
         // unauthenticated server, and the name is interpolated into the outbound
         // npm registry URL verbatim — an unbounded name is an outbound request
         // sized by the caller, up to the HTTP body cap, at the per-address
         // budget's full rate. A package short name is under 100 characters.
-        name: z
-          .string()
-          .max(200)
-          .optional()
-          .describe(
-            'Package name, with or without the @molecule/ scope (or pass `packages` batch)',
-          ),
+        name: z.string().max(200).optional().describe('Package name (or use `packages` batch)'),
         search: docSearchSchema.optional(),
         section: docSectionSchema.optional(),
         sections: docSectionsSchema.optional(),

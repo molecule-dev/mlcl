@@ -274,7 +274,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const hasSearch =
       pkgs.includes('@molecule/api-search-sqlite') || pkgs.includes('@molecule/api-search')
     const searchContract = hasSearch
-      ? ' Search(@molecule/api-search—bonded,persistent;NEVER import @molecule/api-search-sqlite/boot re-index/process.env/module indexReady or resetSearchIndexCache): call await createIndex(idx,{fields:{name:"text",...}}) directly(memoized per DB pool,auto-resets on pool swap;NOT searchableFields);index/deleteDocument AFTER commit;search(idx,{text:q,page,perPage})->{hits:[{id}],total}(NO 1000 cap)+1 IN query in hit order(NO LIKE);skip if !q.'
+      ? ' Search(@molecule/api-search: bonded,persistent;NEVER import @molecule/api-search-sqlite/boot re-index/process.env/module indexReady or resetSearchIndexCache): call await createIndex(idx,{fields:{name:"text",...}}) directly(memoized per DB pool,auto-resets on pool swap;NOT searchableFields);index/deleteDocument AFTER commit;search(idx,{text:q,page,perPage})->{hits:[{id}],total}(NO 1000 cap)+1 IN query in hit order(NO LIKE);skip if !q.'
       : ' Search: skip WHERE if !q; LOWER("col") LIKE %_\\ ESCAPE \'\\\'.'
     const articleContract = hasArticle
       ? ' Articles: GET /api/articles?q=&tag=&author=&authorId=&status=draft|published|all&limit=&offset= -> {data:Article[],total,limit,offset}; GET /api/articles/tags -> Array<{tag,count}>; POST /api/articles {title,description?,body,tagList?,status?:"draft"|"published",metadata?} (default "published", blank body->400)->201 Article; GET/PUT/DELETE /api/articles/:slug (preserveSlug:true preserves slug on title edit; DELETE->204 cascades comments).'
