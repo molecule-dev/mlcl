@@ -952,10 +952,13 @@ export default class Add extends Command {
           }
         }
         const seenApiGuides = new Set<string>()
+        const seenQuickStarts = new Set<string>()
         const guideRegistry = getRawRegistry()
         for (const name of staticApiTargets) {
           const api = guideRegistry.packages[name]?.implements ?? name
-          if (seenApiGuides.has(api)) {
+          const qs = guideRegistry.packages[api]?.quickStart?.trim()
+          const duplicateGuide = seenApiGuides.has(api) || (qs ? seenQuickStarts.has(qs) : false)
+          if (duplicateGuide) {
             const secrets = guideRegistry.packages[name]?.secrets ?? []
             if (secrets.length > 0) {
               const envNames = secrets.map((secret) =>
@@ -968,6 +971,7 @@ export default class Add extends Command {
             continue
           }
           seenApiGuides.add(api)
+          if (qs) seenQuickStarts.add(qs)
           for (const line of afterAddGuidance(
             name,
             declaredNames(packageJson),

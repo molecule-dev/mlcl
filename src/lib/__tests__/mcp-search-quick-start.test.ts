@@ -178,5 +178,23 @@ describe('withQuickStarts', () => {
       ]),
     ) as Array<{ quickStart?: string }>
     expect(serialized[0]?.quickStart).toBe(trimQuickStart(long))
+
+    // Never slice inside an open `{ ... }` block (regression: margin-notes-html `'}' expected`).
+    const multiBlock = [
+      "import { render } from '@molecule/demo'",
+      '',
+      'const result = render({',
+      '  a: 1,',
+      '  b: 2,',
+      '  c: 3,',
+      '  d: 4,',
+      '  e: 5,',
+      '})',
+    ].join('\n')
+    const bounded = trimQuickStart(multiBlock, 70)
+    expect(bounded).toBe(
+      "import { render } from '@molecule/demo'\n// ... (full example: read_package_doc)",
+    )
+    expect(bounded).not.toContain('const result = render({')
   })
 })

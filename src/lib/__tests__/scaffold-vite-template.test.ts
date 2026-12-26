@@ -74,6 +74,26 @@ describe('app/shared Vite template substitutions', () => {
     expect(output.includes('svelteKit: {')).toBe(options.svelteKit)
     expect(output.includes('mergeConfig(config')).toBe(Boolean(options.extraConfig))
   })
+
+  it('omits @molecule/app-e2e-preview import and bridge plugin when includeE2E is false', async () => {
+    const filled = await fill(
+      'app/shared',
+      appViteConfigTemplateVars({
+        ...base,
+        plugins: [react, tailwind],
+        svelteKit: false,
+        includeE2E: false,
+      }),
+    )
+    expect(filled).not.toMatch(/\{\{[A-Z_]+\}\}/)
+    expect(filled).not.toContain('@molecule/app-e2e-preview')
+    expect(filled).not.toContain('stripPreviewBridgePlugin')
+    const formatted = await prettier.format(filled, {
+      ...(await prettierConfig()),
+      parser: 'typescript',
+    })
+    expect(formatted).toContain('export default defineConfig(config)')
+  })
 })
 
 describe('static Vite template substitutions', () => {

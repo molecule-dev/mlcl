@@ -864,7 +864,8 @@ server.registerTool(
       const worker = async (): Promise<void> => {
         while (next < packages.length) {
           const i = next++
-          const req = packages[i]!
+          const raw = packages[i]!
+          const req = typeof raw === 'string' ? { name: raw, search, section, sections } : raw
           const short = req.name.replace(/^@molecule\//, '')
           const body = await readOnePackageDoc(req, base)
           results[i] = `## @molecule/${short}\n\n${body}`
@@ -915,7 +916,16 @@ server.registerTool(
       throw new Error(
         'add_package takes one of `name`, `names`, or `query` (a capability in words).',
       )
-    const out = await runCli(args, directory)
+    const rawOut = await runCli(args, directory)
+    const out = rawOut
+      // Strip ANSI escapes and decorative clack box-drawing prefixes to save context tokens.
+      // eslint-disable-next-line no-control-regex
+      .replace(/\x1B\[[0-9;]*m/g, '')
+      .split('\n')
+      .map((line) => line.replace(/^[┌│└◇◆]\s{0,2}/, ''))
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
     const hint = await passiveUpgradeHintForDirectory(directory).catch(() => null)
     return text(appendUpgradeHint(out, hint))
   }),
@@ -939,7 +949,16 @@ server.registerTool(
   tracked('swap_provider', async ({ new_provider: newProvider, replace, directory }) => {
     const args = ['swap', newProvider, '--no-interactive', '--install']
     if (replace) args.push('-r', replace)
-    const out = await runCli(args, directory)
+    const rawOut = await runCli(args, directory)
+    const out = rawOut
+      // Strip ANSI escapes and decorative clack box-drawing prefixes to save context tokens.
+      // eslint-disable-next-line no-control-regex
+      .replace(/\x1B\[[0-9;]*m/g, '')
+      .split('\n')
+      .map((line) => line.replace(/^[┌│└◇◆]\s{0,2}/, ''))
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
     const hint = await passiveUpgradeHintForDirectory(directory).catch(() => null)
     return text(appendUpgradeHint(out, hint))
   }),
@@ -1264,6 +1283,7 @@ server.registerTool(
       packages: z.string().optional().describe('Comma-separated @molecule/* packages'),
       api_contract: z.string().optional().describe('OpenAPI 3.1 JSON path for app auth config'),
       skip_install: z.boolean().optional().describe('Skip npm install and wiring'),
+      e2e: z.boolean().optional().describe('Include Playwright E2E config and smoke spec'),
       directory: z.string().optional().describe('Parent directory (default cwd)'),
     },
   },

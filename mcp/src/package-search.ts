@@ -758,28 +758,65 @@ export function installCommand(name: string): string {
 export const QUICK_START_MAX_CHARS = 750
 
 /**
- * Bound a Quick Start snippet without slicing mid-identifier or mid-expression.
- * Snippets within `maxChars` stay verbatim; longer ones break cleanly on a full
- * line boundary so callers never see syntactically broken code.
+ * Track net delimiter balance (`{}`, `()`, `[]`) across a TypeScript line,
+ * skipping single/double/template strings and `//` line comments so we never
+ * slice a Quick Start mid-block and produce invalid syntax like `'}' expected`.
+ */
+function lineDelimiterDelta(line: string): number {
+  let delta = 0
+  let quote: string | null = null
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (quote) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '/' && line[i + 1] === '/') break
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '{' || ch === '(' || ch === '[') delta++
+    else if (ch === '}' || ch === ')' || ch === ']') delta--
+  }
+  return delta
+}
+
+/**
+ * Bound a Quick Start snippet without slicing mid-identifier or mid-block.
+ * Snippets within `maxChars` stay verbatim; longer ones break cleanly at the
+ * last complete top-level statement (`depth === 0`) within `maxChars` so callers
+ * never receive syntactically broken code.
  *
  * @param quickStart - The raw Quick Start code snippet.
- * @param maxChars - Soft character budget before line-boundary truncation.
- * @returns The full or line-bounded Quick Start snippet.
+ * @param maxChars - Soft character budget before top-level statement truncation.
+ * @returns The full or syntactically complete bounded Quick Start snippet.
  */
 export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CHARS): string {
   if (quickStart.length <= maxChars) return quickStart
   const lines = quickStart.split('\n')
   const kept: string[] = []
   let used = 0
+  let depth = 0
+  let lastBalancedLen = 0
   for (const line of lines) {
     const add = (kept.length > 0 ? 1 : 0) + line.length
     if (used + add > maxChars) break
     kept.push(line)
     used += add
+    depth = Math.max(0, depth + lineDelimiterDelta(line))
+    if (depth === 0 && !/[,=:+?&|]\s*$/.test(line.replace(/\/\/.*$/, '').trimEnd())) {
+      lastBalancedLen = kept.length
+    }
   }
-  while (kept.length > 0 && kept[kept.length - 1].trim() === '') kept.pop()
-  if (kept.length === 0) return `${quickStart.slice(0, maxChars).trimEnd()}\n// ...`
-  return `${kept.join('\n')}\n// ... (full example: read_package_doc)`
+  const finalLines = lastBalancedLen > 0 ? kept.slice(0, lastBalancedLen) : kept
+  while (finalLines.length > 0 && finalLines[finalLines.length - 1].trim() === '') finalLines.pop()
+  if (finalLines.length === 0) return `${quickStart.slice(0, maxChars).trimEnd()}\n// ...`
+  return `${finalLines.join('\n')}\n// ... (full example: read_package_doc)`
 }
 
 /**

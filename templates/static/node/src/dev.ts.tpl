@@ -5,6 +5,7 @@ import { extname, join, resolve } from 'node:path'
 
 import { buildSite } from './build.js'
 import { resolveSiteConfig } from './site.js'
+import { siteHooks } from './site-hooks.js'
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -47,14 +48,14 @@ async function main(): Promise<void> {
   const noWatch = process.argv.includes('--no-watch')
   const site = resolveSiteConfig()
   if (!noWatch || !existsSync(site.outDir)) {
-    await buildSite()
+    await buildSite({}, siteHooks)
   }
 
   let rebuildTimer: ReturnType<typeof setTimeout> | null = null
   const scheduleRebuild = (): void => {
     if (rebuildTimer) clearTimeout(rebuildTimer)
     rebuildTimer = setTimeout(() => {
-      buildSite()
+      buildSite({}, siteHooks)
         .then((s) => console.log(`[rebuild] ${s.fileCount} files (${s.postCount} posts)`))
         .catch((err: unknown) =>
           console.error('[rebuild failed]', err instanceof Error ? err.message : String(err)),

@@ -64,6 +64,7 @@ import {
   getAppFrameworkDeps,
   getMoleculeVersion,
   getPackageStack,
+  getRawRegistry,
   getSharedCodeDir,
   loadAppFrameworks,
   loadRegistry,
@@ -1305,7 +1306,26 @@ export default class Inject extends Command {
         dependencies?: Record<string, string>
         devDependencies?: Record<string, string>
       }
-      for (const name of flags.guide)
+      const guideRegistry = getRawRegistry()
+      const seenApis = new Set<string>()
+      const seenQuickStarts = new Set<string>()
+      for (const name of flags.guide) {
+        const api = guideRegistry.packages[name]?.implements ?? name
+        const qs = guideRegistry.packages[api]?.quickStart?.trim()
+        if (seenApis.has(api) || (qs && seenQuickStarts.has(qs))) {
+          const secrets = guideRegistry.packages[name]?.secrets ?? []
+          if (secrets.length > 0) {
+            const envNames = secrets.map((secret) =>
+              secret.required === false
+                ? t('commands.add.messages.envVarOptional', { name: secret.name })
+                : secret.name,
+            )
+            this.log(t('commands.add.messages.envVars', { names: envNames.join(', ') }))
+          }
+          continue
+        }
+        seenApis.add(api)
+        if (qs) seenQuickStarts.add(qs)
         for (const line of afterAddGuidance(
           name,
           declaredNames(wired),
@@ -1313,6 +1333,7 @@ export default class Inject extends Command {
           addedDeclarations(name, projectPath),
         ))
           this.log(line)
+      }
     }
 
     // The counts are of the paths listed below: each plan that declares dependencies modifies

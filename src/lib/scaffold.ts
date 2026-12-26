@@ -4163,6 +4163,7 @@ export async function createFullStackProject(
   locales: readonly string[] | null = ['en'],
   selectedFeatures: readonly string[] = [],
   apiRuntime?: string,
+  includeE2E = true,
 ): Promise<void> {
   await mkdir(projectPath, { recursive: true })
   mlclDebug(`[scaffold] createFullStackProject: ${projectPath}`)
@@ -4190,7 +4191,7 @@ export async function createFullStackProject(
       test: 'npm run test --workspace=api && npm run test --workspace=app',
       'test:api': 'npm run test --workspace=api',
       'test:app': 'npm run test --workspace=app',
-      'test:e2e': 'npm run test:e2e --workspace=app',
+      ...(includeE2E ? { 'test:e2e': 'npm run test:e2e --workspace=app' } : {}),
     },
     devDependencies: { concurrently: CONCURRENTLY_VERSION },
     ...(Object.keys(npmOverrides).length > 0 ? { overrides: npmOverrides } : {}),
@@ -4242,6 +4243,7 @@ export async function createFullStackProject(
     fontAssetMode,
     locales,
     selectedFeatures,
+    includeE2E,
   )
 
   const overlay = apiRuntimeConfig(apiRuntime)?.appOverlays?.[framework]
@@ -4515,6 +4517,7 @@ export async function createStaticNodeProject(
     'src/site.ts',
     'src/content.ts',
     'src/render.ts',
+    'src/site-hooks.ts',
     'src/build.ts',
     'src/dev.ts',
     'src/__tests__/build.test.ts',
@@ -4535,6 +4538,7 @@ export async function createStaticProject(
   fontAssetMode: 'copy' | 'module' = 'copy',
   locales: readonly string[] | null = ['en'],
   selectedFeatures: readonly string[] = [],
+  includeE2E = true,
 ): Promise<void> {
   if (framework !== 'react') {
     throw new Error(`static projects support the react framework only (got "${framework}")`)
@@ -4578,6 +4582,7 @@ export async function createStaticProject(
     fontAssetMode,
     locales,
     selectedFeatures,
+    includeE2E,
   )
   await applyStaticSiteOverlay(appPath, projectName, extraVars, buildTooling)
   if (locales) {
@@ -5520,6 +5525,7 @@ export async function createAppProject(
   fontAssetMode: 'copy' | 'module' = 'copy',
   locales: readonly string[] | null = ['en'],
   selectedFeatures: readonly string[] = [],
+  includeE2E = true,
 ): Promise<void> {
   mlclDebug(`[scaffold] createAppProject: ${projectPath} (framework: ${framework})`)
 
@@ -5668,7 +5674,8 @@ export async function createAppProject(
   )
   const appToolchainDevDeps = Object.fromEntries(
     Object.entries(appToolchainFor(selectedPackages, toolchain.app)).filter(
-      ([dep]) => (!isAstro && !isNuxt) || dep !== 'vite',
+      ([dep]) =>
+        ((!isAstro && !isNuxt) || dep !== 'vite') && (includeE2E || dep !== '@playwright/test'),
     ),
   )
 
@@ -5772,7 +5779,7 @@ export async function createAppProject(
   await writeFile(join(projectPath, 'package.json'), JSON.stringify(packageJson, null, 2) + '\n')
   // The e2e runner + bonds the vite config's preview plugin imports (one place
   // for custom apps; templates get the same through copyTemplateInstance).
-  await ensureE2EManifest(projectPath)
+  if (includeE2E) await ensureE2EManifest(projectPath)
   await writeFile(join(projectPath, '.npmrc'), await loadTemplate('shared/npmrc.tpl'))
 
   // tsconfig.json (framework-specific)
@@ -5905,6 +5912,7 @@ export async function createAppProject(
                 (plugin): ViteConfigPlugin[] => (plugin?.usage ? [plugin] : []),
               ),
               svelteKit: htmlFile === 'app.html',
+              includeE2E,
               extraConfig: fwConfig.viteExtraConfig,
               brandingImport: brandingImportPath,
               warmupClientFiles: viteWarmupClientFiles(
@@ -6415,6 +6423,8 @@ export interface AppViteConfigTemplateOptions {
   plugins: ViteConfigPlugin[]
   /** Whether the app is a SvelteKit app (its page is `src/app.html`). */
   svelteKit: boolean
+  /** Whether to include `@molecule/app-e2e-preview` bridge stripping (default `true`). */
+  includeE2E?: boolean
   /** The framework's extra config (registry `viteExtraConfig`), merged over the factory's. */
   extraConfig?: string
   /** The module the branding constants are imported from. */
@@ -6437,20 +6447,27 @@ export function appViteConfigTemplateVars(
   options: AppViteConfigTemplateOptions,
 ): Record<string, string> {
   const { plugins, svelteKit, extraConfig } = options
+  const withPreviewBridge = options.includeE2E !== false || svelteKit
   const imports = plugins.flatMap((plugin) => (plugin.import ? [plugin.import] : []))
+  const previewNames = svelteKit
+    ? 'assertNoBridgeReferences, dropBridgeAssets, stripPreviewBridgePlugin, stripPreviewBridges'
+    : 'stripPreviewBridgePlugin'
+  const stripCall = svelteKit
+    ? 'stripPreviewBridgePlugin({ svelteKit: true })'
+    : 'stripPreviewBridgePlugin()'
   return {
     PLUGIN_IMPORTS: imports.map((line) => line + '\n').join(''),
     VITE_NAMES: extraConfig ? 'defineConfig, mergeConfig' : 'defineConfig',
-    E2E_PREVIEW_NAMES: svelteKit
-      ? 'assertNoBridgeReferences, dropBridgeAssets, stripPreviewBridgePlugin, stripPreviewBridges'
-      : 'stripPreviewBridgePlugin',
+    E2E_PREVIEW_IMPORT: withPreviewBridge
+      ? `import { ${previewNames} } from '@molecule/app-e2e-preview/vite'\n`
+      : '',
     VITE_PLUGINS: vitePluginsLine(
       plugins.flatMap((plugin) => (plugin.usage ? [plugin.usage] : [])),
     ),
     SVELTE_KIT_OPTION: svelteKit ? SVELTE_KIT_VITE_OPTION : '',
-    STRIP_PREVIEW_BRIDGES: svelteKit
-      ? 'stripPreviewBridgePlugin({ svelteKit: true })'
-      : 'stripPreviewBridgePlugin()',
+    E2E_PREVIEW_PLUGINS: withPreviewBridge
+      ? `// The molecule.dev IDE preview bridges in dev; a production build carries none of them.\nconfig.plugins = [...(config.plugins ?? []), ${stripCall}]\n\n`
+      : '\n',
     BRANDING_IMPORT: options.brandingImport,
     CONFIG_EXPORT: extraConfig
       ? `export default defineConfig(mergeConfig(config, {\n  ${extraConfig}\n}))`

@@ -217,6 +217,29 @@ describe('read_package_doc', () => {
       expect(doc).toContain('search_packages')
     })
 
+    it('accepts a string array in packages batch and applies shared section/search options', async (ctx) => {
+      if (skipped(ctx)) return
+      const project = temp()
+      const pkgA = join(project, 'node_modules/@molecule/api-alpha')
+      const pkgB = join(project, 'node_modules/@molecule/api-beta')
+      mkdirSync(pkgA, { recursive: true })
+      mkdirSync(pkgB, { recursive: true })
+      writeFileSync(join(pkgA, 'README.md'), '# @molecule/api-alpha\n\n## Usage\nAlpha call.\n')
+      writeFileSync(join(pkgB, 'README.md'), '# @molecule/api-beta\n\n## Usage\nBeta call.\n')
+      const call = await connect()
+      const doc = textOf(
+        await call('read_package_doc', {
+          directory: project,
+          packages: ['@molecule/api-alpha', '@molecule/api-beta'],
+          section: 'Usage',
+        }),
+      )
+      expect(doc).toContain('## @molecule/api-alpha')
+      expect(doc).toContain('Alpha call.')
+      expect(doc).toContain('## @molecule/api-beta')
+      expect(doc).toContain('Beta call.')
+    })
+
     it('retries once on transient HTTP 429 when reading an uninstalled package README', async (ctx) => {
       if (skipped(ctx)) return
       let attempts = 0

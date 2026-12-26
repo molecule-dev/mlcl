@@ -30,7 +30,7 @@ Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_pro
      --no-interactive --json
    ```
 
-   `scaffold_project` (and `mlcl create`) already installs dependencies, generates JWT keys and local `.env` defaults, wires auth/DB/migrations/UI, and verifies `typecheck + lint + build`. Only edit `.env` if `envToSet` lists missing keys. Use the returned `mountedRoutes` and `editPoints` instead of reading boilerplate files (`server.ts`, `router.ts`, `bonds/*`, `handlers/*.ts`, `locales/en/ui.ts`, `AuthGuard.tsx`, `Login.tsx`, `Signup.tsx`, `.agents/skills/*`).
+   `scaffold_project` (and `mlcl create`) already installs dependencies, generates JWT keys and local `.env` defaults, and wires auth/DB/migrations/UI (and runs verification on templates). Only edit `.env` if `envToSet` lists missing keys. Use the returned `mountedRoutes` and `editPoints` instead of reading boilerplate files (`server.ts`, `router.ts`, `bonds/*`, `handlers/*.ts`, `locales/en/ui.ts`, `AuthGuard.tsx`, `Login.tsx`, `Signup.tsx`, `.agents/skills/*`).
 
 3. **Start writing domain files immediately in parallel right after `scaffold_project` — skip `ls`/`find`/`cat`/`grep` exploration of generated scaffold files.** Build directly from `scaffold_project`'s `mountedRoutes`, `resourceModels`, and `editPoints` — do NOT dump `AGENTS.md`, `package.json`, `handlers/*.ts`, `server.ts`, `router.ts`, `locales/en/ui.ts`, `AuthGuard.tsx`, `Login.tsx`, `Signup.tsx`, or `.agents/skills/*` unless editing a specific line or a check fails. Key conventions:
    - Prefer an existing `@molecule/*` package over hand-rolling a capability — search first.
@@ -40,7 +40,7 @@ Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_pro
    - New endpoints: one file per feature in `api/src/handlers/`, registered in `handlers/index.ts`; scaffolded resource routers (e.g. `auth.ts` and installed `@molecule/api-resource-*` handlers) are already mounted in `App/router.ts` (edit in place, never re-mount). New tables go in timestamped `api/migrations/*.sql`.
    - Only call `read_package_doc` / `npx mlcl docs @molecule/<name>` (with `--section` or `--search`) when you need a specific signature not already in `editPoints`, `mountedRoutes`, or `AGENTS.md`.
 
-4. **Verify once.** Write README before checking, then run `check_project({ steps: "typecheck,lint,build,unit" })` (or `npx mlcl check --steps typecheck,lint,build,unit`) and fix every error and warning. Only install Chromium, run Playwright `e2e`, or run `check --steps serve` when explicitly requested.
+4. **Verify once.** Write README before checking, then run `check_project({ steps: "typecheck,lint,build,unit", fix: true })` (or `npx mlcl check --steps typecheck,lint,build,unit --fix`) and fix every error and warning. Only install Chromium, run Playwright `e2e`, or run `check --steps serve` when explicitly requested.
 
 ## Notes
 

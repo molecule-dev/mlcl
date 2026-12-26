@@ -12,6 +12,7 @@ import {
   addPackages,
   buildExtraUiSourceScans,
   collectNpmOverrides,
+  createFullStackProject,
   ensureE2EManifest,
   ensureScratchDir,
   generateEnvFile,
@@ -1096,5 +1097,44 @@ describe('ensureScratchDir', () => {
       'utf-8',
     )
     expect(gitignore).toMatch(/^\.mol-\*$/m)
+  })
+
+  it('omits Playwright, E2E scripts, and preview bridge imports when includeE2E is false', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mlcl-no-e2e-'))
+    try {
+      await createFullStackProject(
+        dir,
+        'lean-blog',
+        'react',
+        '',
+        {},
+        ['@molecule/api-database-sqlite'],
+        undefined,
+        'express',
+        {},
+        'copy',
+        ['en'],
+        [],
+        undefined,
+        false,
+      )
+      const rootPkg = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')) as {
+        scripts?: Record<string, string>
+      }
+      const appPkg = JSON.parse(await readFile(join(dir, 'app', 'package.json'), 'utf8')) as {
+        scripts?: Record<string, string>
+        devDependencies?: Record<string, string>
+      }
+      const viteCfg = await readFile(join(dir, 'app', 'vite.config.ts'), 'utf8')
+      expect(rootPkg.scripts?.['test:e2e']).toBeUndefined()
+      expect(appPkg.scripts?.['test:e2e']).toBeUndefined()
+      expect(appPkg.devDependencies?.['@playwright/test']).toBeUndefined()
+      expect(appPkg.devDependencies?.['@molecule/app-e2e']).toBeUndefined()
+      expect(appPkg.devDependencies?.['@molecule/app-e2e-preview']).toBeUndefined()
+      expect(viteCfg).not.toContain('@molecule/app-e2e-preview')
+      expect(viteCfg).not.toContain('stripPreviewBridgePlugin')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })

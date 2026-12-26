@@ -26,6 +26,7 @@ import {
   type SiteConfig,
   type SiteConfigOverrides,
 } from './site.js'
+import { siteHooks } from './site-hooks.js'
 
 /** Optional hooks to enrich posts or emit extra static files without rewriting {@link buildSite}. */
 export interface BuildSiteHooks {
@@ -281,7 +282,7 @@ const isMain =
   process.argv[1] !== undefined && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])
 
 if (isMain) {
-  buildSite()
+  buildSite({}, siteHooks)
     .then((summary) => {
       console.log(
         `Built ${summary.fileCount} files (${summary.postCount} posts, ${summary.tagCount} tags) -> ${summary.outDir}`,

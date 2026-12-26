@@ -647,7 +647,8 @@ export function buildRemoteServer(): McpServer {
         const worker = async (): Promise<void> => {
           while (next < packages.length) {
             const i = next++
-            const req = packages[i]!
+            const raw = packages[i]!
+            const req = typeof raw === 'string' ? { name: raw, search, section, sections } : raw
             const short = req.name.replace(/^@molecule\//, '')
             const body = await readOneRemotePackageDoc(req)
             results[i] = `## @molecule/${short}\n\n${body}`

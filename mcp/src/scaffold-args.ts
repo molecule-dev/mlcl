@@ -15,12 +15,14 @@ export interface ScaffoldProjectOptions {
   packages?: string
   api_contract?: string
   skip_install?: boolean
+  e2e?: boolean
 }
 
 /** Build the real CLI call; auth derivation stays in mlcl's shared scaffold. */
 export function scaffoldProjectCliArgs(options: ScaffoldProjectOptions): string[] {
   const args = ['create', options.name, '--no-interactive', '--json']
   if (!options.template && !options.skip_install) args.push('--no-verify')
+  if (!options.template && options.e2e !== true) args.push('--no-e2e')
   if (options.project_name) args.push('--project-name', options.project_name)
   if (options.template) args.push('--template', options.template)
   if (options.type) args.push('--type', options.type)
@@ -178,6 +180,19 @@ function extractResourceModels(
 }
 
 /**
+ * True when `mlcl create --json`'s `verified` payload reports every executed step passed.
+ * Supports both the live step-status map emitted by `create-next.ts`
+ * (`{ typecheck: 'passed', lint: 'passed', build: 'passed' }`) and `{ ok: true }`.
+ */
+function isScaffoldVerified(verified: unknown): boolean {
+  if (!verified || typeof verified !== 'object') return false
+  const record = verified as Record<string, unknown>
+  if ('ok' in record) return record.ok === true
+  const ran = Object.values(record).filter((status) => status !== 'skipped')
+  return ran.length > 0 && ran.every((status) => status === 'passed')
+}
+
+/**
  * Strip the multi-kilobyte `capabilityMap` prose and large `packages` list from
  * `mlcl create --json` so an MCP caller does not replay 18–37 KB on every turn,
  * and include a compact 1-turn trust & edit-points brief derived from the scaffold.
@@ -285,27 +300,37 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const isStatic = type === 'static'
     const isStaticNode = isStatic && parsed.framework === 'none'
     const effectivePorts = isStaticNode ? { app: 4173 } : ports
+    const isSqlite =
+      pkgs.includes('@molecule/api-database-sqlite') ||
+      !pkgs.some((p) => typeof p === 'string' && p.startsWith('@molecule/api-database-'))
     const scaffoldState =
-      (parsed.verified as { ok?: boolean } | undefined)?.ok === true
-        ? 'Verified scaffold'
-        : parsed.installSkipped === true
-          ? 'Scaffolded'
-          : 'Installed scaffold'
+      parsed.ok === false
+        ? 'Scaffold failed'
+        : isScaffoldVerified(parsed.verified)
+          ? 'Verified scaffold'
+          : parsed.installSkipped === true
+            ? 'Scaffolded'
+            : 'Installed scaffold'
+    const dbMigrationsReady = isSqlite ? 'SQLITE_PATH api/data/app.db' : 'DATABASE_URL'
+    const dbApiRule = isSqlite
+      ? 'DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO: SQLite rejects NOW();ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction. Tests: per-it() tmpdir SQLITE_PATH(reset env;arr[0]?.id);srv=await create(0)(../server.js;returns http.Server);closeDefaultPool() \'@molecule/api-database-sqlite\';'
+      : 'DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO timestamps;ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction. Tests: isolated test schema/DB via DATABASE_URL;srv=await create(0)(../server.js;returns http.Server);'
+    const dbReadmeEnv = isSqlite ? 'SQLITE_PATH' : 'DATABASE_URL'
     const trust = isStaticNode
-      ? 'Lean 1-workspace Node + TypeScript static-site generator (no React/Vite/API). Built on @molecule/api-content, @molecule/app-markdown, and @molecule/api-sitemap. Edit src/ files directly, then run check_project({ steps: "typecheck,lint,build,unit" }).'
+      ? 'Lean 1-workspace Node + TypeScript static-site generator (no React/Vite/API). Built on @molecule/api-content, @molecule/app-markdown, and @molecule/api-sitemap. Edit src/ files directly, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
       : isStatic
-        ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit" }).'
+        ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
         : isTemplate
-          ? 'Complete template app (typecheck+lint+build passed). Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit" }).'
+          ? 'Complete template app (typecheck+lint+build passed). Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
           : hasAuth
-            ? `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/X-Request-Id/DB ready/browser-only CSRF/no-store),JWT,migrations(SQLITE_PATH api/data/app.db;users(id,email,username,name,bio,avatar,createdAt,updatedAt)),auth(POST /users, POST /users/log-in->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200,Bearer+cookie),Login/Signup/Header/UserMenu/AuthGuard,UI/i18n/query/vitest. Never auto-seed demo rows on boot.`
-            : `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/X-Request-Id/DB ready/browser-only CSRF/no-store),migrations(SQLITE_PATH api/data/app.db),Header/AppLayout,UI/i18n/query/vitest(no auth/login scaffolded). Never auto-seed demo rows on boot.`
+            ? `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/X-Request-Id/DB ready/browser-only CSRF/no-store),JWT,migrations(${dbMigrationsReady};users(id,email,username,name,bio,avatar,createdAt,updatedAt)),auth(POST /users, POST /users/log-in->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200,Bearer+cookie),Login/Signup/Header/UserMenu/AuthGuard,UI/i18n/query/vitest. Never auto-seed demo rows on boot.`
+            : `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/X-Request-Id/DB ready/browser-only CSRF/no-store),migrations(${dbMigrationsReady}),Header/AppLayout,UI/i18n/query/vitest(no auth/login scaffolded). Never auto-seed demo rows on boot.`
     const uiApiCheatSheet =
       "cm.flex/cm.grid/cm.container({size})/cm.sp/cm.textSize/cm.fontWeight/cm.textColor/cm.bgColor/cm.cornerRadius; Button(variant,color,size,loading)/Input(leftElement,rightElement)/Textarea/Select(onValueChange,options;Textarea supports rows,maxLength)/Card(variant,padding)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)/Modal(open,onClose,title,footer)/Pagination(page,totalPages,onChange)/FormField(label,error,required)."
     const editPoints: Record<string, string> = isStaticNode
       ? {
           static:
-            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/SITE_URL/withBase/absoluteUrl), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post loader/tags/pagination), src/render.ts (semantic HTML5 shell + dark/light theme toggle + home/post/tags/about/404 views), src/build.ts (buildSite(overrides, { enrichPosts, extraFiles }): atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Batch all needed packages in ONE add_package({ names }) call (auto-declares cores + prints Quick Starts/types).',
+            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/SITE_URL/withBase/absoluteUrl), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post loader/tags/pagination), src/render.ts (semantic HTML5 shell + dark/light theme toggle + home/post/tags/about/404 views), src/site-hooks.ts (export siteHooks: { enrichPosts, extraFiles } consumed by both build.ts and dev.ts), src/build.ts (atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Batch all needed packages in ONE add_package({ names }) call (auto-declares cores + prints Quick Starts/types).',
           verify:
             'Edit code + fast Vitest unit tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium, launch browsers, or take screenshots unless explicitly requested.',
         }
@@ -314,7 +339,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             static:
               'Content & build seams: app/src/content-loader.ts (createSiteBuilder({ enrichPosts }), toClientContent strips server-only text from client bundle), app/vite-content-plugin.ts (passes mode:"build"|"dev" + merged .env), app/src/entry-server.tsx (SSR + staticFiles map for RSS/Atom/sitemap/JSON/raw files), app/scripts/prerender.mjs (atomic dist/ staging + verifyStagedOutput secret/output scan), app/src/pages/*, app/src/index.css. Build-time @molecule/api-* packages belong in app/package.json devDependencies (use add_package with `names` batch; batch doc lookups with read_package_doc `packages`/`sections`). Do not cat untouched config/shell/locale files.',
             verify:
-              'Edit code + tests + README.md, run `npm run build` (tsc --noEmit && prerender.mjs --build), `npm test`, and check_project({ steps: "typecheck,lint,build,unit" }) ONCE (0 errors/warnings).',
+              'Edit code + tests + README.md, run `npm run build` (tsc --noEmit && prerender.mjs --build), `npm test`, and check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE (0 errors/warnings).',
           }
         : {
             ...(!isTemplate && hasApi
@@ -323,8 +348,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                     ? `api/migrations/${nextMigrationPrefix}_<name>.sql(>users;portable,no FTS5;"camelCase";uuid PK/FK NOT TEXT+REFERENCES "users"("id") ON DELETE CASCADE;ISO+updatedAt;CHECK+partial UNIQUE for active/pending invariants;("createdAt" DESC,"id")+FK idx;@molecule/api-search-sqlite).`
                     : `api/migrations/${nextMigrationPrefix}_<name>.sql(portable,no FTS5;"camelCase";uuid PK/FK NOT TEXT;ISO+updatedAt;CHECK+partial UNIQUE for active/pending invariants;("createdAt" DESC,"id")+FK idx;@molecule/api-search-sqlite).`,
                   api: hasAuth
-                    ? `DTOs: reuse re-exports+domain req/res/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 duplicates/any/as;Number(x)===1;Number() COUNT). Layers(typed returns): handlers/<name>.ts(Router();Zod;uuid()->404;{ error };no authz/SQL)->services/<name>.ts(authz+profiles+atomic SQL,no TOCTOU;ONLY 23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId(res),requireUser(res)->string|null (401) '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> '@molecule/api-resource-user'(no users join;COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO: SQLite rejects NOW();ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction. Tests: per-it() tmpdir SQLITE_PATH(reset env;arr[0]?.id);srv=await create(0)(../server.js;returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';POST /users->201 {user,accessToken}+uniq email/it(10/acct);exact status codes(0 .ok===false/>=400/any/as/eslint-disable);cover signup/log-in/logout/CSRF/403/404/DELETE/conflicts/races/paging/restart;close+closeDefaultPool()+rmSync.`
-                    : `DTOs: reuse re-exports+domain req/res/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 duplicates/any/as;Number(x)===1;Number() COUNT). Layers(typed returns): handlers/<name>.ts(Router();Zod;uuid()->404;{ error };no SQL)->services/<name>.ts(domain logic+atomic SQL,no TOCTOU;ONLY 23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO: SQLite rejects NOW();ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction. Tests: per-it() tmpdir SQLITE_PATH(reset env;arr[0]?.id);srv=await create(0)(../server.js;returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';exact status codes(0 .ok===false/>=400/any/as/eslint-disable);cover CRUD/400/404/DELETE/conflicts/races/paging/restart;close+closeDefaultPool()+rmSync.`,
+                    ? `DTOs: reuse re-exports+domain req/res/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 duplicates/any/as;Number(x)===1;Number() COUNT). Layers(typed returns): handlers/<name>.ts(Router();Zod;uuid()->404;{ error };no authz/SQL)->services/<name>.ts(authz+profiles+atomic SQL,no TOCTOU;ONLY 23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId(res),requireUser(res)->string|null (401) '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> '@molecule/api-resource-user'(no users join;COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}POST /users->201 {user,accessToken}+uniq email/it(10/acct);exact status codes(0 .ok===false/>=400/any/as/eslint-disable);cover signup/log-in/logout/CSRF/403/404/DELETE/conflicts/races/paging/restart;cleanup.`
+                    : `DTOs: reuse re-exports+domain req/res/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 duplicates/any/as;Number(x)===1;Number() COUNT). Layers(typed returns): handlers/<name>.ts(Router();Zod;uuid()->404;{ error };no SQL)->services/<name>.ts(domain logic+atomic SQL,no TOCTOU;ONLY 23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}exact status codes(0 .ok===false/>=400/any/as/eslint-disable);cover CRUD/400/404/DELETE/conflicts/races/paging/restart;cleanup.`,
                 }
               : {}),
             ...(!isTemplate && hasApp
@@ -335,8 +360,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 }
               : {}),
             verify: hasAuth
-              ? 'Write code+ui.ts+tests+edit README(0 dup ##;Node>=22.22.2;NODE_ENV=production npm start;JWT_PRIVATE_KEY/JWT_PUBLIC_KEY/SQLITE_PATH/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests: per-it();// @vitest-environment jsdom;beforeEach:setupProviders(),getQueryClient().clear()("@molecule/app-query"),await authClient.logout()("../bonds/index.js");import renderApp from "../test-utils/renderApp.js" on <MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App /></RouteAccess></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(0 vi.mock/as/any/setTimeout;no child API;no @testing-library/react): browse+create+requests+err/retry;MemoryRouter ("@molecule/app-routing-react-router"). No Playwright/dev-server curls.'
-              : 'Write code+ui.ts+tests+edit README(0 dup ##;Node>=22.22.2;NODE_ENV=production npm start;SQLITE_PATH/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests: per-it();// @vitest-environment jsdom;beforeEach:setupProviders(),getQueryClient().clear()("@molecule/app-query");import renderApp from "../test-utils/renderApp.js" on <MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App /></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(0 vi.mock/as/any/setTimeout;no child API;no @testing-library/react): browse+create+requests+err/retry;MemoryRouter ("@molecule/app-routing-react-router"). No Playwright/dev-server curls.',
+              ? `Write code+ui.ts+tests+edit README(0 dup ##;Node>=22.22.2;NODE_ENV=production npm start;JWT_PRIVATE_KEY/JWT_PUBLIC_KEY/${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests: per-it();// @vitest-environment jsdom;beforeEach:setupProviders(),getQueryClient().clear()("@molecule/app-query"),await authClient.logout()("../bonds/index.js");import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App /></RouteAccess></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(0 vi.mock/as/any/setTimeout;no child API;no @testing-library/react): browse+create+requests+err/retry;MemoryRouter ("@molecule/app-routing-react-router"). No Playwright/dev-server curls.`
+              : `Write code+ui.ts+tests+edit README(0 dup ##;Node>=22.22.2;NODE_ENV=production npm start;${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests: per-it();// @vitest-environment jsdom;beforeEach:setupProviders(),getQueryClient().clear()("@molecule/app-query");import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App /></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(0 vi.mock/as/any/setTimeout;no child API;no @testing-library/react): browse+create+requests+err/retry;MemoryRouter ("@molecule/app-routing-react-router"). No Playwright/dev-server curls.`,
           }
     const {
       packages: _p,

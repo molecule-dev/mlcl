@@ -27,6 +27,11 @@ describe('scaffoldProjectCliArgs', () => {
       expect.arrayContaining(['create', '.', '--no-verify', '--project-name', 'fieldnotes']),
     )
     expect(scaffoldProjectCliArgs({ name: '.', template: 'blog' })).not.toContain('--no-verify')
+    expect(scaffoldProjectCliArgs({ name: '.', template: 'blog' })).not.toContain('--no-e2e')
+    expect(scaffoldProjectCliArgs({ name: '.', type: 'full-stack' })).toContain('--no-e2e')
+    expect(scaffoldProjectCliArgs({ name: '.', type: 'full-stack', e2e: true })).not.toContain(
+      '--no-e2e',
+    )
     expect(
       scaffoldProjectCliArgs({ name: '.', type: 'full-stack', skip_install: true }),
     ).not.toContain('--no-verify')
@@ -532,14 +537,14 @@ describe('compactScaffoldResult', () => {
 
     expect(out.ports).toEqual({ app: 4173 })
     expect(out.trust).toContain('Node + TypeScript static-site generator')
-    expect(out.editPoints.static).toContain('src/build.ts')
+    expect(out.editPoints.static).toContain('src/site-hooks.ts')
     expect(out.editPoints.static).toContain('enrichPosts')
     expect(out.editPoints.static).toContain('extraFiles')
     expect(out.editPoints.static).toContain('posts/*.md')
     expect(out.editPoints.static).not.toContain('prerender.mjs')
   })
 
-  it('reports Installed scaffold truthfully when verification was skipped and Verified scaffold only when verified.ok is true', () => {
+  it('reports verification state truthfully from CLI step maps, uses named renderApp import, and omits SQLite rules for Postgres scaffolds', () => {
     const unverified = JSON.parse(
       compactScaffoldResult(
         JSON.stringify({
@@ -552,20 +557,53 @@ describe('compactScaffoldResult', () => {
     ) as { trust: string; editPoints: { verify: string } }
     expect(unverified.trust).toContain('Installed scaffold')
     expect(unverified.trust).not.toContain('Verified scaffold')
-    expect(unverified.editPoints.verify).toContain('renderApp')
+    expect(unverified.editPoints.verify).toContain(
+      'import { renderApp } from "../test-utils/renderApp.js"',
+    )
     expect(unverified.editPoints.verify).toContain('fix: true')
 
-    const verified = JSON.parse(
+    const stepMapVerified = JSON.parse(
       compactScaffoldResult(
         JSON.stringify({
           project: 'blog',
           type: 'full-stack',
           framework: 'react',
-          verified: { ok: true },
+          verified: { typecheck: 'passed', lint: 'passed', build: 'passed', unit: 'skipped' },
           packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
         }),
       ),
     ) as { trust: string }
-    expect(verified.trust).toContain('Verified scaffold')
+    expect(stepMapVerified.trust).toContain('Verified scaffold')
+
+    const failedStep = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'blog',
+          type: 'full-stack',
+          framework: 'react',
+          verified: { typecheck: 'failed', lint: 'passed', build: 'passed' },
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      ),
+    ) as { trust: string }
+    expect(failedStep.trust).toContain('Installed scaffold')
+    expect(failedStep.trust).not.toContain('Verified scaffold')
+
+    const pg = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'saas',
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-postgresql', '@molecule/api-resource-user'],
+        }),
+      ),
+    ) as { trust: string; editPoints: { api: string; verify: string } }
+    expect(pg.trust).toContain('DATABASE_URL')
+    expect(pg.trust).not.toContain('SQLITE_PATH')
+    expect(pg.editPoints.api).not.toContain('SQLite rejects NOW()')
+    expect(pg.editPoints.api).not.toContain('@molecule/api-database-sqlite')
+    expect(pg.editPoints.verify).toContain('DATABASE_URL')
+    expect(pg.editPoints.verify).not.toContain('SQLITE_PATH')
   })
 })

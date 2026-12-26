@@ -55,11 +55,11 @@ export const docPackageRequestSchema = z.object({
   sections: sectionsValue.optional(),
 })
 
-/** Up to 8 packages to read in one batched `read_package_doc` call. */
+/** Up to 8 packages to read in one batched `read_package_doc` call (strings or per-package objects). */
 export const docPackagesBatchSchema = z
-  .array(docPackageRequestSchema)
+  .array(z.union([z.string().min(1).max(200), docPackageRequestSchema]))
   .min(1)
   .max(8)
   .describe(
-    'Batch up to 8 packages in one call (use EITHER `section`/`sections` OR `search` per entry).',
+    'Batch up to 8 packages (package name strings or `{ name, section|sections|search }` objects).',
   )

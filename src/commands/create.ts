@@ -307,6 +307,11 @@ export default class Create extends Command {
       description: t('commands.create.flags.skipInstall'),
       default: false,
     }),
+    e2e: Flags.boolean({
+      description: 'Include Playwright E2E scaffolding (pass --no-e2e to omit on custom apps)',
+      default: true,
+      allowNo: true,
+    }),
     // An installed project runs its own check, and the result says what passed: an agent then has
     // no reason to run it before changing anything. A caller that scaffolds in bulk and builds later
     // passes --no-verify.
@@ -2039,6 +2044,7 @@ export default class Create extends Command {
       }
     }
 
+    const includeE2E = flags.e2e !== false || Boolean(flags.template)
     spinner?.start(t('commands.create.spinners.creating'))
     if (kotlin) {
       await createKotlinProject(
@@ -2075,6 +2081,7 @@ export default class Create extends Command {
         locales,
         selectedFeatures,
         flags.runtime,
+        includeE2E,
       )
     } else if (isStatic) {
       await createStaticProject(
@@ -2089,6 +2096,7 @@ export default class Create extends Command {
         fontAssetMode,
         locales,
         selectedFeatures,
+        includeE2E,
       )
     } else if (projectType === 'app') {
       await createAppProject(
@@ -2104,6 +2112,7 @@ export default class Create extends Command {
         fontAssetMode,
         locales,
         selectedFeatures,
+        includeE2E,
       )
     } else {
       await createApiProject(
@@ -2248,6 +2257,7 @@ export default class Create extends Command {
     // and specs would be tooling the app can never run — and `tsc` still
     // type-checks them, so they broke `npm run build`.
     if (
+      includeE2E &&
       !kotlin &&
       !flutter &&
       (isFullStack || isStatic || projectType === 'app') &&
