@@ -1,0 +1,73 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { buildSite } from '../build.js'
+
+const tempDirs: string[] = []
+
+function makeTempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'static-node-test-'))
+  tempDirs.push(dir)
+  return dir
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop()
+    if (dir) rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+describe('buildSite', () => {
+  it('builds HTML pages, feeds, sitemap, llms.txt, and posts.json while excluding drafts', async () => {
+    const root = makeTempDir()
+    const postsDir = join(root, 'posts')
+    const outDir = join(root, 'dist')
+    mkdirSync(postsDir, { recursive: true })
+    writeFileSync(
+      join(postsDir, 'hello.md'),
+      '---\ntitle: Hello World\ndate: 2026-05-01\ndescription: First post\ntags: [intro]\n---\n\n## Section\n\nBody text.\n',
+    )
+    writeFileSync(
+      join(postsDir, 'secret-draft.md'),
+      '---\ntitle: Secret Draft\ndate: 2026-05-02\ndraft: true\n---\n\nUnpublished.\n',
+    )
+
+    const summary = await buildSite({
+      rootDir: root,
+      postsDir,
+      publicDir: join(root, 'public'),
+      outDir,
+      siteUrl: 'https://notes.example.com',
+      basePath: '/blog/',
+    })
+
+    expect(summary.postCount).toBe(1)
+    expect(existsSync(join(outDir, 'index.html'))).toBe(true)
+    expect(existsSync(join(outDir, 'posts', 'hello', 'index.html'))).toBe(true)
+    expect(existsSync(join(outDir, 'posts', 'secret-draft', 'index.html'))).toBe(false)
+    expect(existsSync(join(outDir, '404.html'))).toBe(true)
+
+    const homeHtml = readFileSync(join(outDir, 'index.html'), 'utf8')
+    expect(homeHtml).toContain('Hello World')
+    expect(homeHtml).not.toContain('Secret Draft')
+    expect(homeHtml).toContain('/blog/posts/hello/')
+
+    const rssXml = readFileSync(join(outDir, 'rss.xml'), 'utf8')
+    expect(rssXml).toContain('https://notes.example.com/blog/posts/hello/')
+
+    const atomXml = readFileSync(join(outDir, 'atom.xml'), 'utf8')
+    expect(atomXml).toContain('https://notes.example.com/blog/posts/hello/')
+
+    const sitemapXml = readFileSync(join(outDir, 'sitemap.xml'), 'utf8')
+    expect(sitemapXml).toContain('https://notes.example.com/blog/posts/hello/')
+
+    const postsJson = JSON.parse(readFileSync(join(outDir, 'posts.json'), 'utf8')) as Array<{
+      slug: string
+    }>
+    expect(postsJson.map((p) => p.slug)).toEqual(['hello'])
+  })
+})

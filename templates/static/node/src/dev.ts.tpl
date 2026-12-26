@@ -1,0 +1,123 @@
+import { existsSync, watch } from 'node:fs'
+import { readFile, stat } from 'node:fs/promises'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { extname, join, resolve } from 'node:path'
+
+import { buildSite } from './build.js'
+import { resolveSiteConfig } from './site.js'
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+}
+
+async function resolveAssetPath(outDir: string, relPath: string): Promise<string | null> {
+  const decoded = decodeURIComponent(relPath).replace(/^\/+/, '')
+  const candidate = resolve(outDir, decoded)
+  const root = resolve(outDir)
+  if (candidate !== root && !candidate.startsWith(`${root}/`)) return null
+  try {
+    const info = await stat(candidate)
+    if (info.isFile()) return candidate
+    if (info.isDirectory()) {
+      const indexFile = join(candidate, 'index.html')
+      if (existsSync(indexFile)) return indexFile
+    }
+  } catch (_error) {
+    // Missing direct path: try clean-URL index.html fallback below.
+  }
+  const cleanIndex = resolve(outDir, decoded, 'index.html')
+  if (cleanIndex.startsWith(`${root}/`) && existsSync(cleanIndex)) return cleanIndex
+  return null
+}
+
+async function main(): Promise<void> {
+  const noWatch = process.argv.includes('--no-watch')
+  const site = resolveSiteConfig()
+  if (!noWatch || !existsSync(site.outDir)) {
+    await buildSite()
+  }
+
+  let rebuildTimer: ReturnType<typeof setTimeout> | null = null
+  const scheduleRebuild = (): void => {
+    if (rebuildTimer) clearTimeout(rebuildTimer)
+    rebuildTimer = setTimeout(() => {
+      buildSite()
+        .then((s) => console.log(`[rebuild] ${s.fileCount} files (${s.postCount} posts)`))
+        .catch((err: unknown) =>
+          console.error('[rebuild failed]', err instanceof Error ? err.message : String(err)),
+        )
+    }, 120)
+  }
+
+  if (!noWatch) {
+    for (const dir of [site.postsDir, site.publicDir]) {
+      if (existsSync(dir)) {
+        watch(dir, { recursive: true }, scheduleRebuild)
+      }
+    }
+  }
+
+  const port = Number(process.env.PORT ?? 4173) || 4173
+  const host = process.env.HOST ?? '127.0.0.1'
+  const baseNoTrail = site.basePath === '/' ? '' : site.basePath.replace(/\/$/, '')
+
+  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+    const urlPath = (req.url ?? '/').split('?')[0] ?? '/'
+    if (baseNoTrail && urlPath === baseNoTrail) {
+      res.writeHead(301, { Location: site.basePath })
+      res.end()
+      return
+    }
+    if (baseNoTrail && !urlPath.startsWith(site.basePath)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+      res.end('Not Found')
+      return
+    }
+    const relPath = baseNoTrail ? urlPath.slice(site.basePath.length) : urlPath
+    resolveAssetPath(site.outDir, relPath)
+      .then(async (assetPath) => {
+        if (assetPath) {
+          const body = await readFile(assetPath)
+          const mime = MIME_TYPES[extname(assetPath).toLowerCase()] ?? 'application/octet-stream'
+          res.writeHead(200, { 'Content-Type': mime })
+          res.end(body)
+          return
+        }
+        const notFoundPath = join(site.outDir, '404.html')
+        if (existsSync(notFoundPath)) {
+          const body = await readFile(notFoundPath)
+          res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
+          res.end(body)
+          return
+        }
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+        res.end('Not Found')
+      })
+      .catch((error: unknown) => {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
+        res.end(error instanceof Error ? error.message : 'Internal Server Error')
+      })
+  })
+
+  server.listen(port, host, () => {
+    console.log(`Serving ${site.outDir} at http://${host}:${port}${site.basePath}`)
+  })
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : String(error))
+  process.exitCode = 1
+})

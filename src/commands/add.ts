@@ -899,18 +899,27 @@ export default class Add extends Command {
       if (flags.inject) {
         // On a static site (`projectType: 'static'`), `@molecule/api-*` packages
         // are build-time library imports (Vite plugins, prerender scripts), not an
-        // HTTP server with `src/bonds/index.mjs`. Only inject `@molecule/app-*`
-        // bonds so static projects never get phantom server bond files or noisy
-        // Express startup instructions dumped into stdout.
-        const injectTargets = isStaticApp
-          ? toInject.filter((name) => !name.startsWith('@molecule/api-'))
-          : toInject
-        const guideTargets = isStaticApp
-          ? names.filter((name) => !name.startsWith('@molecule/api-'))
-          : names
-        const staticApiTargets = isStaticApp
-          ? names.filter((name) => name.startsWith('@molecule/api-'))
-          : []
+        // HTTP server with `src/bonds/index.mjs`. On a lean Node static site
+        // (`framework: 'none'`), all `@molecule/*` packages are imported directly
+        // in `src/`, so skip `src/bonds/` injection and print Quick Starts/types.
+        const isStaticNode =
+          isStaticApp &&
+          (packageJson as { molecule?: { framework?: string } }).molecule?.framework === 'none'
+        const injectTargets = isStaticNode
+          ? []
+          : isStaticApp
+            ? toInject.filter((name) => !name.startsWith('@molecule/api-'))
+            : toInject
+        const guideTargets = isStaticNode
+          ? []
+          : isStaticApp
+            ? names.filter((name) => !name.startsWith('@molecule/api-'))
+            : names
+        const staticApiTargets = isStaticNode
+          ? names
+          : isStaticApp
+            ? names.filter((name) => name.startsWith('@molecule/api-'))
+            : []
         p.outro(chalk.green(`✓ ${t('commands.add.messages.success', { name: label })}`))
         if (injectTargets.length > 0) {
           await this.config.runCommand('inject', [

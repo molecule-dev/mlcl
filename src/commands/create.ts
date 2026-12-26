@@ -1425,17 +1425,27 @@ export default class Create extends Command {
     if (needsFramework) {
       if (nonInteractive || flags.framework === 'kotlin' || flags.framework === 'flutter') {
         const validFrameworks = Object.keys(loadAppFrameworks())
+        if (projectType === 'static') validFrameworks.push('none')
         if (getRawRegistry().kotlinApp) validFrameworks.push('kotlin')
         if (getRawRegistry().flutterApp) validFrameworks.push('flutter')
         if (flags.framework && !validFrameworks.includes(flags.framework)) {
           this.error(`Invalid framework "${flags.framework}". Valid: ${validFrameworks.join(', ')}`)
         }
-        framework = flags.framework
+        framework = flags.framework ?? (projectType === 'static' ? 'react' : undefined)
       } else {
         const appFrameworks = loadAppFrameworks()
         const frameworkResult = await p.select({
           message: t('commands.create.prompts.framework'),
           options: [
+            ...(projectType === 'static'
+              ? [
+                  {
+                    value: 'none',
+                    label: 'None (Node HTML/CSS)',
+                    hint: 'Lean 1-workspace static site generator',
+                  },
+                ]
+              : []),
             ...Object.entries(appFrameworks).map(([value, config]) => ({
               value,
               label: config.label,
@@ -1459,9 +1469,168 @@ export default class Create extends Command {
       }
     }
 
-    // A static site is prerendered with react-dom/server — React only.
-    if (projectType === 'static' && framework !== 'react') {
+    // A static site supports `none` (lean Node HTML/CSS generator) or `react` (Vite + React SPA).
+    if (projectType === 'static' && framework !== 'react' && framework !== 'none') {
       this.error(t('commands.create.errors.staticFrameworkReact'))
+    }
+
+    // Fast path for `--type static --framework none`: a lean 1-workspace Node + HTML/CSS
+    // static site generator built on @molecule/api-content, @molecule/app-markdown, and
+    // @molecule/api-sitemap (no React, Vite, Tailwind, or 75-locale overhead).
+    if (projectType === 'static' && framework === 'none') {
+      const {
+        STATIC_NODE_PACKAGES,
+        createStaticNodeProject,
+        ensureAgentSkills,
+        ensureAgentsMd,
+        ensureMoleculePeerClosure,
+        ensureReadmeMd,
+        ensureRootNpmrc,
+        ensureScaffoldNodeEngines,
+        scaffoldSecurityWorkflow,
+        stampMoleculeMetadata,
+      } = await import('../lib/scaffold.js')
+      const allRegistry = [...loadRegistry('api'), ...loadRegistry('app')]
+      const extraPackages = (named?.packages ?? []).filter((name) => name.startsWith('@molecule/'))
+      const selectedList = [...new Set([...STATIC_NODE_PACKAGES, ...extraPackages])]
+      const npmOverrides = collectNpmOverrides(selectedList, allRegistry)
+
+      const staticSpinner = nonInteractive ? null : createSpinner()
+      const staticLog = (msg: string): void => {
+        if (nonInteractive) say(msg)
+      }
+
+      staticSpinner?.start(t('commands.create.spinners.creating'))
+      await createStaticNodeProject(projectPath, projectName, extraPackages, npmOverrides)
+      await ensureMoleculePeerClosure(projectPath)
+      // Static Node sites read env vars directly (.env / process.env) without Express secrets bond.
+      if (!extraPackages.includes('@molecule/api-secrets-env')) {
+        const pkgPath = join(projectPath, 'package.json')
+        const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+          dependencies?: Record<string, string>
+          devDependencies?: Record<string, string>
+        }
+        if (pkg.dependencies?.['@molecule/api-secrets-env']) {
+          delete pkg.dependencies['@molecule/api-secrets-env']
+          const { writeFile } = await import('node:fs/promises')
+          await writeFile(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
+        }
+      }
+      await scaffoldSecurityWorkflow(projectPath, projectName)
+      await ensureAgentSkills(projectPath, { projectType: 'static', framework: 'none' })
+      writeStopHooks(projectPath)
+      await ensureRootNpmrc(projectPath)
+      await ensureReadmeMd(projectPath, projectName, 'static', 'none', [], { hasJwtKeys: false })
+      await stampMoleculeMetadata(projectPath)
+      await ensureAgentsMd(projectPath)
+      await ensureScaffoldNodeEngines(projectPath)
+      staticSpinner?.stop(t('commands.create.spinners.created'))
+      staticLog(t('commands.create.messages.createdProject', { type: 'static', name: projectName }))
+
+      let installNeeded = flags['skip-install'] === true
+      let installFailure: string | undefined
+      if (!flags['skip-install']) {
+        try {
+          await this.runSlowStep(
+            'npm install',
+            t('commands.create.spinners.installing'),
+            () => npmInstall(projectPath, { wholeTree: true }),
+            { json: flags.json === true, spinner: staticSpinner },
+          )
+          staticSpinner?.stop(t('commands.create.spinners.installed'))
+          staticLog(t('commands.create.spinners.installed'))
+        } catch (error) {
+          installNeeded = true
+          installFailure = npmFailureDetail(error)
+          staticSpinner?.stop(chalk.yellow(t('commands.create.spinners.installFailed')))
+          staticLog(t('commands.create.spinners.installFailed'))
+          this.warn(`npm install failed: ${installFailure}`)
+        }
+      }
+
+      const verification = installNeeded
+        ? null
+        : await this.verifyCreated(projectPath, flags.verify, {
+            json: flags.json === true,
+            spinner: staticSpinner,
+          })
+      if (verification) for (const line of verificationLines(verification)) say(line)
+
+      const finalManifest = JSON.parse(readFileSync(join(projectPath, 'package.json'), 'utf8')) as {
+        dependencies?: Record<string, string>
+        devDependencies?: Record<string, string>
+      }
+      const installedMoleculePackages = [
+        ...Object.keys(finalManifest.dependencies ?? {}),
+        ...Object.keys(finalManifest.devDependencies ?? {}),
+      ]
+        .filter((name) => name.startsWith('@molecule/'))
+        .sort()
+
+      const orientation = projectOrientation(projectPath, {
+        checked: verification?.ok === true,
+        installed: !installNeeded,
+      })
+      say('')
+      if (!nonInteractive) p.outro(chalk.green(t('commands.create.messages.success')))
+      say('')
+      say(
+        nonInteractive
+          ? t('commands.create.messages.nextSteps')
+          : chalk.bold(t('commands.create.messages.nextSteps')),
+      )
+      const cdStep = changeDirectoryStep(projectPath)
+      if (cdStep) say(`  ${cdStep}`)
+      for (const step of pendingSetupSteps({
+        installNeeded,
+        injectSkipped: [],
+        cliVersion: this.config.version,
+      }))
+        say(`  ${step}`)
+      say('  npm run dev')
+      say('')
+      say(t('commands.create.messages.orientation'))
+      for (const line of orientation) say(`  ${line}`)
+      if (nonInteractive) {
+        say('')
+        say(t('commands.create.messages.projectPath', { path: projectPath }))
+        say(
+          t('commands.create.messages.packagesList', {
+            packages: installedMoleculePackages.join(', '),
+          }),
+        )
+      }
+      if (flags.json) {
+        this.log(
+          JSON.stringify(
+            {
+              project: projectName,
+              path: projectPath,
+              type: 'static',
+              framework: 'none',
+              template: null,
+              packages: installedMoleculePackages,
+              installSkipped: flags['skip-install'] === true,
+              ...(installFailure ? { installFailure } : {}),
+              injectSkipped: [],
+              pendingSetup: pendingSetupSteps({
+                installNeeded,
+                injectSkipped: [],
+                cliVersion: this.config.version,
+              }),
+              capabilityMap: requestedCapabilityMap(
+                await readProjectCapabilityMap(projectPath),
+                flags.packages,
+              ),
+              ...verificationFields(verification),
+              next: orientation,
+            },
+            null,
+            2,
+          ),
+        )
+      }
+      return
     }
 
     // Step 4: Load @molecule packages for selected stack from registry

@@ -2160,15 +2160,30 @@ export async function ensureAgentsMd(
   await writeFrameworkRecipes(projectRoot, getTemplatesDir(), registry, packages)
   await stampCapabilitySourceHeaders(projectRoot, registry, declarations)
   if (existsSync(target)) return
+  const isStaticNode = (() => {
+    const pkgPath = join(projectRoot, 'package.json')
+    if (!existsSync(pkgPath)) return false
+    try {
+      const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+        molecule?: { projectType?: string; framework?: string }
+      }
+      return pkg.molecule?.projectType === 'static' && pkg.molecule?.framework === 'none'
+    } catch (_error) {
+      // Ignore unreadable package.json and fall back to file markers.
+      return false
+    }
+  })()
   const template = await loadTemplate(
     existsSync(join(projectRoot, 'app', 'build.gradle.kts'))
       ? 'shared/AGENTS.kotlin.md.tpl'
       : existsSync(join(projectRoot, 'app', 'pubspec.yaml'))
         ? 'shared/AGENTS.flutter.md.tpl'
-        : existsSync(join(projectRoot, 'app', 'scripts', 'prerender.mjs')) ||
-            existsSync(join(projectRoot, 'scripts', 'prerender.mjs'))
-          ? 'shared/AGENTS.static.md.tpl'
-          : 'shared/AGENTS.md.tpl',
+        : isStaticNode
+          ? 'shared/AGENTS.static-node.md.tpl'
+          : existsSync(join(projectRoot, 'app', 'scripts', 'prerender.mjs')) ||
+              existsSync(join(projectRoot, 'scripts', 'prerender.mjs'))
+            ? 'shared/AGENTS.static.md.tpl'
+            : 'shared/AGENTS.md.tpl',
   )
   const map = await renderProjectCapabilityMap(projectRoot, registry, packages)
   const { section } = await writeCapabilityMapReference(projectRoot, map)
@@ -2330,7 +2345,9 @@ export async function ensureReadmeMd(
       : framework === 'flutter'
         ? 'shared/README.flutter.md.tpl'
         : projectType === 'static'
-          ? 'shared/README.static.md.tpl'
+          ? framework === 'none'
+            ? 'shared/README.static-node.md.tpl'
+            : 'shared/README.static.md.tpl'
           : 'shared/README.md.tpl'
   await writeFile(target, await loadTemplate(tpl, vars))
 }
@@ -4370,6 +4387,141 @@ const STATIC_SITE_DROPPED_DEV_DEPS = [
  * @param npmOverrides - Root-level npm `overrides` required by selected bonds.
  * @param fontAssetMode - Caller-declared font asset handling; module URLs require a Vite index.html.
  */
+/** Default `@molecule/*` packages wired into a `--type static --framework none` Node starter. */
+export const STATIC_NODE_PACKAGES: readonly string[] = [
+  '@molecule/api-content',
+  '@molecule/api-content-markdown',
+  '@molecule/app-markdown',
+  '@molecule/app-markdown-marked',
+  '@molecule/api-sitemap',
+  '@molecule/api-sitemap-xml',
+]
+
+function toProjectTitle(projectName: string): string {
+  return (
+    projectName
+      .split(/[-_]+/)
+      .filter(Boolean)
+      .map((word) => word[0]!.toUpperCase() + word.slice(1))
+      .join(' ') || 'Site'
+  )
+}
+
+/**
+ * Scaffold a lean 1-workspace Node + TypeScript static-site generator
+ * (`--type static --framework none`) with no React, Vite, or Tailwind overhead.
+ * Built directly on `@molecule/api-content`, `@molecule/app-markdown`, and
+ * `@molecule/api-sitemap`.
+ *
+ * @param projectPath - Project root directory.
+ * @param projectName - Lowercase package slug.
+ * @param extraPackages - Additional `@molecule/*` packages requested via `--packages`.
+ * @param npmOverrides - Root npm overrides required by selected packages.
+ */
+export async function createStaticNodeProject(
+  projectPath: string,
+  projectName: string,
+  extraPackages: readonly string[] = [],
+  npmOverrides: Record<string, string> = {},
+): Promise<void> {
+  await mkdir(projectPath, { recursive: true })
+  mlclDebug(`[scaffold] createStaticNodeProject: ${projectPath}`)
+
+  const toolchain = loadToolchain()
+  const moleculeDeps: Record<string, string> = {}
+  for (const name of [...STATIC_NODE_PACKAGES, ...extraPackages]) {
+    if (!name.startsWith('@molecule/') || name === '@molecule/eslint-config') continue
+    moleculeDeps[name] = getMoleculeVersion(name)
+  }
+
+  const packageJson = {
+    name: projectName,
+    version: '0.0.1',
+    private: true,
+    type: 'module',
+    description: `${projectName} static Molecule site`,
+    molecule: {
+      projectType: 'static',
+      framework: 'none',
+    },
+    scripts: {
+      dev: 'tsx src/dev.ts',
+      build: 'tsx src/build.ts',
+      preview: 'tsx src/dev.ts --no-watch',
+      typecheck: 'tsc --noEmit',
+      lint: 'eslint . --max-warnings 0',
+      test: 'vitest run',
+    },
+    dependencies: Object.fromEntries(
+      Object.entries(moleculeDeps).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+    devDependencies: {
+      '@molecule/eslint-config': getMoleculeVersion('@molecule/eslint-config'),
+      '@types/node': toolchain.shared['@types/node'] || '26.6.5',
+      eslint: toolchain.shared.eslint || '10.15.0',
+      prettier: toolchain.shared.prettier || '3.9.10',
+      tsx: toolchain.api.tsx || '4.23.15',
+      typescript: toolchain.shared.typescript || '6.0.3',
+      vitest: toolchain.api.vitest || '4.1.12',
+    },
+    ...(Object.keys(npmOverrides).length > 0 ? { overrides: npmOverrides } : {}),
+  }
+
+  const vars = {
+    PROJECT_NAME: projectName,
+    PROJECT_TITLE: toProjectTitle(projectName),
+  }
+
+  await mkdir(join(projectPath, 'src', '__tests__'), { recursive: true })
+  await mkdir(join(projectPath, 'public'), { recursive: true })
+  await mkdir(join(projectPath, 'posts'), { recursive: true })
+
+  await writeFile(join(projectPath, 'package.json'), JSON.stringify(packageJson, null, 2) + '\n')
+  await writeFile(
+    join(projectPath, 'tsconfig.json'),
+    await loadTemplate('static/node/tsconfig.json.tpl', vars),
+  )
+  await writeFile(
+    join(projectPath, 'eslint.config.js'),
+    await loadTemplate('shared/eslint.config.js.tpl'),
+  )
+  await writeFile(
+    join(projectPath, 'vitest.config.ts'),
+    await loadTemplate('api/vitest.config.ts.tpl'),
+  )
+  await writeFile(join(projectPath, '.gitignore'), await loadTemplate('static/node/gitignore.tpl'))
+  await writeFile(
+    join(projectPath, '.env.example'),
+    await loadTemplate('static/node/env.example.tpl'),
+  )
+  await writeFile(
+    join(projectPath, '.prettierrc.json'),
+    await loadTemplate('api/prettierrc.json.tpl'),
+  )
+  await writeFile(
+    join(projectPath, '.prettierignore'),
+    await loadTemplate('api/prettierignore.tpl'),
+  )
+  await writeFile(
+    join(projectPath, 'public', 'site.css'),
+    await loadTemplate('static/node/public/site.css.tpl', vars),
+  )
+  await writeFile(
+    join(projectPath, 'posts', 'welcome.md'),
+    await loadTemplate('static/node/posts/welcome.md.tpl', vars),
+  )
+  for (const rel of [
+    'src/site.ts',
+    'src/content.ts',
+    'src/render.ts',
+    'src/build.ts',
+    'src/dev.ts',
+    'src/__tests__/build.test.ts',
+  ]) {
+    await writeFile(join(projectPath, rel), await loadTemplate(`static/node/${rel}.tpl`, vars))
+  }
+}
+
 export async function createStaticProject(
   projectPath: string,
   projectName: string,

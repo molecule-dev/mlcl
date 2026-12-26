@@ -512,4 +512,28 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.verify).not.toContain('getQueryClient')
     expect(out.editPoints.verify).not.toContain('npm start')
   })
+
+  it('emits lean Node static orientation and port 4173 for type="static", framework="none"', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'my-notes',
+          type: 'static',
+          framework: 'none',
+          template: null,
+          packages: ['@molecule/api-content-markdown', '@molecule/app-markdown-marked'],
+        }),
+      ),
+    ) as {
+      ports: { app: number }
+      trust: string
+      editPoints: { static: string; verify: string }
+    }
+
+    expect(out.ports).toEqual({ app: 4173 })
+    expect(out.trust).toContain('Node + TypeScript static-site generator')
+    expect(out.editPoints.static).toContain('src/build.ts')
+    expect(out.editPoints.static).toContain('posts/*.md')
+    expect(out.editPoints.static).not.toContain('prerender.mjs')
+  })
 })
