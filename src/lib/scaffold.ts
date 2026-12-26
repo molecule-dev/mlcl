@@ -2617,7 +2617,7 @@ export function stripInternalReplayReporter(source: string): string {
   if (!source.includes('scripts/replay/reporter.mjs')) return source
   let out = source
     .replace(
-      /\nconst WORKSPACE_ROOT = process\.env\.REPLAY_WORKSPACE_ROOT \|\| findReporterRoot\(\)\n[\s\S]*?^}\n/m,
+      /\n\nconst WORKSPACE_ROOT = process\.env\.REPLAY_WORKSPACE_ROOT \|\| findReporterRoot\(\)\n[\s\S]*?^}\n/m,
       '\n',
     )
     .replace(
@@ -2625,7 +2625,7 @@ export function stripInternalReplayReporter(source: string): string {
       "reporter: [['list']],",
     )
     .replace(
-      /\/\/ 'list' for console output; the replay reporter writes the per-app\n\s*\/\/ chapter video \+ actions\.json \+ viewer to \.app-screenshots\/replays\/<slug>\/\.\n\s*/,
+      /[ \t]*\/\/ 'list' for console output; the replay reporter writes the per-app\n[ \t]*\/\/ chapter video \+ actions\.json \+ viewer to \.app-screenshots\/replays\/<slug>\/\.\n/,
       '',
     )
   if (!/\bdirname\b/.test(out.replace(/^import .*$/gm, ''))) {

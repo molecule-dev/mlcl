@@ -130,6 +130,7 @@ describe('static-site template & scaffold hygiene', () => {
     const cleaned = stripInternalReplayReporter(raw)
     expect(cleaned).not.toContain('scripts/replay/reporter.mjs')
     expect(cleaned).not.toContain('findReporterRoot')
-    expect(cleaned).toContain("reporter: [['list']],")
+    expect(cleaned).not.toContain('\n\n\n')
+    expect(cleaned).toContain("  reporter: [['list']],")
   })
 })
