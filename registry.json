@@ -5258,7 +5258,7 @@
         "read transcripts from several ai harnesses",
         "detect transcript format"
       ],
-      "quickStart": "import { readTranscript, setProvider } from '@molecule/api-agent-transcript'\nimport {\n  provider as anyTranscript,\n  readTranscriptFiles,\n} from '@molecule/api-agent-transcript-autodetect'\n\nsetProvider(anyTranscript)\n\nconst session = readTranscript({\n  text: '## User\\nHi\\n\\n## Assistant\\nHello\\n',\n  fileName: 'chat.md',\n})\nconst loaded = readTranscriptFiles('/path/to/transcripts', ['session.jsonl'])\nconsole.log(session.turns.length, loaded.length)"
+      "quickStart": "import { readTranscript, setProvider } from '@molecule/api-agent-transcript'\nimport {\n  createReader,\n  harnessReaders,\n  provider as anyTranscript,\n} from '@molecule/api-agent-transcript-autodetect'\n\nsetProvider(anyTranscript)\n\nconst session = readTranscript({\n  text: '# Codex conversation\\nModel: gpt-6.2-sol\\n\\n## User\\nHi\\n\\n## Assistant\\nHello\\n',\n  fileName: 'chat.md',\n})\nconst harnessOnly = createReader(harnessReaders)\nconsole.log(session.format, session.turns.length, harnessOnly.name)"
     },
     "@molecule/api-agent-transcript-claude-code": {
       "language": "typescript",
@@ -48267,10 +48267,11 @@
       "stack": "api",
       "implements": "@molecule/api-text-provenance",
       "exports": [
+        "createProvider",
         "provider",
-        "SHINGLE",
         "words",
-        "shingles"
+        "shingles",
+        "SHINGLE"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -48286,7 +48287,7 @@
         "attribute paragraphs to a transcript",
         "match text against an ai transcript"
       ],
-      "quickStart": "import { setProvider as setTranscriptReader } from '@molecule/api-agent-transcript'\nimport {\n  provider as anyTranscript,\n  readTranscriptFiles,\n} from '@molecule/api-agent-transcript-autodetect'\nimport { attributeText, setProvider as setAttribution } from '@molecule/api-text-provenance'\nimport { provider as wordOverlap } from '@molecule/api-text-provenance-overlap'\n\nsetTranscriptReader(anyTranscript)\nsetAttribution(wordOverlap)\n\nconst loaded = readTranscriptFiles('/path/to/transcripts', ['session.jsonl'])\nconst result = attributeText({\n  paragraphs: ['First paragraph.', 'Second paragraph drafted by AI.'],\n  sessions: loaded.map((f) => f.session),\n})\nconsole.log(result.aiShare, result.paragraphs)"
+      "quickStart": "import { readTranscript, setProvider as setTranscriptReader } from '@molecule/api-agent-transcript'\nimport { provider as anyTranscript } from '@molecule/api-agent-transcript-autodetect'\nimport { attributeText, setProvider as setAttribution } from '@molecule/api-text-provenance'\nimport { createProvider, provider as wordOverlap } from '@molecule/api-text-provenance-overlap'\n\nsetTranscriptReader(anyTranscript)\nsetAttribution(createProvider() ?? wordOverlap)\n\nconst session = readTranscript({\n  text: '# Codex conversation\\nModel: gpt-6.2-sol\\n\\n## User\\nDraft the intro.\\n\\n## Assistant\\nSecond paragraph drafted completely by AI.\\n',\n  fileName: 'session.md',\n})\nconst result = attributeText({\n  paragraphs: ['First paragraph written by hand.', 'Second paragraph drafted completely by AI.'],\n  sessions: [session],\n})\nconsole.log(result.aiShare, result.aiWords, result.words)"
     },
     "@molecule/api-trash": {
       "language": "typescript",

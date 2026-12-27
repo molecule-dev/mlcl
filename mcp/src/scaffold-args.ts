@@ -56,6 +56,100 @@ function listFiles(dir: string, suffix: string): string[] | undefined {
   }
 }
 
+/** Extract actual exported value/function/interface names from a TypeScript source file. */
+function extractExportedSymbols(filePath: string): string[] {
+  if (!existsSync(filePath)) return []
+  try {
+    const src = readFileSync(filePath, 'utf8')
+    const names: string[] = []
+    for (const m of src.matchAll(
+      /^export\s+(?:async\s+)?(?:function|const|let|class|interface|type)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm,
+    )) {
+      if (m[1] && !names.includes(m[1])) names.push(m[1])
+    }
+    return names
+  } catch (_error) {
+    return []
+  }
+}
+
+/** Extract field names declared directly inside `export interface Post { ... }`. */
+function extractInterfaceFields(filePath: string, interfaceName: string): string[] {
+  if (!existsSync(filePath)) return []
+  try {
+    const src = readFileSync(filePath, 'utf8')
+    const match = new RegExp(
+      `export\\s+interface\\s+${interfaceName}\\s*\\{([\\s\\S]*?)\\n\\}`,
+    ).exec(src)
+    if (!match?.[1]) return []
+    const fields: string[] = []
+    for (const line of match[1].split('\n')) {
+      const f = /^\s*([A-Za-z_$][A-Za-z0-9_$]*)\??\s*:/.exec(line)
+      if (f?.[1] && !fields.includes(f[1])) fields.push(f[1])
+    }
+    return fields
+  } catch (_error) {
+    return []
+  }
+}
+
+/**
+ * Derive truthful exported contracts directly from generated static/node TypeScript sources,
+ * falling back to the canonical template exports only when `projectPath` is absent.
+ */
+function buildStaticNodeContractsNote(projectPath: string | undefined): string {
+  const siteExports = projectPath
+    ? extractExportedSymbols(join(projectPath, 'src', 'site.ts')).filter((s) => /^[a-z]/.test(s))
+    : []
+  const contentExports = projectPath
+    ? extractExportedSymbols(join(projectPath, 'src', 'content.ts')).filter((s) => /^[a-z]/.test(s))
+    : []
+  const postFields = projectPath
+    ? extractInterfaceFields(join(projectPath, 'src', 'content.ts'), 'Post')
+    : []
+  const renderExports = projectPath
+    ? extractExportedSymbols(join(projectPath, 'src', 'render.ts')).filter((s) => /^[a-z]/.test(s))
+    : []
+  const hooksExports = projectPath
+    ? extractExportedSymbols(join(projectPath, 'src', 'site-hooks.ts')).filter((s) =>
+        /^[a-z]/.test(s),
+      )
+    : []
+  const buildExports = projectPath
+    ? extractExportedSymbols(join(projectPath, 'src', 'build.ts')).filter((s) => /^[a-z]/.test(s))
+    : []
+
+  const siteList =
+    siteExports.length > 0
+      ? siteExports.join(', ')
+      : 'loadEnvFile, normalizeBasePath, resolveMountedDir, resolveSiteConfig, withBase, absoluteUrl'
+  const contentList =
+    contentExports.length > 0
+      ? contentExports.join(', ')
+      : 'initContentBonds, loadPosts, collectTags, paginate'
+  const postList =
+    postFields.length > 0
+      ? postFields.join(', ')
+      : 'slug, title, date, description, tags, body, html, toc, blocks, readingMinutes, sourcePath, rawMarkdown, frontMatter'
+  const renderList =
+    renderExports.length > 0
+      ? renderExports.join(', ')
+      : 'renderLayout, renderHomePage, renderPostPage, renderTagsPage, renderTagPage, renderAboutPage, renderNotFoundPage'
+  const hooksList = hooksExports.length > 0 ? hooksExports.join(', ') : 'siteHooks'
+  const buildList = buildExports.length > 0 ? buildExports.join(', ') : 'buildSite'
+
+  return (
+    `Exported contracts (verified from src/): ` +
+    `src/site.ts exports ${siteList}; ` +
+    `src/content.ts exports ${contentList} (Post fields: ${postList}; uses @molecule/api-content-markdown + @molecule/app-markdown-marked); ` +
+    `src/render.ts exports ${renderList}; ` +
+    `src/site-hooks.ts exports ${hooksList} (BuildSiteHooks: routes, enrichPosts, renderPost, extraFiles, watchDirs, validateDist); ` +
+    `src/build.ts exports ${buildList} (atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/empty-HTML validation); ` +
+    `src/dev.ts runs local HTTP server + serialized watch; public/site.css, posts/*.md, vitest.config.ts (excludes dist/ and e2e/), src/__tests__/build.test.ts. ` +
+    `Batch discovery in ONE search_packages({ queries: [...] }) call, then batch installs in ONE add_package({ names }) call.`
+  )
+}
+
 /** Extract exported type/interface names (including `export type { ... }`) from api/src/types/contracts.ts. */
 function extractContractExports(contractsPath: string | undefined): string[] | undefined {
   if (!contractsPath || !existsSync(contractsPath)) return undefined
@@ -450,8 +544,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       : 'No Playwright/dev-server curls.'
     const editPoints: Record<string, string> = isStaticNode
       ? {
-          static:
-            'Exported contracts (trust without cat): src/site.ts exports siteConfig, loadDotEnv, withBase, absoluteUrl, resolveMountedDir; src/content.ts exports loadPosts, loadPost, parseMarkdownFile (@molecule/api-content-markdown + @molecule/app-markdown-marked; Post has slug, title, date, description, tags, draft, body, rawMarkdown, html, blocks:MarkdownBlock[], toc, sourcePath, frontMatter); src/render.ts exports renderLayout, renderHome, renderPost, renderTagPage, renderTagsIndex, renderAbout, renderNotFound (supports headExtra/bodyEndExtra + light/dark toggle); src/site-hooks.ts exports siteHooks: { routes?: { postPath, postMarkdownPath, tagPath }, enrichPosts, renderPost, extraFiles, watchDirs, validateDist } consumed by build.ts and dev.ts; src/build.ts exports buildSite (atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/empty-HTML validation); src/dev.ts runs local HTTP server + serialized watch; public/site.css, posts/*.md, vitest.config.ts (excludes dist/ and e2e/), src/__tests__/build.test.ts. Batch discovery in ONE search_packages({ queries: [...] }) call, then batch installs in ONE add_package({ names }) call.',
+          static: buildStaticNodeContractsNote(projectPath),
           verify: hasE2E
             ? `Edit code + Vitest unit tests (src/__tests__/) + Playwright browser specs (e2e/*.spec.ts) + README.md, then run check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). Playwright is already configured against built dist/.`
             : `Edit code + fast Vitest unit tests + README.md, then run check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium, launch browsers, or take screenshots unless explicitly requested.`,
@@ -482,8 +575,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 }
               : {}),
             verify: hasAuth
-              ? `Write code+ui.ts+tests+README(0 dup ##;Node>=22.22.2;NODE_ENV=production npm start;JWT_PRIVATE_KEY/JWT_PUBLIC_KEY/${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests: per-it();// @vitest-environment jsdom;beforeEach:setupProviders(),getQueryClient().clear()("@molecule/app-query"),await authClient.logout()("../bonds/index.js");import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App /></RouteAccess></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2: fail until Retry;0 vi.mock/as/any/setTimeout;no child API;no @testing-library/react): browse+create+err/retry;MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
-              : `Write code+ui.ts+tests+README(0 dup ##;Node>=22.22.2;NODE_ENV=production npm start;${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests: per-it();// @vitest-environment jsdom;beforeEach:setupProviders(),getQueryClient().clear()("@molecule/app-query");import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App /></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2: fail until Retry;0 vi.mock/as/any/setTimeout;no child API;no @testing-library/react): browse+create+err/retry;MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`,
+              ? `Write code+ui.ts+tests+README(0 dup ##;Node>=22.22.2;NODE_ENV=production npm start;JWT_PRIVATE_KEY/JWT_PUBLIC_KEY/${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests: per-it();// @vitest-environment jsdom;beforeEach:setupProviders(),getQueryClient().clear()("@molecule/app-query"),await authClient.logout()("../bonds/index.js");import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App /></RouteAccess></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2: fail until Retry;0 vi.mock/as/any/setTimeout;no child API;no @testing-library/react): browse+create+delete+err/retry;MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
+              : `Write code+ui.ts+tests+README(0 dup ##;Node>=22.22.2;NODE_ENV=production npm start;${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests: per-it();// @vitest-environment jsdom;beforeEach:setupProviders(),getQueryClient().clear()("@molecule/app-query");import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App /></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2: fail until Retry;0 vi.mock/as/any/setTimeout;no child API;no @testing-library/react): browse+create+delete+err/retry;MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`,
           }
     const {
       packages: _p,

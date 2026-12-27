@@ -984,8 +984,13 @@ export default class Add extends Command {
           seenApiGuides.add(api)
           if (qs) seenQuickStarts.add(qs)
           if (isProvider) {
+            const providerExports = guideRegistry.packages[name]?.exports ?? []
+            const factory =
+              providerExports.find((sym) => sym === 'createProvider') ??
+              providerExports.find((sym) => /^create[A-Z]/.test(sym))
+            const factoryHint = factory ? ` (or ${factory}(...))` : ''
             this.log(
-              `Wire ${name} into ${api} at startup: import { setProvider } from '${api}'; import { provider } from '${name}'; setProvider(provider) (or createProvider(config))`,
+              `Wire ${name} into ${api} at startup: import { setProvider } from '${api}'; import { provider } from '${name}'; setProvider(provider)${factoryHint}`,
             )
           }
           for (const line of afterAddGuidance(

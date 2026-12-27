@@ -53,6 +53,7 @@ export function spawnCheckCommand(
   cwd: string,
   onOverflow: (error: Error) => void,
   onLine?: (line: string) => void,
+  extraEnv?: Record<string, string>,
 ): CheckCommand {
   const windows = process.platform === 'win32'
   const grouped = !windows
@@ -60,6 +61,7 @@ export function spawnCheckCommand(
   // `bash` on PATH.
   const child = spawn(windows ? 'bash' : '/bin/bash', ['-c', command], {
     cwd,
+    env: extraEnv ? { ...process.env, ...extraEnv } : process.env,
     detached: grouped,
     stdio: ['ignore', 'pipe', 'pipe'],
   })

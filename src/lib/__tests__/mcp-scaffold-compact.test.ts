@@ -757,7 +757,14 @@ describe('compactScaffoldResult', () => {
     const staticDir = mkdtempSync(join(tmpdir(), 'scaffold-compact-static-e2e-'))
     try {
       mkdirSync(join(staticDir, 'src'), { recursive: true })
-      writeFileSync(join(staticDir, 'src', 'site.ts'), 'export const siteConfig = {}\n')
+      writeFileSync(
+        join(staticDir, 'src', 'site.ts'),
+        'export function resolveSiteConfig() { return {} }\nexport function loadEnvFile() {}\n',
+      )
+      writeFileSync(
+        join(staticDir, 'src', 'content.ts'),
+        'export interface Post {\n  slug: string\n  blocks: unknown[]\n}\nexport async function loadPosts() { return [] }\n',
+      )
       writeFileSync(join(staticDir, 'vitest.config.ts'), 'export default {}\n')
       writeFileSync(join(staticDir, 'playwright.config.ts'), 'export default {}\n')
       writeFileSync(
@@ -783,12 +790,59 @@ describe('compactScaffoldResult', () => {
       expect(staticOut.editMap?.static).toContain('vitest.config.ts')
       expect(staticOut.editMap?.static).toContain('playwright.config.ts')
       expect(staticOut.trust).toContain('typecheck,lint,build,unit,e2e')
-      expect(staticOut.editPoints.static).toContain('blocks:MarkdownBlock[]')
+      expect(staticOut.editPoints.static).toContain('resolveSiteConfig')
+      expect(staticOut.editPoints.static).toContain('loadEnvFile')
+      expect(staticOut.editPoints.static).toContain('Post fields: slug, blocks')
+      expect(staticOut.editPoints.static).not.toContain('loadDotEnv')
+      expect(staticOut.editPoints.static).not.toContain('parseMarkdownFile')
       expect(staticOut.editPoints.static).toContain('vitest.config.ts (excludes dist/ and e2e/)')
       expect(staticOut.editPoints.verify).toContain('Playwright is already configured')
       expect(staticOut.editPoints.verify).toContain('typecheck,lint,build,unit,e2e')
     } finally {
       rmSync(staticDir, { recursive: true, force: true })
+    }
+  })
+
+  it('static/node fallback contracts match real exported symbols in templates/static/node/src/*.ts.tpl', () => {
+    const out = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          project: 'site',
+          type: 'static',
+          framework: 'none',
+          packages: ['@molecule/api-content-markdown'],
+        }),
+      ),
+    ) as { editPoints: { static: string } }
+    const text = out.editPoints.static
+    for (const realExport of [
+      'loadEnvFile',
+      'resolveSiteConfig',
+      'resolveMountedDir',
+      'initContentBonds',
+      'loadPosts',
+      'collectTags',
+      'paginate',
+      'renderLayout',
+      'renderHomePage',
+      'renderPostPage',
+      'renderTagsPage',
+      'renderTagPage',
+      'renderAboutPage',
+      'renderNotFoundPage',
+      'siteHooks',
+      'buildSite',
+    ]) {
+      expect(text).toContain(realExport)
+    }
+    for (const staleName of [
+      'siteConfig',
+      'loadDotEnv',
+      'loadPost,',
+      'parseMarkdownFile',
+      'renderTagsIndex',
+    ]) {
+      expect(text).not.toContain(staleName)
     }
   })
 })

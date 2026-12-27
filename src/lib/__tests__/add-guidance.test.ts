@@ -359,4 +359,63 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
       else process.env.MLCL_OMIT_QUICK_STARTS = prev
     }
   })
+
+  it('expands depth-4 nested core types and provider create* factories plus helper return types', async () => {
+    const project = await mkdtemp(join(tmpdir(), 'mlcl-add-depth4-'))
+    try {
+      const coreDir = join(project, 'node_modules', '@molecule', 'api-agent-transcript')
+      const provDir = join(project, 'node_modules', '@molecule', 'api-agent-transcript-autodetect')
+      await mkdir(join(coreDir, 'dist'), { recursive: true })
+      await mkdir(join(provDir, 'dist'), { recursive: true })
+      await writeFile(
+        join(coreDir, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-agent-transcript' }),
+      )
+      await writeFile(
+        join(coreDir, 'dist', 'index.d.ts'),
+        [
+          'export interface AgentFileWrite { path: string; kind: "create" | "edit"; text: string }',
+          'export interface AgentTurn { role: "user" | "assistant"; text: string; files: AgentFileWrite[] }',
+          'export interface AgentSession { format: string; turns: AgentTurn[] }',
+          'export declare function readTranscript(input: { text: string }): AgentSession',
+        ].join('\n'),
+      )
+      await writeFile(
+        join(provDir, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-agent-transcript-autodetect' }),
+      )
+      await writeFile(
+        join(provDir, 'dist', 'index.d.ts'),
+        [
+          'export interface LoadedTranscriptFile { fileName: string; path: string }',
+          'export declare function createReader(readers: unknown[]): { name: string }',
+          'export declare function readTranscriptFiles(dir: string, files: readonly string[]): LoadedTranscriptFile[]',
+        ].join('\n'),
+      )
+      const registry = {
+        packages: {
+          '@molecule/api-agent-transcript': {
+            exports: ['readTranscript', 'AgentSession', 'AgentTurn', 'AgentFileWrite'],
+            quickStart:
+              "import { readTranscript } from '@molecule/api-agent-transcript'\nreadTranscript({ text: '' })",
+          },
+          '@molecule/api-agent-transcript-autodetect': {
+            implements: '@molecule/api-agent-transcript',
+            exports: ['provider', 'createReader', 'readTranscriptFiles', 'LoadedTranscriptFile'],
+          },
+        },
+      } as unknown as Registry
+
+      const decls = addedDeclarations(
+        '@molecule/api-agent-transcript-autodetect',
+        project,
+        registry,
+      ).join('\n')
+      expect(decls).toContain('interface AgentFileWrite')
+      expect(decls).toContain('function createReader')
+      expect(decls).toContain('interface LoadedTranscriptFile')
+    } finally {
+      await rm(project, { recursive: true, force: true })
+    }
+  })
 })

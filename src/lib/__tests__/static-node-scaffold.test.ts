@@ -119,6 +119,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       dependencies: Record<string, string>
     }
     expect(pkg.dependencies['@molecule/api-ai-openai']).toBeDefined()
+    expect(pkg.dependencies['@molecule/api-ai']).toBeDefined()
     expect(pkg.dependencies['@molecule/api-content-markdown']).toBeDefined()
   })
 

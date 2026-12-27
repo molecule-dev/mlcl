@@ -4457,10 +4457,20 @@ export async function createStaticNodeProject(
   mlclDebug(`[scaffold] createStaticNodeProject: ${projectPath}`)
 
   const toolchain = loadToolchain()
+  const rawRegistry = getRawRegistry().packages
   const moleculeDeps: Record<string, string> = {}
-  for (const name of [...STATIC_NODE_PACKAGES, ...extraPackages]) {
-    if (!name.startsWith('@molecule/') || name === '@molecule/eslint-config') continue
+  const addWithCore = (name: string): void => {
+    if (!name.startsWith('@molecule/') || name === '@molecule/eslint-config') return
     moleculeDeps[name] = getMoleculeVersion(name)
+    // Include each selected provider's core interface (even when declared as an optional peer
+    // like @molecule/api-ai) so setProvider()/core types work out of the box without a second add.
+    const core = rawRegistry[name]?.implements
+    if (core && core.startsWith('@molecule/') && !moleculeDeps[core]) {
+      moleculeDeps[core] = getMoleculeVersion(core)
+    }
+  }
+  for (const name of [...STATIC_NODE_PACKAGES, ...extraPackages]) {
+    addWithCore(name)
   }
 
   const packageJson = {

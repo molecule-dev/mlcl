@@ -1382,3 +1382,27 @@ describe('Ruby check discovery', () => {
     ])
   })
 })
+
+describe('e2e ordering and MLCL_CHECK_BUILT handoff', () => {
+  it('runs e2e after both build and lint finish and sets MLCL_CHECK_BUILT=1 when build passed', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'tmp-e2e-order',
+        scripts: {
+          build: "node -e \"require('node:fs').appendFileSync('order.log', 'build\\n')\"",
+          lint: "node -e \"setTimeout(() => require('node:fs').appendFileSync('order.log', 'lint\\n'), 120)\"",
+          'test:e2e':
+            "node -e \"require('node:fs').appendFileSync('order.log', 'e2e:' + (process.env.MLCL_CHECK_BUILT || '0') + '\\n')\"",
+        },
+      }),
+    })
+    const res = await runCheckLocal(root, { steps: ['build', 'lint', 'e2e'] })
+    expect('error' in res).toBe(false)
+    if (!('error' in res)) {
+      expect(res.ok).toBe(true)
+    }
+    const order = readFileSync(join(root, 'order.log'), 'utf8').trim().split('\n')
+    expect(order[order.length - 1]).toBe('e2e:1')
+    expect(order.slice(0, 2).sort()).toEqual(['build', 'lint'])
+  })
+})

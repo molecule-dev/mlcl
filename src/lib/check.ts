@@ -158,6 +158,8 @@ interface ScriptCheckStep extends CheckStepCommand {
   tauri?: true
   /** Build output dirs to list on success (build steps only). */
   outDirs?: string[]
+  /** Extra environment variables passed to this check command. */
+  extraEnv?: Record<string, string>
 }
 
 interface ServeCheckStep extends CheckStepCommand {
@@ -1771,7 +1773,13 @@ async function execCheckCommand(
     Object.assign(new Error('Check command timed out'), { killed: true })
   if (signal.aborted) throw timeout()
   let failure: Error | undefined
-  const command = spawnCheckCommand(step.command, step.dir, (error) => stop(error), onLine)
+  const command = spawnCheckCommand(
+    step.command,
+    step.dir,
+    (error) => stop(error),
+    onLine,
+    step.kind !== 'serve' ? step.extraEnv : undefined,
+  )
   const stop = (error: Error): void => {
     if (failure) return
     failure = error
@@ -2120,18 +2128,40 @@ async function executePlannedCheck(
     ...builds,
     ...serialized.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
   ])
+  const lints = other.filter((step) => step.kind === 'lint').map(runScript)
+  const lintsDone = Promise.allSettled([
+    ...lints,
+    ...serialized.filter(({ step }) => step.kind === 'lint').map(({ done }) => done),
+  ])
+  // Wait for both build and lint before starting e2e: Playwright creates and removes
+  // test-results/ during a run, which otherwise races eslint directory walks (ENOENT).
+  const e2eReady = Promise.allSettled([buildsDone, lintsDone])
   const serialUnits = other.filter((step) => step.kind === 'unit' && serialDirs.has(step.dir))
   // Go smoke tests apply the database schema. Let those tests finish before a
   // server starts and applies the same schema against a shared test database.
   const serveReady = Promise.allSettled([buildsDone, ...serialUnits.map(runScript)])
   const running = [
     serveReady,
+    lintsDone,
     ...serialized.map(({ done }) => done),
     ...other
-      .filter((step) => step.kind !== 'build' && !serialUnits.includes(step))
+      .filter(
+        (step) => step.kind !== 'build' && step.kind !== 'lint' && !serialUnits.includes(step),
+      )
       .map((step) => {
         if (step.kind === 'serve') return serveReady.then(() => run(step))
-        if (step.kind === 'e2e') return buildsDone.then(() => run(step))
+        if (step.kind === 'e2e') {
+          return e2eReady.then(() => {
+            const builtInDir = [...results.entries()].some(
+              ([otherStep, res]) =>
+                otherStep.kind === 'build' && otherStep.dir === step.dir && res.status === 'passed',
+            )
+            if (builtInDir) {
+              step.extraEnv = { ...step.extraEnv, MLCL_CHECK_BUILT: '1' }
+            }
+            return run(step)
+          })
+        }
         return runScript(step)
       }),
   ]

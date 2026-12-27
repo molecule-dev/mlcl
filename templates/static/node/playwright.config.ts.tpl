@@ -22,7 +22,10 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: 'npm run build && npx tsx src/dev.ts --no-watch',
+          command:
+            process.env.MLCL_CHECK_BUILT === '1'
+              ? 'npx tsx src/dev.ts --no-watch'
+              : 'npm run build && npx tsx src/dev.ts --no-watch',
           url: `http://127.0.0.1:${PORT}`,
           reuseExistingServer: !process.env.CI,
           timeout: 60_000,

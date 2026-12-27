@@ -37,10 +37,10 @@ import { declarationsIn } from './scanner.js'
 import type { Registry } from './schema.js'
 
 /** The most declaration text the add result prints: the Quick Start's calls and their types. */
-const DECLARATIONS_MAX_CHARS = 3_000
+const DECLARATIONS_MAX_CHARS = 3_600
 
-/** How many steps from the Quick Start's imports a named type may be (a call → its return type → that type's member types). */
-const DECLARATION_DEPTH = 3
+/** How many steps from the Quick Start's imports a named type may be (a call -> return type -> member type -> nested item type). */
+const DECLARATION_DEPTH = 4
 
 /**
  * The installed copy of a package, found the way Node resolves it from a directory.
@@ -111,12 +111,12 @@ export function quickStartDeclarations(
 }
 
 /** Maximum provider-specific declaration text appended alongside core declarations. */
-const PROVIDER_DECLARATIONS_MAX_CHARS = 1_200
+const PROVIDER_DECLARATIONS_MAX_CHARS = 1_800
 
 /**
- * Extract a provider package's own factory (`createProvider`), helper functions, and
- * config/options declarations so adding providers surfaces both configuration and
- * provider-specific helpers (e.g. `summarizeCached`, `readMarkdownExport`, `readTranscriptFiles`).
+ * Extract a provider package's own factory (`createProvider`, `createReader`, etc.), helper
+ * functions, config/options types, and referenced helper return/parameter types (such as
+ * `LoadedTranscriptFile`) so adding providers surfaces exact callable signatures and shapes.
  */
 export function providerDeclarations(
   name: string,
@@ -131,8 +131,9 @@ export function providerDeclarations(
     const providerEntry = registry.packages[name]
     if (providerDir && providerEntry?.exports?.length) {
       const providerSources = readDocDeclarations(providerDir, fs).declarations
+      const known = new Set(providerEntry.exports)
       const priority = providerEntry.exports.filter(
-        (sym) => sym === 'createProvider' || /(?:Config|Options)$/.test(sym),
+        (sym) => /^create[A-Z]/.test(sym) || /(?:Config|Options)$/.test(sym),
       )
       // Include exported helper functions (camelCase verbs/readers/builders, excluding generic
       // `provider` singleton re-exports) after config/factory types so callers know exact signatures.
@@ -146,13 +147,31 @@ export function providerDeclarations(
       const targets = [...priority, ...helpers]
       if (targets.length > 0) {
         const found = declarationsIn(providerSources, targets)
+        const shown = new Set<string>()
+        const referencedTypes: string[] = []
         let used = 0
         for (const sym of targets) {
           const text = found[sym]
           if (!text || out.includes(text) || used + text.length > PROVIDER_DECLARATIONS_MAX_CHARS)
             continue
           out.push(text)
+          shown.add(sym)
           used += text.length
+          for (const [word] of text.matchAll(/\b[A-Z]\w*\b/g)) {
+            if (known.has(word) && !shown.has(word) && !referencedTypes.includes(word)) {
+              referencedTypes.push(word)
+            }
+          }
+        }
+        if (referencedTypes.length > 0 && used < PROVIDER_DECLARATIONS_MAX_CHARS) {
+          const nested = declarationsIn(providerSources, referencedTypes)
+          for (const sym of referencedTypes) {
+            const text = nested[sym]
+            if (!text || out.includes(text) || used + text.length > PROVIDER_DECLARATIONS_MAX_CHARS)
+              continue
+            out.push(text)
+            used += text.length
+          }
         }
       }
     }
