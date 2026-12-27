@@ -468,6 +468,12 @@ export const MoleculeMetadata = z.object({
     .describe(
       `The package that took over this one under a new name (a rename). Projects that install this name keep working, but search, the catalogs, the create menu and role lookups offer the replacement, and \`${CLI_COMMAND} add\` of this name adds the replacement.`,
     ),
+  supersedes: z
+    .array(z.string().min(1))
+    .optional()
+    .describe(
+      'Optional list of standalone packages whose functionality is already built into this package, so add guidance can surface overlap removal commands.',
+    ),
   selection: z
     .literal('scaffold-only')
     .optional()
@@ -891,6 +897,12 @@ export const RegistryEntry = z.object({
     .optional()
     .describe(
       `The package that took over this one under a new name (a rename). Projects that install this name keep working, but search, the catalogs, the create menu and role lookups offer the replacement, and \`${CLI_COMMAND} add\` of this name adds the replacement.`,
+    ),
+  supersedes: z
+    .array(z.string().min(1))
+    .optional()
+    .describe(
+      'Optional list of standalone packages whose functionality is already built into this package, so add guidance can surface overlap removal commands.',
     ),
   selection: z
     .literal('scaffold-only')
