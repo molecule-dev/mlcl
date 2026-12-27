@@ -238,4 +238,22 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
     expect(lines.join('\n')).toContain('@molecule/api-uploads-filesystem')
     expect(lines.join('\n')).not.toContain('@molecule/api-other-vendor')
   })
+
+  it('prefers the added provider Quick Start when the core Quick Start demonstrates a different installed sibling provider', () => {
+    const registry = registryWith({
+      '@molecule/api-uploads':
+        "import { provider as s3 } from '@molecule/api-uploads-s3'\nimport { setProvider, getUploads } from '@molecule/api-uploads'\nsetProvider(s3)\ngetUploads(req)",
+      '@molecule/api-uploads-filesystem':
+        "import { createProvider } from '@molecule/api-uploads-filesystem'\nimport { setProvider } from '@molecule/api-uploads'\nsetProvider(createProvider())",
+    })
+    const lines = plain(
+      afterAddGuidance(
+        '@molecule/api-uploads-filesystem',
+        ['@molecule/api-uploads', '@molecule/api-uploads-s3', '@molecule/api-uploads-filesystem'],
+        registry,
+      ),
+    )
+    expect(lines.join('\n')).toContain('@molecule/api-uploads-filesystem')
+    expect(lines.join('\n')).not.toContain('@molecule/api-uploads-s3')
+  })
 })

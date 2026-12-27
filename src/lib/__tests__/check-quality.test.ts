@@ -2287,4 +2287,76 @@ describe('envExampleLines & server log path', () => {
     const badRes = runStaticQualityChecks(badRoot, join(badRoot, 'app'))
     expect(badRes.errors.some((e) => e.includes('duplicates auth links'))).toBe(true)
   })
+
+  it('recognizes routed test helpers imported from app/src/test-utils without matching unimported same-name helpers', () => {
+    const importedRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Feed.tsx': 'export const Feed = () => <section><h1>Feed</h1></section>\n',
+      'app/src/pages/Editor.tsx':
+        'export const Editor = () => <section><h1>Editor</h1></section>\n',
+      'app/src/pages/Tags.tsx': 'export const Tags = () => <section><h1>Tags</h1></section>\n',
+      'app/src/test-utils/renderApp.tsx': `
+        import { MemoryRouter } from '@molecule/app-routing-react-router'
+        import { createRoot } from 'react-dom/client'
+        import { App } from '../App.js'
+        export async function openRoute(path: string) {
+          const root = createRoot(document.createElement('div'))
+          root.render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+          return root
+        }
+      `,
+      'app/src/__tests__/routes.test.tsx': `
+        import { openRoute } from '../test-utils/renderApp.js'
+        it('feed', async () => { await openRoute('/feed'); document.body.click(); expect(1).toBe(1) })
+        it('editor', async () => { await openRoute('/editor'); expect(1).toBe(1) })
+        it('tags', async () => { await openRoute('/tags'); expect(1).toBe(1) })
+        it('err', async () => { await fetch('/api/feed'); expect(500).toBe(500) })
+      `,
+    })
+    const importedRes = runStaticQualityChecks(importedRoot, join(importedRoot, 'app'))
+    expect(importedRes.errors.some((e) => e.includes('Frontend unit tests cover only'))).toBe(false)
+
+    const unimportedRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Feed.tsx': 'export const Feed = () => <section><h1>Feed</h1></section>\n',
+      'app/src/pages/Editor.tsx':
+        'export const Editor = () => <section><h1>Editor</h1></section>\n',
+      'app/src/pages/Tags.tsx': 'export const Tags = () => <section><h1>Tags</h1></section>\n',
+      'app/src/test-utils/renderApp.tsx': `
+        import { MemoryRouter } from '@molecule/app-routing-react-router'
+        import { createRoot } from 'react-dom/client'
+        import { App } from '../App.js'
+        export async function openRoute(path: string) {
+          const root = createRoot(document.createElement('div'))
+          root.render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+          return root
+        }
+      `,
+      'app/src/__tests__/routes.test.tsx': `
+        const openRoute = (p: string) => p
+        it('feed', async () => { openRoute('/feed'); document.body.click(); expect(1).toBe(1) })
+        it('editor', async () => { openRoute('/editor'); expect(1).toBe(1) })
+        it('tags', async () => { openRoute('/tags'); expect(1).toBe(1) })
+        it('err', async () => { await fetch('/api/feed'); expect(500).toBe(500) })
+      `,
+    })
+    const unimportedRes = runStaticQualityChecks(unimportedRoot, join(unimportedRoot, 'app'))
+    expect(unimportedRes.errors.some((e) => e.includes('Frontend unit tests cover only'))).toBe(
+      true,
+    )
+  })
 })

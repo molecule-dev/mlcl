@@ -2,6 +2,7 @@ import type { Request, RequestHandler, Response } from 'express'
 import { Router } from 'express'
 import { z } from 'zod'
 
+import { getProvider as getSummarizationProvider } from '@molecule/api-ai-summarization'
 import { getParamId, getUserId } from '@molecule/api-bonds-default-express'
 import type { WhereCondition } from '@molecule/api-database'
 import { count, create, deleteById, findById, findMany, updateById } from '@molecule/api-database'
@@ -459,11 +460,9 @@ router.post('/:id/unpublish', async (req: Request, res: Response) => {
 })
 
 /**
- * Generate post excerpt. The @molecule/api-ai-summarization core
- * interface is currently a stub (no concrete `summarize()` method on
- * any wired provider), so we use a smart truncation that ends on the
- * nearest sentence/word boundary instead of cutting mid-word. This
- * gives a usable excerpt without lying to the user about "AI summary".
+ * Generate post excerpt using the bonded `@molecule/api-ai-summarization`
+ * provider when one is configured, falling back to deterministic sentence/word
+ * boundary truncation when no AI provider is bonded or available.
  */
 router.post('/:id/summarize', async (req: Request, res: Response) => {
   try {
@@ -471,22 +470,37 @@ router.post('/:id/summarize', async (req: Request, res: Response) => {
     if (!post) return
 
     const content = String(post.content || '').trim()
-    let excerpt: string
-    if (content.length <= 200) {
-      excerpt = content
-    } else {
-      // Prefer sentence boundary, then word boundary
-      const slice = content.slice(0, 200)
-      const lastSentence = Math.max(
-        slice.lastIndexOf('. '),
-        slice.lastIndexOf('! '),
-        slice.lastIndexOf('? '),
-      )
-      if (lastSentence > 100) {
-        excerpt = slice.slice(0, lastSentence + 1)
+    let excerpt = ''
+    const summarizer = getSummarizationProvider()
+    if (summarizer && content.length > 0) {
+      try {
+        const aiResult = await summarizer.summarize({
+          text: content,
+          maxWords: 35,
+          format: 'tldr',
+        })
+        excerpt = aiResult.summary.trim()
+      } catch (err) {
+        logger.warn('posts.summarize.fallback', { error: err instanceof Error ? err.message : err })
+      }
+    }
+    if (!excerpt) {
+      if (content.length <= 200) {
+        excerpt = content
       } else {
-        const lastSpace = slice.lastIndexOf(' ')
-        excerpt = (lastSpace > 0 ? slice.slice(0, lastSpace) : slice) + '...'
+        // Prefer sentence boundary, then word boundary
+        const slice = content.slice(0, 200)
+        const lastSentence = Math.max(
+          slice.lastIndexOf('. '),
+          slice.lastIndexOf('! '),
+          slice.lastIndexOf('? '),
+        )
+        if (lastSentence > 100) {
+          excerpt = slice.slice(0, lastSentence + 1)
+        } else {
+          const lastSpace = slice.lastIndexOf(' ')
+          excerpt = (lastSpace > 0 ? slice.slice(0, lastSpace) : slice) + '...'
+        }
       }
     }
 

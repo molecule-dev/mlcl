@@ -266,6 +266,20 @@ function isScaffoldVerified(verified: unknown): boolean {
   return ran.length > 0 && ran.every((status) => status === 'passed')
 }
 
+/** Read declared dependency names from a package.json manifest when present. */
+function readManifestDependencyNames(filePath: string): string[] | undefined {
+  if (!existsSync(filePath)) return undefined
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as {
+      dependencies?: Record<string, unknown>
+      devDependencies?: Record<string, unknown>
+    }
+    return [...Object.keys(parsed.dependencies ?? {}), ...Object.keys(parsed.devDependencies ?? {})]
+  } catch (_error) {
+    return undefined
+  }
+}
+
 /**
  * Strip the multi-kilobyte `capabilityMap` prose and large `packages` list from
  * `mlcl create --json` so an MCP caller does not replay 18–37 KB on every turn,
@@ -374,9 +388,20 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const isStatic = type === 'static'
     const isStaticNode = isStatic && parsed.framework === 'none'
     const effectivePorts = isStaticNode ? { app: 4173 } : ports
+    const manifestSets = projectPath
+      ? [
+          readManifestDependencyNames(join(projectPath, 'package.json')),
+          readManifestDependencyNames(join(projectPath, 'api', 'package.json')),
+          readManifestDependencyNames(join(projectPath, 'app', 'package.json')),
+        ].filter((deps): deps is string[] => deps !== undefined)
+      : []
+    const effectivePkgs = new Set<string>([
+      ...pkgs.filter((p): p is string => typeof p === 'string'),
+      ...manifestSets.flat(),
+    ])
     const isSqlite =
-      pkgs.includes('@molecule/api-database-sqlite') ||
-      !pkgs.some((p) => typeof p === 'string' && p.startsWith('@molecule/api-database-'))
+      effectivePkgs.has('@molecule/api-database-sqlite') ||
+      ![...effectivePkgs].some((p) => p.startsWith('@molecule/api-database-'))
     const scaffoldState =
       parsed.ok === false
         ? 'Scaffold failed'
@@ -385,6 +410,14 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
           : parsed.installSkipped === true
             ? 'Scaffolded'
             : 'Installed scaffold'
+    const templateVerifiedSuffix =
+      parsed.ok === false
+        ? ' (scaffold failed)'
+        : isScaffoldVerified(parsed.verified)
+          ? ' (typecheck+lint+build passed)'
+          : parsed.installSkipped === true
+            ? ' (dependencies not installed yet)'
+            : ''
     const dbMigrationsReady = isSqlite ? 'SQLITE_PATH api/data/app.db' : 'DATABASE_URL'
     const dbApiRule = isSqlite
       ? 'DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO: SQLite rejects NOW();ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction. Tests: per-it() tmpdir SQLITE_PATH(reset env;arr[0]?.id);srv=await create(0)(../server.js;returns http.Server);closeDefaultPool() \'@molecule/api-database-sqlite\';'
@@ -395,17 +428,22 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       : isStatic
         ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
         : isTemplate
-          ? 'Complete template app (typecheck+lint+build passed). Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
+          ? `Complete template app${templateVerifiedSuffix}. Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).`
           : hasAuth
             ? `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/DB/browser-only CSRF/no-store),JWT,migrations(${dbMigrationsReady};users(id,email,username,name,bio,avatar,createdAt,updatedAt)),auth(POST /users, POST /users/log-in->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200,Bearer+cookie),Login/Signup/Header/UserMenu/AuthGuard,UI/i18n/query/vitest. Never auto-seed demo rows on boot.`
             : `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/DB/browser-only CSRF/no-store),migrations(${dbMigrationsReady}),Header/AppLayout,UI/i18n/query/vitest(no auth/login scaffolded). Never auto-seed demo rows on boot.`
     const uiApiCheatSheet =
       "cm.flex/cm.grid/cm.container({size})/cm.sp/cm.w/cm.h/cm.textSize/cm.fontWeight/cm.textColor/cm.bgColor/cm.borderColor/cm.borderWidth/cm.cornerRadius/cm.when; Button(variant,color,size,loading)/Input(leftElement,rightElement)/Textarea/Select(onValueChange,options;Textarea supports rows,maxLength)/Card(variant:'elevated'|'outlined'|'filled',padding)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)/Modal(open,onClose,title,footer)/Pagination(page,totalPages,onChange)/FormField(label,error,required)."
-    const hasE2E = Boolean(
+    const hasPlaywrightConfig = Boolean(
       projectPath &&
       (existsSync(join(projectPath, 'app', 'playwright.config.ts')) ||
         existsSync(join(projectPath, 'playwright.config.ts'))),
     )
+    const hasPlaywrightDep =
+      manifestSets.length === 0 ||
+      effectivePkgs.has('@playwright/test') ||
+      effectivePkgs.has('playwright')
+    const hasE2E = hasPlaywrightConfig && hasPlaywrightDep
     const e2ePolicyNote = hasE2E
       ? 'Playwright E2E is configured: run browser specs via check_project({ steps: "e2e" }) when browser E2E verification was requested.'
       : 'No Playwright/dev-server curls.'

@@ -2451,16 +2451,42 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               /(?:initialEntries\s*[:=]\s*\{?\s*\[[^\]]*\]|(?:pushState|replaceState|navigate)\s*\([^)]*\))/g,
             ) ?? []),
           ]
-          // Resolve per-file helper functions wrapping `initialEntries={[param]}` (block or arrow body).
+          // Resolve local and cross-file imported helper functions wrapping `initialEntries={[param]}`.
+          const helperRe =
+            /(?:(?:async\s+)?function\s+(\w+)|(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?)\s*\(\s*(\w+)[^)]*\)(?:[^{=>]*=>|[^{]*\{)[\s\S]{0,600}?initialEntries\s*[:=]\s*\{?\s*\[\s*\3\b/g
+          const exportedHelpers = new Set<string>()
+          const localHelpersByFile = new Map<string, Set<string>>()
           for (const entry of uiTestEntries) {
             const fileHelpers = new Set<string>()
-            for (const hm of entry.src.matchAll(
-              /(?:(?:async\s+)?function\s+(\w+)|(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?)\s*\(\s*(\w+)[^)]*\)(?:[^{=>]*=>|[^{]*\{)[\s\S]{0,600}?initialEntries\s*[:=]\s*\{?\s*\[\s*\3\b/g,
-            )) {
+            for (const hm of entry.src.matchAll(helperRe)) {
               const fnName = hm[1] ?? hm[2]
-              if (fnName) fileHelpers.add(fnName)
+              if (!fnName) continue
+              fileHelpers.add(fnName)
+              const before = entry.src.slice(Math.max(0, (hm.index ?? 0) - 24), hm.index ?? 0)
+              if (
+                /\bexport\s+(?:default\s+)?$/.test(before) ||
+                new RegExp(`\\bexport\\s*\\{[^}]*\\b${fnName}\\b`).test(entry.src)
+              ) {
+                exportedHelpers.add(fnName)
+              }
             }
-            for (const fnName of fileHelpers) {
+            localHelpersByFile.set(entry.file, fileHelpers)
+          }
+          for (const entry of uiTestEntries) {
+            const activeHelpers = new Set(localHelpersByFile.get(entry.file) ?? [])
+            for (const fnName of exportedHelpers) {
+              const aliasMatch = new RegExp(
+                `\\bimport\\s*\\{[^}]*\\b${fnName}\\s+as\\s+(\\w+)`,
+              ).exec(entry.src)
+              if (aliasMatch?.[1]) {
+                activeHelpers.add(aliasMatch[1])
+              } else if (
+                new RegExp(`\\bimport\\s+(?:\\{[^}]*\\b${fnName}\\b|${fnName}\\b)`).test(entry.src)
+              ) {
+                activeHelpers.add(fnName)
+              }
+            }
+            for (const fnName of activeHelpers) {
               const callRe = new RegExp(`\\b${fnName}\\s*\\([^)]*\\)`, 'g')
               navSnippets.push(...(entry.src.match(callRe) ?? []))
             }

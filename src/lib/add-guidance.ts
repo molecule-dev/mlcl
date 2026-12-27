@@ -162,20 +162,19 @@ export function providerDeclarations(
   return out
 }
 
-/** Count `@molecule/*` package imports in a Quick Start that are absent from `installed`. */
-function missingMoleculeImports(quickStart: string, installed: ReadonlySet<string>): number {
-  let missing = 0
-  for (const match of quickStart.matchAll(/from\s+['"](@molecule\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g)) {
-    if (!installed.has(match[1])) missing++
-  }
-  return missing
+/** Extract `@molecule/*` package imports referenced by a Quick Start snippet. */
+function moleculeImportsIn(quickStart: string): string[] {
+  return [...quickStart.matchAll(/from\s+['"](@molecule\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g)].map(
+    (m) => m[1],
+  )
 }
 
 /**
  * Pick the most helpful Quick Start for an added package: prefer the provider's own Quick Start
  * when it has fewer missing `@molecule/*` imports against `installed` (e.g. a provider that uses
- * installed OpenAI/DeepSeek instead of a core example naming an uninstalled vendor) or when the
- * core has no Quick Start.
+ * installed OpenAI/DeepSeek instead of a core example naming an uninstalled vendor), or when the
+ * core Quick Start demonstrates a different sibling provider for the same core while the added
+ * provider's Quick Start demonstrates itself.
  */
 function selectQuickStart(
   name: string,
@@ -186,11 +185,20 @@ function selectQuickStart(
   const coreQs = registry.packages[api]?.quickStart
   if (!coreQs) return { source: api, quickStart: undefined }
   const providerQs = name !== api ? registry.packages[name]?.quickStart : undefined
-  if (!providerQs || installed.length === 0) return { source: api, quickStart: coreQs }
+  if (!providerQs) return { source: api, quickStart: coreQs }
   const installedSet = new Set([...installed, name, api])
-  const coreMissing = missingMoleculeImports(coreQs, installedSet)
-  const providerMissing = missingMoleculeImports(providerQs, installedSet)
+  const coreImports = moleculeImportsIn(coreQs)
+  const providerImports = moleculeImportsIn(providerQs)
+  const coreMissing = coreImports.filter((pkg) => !installedSet.has(pkg)).length
+  const providerMissing = providerImports.filter((pkg) => !installedSet.has(pkg)).length
   if (coreMissing > 0 && providerMissing < coreMissing) {
+    return { source: name, quickStart: providerQs }
+  }
+  const coreUsesDifferentSibling = coreImports.some(
+    (pkg) => pkg !== api && pkg !== name && registry.packages[pkg]?.implements === api,
+  )
+  const providerUsesSelf = providerImports.includes(name)
+  if (providerMissing <= coreMissing && coreUsesDifferentSibling && providerUsesSelf) {
     return { source: name, quickStart: providerQs }
   }
   return { source: api, quickStart: coreQs }

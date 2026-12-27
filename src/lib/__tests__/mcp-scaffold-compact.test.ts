@@ -640,8 +640,70 @@ describe('compactScaffoldResult', () => {
       ) as { editPoints: { verify: string } }
       expect(withE2E.editPoints.verify).toContain('Playwright E2E is configured')
       expect(withE2E.editPoints.verify).not.toContain('No Playwright/dev-server curls')
+
+      writeFileSync(
+        join(e2eDir, 'app', 'package.json'),
+        JSON.stringify({ name: 'blog-app', dependencies: { react: '19.0.0' } }),
+      )
+      const withoutPlaywrightDep = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            path: e2eDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+        ),
+      ) as { editPoints: { verify: string } }
+      expect(withoutPlaywrightDep.editPoints.verify).not.toContain('Playwright E2E is configured')
+      expect(withoutPlaywrightDep.editPoints.verify).toContain('No Playwright/dev-server curls')
     } finally {
       rmSync(e2eDir, { recursive: true, force: true })
+    }
+
+    const pgTplDir = mkdtempSync(join(tmpdir(), 'scaffold-compact-pg-tpl-'))
+    try {
+      mkdirSync(join(pgTplDir, 'api'), { recursive: true })
+      writeFileSync(
+        join(pgTplDir, 'api', 'package.json'),
+        JSON.stringify({
+          name: 'blog-api',
+          dependencies: { '@molecule/api-database-postgresql': '1.4.7' },
+        }),
+      )
+      const unverifiedTpl = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            path: pgTplDir,
+            template: 'blog',
+            type: 'full-stack',
+            framework: 'react',
+            packages: [],
+          }),
+        ),
+      ) as { trust: string; editPoints: { verify: string } }
+      expect(unverifiedTpl.trust).not.toContain('typecheck+lint+build passed')
+      expect(unverifiedTpl.editPoints.verify).toContain('DATABASE_URL')
+      expect(unverifiedTpl.editPoints.verify).not.toContain('SQLITE_PATH')
+
+      const verifiedTpl = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            path: pgTplDir,
+            template: 'blog',
+            type: 'full-stack',
+            framework: 'react',
+            verified: { typecheck: 'passed', lint: 'passed', build: 'passed' },
+            packages: [],
+          }),
+        ),
+      ) as { trust: string }
+      expect(verifiedTpl.trust).toContain('typecheck+lint+build passed')
+    } finally {
+      rmSync(pgTplDir, { recursive: true, force: true })
     }
     expect(pg.trust).not.toContain('SQLITE_PATH')
     expect(pg.editPoints.api).not.toContain('SQLite rejects NOW()')
