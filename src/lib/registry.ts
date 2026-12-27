@@ -957,7 +957,26 @@ export const RAW_REGISTRY_CACHE_LIMIT = 4
  * write: the sync-registry subcommands mutate it and then writeFileSync the
  * file (mtime changes → fresh parse next call). Every other caller only reads.
  */
-const rawRegistryCache = new Map<string, { key: string; registry: Registry }>()
+/** A registry package entry with optional overlap metadata (`supersedes`). */
+export type RegistryPackage = RegistryEntry & { supersedes?: string[] }
+
+const rawRegistryCache = new Map<
+  string,
+  { key: string; registry: Registry; supersedes: Map<string, string[]> }
+>()
+
+function extractSupersedesMap(rawJson: unknown): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  if (!isRecord(rawJson) || !isRecord(rawJson.packages)) return out
+  for (const [pkgName, entry] of Object.entries(rawJson.packages)) {
+    if (!isRecord(entry) || !Array.isArray(entry.supersedes)) continue
+    const list = entry.supersedes.filter(
+      (item): item is string => typeof item === 'string' && item.length > 0,
+    )
+    if (list.length > 0) out.set(pkgName, list)
+  }
+  return out
+}
 
 /**
  * The cache key that identifies one STATE of a registry file.
@@ -994,7 +1013,11 @@ function registryCacheKey(stat: { mtimeNs: bigint; size: bigint; ino: bigint }):
  * @param path - Registry file path (already resolved from the env override).
  * @returns The parsed registry, and whether the file existed.
  */
-function rawRegistryAt(path: string): { registry: Registry; present: boolean } {
+function rawRegistryAt(path: string): {
+  registry: Registry
+  present: boolean
+  supersedes: Map<string, string[]>
+} {
   let stat: { mtimeNs: bigint; size: bigint; ino: bigint }
   try {
     stat = statSync(path, { bigint: true })
@@ -1007,18 +1030,43 @@ function rawRegistryAt(path: string): { registry: Registry; present: boolean } {
     // here an EMPTY registry — loadToolchain scaffolds without its pins and
     // getMoleculeVersion reports the 1.0.0 fallback — silently, where the
     // failure is the real answer.
-    return { registry: { version: 1, packages: {} }, present: false }
+    return { registry: { version: 1, packages: {} }, present: false, supersedes: new Map() }
   }
   const key = registryCacheKey(stat)
   const hit = rawRegistryCache.get(path)
-  if (hit && hit.key === key) return { registry: hit.registry, present: true }
-  const registry = RegistrySchema.parse(JSON.parse(readFileSync(path, 'utf-8')))
+  if (hit && hit.key === key) {
+    return { registry: hit.registry, present: true, supersedes: hit.supersedes }
+  }
+  const parsedJson = JSON.parse(readFileSync(path, 'utf-8')) as unknown
+  const supersedes = extractSupersedesMap(parsedJson)
+  const registry = RegistrySchema.parse(parsedJson)
   if (rawRegistryCache.size >= RAW_REGISTRY_CACHE_LIMIT && !rawRegistryCache.has(path)) {
     const oldest = rawRegistryCache.keys().next().value
     if (oldest !== undefined) rawRegistryCache.delete(oldest)
   }
-  rawRegistryCache.set(path, { key, registry })
-  return { registry, present: true }
+  rawRegistryCache.set(path, { key, registry, supersedes })
+  return { registry, present: true, supersedes }
+}
+
+/**
+ * Optional package names that `packageName` supersedes, as declared on its
+ * registry entry (`supersedes?: string[]`).
+ */
+export function packageSupersedes(packageName: string, registry?: Registry): string[] {
+  if (registry) {
+    const entry = registry.packages[packageName] as RegistryPackage | undefined
+    return Array.isArray(entry?.supersedes)
+      ? entry.supersedes.filter(
+          (item): item is string => typeof item === 'string' && item.length > 0,
+        )
+      : []
+  }
+  const { registry: raw, supersedes } = rawRegistryAt(registryFilePath())
+  const fromEntry = (raw.packages[packageName] as RegistryPackage | undefined)?.supersedes
+  if (Array.isArray(fromEntry)) {
+    return fromEntry.filter((item): item is string => typeof item === 'string' && item.length > 0)
+  }
+  return supersedes.get(packageName) ?? []
 }
 
 /**

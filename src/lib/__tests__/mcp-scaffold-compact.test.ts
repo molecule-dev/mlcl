@@ -263,11 +263,22 @@ describe('compactScaffoldResult', () => {
         packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
       }),
     )
-    expect(raw.length).toBeLessThan(6000)
+    expect(raw.length).toBeLessThanOrEqual(5500)
     const out = JSON.parse(raw) as {
       trust: string
+      contracts?: { header: string; forms: string; pagination: string }
       editPoints: { app: string; verify: string }
     }
+    expect(out.contracts?.header).toContain('<AppHeader')
+    expect(out.contracts?.header).toContain('@molecule/app-header-react')
+    expect(out.contracts?.header).toContain('userMenu={<UserMenu />}')
+    expect(out.contracts?.header).toContain('custom <nav>')
+    expect(out.contracts?.header).toContain('themeToggle={null}')
+    expect(out.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
+    expect(out.contracts?.forms).toContain('@molecule/app-ui-react')
+    expect(out.contracts?.pagination).toContain('<Pagination')
+    expect(out.contracts?.pagination).toContain('useListRoute()')
+    expect(out.contracts?.pagination).toContain('never useState(1)')
     expect(out.trust).toContain('browser-only CSRF')
     expect(out.trust).toContain('Scripts: npm run dev')
     expect(out.trust).toContain('npm start (serves app/dist)')

@@ -776,4 +776,38 @@ describe('search capability and symbol relevance', () => {
     // Framework-only symbol (no -html counterpart) keeps React first.
     expect(names('useProfileForm')[0]).toBe('@molecule/app-react')
   })
+
+  it('ranks @molecule/api-resource-article #1 for "blog posts" and top 3 for "posts" without prefix pollution from postgres/posthog/postmark', () => {
+    const entries = packages.map(toSearchEntry)
+    const multi = searchPackages(entries, 'blog posts publishing tags comments', {
+      stack: 'api',
+      appFrameworks,
+      limit: 6,
+    }).map((hit) => hit.name)
+    expect(multi[0]).toBe('@molecule/api-resource-article')
+    expect(multi.some((name) => /post(?:gres|hog|mark)/.test(name))).toBe(false)
+
+    const blogPosts = searchPackages(entries, 'blog posts', {
+      stack: 'api',
+      appFrameworks,
+      limit: 6,
+    }).map((hit) => hit.name)
+    expect(blogPosts[0]).toBe('@molecule/api-resource-article')
+    expect(blogPosts.some((name) => /post(?:gres|hog|mark)/.test(name))).toBe(false)
+
+    const posts = searchPackages(entries, 'posts', {
+      stack: 'api',
+      appFrameworks,
+      limit: 6,
+    }).map((hit) => hit.name)
+    expect(posts.slice(0, 3)).toContain('@molecule/api-resource-article')
+    expect(posts.some((name) => /post(?:gres|hog|mark)/.test(name))).toBe(false)
+
+    // Explicit controls stay #1.
+    expect(names('posthog')[0]).toBe('@molecule/api-analytics-posthog')
+    expect(names('sqlite')[0]).toBe('@molecule/api-database-sqlite')
+    expect(names('logger')[0]).toBe('@molecule/api-logger')
+    expect(names('SQL database')[0]).toBe('@molecule/api-database')
+    expect(names('stripe billing')[0]).toBe('@molecule/api-payments-stripe')
+  })
 })

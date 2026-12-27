@@ -38,7 +38,12 @@ import {
   renderSkillIndex,
   writeAgentSkillFiles,
 } from './agent-skills.js'
-import { writeAppLocaleLoaders, writeAppLocaleTypes } from './app-locales.js'
+import {
+  supportsOfferedSetupEntry,
+  writeAppLocaleLoaders,
+  writeAppLocaleTypes,
+  writeAppPackageLocalesOffline,
+} from './app-locales.js'
 import {
   type AuthContract,
   authContractFromRegistry,
@@ -66,6 +71,7 @@ import { isExactVersion } from './exact-version.js'
 import { collectSecrets } from './features.js'
 import { formatGeneratedSource, sortImportStatements } from './format.js'
 import type { InferredMetadata } from './infer.js'
+import { generateI18nDefaultSetupBond, installedLocaleBonds } from './injector.js'
 import { injectLogo } from './logo-injector.js'
 import { ensureMigrateRunnerImports, refreshMigrateRunnerForManifest } from './migrate-runner.js'
 import {
@@ -3022,6 +3028,9 @@ export async function copyTemplateInstance(
   // Writing the registry-computed closure into the manifest makes the install
   // correct under ANY npm flags and any installer.
   await ensureMoleculePeerClosure(destDir)
+  if (options.locales && options.locales.length > 0) {
+    await wireTemplateManagedLocales(destDir, options.locales)
+  }
   await stampCapabilityBondHeaders(destDir)
   await stampTemplateAuthConfigGuidance(destDir)
   if (authContract && !isDefaultAuthContract(authContract)) {
@@ -3029,6 +3038,86 @@ export async function copyTemplateInstance(
   }
   await stampCapabilitySourceHeaders(destDir)
   return envLeftToSet
+}
+
+/**
+ * Wire managed per-language locale modules for a flagship template scaffolded with explicit
+ * `--locales` (e.g. `--locales en`), replacing the all-79-language `/loader.js` bond imports
+ * with direct imports of only the requested languages.
+ */
+async function wireTemplateManagedLocales(
+  destDir: string,
+  locales: readonly string[],
+): Promise<void> {
+  const appDir = join(destDir, 'app')
+  const appManifestPath = join(appDir, 'package.json')
+  if (!existsSync(appManifestPath)) return
+
+  const pkg = JSON.parse(await readFile(appManifestPath, 'utf8')) as {
+    dependencies?: Record<string, string>
+    devDependencies?: Record<string, string>
+    molecule?: Record<string, unknown>
+  }
+  pkg.molecule = { ...(pkg.molecule ?? {}), locales: [...locales] }
+  await writeFile(appManifestPath, JSON.stringify(pkg, null, 2) + '\n')
+
+  const setupPackage = '@molecule/app-i18n-default'
+  const allDeps: Record<string, string> = {
+    ...(pkg.devDependencies ?? {}),
+    ...(pkg.dependencies ?? {}),
+  }
+  const setupVersion = allDeps[setupPackage]
+  const localesDir = join(appDir, 'src', 'locales')
+  const i18nBondPath = join(appDir, 'src', 'bonds', 'i18n-default.ts')
+  if (
+    !setupVersion ||
+    !existsSync(localesDir) ||
+    !existsSync(i18nBondPath) ||
+    !locales.every((code) => existsSync(join(localesDir, code, 'ui.ts')))
+  ) {
+    return
+  }
+
+  const bondSource = await readFile(i18nBondPath, 'utf8')
+  if (!/\bsetupI18nDefault\b/.test(bondSource) || !bondSource.includes(setupPackage)) return
+
+  const resolveLocalPackage = async (name: string): Promise<string | null> => {
+    for (const base of [appDir, destDir]) {
+      const candidate = join(base, 'node_modules', name)
+      if (existsSync(join(candidate, 'package.json'))) return candidate
+    }
+    return null
+  }
+
+  let offered: string | undefined
+  const localSetupDir = await resolveLocalPackage(setupPackage)
+  if (localSetupDir) {
+    const setupManifest = JSON.parse(readFileSync(join(localSetupDir, 'package.json'), 'utf8')) as {
+      exports?: Record<string, unknown>
+    }
+    if (setupManifest.exports?.['./offered.js']) offered = `${setupPackage}/offered.js`
+  } else if (supportsOfferedSetupEntry(setupVersion)) {
+    offered = `${setupPackage}/offered.js`
+  }
+
+  const bindings = Object.keys(allDeps)
+  const managedBonds = installedLocaleBonds(bindings, 'app', offered ? undefined : setupPackage)
+  await writeAppLocaleLoaders(localesDir, locales)
+  await writeAppPackageLocalesOffline(localesDir, locales, managedBonds, resolveLocalPackage)
+
+  const rewrittenBond = generateI18nDefaultSetupBond(
+    undefined,
+    setupPackage,
+    'i18nProvider',
+    'I18nDefault',
+    bindings,
+    'vite',
+    { primary: locales[0], offered },
+  )
+  await writeFile(
+    i18nBondPath,
+    await formatGeneratedSource(sortImportStatements(rewrittenBond, i18nBondPath), i18nBondPath),
+  )
 }
 
 /** The `@molecule/*` packages an app's e2e setup imports (see {@link ensureE2EManifest}). */

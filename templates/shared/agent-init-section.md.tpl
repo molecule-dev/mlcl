@@ -4,12 +4,14 @@
 
 **Before you build a capability**
 
-1. **Inspect.** Use `search_packages` (`limit: 6`) or `{{CLI_COMMAND}} search <capability>` (top hits include `exports` + Quick Starts, usually enough to code directly). Only grep `## Declared capability map` in the project's AGENTS.md when present or call `read_package_doc` (`packages`/`sections`/`search`) if `tsc` or tests hit a missing signature or you need to reconfigure a wired package.
+1. **Inspect.** Use `search_packages` (`limit: 6`) or `{{CLI_COMMAND}} search <capability>` (top hits include `exports` + Quick Starts, usually enough to code directly). Only grep `## Declared capability map` in the project's AGENTS.md when present (and its linked `.agents/skills/capability-first/references/declared-capabilities.md` for full wiring details) or call `read_package_doc` (`packages`/`sections`/`search`) if `tsc` or tests hit a missing signature or you need to reconfigure a wired package.
 2. **Reuse.** Trust and compose `@molecule/*` packages and UI components (`children`, compound sub-components, `className`) directly instead of hand-rolling replacements.
 3. **Adapt.** Fix real gaps in the owning package or bond.
 4. **Create only for a reusable gap.** Put interfaces in a core package and vendor wiring in `src/bonds/`; single-use helpers and one-off scripts stay local. When a reusable package, component, or provider is missing after searching, call `report_capability_gap` (`{{CLI_COMMAND}} gap report <slug>`, generic name, no PII; `{{CLI_COMMAND}} telemetry off` opts out).
 
 **Adding, swapping, or pruning packages:** `add_package` (`names` batch/`name`/`query`) or `{{CLI_COMMAND}} add @molecule/<name> --inject` (call generated `setupBonds()`/`setupProviders()` once at startup); swap vendors with `swap_provider` or `{{CLI_COMMAND}} swap @molecule/<new-provider>`; remove unused `@molecule/*` packages directly via `remove_package` (`unused: true`) or `{{CLI_COMMAND}} remove --unused`.
+
+**Long-running MCP tools:** scaffold_project, add_package, remove_package, and check_project take 10 to 60 seconds; let the call block to completion instead of polling.
 
 **Starting a new app:**
 

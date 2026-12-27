@@ -567,4 +567,118 @@ describe('read_package_doc MCP search consumers', () => {
     expect(byBullet.doc).toContain('Model header (`Model: gpt-5`)')
     expect(byBullet.doc).not.toContain('Apache-2.0')
   })
+
+  it('groups multiple matching lines within one README section under a single header and caps api-database multi-term headers', () => {
+    const twelveLineSection = [
+      '# Database Guide',
+      '',
+      '## Transaction Handling',
+      'Line 1: start a transaction with withTransaction().',
+      'Line 2: plain context between hits.',
+      'Line 3: nested calls share the active transaction.',
+      'Line 4: another context line.',
+      'Line 5: throwing rolls back the transaction.',
+      'Line 6: returning commits the transaction.',
+      'Line 7: pool queries join automatically.',
+      'Line 8: connections release on completion.',
+      'Line 9: read getActiveTransaction() inside bonds.',
+      'Line 10: end of compact section.',
+    ].join('\n')
+    const grouped = searchPackageDoc(twelveLineSection, ['transaction'])
+    const sectionHeaders = grouped.doc.match(/^README\.md:\d+/gm) ?? []
+    expect(sectionHeaders).toHaveLength(1)
+    expect(grouped.doc).toContain('section "Transaction Handling"')
+    expect(grouped.doc).toContain('Line 1: start a transaction')
+    expect(grouped.doc).toContain('Line 9: read getActiveTransaction()')
+
+    // Real @molecule/api-database README with ['transaction', 'query'] must emit <= 6 section headers total.
+    const realDb = searchPackageDoc(realReadme('api-database'), ['transaction', 'query'])
+    const dbHeaders = realDb.doc.match(/^README\.md:\d+/gm) ?? []
+    expect(dbHeaders.length).toBeGreaterThan(0)
+    expect(dbHeaders.length).toBeLessThanOrEqual(6)
+    expect(realDb.doc).toMatch(/transaction/i)
+    expect(realDb.doc).toMatch(/query/i)
+  })
+
+  it('skips Installation, Dependencies, and License boilerplate for plain words while keeping explicit package/install/dependency queries', () => {
+    const readme = [
+      '# Example Resource',
+      '',
+      '## Installation',
+      '```sh',
+      'npm install @molecule/api-migration-tool',
+      '```',
+      '',
+      '## Runtime Dependencies',
+      '- `@molecule/api-migration-core`',
+      '- `@molecule/api-migration-pg`',
+      '- `@molecule/api-migration-sqlite`',
+      '- `@molecule/api-migration-runner`',
+      '',
+      '## Peer Dependencies',
+      '- `@molecule/api-migration-peer`',
+      '',
+      '## Dev Dependencies',
+      '- `@molecule/api-migration-dev`',
+      '',
+      '## License',
+      'Apache-2.0 migration notice',
+      '',
+      '## Schema Upgrades',
+      'Run `mlcl db migrate` to apply ordered SQL migration files.',
+    ].join('\n')
+
+    const plain = searchPackageDoc(readme, ['migration'])
+    expect(plain.doc).toContain('section "Schema Upgrades"')
+    expect(plain.doc).not.toContain('section "Runtime Dependencies"')
+    expect(plain.doc).not.toContain('section "Peer Dependencies"')
+    expect(plain.doc).not.toContain('section "Dev Dependencies"')
+    expect(plain.doc).not.toContain('section "Installation"')
+    expect(plain.doc).not.toContain('section "License"')
+
+    // Explicit scoped package name and install/dependencies queries still match boilerplate sections.
+    expect(searchPackageDoc(readme, ['@molecule/api-migration-core']).doc).toContain(
+      'section "Runtime Dependencies"',
+    )
+    expect(searchPackageDoc(readme, ['install']).doc).toContain('section "Installation"')
+    expect(searchPackageDoc(readme, ['dependencies']).doc).toContain(
+      'section "Runtime Dependencies"',
+    )
+  })
+
+  it('allocates multi-term budgets fairly round-robin so verbose early terms never starve later terms into Omitted', () => {
+    const terms = ['createArticle', 'listArticles', 'updateArticle', 'deleteArticle', 'popularTags']
+    const makeFn = (name: string): string =>
+      [
+        '/**',
+        ` * Execute ${name} against the bonded DataStore.`,
+        ' * Handles validation, ownership checks, timestamps, and pagination.',
+        ' */',
+        `export declare function ${name}(input: Record<string, unknown>): Promise<unknown>;`,
+      ].join('\n')
+    // Verbose module JSDoc mentioning term 1 repeatedly would previously consume 3,400 chars
+    // under term 1 and starve terms 2..5 into "Omitted".
+    const noisyModuleDoc = [
+      '/**',
+      ...Array.from(
+        { length: 40 },
+        (_, i) => ` * Module guide line ${i}: call createArticle and createArticleHandlers safely.`,
+      ),
+      ' */',
+      'export declare const createArticleHandlers: () => Record<string, unknown>;',
+    ].join('\n')
+    const declarations = [
+      { path: 'dist/service.d.ts', text: terms.map(makeFn).join('\n\n') },
+      { path: 'dist/index.d.ts', text: noisyModuleDoc },
+    ]
+    const result = searchPackageDoc(
+      '# Articles\n\n## API\nUse createArticle.\n',
+      terms,
+      declarations,
+    )
+    expect(result.doc).not.toContain('Omitted')
+    for (const term of terms) {
+      expect(result.doc).toContain(`export declare function ${term}(`)
+    }
+  })
 })

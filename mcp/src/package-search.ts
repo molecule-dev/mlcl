@@ -523,8 +523,8 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     /^[\p{Ll}\p{N}]+$/u.test(q.trim()) &&
     ownWords.length === 1 &&
     sameWord(query, ownWords[0])
-  if (exactSymbol || namesPackage || (entry.category && phrase(entry.category) === query))
-    score += 160
+  if (namesPackage) score += 170
+  else if (exactSymbol || (entry.category && phrase(entry.category) === query)) score += 160
   const rawQueryWords = query ? query.split(' ') : []
   const uniqueQueryWords: string[] = []
   for (const word of rawQueryWords) {
@@ -538,26 +538,22 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
   } else {
     const queryWords = uniqueQueryWords
     if (hints.includes(query)) score += 120
+    // A full multi-word intentHint present in the query OR an exact query phrase inside the
+    // package's own name/category/label/description (or capability words in any order) is
+    // stronger evidence than the query appearing as a sub-phrase inside a more specific hint
+    // (e.g. "blog posts" inside "provenance of a blog post" or "markdown blog posts").
     else if (
-      hints.some(
-        (hint) =>
-          hint.includes(' ') && (containsPhrase(query, hint) || containsPhrase(hint, query)),
-      )
-    )
-      score += 80
-    // A name holding every word of the query in any order (`resource-user` for "user resource")
-    // is as strong as a field holding the phrase: the user resource's locale bond, whose
-    // description holds "user resource", led that query.
-    else if (
+      hints.some((hint) => hint.includes(' ') && containsPhrase(query, hint)) ||
       [name, entry.category, entry.label, entry.description].some(
         (field) => field && containsPhrase(phrase(field), query),
       ) ||
       queryWords.every((word) => capabilityWords.some((other) => sameWord(word, other)))
     )
-      score += 60
+      score += 80
+    else if (hints.some((hint) => hint.includes(' ') && containsPhrase(hint, query))) score += 65
     // Non-adjacent multi-word hint coverage: when a multi-capability query contains all substantive
     // words of a package's multi-word intentHint (e.g. "blog publishing" inside
-    // "blog posts publishing tags comments"), award strong hint evidence below contiguous phrase (+80)
+    // "blog posts publishing tags comments"), award strong hint evidence below contiguous phrase
     // and above a single name word (+20).
     else if (
       hints.some((hint) => {
@@ -583,51 +579,63 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     )
       score += 30
   }
-  // Score exact/morphological word matches higher than word-start prefix matches (len >= 4) so
-  // short prefixes like "post" never tie or outrank real capability matches via PostgreSQL/PostHog/Postmark.
-  const fieldMatch = (forms: string[], tok: string): { score: number; exactIdentity: boolean } => {
-    const matchLevel = (text: string | undefined): 0 | 1 | 2 => {
+  const isStrongPrefix = (form: string, word: string): boolean =>
+    word.startsWith(form) &&
+    (form.length >= 5 || (form.length >= 4 && form.length / word.length >= 0.6))
+  const descLead = entry.description?.split(/[:—–.(]|\s-\s/)[0]
+  // Score exact surface-form word matches above morphological inflections, and tighten word-start
+  // prefix matches (len >= 5 or prefix ratio >= 0.6) so short prefixes like "post" never match
+  // unrelated provider names like PostgreSQL/PostHog/Postmark.
+  const fieldMatch = (
+    forms: string[],
+    tok: string,
+  ): { score: number; exactIdentity: boolean; exactDescLead: boolean } => {
+    const matchLevel = (text: string | undefined): 0 | 1 | 2 | 3 => {
       if (text === undefined) return 0
       const lower = text.toLowerCase()
       const textWords = lower.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-      let best: 0 | 1 | 2 = 0
+      let best: 0 | 1 | 2 | 3 = 0
       for (const form of forms) {
         if (form.includes('-')) {
-          if (lower.includes(form)) return 2
+          if (lower.includes(form)) return 3
           continue
         }
         for (const word of textWords) {
-          if (sameWord(word, form)) return 2
-          if (form.length >= 4 && word.startsWith(form)) best = 1
+          if (word === tok) return 3
+          if (sameWord(word, form)) best = best < 2 ? 2 : best
+          else if (isStrongPrefix(form, word)) best = best < 1 ? 1 : best
         }
       }
       return best
     }
     const catLevel = matchLevel(entry.category)
-    let hintLevel: 0 | 1 | 2 = 0
+    let hintLevel: 0 | 1 | 2 | 3 = 0
     for (const h of entry.intentHints ?? []) {
       const hLower = h.toLowerCase()
       if (hLower.length >= 4 && tok.includes(hLower)) {
-        hintLevel = 2
+        hintLevel = 3
         break
       }
       const level = matchLevel(h)
       if (level > hintLevel) hintLevel = level
-      if (hintLevel === 2) break
+      if (hintLevel === 3) break
     }
     const descLevel = matchLevel(entry.description)
+    const descLeadLevel = descLevel === 3 ? matchLevel(descLead) : 0
     const labelLevel = matchLevel(entry.label)
     return {
       score:
-        (catLevel === 2 ? 8 : catLevel === 1 ? 3 : 0) +
-        (hintLevel === 2 ? 6 : hintLevel === 1 ? 2 : 0) +
-        (descLevel === 2 ? 3 : descLevel === 1 ? 1 : 0) +
-        (labelLevel === 2 ? 3 : labelLevel === 1 ? 1 : 0),
-      exactIdentity: catLevel === 2 || hintLevel === 2,
+        (catLevel >= 2 ? 8 : catLevel === 1 ? 3 : 0) +
+        (hintLevel === 3 ? 6 : hintLevel === 2 ? 4 : hintLevel === 1 ? 1 : 0) +
+        (descLevel === 3 ? 4 : descLevel === 2 ? 3 : descLevel === 1 ? 1 : 0) +
+        (labelLevel === 3 ? 4 : labelLevel === 2 ? 3 : labelLevel === 1 ? 1 : 0),
+      exactIdentity: catLevel >= 2 || hintLevel >= 2,
+      exactDescLead: descLeadLevel === 3,
     }
   }
   const fieldScore = (forms: string[], tok: string): number => fieldMatch(forms, tok).score
   let exactIdentityTokens = 0
+  let matchedDescLead = false
   for (const tok of tokens) {
     const forms = wordForms(tok)
     const slugWords = tok.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
@@ -657,17 +665,19 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     } else if (matchesSlugInName) {
       score += 40 + slugWords.reduce((sum, word) => sum + fieldScore(wordForms(word), word), 0)
       exactNameHit = true
-    } else if (
-      forms.some((form) => form.length >= 4 && nameWords.some((word) => word.startsWith(form)))
-    ) {
+    } else if (forms.some((form) => nameWords.some((word) => isStrongPrefix(form, word)))) {
       score += 5
     } else if (forms.some((form) => form.length >= 5 && name.includes(form))) {
       score += 3
     }
     const fm = fieldMatch(forms, tok)
     score += fm.score
+    if (fm.exactDescLead) matchedDescLead = true
     if (exactNameHit || fm.exactIdentity) exactIdentityTokens++
   }
+  // Reward an exact surface-form match in the opening definition clause of the package's own
+  // description (once per package so long multi-word descriptions never outweigh name matches).
+  if (matchedDescLead) score += 3
   // Reward matching multiple distinct query concepts across structured identity fields
   // (name, category, intentHints) so genuine multi-term capability matches outrank single-term hits.
   if (exactIdentityTokens >= 2) {

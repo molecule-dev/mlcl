@@ -414,4 +414,66 @@ describe('offline npm template locales', () => {
     },
     60_000,
   )
+
+  it('wires managed per-language locale modules and offered i18n setup when static-site is copied with --locales', async () => {
+    const f = fixture()
+    const source = join(ROOT, 'templates/apps/static-site')
+    const enDest = join(f.dir, 'static-en')
+    await copyTemplateInstance(source, enDest, 'docs-site', {}, undefined, {
+      templatesRoot: join(ROOT, 'templates'),
+      locales: ['en'],
+    })
+
+    const appPkg = JSON.parse(readFileSync(join(enDest, 'app/package.json'), 'utf8')) as {
+      molecule?: { locales?: string[] }
+    }
+    expect(appPkg.molecule?.locales).toEqual(['en'])
+
+    expect(existsSync(join(enDest, 'app/src/locales/en/ui.ts'))).toBe(true)
+    expect(existsSync(join(enDest, 'app/src/locales/fr'))).toBe(false)
+    expect(existsSync(join(enDest, 'app/src/locales/project.ts'))).toBe(true)
+    expect(existsSync(join(enDest, 'app/src/locales/packages.ts'))).toBe(true)
+    expect(existsSync(join(enDest, 'app/src/locales/packages.en.ts'))).toBe(true)
+
+    const i18nBond = readFileSync(join(enDest, 'app/src/bonds/i18n-default.ts'), 'utf8')
+    const packagesIndex = readFileSync(join(enDest, 'app/src/locales/packages.ts'), 'utf8')
+    const packagesEn = readFileSync(join(enDest, 'app/src/locales/packages.en.ts'), 'utf8')
+    const projectTs = readFileSync(join(enDest, 'app/src/locales/project.ts'), 'utf8')
+
+    expect(i18nBond).toContain("from '@molecule/app-i18n-default/offered.js'")
+    expect(i18nBond).toContain("from '../locales/packages.js'")
+    expect(i18nBond).toContain("from '../locales/project.js'")
+    expect(i18nBond).toContain('export const i18nProvider =')
+    expect(i18nBond).toContain('export function setupI18nDefault()')
+    expect(i18nBond).not.toContain('/loader.js')
+
+    expect(packagesIndex).not.toContain('/loader.js')
+    expect(packagesIndex).toContain("en: () => import('./packages.en.js')")
+    expect(packagesEn).toContain(
+      "import { en as commonLocales } from '@molecule/app-locales-common/en.js'",
+    )
+    expect(packagesEn).toContain("import { en as uiLocales } from '@molecule/app-locales-ui/en.js'")
+    expect(packagesEn).not.toContain('/loader.js')
+    expect(projectTs).toContain("import { ui as primaryUi } from './en/ui.js'")
+
+    // Multi-locale with hyphenated locale code maps zh-TW -> zhTW export identifier cleanly.
+    const multiDest = join(f.dir, 'static-multi')
+    await copyTemplateInstance(source, multiDest, 'docs-site', {}, undefined, {
+      templatesRoot: join(ROOT, 'templates'),
+      locales: ['en', 'zh-TW'],
+    })
+    const multiPkg = JSON.parse(readFileSync(join(multiDest, 'app/package.json'), 'utf8')) as {
+      molecule?: { locales?: string[] }
+    }
+    expect(multiPkg.molecule?.locales).toEqual(['en', 'zh-TW'])
+    expect(existsSync(join(multiDest, 'app/src/locales/zh-TW/ui.ts'))).toBe(true)
+    expect(existsSync(join(multiDest, 'app/src/locales/fr'))).toBe(false)
+    const packagesZhTw = readFileSync(join(multiDest, 'app/src/locales/packages.zh-TW.ts'), 'utf8')
+    const multiPackagesIndex = readFileSync(join(multiDest, 'app/src/locales/packages.ts'), 'utf8')
+    expect(packagesZhTw).toContain(
+      "import { zhTW as commonLocales } from '@molecule/app-locales-common/zh-TW.js'",
+    )
+    expect(multiPackagesIndex).toContain("'zh-TW': () => import('./packages.zh-TW.js')")
+    expect(multiPackagesIndex).not.toContain('/loader.js')
+  })
 })

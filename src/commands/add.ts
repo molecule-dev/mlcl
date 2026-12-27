@@ -12,8 +12,11 @@ import {
   addedDeclarations,
   afterAddGuidance,
   declaredNames,
+  extractResourceClientExports,
+  formatGeneratedResourceClientLine,
   installedPackageDir,
   providerDeclarations,
+  supersedesGuidanceLine,
 } from '../lib/add-guidance.js'
 import {
   apiRuntimeFlag,
@@ -943,6 +946,20 @@ export default class Add extends Command {
             ...(flags['no-install'] ? ['--no-install'] : []),
             ...guideTargets.flatMap((name) => ['--guide', name]),
           ])
+          // `inject --guide` skips `afterAddGuidance` for a second provider sharing the same
+          // core in one batch, so emit any supersedes overlap note for those skipped entries.
+          const injectGuideRegistry = getRawRegistry()
+          const seenInjectGuideApis = new Set<string>()
+          const installedNow = declaredNames(packageJson)
+          for (const name of guideTargets) {
+            const api = injectGuideRegistry.packages[name]?.implements ?? name
+            if (seenInjectGuideApis.has(api)) {
+              const overlap = supersedesGuidanceLine(name, installedNow)
+              if (overlap) this.log(overlap)
+            } else {
+              seenInjectGuideApis.add(api)
+            }
+          }
         } else {
           try {
             await refreshAgentsCapabilityMap(
@@ -978,6 +995,8 @@ export default class Add extends Command {
               )
               this.log(t('commands.add.messages.envVars', { names: envNames.join(', ') }))
             }
+            const overlap = supersedesGuidanceLine(name, declaredNames(packageJson))
+            if (overlap) this.log(overlap)
             continue
           }
           const omitQuickStart = Boolean(qs && seenQuickStarts.has(qs))
@@ -1004,7 +1023,8 @@ export default class Add extends Command {
           }
         }
         // When an API resource package is added to a full-stack project, generate its typed
-        // app-side client (`app/src/resources/<name>.ts`) if not already present.
+        // app-side client (`app/src/resources/<name>.ts`) if not already present, and surface
+        // the client path and exported hooks so callers use them instead of raw http.get wrappers.
         const projectRoot = workDir === process.cwd() ? npmInstallRoot(workDir) : process.cwd()
         if (
           existsSync(join(projectRoot, 'api', 'package.json')) &&
@@ -1017,7 +1037,21 @@ export default class Add extends Command {
             const declared = await readDeclaredPackages(projectRoot)
             for (const name of names) {
               if (rawRegistry.packages[name]?.type === 'resource') {
-                await writeAppResourceModule(projectRoot, rawRegistry, declared, name)
+                const generated = await writeAppResourceModule(
+                  projectRoot,
+                  rawRegistry,
+                  declared,
+                  name,
+                )
+                for (const mod of generated.written) {
+                  const exports = extractResourceClientExports(mod.source)
+                  this.log(formatGeneratedResourceClientLine(mod.path, exports, 'generated'))
+                }
+                for (const keptPath of generated.kept) {
+                  const existingSource = readFileSync(join(projectRoot, keptPath), 'utf8')
+                  const exports = extractResourceClientExports(existingSource)
+                  this.log(formatGeneratedResourceClientLine(keptPath, exports, 'existing'))
+                }
               }
             }
           } catch (_error) {

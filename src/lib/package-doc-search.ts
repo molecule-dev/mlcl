@@ -20,8 +20,89 @@ const EXACT_DECLARATION_CHARS = 3_200
 const MATCH_LINE_CHARS = 600
 const CLOSE_SYMBOL_DECL_CHARS = 1_200
 const COMPACT_SECTION_MAX_CHARS = 1_500
+/** Maximum distinct README sections emitted per term in multi-term searches to avoid noisy tails. */
+const MAX_README_SECTIONS_MULTI_TERM = 3
 const TRUNCATED_DECL_HINT =
   '…(declaration truncated; call read_package_doc({ name, section: "<symbol>" }) or read_package_doc({ name, sections: [...] }) for the complete API)'
+
+/** Headings holding package install/dependency/license boilerplate skipped for plain-word queries. */
+const BOILERPLATE_HEADINGS = new Set([
+  'installation',
+  'runtime dependencies',
+  'peer dependencies',
+  'dev dependencies',
+  'dependencies',
+  'license',
+])
+
+function isBoilerplateHeading(heading: string): boolean {
+  return BOILERPLATE_HEADINGS.has(heading.replace(/`/g, '').trim().toLowerCase())
+}
+
+/**
+ * True when a search term is a plain word or plain-word phrase that should skip
+ * Installation / Dependencies / License boilerplate sections (never skipping
+ * `@molecule/...` package names, `install`/`dependenc*`/`licens*`, or code symbols).
+ */
+function shouldSkipBoilerplate(term: string): boolean {
+  const trimmed = term.trim()
+  if (!trimmed) return false
+  if (trimmed.includes('@') || trimmed.includes('/')) return false
+  if (/\b(?:install\w*|dependenc\w*|licens\w*)\b/i.test(trimmed)) return false
+  if (/[a-z][A-Z]|[_$().[\]]|^[A-Z][A-Z0-9_]+$|^--/.test(trimmed)) return false
+  return /^[a-zA-Z0-9][a-zA-Z0-9\s-]*$/.test(trimmed)
+}
+
+/**
+ * Water-fill `totalBudget` across multiple terms so every term gets its guaranteed
+ * floor first and unused surplus from shorter/empty terms redistributes round-robin
+ * to remaining hungry terms.
+ */
+function allocateTermBudgets(
+  demands: readonly number[],
+  floors: readonly number[],
+  totalBudget: number,
+): number[] {
+  const count = demands.length
+  if (count === 0) return []
+  if (count === 1) return [Math.min(demands[0]!, totalBudget)]
+  const budgets = new Array<number>(count).fill(0)
+  const effectiveFloors = demands.map((demand, i) => Math.min(demand, floors[i] ?? 0))
+  const floorSum = effectiveFloors.reduce((sum, n) => sum + n, 0)
+  const nonFloorCount = effectiveFloors.filter((f, i) => f === 0 && demands[i]! > 0).length
+  const nonFloorReserve = Math.min(nonFloorCount * 160, Math.floor(totalBudget * 0.25))
+  const maxFloorPool = Math.max(0, totalBudget - nonFloorReserve)
+  if (floorSum > 0) {
+    const scale = floorSum > maxFloorPool ? maxFloorPool / floorSum : 1
+    for (let i = 0; i < count; i++) {
+      budgets[i] = Math.floor(effectiveFloors[i]! * scale)
+    }
+  }
+  let remaining = Math.max(0, totalBudget - budgets.reduce((sum, n) => sum + n, 0))
+  while (remaining > 0) {
+    const hungry: number[] = []
+    for (let i = 0; i < count; i++) {
+      if (budgets[i]! < demands[i]!) hungry.push(i)
+    }
+    if (hungry.length === 0) break
+    const share = Math.floor(remaining / hungry.length)
+    if (share === 0) {
+      for (let k = 0; k < remaining && k < hungry.length; k++) {
+        budgets[hungry[k]!]! += 1
+      }
+      break
+    }
+    let granted = 0
+    for (const idx of hungry) {
+      const add = Math.min(share, demands[idx]! - budgets[idx]!)
+      budgets[idx]! += add
+      granted += add
+    }
+    remaining -= granted
+    if (granted === 0) break
+  }
+  return budgets
+}
 
 const EXPORTED_SYMBOL_RE =
   /^\s*(?:(?:export|declare|default|abstract)\s+)+(?:interface|type|class|function|const|let|var|enum|namespace)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/
@@ -170,7 +251,6 @@ export function searchPackageDoc(
   declarations: readonly DocDeclaration[] = [],
   sourceNote?: string,
 ): { doc: string; search: readonly string[]; truncated?: boolean; note?: string } {
-  let truncated = false
   const readmeLines = readme.split(/\r?\n/)
   const headings: string[] = []
   const examples: Array<[number, number]> = []
@@ -204,22 +284,39 @@ export function searchPackageDoc(
     }
     headings.push(heading)
   }
-  // Map each line index to its containing section's [start, end] line bounds so hits inside
-  // compact README sections (<= COMPACT_SECTION_MAX_CHARS) can return the whole compact section
-  // instead of a +-1 line fragment.
-  const sectionBounds: Array<[number, number]> = new Array(readmeLines.length)
-  for (let i = 0; i < readmeLines.length; i++) {
-    let secStart = 0
-    let secEnd = readmeLines.length - 1
-    for (const hLine of headingLines) {
-      if (hLine <= i) secStart = hLine
-      else {
-        secEnd = hLine - 1
-        break
-      }
-    }
-    sectionBounds[i] = [secStart, secEnd]
+
+  // Partition the README into ordered Markdown heading sections so multiple hits inside the
+  // same section emit one section header instead of repeating a header per matching line.
+  type ReadmeSection = {
+    start: number
+    end: number
+    heading: string
+    isHeading: boolean
+    isBoilerplate: boolean
   }
+  const readmeSections: ReadmeSection[] = []
+  if (readmeLines.length > 0 && (headingLines.length === 0 || headingLines[0]! > 0)) {
+    readmeSections.push({
+      start: 0,
+      end: (headingLines[0] ?? readmeLines.length) - 1,
+      heading: '(introduction)',
+      isHeading: false,
+      isBoilerplate: false,
+    })
+  }
+  for (let k = 0; k < headingLines.length; k++) {
+    const start = headingLines[k]!
+    const end = (headingLines[k + 1] ?? readmeLines.length) - 1
+    const sectionHeading = headings[start] ?? '(introduction)'
+    readmeSections.push({
+      start,
+      end,
+      heading: sectionHeading,
+      isHeading: /^\s{0,3}#{1,6}\s+/.test(readmeLines[start] ?? ''),
+      isBoilerplate: isBoilerplateHeading(sectionHeading),
+    })
+  }
+
   const files = declarations.map((file) => {
     const lines = file.text.split(/\r?\n/)
     return { ...file, lines, ranges: declarationRanges(lines) }
@@ -313,7 +410,7 @@ export function searchPackageDoc(
     return matches.slice(0, 3).map(({ decl, score }) => ({ decl, score }))
   }
   // Precompute declaration candidates for every term so later terms' exact declarations
-  // reserve their real budget before earlier terms spend space on README prose.
+  // reserve their real budget before earlier terms spend space on README prose or incidental JSDoc.
   type DeclCandidate = {
     file: (typeof files)[number]
     start: number
@@ -354,267 +451,422 @@ export function searchPackageDoc(
         firstExact.file.path.length +
         16,
     )
-    return len + JSON.stringify(terms[idx]).length + 24
+    return len + JSON.stringify(terms[idx]).length + 32
   })
   const totalReservedExact = reservedExactPerTerm.reduce((sum, n) => sum + n, 0)
   const totalCap =
     terms.length > 1 && totalReservedExact > 0
       ? Math.min(8_200, Math.max(DOC_SEARCH_TOTAL_CHARS, totalReservedExact + 600))
       : DOC_SEARCH_TOTAL_CHARS
+  const note = [
+    !declarations.length ? 'No installed dist/**/*.d.ts declarations available.' : '',
+    sourceNote?.slice(0, 500),
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const footerReserve = note ? note.length + 2 : 0
+  const separators = Math.max(0, terms.length - 1) * 2
+  const availableTotal = Math.max(0, totalCap - footerReserve - separators)
 
-  const output: string[] = []
-  // Map `${file.path}:${start}` -> first term that delivered the COMPLETE (non-truncated, non-omitted)
-  // declaration so truncated/omitted blocks never suppress a subsequent exact-symbol lookup.
-  const deliveredDeclarations = new Map<string, string>()
-  // Track README line indexes already delivered by earlier terms so multi-term searches never
-  // repeat the same example block or prose passage while never falsely reporting "No matches".
-  const deliveredReadmeLines = new Map<number, string>()
-  for (const [termIndex, term] of terms.entries()) {
+  const renderTerm = (
+    termIndex: number,
+    budget: number,
+    deliveredDeclarations: Map<string, string>,
+    deliveredReadmeLines: Map<number, string>,
+    sharedCapActive: boolean,
+  ): {
+    block: string
+    truncated: boolean
+    trimmed: boolean
+    hadPriorReference: boolean
+    deliveredDecls: string[]
+    deliveredReadme: number[]
+  } => {
+    const term = terms[termIndex]!
     const needle = term.toLowerCase()
+    const symbolName = extractSymbolTerm(term)
+    const symbolNeedle = symbolName?.toLowerCase() ?? null
+    const candidates = termCandidates[termIndex]!
+    const termHasExact = candidates.some((c) => c.exact)
+    const termCap = termHasExact ? EXACT_TERM_CHARS : TERM_CHARS
+    const effectiveBudget = Math.min(termCap, budget)
+    const isSharedCapped = sharedCapActive && effectiveBudget < termCap
+    const headerLine = `### Search: ${JSON.stringify(term)}`
+    const overhead = headerLine.length + 4 + (isSharedCapped ? 36 : 0)
+    const contentBudget = Math.max(0, effectiveBudget - overhead)
+
+    const skipBoilerplate = shouldSkipBoilerplate(term)
+    type MatchedSection = {
+      section: ReadmeSection
+      freshMatches: number[]
+      firstCopyableExample?: [number, number]
+    }
+    const matchedSections: MatchedSection[] = []
+    let alreadyShownReadme: { line: number; term: string } | undefined
+    for (const section of readmeSections) {
+      if (skipBoilerplate && section.isBoilerplate) continue
+      const allMatches: number[] = []
+      for (let i = section.start; i <= section.end; i++) {
+        if (readmeLines[i]!.toLowerCase().includes(needle)) allMatches.push(i)
+      }
+      if (allMatches.length === 0) continue
+      const freshMatches = allMatches.filter((i) => !deliveredReadmeLines.has(i))
+      if (freshMatches.length === 0) {
+        alreadyShownReadme ??= {
+          line: allMatches[0]! + 1,
+          term: deliveredReadmeLines.get(allMatches[0]!)!,
+        }
+        continue
+      }
+      let firstCopyableExample: [number, number] | undefined
+      for (const [fStart, fEnd] of examples) {
+        if (fStart < section.start || fEnd > section.end) continue
+        if (!freshMatches.some((m) => m >= fStart && m <= fEnd)) continue
+        const rawText = readmeLines.slice(fStart, fEnd + 1).join('\n')
+        if (rawText.length > DECLARATION_CHARS) continue
+        let overlapsDelivered = false
+        for (let lineIdx = fStart; lineIdx <= fEnd; lineIdx++) {
+          if (deliveredReadmeLines.has(lineIdx)) {
+            overlapsDelivered = true
+            break
+          }
+        }
+        if (overlapsDelivered) continue
+        const renderedLen = readmeLines
+          .slice(fStart, fEnd + 1)
+          .reduce((sum, line, j) => sum + `${fStart + j + 1}: ${line}`.length + (j > 0 ? 1 : 0), 0)
+        if (renderedLen <= DECLARATION_CHARS) {
+          firstCopyableExample = [fStart, fEnd]
+          break
+        }
+      }
+      matchedSections.push({ section, freshMatches, firstCopyableExample })
+    }
+    // Keep the first copyable matching fenced example ahead of earlier prose hits so an
+    // exhaustive prose preamble never crowds out the runnable configuration block.
+    const firstExIdx = matchedSections.findIndex((item) => item.firstCopyableExample !== undefined)
+    if (firstExIdx > 0) {
+      const [exampleSection] = matchedSections.splice(firstExIdx, 1)
+      matchedSections.unshift(exampleSection!)
+    }
+
     const readmeHits: string[] = []
     const declarationHits: string[] = []
     const deliveredThisTerm: string[] = []
     const deliveredReadmeThisTerm: number[] = []
-    let alreadyShownReadme: { line: number; term: string } | undefined
     const emittedKeysThisTerm = new Set<string>()
     let readmeCut = false
     let declarationCut = false
     let hasExactSymbolHit = false
+    let hadPriorReference = Boolean(alreadyShownReadme)
     let readmeSize = 0
     let declarationSize = 0
-    let last = -1
 
-    const symbolName = extractSymbolTerm(term)
-    const symbolNeedle = symbolName?.toLowerCase() ?? null
-    const remainingAfter = terms.length - termIndex - 1
-    const usedSoFar = output.length > 0 ? output.join('\n\n').length + 2 : 0
-    const exactReserveAfter = reservedExactPerTerm
-      .slice(termIndex + 1)
-      .reduce((sum, n) => sum + n, 0)
-    // Reserve exact declaration space for later terms (at least their actual exact declaration size,
-    // or a baseline floor when later terms have non-exact matches) before spending space on README prose.
-    const reserveForLater = Math.max(remainingAfter * 700 + 250, exactReserveAfter + 250)
-    const roomForThisTerm = Math.max(0, totalCap - usedSoFar - reserveForLater)
-
-    const candidates = termCandidates[termIndex]
-    const termHasExact = candidates.some((c) => c.exact)
-    for (const { file, start, end, match, exact } of candidates) {
-      const declKey = `${file.path}:${start}`
-      if (emittedKeysThisTerm.has(declKey)) continue
-      const priorTerm = deliveredDeclarations.get(declKey)
-      if (priorTerm) {
-        declarationHits.push(
-          `${file.path}:${start + 1} (complete declaration already shown above under ${JSON.stringify(priorTerm)})`,
-        )
+    const collectDeclarations = (declBudget: number): void => {
+      for (const { file, start, end, match, exact } of candidates) {
+        const declKey = `${file.path}:${start}`
+        if (emittedKeysThisTerm.has(declKey)) continue
+        const priorTerm = deliveredDeclarations.get(declKey)
+        if (priorTerm) {
+          const ref = `${file.path}:${start + 1} (complete declaration already shown above under ${JSON.stringify(priorTerm)})`
+          hadPriorReference = true
+          if (declarationSize + (declarationHits.length > 0 ? 2 : 0) + ref.length <= declBudget) {
+            declarationHits.push(ref)
+            declarationSize += (declarationHits.length > 1 ? 2 : 0) + ref.length
+            emittedKeysThisTerm.add(declKey)
+          }
+          continue
+        }
+        let text = file.lines
+          .slice(start, end + 1)
+          .join('\n')
+          .trimEnd()
+        let at = start
+        let wasTruncated = false
+        const sepCost = declarationHits.length > 0 ? 2 : 0
+        const remainingDecl = declBudget - declarationSize - sepCost
+        const baseDeclCap = exact ? EXACT_DECLARATION_CHARS : DECLARATION_CHARS
+        const maxTextFit = remainingDecl - file.path.length - 12 - TRUNCATED_DECL_HINT.length - 2
+        const declCap =
+          declarationHits.length === 0 &&
+          text.length + file.path.length + 12 > remainingDecl &&
+          maxTextFit >= 180
+            ? Math.min(baseDeclCap, maxTextFit)
+            : baseDeclCap
+        if (text.length > declCap) {
+          // Keep the matching line visible even inside a very large interface.
+          at = Math.max(start, match - 1)
+          const lineNeedle = file.lines[match]!.toLowerCase().includes(needle)
+            ? needle
+            : (symbolNeedle ?? needle)
+          const before = at < match ? searchLine(file.lines[at]!, lineNeedle, 200) + '\n' : ''
+          text = (
+            before +
+            searchLine(file.lines[match]!, lineNeedle, MATCH_LINE_CHARS) +
+            '\n' +
+            file.lines.slice(match + 1, end + 1).join('\n')
+          ).slice(0, declCap)
+          text += `\n${TRUNCATED_DECL_HINT}`
+          declarationCut = true
+          wasTruncated = true
+        }
+        const hit = `${file.path}:${at + 1}\n${text}`
+        if (declarationSize + sepCost + hit.length > declBudget) {
+          declarationCut = true
+          break
+        }
+        if (!wasTruncated) deliveredThisTerm.push(declKey)
         emittedKeysThisTerm.add(declKey)
-        continue
-      }
-      let text = file.lines
-        .slice(start, end + 1)
-        .join('\n')
-        .trimEnd()
-      let at = start
-      let wasTruncated = false
-      const declCap = exact ? EXACT_DECLARATION_CHARS : DECLARATION_CHARS
-      const sourceCap = exact || termHasExact ? EXACT_SOURCE_CHARS : SOURCE_CHARS
-      if (text.length > declCap) {
-        // Keep the matching line visible even inside a very large interface.
-        at = Math.max(start, match - 1)
-        const lineNeedle = file.lines[match].toLowerCase().includes(needle)
-          ? needle
-          : (symbolNeedle ?? needle)
-        const before = at < match ? searchLine(file.lines[at], lineNeedle, 200) + '\n' : ''
-        text = (
-          before +
-          searchLine(file.lines[match], lineNeedle, MATCH_LINE_CHARS) +
-          '\n' +
-          file.lines.slice(match + 1, end + 1).join('\n')
-        ).slice(0, declCap)
-        text += `\n${TRUNCATED_DECL_HINT}`
-        declarationCut = true
-        wasTruncated = true
-      }
-      const hit = `${file.path}:${at + 1}\n${text}`
-      if (declarationSize + hit.length > sourceCap) {
-        declarationCut = true
-        break
-      }
-      if (!wasTruncated) deliveredThisTerm.push(declKey)
-      emittedKeysThisTerm.add(declKey)
-      if (exact) hasExactSymbolHit = true
-      declarationHits.push(hit)
-      declarationSize += hit.length
+        if (exact) hasExactSymbolHit = true
+        declarationHits.push(hit)
+        declarationSize += sepCost + hit.length
 
-      // Follow concise type aliases (e.g. `export type IconName = ComponentIconName | (string & {})`)
-      // to include the referenced type's definition in the same response, preferring the same file
-      // first to avoid cross-module name collisions and deduplicating against already-emitted hits.
-      if (exact && !wasTruncated && text.length < 300) {
-        const aliasMatch =
-          /\btype\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(?:<[^>]*>)?\s*=\s*([A-Z][A-Za-z0-9_$]*)\b/.exec(
-            text,
-          )
-        const targetSym = aliasMatch?.[1]
-        if (targetSym && targetSym !== symbolName) {
-          const orderedFiles = [file, ...files.filter((f) => f !== file)]
-          let foundAlias = false
-          for (const targetFile of orderedFiles) {
-            for (const [tStart, tEnd] of targetFile.ranges) {
-              if (!isExactSymbolDeclaration(targetFile.lines, tStart, tEnd, targetSym)) continue
-              foundAlias = true
-              const tKey = `${targetFile.path}:${tStart}`
-              if (deliveredDeclarations.has(tKey) || emittedKeysThisTerm.has(tKey)) break
-              const tText = targetFile.lines
-                .slice(tStart, tEnd + 1)
-                .join('\n')
-                .trimEnd()
-              const aliasTruncated = tText.length > EXACT_DECLARATION_CHARS
-              const tHit = `${targetFile.path}:${tStart + 1}\n${aliasTruncated ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n${TRUNCATED_DECL_HINT}` : tText}`
-              if (declarationSize + tHit.length <= sourceCap) {
-                declarationHits.push(tHit)
-                declarationSize += tHit.length
-                emittedKeysThisTerm.add(tKey)
-                if (aliasTruncated) declarationCut = true
-                else deliveredThisTerm.push(tKey)
-              } else {
-                declarationCut = true
+        // Follow concise type aliases (e.g. `export type IconName = ComponentIconName | (string & {})`)
+        // to include the referenced type's definition in the same response, preferring the same file
+        // first to avoid cross-module name collisions and deduplicating against already-emitted hits.
+        if (exact && !wasTruncated && text.length < 300) {
+          const aliasMatch =
+            /\btype\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(?:<[^>]*>)?\s*=\s*([A-Z][A-Za-z0-9_$]*)\b/.exec(
+              text,
+            )
+          const targetSym = aliasMatch?.[1]
+          if (targetSym && targetSym !== symbolName) {
+            const orderedFiles = [file, ...files.filter((f) => f !== file)]
+            let foundAlias = false
+            for (const targetFile of orderedFiles) {
+              for (const [tStart, tEnd] of targetFile.ranges) {
+                if (!isExactSymbolDeclaration(targetFile.lines, tStart, tEnd, targetSym)) continue
+                foundAlias = true
+                const tKey = `${targetFile.path}:${tStart}`
+                if (deliveredDeclarations.has(tKey) || emittedKeysThisTerm.has(tKey)) break
+                const tText = targetFile.lines
+                  .slice(tStart, tEnd + 1)
+                  .join('\n')
+                  .trimEnd()
+                const aliasTruncated = tText.length > EXACT_DECLARATION_CHARS
+                const tHit = `${targetFile.path}:${tStart + 1}\n${aliasTruncated ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n${TRUNCATED_DECL_HINT}` : tText}`
+                const aliasSep = declarationHits.length > 0 ? 2 : 0
+                if (declarationSize + aliasSep + tHit.length <= declBudget) {
+                  declarationHits.push(tHit)
+                  declarationSize += aliasSep + tHit.length
+                  emittedKeysThisTerm.add(tKey)
+                  if (aliasTruncated) declarationCut = true
+                  else deliveredThisTerm.push(tKey)
+                } else {
+                  declarationCut = true
+                }
+                break
               }
+              if (foundAlias) break
+            }
+          }
+        }
+      }
+    }
+
+    const collectReadme = (readmeBudget: number): void => {
+      const maxSections =
+        terms.length > 1 ? MAX_README_SECTIONS_MULTI_TERM : Number.POSITIVE_INFINITY
+      for (const { section, freshMatches } of matchedSections) {
+        if (readmeHits.length >= maxSections) {
+          readmeCut = true
+          break
+        }
+        const sepCost = readmeHits.length > 0 ? 2 : 0
+        const remaining = readmeBudget - readmeSize - sepCost
+        if (remaining <= 0) {
+          readmeCut = true
+          break
+        }
+        const firstMatch = freshMatches[0]!
+        const hitHeader = `README.md:${firstMatch + 1} — section ${JSON.stringify(section.heading)}`
+
+        // 1. Emit compact heading sections whole (<= COMPACT_SECTION_MAX_CHARS) under ONE header,
+        //    excluding unrelated fenced blocks when the heading itself did not match the term.
+        if (section.isHeading) {
+          let trimmedEnd = section.end
+          while (trimmedEnd > section.start && !readmeLines[trimmedEnd]!.trim()) trimmedEnd--
+          const headingMatches = readmeLines[section.start]!.toLowerCase().includes(needle)
+          const excludedFences: Array<[number, number]> = []
+          if (!headingMatches) {
+            for (const [fStart, fEnd] of examples) {
+              if (fStart < section.start || fEnd > trimmedEnd) continue
+              const fenceText = readmeLines.slice(fStart, fEnd + 1).join('\n')
+              if (!fenceText.toLowerCase().includes(needle)) excludedFences.push([fStart, fEnd])
+            }
+          }
+          const keptLines: number[] = []
+          for (let lineIdx = section.start; lineIdx <= trimmedEnd; lineIdx++) {
+            if (excludedFences.some(([fStart, fEnd]) => lineIdx >= fStart && lineIdx <= fEnd)) {
+              continue
+            }
+            keptLines.push(lineIdx)
+          }
+          while (keptLines.length > 1 && !readmeLines[keptLines[keptLines.length - 1]!]!.trim()) {
+            keptLines.pop()
+          }
+          const overlapsPrior = keptLines.some((lineIdx) => deliveredReadmeLines.has(lineIdx))
+          const hasOversizedLine = keptLines.some(
+            (lineIdx) => readmeLines[lineIdx]!.length > MATCH_LINE_CHARS,
+          )
+          if (!overlapsPrior && !hasOversizedLine && keptLines.length >= 2) {
+            const formattedLines: string[] = []
+            for (let k = 0; k < keptLines.length; k++) {
+              const lineIdx = keptLines[k]!
+              if (k > 0 && lineIdx > keptLines[k - 1]! + 1) formattedLines.push('...')
+              formattedLines.push(`${lineIdx + 1}: ${readmeLines[lineIdx]!}`)
+            }
+            const sectionHit = `${hitHeader}\n${formattedLines.join('\n')}`
+            if (sectionHit.length <= COMPACT_SECTION_MAX_CHARS && sectionHit.length <= remaining) {
+              readmeHits.push(sectionHit)
+              readmeSize += sepCost + sectionHit.length
+              for (const lineIdx of keptLines) deliveredReadmeThisTerm.push(lineIdx)
+              continue
+            }
+          }
+        }
+
+        // 2. For larger sections (or non-heading preambles), merge overlapping/adjacent match
+        //    spans and emit them under ONE section header, bounded incrementally by `remaining`.
+        const matchSet = new Set(freshMatches)
+        const rawSpans: Array<[number, number, boolean]> = []
+        for (const m of freshMatches) {
+          const fenceBounds = fenceAtLine[m]
+          if (fenceBounds && fenceBounds[0] >= section.start && fenceBounds[1] <= section.end) {
+            const [fStart, fEnd] = fenceBounds
+            const rawFence = readmeLines.slice(fStart, fEnd + 1).join('\n')
+            let fenceDelivered = false
+            for (let lineIdx = fStart; lineIdx <= fEnd; lineIdx++) {
+              if (deliveredReadmeLines.has(lineIdx)) {
+                fenceDelivered = true
+                break
+              }
+            }
+            const renderedFenceLen = readmeLines
+              .slice(fStart, fEnd + 1)
+              .reduce(
+                (sum, line, j) => sum + `${fStart + j + 1}: ${line}`.length + (j > 0 ? 1 : 0),
+                0,
+              )
+            if (
+              !fenceDelivered &&
+              rawFence.length <= DECLARATION_CHARS &&
+              renderedFenceLen <= DECLARATION_CHARS &&
+              hitHeader.length + 1 + renderedFenceLen <= remaining
+            ) {
+              rawSpans.push([fStart, fEnd, true])
+              continue
+            }
+          }
+          rawSpans.push([Math.max(section.start, m - 1), Math.min(section.end, m + 1), false])
+        }
+        rawSpans.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+        const mergedSpans: Array<[number, number, boolean]> = []
+        for (const span of rawSpans) {
+          const prev = mergedSpans[mergedSpans.length - 1]
+          if (prev && span[0] <= prev[1] + 2) {
+            prev[1] = Math.max(prev[1], span[1])
+            prev[2] = prev[2] || span[2]
+          } else {
+            mergedSpans.push([...span])
+          }
+        }
+
+        const bodyLines: string[] = []
+        const includedLines: number[] = []
+        let used = hitHeader.length
+        let sectionCut = false
+        for (const [s, e, isFence] of mergedSpans) {
+          const gapCost = bodyLines.length > 0 ? 4 : 0
+          if (isFence) {
+            const fenceRendered = readmeLines
+              .slice(s, e + 1)
+              .map((line, j) => `${s + j + 1}: ${line}`)
+            const fenceCost = fenceRendered.reduce((sum, l) => sum + 1 + l.length, 0)
+            if (used + gapCost + fenceCost <= remaining) {
+              if (bodyLines.length > 0) {
+                bodyLines.push('...')
+                used += 4
+              }
+              bodyLines.push(...fenceRendered)
+              used += fenceCost
+              for (let lineIdx = s; lineIdx <= e; lineIdx++) includedLines.push(lineIdx)
+              continue
+            }
+            if (bodyLines.length > 0) {
+              sectionCut = true
               break
             }
-            if (foundAlias) break
           }
+          let spanStarted = false
+          for (let lineIdx = s; lineIdx <= e; lineIdx++) {
+            if (deliveredReadmeLines.has(lineIdx)) continue
+            const rawLine = readmeLines[lineIdx]!
+            const lineCap = matchSet.has(lineIdx) ? MATCH_LINE_CHARS : 220
+            const rendered = `${lineIdx + 1}: ${searchLine(rawLine, needle, lineCap)}`
+            if (rendered.includes('…(line truncated)')) readmeCut = true
+            const extraGap = !spanStarted && bodyLines.length > 0 ? 4 : 0
+            if (used + extraGap + 1 + rendered.length > remaining) {
+              if (bodyLines.length === 0 && !matchSet.has(lineIdx) && lineIdx < e) {
+                continue
+              }
+              sectionCut = true
+              break
+            }
+            if (extraGap > 0) {
+              bodyLines.push('...')
+              used += 4
+            }
+            bodyLines.push(rendered)
+            used += 1 + rendered.length
+            includedLines.push(lineIdx)
+            spanStarted = true
+          }
+          if (sectionCut) break
         }
+        if (includedLines.length > 0) {
+          const hit = `${hitHeader}\n${bodyLines.join('\n')}`
+          readmeHits.push(hit)
+          readmeSize += sepCost + hit.length
+          for (const lineIdx of includedLines) deliveredReadmeThisTerm.push(lineIdx)
+          if (sectionCut) {
+            readmeCut = true
+            break
+          }
+        } else {
+          readmeCut = true
+          break
+        }
+      }
+      if (!readmeHits.length && alreadyShownReadme) {
+        readmeHits.push(
+          `README.md:${alreadyShownReadme.line} (already shown above under ${JSON.stringify(alreadyShownReadme.term)})`,
+        )
       }
     }
 
-    // Keep the first copyable matching example together before spending the README
-    // budget on prose hits. In multi-term searches, cap README prose to the room
-    // left after reserving declaration space for later terms.
-    const rawTermCap = hasExactSymbolHit ? EXACT_TERM_CHARS : TERM_CHARS
-    const readmeBudget = hasExactSymbolHit
-      ? Math.max(
-          0,
-          Math.min(
-            SOURCE_CHARS,
-            rawTermCap - declarationSize - 250,
-            roomForThisTerm - declarationSize - 180,
-          ),
-        )
-      : Math.max(0, Math.min(SOURCE_CHARS, Math.max(400, roomForThisTerm - declarationSize - 180)))
-    let example: [number, number] | undefined
-    for (const [start, end] of examples) {
-      const text = readmeLines.slice(start, end + 1).join('\n')
-      if (!text.toLowerCase().includes(needle) || text.length > DECLARATION_CHARS) continue
-      const match = readmeLines.findIndex(
-        (line, i) => i >= start && i <= end && line.toLowerCase().includes(needle),
+    if (termHasExact) {
+      const declBudget = Math.min(EXACT_SOURCE_CHARS, contentBudget)
+      collectDeclarations(declBudget)
+      const readmeBudget = Math.min(SOURCE_CHARS, Math.max(0, contentBudget - declarationSize - 2))
+      collectReadme(readmeBudget)
+    } else {
+      const hasDeclMatches = candidates.length > 0
+      const hasReadmeMatches = matchedSections.length > 0
+      const readmeBudget = !hasReadmeMatches
+        ? 0
+        : hasDeclMatches
+          ? Math.min(
+              SOURCE_CHARS,
+              contentBudget >= 1_800 ? SOURCE_CHARS : Math.floor(contentBudget * 0.55),
+            )
+          : Math.min(SOURCE_CHARS, contentBudget)
+      collectReadme(readmeBudget)
+      const declBudget = Math.min(
+        SOURCE_CHARS,
+        Math.max(0, contentBudget - (readmeHits.length > 0 ? readmeSize + 2 : 0)),
       )
-      const priorTerm = deliveredReadmeLines.get(start)
-      if (priorTerm) {
-        alreadyShownReadme ??= { line: match + 1, term: priorTerm }
-        continue
-      }
-      const hit =
-        `README.md:${match + 1} — section ${JSON.stringify(headings[match])}\n` +
-        readmeLines
-          .slice(start, end + 1)
-          .map((line, j) => `${start + j + 1}: ${line}`)
-          .join('\n')
-      if (hit.length <= readmeBudget) {
-        readmeHits.push(hit)
-        readmeSize += hit.length
-        example = [start, end]
-        for (let lineIdx = start; lineIdx <= end; lineIdx++) deliveredReadmeThisTerm.push(lineIdx)
-        break
-      }
-    }
-    for (let i = 0; i < readmeLines.length; i++) {
-      if (i <= last) continue
-      if (!readmeLines[i].toLowerCase().includes(needle)) continue
-      if (example && i >= example[0] && i <= example[1]) continue
-      const priorTerm = deliveredReadmeLines.get(i)
-      if (priorTerm) {
-        alreadyShownReadme ??= { line: i + 1, term: priorTerm }
-        continue
-      }
-      // When a match lands inside a compact README heading section (<= COMPACT_SECTION_MAX_CHARS),
-      // return the compact section together so short grammar/options/example blocks arrive intact
-      // (excluding unrelated fenced blocks when the heading itself did not match the search term).
-      const [secStart, rawSecEnd] = sectionBounds[i] ?? [i, i]
-      const isHeadingSection =
-        secStart > last && /^\s{0,3}#{2,6}\s+/.test(readmeLines[secStart] ?? '')
-      if (isHeadingSection && !fenceAtLine[i]) {
-        const headingMatches = readmeLines[secStart].toLowerCase().includes(needle)
-        let expStart = secStart
-        let expEnd = rawSecEnd
-        while (expEnd > expStart && !readmeLines[expEnd].trim()) expEnd--
-        if (!headingMatches) {
-          for (const [fStart, fEnd] of examples) {
-            if (fEnd < expStart || fStart > expEnd) continue
-            const fenceText = readmeLines.slice(fStart, fEnd + 1).join('\n')
-            if (fenceText.toLowerCase().includes(needle)) continue
-            if (i < fStart) {
-              expEnd = Math.min(expEnd, fStart - 1)
-            } else if (i > fEnd) {
-              expStart = Math.max(expStart, fEnd + 1)
-            }
-          }
-          while (expEnd > expStart && !readmeLines[expEnd].trim()) expEnd--
-          while (expStart < expEnd && !readmeLines[expStart].trim()) expStart++
-        }
-        const overlapsPrior =
-          (example && expStart <= example[1] && expEnd >= example[0]) ||
-          Array.from({ length: expEnd - expStart + 1 }, (_, k) => expStart + k).some((lineIdx) =>
-            deliveredReadmeLines.has(lineIdx),
-          )
-        const hasOversizedLine = readmeLines
-          .slice(expStart, expEnd + 1)
-          .some((line) => line.length > MATCH_LINE_CHARS)
-        if (!overlapsPrior && !hasOversizedLine && expEnd >= expStart + 1) {
-          const sectionHit =
-            `README.md:${i + 1} — section ${JSON.stringify(headings[i])}\n` +
-            readmeLines
-              .slice(expStart, expEnd + 1)
-              .map((line, j) => `${expStart + j + 1}: ${line}`)
-              .join('\n')
-          if (
-            sectionHit.length <= COMPACT_SECTION_MAX_CHARS &&
-            readmeSize + sectionHit.length <= readmeBudget
-          ) {
-            readmeHits.push(sectionHit)
-            readmeSize += sectionHit.length
-            for (let lineIdx = expStart; lineIdx <= expEnd; lineIdx++) {
-              deliveredReadmeThisTerm.push(lineIdx)
-            }
-            last = expEnd
-            continue
-          }
-        }
-      }
-      const start = Math.max(last + 1, i - 1, 0)
-      const end = Math.min(readmeLines.length - 1, i + 1)
-      if (start > end) continue
-      const hit =
-        `README.md:${i + 1} — section ${JSON.stringify(headings[i])}\n` +
-        readmeLines
-          .slice(start, end + 1)
-          .map(
-            (line, j) =>
-              `${start + j + 1}: ${searchLine(line, needle, start + j === i ? MATCH_LINE_CHARS : 220)}`,
-          )
-          .join('\n')
-      if (hit.includes('…(line truncated)')) readmeCut = true
-      if (readmeSize + hit.length > readmeBudget) {
-        readmeCut = true
-        break
-      }
-      readmeHits.push(hit)
-      readmeSize += hit.length
-      for (let lineIdx = start; lineIdx <= end; lineIdx++) deliveredReadmeThisTerm.push(lineIdx)
-      last = end
-    }
-    if (!readmeHits.length && alreadyShownReadme) {
-      readmeHits.push(
-        `README.md:${alreadyShownReadme.line} (already shown above under ${JSON.stringify(alreadyShownReadme.term)})`,
-      )
+      collectDeclarations(declBudget)
     }
 
     const closeSuggestions =
@@ -631,6 +883,7 @@ export function searchPackageDoc(
         const topKey = `${top.decl.file.path}:${top.decl.start}`
         const priorTerm = deliveredDeclarations.get(topKey)
         if (priorTerm) {
+          hadPriorReference = true
           suggestionChunks.push(
             `${top.decl.file.path}:${top.decl.start + 1} (complete declaration already shown above under ${JSON.stringify(priorTerm)})`,
           )
@@ -644,7 +897,11 @@ export function searchPackageDoc(
             ? `${fullText.slice(0, CLOSE_SYMBOL_DECL_CHARS)}\n${TRUNCATED_DECL_HINT}`
             : fullText
           const hit = `${top.decl.file.path}:${top.decl.start + 1}\n${snippet}`
-          if (hit.length <= SOURCE_CHARS) {
+          const suggestionRoom = Math.min(
+            SOURCE_CHARS,
+            Math.max(0, contentBudget - readmeSize - declarationSize - 60),
+          )
+          if (hit.length <= suggestionRoom) {
             suggestionChunks.push(hit)
             if (!clipped) deliveredThisTerm.push(topKey)
           }
@@ -653,51 +910,133 @@ export function searchPackageDoc(
     }
 
     const chunks = hasExactSymbolHit
-      ? [`### Search: ${JSON.stringify(term)}`, ...declarationHits, ...readmeHits]
-      : [`### Search: ${JSON.stringify(term)}`, ...readmeHits, ...declarationHits]
-    if (readmeCut) chunks.push('…(README matches truncated by the per-term cap)')
-    if (declarationCut) chunks.push('…(declaration matches truncated by the per-term cap)')
-    if (!readmeHits.length && !declarationHits.length && !readmeCut && !declarationCut)
+      ? [headerLine, ...declarationHits, ...readmeHits]
+      : [headerLine, ...readmeHits, ...declarationHits]
+    if (isSharedCapped && (readmeCut || declarationCut)) {
+      chunks.push('…(total search cap reached)')
+    } else {
+      if (readmeCut) chunks.push('…(README matches truncated by the per-term cap)')
+      if (declarationCut) chunks.push('…(declaration matches truncated by the per-term cap)')
+    }
+    if (!readmeHits.length && !declarationHits.length && !readmeCut && !declarationCut) {
       chunks.push('No matches in README.md or dist/**/*.d.ts.')
+    }
     if (suggestionChunks.length > 0) chunks.push(...suggestionChunks)
     let block = chunks.join('\n\n')
     let blockTrimmed = false
-    const termCap = hasExactSymbolHit ? EXACT_TERM_CHARS : TERM_CHARS
-    if (block.length > termCap) {
-      block = block.slice(0, termCap - 100) + '\n…(per-term search cap reached)'
-      truncated = true
+    if (block.length > effectiveBudget) {
+      const marker = isSharedCapped
+        ? '\n…(total search cap reached)'
+        : '\n…(per-term search cap reached)'
+      const cutAt = Math.max(headerLine.length, effectiveBudget - marker.length)
+      block = block.slice(0, cutAt) + marker
       blockTrimmed = true
     }
-    const footerReserve =
-      (!declarations.length ? 60 : 0) + (sourceNote ? Math.min(sourceNote.length, 500) + 4 : 0)
-    const reserve = terms
-      .slice(termIndex + 1)
-      .reduce((size, value) => size + JSON.stringify(value).length + 100, footerReserve)
-    if (output.join('\n\n').length + block.length > totalCap - reserve) {
-      output.push(`### Search: ${JSON.stringify(term)}\nOmitted — total search cap reached.`)
-      truncated = true
-    } else {
-      output.push(block)
-      truncated ||= readmeCut || declarationCut
-      if (!blockTrimmed) {
-        for (const declKey of deliveredThisTerm) deliveredDeclarations.set(declKey, term)
-        for (const lineIdx of deliveredReadmeThisTerm) {
+    return {
+      block,
+      truncated: readmeCut || declarationCut || blockTrimmed,
+      trimmed: blockTrimmed,
+      hadPriorReference,
+      deliveredDecls: deliveredThisTerm,
+      deliveredReadme: deliveredReadmeThisTerm,
+    }
+  }
+
+  const runPass = (
+    budgets: readonly number[],
+    sharedCapActive: boolean,
+  ): { blocks: string[]; truncated: boolean; totalLength: number; hadPriorRef: boolean[] } => {
+    const deliveredDeclarations = new Map<string, string>()
+    const deliveredReadmeLines = new Map<number, string>()
+    const blocks: string[] = []
+    const hadPriorRef: boolean[] = []
+    let anyTruncated = false
+    let usedSoFar = 0
+    let rollover = 0
+
+    for (let termIndex = 0; termIndex < terms.length; termIndex++) {
+      const term = terms[termIndex]!
+      const remainingAfter = terms.length - termIndex - 1
+      const baseBudget = budgets[termIndex]!
+      const extra =
+        sharedCapActive && rollover > 0 ? Math.floor(rollover / (remainingAfter + 1)) : 0
+      const plannedLater = sharedCapActive
+        ? budgets.slice(termIndex + 1).reduce((sum, n) => sum + n, 0)
+        : 0
+      const hardRoom = sharedCapActive
+        ? Math.max(0, availableTotal - usedSoFar - plannedLater)
+        : baseBudget
+      const effectiveBudget = sharedCapActive ? Math.min(baseBudget + extra, hardRoom) : baseBudget
+
+      const result = renderTerm(
+        termIndex,
+        effectiveBudget,
+        deliveredDeclarations,
+        deliveredReadmeLines,
+        sharedCapActive,
+      )
+      hadPriorRef.push(result.hadPriorReference)
+
+      let finalBlock = result.block
+      let trimmed = result.trimmed
+      let termTruncated = result.truncated
+      if (sharedCapActive && finalBlock.length > hardRoom) {
+        const header = `### Search: ${JSON.stringify(term)}`
+        const omitted = `${header}\nOmitted — total search cap reached.`
+        const marker = '\n…(total search cap reached)'
+        if (hardRoom < header.length + marker.length + 20) {
+          finalBlock = omitted
+        } else {
+          finalBlock = finalBlock.slice(0, hardRoom - marker.length) + marker
+        }
+        trimmed = true
+        termTruncated = true
+      }
+
+      blocks.push(finalBlock)
+      usedSoFar += finalBlock.length
+      if (sharedCapActive) {
+        const saved = Math.max(0, baseBudget + extra - finalBlock.length)
+        rollover = Math.max(0, rollover - extra + saved)
+      }
+      anyTruncated ||= termTruncated
+      if (!trimmed) {
+        for (const declKey of result.deliveredDecls) deliveredDeclarations.set(declKey, term)
+        for (const lineIdx of result.deliveredReadme) {
           if (!deliveredReadmeLines.has(lineIdx)) deliveredReadmeLines.set(lineIdx, term)
         }
       }
     }
+
+    const totalLength = blocks.reduce((sum, b) => sum + b.length, 0)
+    return { blocks, truncated: anyTruncated, totalLength, hadPriorRef }
   }
-  const note = [
-    !declarations.length ? 'No installed dist/**/*.d.ts declarations available.' : '',
-    sourceNote?.slice(0, 500),
-  ]
-    .filter(Boolean)
-    .join(' ')
+
+  // Pass 1: run each term up to its own per-term cap. If everything already fits within
+  // the total budget, return directly with zero starvation.
+  const pass1 = runPass(
+    terms.map(() => (terms.length === 1 ? availableTotal : Number.POSITIVE_INFINITY)),
+    false,
+  )
+  let chosen = pass1
+  if (terms.length > 1 && pass1.totalLength > availableTotal) {
+    // Pass 2: water-fill the total budget across all terms so every term gets a fair share
+    // and unused surplus from short/unmatched terms redistributes round-robin to hungry terms.
+    const equalShare = Math.floor(availableTotal / terms.length)
+    const demands = pass1.blocks.map((block, i) => {
+      const base = Math.max(block.length, reservedExactPerTerm[i]!)
+      return pass1.hadPriorRef[i] ? Math.max(base, equalShare) : base
+    })
+    const budgets = allocateTermBudgets(demands, reservedExactPerTerm, availableTotal)
+    chosen = runPass(budgets, true)
+  }
+
+  const output = [...chosen.blocks]
   if (note) output.push(note)
   return {
     doc: output.join('\n\n'),
     search: terms,
-    ...(truncated ? { truncated: true } : {}),
+    ...(chosen.truncated ? { truncated: true } : {}),
     ...(note ? { note } : {}),
   }
 }

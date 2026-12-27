@@ -38,7 +38,7 @@ export const LIST_TEMPLATES_SLUG_DESCRIPTION =
   'Template slug: return its catalog (data model, API handlers, screens) to judge whether it fits'
 
 const WHEN = [
-  'Molecule (molecule.dev) provides uniform, snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Every bond follows the same pattern (`setProvider(provider)` or `createProvider(config)` -> call the core interface) and works as its name/exports imply. Trust `search_packages` (`exports` + `quickStart`) and compose packages directly without auditing READMEs; call `read_package_doc` whenever a specific signature is missing.',
+  'Molecule (molecule.dev) provides snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Every bond follows `setProvider(provider)` or `createProvider(config)` -> call the core interface. Trust `search_packages` (`exports` + `quickStart`) and compose directly; call `read_package_doc` only for a missing signature.',
 ]
 
 const ADD =
@@ -48,8 +48,9 @@ const GAPS = `- Gaps: when \`search_packages\` has no fit for a reusable package
 
 const LOCAL_BASE = [
   ...WHEN,
-  `- Packages: \`search_packages\` (\`queries\` batch up to 6 or \`query\`, \`limit: 6\`; hits carry \`exports\` + Quick Starts, usually enough to code directly); \`add_package\` (\`names\` batch/\`name\`/\`query\`) installs, wires & prints Quick Starts/types; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (\`packages\`/\`sections\`/\`search\`) whenever a specific signature is missing. ${ADD}`,
-  '- New app: call `scaffold_project` (`name: "."`) right away. For static sites, pass `type: "static", framework: "none"` (lean Node + HTML/CSS generator; add `e2e: true` only when browser verification is required) or `template: "static-site"` (React SPA). For SQLite full-stack apps, pass `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (already scaffolds email/password Login/Signup pages; skip `@molecule/app-auth-ui-*` unless adding OAuth or custom auth forms), `@molecule/api-search-sqlite`, plus matching `@molecule/*` packages (`framework: "react"`). Use `list_templates` only when a flagship template covers the core of the request. Trust `scaffold_project` (`editMap`, `mountedRoutes`, `resourceModels`, `editPoints`) and code directly without auditing untouched scaffold files; verify ONCE with `check_project`.',
+  `- Packages: \`search_packages\` (\`queries\` batch <=6 or \`query\`, \`limit: 6\`); \`add_package\` (\`names\`/\`name\`/\`query\`) installs, wires & prints Quick Starts; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (\`packages\`/\`sections\`/\`search\`). ${ADD}`,
+  '- New app: call `scaffold_project` (`name: "."`) right away. Static sites: `type: "static", framework: "none"` (lean Node generator; `e2e: true` only if requested) or `template: "static-site"` (React SPA). SQLite full-stack: pass `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (scaffolds Login/Signup; skip `@molecule/app-auth-ui-*` unless OAuth/custom auth), `@molecule/api-search-sqlite`, plus matching `@molecule/*` (`framework: "react"`). Use `list_templates` only when a flagship template covers the core of the request. Trust `scaffold_project` (`editMap`, `mountedRoutes`, `resourceModels`, `editPoints`) without auditing untouched boilerplate; verify ONCE with `check_project`.',
+  '- Long tools: scaffold_project, add_package, remove_package, and check_project take 10 to 60 seconds; let the call block to completion instead of polling.',
   GAPS,
 ]
 

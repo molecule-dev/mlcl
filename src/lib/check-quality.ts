@@ -652,7 +652,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, htmlRequired.index),
-              "Form mixes JS validation with native HTML 'required' without noValidate — add noValidate to <Form>/<form> (or remove HTML 'required') so custom per-field errors work uniformly on Submit and Save-draft buttons.",
+              "Form mixes JS validation with native HTML 'required' without noValidate: use <Form noValidate onFormSubmit={...}> from '@molecule/app-ui-react' (or remove HTML 'required') instead of a raw <form> so custom per-field errors work uniformly on Submit and Save-draft buttons.",
             )
           }
         }
@@ -1006,7 +1006,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            'Create/edit form submits text fields without client-side .trim() validation — trim and validate required inputs before POST/PUT/PATCH and show inline field errors (with noValidate on the form).',
+            "Create/edit form submits text fields without client-side .trim() validation: trim and validate required inputs before POST/PUT/PATCH and show inline field errors using <Form noValidate onFormSubmit={...}> from '@molecule/app-ui-react'.",
           )
         }
       }
@@ -2855,15 +2855,24 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
         const authHandlerPath = join(srcDir, 'handlers', 'auth.ts')
+        const combinedForLogout = combined
+          .replace(
+            /\b(?:describe|it|test)\s*(?:\.\w+\s*)?\(\s*(['"`])(?:\\.|(?!\1)[^\\\n])*\1/g,
+            'it("")',
+          )
+          .replace(
+            /\bexpect\s*\(\s*\d+(?:\s*===?\s*\d+)?\s*\)\s*(?:\.\s*not)?\s*\.\s*(?:toBe|toEqual|toStrictEqual)\s*\(\s*(?:\d+|true|false)\s*\)|\bassert\.(?:strictEqual|notStrictEqual|equal|notEqual|deepEqual|deepStrictEqual)\s*\(\s*\d+\s*,\s*\d+\s*\)/g,
+            '',
+          )
         const hasRevocationHelperCall = /\b(?:assertLogoutRevokes|verifyLogoutRevokes)\s*\(/.test(
-          combined,
+          combinedForLogout,
         )
         let hasLogoutRevocation = hasRevocationHelperCall
         if (!hasLogoutRevocation) {
-          for (const logoutMatch of combined.matchAll(/(?:log-out|logout)/gi)) {
+          for (const logoutMatch of combinedForLogout.matchAll(/(?:log-out|logout)/gi)) {
             const start = logoutMatch.index ?? 0
             const afterStart = start + logoutMatch[0].length
-            const afterWindow = combined.slice(afterStart, afterStart + 700)
+            const afterWindow = combinedForLogout.slice(afterStart, afterStart + 700)
             const first401 = /\b401\b/.exec(afterWindow)
             if (!first401) continue
             let last401Index = first401.index
@@ -2871,7 +2880,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               if (match401.index !== undefined) last401Index = match401.index
             }
             const afterSpan = afterWindow.slice(0, last401Index)
-            const beforeSpan = combined.slice(Math.max(0, start - 400), start)
+            const beforeSpan = combinedForLogout.slice(Math.max(0, start - 400), start)
             const postPassesCredential =
               /(?:authorization|bearer|token|cookie|headers|authHeaders)/i.test(afterSpan) ||
               /\bcreateClient\s*\(\s*\{[\s\S]{0,160}?\b(?:headers|authorization|bearer|cookie|token)\b/i.test(

@@ -95,6 +95,10 @@ describe.each(['local', 'hosted'] as const)('the %s server instructions', (face)
     expect(instructions).toContain('`report_capability_gap`')
     if (face === 'local') {
       expect(instructions).toContain('`remove_package`')
+      expect(instructions).toContain(
+        'scaffold_project, add_package, remove_package, and check_project take 10 to 60 seconds; let the call block to completion instead of polling.',
+      )
+      expect(instructions).not.toContain('—')
     } else {
       expect(instructions).toContain('remove --unused')
     }
@@ -102,8 +106,14 @@ describe.each(['local', 'hosted'] as const)('the %s server instructions', (face)
 
   it('fit the size no client truncates', async (ctx) => {
     const { instructions } = connected(ctx, face)
-    const { SERVER_INSTRUCTIONS_MAX_CHARS } = await import('../../../mcp/src/instructions.js')
+    const { SERVER_INSTRUCTIONS_MAX_CHARS, serverInstructions } =
+      await import('../../../mcp/src/instructions.js')
     expect(instructions?.length).toBeLessThanOrEqual(SERVER_INSTRUCTIONS_MAX_CHARS)
+    if (face === 'local') {
+      expect(serverInstructions('local', 'compact').length).toBeLessThanOrEqual(
+        SERVER_INSTRUCTIONS_MAX_CHARS,
+      )
+    }
   })
 
   it('name only tools and resources this server registers', (ctx) => {

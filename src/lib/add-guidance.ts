@@ -32,7 +32,7 @@ import chalk from 'chalk'
 import { t } from './i18n.js'
 import { readDocDeclarations } from './package-doc-files.js'
 import { isOfferedPackage } from './package-search.js'
-import { getRawRegistry } from './registry.js'
+import { getRawRegistry, packageSupersedes } from './registry.js'
 import { declarationsIn } from './scanner.js'
 import type { Registry } from './schema.js'
 
@@ -363,18 +363,69 @@ export interface AfterAddGuidanceOptions {
   seenQuickStarts?: Set<string>
 }
 
+/**
+ * Extract exported callable hook, function, and const names from a generated
+ * app resource client module (`app/src/resources/<name>.ts`).
+ */
+export function extractResourceClientExports(source: string): string[] {
+  const names: string[] = []
+  const re = /^\s*export\s+(?:async\s+)?(?:function|const)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/gm
+  for (const match of source.matchAll(re)) {
+    const sym = match[1]
+    if (sym && !names.includes(sym)) names.push(sym)
+  }
+  return names
+}
+
+/**
+ * Format the one-line notice telling users and agents about a generated or existing
+ * typed app resource client and its exported hooks/helpers.
+ */
+export function formatGeneratedResourceClientLine(
+  path: string,
+  exports: readonly string[],
+  status: 'generated' | 'existing' = 'generated',
+): string {
+  const prefix =
+    status === 'generated'
+      ? `Generated app resource client: ${path}`
+      : `Existing app resource client: ${path}`
+  if (exports.length === 0) {
+    return `${prefix}. Import this typed client instead of writing raw http.get wrappers.`
+  }
+  return `${prefix} (exports: ${exports.join(', ')}). Import these typed hooks/helpers instead of writing raw http.get wrappers.`
+}
+
+/**
+ * Format a one-line overlap note when an added package supersedes one or more
+ * packages already declared in the project's `package.json`.
+ */
+export function supersedesGuidanceLine(
+  name: string,
+  installed: readonly string[],
+  registry?: Registry,
+): string | undefined {
+  const superseded = packageSupersedes(name, registry).filter(
+    (pkg) => pkg !== name && installed.includes(pkg),
+  )
+  if (superseded.length === 0) return undefined
+  const removeCmd = `${CLI_COMMAND} remove ${superseded.join(' ')}`
+  return `Note: ${name} supersedes ${superseded.join(', ')} (already installed). Remove the overlap with: ${removeCmd}`
+}
+
 export function afterAddGuidance(
   name: string,
   installed: readonly string[] = [],
-  registry: Registry = getRawRegistry(),
+  registry?: Registry,
   declarations: readonly string[] = [],
   options: AfterAddGuidanceOptions = {},
 ): string[] {
-  const entry = registry.packages[name]
+  const activeRegistry = registry ?? getRawRegistry()
+  const entry = activeRegistry.packages[name]
   const core = entry?.implements
   const api = core ?? name
   const command = chalk.cyan(`${CLI_COMMAND} docs ${api}`)
-  const { source, quickStart } = selectQuickStart(name, api, installed, registry)
+  const { source, quickStart } = selectQuickStart(name, api, installed, activeRegistry)
   const coreAlreadyShown = Boolean(core && (options.omitCore || options.seenApis?.has(api)))
   const rawGroups = groupDeclarationsByOwner(declarations, api)
   const groups = coreAlreadyShown ? rawGroups.filter((group) => group.pkg !== api) : rawGroups
@@ -428,7 +479,7 @@ export function afterAddGuidance(
               : t('commands.add.messages.readDocs', { command }),
             ...formatGroups(true),
           ]
-  const providers = Object.entries(registry.packages).filter(
+  const providers = Object.entries(activeRegistry.packages).filter(
     ([, other]) => other.implements === name && isOfferedPackage(other),
   )
   if (providers.length > 0 && !providers.some(([provider]) => installed.includes(provider)))
@@ -447,6 +498,8 @@ export function afterAddGuidance(
     )
     lines.push(t('commands.add.messages.envVars', { names: names.join(', ') }))
   }
+  const supersedesLine = supersedesGuidanceLine(name, installed, registry)
+  if (supersedesLine) lines.push(supersedesLine)
   return lines
 }
 

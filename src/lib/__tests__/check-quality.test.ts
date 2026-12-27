@@ -1486,9 +1486,13 @@ describe('runStaticQualityChecks', () => {
         m.includes('<nav> landmark in components/Comments.tsx omits aria-label'),
       ),
     ).toBe(true)
-    expect(
-      appRes.errors.some((m) => m.includes("mixes JS validation with native HTML 'required'")),
-    ).toBe(true)
+    const noValidateErr = appRes.errors.find((m) =>
+      m.includes("mixes JS validation with native HTML 'required'"),
+    )
+    expect(noValidateErr).toBeDefined()
+    expect(noValidateErr).toContain('<Form noValidate onFormSubmit={...}>')
+    expect(noValidateErr).toContain('@molecule/app-ui-react')
+    expect(noValidateErr).not.toContain('—')
     expect(
       appRes.errors.some((m) => m.includes('adds /login or /signup links alongside <UserMenu />')),
     ).toBe(true)
@@ -2719,6 +2723,24 @@ describe('envExampleLines & server log path', () => {
         expect((await api.get('/api/users/me')).status).toBe(401)
       `),
     ).toBeDefined()
+
+    // 7. Negative: tautological literal 401 assertions must NOT count as a valid post-logout 401 check -> FAIL
+    for (const tautology of [
+      'expect(401).toBe(401)',
+      'expect(401).toEqual(401)',
+      'expect(401).toStrictEqual(401)',
+      'assert.strictEqual(401, 401)',
+    ]) {
+      expect(
+        hasLogoutError(`
+          const staleSession = api.createClient({ headers: { Authorization: \`Bearer \${tok}\` }, cookies: false })
+          await api.post('/api/users/logout')
+          await staleSession.get('/api/users/me')
+          ${tautology}
+        `),
+        tautology,
+      ).toBeDefined()
+    }
   })
 
   it('ignores comments and ordinary dark token names for themeToggle={null} while flagging real dark-mode selectors', () => {

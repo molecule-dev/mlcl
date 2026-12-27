@@ -15,12 +15,15 @@ import {
   afterAddGuidance,
   batchAfterAddGuidance,
   DECLARATIONS_MAX_CHARS,
+  extractResourceClientExports,
+  formatGeneratedResourceClientLine,
   installedPackageDir,
   PROVIDER_DECLARATIONS_MAX_CHARS,
   quickStartDeclarations,
+  supersedesGuidanceLine,
 } from '../add-guidance.js'
 import { missingMoleculePeers } from '../peer-closure.js'
-import { getRawRegistry } from '../registry.js'
+import { getRawRegistry, type RegistryPackage } from '../registry.js'
 import type { Registry } from '../schema.js'
 
 // chalk colours nothing off a terminal, but strip any escape codes so the assertions read the text.
@@ -509,5 +512,71 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
     } finally {
       await rm(project, { recursive: true, force: true })
     }
+  })
+
+  it('extracts exported hooks/functions from generated app resource clients and formats zero-em-dash guidance', () => {
+    const source = [
+      'export interface Article { id: string }',
+      'export type ArticleId = string',
+      'export function useArticles(params = {}) { return params }',
+      'export function useArticlesPage(params = {}) { return params }',
+      'export function useArticle(id: string) { return id }',
+      'export async function createArticle(input: unknown) { return input }',
+      'export const articleClient = { list: () => [] }',
+    ].join('\n')
+    const exports = extractResourceClientExports(source)
+    expect(exports).toEqual([
+      'useArticles',
+      'useArticlesPage',
+      'useArticle',
+      'createArticle',
+      'articleClient',
+    ])
+
+    const generatedLine = formatGeneratedResourceClientLine(
+      'app/src/resources/articles.ts',
+      exports,
+      'generated',
+    )
+    expect(generatedLine).toContain('Generated app resource client: app/src/resources/articles.ts')
+    expect(generatedLine).toContain('useArticles, useArticlesPage, useArticle, createArticle')
+    expect(generatedLine).toContain('http.get')
+    expect(generatedLine).not.toContain('—')
+
+    const existingLine = formatGeneratedResourceClientLine(
+      'app/src/resources/articles.ts',
+      exports,
+      'existing',
+    )
+    expect(existingLine).toContain('Existing app resource client: app/src/resources/articles.ts')
+    expect(existingLine).not.toContain('—')
+  })
+
+  it('emits a crisp one-line overlap note with mlcl remove when an added package supersedes an installed package', () => {
+    const registry = structuredClone(bare)
+    const entry = registry.packages['@molecule/api-uploads-s3'] as RegistryPackage
+    entry.supersedes = ['@molecule/api-uploads-filesystem', '@molecule/api-uploads-gcs']
+
+    const linesWithOverlap = plain(
+      afterAddGuidance(
+        '@molecule/api-uploads-s3',
+        ['@molecule/api-uploads', '@molecule/api-uploads-filesystem', '@molecule/api-uploads-s3'],
+        registry,
+      ),
+    )
+    const overlapLine = linesWithOverlap.find((line) => line.includes('supersedes'))
+    expect(overlapLine).toBe(
+      'Note: @molecule/api-uploads-s3 supersedes @molecule/api-uploads-filesystem (already installed). Remove the overlap with: npx mlcl remove @molecule/api-uploads-filesystem',
+    )
+    expect(overlapLine).not.toContain('—')
+
+    // Counterexample: no note when none of the superseded packages are installed.
+    expect(
+      supersedesGuidanceLine(
+        '@molecule/api-uploads-s3',
+        ['@molecule/api-uploads', '@molecule/api-uploads-s3'],
+        registry,
+      ),
+    ).toBeUndefined()
   })
 })
