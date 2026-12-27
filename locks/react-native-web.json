@@ -38,9 +38,9 @@
       "@molecule/api-process-lifecycle-express": "1.4.0",
       "@molecule/api-rate-limit": "1.2.0",
       "@molecule/api-rate-limit-memory": "1.2.0",
-      "@molecule/api-resource": "1.7.1",
+      "@molecule/api-resource": "1.7.2",
       "@molecule/api-resource-device": "1.7.0",
-      "@molecule/api-resource-user": "1.15.0",
+      "@molecule/api-resource-user": "1.15.1",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.4",
       "@molecule/api-uptime": "1.1.1",
@@ -95,7 +95,7 @@
       "@molecule/app-theme-css-variables": "1.0.9",
       "@molecule/app-ui": "1.24.0",
       "@molecule/app-ui-react-native": "2.8.2",
-      "@molecule/app-ui-tailwind": "1.8.4",
+      "@molecule/app-ui-tailwind": "1.8.5",
       "@molecule/app-version": "1.2.0",
       "@molecule/app-vite-config-default": "1.14.2",
       "@molecule/eslint-config": "2.0.3"
@@ -1495,9 +1495,9 @@
       }
     },
     "node_modules/@molecule/api-resource": {
-      "version": "1.7.1",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource/-/api-resource-1.7.1.tgz",
-      "integrity": "sha512-EM++MiD730ei3E//3byxcG5Nm+Djg/P1KBTueeZJjD1ES3PcD9LCRPgZFd2g0aw0AYSHi0JjYfboYzS3ow3vjg==",
+      "version": "1.7.2",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource/-/api-resource-1.7.2.tgz",
+      "integrity": "sha512-hp2RtZmvAYNkSup8d4TvxyA33PGi0qjqAg7MwV4/Bnad6OBqDJmVoPyRayhz+h2t/bv0RbBpKmXF3R2kki3BZA==",
       "license": "Apache-2.0",
       "dependencies": {
         "zod": "4.6.7"
@@ -1537,9 +1537,9 @@
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.15.0",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.15.0.tgz",
-      "integrity": "sha512-HiOu0gp+EKrPpTOGsp0/7tEP6IR4FV0a79cyRaWCDQzgiu4YrIgfT08CjGrGxiRWG/n2+EB4y7b/HZ1yLtEkPA==",
+      "version": "1.15.1",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.15.1.tgz",
+      "integrity": "sha512-MnsL5dXOuagBRrRCpwnCAvprapgPVYbKLMsUxR2Hye7D2WzpD+rC0uVU3zNlg82J+fVJQrbDLf/eT3YIDiboPQ==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/api-uptime": "1.1.1",
@@ -2319,9 +2319,9 @@
       }
     },
     "node_modules/@molecule/app-ui-tailwind": {
-      "version": "1.8.4",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui-tailwind/-/app-ui-tailwind-1.8.4.tgz",
-      "integrity": "sha512-P/46QGmThlIzF2NZY+XVwrDBYZq4mfyCQsP8jL1ibOxP1q5Hmo+6OkyJC+5BE33RR5suEtRLumLb4LGeIXETVA==",
+      "version": "1.8.5",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui-tailwind/-/app-ui-tailwind-1.8.5.tgz",
+      "integrity": "sha512-rAObzDsOiVnvUJvKXxbrMGHKCifMBVgxeXKGkYcapXANYyZfwCslsFjU5GtOuOfzK+AtjM4A+Z7MTK5w7lW/Tw==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-styling": "^1.1.0",
