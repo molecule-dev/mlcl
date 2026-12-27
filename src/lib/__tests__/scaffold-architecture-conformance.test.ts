@@ -233,11 +233,13 @@ describe('scaffold architecture conformance gate', () => {
       join(root, 'app'),
     )
     expect(mdBondSetup).toContain(
-      "export { MarkdownContent } from '@molecule/app-markdown-react-markdown'",
+      "export { MarkdownContent } from '@molecule/app-markdown-react-markdown/lazy'",
     )
     expect(mdBondSetup).toContain(
-      "export type { MarkdownContentProps } from '@molecule/app-markdown-react-markdown'",
+      "export type { MarkdownContentProps } from '@molecule/app-markdown-react-markdown/lazy'",
     )
+    expect(mdBondSetup).not.toContain("from '@molecule/app-markdown-react-markdown'")
+    expect(mdBondSetup).not.toContain('setProvider')
 
     const appSynth = await synthesizeAppProjectFiles(
       [

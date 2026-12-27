@@ -108008,7 +108008,9 @@
       },
       "appBondSetup": {
         "exportName": "MarkdownContent",
-        "reExport": true
+        "reExport": true,
+        "reExportSubpath": "/lazy",
+        "componentOnly": true
       },
       "path": "packages/app/bonds/markdown/react-markdown",
       "intentHints": [
