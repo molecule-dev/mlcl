@@ -154,17 +154,48 @@ function toIndexRelPath(urlPath: string): string {
 }
 
 /**
+ * Merge base project hooks (`siteHooks`) with optional per-call overrides without
+ * dropping unrelated default hooks or nested `routes` entries.
+ */
+export function mergeBuildSiteHooks(
+  base: BuildSiteHooks,
+  overrides: BuildSiteHooks = {},
+): BuildSiteHooks {
+  const mergedRoutes: Partial<SiteRoutePolicy> = { ...base.routes }
+  if (overrides.routes) {
+    for (const [key, value] of Object.entries(overrides.routes) as Array<
+      [keyof SiteRoutePolicy, SiteRoutePolicy[keyof SiteRoutePolicy] | undefined]
+    >) {
+      if (value !== undefined) mergedRoutes[key] = value
+    }
+  }
+  const merged: BuildSiteHooks = { ...base }
+  if (overrides.enrichPosts !== undefined) merged.enrichPosts = overrides.enrichPosts
+  if (overrides.renderPost !== undefined) merged.renderPost = overrides.renderPost
+  if (overrides.extraFiles !== undefined) merged.extraFiles = overrides.extraFiles
+  if (overrides.watchDirs !== undefined) merged.watchDirs = overrides.watchDirs
+  if (overrides.validateDist !== undefined) merged.validateDist = overrides.validateDist
+  if (Object.keys(mergedRoutes).length > 0) merged.routes = mergedRoutes
+  return merged
+}
+
+/**
  * Build the complete static site atomically into `dist/` (or `overrides.outDir`).
+ * Applies project-level {@link siteHooks} by default (matching CLI and dev builds) and merges
+ * any partial per-call `hooks` overrides on top via {@link mergeBuildSiteHooks}.
  * Uses a staging directory and rollback-safe swap so a failed build never loses previous output.
  */
 export async function buildSite(
   overrides: SiteConfigOverrides = {},
-  hooks: BuildSiteHooks = {},
+  hooks?: BuildSiteHooks,
 ): Promise<BuildSummary> {
+  const effectiveHooks = mergeBuildSiteHooks(siteHooks, hooks)
   const site = resolveSiteConfig(overrides)
-  const routes: SiteRoutePolicy = { ...DEFAULT_SITE_ROUTES, ...hooks.routes }
+  const routes: SiteRoutePolicy = { ...DEFAULT_SITE_ROUTES, ...effectiveHooks.routes }
   const loadedPosts = await loadPosts(site.postsDir)
-  const posts = hooks.enrichPosts ? await hooks.enrichPosts(loadedPosts, site) : loadedPosts
+  const posts = effectiveHooks.enrichPosts
+    ? await effectiveHooks.enrichPosts(loadedPosts, site)
+    : loadedPosts
   const tags = collectTags(posts)
   const pages = paginate(posts, site.postsPerPage)
 
@@ -202,8 +233,8 @@ export async function buildSite(
         older: i + 1 < posts.length ? posts[i + 1] : undefined,
       }
       const defaultRender = (): string => renderPostPage(site, post, neighbors, routes)
-      const html = hooks.renderPost
-        ? await hooks.renderPost({ site, post, neighbors, routes, defaultRender })
+      const html = effectiveHooks.renderPost
+        ? await effectiveHooks.renderPost({ site, post, neighbors, routes, defaultRender })
         : defaultRender()
       await emit(toIndexRelPath(decodeURIComponent(routes.postPath(post.slug))), html)
       await emit(
@@ -301,16 +332,16 @@ export async function buildSite(
       ) + '\n',
     )
 
-    if (hooks.extraFiles) {
-      const extras = await hooks.extraFiles({ site, posts, tags, routes })
+    if (effectiveHooks.extraFiles) {
+      const extras = await effectiveHooks.extraFiles({ site, posts, tags, routes })
       for (const [relPath, content] of Object.entries(extras)) {
         await emit(relPath, content)
       }
     }
 
     const fileCount = await verifyStagedOutput(emitRoot)
-    if (hooks.validateDist) {
-      await hooks.validateDist(emitRoot, { site, posts, tags })
+    if (effectiveHooks.validateDist) {
+      await effectiveHooks.validateDist(emitRoot, { site, posts, tags })
     }
 
     // Staged swap with backup recovery: preserve previous output until the new directory is moved in.
@@ -360,7 +391,7 @@ const isMain =
   process.argv[1] !== undefined && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])
 
 if (isMain) {
-  buildSite({}, siteHooks)
+  buildSite()
     .then((summary) => {
       console.log(
         `Built ${summary.fileCount} files (${summary.postCount} posts, ${summary.tagCount} tags) -> ${summary.outDir}`,

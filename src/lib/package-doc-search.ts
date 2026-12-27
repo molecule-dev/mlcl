@@ -10,14 +10,70 @@ export interface DocDeclaration {
 }
 
 /** Search output fits beneath a compact token budget so callers do not replay huge doc blocks. */
-export const DOC_SEARCH_TOTAL_CHARS = 5_800
-const TERM_CHARS = 2_600
-const EXACT_TERM_CHARS = 3_800
-const SOURCE_CHARS = 1_600
+export const DOC_SEARCH_TOTAL_CHARS = 4_200
+const TERM_CHARS = 2_200
+const EXACT_TERM_CHARS = 3_600
+const SOURCE_CHARS = 1_300
 const EXACT_SOURCE_CHARS = 3_400
-const DECLARATION_CHARS = 1_500
+const DECLARATION_CHARS = 1_300
 const EXACT_DECLARATION_CHARS = 3_200
-const MATCH_LINE_CHARS = 700
+const MATCH_LINE_CHARS = 600
+const CLOSE_SYMBOL_DECL_CHARS = 1_200
+const COMPACT_SECTION_MAX_CHARS = 1_500
+const TRUNCATED_DECL_HINT =
+  '…(declaration truncated; call read_package_doc({ name, section: "<symbol>" }) or read_package_doc({ name, sections: [...] }) for the complete API)'
+
+const EXPORTED_SYMBOL_RE =
+  /^\s*(?:(?:export|declare|default|abstract)\s+)+(?:interface|type|class|function|const|let|var|enum|namespace)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/
+
+const GENERIC_SYMBOL_TOKENS = new Set([
+  'config',
+  'configuration',
+  'data',
+  'error',
+  'input',
+  'item',
+  'items',
+  'list',
+  'option',
+  'options',
+  'param',
+  'params',
+  'props',
+  'record',
+  'request',
+  'response',
+  'result',
+  'results',
+  'settings',
+  'state',
+  'type',
+  'types',
+  'value',
+  'values',
+])
+
+function splitSymbolTokens(name: string): string[] {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+}
+
+function singularSymbolToken(token: string): string {
+  if (token.length <= 3 || token.endsWith('ss') || !token.endsWith('s')) return token
+  if (token.endsWith('ies')) return `${token.slice(0, -3)}y`
+  return token.slice(0, -1)
+}
+
+function symbolTokenSimilarity(a: string, b: string): number {
+  if (a === b) return 1
+  if (singularSymbolToken(a) === singularSymbolToken(b)) return 0.95
+  if (a.length >= 3 && b.length >= 3 && (a.startsWith(b) || b.startsWith(a))) return 0.75
+  return 0
+}
 
 /** Extract a bare symbol name from queries like `MarkdownBlock`, `interface MarkdownBlock`, or `createProvider(`. */
 function extractSymbolTerm(term: string): string | null {
@@ -118,6 +174,8 @@ export function searchPackageDoc(
   const readmeLines = readme.split(/\r?\n/)
   const headings: string[] = []
   const examples: Array<[number, number]> = []
+  const fenceAtLine: Array<[number, number] | null> = new Array(readmeLines.length).fill(null)
+  const headingLines: number[] = []
   let heading = '(introduction)'
   let fence = ''
   let fenceLength = 0
@@ -135,17 +193,125 @@ export function searchPackageDoc(
         marker[2].trim() === ''
       ) {
         examples.push([fenceStart, index])
+        for (let f = fenceStart; f <= index; f++) fenceAtLine[f] = [fenceStart, index]
         fence = ''
       }
     }
     const title = !fence && line.match(/^\s{0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$/)
-    if (title) heading = title[1]
+    if (title) {
+      heading = title[1]
+      headingLines.push(index)
+    }
     headings.push(heading)
+  }
+  // Map each line index to its containing section's [start, end] line bounds so hits inside
+  // compact README sections (<= COMPACT_SECTION_MAX_CHARS) can return the whole compact section
+  // instead of a +-1 line fragment.
+  const sectionBounds: Array<[number, number]> = new Array(readmeLines.length)
+  for (let i = 0; i < readmeLines.length; i++) {
+    let secStart = 0
+    let secEnd = readmeLines.length - 1
+    for (const hLine of headingLines) {
+      if (hLine <= i) secStart = hLine
+      else {
+        secEnd = hLine - 1
+        break
+      }
+    }
+    sectionBounds[i] = [secStart, secEnd]
   }
   const files = declarations.map((file) => {
     const lines = file.text.split(/\r?\n/)
     return { ...file, lines, ranges: declarationRanges(lines) }
   })
+  // Collect exported top-level symbols across declarations so missed symbol lookups
+  // (e.g. "ArticleListOptions" -> "ListArticlesOptions", "HeaderNavConfig" -> "AppHeaderNavigation")
+  // return close exported symbol suggestions in the same call.
+  type ExportedSymbolDecl = {
+    symbol: string
+    tokens: string[]
+    file: (typeof files)[number]
+    start: number
+    end: number
+  }
+  const exportedSymbols: ExportedSymbolDecl[] = []
+  const seenExportedSymbols = new Set<string>()
+  for (const file of files) {
+    for (const [start, end] of file.ranges) {
+      for (let i = start; i <= end; i++) {
+        const match = EXPORTED_SYMBOL_RE.exec(file.lines[i])
+        const symbol = match?.[1]
+        if (!symbol) continue
+        if (!seenExportedSymbols.has(symbol)) {
+          seenExportedSymbols.add(symbol)
+          exportedSymbols.push({
+            symbol,
+            tokens: splitSymbolTokens(symbol),
+            file,
+            start,
+            end,
+          })
+        }
+        break
+      }
+    }
+  }
+  const findCloseSymbols = (
+    symbolName: string,
+  ): Array<{ decl: ExportedSymbolDecl; score: number }> => {
+    const queryTokens = splitSymbolTokens(symbolName)
+    if (queryTokens.length === 0 || exportedSymbols.length === 0) return []
+    const lowerQuery = symbolName.toLowerCase()
+    const matches: Array<{ decl: ExportedSymbolDecl; score: number; nonGeneric: number }> = []
+    for (const decl of exportedSymbols) {
+      if (decl.symbol.toLowerCase() === lowerQuery || decl.tokens.length === 0) continue
+      let qSum = 0
+      let matchedCount = 0
+      let matchedNonGeneric = 0
+      for (const qt of queryTokens) {
+        let best = 0
+        let bestToken = ''
+        for (const ct of decl.tokens) {
+          const sim = symbolTokenSimilarity(qt, ct)
+          if (sim > best) {
+            best = sim
+            bestToken = ct
+          }
+        }
+        if (best > 0) {
+          qSum += best
+          matchedCount++
+          if (!GENERIC_SYMBOL_TOKENS.has(qt) && !GENERIC_SYMBOL_TOKENS.has(bestToken)) {
+            matchedNonGeneric++
+          }
+        }
+      }
+      if (matchedNonGeneric === 0) continue
+      let cSum = 0
+      for (const ct of decl.tokens) {
+        let best = 0
+        for (const qt of queryTokens) {
+          const sim = symbolTokenSimilarity(ct, qt)
+          if (sim > best) best = sim
+        }
+        cSum += best
+      }
+      const qScore = qSum / queryTokens.length
+      const cScore = cSum / decl.tokens.length
+      const f1 = qScore + cScore > 0 ? (2 * qScore * cScore) / (qScore + cScore) : 0
+      const passes =
+        queryTokens.length === 1 ? f1 >= 0.65 : f1 >= 0.48 && (matchedCount >= 2 || f1 >= 0.65)
+      if (passes) matches.push({ decl, score: f1, nonGeneric: matchedNonGeneric })
+    }
+    matches.sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.nonGeneric - a.nonGeneric ||
+        a.decl.symbol.length - b.decl.symbol.length ||
+        a.decl.symbol.localeCompare(b.decl.symbol),
+    )
+    return matches.slice(0, 3).map(({ decl, score }) => ({ decl, score }))
+  }
   // Precompute declaration candidates for every term so later terms' exact declarations
   // reserve their real budget before earlier terms spend space on README prose.
   type DeclCandidate = {
@@ -192,8 +358,8 @@ export function searchPackageDoc(
   })
   const totalReservedExact = reservedExactPerTerm.reduce((sum, n) => sum + n, 0)
   const totalCap =
-    terms.length > 1
-      ? Math.min(10_000, Math.max(7_400, totalReservedExact + 600))
+    terms.length > 1 && totalReservedExact > 0
+      ? Math.min(8_200, Math.max(DOC_SEARCH_TOTAL_CHARS, totalReservedExact + 600))
       : DOC_SEARCH_TOTAL_CHARS
 
   const output: string[] = []
@@ -227,7 +393,7 @@ export function searchPackageDoc(
       .reduce((sum, n) => sum + n, 0)
     // Reserve exact declaration space for later terms (at least their actual exact declaration size,
     // or a baseline floor when later terms have non-exact matches) before spending space on README prose.
-    const reserveForLater = Math.max(remainingAfter * 1_100 + 350, exactReserveAfter + 350)
+    const reserveForLater = Math.max(remainingAfter * 700 + 250, exactReserveAfter + 250)
     const roomForThisTerm = Math.max(0, totalCap - usedSoFar - reserveForLater)
 
     const candidates = termCandidates[termIndex]
@@ -264,7 +430,7 @@ export function searchPackageDoc(
           '\n' +
           file.lines.slice(match + 1, end + 1).join('\n')
         ).slice(0, declCap)
-        text += '\n…(declaration truncated; read this path for the complete declaration)'
+        text += `\n${TRUNCATED_DECL_HINT}`
         declarationCut = true
         wasTruncated = true
       }
@@ -302,7 +468,7 @@ export function searchPackageDoc(
                 .join('\n')
                 .trimEnd()
               const aliasTruncated = tText.length > EXACT_DECLARATION_CHARS
-              const tHit = `${targetFile.path}:${tStart + 1}\n${aliasTruncated ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n…(declaration truncated; read this path for the complete declaration)` : tText}`
+              const tHit = `${targetFile.path}:${tStart + 1}\n${aliasTruncated ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n${TRUNCATED_DECL_HINT}` : tText}`
               if (declarationSize + tHit.length <= sourceCap) {
                 declarationHits.push(tHit)
                 declarationSize += tHit.length
@@ -361,12 +527,67 @@ export function searchPackageDoc(
       }
     }
     for (let i = 0; i < readmeLines.length; i++) {
+      if (i <= last) continue
       if (!readmeLines[i].toLowerCase().includes(needle)) continue
       if (example && i >= example[0] && i <= example[1]) continue
       const priorTerm = deliveredReadmeLines.get(i)
       if (priorTerm) {
         alreadyShownReadme ??= { line: i + 1, term: priorTerm }
         continue
+      }
+      // When a match lands inside a compact README heading section (<= COMPACT_SECTION_MAX_CHARS),
+      // return the compact section together so short grammar/options/example blocks arrive intact
+      // (excluding unrelated fenced blocks when the heading itself did not match the search term).
+      const [secStart, rawSecEnd] = sectionBounds[i] ?? [i, i]
+      const isHeadingSection =
+        secStart > last && /^\s{0,3}#{2,6}\s+/.test(readmeLines[secStart] ?? '')
+      if (isHeadingSection && !fenceAtLine[i]) {
+        const headingMatches = readmeLines[secStart].toLowerCase().includes(needle)
+        let expStart = secStart
+        let expEnd = rawSecEnd
+        while (expEnd > expStart && !readmeLines[expEnd].trim()) expEnd--
+        if (!headingMatches) {
+          for (const [fStart, fEnd] of examples) {
+            if (fEnd < expStart || fStart > expEnd) continue
+            const fenceText = readmeLines.slice(fStart, fEnd + 1).join('\n')
+            if (fenceText.toLowerCase().includes(needle)) continue
+            if (i < fStart) {
+              expEnd = Math.min(expEnd, fStart - 1)
+            } else if (i > fEnd) {
+              expStart = Math.max(expStart, fEnd + 1)
+            }
+          }
+          while (expEnd > expStart && !readmeLines[expEnd].trim()) expEnd--
+          while (expStart < expEnd && !readmeLines[expStart].trim()) expStart++
+        }
+        const overlapsPrior =
+          (example && expStart <= example[1] && expEnd >= example[0]) ||
+          Array.from({ length: expEnd - expStart + 1 }, (_, k) => expStart + k).some((lineIdx) =>
+            deliveredReadmeLines.has(lineIdx),
+          )
+        const hasOversizedLine = readmeLines
+          .slice(expStart, expEnd + 1)
+          .some((line) => line.length > MATCH_LINE_CHARS)
+        if (!overlapsPrior && !hasOversizedLine && expEnd >= expStart + 1) {
+          const sectionHit =
+            `README.md:${i + 1} — section ${JSON.stringify(headings[i])}\n` +
+            readmeLines
+              .slice(expStart, expEnd + 1)
+              .map((line, j) => `${expStart + j + 1}: ${line}`)
+              .join('\n')
+          if (
+            sectionHit.length <= COMPACT_SECTION_MAX_CHARS &&
+            readmeSize + sectionHit.length <= readmeBudget
+          ) {
+            readmeHits.push(sectionHit)
+            readmeSize += sectionHit.length
+            for (let lineIdx = expStart; lineIdx <= expEnd; lineIdx++) {
+              deliveredReadmeThisTerm.push(lineIdx)
+            }
+            last = expEnd
+            continue
+          }
+        }
       }
       const start = Math.max(last + 1, i - 1, 0)
       const end = Math.min(readmeLines.length - 1, i + 1)
@@ -396,6 +617,41 @@ export function searchPackageDoc(
       )
     }
 
+    const closeSuggestions =
+      symbolName && !hasExactSymbolHit && !declarationHits.length && !declarationCut
+        ? findCloseSymbols(symbolName)
+        : []
+    const suggestionChunks: string[] = []
+    if (closeSuggestions.length > 0) {
+      suggestionChunks.push(
+        `Closest exported symbols: ${closeSuggestions.map((item) => item.decl.symbol).join(', ')}`,
+      )
+      const top = closeSuggestions[0]!
+      if (top.score >= 0.55) {
+        const topKey = `${top.decl.file.path}:${top.decl.start}`
+        const priorTerm = deliveredDeclarations.get(topKey)
+        if (priorTerm) {
+          suggestionChunks.push(
+            `${top.decl.file.path}:${top.decl.start + 1} (complete declaration already shown above under ${JSON.stringify(priorTerm)})`,
+          )
+        } else {
+          const fullText = top.decl.file.lines
+            .slice(top.decl.start, top.decl.end + 1)
+            .join('\n')
+            .trimEnd()
+          const clipped = fullText.length > CLOSE_SYMBOL_DECL_CHARS
+          const snippet = clipped
+            ? `${fullText.slice(0, CLOSE_SYMBOL_DECL_CHARS)}\n${TRUNCATED_DECL_HINT}`
+            : fullText
+          const hit = `${top.decl.file.path}:${top.decl.start + 1}\n${snippet}`
+          if (hit.length <= SOURCE_CHARS) {
+            suggestionChunks.push(hit)
+            if (!clipped) deliveredThisTerm.push(topKey)
+          }
+        }
+      }
+    }
+
     const chunks = hasExactSymbolHit
       ? [`### Search: ${JSON.stringify(term)}`, ...declarationHits, ...readmeHits]
       : [`### Search: ${JSON.stringify(term)}`, ...readmeHits, ...declarationHits]
@@ -403,6 +659,7 @@ export function searchPackageDoc(
     if (declarationCut) chunks.push('…(declaration matches truncated by the per-term cap)')
     if (!readmeHits.length && !declarationHits.length && !readmeCut && !declarationCut)
       chunks.push('No matches in README.md or dist/**/*.d.ts.')
+    if (suggestionChunks.length > 0) chunks.push(...suggestionChunks)
     let block = chunks.join('\n\n')
     let blockTrimmed = false
     const termCap = hasExactSymbolHit ? EXACT_TERM_CHARS : TERM_CHARS

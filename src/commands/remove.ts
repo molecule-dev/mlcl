@@ -180,7 +180,12 @@ export default class Remove extends Command {
       for (const plan of plans) {
         const result = await applyPackageRemoval(plan)
         if (flags.format) {
-          const codeFiles = result.modifiedFiles.filter((file) => /\.[cm]?[jt]sx?$/i.test(file))
+          const codeFiles = result.modifiedFiles.filter(
+            (file) =>
+              /\.[cm]?[jt]sx?$/i.test(file) &&
+              file !== plan.siblingAppLintPath &&
+              !relative(plan.workspaceDir, file).startsWith('..'),
+          )
           if (codeFiles.length > 0) {
             try {
               await formatGeneratedFiles(plan.workspaceDir, codeFiles)
@@ -318,9 +323,15 @@ export default class Remove extends Command {
       companionLocales: plan.companionLocales,
       orphanThirdParty: plan.orphanThirdParty,
       deletedBondFiles: plan.bondFilesToDelete.map(rel),
+      deletedResourceFiles: [
+        ...plan.resourceFilesToDelete,
+        ...plan.siblingAppResourceFilesToDelete,
+      ].map(rel),
       updatedWiringFiles: [
         plan.bondsIndexPath,
         plan.apiLocalesPath,
+        plan.apiRouterPath,
+        plan.siblingAppLintPath,
         ...plan.appLocaleFilesToRefresh,
       ]
         .filter((p): p is string => Boolean(p))
@@ -354,11 +365,17 @@ export default class Remove extends Command {
         this.log(`    ${chalk.red('-')} ${name} ${chalk.dim('(companion locale)')}`)
       for (const name of plan.orphanThirdParty)
         this.log(`    ${chalk.red('-')} ${name} ${chalk.dim('(unused dependency)')}`)
-      for (const file of plan.bondFilesToDelete)
+      for (const file of [
+        ...plan.bondFilesToDelete,
+        ...plan.resourceFilesToDelete,
+        ...plan.siblingAppResourceFilesToDelete,
+      ])
         this.log(`    ${chalk.red('x')} ${relative(targetRoot, file)}`)
       for (const file of [
         plan.bondsIndexPath,
         plan.apiLocalesPath,
+        plan.apiRouterPath,
+        plan.siblingAppLintPath,
         ...plan.appLocaleFilesToRefresh,
       ].filter((f): f is string => Boolean(f))) {
         this.log(`    ${chalk.yellow('~')} ${relative(targetRoot, file)}`)

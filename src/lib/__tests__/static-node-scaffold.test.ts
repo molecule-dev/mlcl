@@ -1,7 +1,16 @@
 // @vitest-environment node
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -147,5 +156,149 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(existsSync(join(dir, 'e2e', 'smoke.spec.ts'))).toBe(true)
     const pwConfig = readFileSync(join(dir, 'playwright.config.ts'), 'utf8')
     expect(pwConfig).toContain('npm run build && npx tsx src/dev.ts --no-watch')
+  })
+
+  it('applies siteHooks by default in programmatic buildSite() and merges partial hook overrides without dropping defaults', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'hook-parity')
+
+    const buildTs = readFileSync(join(dir, 'src', 'build.ts'), 'utf8')
+    expect(buildTs).toContain('export function mergeBuildSiteHooks')
+    expect(buildTs).toContain('mergeBuildSiteHooks(siteHooks, hooks)')
+    expect(buildTs).toContain('if (isMain) {\n  buildSite()')
+
+    const siteHooksTs = readFileSync(join(dir, 'src', 'site-hooks.ts'), 'utf8')
+    expect(siteHooksTs).toContain('export function defineSiteHooks')
+
+    // Link workspace node_modules when present so generated build.ts executes against real
+    // @molecule/* packages; fall back to minimal local stubs in standalone mlcl CI.
+    const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
+    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-sitemap'))) {
+      symlinkSync(workspaceNodeModules, join(dir, 'node_modules'))
+    } else {
+      const molDir = join(dir, 'node_modules', '@molecule')
+      const writeStub = (name: string, code: string): void => {
+        const pkgDir = join(molDir, name)
+        mkdirSync(pkgDir, { recursive: true })
+        writeFileSync(
+          join(pkgDir, 'package.json'),
+          JSON.stringify({ name: `@molecule/${name}`, type: 'module', main: './index.mjs' }),
+        )
+        writeFileSync(join(pkgDir, 'index.mjs'), code)
+      }
+      writeStub(
+        'api-sitemap',
+        'export const setProvider = () => {}; export const addUrl = () => {}; export const generate = async () => "<urlset/>"; export const rss = async () => "<rss/>"; export const atom = async () => "<feed/>";\n',
+      )
+      writeStub('api-sitemap-xml', 'export const provider = {};\n')
+      writeStub(
+        'api-content-markdown',
+        `import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+export const createMarkdownContentProvider = ({ dir }) => ({
+  async list() {
+    return readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => {
+      const raw = readFileSync(join(dir, f), 'utf8')
+      const slug = f.replace(/\\.md$/, '')
+      const title = /title:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? slug
+      const date = /date:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? ''
+      const description = /description:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? ''
+      const tagsMatch = /tags:\\s*\\[([^\\]]*)\\]/.exec(raw)?.[1] ?? ''
+      const tags = tagsMatch.split(',').map((t) => t.trim()).filter(Boolean)
+      const body = raw.replace(/^---[\\s\\S]*?---\\s*/, '')
+      return { slug, path: join(dir, f), body, raw, meta: { title, date, description, tags, draft: false } }
+    })
+  },
+})
+`,
+      )
+      writeStub(
+        'app-markdown',
+        'let p = null; export const setProvider = (next) => { p = next }; export const render = (s) => p ? p.render(s) : `<p>${s}</p>`;\n',
+      )
+      writeStub(
+        'app-markdown-marked',
+        'export const provider = { render: (s) => `<p>${s}</p>` }; export const parseMarkdownBlocks = (s) => [{ kind: "paragraph", text: s, html: `<p>${s}</p>` }];\n',
+      )
+    }
+
+    // Execute the generated build.ts & site-hooks.ts against a real post fixture.
+    const postsDir = join(dir, 'posts')
+    const publicDir = join(dir, 'public')
+    mkdirSync(postsDir, { recursive: true })
+    mkdirSync(publicDir, { recursive: true })
+    writeFileSync(
+      join(postsDir, 'alpha.md'),
+      '---\ntitle: Alpha\ndate: 2026-06-01\ndescription: First post\ntags: [notes]\n---\n\nHello body.\n',
+    )
+
+    const buildMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'build.ts')).href}?t=${Date.now()}`
+    )) as {
+      buildSite: (
+        overrides?: Record<string, unknown>,
+        hooks?: Record<string, unknown>,
+      ) => Promise<{ outDir: string; postCount: number; tagCount: number; fileCount: number }>
+      mergeBuildSiteHooks: (
+        base: Record<string, unknown>,
+        overrides?: Record<string, unknown>,
+      ) => Record<string, unknown>
+    }
+    const hooksMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'site-hooks.ts')).href}?t=${Date.now()}`
+    )) as {
+      siteHooks: Record<string, unknown>
+    }
+
+    const validatedByDefault: string[] = []
+    hooksMod.siteHooks.routes = {
+      postPath: (slug: string) => `/articles/${encodeURIComponent(slug)}/`,
+    }
+    hooksMod.siteHooks.enrichPosts = (posts: Array<{ title: string }>) =>
+      posts.map((p) => ({ ...p, title: `${p.title} [enriched]` }))
+    hooksMod.siteHooks.renderPost = ({ defaultRender }: { defaultRender: () => string }) =>
+      `${defaultRender()}\n<!-- default-hook-render -->`
+    hooksMod.siteHooks.extraFiles = () => ({ 'provenance.json': '{"ok":true}\n' })
+    hooksMod.siteHooks.validateDist = (stagingDir: string) => {
+      validatedByDefault.push(stagingDir)
+    }
+
+    // 1. Programmatic buildSite() with NO hooks arg applies project siteHooks (CLI/dev parity).
+    const out1 = join(dir, 'dist-default')
+    await buildMod.buildSite({ rootDir: dir, postsDir, publicDir, outDir: out1 })
+    const postHtml1 = readFileSync(join(out1, 'articles', 'alpha', 'index.html'), 'utf8')
+    expect(postHtml1).toContain('Alpha [enriched]')
+    expect(postHtml1).toContain('<!-- default-hook-render -->')
+    expect(existsSync(join(out1, 'provenance.json'))).toBe(true)
+    expect(validatedByDefault).toHaveLength(1)
+
+    // 2. Partial hook override (nested routes.tagPath + custom validateDist) preserves all other siteHooks!
+    const customValidated: string[] = []
+    const out2 = join(dir, 'dist-partial')
+    await buildMod.buildSite(
+      { rootDir: dir, postsDir, publicDir, outDir: out2 },
+      {
+        routes: { tagPath: (tag: string) => `/t/${encodeURIComponent(tag)}/` },
+        validateDist: (stagingDir: string) => {
+          customValidated.push(stagingDir)
+        },
+      },
+    )
+    const postHtml2 = readFileSync(join(out2, 'articles', 'alpha', 'index.html'), 'utf8')
+    expect(postHtml2).toContain('Alpha [enriched]')
+    expect(postHtml2).toContain('<!-- default-hook-render -->')
+    expect(existsSync(join(out2, 't', 'notes', 'index.html'))).toBe(true)
+    expect(existsSync(join(out2, 'provenance.json'))).toBe(true)
+    expect(customValidated).toHaveLength(1)
+    expect(validatedByDefault).toHaveLength(1)
+
+    // 3. Explicit undefined fields in partial override do not erase base hooks.
+    const merged = buildMod.mergeBuildSiteHooks(
+      { routes: { postPath: () => '/a/' }, extraFiles: () => ({ 'a.txt': '1' }) },
+      { routes: { postPath: undefined, tagPath: () => '/t/' }, extraFiles: undefined },
+    )
+    expect(typeof (merged.routes as { postPath?: unknown }).postPath).toBe('function')
+    expect(typeof (merged.routes as { tagPath?: unknown }).tagPath).toBe('function')
+    expect(typeof merged.extraFiles).toBe('function')
   })
 })

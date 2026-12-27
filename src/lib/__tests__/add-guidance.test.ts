@@ -13,7 +13,10 @@ import { describe, expect, it } from 'vitest'
 import {
   addedDeclarations,
   afterAddGuidance,
+  batchAfterAddGuidance,
+  DECLARATIONS_MAX_CHARS,
   installedPackageDir,
+  PROVIDER_DECLARATIONS_MAX_CHARS,
   quickStartDeclarations,
 } from '../add-guidance.js'
 import { missingMoleculePeers } from '../peer-closure.js'
@@ -414,6 +417,95 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
       expect(decls).toContain('interface AgentFileWrite')
       expect(decls).toContain('function createReader')
       expect(decls).toContain('interface LoadedTranscriptFile')
+    } finally {
+      await rm(project, { recursive: true, force: true })
+    }
+  })
+
+  it('deduplicates shared core Quick Starts and core declarations across sibling providers in a batch add while enforcing tighter declaration caps without slicing signatures', async () => {
+    expect(DECLARATIONS_MAX_CHARS).toBe(2_400)
+    expect(PROVIDER_DECLARATIONS_MAX_CHARS).toBe(1_200)
+    const project = await mkdtemp(join(tmpdir(), 'mlcl-add-batch-dedupe-'))
+    try {
+      const coreDir = join(project, 'node_modules', '@molecule', 'api-ai')
+      const deepseekDir = join(project, 'node_modules', '@molecule', 'api-ai-deepseek')
+      const openaiDir = join(project, 'node_modules', '@molecule', 'api-ai-openai')
+      for (const dir of [coreDir, deepseekDir, openaiDir]) {
+        await mkdir(join(dir, 'dist'), { recursive: true })
+      }
+      await writeFile(join(coreDir, 'package.json'), JSON.stringify({ name: '@molecule/api-ai' }))
+      await writeFile(
+        join(coreDir, 'dist', 'index.d.ts'),
+        [
+          'export interface ChatParams { model?: string; messages: Array<{ role: string; content: string }> }',
+          'export declare function complete(params: ChatParams): Promise<{ text: string }>;',
+        ].join('\n'),
+      )
+      await writeFile(
+        join(deepseekDir, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-ai-deepseek' }),
+      )
+      await writeFile(
+        join(deepseekDir, 'dist', 'index.d.ts'),
+        [
+          'export interface DeepSeekConfig { apiKey?: string; baseUrl?: string }',
+          'export declare function createProvider(config?: DeepSeekConfig): unknown;',
+        ].join('\n'),
+      )
+      await writeFile(
+        join(openaiDir, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-ai-openai' }),
+      )
+      await writeFile(
+        join(openaiDir, 'dist', 'index.d.ts'),
+        [
+          'export interface OpenAIConfig { apiKey?: string; organization?: string }',
+          'export declare function createProvider(config?: OpenAIConfig): unknown;',
+          // Large extra declaration that would exceed PROVIDER_DECLARATIONS_MAX_CHARS must be skipped whole, never sliced.
+          `export interface HugeOverflowConfig { ${Array.from({ length: 80 }, (_, i) => `field${i}?: string`).join('; ')} }`,
+        ].join('\n'),
+      )
+      const registry = {
+        packages: {
+          '@molecule/api-ai': {
+            exports: ['complete', 'ChatParams'],
+            quickStart:
+              "import { complete } from '@molecule/api-ai'\nawait complete({ messages: [] })",
+          },
+          '@molecule/api-ai-deepseek': {
+            implements: '@molecule/api-ai',
+            exports: ['provider', 'createProvider', 'DeepSeekConfig'],
+            secrets: [{ name: 'DEEPSEEK_API_KEY', required: true }],
+          },
+          '@molecule/api-ai-openai': {
+            implements: '@molecule/api-ai',
+            exports: ['provider', 'createProvider', 'OpenAIConfig', 'HugeOverflowConfig'],
+            secrets: [{ name: 'OPENAI_API_KEY', required: true }],
+          },
+        },
+      } as unknown as Registry
+
+      const lines = plain(
+        batchAfterAddGuidance(
+          ['@molecule/api-ai-deepseek', '@molecule/api-ai-openai'],
+          ['@molecule/api-ai', '@molecule/api-ai-deepseek', '@molecule/api-ai-openai'],
+          registry,
+          (name, opts) => addedDeclarations(name, project, registry, opts),
+        ),
+      )
+      const rendered = lines.join('\n')
+      // Core Quick Start and core declarations appear ONCE, not twice.
+      expect(rendered.match(/import \{ complete \} from '@molecule\/api-ai'/g)).toHaveLength(1)
+      expect(rendered.match(/interface ChatParams/g)).toHaveLength(1)
+      // Both providers keep their own declarations and environment variables.
+      expect(rendered).toContain('@molecule/api-ai-deepseek declarations:')
+      expect(rendered).toContain('interface DeepSeekConfig')
+      expect(rendered).toContain('DEEPSEEK_API_KEY')
+      expect(rendered).toContain('@molecule/api-ai-openai declarations:')
+      expect(rendered).toContain('interface OpenAIConfig')
+      expect(rendered).toContain('OPENAI_API_KEY')
+      // Oversized declaration is omitted whole, never sliced in half.
+      expect(rendered).not.toContain('HugeOverflowConfig')
     } finally {
       await rm(project, { recursive: true, force: true })
     }

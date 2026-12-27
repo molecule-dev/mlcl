@@ -476,4 +476,95 @@ describe('read_package_doc MCP search consumers', () => {
     expect(remoteText).toContain('No section "Styling", "CSS variables", "Browser Behavior"')
     expect(remoteText.match(/Its sections:/g)).toHaveLength(1)
   })
+
+  it('suggests close exported symbols and inlines the top match when a symbol lookup misses, while rejecting generic-only matches', () => {
+    const articleDts = [
+      'export interface ListArticlesOptions {',
+      '  q?: string;',
+      '  tag?: string;',
+      '  limit?: number;',
+      '  offset?: number;',
+      '}',
+      'export interface CreateArticleInput {',
+      '  title: string;',
+      '  body: string;',
+      '}',
+    ].join('\n')
+    const articleRes = searchPackageDoc(
+      '# Articles\n',
+      ['ArticleListOptions'],
+      [{ path: 'dist/types.d.ts', text: articleDts }],
+    )
+    expect(articleRes.doc).toContain('Closest exported symbols: ListArticlesOptions')
+    expect(articleRes.doc).toContain('export interface ListArticlesOptions')
+    expect(articleRes.doc).toContain('tag?: string;')
+
+    const headerDts = [
+      'export interface AppHeaderNavigation {',
+      '  label?: string;',
+      '  links?: Record<string, { children?: string }>;',
+      '}',
+      'export interface AppHeaderProps {',
+      '  appName?: string;',
+      '}',
+    ].join('\n')
+    const headerRes = searchPackageDoc(
+      '# Header\n',
+      ['HeaderNavConfig'],
+      [{ path: 'dist/AppHeader.d.ts', text: headerDts }],
+    )
+    expect(headerRes.doc).toContain('Closest exported symbols: AppHeaderNavigation')
+    expect(headerRes.doc).toContain('export interface AppHeaderNavigation')
+
+    // Counterexample: sharing only a generic suffix ("Options") must not suggest unrelated symbols.
+    const unrelatedRes = searchPackageDoc(
+      '# Auth\n',
+      ['FooBarOptions'],
+      [{ path: 'dist/auth.d.ts', text: TYPES }],
+    )
+    expect(unrelatedRes.doc).toContain('No matches')
+    expect(unrelatedRes.doc).not.toContain('Closest exported symbols:')
+  })
+
+  it('directs truncated declarations to read_package_doc instead of node_modules paths and preserves compact README sections intact', () => {
+    const huge =
+      'export interface Large {\n' + '  field: string;\n'.repeat(250) + '  needle: number;\n}'
+    const truncRes = searchPackageDoc('', ['needle'], [{ path: 'dist/types.d.ts', text: huge }])
+    expect(truncRes.doc).toContain('declaration truncated')
+    expect(truncRes.doc).toContain('read_package_doc')
+    expect(truncRes.doc).not.toContain('read this path')
+
+    const grammarReadme = [
+      '# Codex Transcript Reader',
+      '',
+      '## Supported Patch Formats',
+      'Reads Codex CLI Markdown exports and rollout JSONL files.',
+      '- `Edited path/to/file.ts` activity lines',
+      '- `Updated path/to/file.ts` summary lines',
+      '- Fenced `*** Begin Patch` blocks',
+      '- Model header (`Model: gpt-5`)',
+      '',
+      '```text',
+      '*** Begin Patch',
+      '*** Update File: src/app.ts',
+      '*** End Patch',
+      '```',
+      '',
+      '## License',
+      'Apache-2.0',
+    ].join('\n')
+
+    // Heading match returns the entire compact section including its fenced example.
+    const byHeading = searchPackageDoc(grammarReadme, ['Supported Patch Formats'])
+    expect(byHeading.doc).toContain('`Edited path/to/file.ts`')
+    expect(byHeading.doc).toContain('*** Update File: src/app.ts')
+    expect(byHeading.doc).not.toContain('Apache-2.0')
+
+    // Body bullet match returns all sibling bullets in the compact section (not just +-1 line).
+    const byBullet = searchPackageDoc(grammarReadme, ['Edited'])
+    expect(byBullet.doc).toContain('`Edited path/to/file.ts`')
+    expect(byBullet.doc).toContain('`Updated path/to/file.ts`')
+    expect(byBullet.doc).toContain('Model header (`Model: gpt-5`)')
+    expect(byBullet.doc).not.toContain('Apache-2.0')
+  })
 })

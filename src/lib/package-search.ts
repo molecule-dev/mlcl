@@ -336,20 +336,100 @@ function resolveStack(entry: SearchSourceEntry): 'api' | 'app' {
   return entry.name.includes('/app-') ? 'app' : 'api'
 }
 
+/** Function words ignored when checking non-adjacent multi-word hint coverage or query breadth. */
+const HINT_STOP_WORDS = new Set(
+  'a an and as at by for from in into is it of on or that the to with'.split(' '),
+)
+
+const hasVowel = (value: string): boolean => /[aeiouy]/.test(value)
+
+/** Add common English verb/noun suffix roots (`-ing`, `-ed`, `-er`, `-tion`/`-ation`). */
+function addSuffixRoots(word: string, out: Set<string>): void {
+  const undouble = (stem: string): void => {
+    if (stem.length >= 4 && /([bcdfghjklmnpqrstvwxyz])\1$/.test(stem)) {
+      const trimmed = stem.slice(0, -1)
+      if (trimmed.length >= 3 && hasVowel(trimmed)) out.add(trimmed)
+    }
+  }
+  if (word.endsWith('ing') && word.length >= 6) {
+    const stem = word.slice(0, -3)
+    if (stem.length >= 3 && hasVowel(stem)) {
+      out.add(stem)
+      out.add(`${stem}e`)
+      undouble(stem)
+    }
+  }
+  if (word.endsWith('ed') && !word.endsWith('eed') && word.length >= 5) {
+    if (word.endsWith('ied')) {
+      const stem = word.slice(0, -3)
+      if (stem.length >= 2 && hasVowel(stem)) out.add(`${stem}y`)
+    } else {
+      const stem = word.slice(0, -2)
+      if (stem.length >= 3 && hasVowel(stem)) {
+        out.add(stem)
+        out.add(`${stem}e`)
+        undouble(stem)
+      }
+    }
+  }
+  if (word.endsWith('er') && word.length >= 6) {
+    const stem = word.slice(0, -2)
+    if (stem.length >= 4 && hasVowel(stem)) {
+      out.add(stem)
+      out.add(`${stem}e`)
+      undouble(stem)
+    }
+  }
+  if (word.endsWith('tion') && word.length >= 7) {
+    if (word.endsWith('ification') && word.length >= 11) {
+      const stem = word.slice(0, -9)
+      if (stem.length >= 2 && hasVowel(stem)) out.add(`${stem}ify`)
+    }
+    if (word.endsWith('ation') && word.length >= 8) {
+      const stem = word.slice(0, -5)
+      if (stem.length >= 3 && hasVowel(stem)) out.add(`${stem}e`)
+    }
+    const stemTe = `${word.slice(0, -3)}e`
+    if (stemTe.length >= 4 && hasVowel(stemTe)) out.add(stemTe)
+    const stemT = word.slice(0, -4)
+    if (stemT.length >= 4 && hasVowel(stemT)) out.add(stemT)
+  }
+}
+
 /**
- * A query word and, when it is an English plural, its singular forms: `users` → `user`,
- * `classes` → `class` (`-es` only after s, x, z, ch or sh), `categories` → `category` and
- * `cookies` → `cookie`. A word of three letters or fewer, or one ending in `ss`, is its own.
+ * A query word and its common English inflectional/derivational roots: plurals (`users` → `user`,
+ * `classes` → `class`, `categories` → `category`, `cookies` → `cookie`), participles/agents
+ * (`publishing` → `publish`, `logger` → `log`, `tagging` → `tag`), and nominalizations
+ * (`attribution` → `attribute`, `summarization` → `summarize`). A word of three letters or fewer,
+ * or one ending in `ss`, stays whole.
  *
  * @param word - A lowercase query word.
- * @returns The word first, then its singular forms.
+ * @returns The word first, then its normalized root forms.
  */
 function wordForms(word: string): string[] {
-  if (word.length <= 3 || word.endsWith('ss') || !word.endsWith('s')) return [word]
-  if (word.endsWith('ies')) return [word, `${word.slice(0, -3)}y`, word.slice(0, -1)]
-  const forms = [word, word.slice(0, -1)]
-  if (/(s|x|z|ch|sh)es$/.test(word)) forms.push(word.slice(0, -2))
-  return forms
+  const out = new Set<string>([word])
+  if (word.length <= 3) return [word]
+  if (word.endsWith('s') && !word.endsWith('ss')) {
+    if (word.endsWith('ies')) {
+      out.add(`${word.slice(0, -3)}y`)
+      out.add(word.slice(0, -1))
+    } else {
+      const singular = word.slice(0, -1)
+      out.add(singular)
+      if (/(s|x|z|ch|sh)es$/.test(word)) out.add(word.slice(0, -2))
+      if (singular.length >= 6) addSuffixRoots(singular, out)
+    }
+  }
+  addSuffixRoots(word, out)
+  return [...out]
+}
+
+/** True when two lowercase words are identical or share a normalized morphological root. */
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true
+  const formsA = wordForms(a)
+  const formsB = wordForms(b)
+  return formsA.some((form) => formsB.includes(form))
 }
 
 /**
@@ -364,8 +444,19 @@ function wordForms(word: string): string[] {
  */
 export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
   const name = entry.name.replace('@molecule/', '')
-  const tokens = q.toLowerCase().split(/\s+/).filter(Boolean)
-  if (tokens.length === 0) return 0
+  const rawTokens = q.toLowerCase().split(/\s+/).filter(Boolean)
+  if (rawTokens.length === 0) return 0
+  // Deduplicate normalized query tokens (keeping order) so repeating a word ("transcript")
+  // never double-scores one capability.
+  const tokens: string[] = []
+  for (const rawTok of rawTokens) {
+    const stripped = rawTok.replace(/^[^\p{L}\p{N}_$@/-]+|[^\p{L}\p{N}_$-]+$/gu, '')
+    const tok = stripped || rawTok
+    const isDuplicate = tokens.some(
+      (prev) => prev === tok || (!prev.includes('-') && !tok.includes('-') && sameWord(prev, tok)),
+    )
+    if (!isDuplicate) tokens.push(tok)
+  }
   // Locale bonds translate another package and are installed automatically alongside it; keep them
   // out of general capability searches unless the caller explicitly asks for locales/i18n.
   if (
@@ -391,8 +482,6 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     /^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(symbolQuery) &&
     exportsList.some((symbol) => typeof symbol === 'string' && symbol.toLowerCase() === symbolQuery)
   if (!query && !exactSymbol) return 0
-  const sameWord = (a: string, b: string): boolean =>
-    wordForms(a).includes(b) || wordForms(b).includes(a)
   const containsPhrase = (text: string, candidate: string): boolean => {
     if (` ${text} `.includes(` ${candidate} `)) return true
     const haystack = text.split(' ')
@@ -414,20 +503,6 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
   ) {
     score += 400
   }
-  // Match the WHOLE symbol, never its prefix/substring; e.g. "use" must not
-  // match every hook, and "useProfileFormState" must not match useProfileForm.
-  // A short query can name both a category and a common export (e.g. query):
-  // the category keeps its members ahead of unrelated symbol owners, and the two
-  // count once, or a provider exporting an alias named after its category
-  // (`email`) outranks the core it implements.
-  // A lowercase word that names the package counts the same: its name past the stack prefix and
-  // the word of its type (`resource` of api-resource-user). The icon set exports an icon named
-  // `user`, and with only the export weighing that much it led `user`, ahead of
-  // @molecule/api-resource-user. A word that is only one word of a name (`payment` of
-  // api-resource-payment-method) stays a name word, or every package holding it ties the
-  // category's members. A locale bond's name names the package it translates, whose add installs
-  // it, so it gets nothing here. A capitalized or camelCase query (`User`, `findMany`) is a symbol
-  // lookup and leaves names out.
   const ownWords = capabilityWords.filter(
     (word, index) => index > 0 || typeof entry.type !== 'string' || !sameWord(word, entry.type),
   )
@@ -438,8 +513,18 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     sameWord(query, ownWords[0])
   if (exactSymbol || namesPackage || (entry.category && phrase(entry.category) === query))
     score += 160
-  if (query.includes(' ')) {
-    const queryWords = query.split(' ')
+  const rawQueryWords = query ? query.split(' ') : []
+  const uniqueQueryWords: string[] = []
+  for (const word of rawQueryWords) {
+    if (!uniqueQueryWords.some((prev) => sameWord(prev, word))) uniqueQueryWords.push(word)
+  }
+  if (uniqueQueryWords.length <= 1) {
+    const single = uniqueQueryWords[0] ?? query
+    // An exact single-word intentHint (e.g. "postgres" on api-database-postgresql) distinguishes
+    // the primary capability owner from partial name matches without overriding exact categories/symbols.
+    if (single && hints.includes(single)) score += 40
+  } else {
+    const queryWords = uniqueQueryWords
     if (hints.includes(query)) score += 120
     else if (
       hints.some(
@@ -458,6 +543,22 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
       queryWords.every((word) => capabilityWords.some((other) => sameWord(word, other)))
     )
       score += 60
+    // Non-adjacent multi-word hint coverage: when a multi-capability query contains all substantive
+    // words of a package's multi-word intentHint (e.g. "blog publishing" inside
+    // "blog posts publishing tags comments"), award strong hint evidence below contiguous phrase (+80)
+    // and above a single name word (+20).
+    else if (
+      hints.some((hint) => {
+        const hintWords = hint
+          .split(' ')
+          .filter((word) => word.length >= 2 && !HINT_STOP_WORDS.has(word))
+        return (
+          hintWords.length >= 2 &&
+          hintWords.every((hw) => queryWords.some((qw) => sameWord(hw, qw)))
+        )
+      })
+    )
+      score += 40
     // A hint holding every word of the query, in any order or with words between ("url backed
     // pagination filters" for "URL pagination filters"), is weaker evidence than the phrase (a
     // "favorite unfavorite button" hint holds both words of "favorite button") and stronger than
@@ -470,32 +571,51 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     )
       score += 30
   }
-  // A query spells a word its own way: `users` for the `user` of api-resource-user, `api-users`
-  // for the name itself. Both found nothing, so an agent guessed three more names (harness eval
-  // `scaffold`, 2026-11-25). Each check takes a plural word as its singular too, as the singular
-  // query already matched. A hyphenated token whose words, past the stack prefix (the stack filter's
-  // job), are all words of the name counts as the name, and its words then weigh among the packages
-  // it names as a word of the query does.
-  const fieldScore = (forms: string[], tok: string): number => {
-    const found = (text: string | undefined): boolean => {
-      if (text === undefined) return false
+  // Score exact/morphological word matches higher than word-start prefix matches (len >= 4) so
+  // short prefixes like "post" never tie or outrank real capability matches via PostgreSQL/PostHog/Postmark.
+  const fieldMatch = (forms: string[], tok: string): { score: number; exactIdentity: boolean } => {
+    const matchLevel = (text: string | undefined): 0 | 1 | 2 => {
+      if (text === undefined) return 0
       const lower = text.toLowerCase()
       const textWords = lower.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-      return forms.some((form) => {
-        if (form.includes('-')) return lower.includes(form)
-        if (form.length < 3) return textWords.includes(form)
-        // Word-start prefix (len >= 3) preserves `sql`->`sqlite` and `log`->`logger`
-        // while preventing mid-word false matches like `ide` inside `provider`/`server-side`.
-        return textWords.some((word) => word === form || word.startsWith(form))
-      })
+      let best: 0 | 1 | 2 = 0
+      for (const form of forms) {
+        if (form.includes('-')) {
+          if (lower.includes(form)) return 2
+          continue
+        }
+        for (const word of textWords) {
+          if (sameWord(word, form)) return 2
+          if (form.length >= 4 && word.startsWith(form)) best = 1
+        }
+      }
+      return best
     }
-    return (
-      (found(entry.category) ? 8 : 0) +
-      (entry.intentHints?.some((h) => found(h) || tok.includes(h)) ? 6 : 0) +
-      (found(entry.description) ? 3 : 0) +
-      (found(entry.label) ? 3 : 0)
-    )
+    const catLevel = matchLevel(entry.category)
+    let hintLevel: 0 | 1 | 2 = 0
+    for (const h of entry.intentHints ?? []) {
+      const hLower = h.toLowerCase()
+      if (hLower.length >= 4 && tok.includes(hLower)) {
+        hintLevel = 2
+        break
+      }
+      const level = matchLevel(h)
+      if (level > hintLevel) hintLevel = level
+      if (hintLevel === 2) break
+    }
+    const descLevel = matchLevel(entry.description)
+    const labelLevel = matchLevel(entry.label)
+    return {
+      score:
+        (catLevel === 2 ? 8 : catLevel === 1 ? 3 : 0) +
+        (hintLevel === 2 ? 6 : hintLevel === 1 ? 2 : 0) +
+        (descLevel === 2 ? 3 : descLevel === 1 ? 1 : 0) +
+        (labelLevel === 2 ? 3 : labelLevel === 1 ? 1 : 0),
+      exactIdentity: catLevel === 2 || hintLevel === 2,
+    }
   }
+  const fieldScore = (forms: string[], tok: string): number => fieldMatch(forms, tok).score
+  let exactIdentityTokens = 0
   for (const tok of tokens) {
     const forms = wordForms(tok)
     const slugWords = tok.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
@@ -503,7 +623,8 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     if (slugWords.length > 1 && (slugWords[0] === 'api' || slugWords[0] === 'app')) {
       slugWords.shift()
     }
-    const isHyphenatedSlug = tok !== slugWords.join('') && slugWords.length > 0
+    const isHyphenatedSlug =
+      (tok.includes('-') || tok.startsWith('@molecule/')) && slugWords.length > 0
     const matchesSlugInName =
       isHyphenatedSlug &&
       slugWords.every((word) => wordForms(word).some((form) => nameWords.includes(form)))
@@ -511,19 +632,34 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
       matchesSlugInName &&
       slugWords.length === capabilityWords.length &&
       slugWords.every((word, idx) => sameWord(word, capabilityWords[idx]))
-    if (name === tok) score += 40
-    else if (exactCapabilitySlug) {
+    let exactNameHit = false
+    if (name === tok) {
+      score += 40
+      exactNameHit = true
+    } else if (exactCapabilitySlug) {
       score += 160 + slugWords.reduce((sum, word) => sum + fieldScore(wordForms(word), word), 0)
-    } else if (
-      forms.some((form) => nameWords.some((word) => sameWord(word, form) || word.startsWith(form)))
-    ) {
+      exactNameHit = true
+    } else if (forms.some((form) => nameWords.some((word) => sameWord(word, form)))) {
       score += 20
+      exactNameHit = true
     } else if (matchesSlugInName) {
       score += 40 + slugWords.reduce((sum, word) => sum + fieldScore(wordForms(word), word), 0)
-    } else if (forms.some((form) => name.includes(form))) {
-      score += 8
+      exactNameHit = true
+    } else if (
+      forms.some((form) => form.length >= 4 && nameWords.some((word) => word.startsWith(form)))
+    ) {
+      score += 5
+    } else if (forms.some((form) => form.length >= 5 && name.includes(form))) {
+      score += 3
     }
-    score += fieldScore(forms, tok)
+    const fm = fieldMatch(forms, tok)
+    score += fm.score
+    if (exactNameHit || fm.exactIdentity) exactIdentityTokens++
+  }
+  // Reward matching multiple distinct query concepts across structured identity fields
+  // (name, category, intentHints) so genuine multi-term capability matches outrank single-term hits.
+  if (exactIdentityTokens >= 2) {
+    score += (exactIdentityTokens - 1) * 8
   }
   return score
 }
@@ -555,8 +691,6 @@ function namesVendorAndCapability(
   if (!vendor.every((word) => words.includes(word))) return false
   const rest = words.filter((word) => !vendor.includes(word))
   if (rest.length === 0) return false
-  const sameWord = (a: string, b: string): boolean =>
-    wordForms(a).includes(b) || wordForms(b).includes(a)
   const coreCapWords = base[0] === 'api' || base[0] === 'app' ? base.slice(1) : base
   // Require meaningful capability evidence against the core's own name words,
   // category words, or intentHints before granting vendor promotion.
@@ -700,6 +834,35 @@ export function searchPackages(
         : {}),
     })
   }
+  // When a query explicitly names 2+ sibling providers of the same core interface
+  // (e.g. "Claude Code ... Codex ... Molecule IDE"), promote any offered aggregator provider
+  // implementing that same core whose runtimeDependencies bundle those named siblings.
+  const namedSiblingsByCore = new Map<string, Set<string>>()
+  for (const hit of ranked) {
+    if (!hit.implementsTarget) continue
+    const core = byName.get(hit.implementsTarget)
+    if (!core) continue
+    const own = hit.name.replace('@molecule/', '').split('-')
+    const base = core.name.replace('@molecule/', '').split('-')
+    if (own.length <= base.length || base.some((word, index) => own[index] !== word)) continue
+    const vendor = own.slice(base.length)
+    if (vendor.length > 0 && vendor.every((vw) => words.some((qw) => sameWord(vw, qw)))) {
+      const set = namedSiblingsByCore.get(hit.implementsTarget) ?? new Set<string>()
+      set.add(hit.name)
+      namedSiblingsByCore.set(hit.implementsTarget, set)
+    }
+  }
+  for (const hit of ranked) {
+    if (!hit.implementsTarget) continue
+    const namedSiblings = namedSiblingsByCore.get(hit.implementsTarget)
+    if (!namedSiblings || namedSiblings.size < 2) continue
+    const covered = hit.dependsOn.filter(
+      (dep): dep is string => typeof dep === 'string' && dep !== hit.name && namedSiblings.has(dep),
+    )
+    if (covered.length >= 2) {
+      hit.score += 30 * covered.length
+    }
+  }
   // Equal relevance goes to the package more of the other matches build on: the core before the
   // templates, providers and features that require it ("transactional email" tied
   // @molecule/api-email-templates with @molecule/api-emails, and the name put templates first).
@@ -723,9 +886,39 @@ export function searchPackages(
       nameLength(a) - nameLength(b) ||
       a.name.localeCompare(b.name),
   )
-  const sliced = (
-    accepted ? ranked : onePlacePerFeature(ranked, Object.keys(appFrameworks ?? {}))
-  ).slice(0, limit)
+  const ordered = accepted
+    ? ranked
+    : onePlacePerFeature(ranked, Object.keys(appFrameworks ?? {}), words)
+  // For multi-capability queries (4+ distinct substantive words spanning multiple categories)
+  // that do not name a single exact category, package, symbol, or single vendor+capability, cap
+  // any single category/family to at most Math.ceil(limit / 2) slots during top-limit selection so
+  // secondary requested capabilities earn visibility inside the result window.
+  const distinctSubstantiveWords: string[] = []
+  for (const word of words) {
+    if (word.length < 3 || HINT_STOP_WORDS.has(word)) continue
+    if (!distinctSubstantiveWords.some((prev) => sameWord(prev, word))) {
+      distinctSubstantiveWords.push(word)
+    }
+  }
+  const namedVendorFamilies = new Set(
+    ordered
+      .filter((hit) => hit.namedVendor)
+      .map((hit) => hit.category || hit.implementsTarget || hit.name),
+  )
+  const isFocusedSingleTarget =
+    ordered.length === 0 ||
+    ordered[0].score >= 400 ||
+    ordered.some((hit) => hit.namedCore) ||
+    namedVendorFamilies.size === 1
+  const distinctFamilies = new Set(
+    ordered.map((hit) => hit.category || hit.implementsTarget || hit.name),
+  )
+  const shouldDiversify =
+    limit >= 4 &&
+    distinctSubstantiveWords.length >= 4 &&
+    distinctFamilies.size >= 2 &&
+    !isFocusedSingleTarget
+  const sliced = shouldDiversify ? diversifyByFamily(ordered, limit) : ordered.slice(0, limit)
   const topCategory = sliced[0]?.category
   const topImplements = sliced[0]?.implementsTarget ?? sliced[0]?.name
   return sliced.map(
@@ -991,6 +1184,7 @@ export function unknownFrameworkMessage(
   framework: string,
   appFrameworks: Record<string, unknown>,
 ): string | undefined {
+  if (framework === 'none') return undefined
   return Object.hasOwn(appFrameworks, framework)
     ? undefined
     : `Unknown framework "${framework}". Known: ${Object.keys(appFrameworks).join(', ')}`
@@ -1046,22 +1240,36 @@ export function declaredFramework(
 function onePlacePerFeature<T extends { name: string; score: number }>(
   ranked: T[],
   frameworks: string[],
+  queryWords: readonly string[] = [],
 ): T[] {
   if (frameworks.length === 0) return ranked
+  // Recognize `-html` alongside the UI framework keys so a framework-agnostic HTML variant
+  // (e.g. @molecule/app-margin-notes-html) shares its feature slot with framework bindings and
+  // leads when no UI framework is requested or named in the query.
+  const allKeys = frameworks.includes('html') ? frameworks : [...frameworks, 'html']
   // The longest key first, so `-react-native-web` is not read as `-web` or `-react`.
-  const suffixes = [...frameworks].sort((a, b) => b.length - a.length)
-  const counterpart = (name: string): { feature: string; rank: number } | undefined => {
+  const suffixes = [...allKeys].sort((a, b) => b.length - a.length)
+  const queryNamesUiFramework = frameworks.some((fw) =>
+    fw.split('-').every((part) => queryWords.includes(part)),
+  )
+  const counterpart = (
+    name: string,
+  ): { feature: string; rank: number; isAgnostic: boolean } | undefined => {
     const key = suffixes.find((framework) => name.endsWith(`-${framework}`))
-    return key
-      ? { feature: name.slice(0, -key.length - 1), rank: frameworks.indexOf(key) }
-      : undefined
+    if (!key) return undefined
+    const isAgnostic = key === 'html'
+    return {
+      feature: name.slice(0, -key.length - 1),
+      rank: isAgnostic ? -1 : frameworks.indexOf(key),
+      isAgnostic,
+    }
   }
-  const groups = new Map<string, Array<{ hit: T; rank: number }>>()
+  const groups = new Map<string, Array<{ hit: T; rank: number; isAgnostic: boolean }>>()
   for (const hit of ranked) {
     const found = counterpart(hit.name)
     if (!found) continue
     const members = groups.get(found.feature) ?? []
-    members.push({ hit, rank: found.rank })
+    members.push({ hit, rank: found.rank, isAgnostic: found.isAgnostic })
     groups.set(found.feature, members)
   }
   const leading: T[] = []
@@ -1075,11 +1283,51 @@ function onePlacePerFeature<T extends { name: string; score: number }>(
     }
     if (placed.has(found.feature)) continue
     placed.add(found.feature)
-    const [lead, ...others] = (groups.get(found.feature) ?? [])
-      .sort((a, b) => b.hit.score - a.hit.score || a.rank - b.rank)
+    const members = groups.get(found.feature) ?? []
+    const bestScore = members.reduce((max, item) => Math.max(max, item.hit.score), 0)
+    const [lead, ...others] = [...members]
+      .sort((a, b) => {
+        if (!queryNamesUiFramework && a.isAgnostic !== b.isAgnostic) {
+          const aClose = a.isAgnostic && a.hit.score >= bestScore * 0.8
+          const bClose = b.isAgnostic && b.hit.score >= bestScore * 0.8
+          if (aClose !== bClose) return aClose ? -1 : 1
+        }
+        return b.hit.score - a.hit.score || a.rank - b.rank
+      })
       .map(({ hit: member }) => member)
     leading.push(lead)
     following.push(...others)
   }
   return [...leading, ...following]
+}
+
+/**
+ * Cap any single capability family (`category`, or `implements` / `name` when absent) to at most
+ * `Math.ceil(limit / 2)` slots inside the top-`limit` result window, backfilling from deferred
+ * hits in score order if other families do not fill `limit`.
+ */
+function diversifyByFamily<T extends { name: string; category: string; implementsTarget?: string }>(
+  ordered: readonly T[],
+  limit: number,
+): T[] {
+  const maxPerFamily = Math.ceil(limit / 2)
+  const picked: T[] = []
+  const deferred: T[] = []
+  const counts = new Map<string, number>()
+  for (const hit of ordered) {
+    if (picked.length >= limit) break
+    const family = hit.category || hit.implementsTarget || hit.name
+    const count = counts.get(family) ?? 0
+    if (count < maxPerFamily) {
+      picked.push(hit)
+      counts.set(family, count + 1)
+    } else {
+      deferred.push(hit)
+    }
+  }
+  for (const hit of deferred) {
+    if (picked.length >= limit) break
+    picked.push(hit)
+  }
+  return picked
 }

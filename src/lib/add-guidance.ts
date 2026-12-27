@@ -37,7 +37,7 @@ import { declarationsIn } from './scanner.js'
 import type { Registry } from './schema.js'
 
 /** The most declaration text the add result prints: the Quick Start's calls and their types. */
-const DECLARATIONS_MAX_CHARS = 3_600
+export const DECLARATIONS_MAX_CHARS = 2_400
 
 /** How many steps from the Quick Start's imports a named type may be (a call -> return type -> member type -> nested item type). */
 const DECLARATION_DEPTH = 4
@@ -111,7 +111,7 @@ export function quickStartDeclarations(
 }
 
 /** Maximum provider-specific declaration text appended alongside core declarations. */
-const PROVIDER_DECLARATIONS_MAX_CHARS = 1_800
+export const PROVIDER_DECLARATIONS_MAX_CHARS = 1_200
 
 /**
  * Extract a provider package's own factory (`createProvider`, `createReader`, etc.), helper
@@ -267,11 +267,12 @@ export function addedDeclarations(
   name: string,
   from: string,
   registry: Registry = getRawRegistry(),
+  options: { includeCore?: boolean } = {},
 ): string[] {
   const api = registry.packages[name]?.implements ?? name
   const entry = registry.packages[api]
   const out: string[] = []
-  if (entry?.quickStart) {
+  if (options.includeCore !== false && entry?.quickStart) {
     try {
       const dir = installedPackageDir(api, from)
       if (dir) out.push(...quickStartDeclarations(entry.quickStart, api, entry.exports ?? [], dir))
@@ -281,6 +282,13 @@ export function addedDeclarations(
   }
   const providerDecls = providerDeclarations(name, from, registry)
   const uniqueProviderDecls: string[] = []
+  let providerUsed = 0
+  const pushProviderDecl = (text: string): void => {
+    if (out.includes(text) || uniqueProviderDecls.includes(text)) return
+    if (providerUsed + text.length > PROVIDER_DECLARATIONS_MAX_CHARS) return
+    uniqueProviderDecls.push(text)
+    providerUsed += text.length
+  }
   if (name !== api) {
     const providerEntry = registry.packages[name]
     if (providerEntry?.quickStart) {
@@ -293,9 +301,7 @@ export function addedDeclarations(
             providerEntry.exports ?? [],
             providerDir,
           )) {
-            if (!out.includes(text) && !uniqueProviderDecls.includes(text)) {
-              uniqueProviderDecls.push(text)
-            }
+            pushProviderDecl(text)
           }
         }
       } catch (_error) {
@@ -304,9 +310,7 @@ export function addedDeclarations(
     }
   }
   for (const text of providerDecls) {
-    if (!out.includes(text) && !uniqueProviderDecls.includes(text)) {
-      uniqueProviderDecls.push(text)
-    }
+    pushProviderDecl(text)
   }
   if (uniqueProviderDecls.length > 0 && name !== api) {
     out.push(`// from ${name}`, ...uniqueProviderDecls)
@@ -347,19 +351,33 @@ export function declaredNames(manifest: {
  *   of them, then the environment variables the package reads, when it reads any (optional ones
  *   marked).
  */
+/** Options controlling Quick Start and shared-core deduplication in {@link afterAddGuidance}. */
+export interface AfterAddGuidanceOptions {
+  /** Omit the Quick Start block (e.g. when already shown in the same command). */
+  omitQuickStart?: boolean
+  /** Omit shared core Quick Start and core declarations when another provider of the same core was already shown. */
+  omitCore?: boolean
+  /** Mutable set of core APIs already rendered in a batch add; updated in place. */
+  seenApis?: Set<string>
+  /** Mutable set of Quick Start texts already rendered in a batch add; updated in place. */
+  seenQuickStarts?: Set<string>
+}
+
 export function afterAddGuidance(
   name: string,
   installed: readonly string[] = [],
   registry: Registry = getRawRegistry(),
   declarations: readonly string[] = [],
-  options: { omitQuickStart?: boolean } = {},
+  options: AfterAddGuidanceOptions = {},
 ): string[] {
   const entry = registry.packages[name]
   const core = entry?.implements
   const api = core ?? name
   const command = chalk.cyan(`${CLI_COMMAND} docs ${api}`)
   const { source, quickStart } = selectQuickStart(name, api, installed, registry)
-  const groups = groupDeclarationsByOwner(declarations, api)
+  const coreAlreadyShown = Boolean(core && (options.omitCore || options.seenApis?.has(api)))
+  const rawGroups = groupDeclarationsByOwner(declarations, api)
+  const groups = coreAlreadyShown ? rawGroups.filter((group) => group.pkg !== api) : rawGroups
   const formatGroups = (forOmittedQuickStart: boolean): string[] => {
     const rendered: string[] = []
     for (let i = 0; i < groups.length; i++) {
@@ -381,9 +399,16 @@ export function afterAddGuidance(
       .map((item) => item.trim())
       .filter(Boolean),
   )
-  const omitQuickStart = options.omitQuickStart === true || envOmitted.has(source)
-  const lines =
-    quickStart && omitQuickStart
+  const trimmedQs = quickStart?.trim() ?? ''
+  const dupQuickStart = Boolean(trimmedQs && options.seenQuickStarts?.has(trimmedQs))
+  const omitQuickStart = options.omitQuickStart === true || envOmitted.has(source) || dupQuickStart
+  if (!coreAlreadyShown) {
+    options.seenApis?.add(api)
+    if (trimmedQs && !omitQuickStart) options.seenQuickStarts?.add(trimmedQs)
+  }
+  const lines = coreAlreadyShown
+    ? formatGroups(true)
+    : quickStart && omitQuickStart
       ? groups.length > 0
         ? formatGroups(true)
         : []
@@ -423,4 +448,41 @@ export function afterAddGuidance(
     lines.push(t('commands.add.messages.envVars', { names: names.join(', ') }))
   }
   return lines
+}
+
+/**
+ * Render after-add guidance for a batch of added packages while deduplicating shared core
+ * Quick Starts and core declarations across providers that implement the same core interface
+ * (e.g. `@molecule/api-ai-deepseek` + `@molecule/api-ai-openai` print `@molecule/api-ai` once).
+ *
+ * @param names - Added packages in batch order.
+ * @param installed - Packages declared in the project manifest after the add.
+ * @param registry - Registry to read (default: CLI's own).
+ * @param declarationsFor - Optional callback returning declarations for a given package name.
+ * @returns Combined guidance lines with shared core blocks emitted once.
+ */
+export function batchAfterAddGuidance(
+  names: readonly string[],
+  installed: readonly string[] = [],
+  registry: Registry = getRawRegistry(),
+  declarationsFor: (
+    name: string,
+    options: { includeCore: boolean },
+  ) => readonly string[] = () => [],
+): string[] {
+  const seenApis = new Set<string>()
+  const seenQuickStarts = new Set<string>()
+  const out: string[] = []
+  for (const name of names) {
+    const api = registry.packages[name]?.implements ?? name
+    const includeCore = !seenApis.has(api)
+    const declarations = declarationsFor(name, { includeCore })
+    out.push(
+      ...afterAddGuidance(name, installed, registry, declarations, {
+        seenApis,
+        seenQuickStarts,
+      }),
+    )
+  }
+  return out
 }

@@ -160,6 +160,11 @@ interface ScriptCheckStep extends CheckStepCommand {
   outDirs?: string[]
   /** Extra environment variables passed to this check command. */
   extraEnv?: Record<string, string>
+  /**
+   * Set on a `build` step whose plain `&&` script chain provably runs an equivalent
+   * `tsc` check over the same `tsconfig.json` as the workspace's `typecheck` step.
+   */
+  typecheckFromBuild?: true
 }
 
 interface ServeCheckStep extends CheckStepCommand {
@@ -249,6 +254,82 @@ function e2eArgs(filter: string | undefined): string {
 
 /** A shell word holding `text` as it is. */
 const shellWord = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`
+
+const normalizeShellCommand = (command: string): string => command.trim().replace(/\s+/g, ' ')
+
+/** Split a plain `&&` command chain whose failure in any step fails the script, or null. */
+function andChain(script: string): string[] | null {
+  const steps = normalizeShellCommand(script)
+    .split('&&')
+    .map((step) => step.trim())
+  if (steps.some((step) => step === '' || /[;|&<>`\n]|\$\(/.test(step))) return null
+  return steps
+}
+
+/**
+ * Canonical identity for a plain `tsc` / `tsc --noEmit` / `tsc -b` invocation against the
+ * workspace's default `tsconfig.json`. Returns null for any non-standard flags (such as
+ * `--skipLibCheck`, `--noCheck`, `-p`/`--project`, or extra strictness flags) so non-equivalent
+ * commands are never treated as interchangeable.
+ */
+function tscTypecheckIdentity(command: string): 'tsc' | 'tsc -b' | null {
+  const bare = normalizeShellCommand(command)
+    .replace(/^npx (?:--no-install )?/, '')
+    .replace(/ --pretty(?:=| )false\b/g, '')
+    .trim()
+  if (/^tsc(?: --noEmit)?$/.test(bare)) return 'tsc'
+  if (/^tsc (?:-b|--build)$/.test(bare)) return 'tsc -b'
+  return null
+}
+
+function isLocalNpmRun(step: string, script: string): boolean {
+  const words = normalizeShellCommand(step).split(' ')
+  if (words[0] !== 'npm') return false
+  let ran = false
+  for (let i = 1; i < words.length; i++) {
+    const word = words[i]
+    if ((word === 'run' || word === 'run-script') && words[i + 1] === script && !ran) {
+      ran = true
+      i++
+    } else if (word === '--silent' || word === '-s' || word === '--if-present') {
+      continue
+    } else {
+      return false
+    }
+  }
+  return ran
+}
+
+/**
+ * Whether `p.scripts.build` provably executes an equivalent `tsc` typecheck over the
+ * same `tsconfig.json` as the planned `typecheck` step. Conservative by design: returns
+ * `false` for non-`&&` shell chains (`||`, `;`, `|`), extra/loosening flags (`--skipLibCheck`,
+ * `--noCheck`, `-p`/`--project`), or non-`tsc` builds.
+ */
+export function buildCoversTscTypecheck(
+  p: CheckPackage,
+  typecheckScript: string | undefined,
+): boolean {
+  const build = p.scripts.build?.trim()
+  if (!build) return false
+  const buildSteps = andChain(build)
+  if (!buildSteps) return false
+  const typecheckCmd = typecheckScript
+    ? p.scripts[typecheckScript]?.trim()
+    : p.hasTsconfig
+      ? p.tsconfigReferences
+        ? 'tsc -b'
+        : 'tsc --noEmit'
+      : undefined
+  if (!typecheckCmd) return false
+  const wanted = tscTypecheckIdentity(typecheckCmd)
+  if (!wanted) return false
+  return buildSteps.some(
+    (step) =>
+      tscTypecheckIdentity(step) === wanted ||
+      (typecheckScript !== undefined && isLocalNpmRun(step, typecheckScript)),
+  )
+}
 
 /**
  * The build step's command. A build script often repeats what the check runs beside it: a
@@ -689,14 +770,26 @@ export function planCheckSteps(
       }
     }
     if (wanted.has('build')) {
-      if (p.scripts.build)
+      if (p.scripts.build) {
+        const typecheckRaw = typecheckScript ? p.scripts[typecheckScript]?.trim() : undefined
+        const buildStrippedTypecheck = Boolean(
+          typecheckRaw && p.scripts.build.trim().startsWith(`${typecheckRaw} && `),
+        )
+        const typecheckFromBuild =
+          wanted.has('typecheck') &&
+          (Boolean(typecheckScript) || p.hasTsconfig) &&
+          !buildStrippedTypecheck &&
+          buildCoversTscTypecheck(p, typecheckScript)
         add(
           'build',
           p,
           buildStepCommand(p, typecheckScript, wanted.has('lint') && Boolean(p.scripts.lint)),
-          { outDirs: ['dist', 'build', 'out', '.next', '.output'] },
+          {
+            outDirs: ['dist', 'build', 'out', '.next', '.output'],
+            ...(typecheckFromBuild ? { typecheckFromBuild: true as const } : {}),
+          },
         )
-      else skip('build', label('build', p), 'no build script')
+      } else skip('build', label('build', p), 'no build script')
     }
     if (wanted.has('unit')) {
       const test = p.scripts['test:unit']
@@ -2112,7 +2205,30 @@ async function executePlannedCheck(
     step.kind !== 'serve' &&
     (step.cargo === true || step.kotlin === true || step.dotnet === true || step.flutter === true)
   const other = plan.steps.filter((step) => !usesSharedBuildDir(step))
-  const builds = other.filter((step) => step.kind === 'build').map(runScript)
+
+  // When `--fix` runs a mutating lint step (e.g. `eslint --fix`), let it finish writing
+  // files in that workspace before compile/build/test steps read those same files.
+  const fixingLintByDir = new Map<string, Promise<void>>()
+  const lints = other
+    .filter((step) => step.kind === 'lint')
+    .map((step) => {
+      const done = runScript(step)
+      if (fix === true && /--fix\b/.test(step.command)) {
+        fixingLintByDir.set(step.dir, done)
+      }
+      return done
+    })
+  const afterFixingLint = (dir: string): Promise<void> =>
+    fixingLintByDir.get(dir) ?? Promise.resolve()
+
+  const buildByDir = new Map<string, { step: ScriptCheckStep; done: Promise<void> }>()
+  const builds = other
+    .filter((step): step is ScriptCheckStep => step.kind === 'build')
+    .map((step) => {
+      const done = afterFixingLint(step.dir).then(() => runScript(step))
+      buildByDir.set(step.dir, { step, done })
+      return done
+    })
   const jsBuildsDone = Promise.allSettled(builds)
   let previousBuildStep: Promise<void> = Promise.resolve()
   const serialized = plan.steps.filter(usesSharedBuildDir).map((step) => {
@@ -2128,7 +2244,6 @@ async function executePlannedCheck(
     ...builds,
     ...serialized.filter(({ step }) => step.kind === 'build').map(({ done }) => done),
   ])
-  const lints = other.filter((step) => step.kind === 'lint').map(runScript)
   const lintsDone = Promise.allSettled([
     ...lints,
     ...serialized.filter(({ step }) => step.kind === 'lint').map(({ done }) => done),
@@ -2139,7 +2254,10 @@ async function executePlannedCheck(
   const serialUnits = other.filter((step) => step.kind === 'unit' && serialDirs.has(step.dir))
   // Go smoke tests apply the database schema. Let those tests finish before a
   // server starts and applies the same schema against a shared test database.
-  const serveReady = Promise.allSettled([buildsDone, ...serialUnits.map(runScript)])
+  const serveReady = Promise.allSettled([
+    buildsDone,
+    ...serialUnits.map((step) => afterFixingLint(step.dir).then(() => runScript(step))),
+  ])
   const running = [
     serveReady,
     lintsDone,
@@ -2162,7 +2280,33 @@ async function executePlannedCheck(
             return run(step)
           })
         }
-        return runScript(step)
+        if (step.kind === 'typecheck') {
+          const matchingBuild = buildByDir.get(step.dir)
+          if (matchingBuild?.step.typecheckFromBuild) {
+            return matchingBuild.done.then(() => {
+              const buildResult = results.get(matchingBuild.step)
+              if (buildResult?.status === 'passed') {
+                options.onProgress?.({ type: 'start', step })
+                const credited: CheckStepResult = {
+                  kind: step.kind,
+                  name: step.name,
+                  status: 'passed',
+                  durationMs: 0,
+                  errors: [],
+                  errorTotal: 0,
+                  logPath: buildResult.logPath,
+                  summary: 'completed by the build',
+                }
+                results.set(step, credited)
+                options.onProgress?.({ type: 'finish', step, result: credited })
+                return
+              }
+              if (controller.signal.aborted) return
+              return afterFixingLint(step.dir).then(() => runScript(step))
+            })
+          }
+        }
+        return afterFixingLint(step.dir).then(() => runScript(step))
       }),
   ]
   // Cancellation stops each process group. Await close and log writes before the

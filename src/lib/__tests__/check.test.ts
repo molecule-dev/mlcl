@@ -16,6 +16,7 @@ import { delimiter, dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  buildCoversTscTypecheck,
   type CheckPackage,
   type CheckStepResult,
   discoverPackages,
@@ -1404,5 +1405,230 @@ describe('e2e ordering and MLCL_CHECK_BUILT handoff', () => {
     const order = readFileSync(join(root, 'order.log'), 'utf8').trim().split('\n')
     expect(order[order.length - 1]).toBe('e2e:1')
     expect(order.slice(0, 2).sort()).toEqual(['build', 'lint'])
+  })
+})
+
+describe('redundant tsc elimination and --fix lint ordering', () => {
+  it('marks build as covering equivalent tsc typecheck only when provably identical', () => {
+    // Positive cases: build runs equivalent tsc on the same tsconfig.json.
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc', typecheck: 'tsc --noEmit' }, hasTsconfig: true }),
+        'typecheck',
+      ),
+    ).toBe(true)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc && npm run db:verify', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(true)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc && vite build', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(true)
+    expect(
+      buildCoversTscTypecheck(pkg({ scripts: { build: 'tsc' }, hasTsconfig: true }), undefined),
+    ).toBe(true)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc -b' }, hasTsconfig: true, tsconfigReferences: true }),
+        undefined,
+      ),
+    ).toBe(true)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: {
+            build: 'npm run typecheck && esbuild src/index.ts',
+            typecheck: 'tsc --noEmit',
+          },
+        }),
+        'typecheck',
+      ),
+    ).toBe(true)
+
+    // Conservative non-skip counterexamples: loosened/different flags, shell operators, or non-tsc builds.
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc --skipLibCheck', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc --noCheck', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc -p tsconfig.build.json', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc --project tsconfig.prod.json', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc || true', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc; vite build', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'vite build', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc', typecheck: 'tsc --noEmit --strict' } }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc' }, hasTsconfig: true, tsconfigReferences: true }),
+        undefined,
+      ),
+    ).toBe(false)
+
+    // When buildStepCommand strips leading `tsc --noEmit && `, build no longer runs tsc.
+    const strippedPlan = planCheckSteps(
+      [
+        pkg({
+          scripts: { build: 'tsc --noEmit && vite build', typecheck: 'tsc --noEmit' },
+          hasTsconfig: true,
+        }),
+      ],
+      { budgetMs: BUDGET, steps: ['typecheck', 'build'] },
+    )
+    const strippedBuild = strippedPlan.steps.find((s) => s.kind === 'build')
+    expect(
+      strippedBuild && 'typecheckFromBuild' in strippedBuild
+        ? strippedBuild.typecheckFromBuild
+        : undefined,
+    ).toBeUndefined()
+  })
+
+  it('skips duplicate tsc when build passes with equivalent tsc, runs fallback on build failure, and runs both on non-equivalent flags', async () => {
+    const makeTscFixture = (scripts: Record<string, string>): string => {
+      const root = fixtureDir({
+        'package.json': JSON.stringify({ name: 'tsc-dedupe', scripts }),
+        'tsconfig.json': '{}\n',
+        'node_modules/.bin/tsc': [
+          '#!/bin/sh',
+          'printf "tsc %s\\n" "$*" >> tsc-calls.log',
+          'exit 0',
+        ].join('\n'),
+      })
+      chmodSync(join(root, 'node_modules', '.bin', 'tsc'), 0o755)
+      return root
+    }
+
+    // 1. Equivalent build ("tsc") + typecheck ("tsc --noEmit") -> tsc runs ONCE, typecheck credited!
+    const skipRoot = makeTscFixture({ typecheck: 'tsc --noEmit', build: 'tsc' })
+    const progressEvents: string[] = []
+    const skipRes = await runCheckLocal(
+      skipRoot,
+      { steps: ['typecheck', 'build'] },
+      {
+        budgetMs: 30_000,
+        onProgress: (ev) => {
+          if (ev.type !== 'note') progressEvents.push(`${ev.type} ${ev.step.kind}`)
+        },
+      },
+    )
+    if ('error' in skipRes) throw new Error(skipRes.error)
+    expect(skipRes.ok).toBe(true)
+    const calls = readFileSync(join(skipRoot, 'tsc-calls.log'), 'utf8').trim().split('\n')
+    expect(calls).toHaveLength(1)
+    const tc = skipRes.results.find((r) => r.kind === 'typecheck')!
+    expect(tc.status).toBe('passed')
+    expect(tc.durationMs).toBe(0)
+    expect(tc.summary).toBe('completed by the build')
+    expect(progressEvents.filter((e) => e === 'start typecheck')).toHaveLength(1)
+    expect(progressEvents.filter((e) => e === 'finish typecheck')).toHaveLength(1)
+
+    // 2. Build fails after/before tsc -> typecheck is NOT falsely credited and still runs!
+    const failBuildRoot = makeTscFixture({
+      typecheck: 'tsc --noEmit',
+      build: 'tsc && exit 2',
+    })
+    const failRes = await runCheckLocal(
+      failBuildRoot,
+      { steps: ['typecheck', 'build'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in failRes) throw new Error(failRes.error)
+    expect(failRes.ok).toBe(false)
+    expect(failRes.results.find((r) => r.kind === 'build')?.status).toBe('failed')
+    expect(failRes.results.find((r) => r.kind === 'typecheck')?.status).toBe('passed')
+    expect(
+      readFileSync(join(failBuildRoot, 'tsc-calls.log'), 'utf8').trim().split('\n'),
+    ).toHaveLength(2)
+
+    // 3. Counterexample: build loosens checking with --skipLibCheck -> BOTH run (2 tsc calls).
+    const looseRoot = makeTscFixture({
+      typecheck: 'tsc --noEmit',
+      build: 'tsc --skipLibCheck',
+    })
+    const looseRes = await runCheckLocal(
+      looseRoot,
+      { steps: ['typecheck', 'build'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in looseRes) throw new Error(looseRes.error)
+    expect(looseRes.ok).toBe(true)
+    expect(readFileSync(join(looseRoot, 'tsc-calls.log'), 'utf8').trim().split('\n')).toHaveLength(
+      2,
+    )
+  })
+
+  it('finishes mutating eslint --fix before starting build/typecheck in the same workspace', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'fix-order',
+        scripts: {
+          lint: 'eslint src',
+          build:
+            "node -e \"require('node:fs').appendFileSync('events.log', 'build:' + require('node:fs').readFileSync('src/a.ts','utf8').trim() + '\\n')\"",
+          typecheck:
+            "node -e \"require('node:fs').appendFileSync('events.log', 'typecheck:' + require('node:fs').readFileSync('src/a.ts','utf8').trim() + '\\n')\"",
+        },
+      }),
+      'src/a.ts': 'unfixed\n',
+      'node_modules/.bin/eslint': [
+        '#!/bin/sh',
+        'sleep 0.1',
+        'printf "fixed\\n" > src/a.ts',
+        'printf "lint-done\\n" >> events.log',
+        'exit 0',
+      ].join('\n'),
+    })
+    chmodSync(join(root, 'node_modules', '.bin', 'eslint'), 0o755)
+    const res = await runCheckLocal(
+      root,
+      { steps: ['lint', 'typecheck', 'build'], fix: true },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in res) throw new Error(res.error)
+    expect(res.ok).toBe(true)
+    const lines = readFileSync(join(root, 'events.log'), 'utf8').trim().split('\n')
+    expect(lines[0]).toBe('lint-done')
+    expect(lines.slice(1).sort()).toEqual(['build:fixed', 'typecheck:fixed'])
   })
 })

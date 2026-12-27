@@ -340,4 +340,93 @@ describe('the stdio search_packages tool', () => {
       process.chdir(before)
     }
   })
+
+  it('keeps multi-query batches crisp (top 2 Quick Starts per query, concise configuration, never truncated mid-example)', async (ctx) => {
+    if (!existsSync(DEPS_MARKER)) return ctx.skip()
+    const root = mkdtempSync(join(tmpdir(), 'mlcl-local-batch-compact-'))
+    dirs.push(root)
+    mkdirSync(join(root, 'bin'))
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'mlcl', version: '0.0.0' }))
+    const makePkg = (id: string, cat: string, qs: string): Record<string, unknown> => ({
+      stack: 'api',
+      category: cat,
+      label: `Pkg ${id}`,
+      description: `${cat} helper ${id}`,
+      quickStart: qs,
+      exports: Array.from({ length: 16 }, (_, i) => `fn_${id}_${i}`),
+      decisionGuide: {
+        configuration: [
+          `Config A for ${id}: ${'detail '.repeat(40)}`,
+          `Config B for ${id}: short`,
+          `Config C for ${id}: omitted in batch`,
+        ],
+      },
+    })
+    const qsFull = (id: string): string =>
+      `import { run } from '@molecule/${id}'\nconst res = run({ ok: true })\nconsole.log(res)`
+    writeFileSync(
+      join(root, 'registry.json'),
+      JSON.stringify({
+        appFrameworks: { react: {} },
+        packages: {
+          '@molecule/api-alpha-one': makePkg('api-alpha-one', 'alpha', qsFull('api-alpha-one')),
+          '@molecule/api-alpha-two': makePkg('api-alpha-two', 'alpha', qsFull('api-alpha-two')),
+          '@molecule/api-alpha-three': makePkg(
+            'api-alpha-three',
+            'alpha',
+            qsFull('api-alpha-three'),
+          ),
+          '@molecule/api-beta-one': makePkg('api-beta-one', 'beta', qsFull('api-beta-one')),
+          '@molecule/api-beta-two': makePkg('api-beta-two', 'beta', qsFull('api-beta-two')),
+          '@molecule/api-beta-three': makePkg('api-beta-three', 'beta', qsFull('api-beta-three')),
+        },
+      }),
+    )
+    const bin = join(root, 'bin', 'run.js')
+    writeFileSync(bin, '#!/usr/bin/env node\nprocess.stdout.write("SPAWNED")\n')
+    chmodSync(bin, 0o755)
+    process.env.MOLECULE_MCP_CLI = bin
+    vi.resetModules()
+    const before = process.cwd()
+    process.chdir(emptyDir())
+    const { moleculeServer } = await import('../../../mcp/src/server.js')
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    await moleculeServer.connect(serverTransport)
+    const client = new Client({ name: 'local-search-batch-compact', version: '0.0.0' })
+    await client.connect(clientTransport)
+    try {
+      const result = (await client.callTool({
+        name: 'search_packages',
+        arguments: { queries: ['alpha', 'beta'], limit: 6 },
+      })) as { content?: Array<{ text?: string }>; isError?: boolean }
+      expect(result.isError).toBeFalsy()
+      const grouped = JSON.parse(
+        (result.content ?? []).map((b) => b.text ?? '').join('\n'),
+      ) as Record<
+        string,
+        Array<{
+          name: string
+          quickStart?: string
+          exports?: string[]
+          configuration?: string[]
+        }>
+      >
+      for (const key of ['alpha', 'beta']) {
+        const hits = grouped[key]!
+        expect(hits).toHaveLength(3)
+        expect(hits[0]!.quickStart).toBe(qsFull(hits[0]!.name.replace('@molecule/', '')))
+        expect(hits[1]!.quickStart).toBe(qsFull(hits[1]!.name.replace('@molecule/', '')))
+        expect(hits[2]!.quickStart).toBeUndefined()
+        expect(hits[2]!.exports).toBeUndefined()
+        expect(hits[0]!.exports?.length).toBeLessThanOrEqual(10)
+        expect(hits[0]!.configuration?.length).toBeLessThanOrEqual(2)
+        expect(hits[0]!.configuration?.[0]?.length).toBeLessThanOrEqual(180)
+      }
+    } finally {
+      await client.close()
+      process.chdir(before)
+    }
+  })
 })

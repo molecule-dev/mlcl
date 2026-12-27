@@ -294,7 +294,7 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.verify).toContain('check_project')
   })
 
-  it('documents users schema, requireUser/getPublicProfiles exact return types, rowCount:number|null, create(0) http.Server, and non-PII display name', () => {
+  it('documents users schema, requireUser/getPublicProfiles exact return types, rowCount:number|null, startTestApi TestResponse contract, and non-PII display name', () => {
     const out = JSON.parse(
       compactScaffoldResult(
         JSON.stringify({
@@ -311,7 +311,13 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.api).toContain('portable $1,$2')
     expect(out.editPoints.api).toContain('SQLite rejects NOW()')
     expect(out.editPoints.api).toContain('rowCount:number|null')
-    expect(out.editPoints.api).toContain('returns http.Server')
+    expect(out.editPoints.api).toContain('startTestApi')
+    expect(out.editPoints.api).toContain('TestResponse<T>{status,ok,body,headers,text,setCookies}')
+    expect(out.editPoints.api).toContain('signupUser(input,client?)->{response,user,accessToken}')
+    expect(out.editPoints.api).toContain('createClient({headers?,cookies?})')
+    expect(out.editPoints.api).toContain('restart();cleanup()')
+    expect(out.editPoints.api).not.toContain('srv=await create(0)')
+    expect(out.editPoints.api).not.toContain('closeDefaultPool()')
     expect(out.editPoints.api).toContain(
       "COALESCE(NULLIF(u.\"name\",''),NULLIF(u.\"username\",''),'Member')",
     )
@@ -319,7 +325,7 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.migrations).toContain('REFERENCES "users"("id") ON DELETE CASCADE')
   })
 
-  it('documents real AppHeader props, @molecule/app-routing-react-router MemoryRouter, real /users/me & /users/logout contracts, closeDefaultPool, and portable SQL', () => {
+  it('documents real AppHeader props, @molecule/app-routing-react-router MemoryRouter, real /users/me & /users/logout contracts, manual fallback when testServer.ts is absent, and portable SQL', () => {
     const out = JSON.parse(
       compactScaffoldResult(
         JSON.stringify({
@@ -338,7 +344,8 @@ describe('compactScaffoldResult', () => {
     expect(out.trust).toContain('POST /users/logout->200')
     expect(out.trust).not.toContain('POST /users/logout->204')
     expect(out.editPoints.migrations).toContain('@molecule/api-search-sqlite')
-    expect(out.editPoints.api).toContain('closeDefaultPool()')
+    expect(out.editPoints.api).toContain('startTestApi')
+    expect(out.editPoints.api).not.toContain('closeDefaultPool()')
     expect(out.editPoints.api).toContain('LOWER("col") LIKE')
     expect(out.editPoints.api).toContain('router.ts mounts it')
     expect(out.editPoints.api).toContain('no rowid')
@@ -357,6 +364,32 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.app).toContain('cm.container({size})')
     expect(out.editPoints.verify).toContain('MemoryRouter ("@molecule/app-routing-react-router")')
     expect(out.editPoints.verify).not.toContain('MemoryRouter ("react-router")')
+
+    // Fallback when api/src/server.ts exists without api/src/test-utils/testServer.ts.
+    const noHelperDir = mkdtempSync(join(tmpdir(), 'scaffold-compact-no-testserver-'))
+    try {
+      mkdirSync(join(noHelperDir, 'api', 'src'), { recursive: true })
+      writeFileSync(
+        join(noHelperDir, 'api', 'src', 'server.ts'),
+        'export async function create() {}\n',
+      )
+      const fallback = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            path: noHelperDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+        ),
+      ) as { editPoints: { api: string } }
+      expect(fallback.editPoints.api).toContain('returns http.Server')
+      expect(fallback.editPoints.api).toContain('closeDefaultPool()')
+      expect(fallback.editPoints.api).not.toContain('startTestApi')
+    } finally {
+      rmSync(noHelperDir, { recursive: true, force: true })
+    }
   })
 
   it('computes nextMigrationPrefix strictly greater than existing scaffold migrations so new FKs never sort before users', () => {
@@ -561,6 +594,9 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.static).toContain('enrichPosts')
     expect(out.editPoints.static).toContain('extraFiles')
     expect(out.editPoints.static).toContain('posts/*.md')
+    expect(out.editPoints.static).toContain("slugFrom: 'frontMatter'|'filename'")
+    expect(out.editPoints.static).toContain('includeDrafts: false')
+    expect(out.editPoints.static).toContain('@molecule/app-margin-notes-html')
     expect(out.editPoints.static).not.toContain('prerender.mjs')
   })
 

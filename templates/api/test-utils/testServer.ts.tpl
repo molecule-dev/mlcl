@@ -28,13 +28,38 @@ export interface TestSignedUpUser {
   name?: string
 }
 
-/** Handle returned by {@link startTestApi} for real-HTTP + temp-SQLite API integration tests. */
+/** Options for {@link TestApiHandle.assertLogoutRevokes}. */
+export interface AssertLogoutRevokesOptions {
+  /** Bearer access token returned by `signupUser()` or `POST /api/users/log-in`. */
+  accessToken?: string
+  /** Client performing the logout call (defaults to the root handle client). */
+  client?: TestHttpClient
+  /** Logout endpoint path (defaults to `'/api/users/logout'`). */
+  logoutPath?: string
+  /** Protected endpoint checked before and after logout (defaults to `'/api/users/me'`). */
+  protectedPath?: string
+}
+
+/**
+ * Handle returned by {@link startTestApi} for real-HTTP API integration tests.
+ *
+ * Every HTTP method (`get`, `post`, `put`, `patch`, `delete`, `request`) returns
+ * a typed `TestResponse<T>` with `{ status, ok, body, headers, text, setCookies }`.
+ */
 export interface TestApiHandle extends TestHttpClient {
   /** Current running {@link TestApp} instance (reassigned on {@link restart}). */
   app: TestApp
-  /** Temporary SQLite database path preserved across {@link restart} calls until {@link cleanup}. */
+  /**
+   * Temporary SQLite database path preserved across {@link restart} calls until
+   * {@link cleanup}. Applied via `SQLITE_PATH` when the API uses SQLite.
+   */
   readonly dbPath: string
-  /** Create an isolated HTTP client (separate cookie jar) against the active server. */
+  /**
+   * Create an independent HTTP client against the active server.
+   * Pass `{ headers, cookies }` to isolate multi-user sessions (`cookies: true`,
+   * the default) or freeze captured credentials for revocation checks (`cookies: false`).
+   * Re-create clients after calling {@link restart}, which binds a new ephemeral port.
+   */
   createClient: TestApp['createClient']
   /** Register a user via `POST /api/users` on the given client (defaults to the root client). */
   signupUser(
@@ -49,7 +74,26 @@ export interface TestApiHandle extends TestHttpClient {
     user: TestSignedUpUser | undefined
     accessToken: string | undefined
   }>
-  /** Close the HTTP server + DB pool and boot a fresh server against the same {@link dbPath}. */
+  /**
+   * Prove server-side session revocation on logout using a captured credential on
+   * an independent client with `cookies: false` so client-side cookie clearing alone
+   * cannot mask missing server revocation.
+   *
+   * Throws unless:
+   * 1. `GET <protectedPath>` with the captured credential returns `200` before logout.
+   * 2. `POST <logoutPath>` succeeds (`2xx`).
+   * 3. Replaying the same captured credential to `GET <protectedPath>` returns `401`.
+   */
+  assertLogoutRevokes(tokenOrOptions?: string | AssertLogoutRevokesOptions): Promise<{
+    before: TestResponse<unknown>
+    logout: TestResponse<unknown>
+    after: TestResponse<unknown>
+  }>
+  /**
+   * Close the HTTP server + DB pool and boot a fresh server against the same {@link dbPath}.
+   * Any client previously created via {@link createClient} points at the old port and
+   * must be re-acquired after `restart()`.
+   */
   restart(): Promise<TestApp>
   /** Close server + DB pool, restore env vars, and delete the temporary directory. */
   cleanup(): Promise<void>
@@ -69,41 +113,56 @@ function getEphemeralJwtKeys(): { privateKey: string; publicKey: string } {
   return cachedTestKeys
 }
 
-/** Close the active database pool (resetting SQLite's lazy singleton when installed). */
+function isModuleNotFound(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const code = (error as NodeJS.ErrnoException).code
+  return code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND'
+}
+
+/**
+ * Close the active database pool (resetting SQLite's lazy singleton when installed).
+ * Distinguishes an absent database package from an actual pool shutdown error.
+ */
 async function closeActiveDatabasePool(): Promise<void> {
   const sqlitePkg = '@molecule/api-database-sqlite'
+  let sqlite: { closeDefaultPool?: () => Promise<void> } | null = null
   try {
-    const sqlite = (await import(sqlitePkg)) as { closeDefaultPool?: () => Promise<void> }
-    if (typeof sqlite.closeDefaultPool === 'function') {
-      await sqlite.closeDefaultPool()
-      return
-    }
-  } catch (_error) {
-    // Not a SQLite project — fall through to generic database pool cleanup.
+    sqlite = (await import(sqlitePkg)) as { closeDefaultPool?: () => Promise<void> }
+  } catch (error) {
+    if (!isModuleNotFound(error)) throw error
   }
+  if (typeof sqlite?.closeDefaultPool === 'function') {
+    await sqlite.closeDefaultPool()
+    return
+  }
+
   const dbPkg = '@molecule/api-database'
+  let db: {
+    hasPool?: () => boolean
+    getPool?: () => { end?: () => Promise<void> }
+  } | null = null
   try {
-    const db = (await import(dbPkg)) as {
-      hasPool?: () => boolean
-      getPool?: () => { end?: () => Promise<void> }
-    }
-    if (db.hasPool?.()) {
-      await db.getPool?.().end?.()
-    }
-  } catch (_error) {
-    // No database package installed.
+    db = (await import(dbPkg)) as typeof db
+  } catch (error) {
+    if (!isModuleNotFound(error)) throw error
+  }
+  if (db?.hasPool?.()) {
+    await db.getPool?.().end?.()
   }
 }
 
 /**
- * Boot the real API server on an ephemeral loopback port against an isolated
- * temp SQLite database with ephemeral RSA JWT keys.
+ * Boot the real API server on an ephemeral loopback port with ephemeral RSA JWT
+ * keys and a temporary `SQLITE_PATH` (isolated per test when using SQLite;
+ * non-SQLite databases use their configured connection).
  *
  * Designed for per-test isolation (`beforeEach` / `afterEach`):
- * - `api.get` / `api.post` / `api.patch` / `api.delete` persist cookies automatically
- * - `api.createClient()` creates an independent user session for 403 ownership tests
- * - `api.restart()` closes server + DB pool and reboots against the same `dbPath`
- * - `api.cleanup()` tears down server, pool, env vars, and temp directory
+ * - Every request returns `TestResponse<T>` (`{ status, ok, body, headers, text, setCookies }`)
+ * - `api.signupUser(input, client?)` registers a user and returns `{ response, user, accessToken }`
+ * - `api.createClient({ headers, cookies })` creates an isolated session or captured-credential client
+ * - `api.assertLogoutRevokes(accessToken)` verifies server-side token/session revocation (`401`)
+ * - `api.restart()` reboots server + DB pool against the same `dbPath` (re-acquire clients afterward)
+ * - `api.cleanup()` tears down server, pool, env vars, and temp directory (also runs on failed startup)
  */
 export async function startTestApi(): Promise<TestApiHandle> {
   const tempDir = mkdtempSync(join(tmpdir(), 'molecule-api-test-'))
@@ -115,6 +174,14 @@ export async function startTestApi(): Promise<TestApiHandle> {
     JWT_PUBLIC_KEY: process.env.JWT_PUBLIC_KEY,
   }
 
+  const restoreEnvAndTempDir = (): void => {
+    for (const [key, value] of Object.entries(savedEnv)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+    rmSync(tempDir, { recursive: true, force: true })
+  }
+
   process.env.NODE_ENV = 'test'
   process.env.SQLITE_PATH = dbPath
   if (!process.env.JWT_PRIVATE_KEY || !process.env.JWT_PUBLIC_KEY) {
@@ -123,8 +190,29 @@ export async function startTestApi(): Promise<TestApiHandle> {
     process.env.JWT_PUBLIC_KEY = keys.publicKey
   }
 
-  await closeActiveDatabasePool()
-  let activeApp = await createTestApp(await create(0))
+  let activeApp: TestApp
+  try {
+    await closeActiveDatabasePool()
+    const appOrServer = await create(0)
+    try {
+      activeApp = await createTestApp(appOrServer)
+    } catch (error) {
+      if (
+        appOrServer &&
+        typeof appOrServer === 'object' &&
+        'listening' in appOrServer &&
+        appOrServer.listening &&
+        typeof appOrServer.close === 'function'
+      ) {
+        await new Promise<void>((resolve) => appOrServer.close(() => resolve()))
+      }
+      throw error
+    }
+  } catch (error) {
+    await closeActiveDatabasePool().catch(() => undefined)
+    restoreEnvAndTempDir()
+    throw error
+  }
 
   const handle: TestApiHandle = {
     get app() {
@@ -158,6 +246,57 @@ export async function startTestApi(): Promise<TestApiHandle> {
         accessToken: response.body?.accessToken,
       }
     },
+    async assertLogoutRevokes(tokenOrOptions) {
+      const opts: AssertLogoutRevokesOptions =
+        typeof tokenOrOptions === 'string'
+          ? { accessToken: tokenOrOptions }
+          : (tokenOrOptions ?? {})
+      const client = opts.client ?? activeApp
+      const logoutPath = opts.logoutPath ?? '/api/users/logout'
+      const protectedPath = opts.protectedPath ?? '/api/users/me'
+
+      const capturedHeaders: Record<string, string> = {}
+      if (opts.accessToken) {
+        capturedHeaders.Authorization = `Bearer ${opts.accessToken}`
+      } else {
+        const cookies = client.getCookies()
+        const pairs = Object.entries(cookies).map(([name, value]) => `${name}=${value}`)
+        if (pairs.length === 0) {
+          throw new Error(
+            'assertLogoutRevokes requires an accessToken or an authenticated cookie session on client.',
+          )
+        }
+        capturedHeaders.Cookie = pairs.join('; ')
+      }
+
+      const captured = activeApp.createClient({ cookies: false, headers: capturedHeaders })
+      const before = await captured.get(protectedPath)
+      if (before.status !== 200) {
+        throw new Error(
+          `assertLogoutRevokes: expected ${protectedPath} to return 200 before logout, got ${before.status}`,
+        )
+      }
+
+      const logout = await client.post(
+        logoutPath,
+        undefined,
+        opts.accessToken ? { headers: { Authorization: `Bearer ${opts.accessToken}` } } : undefined,
+      )
+      if (!logout.ok) {
+        throw new Error(
+          `assertLogoutRevokes: expected ${logoutPath} to succeed (2xx), got ${logout.status}`,
+        )
+      }
+
+      const after = await captured.get(protectedPath)
+      if (after.status !== 401) {
+        throw new Error(
+          `assertLogoutRevokes: expected revoked credential on ${protectedPath} to return 401 after logout, got ${after.status}`,
+        )
+      }
+
+      return { before, logout, after }
+    },
     async restart() {
       await activeApp.close()
       await closeActiveDatabasePool()
@@ -168,12 +307,11 @@ export async function startTestApi(): Promise<TestApiHandle> {
       try {
         await activeApp.close()
       } finally {
-        await closeActiveDatabasePool()
-        for (const [key, value] of Object.entries(savedEnv)) {
-          if (value === undefined) delete process.env[key]
-          else process.env[key] = value
+        try {
+          await closeActiveDatabasePool()
+        } finally {
+          restoreEnvAndTempDir()
         }
-        rmSync(tempDir, { recursive: true, force: true })
       }
     },
   }

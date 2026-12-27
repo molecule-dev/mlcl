@@ -670,11 +670,110 @@ describe('search capability and symbol relevance', () => {
 
   it('preserves ordinary query winners (XML feeds, SQL, stripe billing, logs)', () => {
     expect(names('XML feeds')[0]).toBe('@molecule/api-sitemap-xml')
-    expect(names('SQL')[0]).toBe('@molecule/api-database-sqlite')
+    expect(names('SQL').slice(0, 3)).toContain('@molecule/api-database')
+    expect(names('SQL database')[0]).toBe('@molecule/api-database')
+    expect(names('SQLite')[0]).toBe('@molecule/api-database-sqlite')
     expect(names('stripe billing')[0]).toBe('@molecule/api-payments-stripe')
     expect(names('logs').slice(0, 2).sort()).toEqual([
       '@molecule/api-logger',
       '@molecule/app-logger',
     ])
+  })
+
+  it('ranks blog articles ahead of post-prefixed database/analytics/email providers via non-adjacent hints and bounded prefix scoring', () => {
+    const entries = packages.map(toSearchEntry)
+    const hits = searchPackages(entries, 'blog posts publishing tags comments', {
+      stack: 'api',
+      appFrameworks,
+      limit: 6,
+    }).map((hit) => hit.name)
+    expect(hits.slice(0, 3)).toContain('@molecule/api-resource-article')
+    expect(hits).toContain('@molecule/api-resource-comment')
+    expect(hits).toContain('@molecule/api-resource-tag')
+    expect(hits).not.toContain('@molecule/api-database-postgresql')
+    expect(hits).not.toContain('@molecule/api-analytics-posthog')
+    expect(hits).not.toContain('@molecule/api-emails-postmark')
+  })
+
+  it('covers both transcript readers (including autodetect) and provenance attribution in top 6 for multi-capability queries', () => {
+    const entries = packages.map(toSearchEntry)
+    const query =
+      'Claude Code /export Codex CLI Molecule IDE transcript provenance attribution parse transcript diff'
+    const allHits = searchPackages(entries, query, { appFrameworks, limit: 6 })
+    const allNames = allHits.map((hit) => hit.name)
+    expect(allNames).toContain('@molecule/api-agent-transcript-autodetect')
+    expect(allNames).toContain('@molecule/api-text-provenance-overlap')
+    expect(allHits.filter((hit) => hit.category === 'agent-transcript').length).toBeLessThanOrEqual(
+      3,
+    )
+
+    const apiNames = searchPackages(entries, query, {
+      stack: 'api',
+      appFrameworks,
+      limit: 6,
+    }).map((hit) => hit.name)
+    expect(apiNames).toContain('@molecule/api-agent-transcript-autodetect')
+    expect(apiNames).toContain('@molecule/api-text-provenance-overlap')
+  })
+
+  it('deduplicates repeated query words, normalizes English suffixes, and leaves single-category/vendor/symbol queries untouched', () => {
+    const transcriptPkg = packages.find((p) => p.name === '@molecule/api-agent-transcript')!
+    expect(scorePackage(transcriptPkg, 'transcript transcript transcript')).toBe(
+      scorePackage(transcriptPkg, 'transcript'),
+    )
+
+    const attributionPkg = pkg('@molecule/api-demo-provenance', [
+      'attribute paragraphs to a transcript',
+    ])
+    attributionPkg.description = 'Attributes paragraphs by overlap'
+    expect(scorePackage(attributionPkg, 'attribution')).toBeGreaterThan(0)
+
+    const publishingPkg = pkg('@molecule/api-demo-blog', ['blog publishing'])
+    publishingPkg.description = 'Draft and publish workflow'
+    expect(scorePackage(publishingPkg, 'blog posts publishing tags comments')).toBeGreaterThan(
+      scorePackage(pkg('@molecule/api-demo-postgresql'), 'blog posts publishing tags comments'),
+    )
+
+    // Counterexamples: single-category, single-vendor, single-provider, and exact-symbol queries stay focused.
+    const entries = packages.map(toSearchEntry)
+    const paymentHits = searchPackages(entries, 'payments', { appFrameworks, limit: 6 })
+    expect(paymentHits[0]?.name).toBe('@molecule/api-payments')
+    expect(paymentHits.filter((h) => h.category === 'payments').length).toBeGreaterThanOrEqual(4)
+    expect(searchPackages(entries, 'stripe', { appFrameworks, limit: 6 })[0]?.name).toBe(
+      '@molecule/api-payments-stripe',
+    )
+    expect(searchPackages(entries, 'useProfileForm', { appFrameworks, limit: 6 })[0]?.name).toBe(
+      '@molecule/app-react',
+    )
+    expect(
+      searchPackages(entries, 'Claude Code transcript', { appFrameworks, limit: 6 })[0]?.name,
+    ).toBe('@molecule/api-agent-transcript-claude-code')
+  })
+
+  it('prefers framework-agnostic -html variants when framework is omitted or none while keeping explicit React/framework bindings first when requested', () => {
+    const entries = packages.map(toSearchEntry)
+    expect(searchPackages(entries, 'margin notes', { appFrameworks, limit: 6 })[0]?.name).toBe(
+      '@molecule/app-margin-notes-html',
+    )
+    expect(
+      searchPackages(entries, 'margin notes', {
+        framework: 'none',
+        appFrameworks,
+        limit: 6,
+      })[0]?.name,
+    ).toBe('@molecule/app-margin-notes-html')
+    // Explicit React project or query naming React keeps the React binding first.
+    expect(
+      searchPackages(entries, 'margin notes', {
+        framework: 'react',
+        appFrameworks,
+        limit: 6,
+      })[0]?.name,
+    ).toBe('@molecule/app-margin-notes-react')
+    expect(
+      searchPackages(entries, 'margin notes react', { appFrameworks, limit: 6 })[0]?.name,
+    ).toBe('@molecule/app-margin-notes-react')
+    // Framework-only symbol (no -html counterpart) keeps React first.
+    expect(names('useProfileForm')[0]).toBe('@molecule/app-react')
   })
 })

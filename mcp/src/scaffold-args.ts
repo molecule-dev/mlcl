@@ -141,11 +141,12 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
   return (
     `Exported contracts (verified from src/): ` +
     `src/site.ts exports ${siteList}; ` +
-    `src/content.ts exports ${contentList} (Post fields: ${postList}; uses @molecule/api-content-markdown + @molecule/app-markdown-marked); ` +
+    `src/content.ts exports ${contentList} (Post fields: ${postList}; uses @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, deterministic date-desc then slug-asc sort] + @molecule/app-markdown-marked); ` +
     `src/render.ts exports ${renderList}; ` +
     `src/site-hooks.ts exports ${hooksList} (BuildSiteHooks: routes, enrichPosts, renderPost, extraFiles, watchDirs, validateDist); ` +
     `src/build.ts exports ${buildList} (atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/empty-HTML validation); ` +
     `src/dev.ts runs local HTTP server + serialized watch; public/site.css, posts/*.md, vitest.config.ts (excludes dist/ and e2e/), src/__tests__/build.test.ts. ` +
+    `For margin-note or side-column HTML layouts, @molecule/app-margin-notes-html is available via search_packages. ` +
     `Batch discovery in ONE search_packages({ queries: [...] }) call, then batch installs in ONE add_package({ names }) call.`
   )
 }
@@ -513,9 +514,25 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             ? ' (dependencies not installed yet)'
             : ''
     const dbMigrationsReady = isSqlite ? 'SQLITE_PATH api/data/app.db' : 'DATABASE_URL'
+    const hasTestServer =
+      isSqlite &&
+      (!projectPath ||
+        !existsSync(join(projectPath, 'api', 'src', 'server.ts')) ||
+        existsSync(join(projectPath, 'api', 'src', 'test-utils', 'testServer.ts')))
     const dbApiRule = isSqlite
-      ? 'DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO: SQLite rejects NOW();ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction. Tests: per-it() tmpdir SQLITE_PATH(reset env;arr[0]?.id);srv=await create(0)(../server.js;returns http.Server);closeDefaultPool() \'@molecule/api-database-sqlite\';'
-      : 'DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO timestamps;ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction. Tests: isolated test schema/DB via DATABASE_URL;srv=await create(0)(../server.js;returns http.Server);'
+      ? 'DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO: SQLite rejects NOW();ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction.'
+      : 'DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO timestamps;ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction.'
+    const apiTestRule = hasTestServer
+      ? hasAuth
+        ? " Tests: import { startTestApi } from '../test-utils/testServer.js'(per-it() isolated SQLite+ephemeral JWT;get/post/put/patch/delete<T>->TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});restart();cleanup() in afterEach);>=4 tests,exact status codes(0 .ok===false/>=400/any/as): signup/log-in/logout->401/CSRF/CRUD/DELETE+403/404/conflicts/paging/restart."
+        : " Tests: import { startTestApi } from '../test-utils/testServer.js'(per-it() isolated SQLite;get/post/put/patch/delete<T>->TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});restart();cleanup() in afterEach);>=4 tests,exact status codes(0 .ok===false/>=400/any/as): CRUD/400/404/DELETE/conflicts/paging/restart."
+      : isSqlite
+        ? hasAuth
+          ? " Tests: per-it() tmpdir SQLITE_PATH(reset env;arr[0]?.id);srv=await create(0)(../server.js;returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes(0 .ok===false/>=400/any/as): signup/log-in/logout->401/CSRF/CRUD/DELETE+403/404/conflicts/paging/restart."
+          : " Tests: per-it() tmpdir SQLITE_PATH(reset env;arr[0]?.id);srv=await create(0)(../server.js;returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes(0 .ok===false/>=400/any/as): CRUD/400/404/DELETE/conflicts/paging/restart."
+        : hasAuth
+          ? ' Tests: isolated test schema/DB via DATABASE_URL;srv=await create(0)(../server.js;returns http.Server);>=4 tests,exact status codes(0 .ok===false/>=400/any/as): signup/log-in/logout->401/CSRF/CRUD/DELETE+403/404/conflicts/paging/restart.'
+          : ' Tests: isolated test schema/DB via DATABASE_URL;srv=await create(0)(../server.js;returns http.Server);>=4 tests,exact status codes(0 .ok===false/>=400/any/as): CRUD/400/404/DELETE/conflicts/paging/restart.'
     const dbReadmeEnv = isSqlite ? 'SQLITE_PATH' : 'DATABASE_URL'
     const hasPlaywrightConfig = Boolean(
       projectPath &&
@@ -563,8 +580,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                     ? `api/migrations/${nextMigrationPrefix}_<name>.sql(>users;portable,no FTS5;"camelCase";uuid PK/FK NOT TEXT+REFERENCES "users"("id") ON DELETE CASCADE;ISO+updatedAt;CHECK+partial UNIQUE for active/pending invariants;("createdAt" DESC,"id")+FK idx;@molecule/api-search-sqlite).`
                     : `api/migrations/${nextMigrationPrefix}_<name>.sql(portable,no FTS5;"camelCase";uuid PK/FK NOT TEXT;ISO+updatedAt;CHECK+partial UNIQUE for active/pending invariants;("createdAt" DESC,"id")+FK idx;@molecule/api-search-sqlite).`,
                   api: hasAuth
-                    ? `DTOs: reuse re-exports+DTOs/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{error};no authz/SQL)->services/<name>.ts(authz+profiles+atomic SQL,no TOCTOU;23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId(res),requireUser(res)->string|null (401) '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> & provisionUser(resource,input)(no raw INSERT users) '@molecule/api-resource-user'(no users join;COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}import { startTestApi } from '../test-utils/testServer.js'(get/post/patch/delete/createClient/signupUser/restart/cleanup);>=4 tests,exact status codes(0 .ok===false/>=400/any/as): signup/log-in/logout->401/CSRF/CRUD/DELETE+403/404/conflicts/paging/restart.`
-                    : `DTOs: reuse re-exports+DTOs/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{error};no SQL)->services/<name>.ts(domain+atomic SQL,no TOCTOU;23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}import { startTestApi } from '../test-utils/testServer.js'(get/post/patch/delete/restart/cleanup);>=4 tests,exact status codes(0 .ok===false/>=400/any/as): CRUD/400/404/DELETE/conflicts/paging/restart.`,
+                    ? `DTOs: reuse re-exports+DTOs/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{error};no authz/SQL)->services/<name>.ts(authz+profiles+atomic SQL,no TOCTOU;23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId(res),requireUser(res)->string|null (401) '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> & provisionUser(resource,input)(no raw INSERT users) '@molecule/api-resource-user'(no users join;COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}${apiTestRule}`
+                    : `DTOs: reuse re-exports+DTOs/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{error};no SQL)->services/<name>.ts(domain+atomic SQL,no TOCTOU;23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}${apiTestRule}`,
                 }
               : {}),
             ...(!isTemplate && hasApp

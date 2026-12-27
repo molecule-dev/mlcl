@@ -241,6 +241,47 @@ describe('read_package_doc', () => {
       expect(doc).toContain('Beta call.')
     })
 
+    it('bounds large 3+ package batches under a clean total budget without leaving unclosed code fences', async (ctx) => {
+      if (skipped(ctx)) return
+      const project = temp()
+      const pkgNames = ['api-one', 'api-two', 'api-three', 'api-four', 'api-five']
+      for (const pkg of pkgNames) {
+        const dir = join(project, 'node_modules', '@molecule', pkg)
+        mkdirSync(dir, { recursive: true })
+        writeFileSync(
+          join(dir, 'README.md'),
+          [
+            `# @molecule/${pkg}`,
+            '',
+            'Overview text.',
+            '',
+            '## API',
+            '',
+            '```ts',
+            // ~4,800 chars per package (below DOC_VIEW_MAX_CHARS) -> ~24 KB across 5 packages before batch cap.
+            ...Array.from(
+              { length: 75 },
+              (_, i) => `export const line_${i} = "${pkg}_${'x'.repeat(28)}"`,
+            ),
+            '```',
+          ].join('\n'),
+        )
+      }
+      const call = await connect()
+      const doc = textOf(
+        await call('read_package_doc', {
+          directory: project,
+          packages: pkgNames.map((pkg) => `@molecule/${pkg}`),
+        }),
+      )
+      expect(doc.length).toBeLessThan(13_500)
+      expect(doc).toContain('trimmed for batch budget')
+      for (const pkg of pkgNames) expect(doc).toContain(`## @molecule/${pkg}`)
+      // Every fenced code block opened in the trimmed output must be cleanly closed (even fence count).
+      const fenceLines = doc.split('\n').filter((line) => /^\s*```/.test(line))
+      expect(fenceLines.length % 2).toBe(0)
+    })
+
     it('retries once on transient HTTP 429 when reading an uninstalled package README', async (ctx) => {
       if (skipped(ctx)) return
       let attempts = 0

@@ -1,12 +1,21 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { compactScaffoldResult } from '../../../mcp/src/scaffold-args.js'
 import { runStaticQualityChecks } from '../check-quality.js'
-import { createApiProject } from '../scaffold.js'
+import { createApiProject, createAppProject } from '../scaffold.js'
 import { RegistryEntry } from '../schema.js'
 
 const tempDirs: string[] = []
@@ -62,6 +71,9 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
     expect(out.editMap?.api).toContain('api/src/test-utils/testServer.ts')
     expect(out.editPoints?.api).toContain('startTestApi')
     expect(out.editPoints?.api).toContain('../test-utils/testServer.js')
+    expect(out.editPoints?.api).toContain('TestResponse<T>{status,ok,body,headers,text,setCookies}')
+    expect(out.editPoints?.api).not.toContain('closeDefaultPool()')
+    expect(out.editPoints?.api).not.toContain('srv=await create(0)')
   })
 
   it('does not scaffold Node Express testServer.ts on non-Node runtimes like cloudflare', async () => {
@@ -183,5 +195,272 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
     expect(good.errors.some((e) => e.includes('PUT/PATCH update endpoints'))).toBe(false)
     expect(good.errors.some((e) => e.includes('restart persistence'))).toBe(false)
     expect(good.errors.some((e) => e.includes('closeDefaultPool'))).toBe(false)
+  })
+
+  it('scaffolds clean custom theme.css header without invalid ellipsis CSS declarations', async () => {
+    const dir = makeTempDir('mlcl-custom-theme-css-')
+    await createAppProject(dir, 'blog-web', 'react')
+    const themeCss = readFileSync(join(dir, 'src', 'theme.css'), 'utf8')
+    // No ellipsis (`…` or `...`) inside illustrative CSS blocks that could cause CssSyntaxError.
+    expect(themeCss).not.toMatch(/\{[^}]*(?:…|\.\.\.)[^}]*\}/)
+    // Uncommenting the illustrative CSS blocks produces valid CSS custom-property rules.
+    const rules = themeCss.match(/(?::root|\[data-mol-mode='dark'\])\s*\{[^}]+\}/g) ?? []
+    expect(rules.length).toBeGreaterThanOrEqual(2)
+    for (const rule of rules) {
+      expect(rule).toMatch(/--color-primary:\s*#[0-9a-fA-F]{6};/)
+    }
+  })
+
+  it('aligns AGENTS.md.tpl API test instructions with startTestApi() and captured-credential revocation', () => {
+    const agentsTpl = readFileSync(
+      join(import.meta.dirname, '../../../templates/shared/AGENTS.md.tpl'),
+      'utf8',
+    )
+    expect(agentsTpl).toContain('startTestApi')
+    expect(agentsTpl).toContain('../test-utils/testServer.js')
+    expect(agentsTpl).toContain('assertLogoutRevokes')
+    expect(agentsTpl).toContain('createClient({ headers: { Authorization:')
+    expect(agentsTpl).not.toContain('mount `router` (`../App/router.js`)')
+  })
+
+  it('generated testServer.ts restores env and cleans tempDir on failed startup and enforces real server-side revocation in assertLogoutRevokes', async () => {
+    const linkTestingPkg = (targetDir: string): void => {
+      const workspaceTestingPkg = resolve(
+        import.meta.dirname,
+        '../../../../node_modules/@molecule/api-testing',
+      )
+      const localMolDir = join(targetDir, 'node_modules', '@molecule')
+      mkdirSync(localMolDir, { recursive: true })
+      if (existsSync(workspaceTestingPkg)) {
+        symlinkSync(workspaceTestingPkg, join(localMolDir, 'api-testing'))
+      } else {
+        const stubDir = join(localMolDir, 'api-testing')
+        mkdirSync(stubDir, { recursive: true })
+        writeFileSync(
+          join(stubDir, 'package.json'),
+          JSON.stringify({ name: '@molecule/api-testing', type: 'module', main: './index.mjs' }),
+        )
+        writeFileSync(
+          join(stubDir, 'index.mjs'),
+          `export async function createTestApp(server, opts = {}) {
+  if (!server.listening) {
+    await new Promise((res, rej) => { server.once('error', rej); server.listen(0, '127.0.0.1', () => res()) })
+  }
+  const baseUrl = 'http://127.0.0.1:' + server.address().port
+  const makeClient = (clientOpts = {}) => {
+    const track = clientOpts.cookies ?? true
+    const headersBase = clientOpts.headers ?? {}
+    const jar = new Map()
+    const request = async (method, path, reqOpts = {}) => {
+      const headers = new Headers(headersBase)
+      for (const [k, v] of Object.entries(reqOpts.headers ?? {})) headers.set(k, v)
+      if (track && jar.size > 0 && !headers.has('cookie')) {
+        headers.set('cookie', [...jar.entries()].map(([k, v]) => k + '=' + v).join('; '))
+      }
+      const body = reqOpts.body !== undefined ? JSON.stringify(reqOpts.body) : undefined
+      if (body !== undefined && !headers.has('content-type')) headers.set('content-type', 'application/json')
+      const res = await fetch(baseUrl + path, { method, headers, body, redirect: 'manual' })
+      const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : []
+      if (track) {
+        for (const h of setCookies) {
+          const [pair, ...attrs] = h.split(';').map((s) => s.trim())
+          const eq = pair.indexOf('=')
+          if (eq <= 0) continue
+          const name = pair.slice(0, eq), val = pair.slice(eq + 1)
+          const expired = attrs.some((a) => /^max-age\\s*=\\s*0$/i.test(a))
+          if (expired) jar.delete(name); else jar.set(name, val)
+        }
+      }
+      const text = await res.text()
+      let parsed
+      try { parsed = text ? JSON.parse(text) : undefined } catch {}
+      return { status: res.status, ok: res.ok, headers: res.headers, text, body: parsed, setCookies }
+    }
+    return {
+      baseUrl, request,
+      get: (p, o) => request('GET', p, o),
+      post: (p, b, o) => request('POST', p, { ...o, body: b }),
+      put: (p, b, o) => request('PUT', p, { ...o, body: b }),
+      patch: (p, b, o) => request('PATCH', p, { ...o, body: b }),
+      delete: (p, o) => request('DELETE', p, o),
+      getCookies: () => Object.fromEntries(jar.entries()),
+      clearCookies: () => jar.clear(),
+    }
+  }
+  const root = makeClient(opts)
+  return {
+    ...root, server,
+    createClient: (co = {}) => makeClient({ headers: { ...(opts.headers ?? {}), ...(co.headers ?? {}) }, cookies: co.cookies ?? (opts.cookies ?? true) }),
+    close: () => new Promise((res, rej) => server.listening ? server.close((e) => e ? rej(e) : res()) : res()),
+  }
+}
+`,
+        )
+      }
+    }
+
+    // 1. Failed startup restores env vars and deletes temp dir.
+    const failDir = makeTempDir('mlcl-test-server-fail-')
+    await createApiProject(failDir, 'fail-api')
+    linkTestingPkg(failDir)
+    const failHelperPath = join(failDir, 'src', 'test-utils', 'testServer.ts')
+    const helperSrc = readFileSync(failHelperPath, 'utf8')
+    expect(helperSrc).toContain('assertLogoutRevokes')
+    expect(helperSrc).toContain('TestResponse<T>')
+
+    const prevSqlite = process.env.SQLITE_PATH
+    const prevNodeEnv = process.env.NODE_ENV
+    const prevPriv = process.env.JWT_PRIVATE_KEY
+    const prevPub = process.env.JWT_PUBLIC_KEY
+    process.env.SQLITE_PATH = '/sentinel/original.db'
+    process.env.NODE_ENV = 'development'
+
+    let capturedDbPath: string | undefined
+    writeFileSync(
+      join(failDir, 'src', 'server.ts'),
+      [
+        'export async function create() {',
+        '  ;(globalThis as Record<string, unknown>).__mlclFailedStartDbPath = process.env.SQLITE_PATH',
+        "  throw new Error('startup-exploded')",
+        '}',
+      ].join('\n'),
+    )
+    try {
+      const modFail = (await import(pathToFileURL(failHelperPath).href)) as {
+        startTestApi: () => Promise<unknown>
+      }
+      await expect(modFail.startTestApi()).rejects.toThrow('startup-exploded')
+      capturedDbPath = (globalThis as Record<string, unknown>).__mlclFailedStartDbPath as
+        string | undefined
+      expect(capturedDbPath).toBeTruthy()
+      expect(existsSync(capturedDbPath!)).toBe(false)
+      expect(existsSync(join(capturedDbPath!, '..'))).toBe(false)
+      expect(process.env.SQLITE_PATH).toBe('/sentinel/original.db')
+      expect(process.env.NODE_ENV).toBe('development')
+    } finally {
+      delete (globalThis as Record<string, unknown>).__mlclFailedStartDbPath
+      if (prevSqlite === undefined) delete process.env.SQLITE_PATH
+      else process.env.SQLITE_PATH = prevSqlite
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV
+      else process.env.NODE_ENV = prevNodeEnv
+      if (prevPriv === undefined) delete process.env.JWT_PRIVATE_KEY
+      else process.env.JWT_PRIVATE_KEY = prevPriv
+      if (prevPub === undefined) delete process.env.JWT_PUBLIC_KEY
+      else process.env.JWT_PUBLIC_KEY = prevPub
+    }
+
+    // 2. Decisive regression: assertLogoutRevokes passes when server revokes and FAILS when
+    //    server only clears client cookie without revoking the token/session server-side.
+    const okDir = makeTempDir('mlcl-test-server-revoke-')
+    await createApiProject(okDir, 'revoke-api')
+    linkTestingPkg(okDir)
+    const okHelperPath = join(okDir, 'src', 'test-utils', 'testServer.ts')
+
+    const revokingFlagKey = '__mlclServerRevokesOnLogout'
+    const serverSrc = [
+      "import { createServer } from 'node:http'",
+      'export async function create() {',
+      '  const activeTokens = new Set<string>()',
+      '  let counter = 0',
+      '  return createServer((req, res) => {',
+      '    const url = req.url ?? "/"',
+      '    const method = req.method ?? "GET"',
+      '    const readToken = (): string | undefined => {',
+      '      const auth = req.headers.authorization',
+      '      if (auth?.startsWith("Bearer ")) return auth.slice(7)',
+      '      const cookie = req.headers.cookie ?? ""',
+      '      const m = /(?:^|;\\s*)sid=([^;]+)/.exec(cookie)',
+      '      return m?.[1]',
+      '    }',
+      '    if (method === "POST" && url === "/api/users") {',
+      '      const tok = `tok-${++counter}`',
+      '      activeTokens.add(tok)',
+      '      res.writeHead(201, { "content-type": "application/json", "set-cookie": `sid=${tok}; Path=/; HttpOnly` })',
+      '      res.end(JSON.stringify({ user: { id: "u1", email: "a@b.com" }, accessToken: tok }))',
+      '      return',
+      '    }',
+      '    if (method === "GET" && url === "/api/users/me") {',
+      '      const tok = readToken()',
+      '      if (!tok || !activeTokens.has(tok)) {',
+      '        res.writeHead(401, { "content-type": "application/json" })',
+      '        res.end(JSON.stringify({ error: "unauthorized" }))',
+      '        return',
+      '      }',
+      '      res.writeHead(200, { "content-type": "application/json" })',
+      '      res.end(JSON.stringify({ user: { id: "u1" } }))',
+      '      return',
+      '    }',
+      '    if (method === "POST" && url === "/api/users/logout") {',
+      '      const tok = readToken()',
+      `      const shouldRevoke = (globalThis as Record<string, unknown>)[${JSON.stringify(revokingFlagKey)}] !== false`,
+      '      if (shouldRevoke && tok) activeTokens.delete(tok)',
+      '      // Always clear client cookie even when server revocation is disabled.',
+      '      res.writeHead(200, { "content-type": "application/json", "set-cookie": "sid=; Path=/; Max-Age=0" })',
+      '      res.end(JSON.stringify({ ok: true }))',
+      '      return',
+      '    }',
+      '    res.writeHead(404); res.end()',
+      '  })',
+      '}',
+    ].join('\n')
+    writeFileSync(join(okDir, 'src', 'server.ts'), serverSrc)
+
+    const modOk = (await import(pathToFileURL(okHelperPath).href)) as {
+      startTestApi: () => Promise<{
+        signupUser: (input: { email: string; password: string }) => Promise<{
+          accessToken?: string
+        }>
+        assertLogoutRevokes: (tokenOrOptions?: string) => Promise<{
+          before: { status: number }
+          logout: { status: number }
+          after: { status: number }
+        }>
+        getCookies: () => Record<string, string>
+        cleanup: () => Promise<void>
+      }>
+    }
+
+    // 2a. Server revokes -> both bearer and cookie-capture modes PASS.
+    ;(globalThis as Record<string, unknown>)[revokingFlagKey] = true
+    const apiGood = await modOk.startTestApi()
+    try {
+      const { accessToken } = await apiGood.signupUser({
+        email: 'ok@example.com',
+        password: 'Password123!',
+      })
+      const bearerRes = await apiGood.assertLogoutRevokes(accessToken)
+      expect(bearerRes.before.status).toBe(200)
+      expect(bearerRes.logout.status).toBe(200)
+      expect(bearerRes.after.status).toBe(401)
+
+      await apiGood.signupUser({ email: 'cookie@example.com', password: 'Password123!' })
+      const cookieRes = await apiGood.assertLogoutRevokes()
+      expect(cookieRes.before.status).toBe(200)
+      expect(cookieRes.after.status).toBe(401)
+    } finally {
+      await apiGood.cleanup()
+    }
+
+    // 2b. Server clears client cookie WITHOUT revoking server-side -> MUST FAIL in both modes.
+    ;(globalThis as Record<string, unknown>)[revokingFlagKey] = false
+    const apiBroken = await modOk.startTestApi()
+    try {
+      const { accessToken } = await apiBroken.signupUser({
+        email: 'broken@example.com',
+        password: 'Password123!',
+      })
+      await expect(apiBroken.assertLogoutRevokes(accessToken)).rejects.toThrow(
+        /expected revoked credential on \/api\/users\/me to return 401 after logout, got 200/,
+      )
+      // Cookie jar was cleared by logout, yet captured cookie replay still exposes missing revocation!
+      await apiBroken.signupUser({ email: 'broken-cookie@example.com', password: 'Password123!' })
+      await expect(apiBroken.assertLogoutRevokes()).rejects.toThrow(
+        /expected revoked credential on \/api\/users\/me to return 401 after logout, got 200/,
+      )
+      expect(apiBroken.getCookies()).toEqual({})
+    } finally {
+      delete (globalThis as Record<string, unknown>)[revokingFlagKey]
+      await apiBroken.cleanup()
+    }
   })
 })

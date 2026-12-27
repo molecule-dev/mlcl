@@ -814,10 +814,23 @@ server.registerTool(
     }
     if (cleanQueries?.length) {
       const perLimit = limit ?? 6
+      const isMultiQuery = cleanQueries.length > 1
+      const maxQuickStartsPerQuery = isMultiQuery ? 2 : 3
+      const maxExportsPerQuery = isMultiQuery ? 2 : 3
+      const BATCH_QS_BUDGET_CHARS = 5_000
+      const BATCH_MAX_CONFIG_LINES = 2
+      const BATCH_MAX_CONFIG_LINE_CHARS = 180
+      const BATCH_MAX_EXPORTS = 10
+      const trimConfigLine = (line: string): string => {
+        if (line.length <= BATCH_MAX_CONFIG_LINE_CHARS) return line
+        const slice = line.slice(0, BATCH_MAX_CONFIG_LINE_CHARS - 1)
+        const cut = slice.lastIndexOf(' ')
+        return `${(cut > BATCH_MAX_CONFIG_LINE_CHARS / 2 ? slice.slice(0, cut) : slice).trimEnd()}…`
+      }
       const rawResults = new Map<string, Array<Record<string, unknown>> | string>()
       // Pass 1: collect all query hits and find the richest occurrence of each package (prefers
-      // the occurrence that carries quickStart + exports so an earlier low-ranked hit never hides
-      // a later #1 hit's Quick Start).
+      // the occurrence that carries quickStart + exports within the batch emission window so an
+      // earlier low-ranked hit never hides a later #1 hit's Quick Start).
       const bestOwner = new Map<string, { query: string; richness: number }>()
       for (const item of cleanQueries) {
         const raw = await runOne(item.query, perLimit, item.stack, item.framework)
@@ -825,12 +838,16 @@ server.registerTool(
           const parsed = JSON.parse(raw) as Array<Record<string, unknown>>
           if (Array.isArray(parsed)) {
             rawResults.set(item.key, parsed)
-            for (const hit of parsed) {
+            for (const [idx, hit] of parsed.entries()) {
               const name = typeof hit.name === 'string' ? hit.name : ''
               if (!name) continue
-              const richness =
-                (typeof hit.quickStart === 'string' && hit.quickStart.trim() ? 2 : 0) +
-                (Array.isArray(hit.exports) && hit.exports.length > 0 ? 1 : 0)
+              const eligibleQs =
+                idx < maxQuickStartsPerQuery &&
+                typeof hit.quickStart === 'string' &&
+                hit.quickStart.trim().length > 0
+              const eligibleExports =
+                idx < maxExportsPerQuery && Array.isArray(hit.exports) && hit.exports.length > 0
+              const richness = (eligibleQs ? 2 : 0) + (eligibleExports ? 1 : 0)
               const prev = bestOwner.get(name)
               if (!prev || richness > prev.richness)
                 bestOwner.set(name, { query: item.key, richness })
@@ -843,30 +860,59 @@ server.registerTool(
         }
       }
       // Pass 2: emit full details at each package's richest occurrence and compact refs elsewhere,
-      // deduplicating identical Quick Start snippets across distinct packages.
+      // deduplicating identical Quick Start snippets across distinct packages and keeping multi-query
+      // batch payloads crisp without ever truncating a Quick Start mid-example.
       const seenQuickStarts = new Set<string>()
       const emittedFull = new Set<string>()
+      let batchQsChars = 0
       const grouped: Record<string, unknown> = Object.create(null) as Record<string, unknown>
       for (const [q, value] of rawResults.entries()) {
         if (!Array.isArray(value)) {
           grouped[q] = value
           continue
         }
-        grouped[q] = value.map((hit) => {
+        let qsEmittedInQuery = 0
+        grouped[q] = value.map((hit, idx) => {
           const name = typeof hit.name === 'string' ? hit.name : ''
           const owner = name ? bestOwner.get(name) : undefined
           if (name && (emittedFull.has(name) || (owner && owner.query !== q))) {
             return { name, label: hit.label, category: hit.category, install: hit.install }
           }
           if (name) emittedFull.add(name)
-          const qs = typeof hit.quickStart === 'string' ? hit.quickStart.trim() : ''
-          const dupQs = Boolean(qs && seenQuickStarts.has(qs))
-          if (qs) seenQuickStarts.add(qs)
-          if (dupQs) {
-            const { quickStart: _omit, ...rest } = hit
-            return rest
+          const out: Record<string, unknown> = { ...hit }
+          const qs = typeof out.quickStart === 'string' ? out.quickStart.trim() : ''
+          const canEmitQs =
+            qs.length > 0 &&
+            !seenQuickStarts.has(qs) &&
+            (!isMultiQuery ||
+              (idx < maxQuickStartsPerQuery &&
+                qsEmittedInQuery < maxQuickStartsPerQuery &&
+                (qsEmittedInQuery === 0 || batchQsChars + qs.length <= BATCH_QS_BUDGET_CHARS)))
+          if (canEmitQs) {
+            seenQuickStarts.add(qs)
+            qsEmittedInQuery++
+            batchQsChars += qs.length
+          } else {
+            delete out.quickStart
           }
-          return hit
+          if (isMultiQuery) {
+            if (idx >= maxExportsPerQuery) {
+              delete out.exports
+            } else if (Array.isArray(out.exports) && out.exports.length > BATCH_MAX_EXPORTS) {
+              out.exports = out.exports.slice(0, BATCH_MAX_EXPORTS)
+            }
+            if (idx >= maxQuickStartsPerQuery) {
+              delete out.configuration
+            } else if (Array.isArray(out.configuration)) {
+              const compactCfg = out.configuration
+                .filter((line): line is string => typeof line === 'string' && line.length > 0)
+                .slice(0, BATCH_MAX_CONFIG_LINES)
+                .map(trimConfigLine)
+              if (compactCfg.length > 0) out.configuration = compactCfg
+              else delete out.configuration
+            }
+          }
+          return out
         })
       }
       const serialized = JSON.stringify(grouped)
@@ -1023,7 +1069,23 @@ server.registerTool(
       if (name !== undefined) {
         return text('Use either `name` or `packages` batch, not both.')
       }
-      const results: string[] = new Array(packages.length)
+      const BATCH_DOC_TOTAL_CHARS = 12_000
+      const trimBatchEntry = (body: string, cap: number, short: string): string => {
+        if (body.length <= cap) return body
+        const rawSlice = body.slice(0, cap)
+        const lastNl = rawSlice.lastIndexOf('\n')
+        const sliced = (lastNl > cap * 0.5 ? rawSlice.slice(0, lastNl) : rawSlice).trimEnd()
+        let openFence: string | null = null
+        for (const line of sliced.split('\n')) {
+          const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
+          if (!marker) continue
+          if (openFence === null) openFence = marker
+          else if (marker[0] === openFence[0] && marker.length >= openFence.length) openFence = null
+        }
+        const closed = openFence ? `${sliced}\n${openFence}` : sliced
+        return `${closed}\n\n…(trimmed for batch budget; call read_package_doc({ name: "@molecule/${short}", search: ["<symbol>"] }) for the rest)`
+      }
+      const entries: Array<{ short: string; body: string }> = new Array(packages.length)
       let next = 0
       const worker = async (): Promise<void> => {
         while (next < packages.length) {
@@ -1032,11 +1094,35 @@ server.registerTool(
           const req = typeof raw === 'string' ? { name: raw, search, section, sections } : raw
           const short = req.name.replace(/^@molecule\//, '')
           const body = await readOnePackageDoc(req, base)
-          results[i] = `## @molecule/${short}\n\n${body}`
+          entries[i] = { short, body }
         }
       }
       await Promise.all(Array.from({ length: Math.min(2, packages.length) }, () => worker()))
-      return text(results.join('\n\n===\n\n'))
+      const totalChars = entries.reduce(
+        (sum, entry) => sum + entry.short.length + 18 + entry.body.length,
+        0,
+      )
+      if (packages.length >= 3 && totalChars > BATCH_DOC_TOTAL_CHARS) {
+        const overhead = entries.reduce((sum, entry) => sum + entry.short.length + 18, 0)
+        const bodyBudget = Math.max(packages.length * 1_600, BATCH_DOC_TOTAL_CHARS - overhead)
+        const baseShare = Math.floor(bodyBudget / packages.length)
+        const smallUsed = entries
+          .filter((entry) => entry.body.length <= baseShare)
+          .reduce((sum, entry) => sum + entry.body.length, 0)
+        const largeCount = entries.filter((entry) => entry.body.length > baseShare).length
+        const largeCap =
+          largeCount > 0
+            ? Math.max(1_600, Math.floor((bodyBudget - smallUsed) / largeCount))
+            : baseShare
+        for (const entry of entries) {
+          if (entry.body.length > largeCap) {
+            entry.body = trimBatchEntry(entry.body, largeCap, entry.short)
+          }
+        }
+      }
+      return text(
+        entries.map((entry) => `## @molecule/${entry.short}\n\n${entry.body}`).join('\n\n===\n\n'),
+      )
     }
     if (name === undefined) {
       return text('Provide `name` (a package) or `packages` (a batch of up to 8 packages).')

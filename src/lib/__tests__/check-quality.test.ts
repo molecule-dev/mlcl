@@ -2502,4 +2502,268 @@ describe('envExampleLines & server log path', () => {
       ),
     ).toBe(true)
   })
+
+  it('allows devDependencies imports in __tests__/, tests/, and test-utils/ while rejecting them in runtime files and ignoring unused API helpers', () => {
+    const helperDirsRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          express: '5.0.0',
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource': '1.0.0',
+        },
+        devDependencies: {
+          vitest: '4.0.0',
+          '@molecule/api-testing': '1.0.0',
+        },
+      }),
+      'api/src/test-utils/testServer.ts':
+        "import { createTestApp } from '@molecule/api-testing'\nexport const boot = createTestApp\n",
+      'api/src/tests/helpers.ts':
+        "import { createTestApp } from '@molecule/api-testing'\nexport const make = createTestApp\n",
+      'api/src/__tests__/setup.ts':
+        "import { createTestApp } from '@molecule/api-testing'\nexport const setup = createTestApp\n",
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          react: '19.0.0',
+          'react-dom': '19.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+        devDependencies: {
+          vitest: '4.0.0',
+          '@testing-library/react': '16.0.0',
+        },
+      }),
+      'app/src/test-utils/renderApp.tsx':
+        "import { render } from '@testing-library/react'\nexport const renderApp = render\n",
+      'app/src/tests/fixtures.ts':
+        "import { render } from '@testing-library/react'\nexport const fixture = render\n",
+    })
+
+    const apiHelperRes = runStaticQualityChecks(helperDirsRoot, join(helperDirsRoot, 'api'))
+    expect(apiHelperRes.errors.some((e) => e.includes("Imports '@molecule/api-testing'"))).toBe(
+      false,
+    )
+    const appHelperRes = runStaticQualityChecks(helperDirsRoot, join(helperDirsRoot, 'app'))
+    expect(appHelperRes.errors.some((e) => e.includes("Imports '@testing-library/react'"))).toBe(
+      false,
+    )
+
+    // Counterexample: runtime code importing a devDependency MUST still fail.
+    const runtimeImportRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        dependencies: {
+          express: '5.0.0',
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource': '1.0.0',
+        },
+        devDependencies: {
+          '@molecule/api-testing': '1.0.0',
+        },
+      }),
+      'api/src/handlers/posts.ts':
+        "import { createTestApp } from '@molecule/api-testing'\nexport const bad = createTestApp\n",
+    })
+    const runtimeRes = runStaticQualityChecks(runtimeImportRoot, join(runtimeImportRoot, 'api'))
+    expect(
+      runtimeRes.errors.some((e) =>
+        e.includes(
+          "Imports '@molecule/api-testing' without declaring it in api/package.json dependencies",
+        ),
+      ),
+    ).toBe(true)
+
+    // Counterexample: HTTP helper exists in test-utils/, but no test file imports/uses it.
+    const unusedHelperRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/handlers/auth.ts': "router.post('/logout', () => {})\n",
+      'api/src/handlers/posts.ts': "router.get('/', () => {})\n",
+      'api/src/test-utils/httpHelper.ts': [
+        "import { create } from '../server.js'",
+        'export async function runAll() {',
+        '  await create(0)',
+        '  await fetch("/api/users/log-in")',
+        '  await fetch("/api/users/logout", { method: "POST" })',
+        '  await fetch("/api/users/me", { headers: { Authorization: "Bearer x" } })',
+        '  return [400, 401, 403]',
+        '}',
+      ].join('\n'),
+      'api/src/__tests__/math.test.ts':
+        "import { it, expect } from 'vitest'\nit('adds', () => { expect(1 + 1).toBe(2) })\n",
+    })
+    const unusedHelperRes = runStaticQualityChecks(unusedHelperRoot, join(unusedHelperRoot, 'api'))
+    expect(
+      unusedHelperRes.errors.some((e) => e.includes('never exercise POST /api/users/log-in')),
+    ).toBe(true)
+    expect(unusedHelperRes.errors.some((e) => e.includes('never assert 401 Unauthorized'))).toBe(
+      true,
+    )
+    expect(
+      unusedHelperRes.errors.some((e) =>
+        e.includes('never exercise logout and server-side token revocation'),
+      ),
+    ).toBe(true)
+  })
+
+  it('accepts pre-logout captured-credential clients (regardless of variable name) and revocation helpers while rejecting naive cookie-jar logout', () => {
+    const makeApiLogoutWorkspace = (testBody: string): string =>
+      makeWorkspace({
+        'api/package.json': JSON.stringify({
+          name: 'blog-api',
+          scripts: { test: 'vitest run' },
+          dependencies: {
+            '@molecule/api-database-sqlite': '1.0.0',
+            '@molecule/api-resource-user': '1.0.0',
+          },
+          devDependencies: {
+            '@molecule/api-testing': '1.0.0',
+            vitest: '4.0.0',
+          },
+        }),
+        'api/src/handlers/auth.ts': "router.post('/logout', () => {})\n",
+        'api/src/handlers/posts.ts': "router.get('/', () => {})\n",
+        'api/src/test-utils/testServer.ts':
+          "import { create } from '../server.js'\nimport { closeDefaultPool } from '@molecule/api-database-sqlite'\nexport const startTestApi = async () => ({ app: await create(0), closeDefaultPool })\n",
+        'api/src/__tests__/auth.test.ts': [
+          "import { it, expect } from 'vitest'",
+          "import { startTestApi } from '../test-utils/testServer.js'",
+          "it('auth', async () => {",
+          '  const api = await startTestApi()',
+          "  await api.post('/api/users/log-in', {})",
+          '  expect(400).toBe(400); expect(403).toBe(403)',
+          testBody,
+          '  await api.restart()',
+          '})',
+          "it('b', () => expect(1).toBe(1))",
+          "it('c', () => expect(1).toBe(1))",
+          "it('d', () => expect(1).toBe(1))",
+        ].join('\n'),
+      })
+
+    const hasLogoutError = (body: string): string | undefined => {
+      const root = makeApiLogoutWorkspace(body)
+      const res = runStaticQualityChecks(root, join(root, 'api'))
+      return res.errors.find((e) =>
+        e.includes('never exercise logout and server-side token revocation'),
+      )
+    }
+
+    // 1. Captured-credential client created BEFORE logout with unrelated variable name -> PASS
+    expect(
+      hasLogoutError(`
+        const { accessToken } = await api.signupUser({ email: 'a@b.com', password: 'Password123!' })
+        const staleSession = api.createClient({
+          headers: { Authorization: \`Bearer \${accessToken}\` },
+          cookies: false,
+        })
+        expect((await staleSession.get('/api/users/me')).status).toBe(200)
+        expect((await api.post('/api/users/logout')).status).toBe(200)
+        expect((await staleSession.get('/api/users/me')).status).toBe(401)
+      `),
+    ).toBeUndefined()
+
+    // 2. Identical test with completely arbitrary variable name -> PASS (no identifier spelling bias)
+    expect(
+      hasLogoutError(`
+        const { accessToken: tok } = await api.signupUser({ email: 'a@b.com', password: 'Password123!' })
+        const qz9 = api.createClient({ headers: { Authorization: \`Bearer \${tok}\` }, cookies: false })
+        expect((await api.post('/api/users/logout')).status).toBe(200)
+        expect((await qz9.get('/api/users/me')).status).toBe(401)
+      `),
+    ).toBeUndefined()
+
+    // 3. Explicit revocation helpers -> PASS
+    expect(hasLogoutError('await api.assertLogoutRevokes(accessToken)')).toBeUndefined()
+    expect(hasLogoutError('await verifyLogoutRevokes(api, accessToken)')).toBeUndefined()
+
+    // 4. Negative: naive cookie-jar-only logout (even when signupUser destructured accessToken) -> FAIL
+    const naiveErr = hasLogoutError(`
+      const { accessToken } = await api.signupUser({ email: 'a@b.com', password: 'Password123!' })
+      expect(accessToken).toBeTruthy()
+      expect((await api.post('/api/users/logout')).status).toBe(200)
+      expect((await api.get('/api/users/me')).status).toBe(401)
+    `)
+    expect(naiveErr).toBeDefined()
+    expect(naiveErr).not.toContain('—')
+
+    // 5. Negative: naive isolated cookie-jar createClient() without captured headers -> FAIL
+    expect(
+      hasLogoutError(`
+        const userSession = api.createClient()
+        await userSession.post('/api/users', { email: 'a@b.com', password: 'Password123!' })
+        await userSession.post('/api/users/logout')
+        expect((await userSession.get('/api/users/me')).status).toBe(401)
+      `),
+    ).toBeDefined()
+
+    // 6. Negative: declared credentialed client before logout but mistakenly re-checked cookie jar api.get() -> FAIL
+    expect(
+      hasLogoutError(`
+        const staleSession = api.createClient({ headers: { Authorization: \`Bearer \${tok}\` }, cookies: false })
+        void staleSession
+        await api.post('/api/users/logout')
+        expect((await api.get('/api/users/me')).status).toBe(401)
+      `),
+    ).toBeDefined()
+  })
+
+  it('ignores comments and ordinary dark token names for themeToggle={null} while flagging real dark-mode selectors', () => {
+    const checkThemeToggle = (themeCss: string): string | undefined => {
+      const root = makeWorkspace({
+        'app/package.json': JSON.stringify({
+          name: 'blog-app',
+          dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '1.0.0' },
+        }),
+        'app/src/theme.css': themeCss,
+        'app/src/App.tsx':
+          "export const App = () => [{ path: '/' }, { path: '/studio' }, { path: '/editor' }, { path: '*' }]\n",
+        'app/src/components/Header.tsx':
+          "export const Header = () => <AppHeader navigation={{ label: 'Main', links: {} }} themeToggle={null} />\n",
+      })
+      return runStaticQualityChecks(root, join(root, 'app')).errors.find((e) =>
+        e.includes('disables themeToggle={null}'),
+      )
+    }
+
+    // Comment-only dark-theme example (e.g. THEME_CSS_HEADER_CUSTOM) -> PASS
+    expect(
+      checkThemeToggle(
+        "/*\n * [data-mol-mode='dark'] { --color-primary: #42a5f5; }\n * .dark { --bg: #000; }\n */\n:root { --color-primary: #1565c0; }\n",
+      ),
+    ).toBeUndefined()
+
+    // Ordinary color token names and unrelated classes containing 'dark' -> PASS
+    expect(
+      checkThemeToggle(
+        ':root { --color-dark-ink: #111827; --dark-border: #333; }\n.dark-mode-toggle { color: darkblue; }\n',
+      ),
+    ).toBeUndefined()
+
+    // Real switchable dark-theme selectors -> FAIL (with clear em-dash-free guidance)
+    for (const darkCss of [
+      "[data-mol-mode='dark'] { --color-primary: #42a5f5; }\n",
+      '[data-theme="dark"] { --color-primary: #42a5f5; }\n',
+      '.dark { --color-background: #000; }\n',
+      'html.dark { --color-background: #000; }\n',
+      '@media (prefers-color-scheme: dark) { :root { --color-background: #000; } }\n',
+    ]) {
+      const err = checkThemeToggle(darkCss)
+      expect(err, darkCss).toBeDefined()
+      expect(err).not.toContain('—')
+    }
+  })
 })

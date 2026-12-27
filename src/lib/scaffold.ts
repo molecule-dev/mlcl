@@ -202,46 +202,46 @@ function isInsideDir(baseDir: string, candidate: string): boolean {
 
 /** Header prepended to a template app's populated `theme.css` (theme.css IS the palette). */
 const THEME_CSS_HEADER_TEMPLATE = `/* =============================================================================
- * APP COLOR PALETTE — this file is the source of truth for this app's colors.
+ * APP COLOR PALETTE: this file is the source of truth for this app's colors.
  *
  * To RECOLOR the app (e.g. "make it blue"), edit the \`--color-*\` variables below:
- *   :root { … }                      → light theme
- *   [data-mol-mode='dark'] { … }     → dark theme
- * Change the value in BOTH blocks. These drive the ENTIRE UI — every ClassMap
- * class (bg-primary, text-primary, cm.surface, …) and Tailwind token resolves to
+ *   :root { --color-primary: #1565c0; }                    (light theme)
+ *   [data-mol-mode='dark'] { --color-primary: #42a5f5; }   (dark theme)
+ * Change the value in BOTH blocks. These drive the ENTIRE UI: every ClassMap
+ * class (bg-primary, text-primary, cm.surface) and Tailwind token resolves to
  * these variables. Changing a CORE token (e.g. --color-primary) auto-updates all
- * its derived shades (hover, container, on-primary, …) via color-mix.
+ * its derived shades (hover, container, on-primary) via color-mix.
  *
- * Do NOT edit app/src/bonds/app-theme-css-variables.ts to recolor — its values
+ * Do NOT edit app/src/bonds/app-theme-css-variables.ts to recolor: its values
  * are overridden by this file and have NO visible effect; that bond only toggles
  * light/dark mode.
  *
  * Related, for a COMPLETE rebrand (these are separate from the UI palette above):
- *   • Logo / favicon / PWA manifest color → BRAND_COLOR in app/src/branding.ts
+ *   - Logo / favicon / PWA manifest color -> BRAND_COLOR in app/src/branding.ts
  *     (drives the generated logo SVG, app icons, and <meta theme-color>).
- *   • Font → set --font-family below and load the family LOCALLY: the
+ *   - Font -> set --font-family below and load the family LOCALLY: the
  *     @molecule/app-fonts-* bonds ship 20 families (Source Sans Pro is
- *     source-sans-3, plus Inter, Lora, IBM Plex, …) and setFont(font) injects
- *     the @font-face — do NOT npm install a webfont package for a covered family.
+ *     source-sans-3, plus Inter, Lora, IBM Plex) and setFont(font) injects
+ *     the @font-face (do NOT npm install a webfont package for a covered family).
  *     A family with no bond goes in app/index.html's <!-- mol:fonts --> block.
  * ============================================================================= */
 `
 
 /** Header for the default (empty) `theme.css` in custom builds (bond drives colors until overridden). */
 const THEME_CSS_HEADER_CUSTOM = `/* =============================================================================
- * APP COLOR PALETTE — recolor the app by adding \`--color-*\` overrides here.
+ * APP COLOR PALETTE: recolor the app by adding \`--color-*\` overrides here.
  *
  * This project has no per-app palette yet, so colors come from the theme bond
- * defaults (app/src/bonds/app-theme-css-variables.ts). To customize, add
- * overrides here — they win over the bond:
- *   :root { --color-primary: #1565c0; … }   → light theme
- *   [data-mol-mode='dark'] { --color-primary: #42a5f5; … } → dark theme
- * These drive the ENTIRE UI (bg-primary, text-primary, cm.surface, …); changing a
+ * defaults (app/src/bonds/app-theme-css-variables.ts). To customize, add valid
+ * CSS custom-property blocks here (they win over the bond):
+ *   :root { --color-primary: #1565c0; }                    (light theme)
+ *   [data-mol-mode='dark'] { --color-primary: #42a5f5; }   (dark theme)
+ * These drive the ENTIRE UI (bg-primary, text-primary, cm.surface); changing a
  * CORE token auto-updates its derived shades via color-mix. Alternatively edit
- * the theme objects in the bond — but prefer overriding here.
+ * the theme objects in the bond, though overriding here is preferred.
  *
  * ONLY CSS custom-property tokens (\`--color-*\`, \`--font-*\`) belong here.
- * NEVER add custom page/component CSS classes or \`@font-face\` rules here —
+ * NEVER add custom page/component CSS classes or \`@font-face\` rules here:
  * style every page and component with \`@molecule/app-ui-react\` + \`getClassMap()\`
  * and keep \`AppLayout\` and \`Header\` (\`AppHeader\`) so every page shares one
  * unified design system.
@@ -6113,7 +6113,7 @@ export async function createAppProject(
   // that, while empty, colors come from the theme bond.
   await writeFile(
     join(projectPath, 'src', 'theme.css'),
-    THEME_CSS_HEADER_CUSTOM + '\n/* App-specific theme overrides — see DESIGN.md */\n',
+    THEME_CSS_HEADER_CUSTOM + '\n/* App-specific theme overrides (see DESIGN.md) */\n',
   )
 
   // Shared config files

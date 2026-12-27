@@ -235,6 +235,58 @@ function stripCommentsPreservingLines(source: string): string {
 }
 
 const TEST_FILE_RE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
+const TEST_HELPER_DIR_RE = /(?:^|\/)(?:__tests__|tests|test-utils)\//
+
+/**
+ * Resolve which non-test helper files in `candidates` are transitively imported
+ * by at least one actual test file in `seedTestFiles`. Ensures an unused helper
+ * file (such as an unreferenced `test-utils/` helper) never satisfies test
+ * coverage gates on its own.
+ */
+function collectImportedTestHelpers(
+  seedTestFiles: ReadonlyArray<{ file: string; stripped: string }>,
+  candidates: ReadonlyArray<{ file: string; stripped: string }>,
+): Set<string> {
+  const byNoExt = new Map<string, { file: string; stripped: string }>()
+  for (const entry of candidates) {
+    const abs = resolve(entry.file)
+    byNoExt.set(abs.replace(/\.[cm]?[jt]sx?$/i, ''), entry)
+  }
+  const active = new Set<string>(seedTestFiles.map((e) => resolve(e.file)))
+  const queue = [...seedTestFiles]
+  const importSpecRe =
+    /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)['"](\.[^'"\n]+)['"]/g
+  while (queue.length > 0) {
+    const current = queue.pop()!
+    const dir = dirname(current.file)
+    importSpecRe.lastIndex = 0
+    let m: RegExpExecArray | null
+    while ((m = importSpecRe.exec(current.stripped)) !== null) {
+      const targetNoExt = resolve(dir, m[1]).replace(/\.[cm]?[jt]sx?$/i, '')
+      const matched = byNoExt.get(targetNoExt) ?? byNoExt.get(join(targetNoExt, 'index'))
+      if (matched) {
+        const abs = resolve(matched.file)
+        if (!active.has(abs)) {
+          active.add(abs)
+          queue.push(matched)
+        }
+      }
+    }
+  }
+  return active
+}
+
+/**
+ * Whether `theme.css` defines a real dark-mode selector or media query outside comments
+ * (`[data-mol-mode='dark']`, `[data-theme="dark"]`, `.dark`, or `prefers-color-scheme: dark`),
+ * ignoring comments, ordinary color tokens containing `dark`, and unrelated class names like `.dark-mode-toggle`.
+ */
+function hasDarkThemeSelector(css: string): boolean {
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  return /(?:\[data-(?:theme|mol-mode)\s*=\s*['"]?dark['"]?\]|(?:^|[,\s>~+]|(?<=html|:root|body))\.dark(?=(?:\s*[{,.:#[>~+]|\s+[a-zA-Z*]))|prefers-color-scheme\s*:\s*dark\b)/m.test(
+    stripped,
+  )
+}
 
 const LOOSE_STATUS_RE =
   /expect\([^)\n]*\.ok\)\s*\.toBe\(\s*false\s*\)|expect\([^)\n]*\.status\)\s*\.toBeGreaterThanOrEqual\(\s*40\d\s*\)|expect\([^)\n]*\.status\)\s*\.not\.toBe\(\s*200\s*\)|expect\(\s*\[\s*40\d(?:\s*,\s*40\d)+\s*\]\s*\)\s*\.toContain\(|expect\([^)\n]*\.status\s*(?:>=|!==|>|<)\s*\d+\s*\)/
@@ -315,7 +367,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     const relInSrc = relative(srcDir, file).replace(/\\/g, '/')
     const stripped = stripCommentsPreservingLines(raw)
 
-    const isTestHelper = /(?:^|\/)__tests__\//.test(relInSrc)
+    const isTestHelper = TEST_HELPER_DIR_RE.test(relInSrc)
     if (TEST_FILE_RE.test(file) || isTestHelper) {
       if (TEST_FILE_RE.test(file)) scannedTestFiles.push({ file, stripped })
       const looseMatch = LOOSE_STATUS_RE.exec(stripped)
@@ -2246,12 +2298,12 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         if (
           /\bthemeToggle\s*=\s*\{\s*null\s*\}/.test(hdrSrc) &&
           existsSync(themeCssFile) &&
-          /\bdark\b/.test(readFileSync(themeCssFile, 'utf8'))
+          hasDarkThemeSelector(readFileSync(themeCssFile, 'utf8'))
         ) {
           reportError(
             headerTsxFile,
             1,
-            'Header.tsx disables themeToggle={null} even though theme.css defines dark-mode tokens — keep the built-in theme toggle enabled so users can switch light/dark mode.',
+            'Header.tsx disables themeToggle={null} while theme.css defines a dark-mode selector ([data-mol-mode="dark"], [data-theme="dark"], .dark, or prefers-color-scheme: dark): remove themeToggle={null} so users can switch light/dark mode, or remove the dark-mode rule from theme.css if the app is single-theme.',
           )
         }
         const layoutTsxFile = join(srcDir, 'components', 'AppLayout.tsx')
@@ -2365,8 +2417,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     const allUiTestAndHelperFiles = walkFiles(
       srcDir,
       (rel, name) =>
-        /\.[cm]?[jt]sx?$/.test(name) &&
-        (TEST_FILE_RE.test(name) || rel.includes('__tests__/') || rel.includes('test-utils/')),
+        /\.[cm]?[jt]sx?$/.test(name) && (TEST_FILE_RE.test(name) || TEST_HELPER_DIR_RE.test(rel)),
     )
     const mountsComponent = allUiTestAndHelperFiles.some((file) =>
       /\b(?:createRoot|mountApp|render(?:[A-Z]\w*)?)\s*\(/.test(
@@ -2377,7 +2428,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       reportError(
         scannedTestFiles[0].file,
         1,
-        'Frontend test suite never mounts a React component — mount the app with createRoot() and act() in jsdom to exercise pages, forms, and error/retry states.',
+        'Frontend test suite never mounts a React component: mount the app with createRoot() (or import renderApp from ../test-utils/renderApp.js) and act() in jsdom to exercise pages, forms, and error/retry states.',
       )
     } else {
       const uiTestEntries = allUiTestAndHelperFiles.map((file) => ({
@@ -2609,7 +2660,9 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         const appNonTestSrc = walkFiles(
           srcDir,
           (rel, name) =>
-            /\.[cm]?[jt]sx?$/.test(name) && !TEST_FILE_RE.test(name) && !rel.includes('__tests__/'),
+            /\.[cm]?[jt]sx?$/.test(name) &&
+            !TEST_FILE_RE.test(name) &&
+            !TEST_HELPER_DIR_RE.test(rel),
         )
           .map((f) => stripCommentsPreservingLines(readFileSync(f, 'utf8')))
           .join('\n')
@@ -2640,7 +2693,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       const appProdFiles = walkFiles(
         srcDir,
         (rel, name) =>
-          /\.[cm]?[jt]sx?$/.test(name) && !TEST_FILE_RE.test(name) && !rel.includes('__tests__/'),
+          /\.[cm]?[jt]sx?$/.test(name) && !TEST_FILE_RE.test(name) && !TEST_HELPER_DIR_RE.test(rel),
       ).map((f) => stripCommentsPreservingLines(readFileSync(f, 'utf8')))
       for (const hf of apiDomainHandlers) {
         const hBase = basename(hf)
@@ -2722,15 +2775,15 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     const allApiTestAndHelperEntries = walkFiles(
       srcDir,
       (rel, name) =>
-        /\.[cm]?[jt]sx?$/.test(name) &&
-        (TEST_FILE_RE.test(name) ||
-          rel.includes('__tests__/') ||
-          rel.includes('tests/') ||
-          rel.includes('test-utils/')),
+        /\.[cm]?[jt]sx?$/.test(name) && (TEST_FILE_RE.test(name) || TEST_HELPER_DIR_RE.test(rel)),
     ).map((file) => ({
       file,
       stripped: stripCommentsPreservingLines(readFileSync(file, 'utf8')),
     }))
+    const importedApiFiles = collectImportedTestHelpers(
+      scannedTestFiles,
+      allApiTestAndHelperEntries,
+    )
     if (hasServerCreate) {
       for (const tf of allApiTestAndHelperEntries) {
         if (
@@ -2758,7 +2811,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         )
     if (scopedHttpTestFiles.length > 0) {
       const authoredApiTests = allApiTestAndHelperEntries.filter(
-        (e) => !starterTestServerRe.test(e.file),
+        (e) => !starterTestServerRe.test(e.file) && importedApiFiles.has(resolve(e.file)),
       )
       const combined = authoredApiTests.map((e) => e.stripped).join('\n')
       const helperClosesSqlitePool = allApiTestAndHelperEntries.some((e) =>
@@ -2802,19 +2855,74 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
         const authHandlerPath = join(srcDir, 'handlers', 'auth.ts')
-        const logout401Match = /(?:log-out|logout)([\s\S]{0,700}?)\b401\b/i.exec(combined)
+        const hasRevocationHelperCall = /\b(?:assertLogoutRevokes|verifyLogoutRevokes)\s*\(/.test(
+          combined,
+        )
+        let hasLogoutRevocation = hasRevocationHelperCall
+        if (!hasLogoutRevocation) {
+          for (const logoutMatch of combined.matchAll(/(?:log-out|logout)/gi)) {
+            const start = logoutMatch.index ?? 0
+            const afterStart = start + logoutMatch[0].length
+            const afterWindow = combined.slice(afterStart, afterStart + 700)
+            const first401 = /\b401\b/.exec(afterWindow)
+            if (!first401) continue
+            let last401Index = first401.index
+            for (const match401 of afterWindow.matchAll(/\b401\b/g)) {
+              if (match401.index !== undefined) last401Index = match401.index
+            }
+            const afterSpan = afterWindow.slice(0, last401Index)
+            const beforeSpan = combined.slice(Math.max(0, start - 400), start)
+            const postPassesCredential =
+              /(?:authorization|bearer|token|cookie|headers|authHeaders)/i.test(afterSpan) ||
+              /\bcreateClient\s*\(\s*\{[\s\S]{0,160}?\b(?:headers|authorization|bearer|cookie|token)\b/i.test(
+                afterSpan,
+              )
+            const preBuildsCredentialClient =
+              /\bcreateClient\s*\(\s*\{[\s\S]{0,200}?\b(?:headers|authorization|bearer|cookie)\b/i.test(
+                beforeSpan,
+              ) ||
+              /\b(?:headers|authHeaders)\s*[:=]\s*\{[\s\S]{0,160}?\b(?:authorization|cookie)\b/i.test(
+                beforeSpan,
+              ) ||
+              /\b(?:authorization|cookie)\s*:\s*(?:`Bearer|\S)/i.test(beforeSpan) ||
+              /\b(?:getCookies\s*\(\s*\)|setCookies|headers\.get\s*\(\s*['"]set-cookie['"]\s*\))/i.test(
+                beforeSpan,
+              )
+            const postReplaysRequest =
+              /(?:\.(?:get|post|put|patch|delete|request)\s*(?:<[^>]*>)?\s*\(|\bfetch\s*\()/.test(
+                afterSpan,
+              )
+            let preClientUsedAfter = true
+            if (!postPassesCredential && preBuildsCredentialClient) {
+              const clientDeclRe =
+                /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[^;\n]*\bcreateClient\s*\(\s*\{[\s\S]{0,200}?\b(?:headers|authorization|bearer|cookie)\b/gi
+              const declaredClients = [...beforeSpan.matchAll(clientDeclRe)].map((d) => d[1])
+              if (declaredClients.length > 0) {
+                preClientUsedAfter = declaredClients.some((clientName) =>
+                  new RegExp(`\\b${clientName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\.`).test(
+                    afterSpan,
+                  ),
+                )
+              }
+            }
+            if (
+              postPassesCredential ||
+              (preBuildsCredentialClient && postReplaysRequest && preClientUsedAfter)
+            ) {
+              hasLogoutRevocation = true
+              break
+            }
+          }
+        }
         if (
           existsSync(authHandlerPath) &&
           /log-out|logout/i.test(readFileSync(authHandlerPath, 'utf8')) &&
-          (!logout401Match ||
-            !/(?:authorization|bearer|token|cookie|headers|authHeaders)/i.test(
-              logout401Match[1] ?? '',
-            ))
+          !hasLogoutRevocation
         ) {
           reportError(
             scopedHttpTestFiles[0].file,
             1,
-            'API HTTP integration tests never exercise logout and server-side token revocation — call POST /api/users/logout and send the revoked Bearer token/cookie to GET /api/users/me asserting 401.',
+            'API HTTP integration tests never exercise logout and server-side token revocation: call api.assertLogoutRevokes(accessToken), or capture a credentialed client via api.createClient({ headers: { Authorization: `Bearer ${accessToken}` }, cookies: false }) before POST /api/users/logout and send the revoked Bearer token/cookie to GET /api/users/me asserting 401 (a plain cookie-jar logout followed by api.get() does not prove server-side revocation).',
           )
         }
       }

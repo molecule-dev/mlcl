@@ -14,7 +14,7 @@
  * @module
  */
 
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, sep } from 'node:path'
 
 import { ts } from 'ts-morph'
@@ -22,6 +22,10 @@ import { ts } from 'ts-morph'
 import { resolveLocalePackages } from './features.js'
 import { refreshAppTranslationCatalogs } from './injector.js'
 import { getRawRegistry, loadRegistry } from './registry.js'
+import {
+  planResourceClientLintRemovalSync,
+  removeResourceClientLint,
+} from './resource-client-lint.js'
 import type { InferredPackage, Registry } from './schema.js'
 
 const SOURCE_EXTENSIONS = new Set([
@@ -78,12 +82,22 @@ export interface PackageRemovalPlan {
   allRemoved: string[]
   /** Generated bond files under `src/bonds/` to delete (absolute paths). */
   bondFilesToDelete: string[]
+  /** Untouched generated resource facade files under `src/App/Resource/` to delete (absolute paths). */
+  resourceFilesToDelete: string[]
   /** Whether `src/bonds/index.*` will be updated. */
   bondsIndexPath: string | null
   bondsIndexNextContent: string | null
   /** Whether `src/bonds/locales.*` will be updated. */
   apiLocalesPath: string | null
   apiLocalesNextContent: string | null
+  /** Whether `src/App/router.*` will be updated to remove generated resource mounts. */
+  apiRouterPath: string | null
+  apiRouterNextContent: string | null
+  /** Whether sibling `app/eslint.config.{js,mjs}` will be updated to prune stale resource clients. */
+  siblingAppLintPath: string | null
+  siblingAppLintNextContent: string | null
+  /** Untouched, unimported generated `app/src/resources/<file>.ts` files to delete (absolute paths). */
+  siblingAppResourceFilesToDelete: string[]
   /** Generated app translation catalog files (`src/locales/packages.*.ts`, `catalogs.d.ts`) to refresh. */
   appLocaleFilesToRefresh: string[]
   /** Blocking peer or source-import references (empty when safe to remove). */
@@ -517,6 +531,346 @@ export function pruneAppPackageLocalesFile(
   return updated.replace(/\n{3,}/g, '\n\n')
 }
 
+const ROUTER_HTTP_METHODS = new Set([
+  'get',
+  'post',
+  'put',
+  'patch',
+  'delete',
+  'options',
+  'head',
+  'all',
+])
+
+/**
+ * Determine whether `filePath` is an untouched generated resource facade under
+ * `src/App/Resource/<Name>/index.{ts,js}` that solely re-exports or builds the
+ * default `requestHandlerMap` for one of `removedResourcePkgs`.
+ *
+ * Returns `{ packageName, resourceName }` when safe to delete, or `null` when
+ * the file has been customized or belongs to another package.
+ */
+export function detectUntouchedResourceFacade(
+  workspaceDir: string,
+  filePath: string,
+  content: string,
+  removedResourcePkgs: ReadonlySet<string>,
+): { packageName: string; resourceName: string } | null {
+  if (removedResourcePkgs.size === 0) return null
+  const rel = relative(workspaceDir, filePath).split(sep).join('/')
+  const pathMatch = /^src\/App\/Resource\/([^/]+)\/index\.[cm]?[jt]s$/i.exec(rel)
+  if (!pathMatch) return null
+  const resourceName = pathMatch[1]
+
+  const file = ts.createSourceFile('index.ts', content, ts.ScriptTarget.Latest, true)
+  if (file.statements.length === 0) return null
+
+  let matchedPkg: string | null = null
+  const importedFromPkg = new Set<string>()
+  let importedCreateRequestHandler = false
+
+  for (const stmt of file.statements) {
+    if (ts.isImportDeclaration(stmt)) {
+      if (!ts.isStringLiteral(stmt.moduleSpecifier)) return null
+      const spec = stmt.moduleSpecifier.text
+      if (spec === '@molecule/api-resource') {
+        const bindings = stmt.importClause?.namedBindings
+        if (
+          stmt.importClause?.name ||
+          !bindings ||
+          !ts.isNamedImports(bindings) ||
+          bindings.elements.length !== 1 ||
+          bindings.elements[0].name.text !== 'createRequestHandler'
+        ) {
+          return null
+        }
+        importedCreateRequestHandler = true
+        continue
+      }
+      if (!removedResourcePkgs.has(spec)) return null
+      if (matchedPkg !== null && matchedPkg !== spec) return null
+      matchedPkg = spec
+      const clause = stmt.importClause
+      if (clause?.name) importedFromPkg.add(clause.name.text)
+      if (clause?.namedBindings) {
+        if (ts.isNamespaceImport(clause.namedBindings)) {
+          importedFromPkg.add(clause.namedBindings.name.text)
+        } else if (ts.isNamedImports(clause.namedBindings)) {
+          for (const el of clause.namedBindings.elements) importedFromPkg.add(el.name.text)
+        }
+      }
+      continue
+    }
+
+    if (ts.isExportDeclaration(stmt)) {
+      if (stmt.moduleSpecifier) {
+        if (!ts.isStringLiteral(stmt.moduleSpecifier)) return null
+        const spec = stmt.moduleSpecifier.text
+        if (!removedResourcePkgs.has(spec)) return null
+        if (matchedPkg !== null && matchedPkg !== spec) return null
+        matchedPkg = spec
+        continue
+      }
+      // Local re-export (`export { authorization }`) of an identifier imported from `matchedPkg`.
+      if (
+        stmt.exportClause &&
+        ts.isNamedExports(stmt.exportClause) &&
+        stmt.exportClause.elements.every((el) =>
+          importedFromPkg.has((el.propertyName ?? el.name).text),
+        )
+      ) {
+        continue
+      }
+      return null
+    }
+
+    if (ts.isVariableStatement(stmt)) {
+      const isExported = Boolean(
+        stmt.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword),
+      )
+      if (!isExported || stmt.declarationList.declarations.length !== 1) return null
+      const decl = stmt.declarationList.declarations[0]
+      if (
+        !ts.isIdentifier(decl.name) ||
+        decl.name.text !== 'requestHandlerMap' ||
+        !decl.initializer
+      ) {
+        return null
+      }
+      let init: ts.Expression = decl.initializer
+      if (ts.isAsExpression(init)) init = init.expression
+      if (ts.isCallExpression(init) && ts.isIdentifier(init.expression)) {
+        const callee = init.expression.text
+        if (!importedFromPkg.has(callee)) return null
+        // Form 1: `createRequestHandlerMap(createRequestHandler)`
+        if (
+          importedCreateRequestHandler &&
+          init.arguments.length === 1 &&
+          ts.isIdentifier(init.arguments[0]) &&
+          init.arguments[0].text === 'createRequestHandler'
+        ) {
+          continue
+        }
+        // Form 2: `optionsFactory({})` with untouched empty options object
+        if (
+          init.arguments.length === 1 &&
+          ts.isObjectLiteralExpression(init.arguments[0]) &&
+          init.arguments[0].properties.length === 0
+        ) {
+          continue
+        }
+        return null
+      }
+      // Form 3: `{ handlerA, handlerB } as const`
+      if (
+        ts.isObjectLiteralExpression(init) &&
+        init.properties.length > 0 &&
+        init.properties.every(
+          (prop) => ts.isShorthandPropertyAssignment(prop) && importedFromPkg.has(prop.name.text),
+        )
+      ) {
+        continue
+      }
+      return null
+    }
+
+    return null
+  }
+
+  return matchedPkg ? { packageName: matchedPkg, resourceName } : null
+}
+
+function statementReferencesAnyIdentifier(node: ts.Node, ids: ReadonlySet<string>): boolean {
+  let found = false
+  const visit = (cur: ts.Node): void => {
+    if (found) return
+    if (ts.isIdentifier(cur) && ids.has(cur.text)) {
+      const parent = cur.parent
+      // Ignore property names (`obj.Tag` or `{ Tag: 1 }`), only count value/type references.
+      if (
+        (ts.isPropertyAccessExpression(parent) && parent.name === cur) ||
+        (ts.isPropertyAssignment(parent) && parent.name === cur) ||
+        (ts.isMethodDeclaration(parent) && parent.name === cur)
+      ) {
+        return
+      }
+      found = true
+      return
+    }
+    ts.forEachChild(cur, visit)
+  }
+  visit(node)
+  return found
+}
+
+function isGeneratedResourceRouteMount(
+  stmt: ts.Statement,
+  removedResourceIds: ReadonlySet<string>,
+): boolean {
+  if (removedResourceIds.size === 0 || !ts.isExpressionStatement(stmt)) return false
+  const expr = stmt.expression
+  if (!ts.isCallExpression(expr) || !ts.isPropertyAccessExpression(expr.expression)) return false
+  if (
+    !ts.isIdentifier(expr.expression.expression) ||
+    expr.expression.expression.text !== 'router'
+  ) {
+    return false
+  }
+  if (!ROUTER_HTTP_METHODS.has(expr.expression.name.text)) return false
+  if (expr.arguments.length < 2 || !ts.isStringLiteralLike(expr.arguments[0])) return false
+  return expr.arguments
+    .slice(1)
+    .every(
+      (arg) =>
+        ts.isPropertyAccessExpression(arg) &&
+        ts.isIdentifier(arg.expression) &&
+        removedResourceIds.has(arg.expression.text),
+    )
+}
+
+function isGeneratedResourceAuthGate(
+  stmt: ts.Statement,
+  removedAuthIds: ReadonlySet<string>,
+): boolean {
+  if (removedAuthIds.size === 0 || !ts.isExpressionStatement(stmt)) return false
+  const expr = stmt.expression
+  if (!ts.isCallExpression(expr) || !ts.isPropertyAccessExpression(expr.expression)) return false
+  if (
+    !ts.isIdentifier(expr.expression.expression) ||
+    expr.expression.expression.text !== 'router' ||
+    expr.expression.name.text !== 'use' ||
+    expr.arguments.length !== 1
+  ) {
+    return false
+  }
+  const arg = expr.arguments[0]
+  return (
+    ts.isCallExpression(arg) &&
+    ts.isPropertyAccessExpression(arg.expression) &&
+    arg.expression.name.text === 'verifyMiddleware' &&
+    ts.isIdentifier(arg.expression.expression) &&
+    removedAuthIds.has(arg.expression.expression.text)
+  )
+}
+
+function pruneRouterHeaderComments(source: string, removedPackages: ReadonlySet<string>): string {
+  if (removedPackages.size === 0) return source
+  const file = ts.createSourceFile('router.ts', source, ts.ScriptTarget.Latest, true)
+  const headerEnd = file.statements[0]?.getStart(file) ?? source.length
+  if (headerEnd === 0) return source
+  const header = source.slice(0, headerEnd)
+  const lines = header.split('\n')
+  const mountLineRe = /^\/\/ {3}(@molecule\/[a-z0-9-]+)(?:[ (:]|$)/
+  let removedAny = false
+  const nextLines: string[] = []
+  for (const line of lines) {
+    const m = mountLineRe.exec(line)
+    if (m && removedPackages.has(m[1])) {
+      removedAny = true
+      continue
+    }
+    nextLines.push(line)
+  }
+  if (!removedAny) return source
+  const hasRemainingMount = nextLines.some((line) => mountLineRe.test(line))
+  if (!hasRemainingMount) {
+    const headingIdx = nextLines.findIndex((line) => line.startsWith('// Mounted here'))
+    if (headingIdx >= 0) {
+      nextLines[headingIdx] = '// It mounts no package routes for the selected features.'
+    }
+  }
+  return nextLines.join('\n') + source.slice(headerEnd)
+}
+
+/**
+ * Prune generated resource imports, route mounts, authorization middleware mounts,
+ * and header comment lines belonging to removed `@molecule/api-resource-*` packages
+ * from `src/App/router.ts`, preserving all user-written custom routes.
+ *
+ * When a removed resource identifier is still referenced by a user-written statement,
+ * returns `{ content: source, remainingRefs: true }` without mutating `router.ts` so
+ * the caller can surface `src/App/router.ts` as a blocker.
+ */
+export function pruneApiRouter(
+  source: string,
+  deletedResourceNames: ReadonlySet<string>,
+  removedPackages: ReadonlySet<string>,
+): { content: string; remainingRefs: boolean } {
+  if (deletedResourceNames.size === 0 && removedPackages.size === 0) {
+    return { content: source, remainingRefs: false }
+  }
+  const file = ts.createSourceFile('router.ts', source, ts.ScriptTarget.Latest, true)
+  const removedImportStmts = new Set<ts.Statement>()
+  const removedResourceIds = new Set<string>()
+  const removedAuthIds = new Set<string>()
+  const allRemovedIds = new Set<string>()
+
+  const isRemovedRouterSpecifier = (spec: string): boolean => {
+    if (
+      removedPackages.has(spec) ||
+      [...removedPackages].some((pkg) => spec.startsWith(`${pkg}/`))
+    ) {
+      return true
+    }
+    const resMatch = /^\.\/Resource\/([^/]+)(?:\/index(?:\.[cm]?[jt]s)?)?$/i.exec(spec)
+    return Boolean(resMatch && deletedResourceNames.has(resMatch[1]))
+  }
+
+  for (const stmt of file.statements) {
+    if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteral(stmt.moduleSpecifier)) continue
+    if (!isRemovedRouterSpecifier(stmt.moduleSpecifier.text)) continue
+    removedImportStmts.add(stmt)
+    const clause = stmt.importClause
+    if (clause?.name) {
+      removedResourceIds.add(clause.name.text)
+      allRemovedIds.add(clause.name.text)
+    }
+    if (clause?.namedBindings) {
+      if (ts.isNamespaceImport(clause.namedBindings)) {
+        removedResourceIds.add(clause.namedBindings.name.text)
+        allRemovedIds.add(clause.namedBindings.name.text)
+      } else if (ts.isNamedImports(clause.namedBindings)) {
+        for (const el of clause.namedBindings.elements) {
+          const importedName = (el.propertyName ?? el.name).text
+          const localName = el.name.text
+          allRemovedIds.add(localName)
+          if (importedName === 'requestHandlerMap') removedResourceIds.add(localName)
+          else if (importedName === 'authorization') removedAuthIds.add(localName)
+        }
+      }
+    }
+  }
+
+  const removedMountStmts = new Set<ts.Statement>()
+  for (const stmt of file.statements) {
+    if (removedImportStmts.has(stmt)) continue
+    if (
+      isGeneratedResourceRouteMount(stmt, removedResourceIds) ||
+      isGeneratedResourceAuthGate(stmt, removedAuthIds)
+    ) {
+      removedMountStmts.add(stmt)
+    }
+  }
+
+  if (allRemovedIds.size > 0) {
+    for (const stmt of file.statements) {
+      if (removedImportStmts.has(stmt) || removedMountStmts.has(stmt)) continue
+      if (statementReferencesAnyIdentifier(stmt, allRemovedIds)) {
+        return { content: source, remainingRefs: true }
+      }
+    }
+  }
+
+  const ranges: Array<{ start: number; end: number }> = []
+  for (const stmt of [...removedImportStmts, ...removedMountStmts]) {
+    ranges.push({ start: stmt.getStart(file), end: stmt.end })
+  }
+
+  let updated = ranges.length > 0 ? removeRanges(source, ranges) : source
+  updated = pruneRouterHeaderComments(updated, removedPackages)
+  return { content: updated, remainingRefs: false }
+}
+
 function installedThirdPartyDeps(workspaceDir: string, pkgName: string): string[] {
   for (let at = workspaceDir; ; at = dirname(at)) {
     const manifest = join(at, 'node_modules', pkgName, 'package.json')
@@ -595,6 +949,7 @@ export function planPackageRemoval(
   const bondsDir = join(srcDir, 'bonds')
   const bondsIndexPath = findExistingFile(bondsDir, ['index'])
   const apiLocalesPath = findExistingFile(bondsDir, ['locales'])
+  const apiRouterPath = findExistingFile(join(srcDir, 'App'), ['router'])
 
   // Identify generated bond files in `src/bonds/` that wire removed packages.
   // Auxiliary wiring helpers (`@molecule/api-bond`, `@molecule/app-bond`, etc.)
@@ -627,9 +982,58 @@ export function planPackageRemoval(
   const deletedBondSet = new Set(bondFilesToDelete)
   const deletedBondStems = new Set(bondFilesToDelete.map((p) => stripExtension(basename(p))))
 
+  // Identify untouched generated resource facade files under `src/App/Resource/<Name>/index.ts`
+  // for removed `@molecule/api-resource-*` packages so they do not falsely block removal.
+  const removedResourcePkgs = new Set(
+    requested.filter((name) => name.startsWith('@molecule/api-resource-')),
+  )
+  const resourceFilesToDelete: string[] = []
+  const resourceFacadeByPath = new Map<string, { packageName: string; resourceName: string }>()
+  const resourcesRootDir = join(srcDir, 'App', 'Resource')
+  if (removedResourcePkgs.size > 0 && existsSync(resourcesRootDir)) {
+    for (const entry of readdirSync(resourcesRootDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const candidate = findExistingFile(join(resourcesRootDir, entry.name), ['index'])
+      if (!candidate) continue
+      const content = readFileSync(candidate, 'utf8')
+      const detected = detectUntouchedResourceFacade(
+        workspaceDir,
+        candidate,
+        content,
+        removedResourcePkgs,
+      )
+      if (detected) {
+        resourceFilesToDelete.push(candidate)
+        resourceFacadeByPath.set(candidate, detected)
+      }
+    }
+  }
+  resourceFilesToDelete.sort()
+  const deletedResourceSet = new Set(resourceFilesToDelete)
+  const deletedResourceNames = new Set(
+    [...resourceFacadeByPath.values()].map((info) => info.resourceName),
+  )
+
+  // Compute AST-cleaned `src/App/router.ts` for removed resource packages before blocker scanning.
+  // If `router.ts` contains custom non-generated references to a removed resource, leave it intact
+  // so it is properly reported as a `source-imported` blocker.
+  let apiRouterNextContent: string | null = null
+  let apiRouterEffectiveContent: string | null = null
+  if (apiRouterPath && (deletedResourceNames.size > 0 || removedResourcePkgs.size > 0)) {
+    const currentRouter = readFileSync(apiRouterPath, 'utf8')
+    const prunedRouter = pruneApiRouter(currentRouter, deletedResourceNames, removedResourcePkgs)
+    if (!prunedRouter.remainingRefs) {
+      apiRouterEffectiveContent = prunedRouter.content
+      if (prunedRouter.content !== currentRouter) {
+        apiRouterNextContent = prunedRouter.content
+      }
+    }
+  }
+
   // Scan non-generated source files for remaining imports of removed packages (and candidate locales).
   const isGeneratedWiringFile = (filePath: string): boolean => {
     if (deletedBondSet.has(filePath)) return true
+    if (deletedResourceSet.has(filePath)) return true
     if (filePath === bondsIndexPath || filePath === apiLocalesPath) return true
     const rel = relative(workspaceDir, filePath).split(sep).join('/')
     if (/^src\/locales\/packages(?:\.[^/]+)?\.[cm]?[jt]s$/i.test(rel)) return true
@@ -640,12 +1044,18 @@ export function planPackageRemoval(
   const allSourceFiles = collectSourceFiles(srcDir)
   const appSourceEntries = allSourceFiles
     .filter((filePath) => !isGeneratedWiringFile(filePath))
-    .map((filePath) => ({
-      filePath,
-      relPath: relative(workspaceDir, filePath).split(sep).join('/'),
-      // Strip comments so generated recipe/JSDoc comments naming a package do not falsely block removal.
-      content: stripCommentsPreservingLines(readFileSync(filePath, 'utf8')),
-    }))
+    .map((filePath) => {
+      const rawContent =
+        filePath === apiRouterPath && apiRouterEffectiveContent !== null
+          ? apiRouterEffectiveContent
+          : readFileSync(filePath, 'utf8')
+      return {
+        filePath,
+        relPath: relative(workspaceDir, filePath).split(sep).join('/'),
+        // Strip comments so generated recipe/JSDoc comments naming a package do not falsely block removal.
+        content: stripCommentsPreservingLines(rawContent),
+      }
+    })
 
   for (const pkg of requested) {
     const importers = new Set(
@@ -662,6 +1072,16 @@ export function planPackageRemoval(
       )
       for (const entry of appSourceEntries) {
         if (bondImportRe.test(entry.content)) importers.add(entry.relPath)
+      }
+    }
+    // Also flag non-generated source files (other than cleanly pruned router.ts) importing a deleted resource facade.
+    for (const info of resourceFacadeByPath.values()) {
+      if (info.packageName !== pkg) continue
+      const resourceImportRe = new RegExp(
+        `(?:\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\brequire\\s*\\(\\s*|\\bimport\\s+)['"][^'"]*(?:^|/)Resource/${escapeRegExp(info.resourceName)}(?:/index(?:\\.[cm]?[jt]s)?)?['"]`,
+      )
+      for (const entry of appSourceEntries) {
+        if (resourceImportRe.test(entry.content)) importers.add(entry.relPath)
       }
     }
     if (importers.size > 0) {
@@ -749,6 +1169,19 @@ export function planPackageRemoval(
     }
   }
 
+  let siblingAppLintPath: string | null = null
+  let siblingAppLintNextContent: string | null = null
+  let siblingAppResourceFilesToDelete: string[] = []
+  if (!isApp && removedResourcePkgs.size > 0) {
+    const projectRoot = basename(workspaceDir) === 'api' ? dirname(workspaceDir) : workspaceDir
+    const siblingPlan = planResourceClientLintRemovalSync(projectRoot, 'app', [
+      ...removedResourcePkgs,
+    ])
+    siblingAppLintPath = siblingPlan.configPath
+    siblingAppLintNextContent = siblingPlan.nextConfigContent
+    siblingAppResourceFilesToDelete = siblingPlan.filesToDelete
+  }
+
   return {
     workspaceDir,
     isApp,
@@ -758,10 +1191,16 @@ export function planPackageRemoval(
     orphanThirdParty,
     allRemoved,
     bondFilesToDelete,
+    resourceFilesToDelete,
     bondsIndexPath: bondsIndexNextContent !== null ? bondsIndexPath : null,
     bondsIndexNextContent,
     apiLocalesPath: apiLocalesNextContent !== null ? apiLocalesPath : null,
     apiLocalesNextContent,
+    apiRouterPath: apiRouterNextContent !== null ? apiRouterPath : null,
+    apiRouterNextContent,
+    siblingAppLintPath,
+    siblingAppLintNextContent,
+    siblingAppResourceFilesToDelete,
     appLocaleFilesToRefresh,
     blockers,
   }
@@ -802,8 +1241,8 @@ export async function applyPackageRemoval(plan: PackageRemovalPlan): Promise<Pac
     modifiedFiles.push(manifestPath)
   }
 
-  // 2. Update `src/bonds/index.ts` and `src/bonds/locales.ts` BEFORE deleting bond files
-  //    so a mid-way failure never leaves broken imports behind.
+  // 2. Update `src/bonds/index.ts`, `src/bonds/locales.ts`, and `src/App/router.ts`
+  //    BEFORE deleting bond or resource facade files so a mid-way failure never leaves broken imports.
   if (plan.bondsIndexPath && plan.bondsIndexNextContent !== null) {
     writeFileSync(plan.bondsIndexPath, plan.bondsIndexNextContent, 'utf8')
     modifiedFiles.push(plan.bondsIndexPath)
@@ -812,16 +1251,45 @@ export async function applyPackageRemoval(plan: PackageRemovalPlan): Promise<Pac
     writeFileSync(plan.apiLocalesPath, plan.apiLocalesNextContent, 'utf8')
     modifiedFiles.push(plan.apiLocalesPath)
   }
+  if (plan.apiRouterPath && plan.apiRouterNextContent !== null) {
+    writeFileSync(plan.apiRouterPath, plan.apiRouterNextContent, 'utf8')
+    modifiedFiles.push(plan.apiRouterPath)
+  }
 
-  // 3. Delete obsolete generated bond files
+  // 3. Delete obsolete generated bond files and untouched generated resource facades
   for (const file of plan.bondFilesToDelete) {
     if (existsSync(file)) {
       rmSync(file, { force: true })
       deletedFiles.push(file)
     }
   }
+  for (const file of plan.resourceFilesToDelete) {
+    if (existsSync(file)) {
+      rmSync(file, { force: true })
+      deletedFiles.push(file)
+      const parentDir = dirname(file)
+      try {
+        if (readdirSync(parentDir).length === 0) rmdirSync(parentDir)
+      } catch (_error) {
+        // Non-empty or already removed.
+      }
+    }
+  }
 
-  // 4. Refresh app translation catalogs (`src/locales/packages.*.ts` & `catalogs.d.ts`)
+  // 4. Prune stale `generatedResourceClients` in sibling `app/eslint.config.{js,mjs}`
+  //    and delete untouched, unimported generated `app/src/resources/<file>.ts` files.
+  const removedResources = plan.allRemoved.filter((name) =>
+    name.startsWith('@molecule/api-resource-'),
+  )
+  if (!plan.isApp && removedResources.length > 0) {
+    const projectRoot =
+      basename(plan.workspaceDir) === 'api' ? dirname(plan.workspaceDir) : plan.workspaceDir
+    const siblingResult = await removeResourceClientLint(projectRoot, 'app', removedResources)
+    modifiedFiles.push(...siblingResult.modifiedFiles)
+    deletedFiles.push(...siblingResult.deletedFiles)
+  }
+
+  // 5. Refresh app translation catalogs (`src/locales/packages.*.ts` & `catalogs.d.ts`)
   if (plan.isApp) {
     const removedSet = new Set(plan.allRemoved)
     try {
