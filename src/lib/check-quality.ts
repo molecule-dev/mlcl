@@ -4294,7 +4294,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       reportWarning(
         manifestPath,
         1,
-        `Installed @molecule/* package(s) are never imported in this workspace: ${unusedMolecules.join(', ')} — wire them if the app needs that capability, otherwise remove them directly with \`${CLI_COMMAND} remove ${unusedMolecules.join(' ')}\` (or \`${CLI_COMMAND} remove --unused\`).`,
+        `Installed @molecule/* package(s) are never imported in this workspace: ${unusedMolecules.join(', ')}. Wire them if the app needs that capability, otherwise remove them directly with \`${CLI_COMMAND} remove ${unusedMolecules.join(' ')}\` (or \`${CLI_COMMAND} remove --unused\`).`,
       )
     }
     const unbondedCores = findUnbondedCores(isStatic ? deps : runtimeDeps, registry).filter(

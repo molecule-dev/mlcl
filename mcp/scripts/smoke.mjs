@@ -26,18 +26,31 @@ const check = (name, cond, detail = '') => {
   if (!cond) failures++
 }
 
-// search_packages contract: JSON array with known packages for "payments"
+// search_packages contract: JSON array with known packages for "payments" and "stripe payments"
 {
   const { stdout } = await execa(CLI, ['search', 'payments', '--json', '--limit', '5'])
   const hits = JSON.parse(stdout.slice(stdout.indexOf('[')))
   check(
     'search payments',
-    Array.isArray(hits) && hits.some((h) => h.name === '@molecule/api-payments-stripe'),
+    Array.isArray(hits) && hits.some((h) => h.name === '@molecule/api-payments'),
     JSON.stringify(hits).slice(0, 120),
   )
   check(
     'search carries install cmd',
     hits.every((h) => /^(?:npx )?mlcl add @molecule\//.test(h.install ?? '')),
+  )
+  const { stdout: stripeOut } = await execa(CLI, [
+    'search',
+    'stripe payments',
+    '--json',
+    '--limit',
+    '5',
+  ])
+  const stripeHits = JSON.parse(stripeOut.slice(stripeOut.indexOf('[')))
+  check(
+    'search stripe payments',
+    Array.isArray(stripeHits) && stripeHits.some((h) => h.name === '@molecule/api-payments-stripe'),
+    JSON.stringify(stripeHits).slice(0, 120),
   )
 }
 

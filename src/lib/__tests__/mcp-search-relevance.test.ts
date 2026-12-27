@@ -95,24 +95,44 @@ function expected(
       a.name.localeCompare(b.name),
   )
   const frameworks = options.frameworks ?? []
+  const allKeys = frameworks.includes('html') ? frameworks : [...frameworks, 'html']
+  const queryWords = query
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+  const queryNamesUiFramework = frameworks.some((fw) =>
+    fw.split('-').every((part) => queryWords.includes(part)),
+  )
   const keyOf = (name: string): string | undefined =>
-    frameworks.filter((key) => name.endsWith(`-${key}`)).sort((a, b) => b.length - a.length)[0]
+    allKeys.filter((key) => name.endsWith(`-${key}`)).sort((a, b) => b.length - a.length)[0]
   // A core named like its bindings' base (`@molecule/app-query`) is not one of them.
   const featureOf = (name: string): string => {
     const key = keyOf(name)
     return key ? `counterparts of ${name.slice(0, -key.length - 1)}` : name
   }
-  // Each feature in the order its best hit ranks, its members by score, then framework order.
+  // Each feature in the order its best hit ranks, its members by score, preferring `-html`
+  // when no UI framework is requested or named in the query, then framework order.
   const features = [...new Set(ranked.map((hit) => featureOf(hit.name)))]
-  const members = features.map((feature) =>
-    ranked
-      .filter((hit) => featureOf(hit.name) === feature)
-      .sort(
-        (a, b) =>
-          b.score - a.score ||
-          frameworks.indexOf(keyOf(a.name) ?? '') - frameworks.indexOf(keyOf(b.name) ?? ''),
-      ),
-  )
+  const members = features.map((feature) => {
+    const group = ranked.filter((hit) => featureOf(hit.name) === feature)
+    const bestScore = group.reduce((max, item) => Math.max(max, item.score), 0)
+    return group.sort((a, b) => {
+      const aKey = keyOf(a.name)
+      const bKey = keyOf(b.name)
+      const aAgnostic = aKey === 'html'
+      const bAgnostic = bKey === 'html'
+      if (!queryNamesUiFramework && aAgnostic !== bAgnostic) {
+        const aClose = aAgnostic && a.score >= bestScore * 0.8
+        const bClose = bAgnostic && b.score >= bestScore * 0.8
+        if (aClose !== bClose) return aClose ? -1 : 1
+      }
+      const aRank = aAgnostic ? -1 : frameworks.indexOf(aKey ?? '')
+      const bRank = bAgnostic ? -1 : frameworks.indexOf(bKey ?? '')
+      return b.score - a.score || aRank - bRank
+    })
+  })
   return [...members.map((group) => group[0]), ...members.flatMap((group) => group.slice(1))]
     .slice(0, options.limit ?? 20)
     .map((hit) => hit.name)

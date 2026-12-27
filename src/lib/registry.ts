@@ -937,6 +937,9 @@ export function updateRegistryEntry(packageName: string, entry: RegistryEntry): 
 /** Cached registry paths kept before the oldest is evicted (see the cap below). */
 export const RAW_REGISTRY_CACHE_LIMIT = 4
 
+/** A registry package entry with optional overlap metadata (`supersedes`). */
+export type RegistryPackage = RegistryEntry & { supersedes?: string[] }
+
 /**
  * Parsed-registry cache for {@link getRawRegistry}.
  *
@@ -957,9 +960,6 @@ export const RAW_REGISTRY_CACHE_LIMIT = 4
  * write: the sync-registry subcommands mutate it and then writeFileSync the
  * file (mtime changes → fresh parse next call). Every other caller only reads.
  */
-/** A registry package entry with optional overlap metadata (`supersedes`). */
-export type RegistryPackage = RegistryEntry & { supersedes?: string[] }
-
 const rawRegistryCache = new Map<
   string,
   { key: string; registry: Registry; supersedes: Map<string, string[]> }
