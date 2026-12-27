@@ -1054,7 +1054,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            "Page hand-rolls Previous/Next pagination controls instead of using <Pagination page={...} totalPages={...} onPageChange={...} /> from '@molecule/app-ui-react' — use the bonded <Pagination> component to avoid duplicated pagination markup.",
+            "Page hand-rolls Previous/Next pagination controls instead of using <Pagination page={...} totalPages={...} onChange={...} /> from '@molecule/app-ui-react' — use the bonded <Pagination> component to avoid duplicated pagination markup.",
           )
         }
         if (
