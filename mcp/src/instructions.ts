@@ -49,7 +49,7 @@ const GAPS = `- Gaps: when \`search_packages\` has no fit for a reusable package
 const LOCAL_BASE = [
   ...WHEN,
   `- Packages: \`search_packages\` (\`queries\` batch up to 6 or \`query\`, \`limit: 6\`; hits carry \`exports\` + Quick Starts, usually enough to code directly); \`add_package\` (\`names\` batch/\`name\`/\`query\`) installs, wires & prints Quick Starts/types; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (\`packages\`/\`sections\`/\`search\`) whenever a specific signature is missing. ${ADD}`,
-  '- New app: call `scaffold_project` (`name: "."`) right away. For static sites, pass `type: "static", framework: "none"` (lean Node + HTML/CSS generator; add `e2e: true` only when browser verification is required) or `template: "static-site"` (React SPA). For SQLite full-stack apps, pass `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (already scaffolds email/password Login/Signup pages; skip `@molecule/app-auth-ui-*` unless adding OAuth or custom auth forms), `@molecule/api-search-sqlite`, plus matching `@molecule/*` packages (`framework: "react"`). Use `list_templates` only when a flagship template covers the core. Trust `scaffold_project` (`editMap`, `mountedRoutes`, `resourceModels`, `editPoints`) and code directly without auditing untouched scaffold files; verify ONCE with `check_project`.',
+  '- New app: call `scaffold_project` (`name: "."`) right away. For static sites, pass `type: "static", framework: "none"` (lean Node + HTML/CSS generator; add `e2e: true` only when browser verification is required) or `template: "static-site"` (React SPA). For SQLite full-stack apps, pass `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (already scaffolds email/password Login/Signup pages; skip `@molecule/app-auth-ui-*` unless adding OAuth or custom auth forms), `@molecule/api-search-sqlite`, plus matching `@molecule/*` packages (`framework: "react"`). Use `list_templates` only when a flagship template covers the core of the request. Trust `scaffold_project` (`editMap`, `mountedRoutes`, `resourceModels`, `editPoints`) and code directly without auditing untouched scaffold files; verify ONCE with `check_project`.',
   GAPS,
 ]
 
@@ -61,7 +61,7 @@ const LOCAL_COMPACT = [
 const HOSTED = [
   ...WHEN,
   `- Packages: \`search_packages\` compares (\`queries\` batch up to 6 or \`query\`; top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (batch with \`packages\`/\`sections\`, or \`search\`) whenever a specific signature is missing. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\`, swap via \`${CLI_COMMAND} swap\`, remove unused via \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
-  `- New app: \`list_templates\` with \`query\` (at most 1-2 \`slug\`s); use a template only when it covers the core, else \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (\`@molecule/api-resource-user\` already scaffolds Login/Signup pages; add \`@molecule/app-auth-ui-*\` only for OAuth/custom auth). Full rules: \`molecule://conventions\`.`,
+  `- New app: \`list_templates\` with \`query\` (at most 1-2 \`slug\`s); use a template only when it covers the core of the request, else \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (\`@molecule/api-resource-user\` already scaffolds Login/Signup pages; add \`@molecule/app-auth-ui-*\` only for OAuth/custom auth). Full rules: \`molecule://conventions\`.`,
   GAPS,
 ]
 

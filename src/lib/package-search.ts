@@ -743,7 +743,7 @@ export function searchPackages(
       index,
     ) => {
       const isSiblingProvider =
-        index < 4 &&
+        index < 3 &&
         (Boolean(topCategory && hit.category === topCategory) ||
           Boolean(topImplements && implementsTarget === topImplements))
       const includeExports = index < EXPORTS_HITS || isSiblingProvider

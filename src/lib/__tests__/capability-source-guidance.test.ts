@@ -152,7 +152,7 @@ describe('declared recipes beside editable app source', () => {
     const source = await readFile(join(root, 'src/App.tsx'), 'utf8')
     // These were installed features with no decision map entry or in-file recipe.
     expect(source).toContain('import { TagInput }')
-    expect(source).toContain('<TagInput value={tags} onChange={setTags} />')
+    expect(source).toContain('<TagInput value={tags} onChange={setTags} aria-label=')
     expect(source).toContain('useTagInput({ value: tags, onChange: setTags })')
     expect(source).toContain('useQuery({ key: [http.baseURL, path, viewer, params]')
     expect(source).toContain('enabled.update((current) => !current)')

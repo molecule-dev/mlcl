@@ -339,7 +339,7 @@ export function afterAddGuidance(
   const core = entry?.implements
   const api = core ?? name
   const command = chalk.cyan(`${CLI_COMMAND} docs ${api}`)
-  const { source: qsSource, quickStart } = selectQuickStart(name, api, installed, registry)
+  const { quickStart } = selectQuickStart(name, api, installed, registry)
   const groups = groupDeclarationsByOwner(declarations, api)
   const formatGroups = (forOmittedQuickStart: boolean): string[] => {
     const rendered: string[] = []
@@ -363,7 +363,7 @@ export function afterAddGuidance(
         : []
       : quickStart
         ? [
-            core && qsSource === core
+            core
               ? t('commands.add.messages.useCoreQuickStart', { core })
               : t('commands.add.messages.quickStart'),
             ...quickStart.split('\n').map((line) => (line ? `    ${line}` : '')),

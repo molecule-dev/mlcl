@@ -755,7 +755,7 @@ export function searchPackages(
       index,
     ) => {
       const isSiblingProvider =
-        index < 4 &&
+        index < 3 &&
         (Boolean(topCategory && hit.category === topCategory) ||
           Boolean(topImplements && implementsTarget === topImplements))
       const includeExports = index < EXPORTS_HITS || isSiblingProvider
@@ -935,22 +935,30 @@ export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CH
   let used = 0
   let depth = 0
   let openJsxTag = false
+  let inDecorator = false
   let lastBalancedLen = 0
   for (const line of lines) {
     const add = (kept.length > 0 ? 1 : 0) + line.length
     if (used + add > maxChars) break
     kept.push(line)
     used += add
-    depth = Math.max(0, depth + lineDelimiterDelta(line))
     const code = stripLineComment(line).trimEnd()
+    if (depth === 0 && /^\s*@[A-Za-z_$]/.test(code)) {
+      inDecorator = true
+    }
+    depth = Math.max(0, depth + lineDelimiterDelta(line))
     if (!openJsxTag && /<[A-Za-z][A-Za-z0-9._-]*(?:\s+[^>]*)?$/.test(code) && !/>$/.test(code)) {
       openJsxTag = true
     } else if (openJsxTag && />/.test(code)) {
       openJsxTag = false
     }
+    if (inDecorator && depth === 0 && /^\s*(?:export\s+)?(?:abstract\s+)?class\b/.test(code)) {
+      inDecorator = false
+    }
     if (
       depth === 0 &&
       !openJsxTag &&
+      !inDecorator &&
       !/[,=:+?&|<]\s*$/.test(code) &&
       !/^\s*return\s*$/.test(code)
     ) {
