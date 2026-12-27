@@ -1194,6 +1194,28 @@ describe('formatCheckReport', () => {
     expect(persistedLog).toContain(unusedWarning!)
   })
 
+  it('surfaces static quality warnings alongside errors when lint fails so callers fix both in one pass', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        scripts: { lint: 'echo "src/index.ts:1:1 error Broken (no-undef)" && exit 1' },
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-auth-ui-react': '1.0.0',
+          '@molecule/app-oauth-buttons-react': '1.0.0',
+          '@molecule/app-oauth-logos-react': '1.0.0',
+        },
+      }),
+      'src/index.ts': "export * from '@molecule/app-ui'\n",
+    })
+    const result = await runCheckLocal(root, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in result) throw new Error(result.error)
+    const step = result.results[0]
+    expect(step.status).toBe('failed')
+    expect(step.buildWarnings?.some((line) => line.includes('@molecule/app-auth-ui-react'))).toBe(
+      true,
+    )
+  })
+
   it('groups extracted errors by cause before applying MAX_REPORTED_ERRORS so distinct error codes surface together', () => {
     const errors = [
       'src/a.ts:1: TS2322 Type string is not assignable',

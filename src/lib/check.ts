@@ -1669,9 +1669,10 @@ async function runStepCapture(
     )
   // Static quality warnings (e.g. unused @molecule/* package lists, unbonded cores) are
   // structured Molecule diagnostics, not raw tool output — keep every warning and its full
-  // package list untruncated in both human and `--json` output, and also write them into
-  // `step.logPath` so reading the log file always shows everything reported.
-  const qualityWarnings = step.kind === 'lint' && !failed ? quality.warnings : []
+  // package list untruncated in both human and `--json` output, even when the lint step also
+  // has errors so callers can fix errors and warnings in one pass instead of discovering
+  // warnings on a second check run. Also write them into `step.logPath`.
+  const qualityWarnings = step.kind === 'lint' ? quality.warnings : []
   const warnings = [...clippedToolWarnings, ...qualityWarnings]
   if (
     step.kind === 'lint' &&
