@@ -21,6 +21,7 @@ import {
   pruneApiRouter,
   pruneBondsIndex,
 } from '../../lib/remove-package.js'
+import { writeResourceClientLint } from '../../lib/resource-client-lint.js'
 import Remove from '../remove.js'
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
@@ -156,6 +157,115 @@ export function setupLocales(): void {
         removed,
       ),
     ).toBeNull()
+
+    // Extra export, aliased export, wrapper logic, or extra statements must NOT match.
+    expect(
+      detectUntouchedResourceFacade(
+        '/proj/api',
+        facadePath,
+        [
+          "export { requestHandlerMap } from '@molecule/api-resource-tag'",
+          'export const customHelper = () => true',
+        ].join('\n'),
+        removed,
+      ),
+    ).toBeNull()
+    expect(
+      detectUntouchedResourceFacade(
+        '/proj/api',
+        facadePath,
+        "export { requestHandlerMap, customExport } from '@molecule/api-resource-tag'\n",
+        removed,
+      ),
+    ).toBeNull()
+    expect(
+      detectUntouchedResourceFacade(
+        '/proj/api',
+        facadePath,
+        "export { requestHandlerMap as tagHandlers } from '@molecule/api-resource-tag'\n",
+        removed,
+      ),
+    ).toBeNull()
+    expect(
+      detectUntouchedResourceFacade(
+        '/proj/api',
+        facadePath,
+        "import { requestHandlerMap } from '@molecule/api-resource-tag'\n",
+        removed,
+      ),
+    ).toBeNull()
+  })
+
+  it('refuses to delete router.use authorization middleware when retained routes exist or options are customized', () => {
+    const protectedWithOptions = `import { Router } from 'express'
+import { authorization } from './Resource/User/index.js'
+import { secret } from '../handlers/secret.js'
+
+export const router = Router()
+
+router.use(authorization.verifyMiddleware({ role: 'admin' }))
+router.get('/private', secret)
+`
+    const blockedCustom = pruneApiRouter(
+      protectedWithOptions,
+      new Set(['User']),
+      new Set(['@molecule/api-resource-user']),
+    )
+    expect(blockedCustom.remainingRefs).toBe(true)
+    expect(blockedCustom.content).toBe(protectedWithOptions)
+
+    const protectedZeroArg = `import { Router } from 'express'
+import { authorization as userAuthorization, requestHandlerMap as User } from './Resource/User/index.js'
+import { secret } from '../handlers/secret.js'
+
+export const router = Router()
+
+router.use(userAuthorization.verifyMiddleware())
+router.get('/users', User.list)
+router.get('/private', secret)
+`
+    const blockedZeroArg = pruneApiRouter(
+      protectedZeroArg,
+      new Set(['User']),
+      new Set(['@molecule/api-resource-user']),
+    )
+    expect(blockedZeroArg.remainingRefs).toBe(true)
+    expect(blockedZeroArg.content).toBe(protectedZeroArg)
+
+    // Custom options alone (even with no other routes) must still block removal.
+    const customOptionsOnly = `import { Router } from 'express'
+import { authorization } from './Resource/User/index.js'
+
+export const router = Router()
+
+router.use(authorization.verifyMiddleware({ role: 'admin' }))
+`
+    const blockedOptionsOnly = pruneApiRouter(
+      customOptionsOnly,
+      new Set(['User']),
+      new Set(['@molecule/api-resource-user']),
+    )
+    expect(blockedOptionsOnly.remainingRefs).toBe(true)
+    expect(blockedOptionsOnly.content).toBe(customOptionsOnly)
+
+    // Zero-arg generated auth gate with zero retained routes/middleware may prune cleanly.
+    const soleResourceRouter = `import { Router } from 'express'
+import { authorization as userAuthorization } from './Resource/User/index.js'
+import { requestHandlerMap as User } from './Resource/User/index.js'
+
+export const router = Router()
+
+router.use(userAuthorization.verifyMiddleware())
+router.get(\`/users\`, User.list)
+`
+    const prunedSole = pruneApiRouter(
+      soleResourceRouter,
+      new Set(['User']),
+      new Set(['@molecule/api-resource-user']),
+    )
+    expect(prunedSole.remainingRefs).toBe(false)
+    expect(prunedSole.content).not.toContain('verifyMiddleware')
+    expect(prunedSole.content).not.toContain('User.list')
   })
 
   it('prunes generated resource imports, route mounts, and header comments from router.ts while preserving user routes', () => {
@@ -822,49 +932,36 @@ router.post(\`/tags\`, Tag.create)
       join(dir, 'app', 'eslint.config.js'),
       `// BEGIN GENERATED RESOURCE CLIENTS
 // prettier-ignore
-const generatedResourceClients = [
-  {
-    "args": [
-      "--package",
-      "@molecule/api-resource-article"
-    ],
-    "clients": [
-      {
-        "path": "src/resources/articles.ts",
-        "routes": [
-          {
-            "path": "/articles",
-            "methods": "GET",
-            "exportName": "useArticles"
-          }
-        ]
-      }
-    ],
-    "uncovered": []
-  },
-  {
-    "args": [
-      "--package",
-      "@molecule/api-resource-tag"
-    ],
-    "clients": [
-      {
-        "path": "src/resources/tags.ts",
-        "routes": [
-          {
-            "path": "/tags",
-            "methods": "GET",
-            "exportName": "useTags"
-          }
-        ]
-      }
-    ],
-    "uncovered": []
-  }
-]
+const generatedResourceClients = []
 // END GENERATED RESOURCE CLIENTS
 export default []
 `,
+    )
+    await writeResourceClientLint(
+      dir,
+      'app',
+      ['--package', '@molecule/api-resource-article'],
+      [
+        {
+          path: 'app/src/resources/articles.ts',
+          routes: [{ path: '/articles', methods: 'GET', exportName: 'useArticles' }],
+        },
+      ],
+      [],
+      ['/articles'],
+    )
+    await writeResourceClientLint(
+      dir,
+      'app',
+      ['--package', '@molecule/api-resource-tag'],
+      [
+        {
+          path: 'app/src/resources/tags.ts',
+          routes: [{ path: '/tags', methods: 'GET', exportName: 'useTags' }],
+        },
+      ],
+      [],
+      ['/tags'],
     )
 
     // 1. User-authored import in api/src/types/contracts.ts MUST still block removal without --force.
@@ -943,5 +1040,64 @@ export default []
     expect(appEslintAfter).toContain('@molecule/api-resource-article')
     expect(existsSync(join(dir, 'app', 'src', 'resources', 'tags.ts'))).toBe(false)
     expect(existsSync(join(dir, 'app', 'src', 'resources', 'articles.ts'))).toBe(true)
+  })
+
+  it('blocks removal and preserves authorization gate when router.use protects a retained private route or facade has custom exports', async () => {
+    const apiPkgPath = join(dir, 'api', 'package.json')
+    const apiPkg = JSON.parse(readFileSync(apiPkgPath, 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    apiPkg.dependencies['@molecule/api-resource-user'] = '1.0.0'
+    apiPkg.dependencies['@molecule/api-resource-tag'] = '1.0.0'
+    writeFileSync(apiPkgPath, `${JSON.stringify(apiPkg, null, 2)}\n`)
+
+    mkdirSync(join(dir, 'api', 'src', 'App', 'Resource', 'User'), { recursive: true })
+    mkdirSync(join(dir, 'api', 'src', 'App', 'Resource', 'Tag'), { recursive: true })
+    writeFileSync(
+      join(dir, 'api', 'src', 'App', 'Resource', 'User', 'index.ts'),
+      "export { requestHandlerMap } from '@molecule/api-resource-user'\nexport { authorization } from '@molecule/api-resource-user'\n",
+    )
+    const routerSource = `import { Router } from 'express'
+import { authorization } from './Resource/User/index.js'
+import { secret } from '../handlers/secret.js'
+
+export const router = Router()
+
+router.use(authorization.verifyMiddleware({ role: 'admin' }))
+router.get('/private', secret)
+`
+    writeFileSync(join(dir, 'api', 'src', 'App', 'router.ts'), routerSource)
+
+    // 1. Removing @molecule/api-resource-user MUST be blocked with src/App/router.ts and keep auth intact.
+    const config = await Config.load(MLCL_ROOT)
+    const authBlockedCmd = new Remove(
+      ['@molecule/api-resource-user', '--no-install', '--no-format'],
+      config,
+    )
+    const authLogs: string[] = []
+    vi.spyOn(authBlockedCmd, 'log').mockImplementation((msg) => {
+      if (typeof msg === 'string') authLogs.push(msg)
+    })
+    await expect(authBlockedCmd.run()).rejects.toThrow()
+    expect(authLogs.join('\n')).toContain('still imported in src/App/router.ts')
+    expect(readFileSync(join(dir, 'api', 'src', 'App', 'router.ts'), 'utf8')).toBe(routerSource)
+    expect(existsSync(join(dir, 'api', 'src', 'App', 'Resource', 'User', 'index.ts'))).toBe(true)
+
+    // 2. Custom facade with an extra export MUST block removal and stay on disk.
+    writeFileSync(
+      join(dir, 'api', 'src', 'App', 'Resource', 'Tag', 'index.ts'),
+      "export { requestHandlerMap } from '@molecule/api-resource-tag'\nexport const customTagHelper = () => 'kept'\n",
+    )
+    const facadeBlockedCmd = new Remove(
+      ['@molecule/api-resource-tag', '--no-install', '--no-format'],
+      config,
+    )
+    const facadeLogs: string[] = []
+    vi.spyOn(facadeBlockedCmd, 'log').mockImplementation((msg) => {
+      if (typeof msg === 'string') facadeLogs.push(msg)
+    })
+    await expect(facadeBlockedCmd.run()).rejects.toThrow()
+    expect(facadeLogs.join('\n')).toContain('still imported in src/App/Resource/Tag/index.ts')
+    expect(existsSync(join(dir, 'api', 'src', 'App', 'Resource', 'Tag', 'index.ts'))).toBe(true)
   })
 })

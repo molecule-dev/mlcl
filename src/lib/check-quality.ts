@@ -236,6 +236,736 @@ function stripCommentsPreservingLines(source: string): string {
 
 const TEST_FILE_RE = /\.(?:test|spec)\.[cm]?[jt]sx?$/
 const TEST_HELPER_DIR_RE = /(?:^|\/)(?:__tests__|tests|test-utils)\//
+const STATIC_CONTENT_FILE_RE = /^(?:lib\/)?(?:content|markdown|posts|articles)(?:[./_-]|$)/i
+const PRERENDERED_STATIC_HTML_RE =
+  /^(?:(post|block|piece|section|article|page)\??\.html|renderedHtml|sanitizedHtml|markdownHtml)$/
+
+function hasUnsafeMarkdownSanitize(src: string): boolean {
+  return /\bsanitize\s*:\s*false\b/.test(src)
+}
+
+function usesSafeMarkdownBond(src: string): boolean {
+  return (
+    /@molecule\/app-markdown(?:-marked)?\b/.test(src) &&
+    /(?:\b(?:render|parseMarkdownBlocks|sanitize)\s*\(|\bsanitize\s*:\s*true\b)/.test(src) &&
+    !hasUnsafeMarkdownSanitize(src)
+  )
+}
+
+function findMatchingDelimiter(
+  src: string,
+  openIdx: number,
+  openCh: string,
+  closeCh: string,
+): number {
+  let depth = 0
+  let quote: string | null = null
+  const tmplExprBraceDepth: number[] = []
+  for (let i = openIdx; i < src.length; i++) {
+    const ch = src[i]
+    if (quote === "'" || quote === '"') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (quote === '`') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === '`') {
+        quote = null
+        continue
+      }
+      if (ch === '$' && src[i + 1] === '{') {
+        tmplExprBraceDepth.push(1)
+        quote = null
+        i++
+        continue
+      }
+      continue
+    }
+    if (tmplExprBraceDepth.length > 0) {
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch
+        continue
+      }
+      if (ch === '{') {
+        tmplExprBraceDepth[tmplExprBraceDepth.length - 1]++
+        continue
+      }
+      if (ch === '}') {
+        tmplExprBraceDepth[tmplExprBraceDepth.length - 1]--
+        if (tmplExprBraceDepth[tmplExprBraceDepth.length - 1] === 0) {
+          tmplExprBraceDepth.pop()
+          quote = '`'
+        }
+        continue
+      }
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === openCh) depth++
+    else if (ch === closeCh) {
+      depth--
+      if (depth === 0) return i
+    }
+  }
+  return -1
+}
+
+function stripOuterParens(raw: string): string {
+  let s = raw.trim()
+  while (s.startsWith('(') && findMatchingDelimiter(s, 0, '(', ')') === s.length - 1) {
+    s = s.slice(1, -1).trim()
+  }
+  return s
+}
+
+function normalizeHtmlExpr(raw: string): string {
+  let s = stripOuterParens(raw)
+  const strippedFallback = s.replace(/\s*(?:\?\?|\|\|)\s*(?:''|""|``)\s*$/, '').trim()
+  if (strippedFallback !== s) s = stripOuterParens(strippedFallback)
+  return s
+}
+
+function hasTopLevelConcatOrTemplateInterp(raw: string): boolean {
+  const s = stripOuterParens(raw)
+  if (!s) return false
+  if (/^String\s*\(/.test(s)) return true
+  let depth = 0
+  let quote: string | null = null
+  const tmplExprBraceDepth: number[] = []
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    if (quote === "'" || quote === '"') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (quote === '`') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === '`') {
+        quote = null
+        continue
+      }
+      if (ch === '$' && s[i + 1] === '{') {
+        if (depth === 0) return true
+        tmplExprBraceDepth.push(1)
+        quote = null
+        i++
+        continue
+      }
+      continue
+    }
+    if (tmplExprBraceDepth.length > 0) {
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch
+        continue
+      }
+      if (ch === '{') {
+        tmplExprBraceDepth[tmplExprBraceDepth.length - 1]++
+        continue
+      }
+      if (ch === '}') {
+        tmplExprBraceDepth[tmplExprBraceDepth.length - 1]--
+        if (tmplExprBraceDepth[tmplExprBraceDepth.length - 1] === 0) {
+          tmplExprBraceDepth.pop()
+          quote = '`'
+        }
+        continue
+      }
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth++
+    else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1)
+    else if (depth === 0 && ch === '+') return true
+  }
+  return false
+}
+
+function extractMarkdownBindings(stripped: string): Set<string> {
+  const bindings = new Set<string>()
+  const importRe =
+    /\bimport\s+([\s\S]{1,240}?)\s+from\s+['"]@molecule\/app-markdown(?:-marked)?['"]/g
+  let m: RegExpExecArray | null
+  while ((m = importRe.exec(stripped)) !== null) {
+    const clause = m[1].trim()
+    const braceMatch = /\{([^}]*)\}/.exec(clause)
+    if (braceMatch) {
+      for (const part of braceMatch[1].split(',')) {
+        const cleaned = part.replace(/^\s*type\s+/, '').trim()
+        if (!cleaned) continue
+        const asMatch = /^[A-Za-z_$][\w$]*\s+as\s+([A-Za-z_$][\w$]*)$/.exec(cleaned)
+        if (asMatch) bindings.add(asMatch[1])
+        else if (/^[A-Za-z_$][\w$]*$/.test(cleaned)) bindings.add(cleaned)
+      }
+    }
+    const nsMatch = /\*\s+as\s+([A-Za-z_$][\w$]*)/.exec(clause)
+    if (nsMatch) bindings.add(nsMatch[1])
+    const defMatch = /^([A-Za-z_$][\w$]*)(?:\s*,|\s*$)/.exec(clause)
+    if (defMatch && defMatch[1] !== 'type') bindings.add(defMatch[1])
+  }
+  return bindings
+}
+
+interface SafeHtmlCheckContext {
+  hasDomPurifyDep: boolean
+  hasMarkdownDep: boolean
+  importsMarkdownPkg: boolean
+  markdownBindings: Set<string>
+}
+
+type SafeExprKind = 'string' | 'markdown' | 'blocks' | 'htmlObj'
+
+function isDirectSafeHtmlCall(rawExpr: string, ctx: SafeHtmlCheckContext): SafeExprKind | null {
+  const expr = normalizeHtmlExpr(rawExpr)
+  if (!expr || hasTopLevelConcatOrTemplateInterp(expr) || hasUnsafeMarkdownSanitize(expr)) {
+    return null
+  }
+  const matchCall = (prefixRe: RegExp): { suffix: string; groups: RegExpExecArray } | null => {
+    const m = prefixRe.exec(expr)
+    if (!m) return null
+    const openParen = m[0].length - 1
+    const closeParen = findMatchingDelimiter(expr, openParen, '(', ')')
+    if (closeParen === -1) return null
+    return { suffix: expr.slice(closeParen + 1).trim(), groups: m }
+  }
+  if (ctx.hasDomPurifyDep) {
+    const dp = matchCall(/^(?:DOMPurify|dompurify)\s*\.\s*sanitize\s*\(/)
+    if (dp && dp.suffix === '') return 'string'
+  }
+  const sh = matchCall(/^sanitizeHtml\s*\(/)
+  if (sh && sh.suffix === '') return 'string'
+
+  const pmb = matchCall(/^parseMarkdownBlocks\s*\(/)
+  if (pmb) {
+    if (pmb.suffix === '') return 'blocks'
+    if (/^(?:\?\.\[[^\]]+\]|\[[^\]]+\])?\??\.html$/.test(pmb.suffix)) return 'string'
+  }
+  const rm = matchCall(/^renderMarkdown\s*\(/)
+  if (rm) {
+    if (rm.suffix === '') return 'markdown'
+    if (/^\??\.html$/.test(rm.suffix)) return 'string'
+  }
+  if (ctx.hasMarkdownDep || ctx.importsMarkdownPkg) {
+    const reqProv = matchCall(/^(?:requireProvider|getProvider)\s*\(\s*\)\s*\.\s*render\s*\(/)
+    if (reqProv) {
+      if (reqProv.suffix === '') return 'markdown'
+      if (/^\??\.html$/.test(reqProv.suffix)) return 'string'
+    }
+    const objRender = matchCall(/^([A-Za-z_$][\w$]*)\s*\.\s*render\s*\(/)
+    if (objRender) {
+      const ident = objRender.groups[1]
+      if (
+        ctx.markdownBindings.has(ident) ||
+        /^(?:markdown|md|markdownProvider|mdProvider|markdownRenderer)$/i.test(ident)
+      ) {
+        if (objRender.suffix === '') return 'markdown'
+        if (/^\??\.html$/.test(objRender.suffix)) return 'string'
+      }
+    }
+    if (ctx.markdownBindings.has('render')) {
+      const bareRender = matchCall(/^render\s*\(/)
+      if (bareRender) {
+        if (bareRender.suffix === '') return 'markdown'
+        if (/^\??\.html$/.test(bareRender.suffix)) return 'string'
+      }
+    }
+  }
+  return null
+}
+
+function readExpressionEnd(src: string, startIdx: number): number {
+  let depth = 0
+  let quote: string | null = null
+  const tmplExprBraceDepth: number[] = []
+  for (let i = startIdx; i < src.length; i++) {
+    const ch = src[i]
+    if (quote === "'" || quote === '"') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (quote === '`') {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === '`') {
+        quote = null
+        continue
+      }
+      if (ch === '$' && src[i + 1] === '{') {
+        tmplExprBraceDepth.push(1)
+        quote = null
+        i++
+        continue
+      }
+      continue
+    }
+    if (tmplExprBraceDepth.length > 0) {
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch
+        continue
+      }
+      if (ch === '{') {
+        tmplExprBraceDepth[tmplExprBraceDepth.length - 1]++
+        continue
+      }
+      if (ch === '}') {
+        tmplExprBraceDepth[tmplExprBraceDepth.length - 1]--
+        if (tmplExprBraceDepth[tmplExprBraceDepth.length - 1] === 0) {
+          tmplExprBraceDepth.pop()
+          quote = '`'
+        }
+        continue
+      }
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') {
+      depth++
+      continue
+    }
+    if (ch === ')' || ch === ']' || ch === '}') {
+      if (depth === 0) return i
+      depth--
+      continue
+    }
+    if (depth === 0) {
+      if (ch === ';' || ch === ',') return i
+      if (ch === '\n') {
+        const beforeNl = src.slice(startIdx, i).trimEnd()
+        const rest = src.slice(i + 1).trimStart()
+        const continuesBefore = /(?:[+\-?:,=]|&&|\|\||\?\?|=>|\?\.|\.)\s*$/.test(beforeNl)
+        const continuesAfter = /^(?:\.(?!\.\.)|\?\.|[?:+)]|&&|\|\||\?\?)/.test(rest)
+        if (!continuesBefore && !continuesAfter) return i
+      }
+    }
+  }
+  return src.length
+}
+
+function splitTopLevelFirstArg(argsText: string): string {
+  let depth = 0
+  let quote: string | null = null
+  for (let i = 0; i < argsText.length; i++) {
+    const ch = argsText[i]
+    if (quote) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth++
+    else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1)
+    else if (depth === 0 && ch === ',') return argsText.slice(0, i).trim()
+  }
+  return argsText.trim()
+}
+
+function splitTopLevelTernary(expr: string): [string, string] | null {
+  let depth = 0
+  let quote: string | null = null
+  let qIdx = -1
+  let nestedTernary = 0
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i]
+    if (quote) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth++
+    else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1)
+    else if (depth === 0) {
+      if (ch === '?' && expr[i + 1] !== '?' && expr[i + 1] !== '.') {
+        if (qIdx === -1) qIdx = i
+        else nestedTernary++
+      } else if (ch === ':' && qIdx !== -1) {
+        if (nestedTernary === 0) {
+          return [expr.slice(qIdx + 1, i).trim(), expr.slice(i + 1).trim()]
+        }
+        nestedTernary--
+      }
+    }
+  }
+  return null
+}
+
+function isNeutralEmptyLiteral(raw: string): boolean {
+  const s = stripOuterParens(raw)
+  return s === "''" || s === '""' || s === '``' || s === 'null' || s === 'undefined'
+}
+
+function classifySafeExpr(
+  rawExpr: string,
+  ctx: SafeHtmlCheckContext,
+  safeVars: ReadonlySet<string>,
+  safeRenderObjects: ReadonlySet<string>,
+  safeBlockArrays: ReadonlySet<string>,
+  depthLimit = 0,
+): SafeExprKind | null {
+  if (depthLimit > 4) return null
+  const expr = normalizeHtmlExpr(rawExpr)
+  if (!expr || hasTopLevelConcatOrTemplateInterp(expr) || hasUnsafeMarkdownSanitize(expr)) {
+    return null
+  }
+  const direct = isDirectSafeHtmlCall(expr, ctx)
+  if (direct) return direct
+
+  if (expr.startsWith('{') && expr.endsWith('}')) {
+    const innerObj = expr.slice(1, -1).trim()
+    const htmlProp = /^__html\s*:\s*([\s\S]+?)(?:,\s*)?$/.exec(innerObj)
+    if (htmlProp) {
+      const innerKind = classifySafeExpr(
+        htmlProp[1],
+        ctx,
+        safeVars,
+        safeRenderObjects,
+        safeBlockArrays,
+        depthLimit + 1,
+      )
+      if (innerKind === 'string' || innerKind === 'markdown') return 'htmlObj'
+    }
+    return null
+  }
+
+  const memoMatch = /^(?:React\s*\.\s*)?useMemo\s*\(/.exec(expr)
+  if (memoMatch) {
+    const openParen = memoMatch[0].length - 1
+    const closeParen = findMatchingDelimiter(expr, openParen, '(', ')')
+    if (closeParen === expr.length - 1) {
+      const cb = splitTopLevelFirstArg(expr.slice(openParen + 1, closeParen))
+      const arrowHead = /^(?:\(\s*\)\s*=>|function\s*\(\s*\))\s*/.exec(cb)
+      if (arrowHead) {
+        const body = cb.slice(arrowHead[0].length).trim()
+        if (body.startsWith('{') && findMatchingDelimiter(body, 0, '{', '}') === body.length - 1) {
+          const stmts = body.slice(1, -1)
+          const retRe = /\breturn\b/g
+          let rm: RegExpExecArray | null
+          let foundSafe: SafeExprKind | null = null
+          while ((rm = retRe.exec(stmts)) !== null) {
+            const retStart = rm.index + rm[0].length
+            const retEnd = readExpressionEnd(stmts, retStart)
+            const retExpr = stmts.slice(retStart, retEnd).trim()
+            if (!retExpr || isNeutralEmptyLiteral(retExpr)) continue
+            const rk = classifySafeExpr(
+              retExpr,
+              ctx,
+              safeVars,
+              safeRenderObjects,
+              safeBlockArrays,
+              depthLimit + 1,
+            )
+            if (!rk) return null
+            foundSafe = rk
+          }
+          return foundSafe
+        }
+        return classifySafeExpr(
+          body,
+          ctx,
+          safeVars,
+          safeRenderObjects,
+          safeBlockArrays,
+          depthLimit + 1,
+        )
+      }
+    }
+    return null
+  }
+
+  const ternary = splitTopLevelTernary(expr)
+  if (ternary) {
+    const [thenBranch, elseBranch] = ternary
+    const thenNeutral = isNeutralEmptyLiteral(thenBranch)
+    const elseNeutral = isNeutralEmptyLiteral(elseBranch)
+    const thenKind = thenNeutral
+      ? null
+      : classifySafeExpr(
+          thenBranch,
+          ctx,
+          safeVars,
+          safeRenderObjects,
+          safeBlockArrays,
+          depthLimit + 1,
+        )
+    const elseKind = elseNeutral
+      ? null
+      : classifySafeExpr(
+          elseBranch,
+          ctx,
+          safeVars,
+          safeRenderObjects,
+          safeBlockArrays,
+          depthLimit + 1,
+        )
+    if ((thenNeutral || thenKind) && (elseNeutral || elseKind)) {
+      return thenKind ?? elseKind
+    }
+    return null
+  }
+
+  if (/^[A-Za-z_$][\w$]*$/.test(expr)) {
+    if (safeRenderObjects.has(expr)) return 'markdown'
+    if (safeVars.has(expr)) return 'string'
+    if (safeBlockArrays.has(expr)) return 'blocks'
+    return null
+  }
+  const propHtml = /^([A-Za-z_$][\w$]*)\??\.html$/.exec(expr)
+  if (propHtml && safeRenderObjects.has(propHtml[1])) return 'string'
+  const indexedHtml = /^([A-Za-z_$][\w$]*)(?:\?\.\[[^\]]+\]|\[[^\]]+\])\??\.html$/.exec(expr)
+  if (indexedHtml && safeBlockArrays.has(indexedHtml[1])) return 'string'
+  return null
+}
+
+function collectSafeLocalHtmlBindings(
+  stripped: string,
+  ctx: SafeHtmlCheckContext,
+): {
+  safeVars: Set<string>
+  safeRenderObjects: Set<string>
+  safeBlockArrays: Set<string>
+  safeHtmlObjs: Set<string>
+  taintedVars: Set<string>
+  spoofedStaticObjs: Set<string>
+} {
+  const safeVars = new Set<string>()
+  const safeRenderObjects = new Set<string>()
+  const safeBlockArrays = new Set<string>()
+  const safeHtmlObjs = new Set<string>()
+  const taintedVars = new Set<string>()
+  const spoofedStaticObjs = new Set<string>()
+  const mutableVars = new Set<string>()
+
+  interface BindingDecl {
+    kind: 'ident' | 'destructuredHtml'
+    name: string
+    rhs: string
+    isMutable: boolean
+  }
+  const decls: BindingDecl[] = []
+
+  const simpleDeclRe =
+    /\b(const|let|var)\s+([A-Za-z_$][\w$]*)(?:\s*:\s*(?:[^=;\n]|=>)+)?\s*=(?![=>])/g
+  let m: RegExpExecArray | null
+  while ((m = simpleDeclRe.exec(stripped)) !== null) {
+    const isMutable = m[1] !== 'const'
+    const name = m[2]
+    if (isMutable) mutableVars.add(name)
+    const rhsStart = m.index + m[0].length
+    const rhsEnd = readExpressionEnd(stripped, rhsStart)
+    const rhs = stripped.slice(rhsStart, rhsEnd).trim()
+    decls.push({ kind: 'ident', name, rhs, isMutable })
+  }
+
+  const destructDeclRe = /\b(const|let|var)\s*\{([^}]+)\}(?:\s*:\s*(?:[^=;\n]|=>)+)?\s*=(?![=>])/g
+  while ((m = destructDeclRe.exec(stripped)) !== null) {
+    const isMutable = m[1] !== 'const'
+    const rhsStart = m.index + m[0].length
+    const rhsEnd = readExpressionEnd(stripped, rhsStart)
+    const rhs = stripped.slice(rhsStart, rhsEnd).trim()
+    for (const part of m[2].split(',')) {
+      const cleaned = part.trim()
+      const aliasMatch = /^html(?:\s*:\s*([A-Za-z_$][\w$]*))?(?:\s*=.*)?$/.exec(cleaned)
+      if (aliasMatch) {
+        const localName = aliasMatch[1] ?? 'html'
+        if (isMutable) mutableVars.add(localName)
+        decls.push({ kind: 'destructuredHtml', name: localName, rhs, isMutable })
+      }
+    }
+  }
+
+  const reassignments: Array<{ name: string; rhs: string }> = []
+  if (mutableVars.size > 0) {
+    const assignRe = /(?<![.\w$])([A-Za-z_$][\w$]*)\s*=(?![=>])/g
+    while ((m = assignRe.exec(stripped)) !== null) {
+      const name = m[1]
+      if (!mutableVars.has(name)) continue
+      const before = stripped.slice(Math.max(0, m.index - 16), m.index)
+      if (/\b(?:const|let|var)\s+$/.test(before)) continue
+      const rhsStart = m.index + m[0].length
+      const rhsEnd = readExpressionEnd(stripped, rhsStart)
+      const rhs = stripped.slice(rhsStart, rhsEnd).trim()
+      reassignments.push({ name, rhs })
+    }
+  }
+
+  for (let pass = 0; pass < 2; pass++) {
+    for (const d of decls) {
+      if (taintedVars.has(d.name)) continue
+      const kind = classifySafeExpr(d.rhs, ctx, safeVars, safeRenderObjects, safeBlockArrays)
+      if (d.kind === 'destructuredHtml') {
+        if (kind === 'markdown') safeVars.add(d.name)
+      } else if (kind === 'string') {
+        safeVars.add(d.name)
+      } else if (kind === 'markdown') {
+        safeVars.add(d.name)
+        safeRenderObjects.add(d.name)
+      } else if (kind === 'blocks') {
+        safeBlockArrays.add(d.name)
+      } else if (kind === 'htmlObj') {
+        safeHtmlObjs.add(d.name)
+      }
+    }
+    for (const r of reassignments) {
+      if (taintedVars.has(r.name) || isNeutralEmptyLiteral(r.rhs)) continue
+      const kind = classifySafeExpr(r.rhs, ctx, safeVars, safeRenderObjects, safeBlockArrays)
+      if (kind === 'string') safeVars.add(r.name)
+      else if (kind === 'markdown') {
+        safeVars.add(r.name)
+        safeRenderObjects.add(r.name)
+      } else if (kind === 'blocks') safeBlockArrays.add(r.name)
+      else if (kind === 'htmlObj') safeHtmlObjs.add(r.name)
+    }
+  }
+
+  // Mark any variable with an unsafe declaration or reassignment as tainted so a
+  // later unsafe value or shadowed static name cannot slip through.
+  for (const d of decls) {
+    if (d.isMutable && isNeutralEmptyLiteral(d.rhs)) continue
+    const kind = classifySafeExpr(d.rhs, ctx, safeVars, safeRenderObjects, safeBlockArrays)
+    const isSafeDecl = d.kind === 'destructuredHtml' ? kind === 'markdown' : kind !== null
+    if (!isSafeDecl) {
+      if (
+        d.kind === 'ident' &&
+        /^(?:post|block|piece|section|article|page)$/.test(d.name) &&
+        d.rhs.startsWith('{') &&
+        /\bhtml\s*:/.test(d.rhs)
+      ) {
+        spoofedStaticObjs.add(d.name)
+      }
+      taintedVars.add(d.name)
+      safeVars.delete(d.name)
+      safeRenderObjects.delete(d.name)
+      safeBlockArrays.delete(d.name)
+      safeHtmlObjs.delete(d.name)
+    }
+  }
+  for (const r of reassignments) {
+    if (isNeutralEmptyLiteral(r.rhs)) continue
+    const kind = classifySafeExpr(r.rhs, ctx, safeVars, safeRenderObjects, safeBlockArrays)
+    if (!kind) {
+      taintedVars.add(r.name)
+      safeVars.delete(r.name)
+      safeRenderObjects.delete(r.name)
+      safeBlockArrays.delete(r.name)
+      safeHtmlObjs.delete(r.name)
+    }
+  }
+
+  // Track `.map((block) => ...)` / `.forEach((block) => ...)` over parseMarkdownBlocks(...)
+  const mapSources = [
+    'parseMarkdownBlocks\\s*\\([^)]*\\)',
+    ...[...safeBlockArrays].map((b) => `\\b${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+  ]
+  const blockMapRe = new RegExp(
+    `(?:${mapSources.join('|')})\\s*\\.(?:map|forEach)\\s*\\(\\s*\\(\\s*(?:([A-Za-z_$][\\w$]*)|\\{([^}]+)\\})`,
+    'g',
+  )
+  while ((m = blockMapRe.exec(stripped)) !== null) {
+    if (m[1] && !taintedVars.has(m[1])) {
+      safeRenderObjects.add(m[1])
+    } else if (m[2]) {
+      for (const part of m[2].split(',')) {
+        const aliasMatch = /^html(?:\s*:\s*([A-Za-z_$][\w$]*))?(?:\s*=.*)?$/.exec(part.trim())
+        if (aliasMatch) {
+          const localName = aliasMatch[1] ?? 'html'
+          if (!taintedVars.has(localName)) safeVars.add(localName)
+        }
+      }
+    }
+  }
+
+  return {
+    safeVars,
+    safeRenderObjects,
+    safeBlockArrays,
+    safeHtmlObjs,
+    taintedVars,
+    spoofedStaticObjs,
+  }
+}
+
+function extractDangerouslySetInnerHtmlSinks(
+  stripped: string,
+): Array<{ index: number; expr: string; isObjectProp: boolean }> {
+  const sinks: Array<{ index: number; expr: string; isObjectProp: boolean }> = []
+  const re = /\bdangerouslySetInnerHTML\b/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(stripped)) !== null) {
+    let pos = m.index + m[0].length
+    while (pos < stripped.length && /\s/.test(stripped[pos])) pos++
+    const sep = stripped[pos]
+    if (sep !== '=' && sep !== ':') continue
+    pos++
+    while (pos < stripped.length && /\s/.test(stripped[pos])) pos++
+    if (stripped[pos] !== '{') continue
+    const closeIdx = findMatchingDelimiter(stripped, pos, '{', '}')
+    if (closeIdx === -1) {
+      sinks.push({ index: m.index, expr: '', isObjectProp: false })
+      continue
+    }
+    const inner = stripped.slice(pos + 1, closeIdx).trim()
+    if (sep === ':') {
+      if (/^__html\s*:\s*string\s*;?$/.test(inner)) continue
+      const htmlProp = /^__html\s*:\s*([\s\S]+?)(?:,\s*)?$/.exec(inner)
+      sinks.push({
+        index: m.index,
+        expr: htmlProp ? htmlProp[1].trim() : inner,
+        isObjectProp: !htmlProp,
+      })
+    } else if (inner.startsWith('{') && inner.endsWith('}')) {
+      const objBody = inner.slice(1, -1).trim()
+      const htmlProp = /^__html\s*:\s*([\s\S]+?)(?:,\s*)?$/.exec(objBody)
+      sinks.push({
+        index: m.index,
+        expr: htmlProp ? htmlProp[1].trim() : objBody,
+        isObjectProp: !htmlProp,
+      })
+    } else {
+      sinks.push({ index: m.index, expr: inner, isObjectProp: true })
+    }
+  }
+  return sinks
+}
 
 /**
  * Resolve which non-test helper files in `candidates` are transitively imported
@@ -337,7 +1067,14 @@ export interface StaticQualityResult {
  * @returns Blocking `errors` and actionable `warnings` (`path:line: message`).
  */
 export function runStaticQualityChecks(root: string, dir: string): StaticQualityResult {
-  const { all: deps, runtime: runtimeDeps, hasManifest, isStatic } = readPackageManifest(dir)
+  const {
+    all: deps,
+    runtime: runtimeDeps,
+    hasManifest,
+    isStatic: dirIsStatic,
+  } = readPackageManifest(dir)
+  const rootManifest = dir !== root ? readPackageManifest(root) : null
+  const isStatic = dirIsStatic || Boolean(rootManifest?.isStatic)
   const hasMoleculeUi = deps.has('@molecule/app-ui')
   const hasMoleculeReact = deps.has('@molecule/app-react')
   const hasMoleculeApi = [...deps].some((d) => d.startsWith('@molecule/api-'))
@@ -359,8 +1096,36 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   const inScope = (file: string): boolean => !scoped || scoped.has(resolve(file))
 
   const srcDir = join(dir, 'src')
-  const codeFiles = walkFiles(srcDir, (_, name) => /\.[cm]?[jt]sx?$/.test(name)).filter(inScope)
+  const allSrcFiles = walkFiles(srcDir, (_, name) => /\.[cm]?[jt]sx?$/.test(name))
+  const codeFiles = allSrcFiles.filter(inScope)
   const scannedTestFiles: Array<{ file: string; stripped: string }> = []
+
+  const hasStaticMarkdownDep =
+    deps.has('@molecule/app-markdown-marked') || deps.has('@molecule/app-markdown')
+  const staticPipelineSources: string[] = []
+  if (isStatic && hasStaticMarkdownDep) {
+    for (const f of allSrcFiles) {
+      const r = relative(srcDir, f).replace(/\\/g, '/')
+      if (TEST_FILE_RE.test(f) || TEST_HELPER_DIR_RE.test(r)) continue
+      if (!STATIC_CONTENT_FILE_RE.test(r)) continue
+      staticPipelineSources.push(stripCommentsPreservingLines(readFileSync(f, 'utf8')))
+    }
+    for (const pluginName of [
+      'vite-content-plugin.ts',
+      'vite-content-plugin.js',
+      'vite-content-plugin.mjs',
+    ]) {
+      const pluginPath = join(dir, pluginName)
+      if (existsSync(pluginPath)) {
+        staticPipelineSources.push(stripCommentsPreservingLines(readFileSync(pluginPath, 'utf8')))
+      }
+    }
+  }
+  const hasStaticContentMarkdown =
+    isStatic &&
+    hasStaticMarkdownDep &&
+    staticPipelineSources.some((src) => usesSafeMarkdownBond(src)) &&
+    !staticPipelineSources.some((src) => hasUnsafeMarkdownSanitize(src))
 
   for (const file of codeFiles) {
     const raw = readFileSync(file, 'utf8')
@@ -811,23 +1576,64 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           'Awaiting inside finally before a state reset leaves buttons stuck disabled if the awaited call rejects — reset pending state before awaiting refetch() or inside an inner finally.',
         )
       }
-      const dsihMatch = /dangerouslySetInnerHTML/.exec(stripped)
-      if (dsihMatch && deps.has('@molecule/app-markdown-react-markdown')) {
-        reportError(
-          file,
-          lineAt(stripped, dsihMatch.index),
-          "Avoid dangerouslySetInnerHTML when @molecule/app-markdown-react-markdown is installed — render Markdown safely as React elements with <MarkdownContent markdown={...} /> imported from '../bonds/index.js' (or '@molecule/app-markdown-react-markdown').",
-        )
-      } else if (
-        dsihMatch &&
-        !(isStatic && deps.has('@molecule/app-markdown-marked')) &&
-        (!/DOMPurify\.sanitize\s*\(/.test(stripped) || !deps.has('dompurify'))
-      ) {
-        reportError(
-          file,
-          lineAt(stripped, dsihMatch.index),
-          'Avoid dangerouslySetInnerHTML without explicit DOMPurify.sanitize(...) (with dompurify >= 3.5.1 in package.json) — prefer safe React rendering (e.g. <MarkdownContent /> or <ReactMarkdown remarkPlugins={[remarkGfm]}> without rehype-raw).',
-        )
+      const dsihSinks = extractDangerouslySetInnerHtmlSinks(stripped)
+      if (dsihSinks.length > 0) {
+        if (deps.has('@molecule/app-markdown-react-markdown')) {
+          reportError(
+            file,
+            lineAt(stripped, dsihSinks[0].index),
+            "Avoid dangerouslySetInnerHTML when @molecule/app-markdown-react-markdown is installed (rule: safe-html). Fix: render Markdown safely as React elements with <MarkdownContent markdown={...} /> imported from '../bonds/index.js' (or '@molecule/app-markdown-react-markdown').",
+          )
+        } else if (hasUnsafeMarkdownSanitize(stripped)) {
+          reportError(
+            file,
+            lineAt(stripped, dsihSinks[0].index),
+            'Avoid dangerouslySetInnerHTML when markdown sanitization is disabled with sanitize: false (rule: safe-html). Fix: remove sanitize: false so Markdown HTML stays sanitized, or sanitize with DOMPurify.sanitize(...) (with dompurify >= 3.5.1 in package.json).',
+          )
+        } else {
+          const safeHtmlCtx: SafeHtmlCheckContext = {
+            hasDomPurifyDep: deps.has('dompurify') || deps.has('isomorphic-dompurify'),
+            hasMarkdownDep: hasStaticMarkdownDep,
+            importsMarkdownPkg: /@molecule\/app-markdown(?:-marked)?\b/.test(stripped),
+            markdownBindings: extractMarkdownBindings(stripped),
+          }
+          const bindings = collectSafeLocalHtmlBindings(stripped, safeHtmlCtx)
+          for (const sink of dsihSinks) {
+            const expr = normalizeHtmlExpr(sink.expr)
+            let isSafe = false
+            if (expr && !hasTopLevelConcatOrTemplateInterp(sink.expr)) {
+              if (sink.isObjectProp) {
+                isSafe = bindings.safeHtmlObjs.has(expr)
+              } else {
+                const kind = classifySafeExpr(
+                  expr,
+                  safeHtmlCtx,
+                  bindings.safeVars,
+                  bindings.safeRenderObjects,
+                  bindings.safeBlockArrays,
+                )
+                if (kind === 'string' || kind === 'markdown') {
+                  isSafe = true
+                } else if (hasStaticContentMarkdown) {
+                  const staticField = PRERENDERED_STATIC_HTML_RE.exec(expr)
+                  if (staticField) {
+                    const objName = staticField[1]
+                    isSafe = objName
+                      ? !bindings.spoofedStaticObjs.has(objName)
+                      : !bindings.taintedVars.has(expr)
+                  }
+                }
+              }
+            }
+            if (!isSafe) {
+              reportError(
+                file,
+                lineAt(stripped, sink.index),
+                'Avoid dangerouslySetInnerHTML without per-sink verified sanitization (rule: safe-html). Fix: pass a direct DOMPurify.sanitize(...) call (with dompurify >= 3.5.1 in package.json) or a sanitized @molecule/app-markdown render result without sanitize: false or raw string interpolation, or render safe React elements (<MarkdownContent />).',
+              )
+            }
+          }
+        }
       }
       if (
         /from\s+['"]rehype-raw['"]/.test(stripped) &&
@@ -2884,31 +3690,25 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             }
             const afterSpan = afterWindow.slice(0, last401Index)
             const beforeSpan = combinedForLogout.slice(Math.max(0, start - 400), start)
+            const postReplaysRequest =
+              /(?:\.(?:get|post|put|patch|delete|request)\s*(?:<[^>]*>)?\s*\(|\bfetch\s*\(|\bsupertest\s*\()/.test(
+                afterSpan,
+              )
+            if (!postReplaysRequest) continue
             const postPassesCredential =
               /(?:authorization|bearer|token|cookie|headers|authHeaders)/i.test(afterSpan) ||
               /\bcreateClient\s*\(\s*\{[\s\S]{0,160}?\b(?:headers|authorization|bearer|cookie|token)\b/i.test(
                 afterSpan,
               )
-            const preBuildsCredentialClient =
-              /\bcreateClient\s*\(\s*\{[\s\S]{0,200}?\b(?:headers|authorization|bearer|cookie)\b/i.test(
-                beforeSpan,
-              ) ||
-              /\b(?:headers|authHeaders)\s*[:=]\s*\{[\s\S]{0,160}?\b(?:authorization|cookie)\b/i.test(
-                beforeSpan,
-              ) ||
-              /\b(?:authorization|cookie)\s*:\s*(?:`Bearer|\S)/i.test(beforeSpan) ||
-              /\b(?:getCookies\s*\(\s*\)|setCookies|headers\.get\s*\(\s*['"]set-cookie['"]\s*\))/i.test(
-                beforeSpan,
-              )
-            const postReplaysRequest =
-              /(?:\.(?:get|post|put|patch|delete|request)\s*(?:<[^>]*>)?\s*\(|\bfetch\s*\()/.test(
-                afterSpan,
-              )
-            let preClientUsedAfter = true
-            if (!postPassesCredential && preBuildsCredentialClient) {
+            let preClientUsedAfter = false
+            if (!postPassesCredential) {
               const clientDeclRe =
                 /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[^;\n]*\bcreateClient\s*\(\s*\{[\s\S]{0,200}?\b(?:headers|authorization|bearer|cookie)\b/gi
-              const declaredClients = [...beforeSpan.matchAll(clientDeclRe)].map((d) => d[1])
+              const setCookieClientRe = /\b([A-Za-z_$][\w$]*)\s*\.\s*setCookies\s*\(/gi
+              const declaredClients = [
+                ...[...beforeSpan.matchAll(clientDeclRe)].map((d) => d[1]),
+                ...[...beforeSpan.matchAll(setCookieClientRe)].map((d) => d[1]),
+              ]
               if (declaredClients.length > 0) {
                 preClientUsedAfter = declaredClients.some((clientName) =>
                   new RegExp(`\\b${clientName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\.`).test(
@@ -2916,11 +3716,20 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
                   ),
                 )
               }
+              if (!preClientUsedAfter) {
+                const optsDeclRe =
+                  /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\{[\s\S]{0,160}?\b(?:authorization|cookie)\b/gi
+                const declaredOpts = [...beforeSpan.matchAll(optsDeclRe)].map((d) => d[1])
+                if (declaredOpts.length > 0) {
+                  preClientUsedAfter = declaredOpts.some((optName) =>
+                    new RegExp(`\\b${optName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(
+                      afterSpan,
+                    ),
+                  )
+                }
+              }
             }
-            if (
-              postPassesCredential ||
-              (preBuildsCredentialClient && postReplaysRequest && preClientUsedAfter)
-            ) {
+            if (postReplaysRequest && (postPassesCredential || preClientUsedAfter)) {
               hasLogoutRevocation = true
               break
             }
@@ -2934,7 +3743,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             scopedHttpTestFiles[0].file,
             1,
-            'API HTTP integration tests never exercise logout and server-side token revocation: call api.assertLogoutRevokes(accessToken), or capture a credentialed client via api.createClient({ headers: { Authorization: `Bearer ${accessToken}` }, cookies: false }) before POST /api/users/logout and send the revoked Bearer token/cookie to GET /api/users/me asserting 401 (a plain cookie-jar logout followed by api.get() does not prove server-side revocation).',
+            'API HTTP integration tests never exercise logout and server-side token revocation (rule: logout-revocation). Fix: call api.assertLogoutRevokes(accessToken), or capture a credentialed client via api.createClient({ headers: { Authorization: `Bearer ${accessToken}` }, cookies: false }) before POST /api/users/logout and send the revoked Bearer token/cookie to GET /api/users/me asserting 401 (a plain cookie-jar logout followed by api.get() does not prove server-side revocation).',
           )
         }
       }

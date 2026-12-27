@@ -579,4 +579,28 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
       ),
     ).toBeUndefined()
   })
+
+  it('scopes resource overlap wording conditionally for @molecule/api-resource-article and other resources with zero em-dashes', () => {
+    const articleLine = supersedesGuidanceLine('@molecule/api-resource-article', [
+      '@molecule/api-resource-article',
+      '@molecule/api-resource-tag',
+    ])
+    expect(articleLine).toBe(
+      'Note: @molecule/api-resource-article already includes built-in article tags (overlaps @molecule/api-resource-tag). If you do not need standalone cross-resource tags, remove the overlap with: npx mlcl remove @molecule/api-resource-tag',
+    )
+    expect(articleLine).not.toContain('—')
+
+    const customReg = structuredClone(bare)
+    const projEntry = customReg.packages['@molecule/api-resource-project'] as RegistryPackage
+    projEntry.supersedes = ['@molecule/api-resource-tag']
+    const resourceLine = supersedesGuidanceLine(
+      '@molecule/api-resource-project',
+      ['@molecule/api-resource-project', '@molecule/api-resource-tag'],
+      customReg,
+    )
+    expect(resourceLine).toBe(
+      'Note: @molecule/api-resource-project already includes overlapping built-in functionality (@molecule/api-resource-tag already installed). If you do not need that standalone resource, remove the overlap with: npx mlcl remove @molecule/api-resource-tag',
+    )
+    expect(resourceLine).not.toContain('—')
+  })
 })

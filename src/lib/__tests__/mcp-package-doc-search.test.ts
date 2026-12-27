@@ -526,13 +526,27 @@ describe('read_package_doc MCP search consumers', () => {
     expect(unrelatedRes.doc).not.toContain('Closest exported symbols:')
   })
 
-  it('directs truncated declarations to read_package_doc instead of node_modules paths and preserves compact README sections intact', () => {
+  it('directs truncated declarations to read_package_doc by default and read_molecule_doc for IDE toolStyle, preserving compact README sections intact', () => {
     const huge =
       'export interface Large {\n' + '  field: string;\n'.repeat(250) + '  needle: number;\n}'
     const truncRes = searchPackageDoc('', ['needle'], [{ path: 'dist/types.d.ts', text: huge }])
     expect(truncRes.doc).toContain('declaration truncated')
-    expect(truncRes.doc).toContain('read_package_doc')
+    expect(truncRes.doc).toContain('read_package_doc({ name, section: "<symbol>" })')
+    expect(truncRes.doc).toContain('read_package_doc({ name, sections: [...] })')
+    expect(truncRes.doc).not.toContain('read_molecule_doc')
     expect(truncRes.doc).not.toContain('read this path')
+
+    const ideTruncRes = searchPackageDoc(
+      '',
+      ['needle'],
+      [{ path: 'dist/types.d.ts', text: huge }],
+      undefined,
+      { toolStyle: 'ide' },
+    )
+    expect(ideTruncRes.doc).toContain('declaration truncated')
+    expect(ideTruncRes.doc).toContain('read_molecule_doc({ name, section: "<symbol>" })')
+    expect(ideTruncRes.doc).toContain('read_molecule_doc({ requests: [...] })')
+    expect(ideTruncRes.doc).not.toContain('read_package_doc')
 
     const grammarReadme = [
       '# Codex Transcript Reader',

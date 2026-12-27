@@ -165,6 +165,11 @@ interface ScriptCheckStep extends CheckStepCommand {
    * `tsc` check over the same `tsconfig.json` as the workspace's `typecheck` step.
    */
   typecheckFromBuild?: true
+  /**
+   * Set on a `lint` step whose command or resolved npm script mutates workspace files
+   * (for example `--fix` or `--write`) so compile/build/test steps wait for it.
+   */
+  mutatesFiles?: true
 }
 
 interface ServeCheckStep extends CheckStepCommand {
@@ -257,29 +262,203 @@ const shellWord = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`
 
 const normalizeShellCommand = (command: string): string => command.trim().replace(/\s+/g, ' ')
 
-/** Split a plain `&&` command chain whose failure in any step fails the script, or null. */
+const ENV_ASSIGNMENT_RE = /^[A-Za-z_][A-Za-z0-9_]*=.*$/
+const CWD_OR_CONTROL_COMMANDS = new Set([
+  'cd',
+  'pushd',
+  'popd',
+  'builtin',
+  'command',
+  'eval',
+  'exec',
+  'source',
+  '.',
+  '!',
+])
+
+/**
+ * Split a plain top-level `&&` command chain outside quotes whose failure in any step
+ * fails the script, or return null for comments, subshells, command substitution, pipes,
+ * background operators, semicolons, redirections, or unclosed quotes.
+ */
 function andChain(script: string): string[] | null {
-  const steps = normalizeShellCommand(script)
-    .split('&&')
-    .map((step) => step.trim())
-  if (steps.some((step) => step === '' || /[;|&<>`\n]|\$\(/.test(step))) return null
+  const trimmed = script.trim()
+  if (!trimmed) return null
+  const steps: string[] = []
+  let current = ''
+  let quote: "'" | '"' | null = null
+  let escaped = false
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i]!
+    const next = trimmed[i + 1]
+    if (escaped) {
+      if (ch === '\n' || ch === '\r') return null
+      current += ch
+      escaped = false
+      continue
+    }
+    if (quote === "'") {
+      if (ch === "'") quote = null
+      current += ch
+      continue
+    }
+    if (ch === '\\') {
+      escaped = true
+      current += ch
+      continue
+    }
+    if (ch === '\n' || ch === '\r' || ch === '`') return null
+    if (ch === '$' && next === '(') return null
+    if (quote === '"') {
+      if (ch === '"') quote = null
+      current += ch
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch
+      current += ch
+      continue
+    }
+    if (
+      ch === '#' ||
+      ch === '(' ||
+      ch === ')' ||
+      ch === ';' ||
+      ch === '|' ||
+      ch === '<' ||
+      ch === '>'
+    ) {
+      return null
+    }
+    if (ch === '&') {
+      if (next === '&' && trimmed[i + 2] !== '&') {
+        const step = normalizeShellCommand(current)
+        if (!step) return null
+        steps.push(step)
+        current = ''
+        i++
+        continue
+      }
+      return null
+    }
+    current += ch
+  }
+
+  if (quote !== null || escaped) return null
+  const last = normalizeShellCommand(current)
+  if (!last) return null
+  steps.push(last)
   return steps
+}
+
+function commandWordOf(step: string): string | null {
+  const words = normalizeShellCommand(step).split(' ').filter(Boolean)
+  for (const word of words) {
+    if (ENV_ASSIGNMENT_RE.test(word)) continue
+    return word
+  }
+  return null
+}
+
+function changesDirectoryOrControl(step: string): boolean {
+  const word = commandWordOf(step)
+  if (!word) return true
+  if (CWD_OR_CONTROL_COMMANDS.has(word)) return true
+  if (word === 'env') {
+    const words = normalizeShellCommand(step).split(' ')
+    if (
+      words.some(
+        (w) => w === '-C' || w.startsWith('-C') || w === '--chdir' || w.startsWith('--chdir='),
+      )
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+function targetsOtherWorkspace(step: string): boolean {
+  const words = normalizeShellCommand(step).split(' ').filter(Boolean)
+  const first = commandWordOf(step)
+  if (!first) return false
+  if (first === 'npm') {
+    return words.some(
+      (w) =>
+        w === '-w' ||
+        w === '--workspace' ||
+        w.startsWith('--workspace=') ||
+        w === '--workspaces' ||
+        w === '-ws' ||
+        w === '--prefix' ||
+        w.startsWith('--prefix='),
+    )
+  }
+  if (first === 'pnpm' || first === 'yarn') {
+    return words.some(
+      (w) =>
+        w === '-C' ||
+        w === '--dir' ||
+        w.startsWith('--dir=') ||
+        w === '--filter' ||
+        w.startsWith('--filter=') ||
+        w === '--cwd' ||
+        w.startsWith('--cwd='),
+    )
+  }
+  return false
 }
 
 /**
  * Canonical identity for a plain `tsc` / `tsc --noEmit` / `tsc -b` invocation against the
  * workspace's default `tsconfig.json`. Returns null for any non-standard flags (such as
- * `--skipLibCheck`, `--noCheck`, `-p`/`--project`, or extra strictness flags) so non-equivalent
- * commands are never treated as interchangeable.
+ * `--skipLibCheck`, `--noCheck`, `-p`/`--project`, or extra strictness flags), positional
+ * file arguments, or quoted/wrapped forms so non-equivalent commands are never treated as
+ * interchangeable.
  */
 function tscTypecheckIdentity(command: string): 'tsc' | 'tsc -b' | null {
-  const bare = normalizeShellCommand(command)
-    .replace(/^npx (?:--no-install )?/, '')
-    .replace(/ --pretty(?:=| )false\b/g, '')
-    .trim()
-  if (/^tsc(?: --noEmit)?$/.test(bare)) return 'tsc'
-  if (/^tsc (?:-b|--build)$/.test(bare)) return 'tsc -b'
-  return null
+  if (/['"\\]/.test(command)) return null
+  const words = normalizeShellCommand(command).split(' ').filter(Boolean)
+  if (words.length === 0) return null
+
+  let idx = 0
+  if (words[idx] === 'npx') {
+    idx++
+    while (idx < words.length && (words[idx] === '--no-install' || words[idx] === '--no')) {
+      idx++
+    }
+  }
+  const bin = words[idx]
+  if (bin !== 'tsc' && bin !== './node_modules/.bin/tsc' && bin !== 'node_modules/.bin/tsc') {
+    return null
+  }
+  idx++
+
+  let isBuildMode = false
+  let hasNoEmit = false
+  for (; idx < words.length; idx++) {
+    const flag = words[idx]!
+    if (flag === '--noEmit') {
+      hasNoEmit = true
+      continue
+    }
+    if (flag === '-b' || flag === '--build') {
+      isBuildMode = true
+      continue
+    }
+    if (flag === '--pretty=true' || flag === '--pretty=false') {
+      continue
+    }
+    if (flag === '--pretty') {
+      const next = words[idx + 1]
+      if (next === 'true' || next === 'false') idx++
+      continue
+    }
+    return null
+  }
+
+  if (isBuildMode && hasNoEmit) return null
+  return isBuildMode ? 'tsc -b' : 'tsc'
 }
 
 function isLocalNpmRun(step: string, script: string): boolean {
@@ -300,11 +479,161 @@ function isLocalNpmRun(step: string, script: string): boolean {
   return ran
 }
 
+const MUTATING_LINT_FLAG_RE = /(?:^|\s)(?:--fix(?!-dry-run)|--write)(?=$|\s|=)/
+
+function readScriptsForDir(
+  dir: string,
+  packagesByDir?: ReadonlyMap<string, CheckPackage>,
+): Record<string, string> | null {
+  const cached = packagesByDir?.get(dir)
+  if (cached) return cached.scripts
+  const manifestPath = join(dir, 'package.json')
+  if (!existsSync(manifestPath)) return null
+  try {
+    const parsed = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      scripts?: Record<string, string>
+    }
+    return parsed.scripts ?? {}
+  } catch (_error) {
+    return null
+  }
+}
+
+function resolveWorkspaceTargetDir(
+  baseDir: string,
+  workspaceSpec: string,
+  packagesByDir?: ReadonlyMap<string, CheckPackage>,
+): string {
+  const direct = resolve(baseDir, workspaceSpec)
+  if (existsSync(join(direct, 'package.json'))) return direct
+  if (packagesByDir) {
+    for (const [pkgDir, pkg] of packagesByDir) {
+      if (pkg.rel === workspaceSpec) return pkgDir
+      const manifestPath = join(pkgDir, 'package.json')
+      if (!existsSync(manifestPath)) continue
+      try {
+        const parsed = JSON.parse(readFileSync(manifestPath, 'utf8')) as { name?: string }
+        if (parsed.name === workspaceSpec) return pkgDir
+      } catch (_error) {
+        // Skip unreadable manifests.
+      }
+    }
+  }
+  return direct
+}
+
+function parseNpmRunTargets(
+  command: string,
+  baseDir: string,
+  packagesByDir?: ReadonlyMap<string, CheckPackage>,
+): Array<{ dir: string; script: string }> {
+  const targets: Array<{ dir: string; script: string }> = []
+  // Split conservatively on common shell separators so chains like `npm run a && npm run b` inspect every npm run.
+  for (const part of command.split(/&&|\|\||;|\n/)) {
+    const tokens = normalizeShellCommand(part).split(' ').filter(Boolean)
+    let idx = 0
+    while (idx < tokens.length && ENV_ASSIGNMENT_RE.test(tokens[idx]!)) idx++
+    if (tokens[idx] !== 'npm') continue
+    idx++
+
+    let workspaceSpec: string | undefined
+    let prefixSpec: string | undefined
+    let scriptName: string | undefined
+    for (; idx < tokens.length; idx++) {
+      const tok = tokens[idx]!
+      if (tok === '--') break
+      if ((tok === '-w' || tok === '--workspace') && tokens[idx + 1]) {
+        workspaceSpec = tokens[++idx]
+      } else if (tok.startsWith('--workspace=')) {
+        workspaceSpec = tok.slice('--workspace='.length)
+      } else if (tok === '--prefix' && tokens[idx + 1]) {
+        prefixSpec = tokens[++idx]
+      } else if (tok.startsWith('--prefix=')) {
+        prefixSpec = tok.slice('--prefix='.length)
+      } else if (tok === 'run' || tok === 'run-script') {
+        for (let j = idx + 1; j < tokens.length; j++) {
+          const candidate = tokens[j]!
+          if (candidate === '--') break
+          if (candidate === '-w' || candidate === '--workspace') {
+            workspaceSpec = tokens[++j]
+            continue
+          }
+          if (candidate.startsWith('--workspace=')) {
+            workspaceSpec = candidate.slice('--workspace='.length)
+            continue
+          }
+          if (candidate === '--prefix') {
+            prefixSpec = tokens[++j]
+            continue
+          }
+          if (candidate.startsWith('--prefix=')) {
+            prefixSpec = candidate.slice('--prefix='.length)
+            continue
+          }
+          if (candidate.startsWith('-')) continue
+          scriptName = candidate
+          break
+        }
+        break
+      }
+    }
+    if (!scriptName) continue
+    const targetDir = prefixSpec
+      ? resolve(baseDir, prefixSpec)
+      : workspaceSpec
+        ? resolveWorkspaceTargetDir(baseDir, workspaceSpec, packagesByDir)
+        : baseDir
+    targets.push({ dir: targetDir, script: scriptName })
+  }
+  return targets
+}
+
+/**
+ * Return the workspace directories whose files a lint command will mutate (via `--fix`
+ * or `--write`, either on the outer command line or inside a resolved `package.json`
+ * script invoked by `npm run` / `npm --workspace ... run`).
+ */
+export function mutatingLintDirs(
+  command: string,
+  dir: string,
+  packagesByDir?: ReadonlyMap<string, CheckPackage>,
+): string[] {
+  const dirs = new Set<string>()
+  const visited = new Set<string>()
+
+  const inspect = (cmd: string, currentDir: string, depth: number): boolean => {
+    let mutates = MUTATING_LINT_FLAG_RE.test(cmd)
+    if (mutates) dirs.add(currentDir)
+    if (depth >= 5) return mutates
+    for (const target of parseNpmRunTargets(cmd, currentDir, packagesByDir)) {
+      const scripts = readScriptsForDir(target.dir, packagesByDir)
+      if (!scripts) continue
+      for (const hookName of [`pre${target.script}`, target.script, `post${target.script}`]) {
+        const body = scripts[hookName]
+        if (!body) continue
+        const key = `${target.dir}\0${hookName}`
+        if (visited.has(key)) continue
+        visited.add(key)
+        if (inspect(body, target.dir, depth + 1)) {
+          mutates = true
+          dirs.add(target.dir)
+          dirs.add(currentDir)
+        }
+      }
+    }
+    return mutates
+  }
+
+  inspect(command, dir, 0)
+  return [...dirs]
+}
+
 /**
  * Whether `p.scripts.build` provably executes an equivalent `tsc` typecheck over the
  * same `tsconfig.json` as the planned `typecheck` step. Conservative by design: returns
- * `false` for non-`&&` shell chains (`||`, `;`, `|`), extra/loosening flags (`--skipLibCheck`,
- * `--noCheck`, `-p`/`--project`), or non-`tsc` builds.
+ * `false` for shell comments, subshells, non-`&&` chains (`||`, `;`, `|`, `&`), directory
+ * changes (`cd`, `pushd`), extra/loosening flags (`--skipLibCheck`, `--noCheck`,
+ * `-p`/`--project`), or non-`tsc` builds.
  */
 export function buildCoversTscTypecheck(
   p: CheckPackage,
@@ -314,6 +643,7 @@ export function buildCoversTscTypecheck(
   if (!build) return false
   const buildSteps = andChain(build)
   if (!buildSteps) return false
+  if (buildSteps.some(changesDirectoryOrControl)) return false
   const typecheckCmd = typecheckScript
     ? p.scripts[typecheckScript]?.trim()
     : p.hasTsconfig
@@ -324,11 +654,16 @@ export function buildCoversTscTypecheck(
   if (!typecheckCmd) return false
   const wanted = tscTypecheckIdentity(typecheckCmd)
   if (!wanted) return false
-  return buildSteps.some(
-    (step) =>
+  for (let i = 0; i < buildSteps.length; i++) {
+    const step = buildSteps[i]!
+    const matches =
       tscTypecheckIdentity(step) === wanted ||
-      (typecheckScript !== undefined && isLocalNpmRun(step, typecheckScript)),
-  )
+      (typecheckScript !== undefined && isLocalNpmRun(step, typecheckScript))
+    if (matches) {
+      return !buildSteps.slice(0, i).some(targetsOtherWorkspace)
+    }
+  }
+  return false
 }
 
 /**
@@ -766,7 +1101,10 @@ export function planCheckSteps(
           /^eslint\b/.test(lint.trim()) &&
           !/[;&|]/.test(lint) &&
           !/--fix\b/.test(lint)
-        add('lint', p, canAutoFix ? 'npm run --silent lint -- --fix' : 'npm run --silent lint')
+        const lintCommand = canAutoFix ? 'npm run --silent lint -- --fix' : 'npm run --silent lint'
+        const packagesByDir = new Map(packages.map((pkg) => [pkg.dir, pkg]))
+        const mutates = mutatingLintDirs(lintCommand, p.dir, packagesByDir).length > 0
+        add('lint', p, lintCommand, mutates ? { mutatesFiles: true as const } : undefined)
       }
     }
     if (wanted.has('build')) {
@@ -2206,15 +2544,24 @@ async function executePlannedCheck(
     (step.cargo === true || step.kotlin === true || step.dotnet === true || step.flutter === true)
   const other = plan.steps.filter((step) => !usesSharedBuildDir(step))
 
-  // When `--fix` runs a mutating lint step (e.g. `eslint --fix`), let it finish writing
-  // files in that workspace before compile/build/test steps read those same files.
+  // When a lint step mutates workspace files (via `--fix`/`--write` on the command line or
+  // inside its resolved npm script), let it finish writing files in that workspace before
+  // compile/build/test steps read those same files.
+  const packagesByDir = new Map(packages.map((pkg) => [pkg.dir, pkg]))
   const fixingLintByDir = new Map<string, Promise<void>>()
+  const registerFixingLint = (dir: string, done: Promise<void>): void => {
+    const prev = fixingLintByDir.get(dir)
+    fixingLintByDir.set(dir, prev ? Promise.allSettled([prev, done]).then(() => undefined) : done)
+  }
   const lints = other
     .filter((step) => step.kind === 'lint')
     .map((step) => {
       const done = runScript(step)
-      if (fix === true && /--fix\b/.test(step.command)) {
-        fixingLintByDir.set(step.dir, done)
+      const mutatedDirs = mutatingLintDirs(step.command, step.dir, packagesByDir)
+      if (mutatedDirs.length > 0) {
+        for (const dir of mutatedDirs) registerFixingLint(dir, done)
+      } else if (step.kind !== 'serve' && step.mutatesFiles === true) {
+        registerFixingLint(step.dir, done)
       }
       return done
     })

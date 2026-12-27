@@ -565,21 +565,31 @@ export function detectUntouchedResourceFacade(
   const file = ts.createSourceFile('index.ts', content, ts.ScriptTarget.Latest, true)
   if (file.statements.length === 0) return null
 
+  const rawRegistry = getRawRegistry().packages
+  const allowedReExportsFor = (pkg: string): ReadonlySet<string> =>
+    new Set(['authorization', ...(rawRegistry[pkg]?.reExports ?? [])])
+
   let matchedPkg: string | null = null
   const importedFromPkg = new Set<string>()
+  const usedImports = new Set<string>()
   let importedCreateRequestHandler = false
+  let usedCreateRequestHandler = false
+  let hasHandlerMap = false
+  let hasStarExport = false
 
   for (const stmt of file.statements) {
     if (ts.isImportDeclaration(stmt)) {
-      if (!ts.isStringLiteral(stmt.moduleSpecifier)) return null
+      if (!ts.isStringLiteral(stmt.moduleSpecifier) || !stmt.importClause) return null
+      if (stmt.importClause.isTypeOnly || stmt.importClause.name) return null
+      const bindings = stmt.importClause.namedBindings
+      if (!bindings || !ts.isNamedImports(bindings) || bindings.elements.length === 0) return null
       const spec = stmt.moduleSpecifier.text
       if (spec === '@molecule/api-resource') {
-        const bindings = stmt.importClause?.namedBindings
         if (
-          stmt.importClause?.name ||
-          !bindings ||
-          !ts.isNamedImports(bindings) ||
+          importedCreateRequestHandler ||
           bindings.elements.length !== 1 ||
+          bindings.elements[0].isTypeOnly ||
+          bindings.elements[0].propertyName !== undefined ||
           bindings.elements[0].name.text !== 'createRequestHandler'
         ) {
           return null
@@ -590,35 +600,56 @@ export function detectUntouchedResourceFacade(
       if (!removedResourcePkgs.has(spec)) return null
       if (matchedPkg !== null && matchedPkg !== spec) return null
       matchedPkg = spec
-      const clause = stmt.importClause
-      if (clause?.name) importedFromPkg.add(clause.name.text)
-      if (clause?.namedBindings) {
-        if (ts.isNamespaceImport(clause.namedBindings)) {
-          importedFromPkg.add(clause.namedBindings.name.text)
-        } else if (ts.isNamedImports(clause.namedBindings)) {
-          for (const el of clause.namedBindings.elements) importedFromPkg.add(el.name.text)
-        }
+      for (const el of bindings.elements) {
+        if (el.isTypeOnly || el.propertyName !== undefined) return null
+        importedFromPkg.add(el.name.text)
       }
       continue
     }
 
     if (ts.isExportDeclaration(stmt)) {
+      if (stmt.isTypeOnly) return null
       if (stmt.moduleSpecifier) {
         if (!ts.isStringLiteral(stmt.moduleSpecifier)) return null
         const spec = stmt.moduleSpecifier.text
         if (!removedResourcePkgs.has(spec)) return null
         if (matchedPkg !== null && matchedPkg !== spec) return null
         matchedPkg = spec
+        if (!stmt.exportClause) {
+          if (file.statements.length !== 1) return null
+          hasStarExport = true
+          continue
+        }
+        if (!ts.isNamedExports(stmt.exportClause) || stmt.exportClause.elements.length === 0) {
+          return null
+        }
+        const allowed = allowedReExportsFor(spec)
+        for (const el of stmt.exportClause.elements) {
+          if (el.isTypeOnly || el.propertyName !== undefined) return null
+          const name = el.name.text
+          if (name === 'requestHandlerMap') {
+            if (hasHandlerMap) return null
+            hasHandlerMap = true
+          } else if (!allowed.has(name)) {
+            return null
+          }
+        }
         continue
       }
-      // Local re-export (`export { authorization }`) of an identifier imported from `matchedPkg`.
+      // Local re-export (`export { authorization }`) of an allowed accessor/reExport imported from `matchedPkg`.
       if (
+        matchedPkg !== null &&
         stmt.exportClause &&
         ts.isNamedExports(stmt.exportClause) &&
-        stmt.exportClause.elements.every((el) =>
-          importedFromPkg.has((el.propertyName ?? el.name).text),
-        )
+        stmt.exportClause.elements.length > 0
       ) {
+        const allowed = allowedReExportsFor(matchedPkg)
+        for (const el of stmt.exportClause.elements) {
+          if (el.isTypeOnly || el.propertyName !== undefined) return null
+          const name = el.name.text
+          if (!importedFromPkg.has(name) || !allowed.has(name)) return null
+          usedImports.add(name)
+        }
         continue
       }
       return null
@@ -628,27 +659,39 @@ export function detectUntouchedResourceFacade(
       const isExported = Boolean(
         stmt.modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword),
       )
-      if (!isExported || stmt.declarationList.declarations.length !== 1) return null
+      const isConst = (stmt.declarationList.flags & ts.NodeFlags.Const) !== 0
+      if (
+        !isExported ||
+        !isConst ||
+        hasHandlerMap ||
+        stmt.declarationList.declarations.length !== 1
+      ) {
+        return null
+      }
       const decl = stmt.declarationList.declarations[0]
       if (
         !ts.isIdentifier(decl.name) ||
         decl.name.text !== 'requestHandlerMap' ||
+        decl.type !== undefined ||
         !decl.initializer
       ) {
         return null
       }
-      let init: ts.Expression = decl.initializer
-      if (ts.isAsExpression(init)) init = init.expression
+      const init = decl.initializer
       if (ts.isCallExpression(init) && ts.isIdentifier(init.expression)) {
         const callee = init.expression.text
         if (!importedFromPkg.has(callee)) return null
         // Form 1: `createRequestHandlerMap(createRequestHandler)`
         if (
           importedCreateRequestHandler &&
+          callee === 'createRequestHandlerMap' &&
           init.arguments.length === 1 &&
           ts.isIdentifier(init.arguments[0]) &&
           init.arguments[0].text === 'createRequestHandler'
         ) {
+          usedImports.add(callee)
+          usedCreateRequestHandler = true
+          hasHandlerMap = true
           continue
         }
         // Form 2: `optionsFactory({})` with untouched empty options object
@@ -657,18 +700,35 @@ export function detectUntouchedResourceFacade(
           ts.isObjectLiteralExpression(init.arguments[0]) &&
           init.arguments[0].properties.length === 0
         ) {
+          usedImports.add(callee)
+          hasHandlerMap = true
           continue
         }
         return null
       }
-      // Form 3: `{ handlerA, handlerB } as const`
+      // Form 3: `{ handlerA, handlerB } as const` (or plain object literal of imported handlers)
+      let objExpr: ts.Expression = init
+      if (ts.isAsExpression(init)) {
+        if (
+          !ts.isTypeReferenceNode(init.type) ||
+          !ts.isIdentifier(init.type.typeName) ||
+          init.type.typeName.text !== 'const'
+        ) {
+          return null
+        }
+        objExpr = init.expression
+      }
       if (
-        ts.isObjectLiteralExpression(init) &&
-        init.properties.length > 0 &&
-        init.properties.every(
+        ts.isObjectLiteralExpression(objExpr) &&
+        objExpr.properties.length > 0 &&
+        objExpr.properties.every(
           (prop) => ts.isShorthandPropertyAssignment(prop) && importedFromPkg.has(prop.name.text),
         )
       ) {
+        for (const prop of objExpr.properties) {
+          if (ts.isShorthandPropertyAssignment(prop)) usedImports.add(prop.name.text)
+        }
+        hasHandlerMap = true
         continue
       }
       return null
@@ -677,7 +737,12 @@ export function detectUntouchedResourceFacade(
     return null
   }
 
-  return matchedPkg ? { packageName: matchedPkg, resourceName } : null
+  if (!matchedPkg || (!hasHandlerMap && !hasStarExport)) return null
+  if (importedCreateRequestHandler && !usedCreateRequestHandler) return null
+  for (const name of importedFromPkg) {
+    if (!usedImports.has(name)) return null
+  }
+  return { packageName: matchedPkg, resourceName }
 }
 
 function statementReferencesAnyIdentifier(node: ts.Node, ids: ReadonlySet<string>): boolean {
@@ -728,7 +793,7 @@ function isGeneratedResourceRouteMount(
     )
 }
 
-function isGeneratedResourceAuthGate(
+function isUntouchedZeroArgAuthGate(
   stmt: ts.Statement,
   removedAuthIds: ReadonlySet<string>,
 ): boolean {
@@ -746,11 +811,18 @@ function isGeneratedResourceAuthGate(
   const arg = expr.arguments[0]
   return (
     ts.isCallExpression(arg) &&
+    arg.arguments.length === 0 &&
     ts.isPropertyAccessExpression(arg.expression) &&
     arg.expression.name.text === 'verifyMiddleware' &&
     ts.isIdentifier(arg.expression.expression) &&
     removedAuthIds.has(arg.expression.expression.text)
   )
+}
+
+function isRouterDeclarationStmt(stmt: ts.Statement): boolean {
+  if (!ts.isVariableStatement(stmt) || stmt.declarationList.declarations.length !== 1) return false
+  const decl = stmt.declarationList.declarations[0]
+  return ts.isIdentifier(decl.name) && decl.name.text === 'router'
 }
 
 function pruneRouterHeaderComments(source: string, removedPackages: ReadonlySet<string>): string {
@@ -819,13 +891,17 @@ export function pruneApiRouter(
   for (const stmt of file.statements) {
     if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteral(stmt.moduleSpecifier)) continue
     if (!isRemovedRouterSpecifier(stmt.moduleSpecifier.text)) continue
-    removedImportStmts.add(stmt)
     const clause = stmt.importClause
-    if (clause?.name) {
+    // Never silently delete side-effect imports of a removed resource.
+    if (!clause) {
+      return { content: source, remainingRefs: true }
+    }
+    removedImportStmts.add(stmt)
+    if (clause.name) {
       removedResourceIds.add(clause.name.text)
       allRemovedIds.add(clause.name.text)
     }
-    if (clause?.namedBindings) {
+    if (clause.namedBindings) {
       if (ts.isNamespaceImport(clause.namedBindings)) {
         removedResourceIds.add(clause.namedBindings.name.text)
         allRemovedIds.add(clause.namedBindings.name.text)
@@ -842,13 +918,30 @@ export function pruneApiRouter(
   }
 
   const removedMountStmts = new Set<ts.Statement>()
+  const candidateAuthGates = new Set<ts.Statement>()
   for (const stmt of file.statements) {
     if (removedImportStmts.has(stmt)) continue
-    if (
-      isGeneratedResourceRouteMount(stmt, removedResourceIds) ||
-      isGeneratedResourceAuthGate(stmt, removedAuthIds)
-    ) {
+    if (isGeneratedResourceRouteMount(stmt, removedResourceIds)) {
       removedMountStmts.add(stmt)
+    } else if (isUntouchedZeroArgAuthGate(stmt, removedAuthIds)) {
+      candidateAuthGates.add(stmt)
+    }
+  }
+
+  // Never delete router-level authorization middleware while any retained route,
+  // middleware, or non-boilerplate statement remains in the router, or when the
+  // middleware carries custom options (e.g. `{ role: 'admin' }`).
+  if (candidateAuthGates.size > 0) {
+    const hasRetainedRouterActivity = file.statements.some(
+      (stmt) =>
+        !removedImportStmts.has(stmt) &&
+        !removedMountStmts.has(stmt) &&
+        !candidateAuthGates.has(stmt) &&
+        !ts.isImportDeclaration(stmt) &&
+        !isRouterDeclarationStmt(stmt),
+    )
+    if (!hasRetainedRouterActivity) {
+      for (const gate of candidateAuthGates) removedMountStmts.add(gate)
     }
   }
 

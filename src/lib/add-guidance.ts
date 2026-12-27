@@ -410,6 +410,21 @@ export function supersedesGuidanceLine(
   )
   if (superseded.length === 0) return undefined
   const removeCmd = `${CLI_COMMAND} remove ${superseded.join(' ')}`
+  if (
+    name === '@molecule/api-resource-article' &&
+    superseded.length === 1 &&
+    superseded[0] === '@molecule/api-resource-tag'
+  ) {
+    return `Note: ${name} already includes built-in article tags (overlaps @molecule/api-resource-tag). If you do not need standalone cross-resource tags, remove the overlap with: ${removeCmd}`
+  }
+  const activeRegistry = registry ?? getRawRegistry()
+  const isResourceOverlap =
+    activeRegistry.packages[name]?.type === 'resource' || name.startsWith('@molecule/api-resource-')
+  if (isResourceOverlap) {
+    const targetPhrase =
+      superseded.length === 1 ? 'that standalone resource' : 'those standalone resources'
+    return `Note: ${name} already includes overlapping built-in functionality (${superseded.join(', ')} already installed). If you do not need ${targetPhrase}, remove the overlap with: ${removeCmd}`
+  }
   return `Note: ${name} supersedes ${superseded.join(', ')} (already installed). Remove the overlap with: ${removeCmd}`
 }
 

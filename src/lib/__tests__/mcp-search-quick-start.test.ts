@@ -227,6 +227,37 @@ describe('withQuickStarts', () => {
     )
     expect(rankedHits[0]?.exports).toContain('Switch')
 
+    // Preserve complete runnable Quick Starts over 1,100 chars and up to 2,400 chars unbroken.
+    const longRunnable = [
+      "import { setProvider } from '@molecule/api-example'",
+      "import { provider } from '@molecule/api-example-default'",
+      '',
+      'setProvider(provider)',
+      ...Array.from(
+        { length: 28 },
+        (_, i) =>
+          `const step${i} = provider.run({ id: ${i}, label: "runnable-example-step-${i}" })`,
+      ),
+    ].join('\n')
+    expect(longRunnable.length).toBeGreaterThan(1_100)
+    expect(longRunnable.length).toBeLessThanOrEqual(2_400)
+    expect(trimQuickStart(longRunnable)).toBe(longRunnable)
+    expect(trimQuickStart(longRunnable)).not.toContain('read_package_doc')
+
+    // Never slice mid-template-literal, mid-chain (.then), or leave dangling header comments before a cut statement.
+    const chainedAndCommented = [
+      "import { run } from '@molecule/demo'",
+      'const base = run()',
+      '// Next section gets trimmed because it exceeds the budget.',
+      'const chain = run()',
+      `  .then((x) => \`${'q'.repeat(2_500)}\${x}\`)`,
+    ].join('\n')
+    const trimmedChain = trimQuickStart(chainedAndCommented)
+    expect(trimmedChain).toContain('const base = run()')
+    expect(trimmedChain).not.toContain('Next section gets trimmed')
+    expect(trimmedChain).not.toContain('const chain = run()')
+    expect(trimmedChain).toContain('// ... (full example: read_package_doc)')
+
     // Never emit a dangling decorator without its decorated class (e.g. @molecule/app-angular).
     const angularLike = [
       "import { Component } from '@angular/core'",
@@ -236,13 +267,14 @@ describe('withQuickStarts', () => {
       "  selector: 'app-root',",
       "  template: '<div>hello</div>',",
       '})',
-      `export class AppComponent { value = "${'z'.repeat(1_200)}" }`,
+      `export class AppComponent { value = "${'z'.repeat(2_500)}" }`,
     ].join('\n')
     const trimmedAngular = trimQuickStart(angularLike)
     expect(trimmedAngular).toContain('init()')
     expect(trimmedAngular).not.toContain('@Component')
 
-    // Every trimmed Quick Start in registry.json that originally parsed as valid TSX must stay valid TSX.
+    // Every trimmed Quick Start in registry.json that originally parsed as valid TSX must stay valid TSX,
+    // and every registry Quick Start between 1,100 and 2,400 chars stays 100% intact.
     const registryPath = join(process.cwd(), 'registry.json')
     const registry = JSON.parse(readFileSync(registryPath, 'utf8')) as {
       packages?: Record<string, { quickStart?: string }>
@@ -255,14 +287,21 @@ describe('withQuickStarts', () => {
       )
     }
     const broken: string[] = []
+    let preservedOver1100 = 0
     for (const [name, entry] of Object.entries(registry.packages ?? {})) {
       const raw = entry.quickStart?.trim()
       if (!raw || raw.length <= 1_100) continue
+      if (raw.length <= 2_400) {
+        expect(trimQuickStart(raw), name).toBe(raw)
+        preservedOver1100++
+        continue
+      }
       if (parseErrors(raw) > 0) continue
       const trimmed = trimQuickStart(raw)
       if (!trimmed) continue
       if (parseErrors(trimmed) > 0) broken.push(name)
     }
+    expect(preservedOver1100).toBeGreaterThan(50)
     expect(broken).toEqual([])
   })
 })

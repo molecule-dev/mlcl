@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { runCheckLocal } from '../check.js'
-import { runStaticQualityChecks } from '../check-quality.js'
+import { runStaticQualityChecks, type StaticQualityResult } from '../check-quality.js'
 import { envExampleLines } from '../scaffold.js'
 
 const dirs: string[] = []
@@ -2741,6 +2741,29 @@ describe('envExampleLines & server log path', () => {
         tautology,
       ).toBeDefined()
     }
+
+    // 8. Negative: mentioning Authorization / token / /api/users/me after logout WITHOUT sending a post-logout HTTP request -> FAIL
+    const noPostRequestErr = hasLogoutError(`
+      await api.post('/api/users/logout')
+      const authHeader = \`Bearer \${token}\`
+      const endpoint = '/api/users/me'
+      const revokedStatus = Number('401')
+      expect(authHeader).toBeTruthy()
+      expect(endpoint).toBe('/api/users/me')
+      expect(revokedStatus).toBe(401)
+    `)
+    expect(noPostRequestErr).toBeDefined()
+    expect(noPostRequestErr).toContain('rule: logout-revocation')
+    expect(noPostRequestErr).not.toContain('—')
+
+    // 9. Positive: real post-logout HTTP request passing revoked Authorization Bearer header returning 401 -> PASS
+    expect(
+      hasLogoutError(`
+        await api.post('/api/users/logout')
+        const meAfter = await api.get('/api/users/me', { headers: { Authorization: \`Bearer \${accessToken}\` } })
+        expect(meAfter.status).toBe(401)
+      `),
+    ).toBeUndefined()
   })
 
   it('ignores comments and ordinary dark token names for themeToggle={null} while flagging real dark-mode selectors', () => {
@@ -2828,5 +2851,176 @@ describe('envExampleLines & server log path', () => {
     expect(errWithoutHelper).toBeDefined()
     expect(errWithoutHelper).toContain('create(0) from ../server.js')
     expect(errWithoutHelper).not.toContain('—')
+  })
+
+  it('enforces per-sink dangerouslySetInnerHTML sanitization across static markdown sites and DOMPurify files (rule: safe-html)', () => {
+    const makeMarkdownWorkspace = (
+      files: Record<string, string>,
+      opts: { isStatic?: boolean; deps?: Record<string, string> } = {},
+    ): StaticQualityResult => {
+      const root = makeWorkspace({
+        'package.json': JSON.stringify({
+          name: 'md-check',
+          workspaces: ['app'],
+          ...(opts.isStatic ? { molecule: { projectType: 'static' } } : {}),
+        }),
+        'app/package.json': JSON.stringify({
+          name: 'md-check-app',
+          scripts: { test: 'vitest run' },
+          dependencies: {
+            '@molecule/app-react': '1.0.0',
+            '@molecule/app-ui': '1.0.0',
+            ...(opts.deps ?? {}),
+          },
+          devDependencies: { vitest: '4.0.0' },
+          ...(opts.isStatic ? { molecule: { projectType: 'static' } } : {}),
+        }),
+        ...files,
+      })
+      return runStaticQualityChecks(root, join(root, 'app'))
+    }
+
+    const safeHtmlErrors = (res: StaticQualityResult): string[] =>
+      res.errors.filter((e) => e.includes('dangerouslySetInnerHTML') || e.includes('safe-html'))
+
+    // 1. Direct sanitized markdown render passes.
+    expect(
+      safeHtmlErrors(
+        makeMarkdownWorkspace(
+          {
+            'app/src/pages/Post.tsx': [
+              "import { provider as markdown } from '@molecule/app-markdown-marked'",
+              'export function Post({ body }: { body: string }) {',
+              '  const rendered = markdown.render(body)',
+              '  return <div dangerouslySetInnerHTML={{ __html: rendered.html }} />',
+              '}',
+            ].join('\n'),
+          },
+          { isStatic: true, deps: { '@molecule/app-markdown-marked': '1.2.0' } },
+        ),
+      ),
+    ).toEqual([])
+
+    // 2. sanitize: false fails immediately with rule: safe-html and zero em-dashes.
+    const unsafeSanitizeErrs = safeHtmlErrors(
+      makeMarkdownWorkspace(
+        {
+          'app/src/pages/Post.tsx': [
+            "import { provider as markdown } from '@molecule/app-markdown-marked'",
+            'export function Post({ body }: { body: string }) {',
+            '  const rendered = markdown.render(body, { sanitize: false })',
+            '  return <div dangerouslySetInnerHTML={{ __html: rendered.html }} />',
+            '}',
+          ].join('\n'),
+        },
+        { isStatic: true, deps: { '@molecule/app-markdown-marked': '1.2.0' } },
+      ),
+    )
+    expect(unsafeSanitizeErrs.length).toBeGreaterThan(0)
+    expect(unsafeSanitizeErrs[0]).toContain('sanitize: false')
+    expect(unsafeSanitizeErrs[0]).toContain('rule: safe-html')
+    expect(unsafeSanitizeErrs[0]).not.toContain('—')
+
+    // 3. Unrelated raw HTML sink in the same file as a sanitized markdown render MUST fail.
+    const mixedMdErrs = safeHtmlErrors(
+      makeMarkdownWorkspace(
+        {
+          'app/src/pages/Post.tsx': [
+            "import { provider as markdown } from '@molecule/app-markdown-marked'",
+            'export function Post({ body, rawUserHtml }: { body: string; rawUserHtml: string }) {',
+            '  const rendered = markdown.render(body)',
+            '  return (',
+            '    <div>',
+            '      <article dangerouslySetInnerHTML={{ __html: rendered.html }} />',
+            '      <aside dangerouslySetInnerHTML={{ __html: rawUserHtml }} />',
+            '    </div>',
+            '  )',
+            '}',
+          ].join('\n'),
+        },
+        { isStatic: true, deps: { '@molecule/app-markdown-marked': '1.2.0' } },
+      ),
+    )
+    expect(mixedMdErrs).toHaveLength(1)
+    expect(mixedMdErrs[0]).toContain(':7:')
+    expect(mixedMdErrs[0]).toContain('rule: safe-html')
+    expect(mixedMdErrs[0]).not.toContain('—')
+
+    // 4. DOMPurify sanitizer applied to variable A does NOT exempt variable B.
+    const varABErrs = safeHtmlErrors(
+      makeMarkdownWorkspace(
+        {
+          'app/src/pages/Bio.tsx': [
+            "import DOMPurify from 'dompurify'",
+            'export function Bio({ a, b }: { a: string; b: string }) {',
+            '  const safeA = DOMPurify.sanitize(a)',
+            '  return (',
+            '    <div>',
+            '      <section dangerouslySetInnerHTML={{ __html: safeA }} />',
+            '      <section dangerouslySetInnerHTML={{ __html: b }} />',
+            '    </div>',
+            '  )',
+            '}',
+          ].join('\n'),
+        },
+        { deps: { dompurify: '3.5.1' } },
+      ),
+    )
+    expect(varABErrs).toHaveLength(1)
+    expect(varABErrs[0]).toContain(':7:')
+    expect(varABErrs[0]).toContain('rule: safe-html')
+    expect(varABErrs[0]).not.toContain('—')
+
+    // 5. Template interpolation `${...}` and string concatenation `+` fail even in static sites.
+    for (const badExpr of ['`<p>${query}</p>`', "'<p>' + query + '</p>'"]) {
+      const interpErrs = safeHtmlErrors(
+        makeMarkdownWorkspace(
+          {
+            'app/src/content-loader.ts':
+              "import { provider as markdown } from '@molecule/app-markdown-marked'\nexport const renderPost = (md: string) => markdown.render(md)\n",
+            'app/src/pages/Post.tsx': `export function Post({ query }: { query: string }) { return <div dangerouslySetInnerHTML={{ __html: ${badExpr} }} /> }\n`,
+          },
+          { isStatic: true, deps: { '@molecule/app-markdown-marked': '1.2.0' } },
+        ),
+      )
+      expect(interpErrs.length, badExpr).toBeGreaterThan(0)
+      expect(interpErrs[0]).toContain('rule: safe-html')
+      expect(interpErrs[0]).not.toContain('—')
+    }
+
+    // 6. Build-time prerendered `post.html` in a static site with verified @molecule/app-markdown-marked pipeline passes,
+    //    while a static site that merely declares @molecule/app-markdown-marked in package.json fails.
+    expect(
+      safeHtmlErrors(
+        makeMarkdownWorkspace(
+          {
+            'app/src/content-loader.ts':
+              "import { provider as markdown } from '@molecule/app-markdown-marked'\nexport const renderPost = (md: string) => markdown.render(md)\n",
+            'app/src/content.ts':
+              "import { renderPost } from './content-loader.js'\nexport const findPost = (slug: string) => ({ slug, html: renderPost('# Hi').html })\n",
+            'app/src/pages/Post.tsx': [
+              "import { findPost } from '../content.js'",
+              'export function Post({ slug }: { slug: string }) {',
+              '  const post = findPost(slug)',
+              '  return <article dangerouslySetInnerHTML={{ __html: post.html }} />',
+              '}',
+            ].join('\n'),
+          },
+          { isStatic: true, deps: { '@molecule/app-markdown-marked': '1.2.0' } },
+        ),
+      ),
+    ).toEqual([])
+
+    const unusedDepErrs = safeHtmlErrors(
+      makeMarkdownWorkspace(
+        {
+          'app/src/pages/Post.tsx':
+            'export function Post({ post }: { post: { html: string } }) { return <article dangerouslySetInnerHTML={{ __html: post.html }} /> }\n',
+        },
+        { isStatic: true, deps: { '@molecule/app-markdown-marked': '1.2.0' } },
+      ),
+    )
+    expect(unusedDepErrs.length).toBeGreaterThan(0)
+    expect(unusedDepErrs[0]).toContain('rule: safe-html')
   })
 })

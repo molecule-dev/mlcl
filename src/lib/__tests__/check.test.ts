@@ -24,6 +24,7 @@ import {
   formatCheckReport,
   missingPlaywrightBrowsers,
   missingPlaywrightSystemLibs,
+  mutatingLintDirs,
   planCheckSteps,
   runCheckLocal,
   selectRepresentativeErrors,
@@ -1430,6 +1431,34 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
       ),
     ).toBe(true)
     expect(
+      buildCoversTscTypecheck(
+        pkg({ scripts: { build: 'tsc --noEmit && vite build', typecheck: 'tsc --noEmit' } }),
+        'typecheck',
+      ),
+    ).toBe(true)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: {
+            build: 'tsc --noEmit && node scripts/prerender.mjs --build',
+            typecheck: 'tsc --noEmit',
+          },
+        }),
+        'typecheck',
+      ),
+    ).toBe(true)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: {
+            build: './node_modules/.bin/tsc --noEmit && vite build',
+            typecheck: 'tsc --noEmit',
+          },
+        }),
+        'typecheck',
+      ),
+    ).toBe(true)
+    expect(
       buildCoversTscTypecheck(pkg({ scripts: { build: 'tsc' }, hasTsconfig: true }), undefined),
     ).toBe(true)
     expect(
@@ -1503,6 +1532,71 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
       buildCoversTscTypecheck(
         pkg({ scripts: { build: 'tsc' }, hasTsconfig: true, tsconfigReferences: true }),
         undefined,
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: { build: 'cd packages/widget && tsc --noEmit', typecheck: 'tsc --noEmit' },
+        }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: { build: 'echo ok # && tsc --noEmit', typecheck: 'tsc --noEmit' },
+        }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: {
+            build: 'tsc -p tsconfig.build.json && vite build',
+            typecheck: 'tsc --noEmit',
+          },
+        }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: {
+            build: '(cd sub && tsc --noEmit) && vite build',
+            typecheck: 'tsc --noEmit',
+          },
+        }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: {
+            build: 'pushd packages/widget && tsc --noEmit && popd',
+            typecheck: 'tsc --noEmit',
+          },
+        }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: { build: 'tsc -b && vite build', typecheck: 'tsc --noEmit' },
+        }),
+        'typecheck',
+      ),
+    ).toBe(false)
+    expect(
+      buildCoversTscTypecheck(
+        pkg({
+          scripts: { build: 'echo ok & tsc --noEmit', typecheck: 'tsc --noEmit' },
+        }),
+        'typecheck',
       ),
     ).toBe(false)
 
@@ -1630,5 +1724,58 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     const lines = readFileSync(join(root, 'events.log'), 'utf8').trim().split('\n')
     expect(lines[0]).toBe('lint-done')
     expect(lines.slice(1).sort()).toEqual(['build:fixed', 'typecheck:fixed'])
+  })
+
+  it('serializes npm run lint ahead of build, typecheck, and unit when package.json lint script itself passes --fix or --write', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'script-fix-order',
+        scripts: {
+          lint: 'eslint src/ --fix',
+          build:
+            "node -e \"require('node:fs').appendFileSync('events.log', 'build:' + require('node:fs').readFileSync('src/a.ts','utf8').trim() + '\\n')\"",
+          typecheck:
+            "node -e \"require('node:fs').appendFileSync('events.log', 'typecheck:' + require('node:fs').readFileSync('src/a.ts','utf8').trim() + '\\n')\"",
+          test: "node -e \"require('node:fs').appendFileSync('events.log', 'unit:' + require('node:fs').readFileSync('src/a.ts','utf8').trim() + '\\n')\"",
+        },
+      }),
+      'src/a.ts': 'unfixed\n',
+      'node_modules/.bin/eslint': [
+        '#!/bin/sh',
+        'sleep 0.1',
+        'printf "fixed\\n" > src/a.ts',
+        'printf "lint-done\\n" >> events.log',
+        'exit 0',
+      ].join('\n'),
+    })
+    chmodSync(join(root, 'node_modules', '.bin', 'eslint'), 0o755)
+    // Note: fix is NOT passed on CLI; mutation lives inside package.json scripts.lint.
+    const res = await runCheckLocal(
+      root,
+      { steps: ['lint', 'typecheck', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in res) throw new Error(res.error)
+    expect(res.ok).toBe(true)
+    const lines = readFileSync(join(root, 'events.log'), 'utf8').trim().split('\n')
+    expect(lines[0]).toBe('lint-done')
+    expect(lines.slice(1).sort()).toEqual(['build:fixed', 'typecheck:fixed', 'unit:fixed'])
+
+    // Verify workspace-targeted `npm --workspace app run lint` detects `--write` and ignores `--fix-dry-run`.
+    const wsRoot = fixtureDir({
+      'package.json': JSON.stringify({ name: 'ws-root', workspaces: ['app', 'api'] }),
+      'app/package.json': JSON.stringify({
+        name: 'ws-app',
+        scripts: { lint: 'prettier --write src/' },
+      }),
+      'api/package.json': JSON.stringify({
+        name: 'ws-api',
+        scripts: { lint: 'eslint src/ --fix-dry-run' },
+      }),
+    })
+    expect(mutatingLintDirs('npm --workspace app run lint', wsRoot)).toEqual(
+      expect.arrayContaining([wsRoot, join(wsRoot, 'app')]),
+    )
+    expect(mutatingLintDirs('npm --workspace api run lint', wsRoot)).toEqual([])
   })
 })

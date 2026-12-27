@@ -16,6 +16,12 @@ export interface DocDeclaration {
   text: string
 }
 
+/** Caller surface selecting the doc tool name emitted in truncation hints. */
+export interface SearchPackageDocOptions {
+  /** `'mcp'` (default) emits `read_package_doc`; `'ide'` emits `read_molecule_doc`. */
+  toolStyle?: 'mcp' | 'ide'
+}
+
 /** Search output fits beneath a compact token budget so callers do not replay huge doc blocks. */
 export const DOC_SEARCH_TOTAL_CHARS = 4_200
 const TERM_CHARS = 2_200
@@ -29,8 +35,10 @@ const CLOSE_SYMBOL_DECL_CHARS = 1_200
 const COMPACT_SECTION_MAX_CHARS = 1_500
 /** Maximum distinct README sections emitted per term in multi-term searches to avoid noisy tails. */
 const MAX_README_SECTIONS_MULTI_TERM = 3
-const TRUNCATED_DECL_HINT =
+const TRUNCATED_DECL_HINT_MCP =
   '…(declaration truncated; call read_package_doc({ name, section: "<symbol>" }) or read_package_doc({ name, sections: [...] }) for the complete API)'
+const TRUNCATED_DECL_HINT_IDE =
+  '…(declaration truncated; call read_molecule_doc({ name, section: "<symbol>" }) or read_molecule_doc({ requests: [...] }) for the complete API)'
 
 /** Headings holding package install/dependency/license boilerplate skipped for plain-word queries. */
 const BOILERPLATE_HEADINGS = new Set([
@@ -257,7 +265,10 @@ export function searchPackageDoc(
   terms: readonly string[],
   declarations: readonly DocDeclaration[] = [],
   sourceNote?: string,
+  options?: SearchPackageDocOptions,
 ): { doc: string; search: readonly string[]; truncated?: boolean; note?: string } {
+  const truncatedDeclHint =
+    options?.toolStyle === 'ide' ? TRUNCATED_DECL_HINT_IDE : TRUNCATED_DECL_HINT_MCP
   const readmeLines = readme.split(/\r?\n/)
   const headings: string[] = []
   const examples: Array<[number, number]> = []
@@ -593,7 +604,7 @@ export function searchPackageDoc(
         const sepCost = declarationHits.length > 0 ? 2 : 0
         const remainingDecl = declBudget - declarationSize - sepCost
         const baseDeclCap = exact ? EXACT_DECLARATION_CHARS : DECLARATION_CHARS
-        const maxTextFit = remainingDecl - file.path.length - 12 - TRUNCATED_DECL_HINT.length - 2
+        const maxTextFit = remainingDecl - file.path.length - 12 - truncatedDeclHint.length - 2
         const declCap =
           declarationHits.length === 0 &&
           text.length + file.path.length + 12 > remainingDecl &&
@@ -613,7 +624,7 @@ export function searchPackageDoc(
             '\n' +
             file.lines.slice(match + 1, end + 1).join('\n')
           ).slice(0, declCap)
-          text += `\n${TRUNCATED_DECL_HINT}`
+          text += `\n${truncatedDeclHint}`
           declarationCut = true
           wasTruncated = true
         }
@@ -651,7 +662,7 @@ export function searchPackageDoc(
                   .join('\n')
                   .trimEnd()
                 const aliasTruncated = tText.length > EXACT_DECLARATION_CHARS
-                const tHit = `${targetFile.path}:${tStart + 1}\n${aliasTruncated ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n${TRUNCATED_DECL_HINT}` : tText}`
+                const tHit = `${targetFile.path}:${tStart + 1}\n${aliasTruncated ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n${truncatedDeclHint}` : tText}`
                 const aliasSep = declarationHits.length > 0 ? 2 : 0
                 if (declarationSize + aliasSep + tHit.length <= declBudget) {
                   declarationHits.push(tHit)
@@ -901,7 +912,7 @@ export function searchPackageDoc(
             .trimEnd()
           const clipped = fullText.length > CLOSE_SYMBOL_DECL_CHARS
           const snippet = clipped
-            ? `${fullText.slice(0, CLOSE_SYMBOL_DECL_CHARS)}\n${TRUNCATED_DECL_HINT}`
+            ? `${fullText.slice(0, CLOSE_SYMBOL_DECL_CHARS)}\n${truncatedDeclHint}`
             : fullText
           const hit = `${top.decl.file.path}:${top.decl.start + 1}\n${snippet}`
           const suggestionRoom = Math.min(

@@ -1020,55 +1020,123 @@ export function installCommand(name: string): string {
   return `${CLI_COMMAND} add ${name} --inject`
 }
 
-/** Maximum Quick Start characters serialized per search hit before clean line truncation. */
-export const QUICK_START_MAX_CHARS = 1_100
+/** Maximum Quick Start characters serialized per search hit before clean statement truncation. */
+export const QUICK_START_MAX_CHARS = 2_400
 
-/**
- * Track net delimiter balance (`{}`, `()`, `[]`) across a TypeScript line,
- * skipping single/double/template strings and `//` line comments so we never
- * slice a Quick Start mid-block and produce invalid syntax like `'}' expected`.
- */
-function lineDelimiterDelta(line: string): number {
-  let delta = 0
-  let quote: string | null = null
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
-    if (quote) {
-      if (ch === '\\') {
-        i++
-        continue
-      }
-      if (ch === quote) quote = null
-      continue
-    }
-    if (ch === '/' && line[i + 1] === '/') break
-    if (ch === "'" || ch === '"' || ch === '`') {
-      quote = ch
-      continue
-    }
-    if (ch === '{' || ch === '(' || ch === '[') delta++
-    else if (ch === '}' || ch === ')' || ch === ']') delta--
-  }
-  return delta
+interface QuickStartScanState {
+  depth: number
+  inBlockComment: boolean
+  inTemplate: boolean
+  templateBraceDepths: number[]
 }
 
-/** Strip an unquoted `//` line comment without cutting `https://...` URLs inside strings. */
-function stripLineComment(line: string): string {
+/**
+ * Scan one TypeScript/TSX line while preserving multi-line block-comment and
+ * template-literal state, updating net delimiter balance (`{}`, `()`, `[]`)
+ * and returning the uncommented code portion of the line.
+ */
+function scanQuickStartLine(line: string, state: QuickStartScanState): string {
   let quote: string | null = null
+  let code = ''
   for (let i = 0; i < line.length; i++) {
     const ch = line[i]
-    if (quote) {
+    const next = line[i + 1]
+    if (state.inBlockComment) {
+      if (ch === '*' && next === '/') {
+        state.inBlockComment = false
+        i++
+      }
+      continue
+    }
+    if (state.inTemplate) {
       if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === '`') {
+        state.inTemplate = false
+        continue
+      }
+      if (ch === '$' && next === '{') {
+        state.inTemplate = false
+        state.templateBraceDepths.push(1)
+        state.depth++
+        code += '${'
+        i++
+        continue
+      }
+      continue
+    }
+    if (quote) {
+      code += ch
+      if (ch === '\\') {
+        if (next !== undefined) code += next
         i++
         continue
       }
       if (ch === quote) quote = null
       continue
     }
-    if (ch === '/' && line[i + 1] === '/') return line.slice(0, i)
-    if (ch === "'" || ch === '"' || ch === '`') quote = ch
+    if (ch === '/' && next === '/') break
+    if (ch === '/' && next === '*') {
+      state.inBlockComment = true
+      i++
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch
+      code += ch
+      continue
+    }
+    if (ch === '`') {
+      state.inTemplate = true
+      code += ch
+      continue
+    }
+    code += ch
+    if (ch === '{') {
+      state.depth++
+      if (state.templateBraceDepths.length > 0) {
+        state.templateBraceDepths[state.templateBraceDepths.length - 1]++
+      }
+    } else if (ch === '}') {
+      state.depth = Math.max(0, state.depth - 1)
+      if (state.templateBraceDepths.length > 0) {
+        state.templateBraceDepths[state.templateBraceDepths.length - 1]--
+        if (state.templateBraceDepths[state.templateBraceDepths.length - 1] === 0) {
+          state.templateBraceDepths.pop()
+          state.inTemplate = true
+        }
+      }
+    } else if (ch === '(' || ch === '[') {
+      state.depth++
+    } else if (ch === ')' || ch === ']') {
+      state.depth = Math.max(0, state.depth - 1)
+    }
   }
-  return line
+  return code
+}
+
+/** True when the next non-empty, non-comment line continues the current statement. */
+function nextLineContinuesStatement(lines: readonly string[], currentIdx: number): boolean {
+  for (let j = currentIdx + 1; j < lines.length; j++) {
+    const trimmed = lines[j].trim()
+    if (!trimmed || trimmed.startsWith('//')) continue
+    return /^(?:\.(?!\.\.)|\?\.|\b(?:else|catch|finally)\b|&&|\|\||\?\?|[?:,)\]}])/.test(trimmed)
+  }
+  return false
+}
+
+/** Strip trailing blank and comment-only lines so truncation never leaves an orphaned header comment. */
+function stripTrailingCommentsAndBlanks(lines: string[]): void {
+  while (lines.length > 0) {
+    const t = lines[lines.length - 1].trim()
+    if (t === '' || t.startsWith('//')) {
+      lines.pop()
+      continue
+    }
+    break
+  }
 }
 
 /** True when a trimmed snippet has at least one executable statement beyond imports and comments. */
@@ -1109,56 +1177,72 @@ function hasExecutableCode(lines: readonly string[]): boolean {
 }
 
 /**
- * Bound a Quick Start snippet without slicing mid-identifier, mid-block, or mid-JSX tag.
- * Snippets within `maxChars` stay verbatim; longer ones break cleanly at the
- * last complete top-level statement (`depth === 0`) within `maxChars`. If no
- * complete executable statement fits (or only imports remain), returns `''` so
- * callers omit broken or empty snippets instead of advertising truncated syntax.
+ * Bound a Quick Start snippet without slicing mid-identifier, mid-statement,
+ * mid-block, mid-template, or mid-JSX tag. Snippets within `maxChars` stay
+ * verbatim; longer ones break cleanly at the last complete top-level statement
+ * boundary within `maxChars`. If no complete executable statement fits (or only
+ * imports remain), returns `''` so callers omit broken or empty snippets.
  *
  * @param quickStart - The raw Quick Start code snippet.
  * @param maxChars - Soft character budget before top-level statement truncation.
  * @returns The full or syntactically complete bounded Quick Start snippet, or `''`.
  */
 export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CHARS): string {
-  if (quickStart.length <= maxChars) return quickStart
-  const lines = quickStart.split('\n')
+  const trimmed = quickStart.trim()
+  if (!trimmed) return ''
+  if (trimmed.length <= maxChars) return trimmed
+  const lines = trimmed.split('\n')
   const kept: string[] = []
   let used = 0
-  let depth = 0
   let openJsxTag = false
   let inDecorator = false
   let lastBalancedLen = 0
-  for (const line of lines) {
+  const state: QuickStartScanState = {
+    depth: 0,
+    inBlockComment: false,
+    inTemplate: false,
+    templateBraceDepths: [],
+  }
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx]
     const add = (kept.length > 0 ? 1 : 0) + line.length
     if (used + add > maxChars) break
     kept.push(line)
     used += add
-    const code = stripLineComment(line).trimEnd()
-    if (depth === 0 && /^\s*@[A-Za-z_$]/.test(code)) {
-      inDecorator = true
-    }
-    depth = Math.max(0, depth + lineDelimiterDelta(line))
-    if (!openJsxTag && /<[A-Za-z][A-Za-z0-9._-]*(?:\s+[^>]*)?$/.test(code) && !/>$/.test(code)) {
-      openJsxTag = true
-    } else if (openJsxTag && />/.test(code)) {
-      openJsxTag = false
-    }
-    if (inDecorator && depth === 0 && /^\s*(?:export\s+)?(?:abstract\s+)?class\b/.test(code)) {
-      inDecorator = false
-    }
-    if (
-      depth === 0 &&
-      !openJsxTag &&
-      !inDecorator &&
-      !/[,=:+?&|<]\s*$/.test(code) &&
-      !/^\s*return\s*$/.test(code)
-    ) {
-      lastBalancedLen = kept.length
+    const depthBeforeLine = state.depth
+    const code = scanQuickStartLine(line, state).trimEnd()
+    if (!state.inBlockComment && !state.inTemplate) {
+      if (depthBeforeLine === 0 && /^\s*@[A-Za-z_$]/.test(code)) {
+        inDecorator = true
+      }
+      if (!openJsxTag && /<[A-Za-z][A-Za-z0-9._-]*(?:\s+[^>]*)?$/.test(code) && !/>$/.test(code)) {
+        openJsxTag = true
+      } else if (openJsxTag && />/.test(code)) {
+        openJsxTag = false
+      }
+      if (
+        inDecorator &&
+        state.depth === 0 &&
+        /^\s*(?:export\s+)?(?:abstract\s+)?class\b/.test(code)
+      ) {
+        inDecorator = false
+      }
+      if (
+        state.depth === 0 &&
+        state.templateBraceDepths.length === 0 &&
+        !openJsxTag &&
+        !inDecorator &&
+        !/[,=:+?&|<]\s*$/.test(code) &&
+        !/^\s*return\s*$/.test(code) &&
+        !nextLineContinuesStatement(lines, idx)
+      ) {
+        lastBalancedLen = kept.length
+      }
     }
   }
   if (lastBalancedLen === 0) return ''
   const finalLines = kept.slice(0, lastBalancedLen)
-  while (finalLines.length > 0 && finalLines[finalLines.length - 1].trim() === '') finalLines.pop()
+  stripTrailingCommentsAndBlanks(finalLines)
   if (finalLines.length === 0 || !hasExecutableCode(finalLines)) return ''
   return `${finalLines.join('\n')}\n// ... (full example: read_package_doc)`
 }

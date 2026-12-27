@@ -476,4 +476,80 @@ describe('offline npm template locales', () => {
     expect(multiPackagesIndex).toContain("'zh-TW': () => import('./packages.zh-TW.js')")
     expect(multiPackagesIndex).not.toContain('/loader.js')
   })
+
+  it('leaves app/package.json untouched without molecule.locales when a template lacks supported i18n-default prerequisites', async () => {
+    const f = fixture()
+    const makeBaseTemplate = (
+      slug: string,
+      appPkgObj: Record<string, unknown>,
+      i18nBond?: string,
+    ): string => {
+      const tpl = join(f.templates, 'apps', slug)
+      write(tpl, 'package.json', JSON.stringify({ name: slug, private: true, workspaces: ['app'] }))
+      write(tpl, 'app/package.json', JSON.stringify(appPkgObj, null, 2) + '\n')
+      write(tpl, 'app/src/locales/en/ui.ts', 'export const ui = { title: "Hello" }\n')
+      write(tpl, 'app/src/locales/fr/ui.ts', 'export const ui = { title: "Bonjour" }\n')
+      if (i18nBond !== undefined) {
+        write(tpl, 'app/src/bonds/i18n-default.ts', i18nBond)
+      }
+      return tpl
+    }
+
+    // 1. @molecule/app-i18n-default pinned below 1.3.0 (does not export ./offered.js).
+    const oldVersionTpl = makeBaseTemplate(
+      'old-i18n',
+      {
+        name: 'old-i18n-app',
+        dependencies: { '@molecule/app-i18n-default': '1.2.0' },
+      },
+      "import { setupI18nDefault } from '@molecule/app-i18n-default'\nimport { ui as en } from '../locales/en/ui.js'\nexport const p = setupI18nDefault({ enUi: en })\n",
+    )
+    const oldDest = join(f.dir, 'out-old')
+    await copyTemplateInstance(oldVersionTpl, oldDest, 'old-proj', {}, undefined, {
+      templatesRoot: join(ROOT, 'templates'),
+      locales: ['fr'],
+    })
+    const oldPkg = JSON.parse(readFileSync(join(oldDest, 'app/package.json'), 'utf8')) as {
+      molecule?: { locales?: string[] }
+    }
+    expect(oldPkg.molecule?.locales).toBeUndefined()
+    expect(existsSync(join(oldDest, 'app/src/locales/project.ts'))).toBe(false)
+    // Static import `../locales/en/ui.js` in unwired i18n-default.ts stays valid.
+    expect(existsSync(join(oldDest, 'app/src/locales/en/ui.ts'))).toBe(true)
+
+    // 2. Missing app/src/bonds/i18n-default.ts altogether.
+    const noBondTpl = makeBaseTemplate('no-bond', {
+      name: 'no-bond-app',
+      dependencies: { '@molecule/app-i18n-default': '1.3.0' },
+    })
+    const noBondDest = join(f.dir, 'out-no-bond')
+    await copyTemplateInstance(noBondTpl, noBondDest, 'no-bond-proj', {}, undefined, {
+      templatesRoot: join(ROOT, 'templates'),
+      locales: ['en'],
+    })
+    const noBondPkg = JSON.parse(readFileSync(join(noBondDest, 'app/package.json'), 'utf8')) as {
+      molecule?: { locales?: string[] }
+    }
+    expect(noBondPkg.molecule?.locales).toBeUndefined()
+
+    // 3. i18n-default.ts exists, >= 1.3.0, but does not import setupI18nDefault from @molecule/app-i18n-default.
+    const customBondTpl = makeBaseTemplate(
+      'custom-bond',
+      {
+        name: 'custom-bond-app',
+        dependencies: { '@molecule/app-i18n-default': '1.3.0' },
+      },
+      '// Custom i18n provider mentioning setupI18nDefault and @molecule/app-i18n-default in a comment only\nexport const setupCustomI18n = () => undefined\n',
+    )
+    const customDest = join(f.dir, 'out-custom-bond')
+    await copyTemplateInstance(customBondTpl, customDest, 'custom-proj', {}, undefined, {
+      templatesRoot: join(ROOT, 'templates'),
+      locales: ['en'],
+    })
+    const customPkg = JSON.parse(readFileSync(join(customDest, 'app/package.json'), 'utf8')) as {
+      molecule?: { locales?: string[] }
+    }
+    expect(customPkg.molecule?.locales).toBeUndefined()
+    expect(existsSync(join(customDest, 'app/src/locales/project.ts'))).toBe(false)
+  })
 })

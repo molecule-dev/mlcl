@@ -2696,9 +2696,17 @@ export async function copyTemplateInstance(
   if (options.locales && options.locales.length > 0) {
     const allowedLocales = new Set(options.locales.map((l) => l.toLowerCase()))
     const localesDir = join(destDir, 'app', 'src', 'locales')
+    const i18nBondPath = join(destDir, 'app', 'src', 'bonds', 'i18n-default.ts')
+    // Keep `en/` until `wireTemplateManagedLocales` confirms the template can be wired
+    // to managed locales; otherwise an unwired `i18n-default.ts` still imports `../locales/en/ui.js`.
+    const preserveEnglishUntilWired =
+      existsSync(i18nBondPath) &&
+      /from\s+['"]\.\.\/locales\/en\/ui\.js['"]/.test(await readFile(i18nBondPath, 'utf8'))
     if (existsSync(localesDir)) {
       for (const entry of await readdir(localesDir, { withFileTypes: true })) {
-        if (entry.isDirectory() && !allowedLocales.has(entry.name.toLowerCase())) {
+        const lower = entry.name.toLowerCase()
+        if (preserveEnglishUntilWired && lower === 'en') continue
+        if (entry.isDirectory() && !allowedLocales.has(lower)) {
           await rm(join(localesDir, entry.name), { recursive: true, force: true })
         }
       }
@@ -3058,8 +3066,6 @@ async function wireTemplateManagedLocales(
     devDependencies?: Record<string, string>
     molecule?: Record<string, unknown>
   }
-  pkg.molecule = { ...(pkg.molecule ?? {}), locales: [...locales] }
-  await writeFile(appManifestPath, JSON.stringify(pkg, null, 2) + '\n')
 
   const setupPackage = '@molecule/app-i18n-default'
   const allDeps: Record<string, string> = {
@@ -3079,7 +3085,11 @@ async function wireTemplateManagedLocales(
   }
 
   const bondSource = await readFile(i18nBondPath, 'utf8')
-  if (!/\bsetupI18nDefault\b/.test(bondSource) || !bondSource.includes(setupPackage)) return
+  const hasSetupImport =
+    /import\s*\{[^}]*\bsetupI18nDefault\b[^}]*\}\s*from\s*['"]@molecule\/app-i18n-default(?:\/[^'"]*)?['"]/.test(
+      bondSource,
+    )
+  if (!hasSetupImport) return
 
   const resolveLocalPackage = async (name: string): Promise<string | null> => {
     for (const base of [appDir, destDir]) {
@@ -3099,9 +3109,10 @@ async function wireTemplateManagedLocales(
   } else if (supportsOfferedSetupEntry(setupVersion)) {
     offered = `${setupPackage}/offered.js`
   }
+  if (!offered) return
 
   const bindings = Object.keys(allDeps)
-  const managedBonds = installedLocaleBonds(bindings, 'app', offered ? undefined : setupPackage)
+  const managedBonds = installedLocaleBonds(bindings, 'app')
   await writeAppLocaleLoaders(localesDir, locales)
   await writeAppPackageLocalesOffline(localesDir, locales, managedBonds, resolveLocalPackage)
 
@@ -3118,6 +3129,16 @@ async function wireTemplateManagedLocales(
     i18nBondPath,
     await formatGeneratedSource(sortImportStatements(rewrittenBond, i18nBondPath), i18nBondPath),
   )
+
+  const allowedLocales = new Set(locales.map((l) => l.toLowerCase()))
+  for (const entry of await readdir(localesDir, { withFileTypes: true })) {
+    if (entry.isDirectory() && !allowedLocales.has(entry.name.toLowerCase())) {
+      await rm(join(localesDir, entry.name), { recursive: true, force: true })
+    }
+  }
+
+  pkg.molecule = { ...(pkg.molecule ?? {}), locales: [...locales] }
+  await writeFile(appManifestPath, JSON.stringify(pkg, null, 2) + '\n')
 }
 
 /** The `@molecule/*` packages an app's e2e setup imports (see {@link ensureE2EManifest}). */
