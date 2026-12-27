@@ -4,7 +4,7 @@
 
 **Before you build a capability**
 
-1. **Inspect.** Use `search_packages` (`limit: 6`) or `{{CLI_COMMAND}} search <capability>` (top hits include `exports` + Quick Starts, usually enough to code directly). Only grep `## Declared capability map` in the project's AGENTS.md when present (and its linked `.agents/skills/capability-first/references/declared-capabilities.md` for full wiring details) or call `read_package_doc` (`packages`/`sections`/`search`) if `tsc` or tests hit a missing signature or you need to reconfigure a wired package.
+1. **Inspect.** Use `search_packages` (`limit: 6`) or `{{CLI_COMMAND}} search <capability>` (top hits include `exports` + Quick Starts, usually enough to code directly). Only grep `## Declared capability map` in the project's AGENTS.md when present (follow its linked declared capability map reference for full wiring details) or call `read_package_doc` (`packages`/`sections`/`search`) if `tsc` or tests hit a missing signature or you need to reconfigure a wired package.
 2. **Reuse.** Trust and compose `@molecule/*` packages and UI components (`children`, compound sub-components, `className`) directly instead of hand-rolling replacements.
 3. **Adapt.** Fix real gaps in the owning package or bond.
 4. **Create only for a reusable gap.** Put interfaces in a core package and vendor wiring in `src/bonds/`; single-use helpers and one-off scripts stay local. When a reusable package, component, or provider is missing after searching, call `report_capability_gap` (`{{CLI_COMMAND}} gap report <slug>`, generic name, no PII; `{{CLI_COMMAND}} telemetry off` opts out).

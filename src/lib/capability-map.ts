@@ -1058,12 +1058,7 @@ export async function writeCapabilityMapReference(
     if (changed) await rm(target, { force: true })
     return { section: '', changed }
   }
-  const declaredEntries = [
-    ...map.matchAll(/^###\s+(.+?)\s+(?:—|--|-)\s+`(@molecule\/[^`]+)`/gm),
-  ].map((match) => `${match[1]} (${match[2]})`)
-  const summaryLine =
-    declaredEntries.length > 0 ? `Declared capabilities: ${declaredEntries.join(', ')}.\n` : ''
-  const section = `${CAPABILITY_MAP_MARKER}\n\n${summaryLine}Grep \`${path}\` ([declared capability map](${path})) for a specific package only when reconfiguring or swapping a wired provider (do not read the whole file up front).`
+  const section = `${CAPABILITY_MAP_MARKER}\n\nGrep [declared capability map](${path}) for a specific package only when reconfiguring or swapping a wired provider (do not read the whole file up front).`
   const text = `${MAP_FILE_HEADER}\n\n${map.trimEnd()}\n`
   const changed = text !== existing
   if (changed) {

@@ -173,7 +173,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     // Link workspace node_modules when present so generated build.ts executes against real
     // @molecule/* packages; fall back to minimal local stubs in standalone mlcl CI.
     const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
-    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-sitemap'))) {
+    const forceStubs = process.env.MLCL_TEST_STATIC_STUBS === '1'
+    if (!forceStubs && existsSync(join(workspaceNodeModules, '@molecule', 'api-sitemap'))) {
       symlinkSync(workspaceNodeModules, join(dir, 'node_modules'))
     } else {
       const molDir = join(dir, 'node_modules', '@molecule')
@@ -192,11 +193,18 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       )
       writeStub('api-sitemap-xml', 'export const provider = {};\n')
       writeStub(
+        'api-content',
+        `let p = null
+export const setProvider = (next) => { p = next }
+export const readContentDirectory = async (dir, opts) => (p ? p.readDirectory(dir, opts) : [])
+`,
+      )
+      writeStub(
         'api-content-markdown',
         `import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-export const createMarkdownContentProvider = ({ dir }) => ({
-  async list() {
+export const provider = {
+  async readDirectory(dir) {
     return readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => {
       const raw = readFileSync(join(dir, f), 'utf8')
       const slug = f.replace(/\\.md$/, '')
@@ -206,10 +214,17 @@ export const createMarkdownContentProvider = ({ dir }) => ({
       const tagsMatch = /tags:\\s*\\[([^\\]]*)\\]/.exec(raw)?.[1] ?? ''
       const tags = tagsMatch.split(',').map((t) => t.trim()).filter(Boolean)
       const body = raw.replace(/^---[\\s\\S]*?---\\s*/, '')
-      return { slug, path: join(dir, f), body, raw, meta: { title, date, description, tags, draft: false } }
+      return {
+        slug,
+        title,
+        date,
+        path: join(dir, f),
+        body,
+        frontMatter: { title, date, description, tags, draft: false },
+      }
     })
   },
-})
+}
 `,
       )
       writeStub(
@@ -218,7 +233,7 @@ export const createMarkdownContentProvider = ({ dir }) => ({
       )
       writeStub(
         'app-markdown-marked',
-        'export const provider = { render: (s) => `<p>${s}</p>` }; export const parseMarkdownBlocks = (s) => [{ kind: "paragraph", text: s, html: `<p>${s}</p>` }];\n',
+        'export const escapeHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); export const provider = { render: (s) => ({ html: `<p>${s}</p>`, toc: [] }) }; export const parseMarkdownBlocks = (s) => ({ html: `<p>${s}</p>`, toc: [], blocks: [{ id: "block-0", kind: "paragraph", markdown: s, text: s, proseText: s, html: `<p>${s}</p>`, pieces: [{ id: "block-0", kind: "paragraph", html: `<p>${s}</p>`, text: s, proseText: s }] }] });\n',
       )
     }
 
