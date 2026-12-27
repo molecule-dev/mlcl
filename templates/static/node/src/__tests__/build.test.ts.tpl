@@ -25,8 +25,11 @@ describe('buildSite', () => {
   it('builds HTML pages, feeds, sitemap, llms.txt, and posts.json while excluding drafts', async () => {
     const root = makeTempDir()
     const postsDir = join(root, 'posts')
+    const publicDir = join(root, 'public')
     const outDir = join(root, 'dist')
     mkdirSync(postsDir, { recursive: true })
+    mkdirSync(publicDir, { recursive: true })
+    writeFileSync(join(publicDir, 'styles.css'), 'body { margin: 0; }\n')
     writeFileSync(
       join(postsDir, 'hello.md'),
       '---\ntitle: Hello World\ndate: 2026-05-01\ndescription: First post\ntags: [intro]\n---\n\n## Section\n\nBody text.\n',
@@ -39,7 +42,7 @@ describe('buildSite', () => {
     const summary = await buildSite({
       rootDir: root,
       postsDir,
-      publicDir: join(root, 'public'),
+      publicDir,
       outDir,
       siteUrl: 'https://notes.example.com',
       basePath: '/blog/',
@@ -47,6 +50,7 @@ describe('buildSite', () => {
 
     expect(summary.postCount).toBe(1)
     expect(existsSync(join(outDir, 'index.html'))).toBe(true)
+    expect(existsSync(join(outDir, 'styles.css'))).toBe(true)
     expect(existsSync(join(outDir, 'posts', 'hello', 'index.html'))).toBe(true)
     expect(existsSync(join(outDir, 'posts', 'secret-draft', 'index.html'))).toBe(false)
     expect(existsSync(join(outDir, '404.html'))).toBe(true)

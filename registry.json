@@ -9028,7 +9028,7 @@
         "ai summary",
         "shorten long text"
       ],
-      "quickStart": "import { provider as anthropic } from '@molecule/api-ai-anthropic'\nimport { requireProvider } from '@molecule/api-ai-summarization'\nimport { provider } from '@molecule/api-ai-summarization-llm'\nimport { bond } from '@molecule/api-bond'\n\n// Wire the AI chat provider the default composes, then bond the summarizer.\nbond('ai', anthropic)\nbond('ai-summarization', provider)\n\n// Use anywhere after startup.\nconst { summary, usage } = await requireProvider().summarize({\n  text: longArticle,\n  format: 'bullets',\n  maxLength: 60,\n  focus: 'the financial impact',\n})"
+      "quickStart": "import { provider as openai } from '@molecule/api-ai-openai'\nimport { requireProvider } from '@molecule/api-ai-summarization'\nimport { provider } from '@molecule/api-ai-summarization-llm'\nimport { bond } from '@molecule/api-bond'\n\n// Wire any @molecule/api-ai-* chat provider, then bond the summarizer.\nbond('ai', openai)\nbond('ai-summarization', provider)\n\n// Use anywhere after startup.\nconst text = 'Long article text to summarize.'\nconst { summary } = await requireProvider().summarize({ text, format: 'tldr', maxWords: 25 })"
     },
     "@molecule/api-ai-summarization-llm": {
       "language": "typescript",
@@ -9076,7 +9076,7 @@
         "build time summaries",
         "cache summaries by hash"
       ],
-      "quickStart": "import { createProvider as createOpenai } from '@molecule/api-ai-openai'\nimport {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  summarizeCached,\n} from '@molecule/api-ai-summarization-llm'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizer = apiKey ? createSummarizer({ aiProvider: createOpenai({ apiKey }) }) : undefined\nconst cache = createFileSummaryCache('.cache/summaries.json')\nconst res = await summarizeCached(\n  { text: sectionProse, format: 'tldr', maxWords: 25 },\n  { cache, summarizer, offline: !apiKey, strictCap: true },\n)\ncache.save()"
+      "quickStart": "import { createProvider as createOpenai } from '@molecule/api-ai-openai'\nimport {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  summarizeCached,\n} from '@molecule/api-ai-summarization-llm'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizer = apiKey ? createSummarizer({ aiProvider: createOpenai({ apiKey }) }) : undefined\nconst cache = createFileSummaryCache('.cache/summaries.json')\nconst text = 'Long section prose to summarize.'\nconst res = await summarizeCached(\n  { text, format: 'tldr', maxWords: 25 },\n  { cache, summarizer, offline: !apiKey, strictCap: true },\n)\ncache.save()"
     },
     "@molecule/api-ai-summarization-molecule": {
       "language": "typescript",
@@ -107624,7 +107624,7 @@
       "type": "feature",
       "category": "margin-notes",
       "label": "Margin Notes HTML",
-      "description": "Framework-free long-form reading layout with notes beside each paragraph, rendered as an HTML string (build time or server) plus a small browser script: aligned sticky notes column, margin marks, two-way hover, switchable note kinds, and a phone bar that follows the reader",
+      "description": "Framework-free long-form reading layout with sticky section annotations for vanilla web pages that follow the reader on scroll, rendered as an HTML string (build time or server) plus a small browser script: aligned sticky notes column, margin marks, two-way hover, switchable note kinds, and a phone bar",
       "stack": "app",
       "exports": [
         "attachMarginNotes",
@@ -107658,9 +107658,11 @@
         "html string margin notes",
         "margin notes without a framework",
         "server rendered margin notes",
-        "sidenotes in plain html"
+        "sidenotes in plain html",
+        "sticky section notes in vanilla html",
+        "web annotations that follow the reader on scroll"
       ],
-      "quickStart": "import {\n  escapeHtml,\n  marginNotesCss,\n  marginNotesScriptTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst { html, switchesHtml } = renderMarginNotes({\n  blocks: [{ id: 'b0', html: '<p>Draft prose.</p>', noteIds: ['s0', 'p0'], marked: true }],\n  notes: [\n    {\n      id: 's0',\n      kind: 'summary',\n      label: 'TL;DR',\n      html: `<p>${escapeHtml('Short summary.')}</p>`,\n      groupKey: 'sec-0',\n    },\n    {\n      id: 'p0',\n      kind: 'prompt',\n      label: 'Prompt',\n      html: `<p>${escapeHtml('Draft intro.')}</p>`,\n      merge: false,\n    },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', barLabel: 'Summary', defaultOn: true },\n    { id: 'prompt', label: 'Prompts', barLabel: 'Prompt', defaultOn: false, panel: 'tap' },\n  ],\n})\n// Include marginNotesCss before site.css and marginNotesScriptTag() before </body>."
+      "quickStart": "import {\n  escapeHtml,\n  marginNotesCss,\n  marginNotesScriptTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst { html, switchesHtml } = renderMarginNotes({\n  blocks: [{ id: 'b0', html: '<p>Prose.</p>', noteIds: ['s0', 'p0'], marked: true }],\n  notes: [\n    { id: 's0', kind: 'summary', label: 'TL;DR', html: escapeHtml('Summary.'), groupKey: 's0' },\n    { id: 'p0', kind: 'prompt', label: 'Prompt', html: '<p>Prompt.</p>', merge: false },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true },\n    { id: 'prompt', label: 'Prompts', defaultOn: false, panel: 'tap' },\n  ],\n})\nconst doc = `${switchesHtml}${html}<style>${marginNotesCss}</style>${marginNotesScriptTag()}`"
     },
     "@molecule/app-margin-notes-react": {
       "language": "typescript",

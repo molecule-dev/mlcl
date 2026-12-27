@@ -81,9 +81,16 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(buildTs).toContain('renderPost?:')
     expect(buildTs).toContain('validateDist?:')
     expect(buildTs).toContain('.dist-backup-')
+    expect(buildTs).toContain('{ cause: rollbackError }')
+    expect(buildTs).toContain('site.mountBasePath')
     const devTs = readFileSync(join(dir, 'src', 'dev.ts'), 'utf8')
     expect(devTs).toContain('runSerializedRebuild')
     expect(devTs).toContain('siteHooks.watchDirs')
+    expect(devTs).toContain('site.mountBasePath')
+    const tsconfig = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8')) as {
+      compilerOptions: { lib: string[] }
+    }
+    expect(tsconfig.compilerOptions.lib).toEqual(expect.arrayContaining(['ES2022', 'DOM']))
 
     // Compact static-node AGENTS.md and README.md.
     const agentsMd = readFileSync(join(dir, 'AGENTS.md'), 'utf8')

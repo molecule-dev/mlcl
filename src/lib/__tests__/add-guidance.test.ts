@@ -220,4 +220,22 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
       expect(lines.join('\n')).toContain('filename: string;')
     })
   })
+
+  it('prefers the provider Quick Start when the core Quick Start imports an uninstalled vendor', () => {
+    const registry = registryWith({
+      '@molecule/api-uploads':
+        "import { provider as other } from '@molecule/api-other-vendor'\nimport { getUploads } from '@molecule/api-uploads'\ngetUploads(other)",
+      '@molecule/api-uploads-filesystem':
+        "import { createProvider } from '@molecule/api-uploads-filesystem'\ncreateProvider()",
+    })
+    const lines = plain(
+      afterAddGuidance(
+        '@molecule/api-uploads-filesystem',
+        ['@molecule/api-uploads-filesystem', '@molecule/api-uploads'],
+        registry,
+      ),
+    )
+    expect(lines.join('\n')).toContain('@molecule/api-uploads-filesystem')
+    expect(lines.join('\n')).not.toContain('@molecule/api-other-vendor')
+  })
 })

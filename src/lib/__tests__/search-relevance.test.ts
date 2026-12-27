@@ -610,6 +610,18 @@ describe('search capability and symbol relevance', () => {
     )
   })
 
+  it('ranks margin-notes-html first on behavioral sticky-section scroll queries without regressing unrelated queries', () => {
+    expect(names('sticky section IntersectionObserver mobile scroll web vanilla')[0]).toBe(
+      '@molecule/app-margin-notes-html',
+    )
+    expect(names('section annotations')[0]).toBe('@molecule/app-margin-notes-html')
+    // Controls must remain intact.
+    expect(names('virtual scroll')[0]).toBe('@molecule/app-virtual-scroll')
+    expect(names('web search')[0]).toBe('@molecule/api-web-search')
+    expect(names('webhook endpoint')[0]).toBe('@molecule/api-webhook')
+    expect(names('mobile scrolling')[0]).toBe('@molecule/app-virtual-scroll')
+  })
+
   it('does not let short tokens like ide match provider or promote unrelated molecule-vendor packages', () => {
     const hits = names(
       'transcript parse Claude Code export Codex CLI Markdown Molecule IDE transcript provenance paragraph attribution',

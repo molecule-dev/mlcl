@@ -26,6 +26,19 @@ const DECLARATION_CHARS = 1_500
 const EXACT_DECLARATION_CHARS = 3_200
 const MATCH_LINE_CHARS = 700
 
+/** Extract a bare symbol name from queries like `MarkdownBlock`, `interface MarkdownBlock`, or `createProvider(`. */
+function extractSymbolTerm(term: string): string | null {
+  const stripped = term
+    .trim()
+    .replace(
+      /^(?:export\s+)?(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(?:interface|type|class|function|const|let|var|enum|namespace)\s+/,
+      '',
+    )
+    .replace(/\(\s*\)?$/, '')
+    .trim()
+  return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(stripped) ? stripped : null
+}
+
 /** True when a declaration block defines the exact public symbol named by `term`. */
 function isExactSymbolDeclaration(
   lines: readonly string[],
@@ -33,8 +46,9 @@ function isExactSymbolDeclaration(
   end: number,
   term: string,
 ): boolean {
-  const escaped = term.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  if (!escaped || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(term.trim())) return false
+  const symbol = extractSymbolTerm(term)
+  if (!symbol) return false
+  const escaped = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const re = new RegExp(
     `^\\s*(?:(?:export|declare|default|abstract)\\s+)*(?:interface|type|class|function|const|let|var|enum|namespace)\\s+${escaped}\\b`,
   )
@@ -155,8 +169,19 @@ export function searchPackageDoc(
     let declarationSize = 0
     let last = -1
 
-    // Resolve declarations first so exact symbol definitions (e.g. `export interface AppHeaderProps`)
-    // reserve budget ahead of README prose matches.
+    const symbolName = extractSymbolTerm(term)
+    const symbolNeedle = symbolName?.toLowerCase() ?? null
+    const remainingAfter = terms.length - termIndex - 1
+    const totalCap = terms.length > 1 ? 7_400 : DOC_SEARCH_TOTAL_CHARS
+    const usedSoFar = output.length > 0 ? output.join('\n\n').length + 2 : 0
+    // Reserve declaration headroom for later terms when deciding README prose budget,
+    // without shrinking an exact declaration below EXACT_DECLARATION_CHARS.
+    const reserveForLater = remainingAfter * 1_100 + 350
+    const roomForThisTerm = Math.max(1_200, totalCap - usedSoFar - reserveForLater)
+
+    // Resolve declarations first so exact symbol definitions (e.g. `export interface AppHeaderProps`
+    // or `interface MarkdownBlock`) reserve budget ahead of README prose matches and never starve
+    // later terms in a multi-term search.
     const candidates: Array<{
       file: (typeof files)[number]
       start: number
@@ -166,15 +191,20 @@ export function searchPackageDoc(
     }> = []
     for (const file of files) {
       for (const [start, end] of file.ranges) {
+        const exact = isExactSymbolDeclaration(file.lines, start, end, term)
         let match = start
         while (match <= end && !file.lines[match].toLowerCase().includes(needle)) match++
+        if (match > end && exact && symbolNeedle) {
+          match = start
+          while (match <= end && !file.lines[match].toLowerCase().includes(symbolNeedle)) match++
+        }
         if (match > end) continue
         candidates.push({
           file,
           start,
           end,
           match,
-          exact: isExactSymbolDeclaration(file.lines, start, end, term),
+          exact,
         })
       }
     }
@@ -200,10 +230,13 @@ export function searchPackageDoc(
       if (text.length > declCap) {
         // Keep the matching line visible even inside a very large interface.
         at = Math.max(start, match - 1)
-        const before = at < match ? searchLine(file.lines[at], needle, 200) + '\n' : ''
+        const lineNeedle = file.lines[match].toLowerCase().includes(needle)
+          ? needle
+          : (symbolNeedle ?? needle)
+        const before = at < match ? searchLine(file.lines[at], lineNeedle, 200) + '\n' : ''
         text = (
           before +
-          searchLine(file.lines[match], needle, MATCH_LINE_CHARS) +
+          searchLine(file.lines[match], lineNeedle, MATCH_LINE_CHARS) +
           '\n' +
           file.lines.slice(match + 1, end + 1).join('\n')
         ).slice(0, declCap)
@@ -223,11 +256,19 @@ export function searchPackageDoc(
     }
 
     // Keep the first copyable matching example together before spending the README
-    // budget on prose hits. When an exact symbol declaration was found, keep README
-    // budget tighter so the full declaration never gets pushed over TERM_CHARS.
+    // budget on prose hits. In multi-term searches, cap README prose to the room
+    // left after reserving declaration space for later terms.
+    const rawTermCap = hasExactSymbolHit ? EXACT_TERM_CHARS : TERM_CHARS
     const readmeBudget = hasExactSymbolHit
-      ? Math.max(400, EXACT_TERM_CHARS - declarationSize - 250)
-      : SOURCE_CHARS
+      ? Math.max(
+          0,
+          Math.min(
+            SOURCE_CHARS,
+            rawTermCap - declarationSize - 250,
+            roomForThisTerm - declarationSize - 180,
+          ),
+        )
+      : Math.min(SOURCE_CHARS, Math.max(400, roomForThisTerm - declarationSize - 180))
     let example: [number, number] | undefined
     for (const [start, end] of examples) {
       const text = readmeLines.slice(start, end + 1).join('\n')
@@ -290,8 +331,8 @@ export function searchPackageDoc(
     }
     const reserve = terms
       .slice(termIndex + 1)
-      .reduce((size, value) => size + JSON.stringify(value).length + 100, 700)
-    if (output.join('\n\n').length + block.length > DOC_SEARCH_TOTAL_CHARS - reserve) {
+      .reduce((size, value) => size + JSON.stringify(value).length + 100, 300)
+    if (output.join('\n\n').length + block.length > totalCap - reserve) {
       output.push(`### Search: ${JSON.stringify(term)}\nOmitted — total search cap reached.`)
       truncated = true
     } else {

@@ -377,5 +377,28 @@ describe('read_package_doc MCP search consumers', () => {
     )
     expect(hugeRes.doc).not.toContain('No matches')
     expect(hugeRes.doc).toContain('tailOnly?: boolean;')
+
+    // Multi-term exact lookup with leading TS keywords (`interface MarkdownBlock`) must not be starved
+    // by verbose README prose matching the first term.
+    const longReadme =
+      '# Marked\n\n## API\n\n' +
+      Array.from({ length: 40 }, (_, i) => `Line ${i}: parseMarkdownBlocks details here.\n`).join(
+        '',
+      )
+    const multiDts = [
+      'export declare function parseMarkdownBlocks(md: string): MarkdownBlock[];',
+      'export interface MarkdownBlock {',
+      '  kind: string;',
+      '  raw: string;',
+      '}',
+    ].join('\n')
+    const multiRes = searchPackageDoc(
+      longReadme,
+      ['parseMarkdownBlocks', 'interface MarkdownBlock'],
+      [{ path: 'dist/provider.d.ts', text: multiDts }],
+    )
+    expect(multiRes.doc).toContain('export declare function parseMarkdownBlocks')
+    expect(multiRes.doc).toContain('export interface MarkdownBlock')
+    expect(multiRes.doc).not.toContain('Omitted')
   })
 })

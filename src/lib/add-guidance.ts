@@ -111,11 +111,12 @@ export function quickStartDeclarations(
 }
 
 /** Maximum provider-specific declaration text appended alongside core declarations. */
-const PROVIDER_DECLARATIONS_MAX_CHARS = 800
+const PROVIDER_DECLARATIONS_MAX_CHARS = 1_200
 
 /**
- * Extract a provider package's own factory (`createProvider`) and config/options declarations
- * so adding multiple providers for the same core still surfaces each provider's configuration.
+ * Extract a provider package's own factory (`createProvider`), helper functions, and
+ * config/options declarations so adding providers surfaces both configuration and
+ * provider-specific helpers (e.g. `summarizeCached`, `readMarkdownExport`, `readTranscriptFiles`).
  */
 export function providerDeclarations(
   name: string,
@@ -130,9 +131,19 @@ export function providerDeclarations(
     const providerEntry = registry.packages[name]
     if (providerDir && providerEntry?.exports?.length) {
       const providerSources = readDocDeclarations(providerDir, fs).declarations
-      const targets = providerEntry.exports.filter(
+      const priority = providerEntry.exports.filter(
         (sym) => sym === 'createProvider' || /(?:Config|Options)$/.test(sym),
       )
+      // Include exported helper functions (camelCase verbs/readers/builders, excluding generic
+      // `provider` singleton re-exports) after config/factory types so callers know exact signatures.
+      const helpers = providerEntry.exports.filter(
+        (sym) =>
+          sym !== 'provider' &&
+          sym !== 'default' &&
+          !priority.includes(sym) &&
+          /^[a-z][A-Za-z0-9]*$/.test(sym),
+      )
+      const targets = [...priority, ...helpers]
       if (targets.length > 0) {
         const found = declarationsIn(providerSources, targets)
         let used = 0
@@ -149,6 +160,40 @@ export function providerDeclarations(
     // Non-fatal: core declarations remain sufficient when provider types are absent.
   }
   return out
+}
+
+/** Count `@molecule/*` package imports in a Quick Start that are absent from `installed`. */
+function missingMoleculeImports(quickStart: string, installed: ReadonlySet<string>): number {
+  let missing = 0
+  for (const match of quickStart.matchAll(/from\s+['"](@molecule\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g)) {
+    if (!installed.has(match[1])) missing++
+  }
+  return missing
+}
+
+/**
+ * Pick the most helpful Quick Start for an added package: prefer the provider's own Quick Start
+ * when it has fewer missing `@molecule/*` imports against `installed` (e.g. a provider that uses
+ * installed OpenAI/DeepSeek instead of a core example naming an uninstalled vendor) or when the
+ * core has no Quick Start.
+ */
+function selectQuickStart(
+  name: string,
+  api: string,
+  installed: readonly string[],
+  registry: Registry,
+): { source: string; quickStart?: string } {
+  const coreQs = registry.packages[api]?.quickStart
+  if (!coreQs) return { source: api, quickStart: undefined }
+  const providerQs = name !== api ? registry.packages[name]?.quickStart : undefined
+  if (!providerQs || installed.length === 0) return { source: api, quickStart: coreQs }
+  const installedSet = new Set([...installed, name, api])
+  const coreMissing = missingMoleculeImports(coreQs, installedSet)
+  const providerMissing = missingMoleculeImports(providerQs, installedSet)
+  if (coreMissing > 0 && providerMissing < coreMissing) {
+    return { source: name, quickStart: providerQs }
+  }
+  return { source: api, quickStart: coreQs }
 }
 
 /**
@@ -225,7 +270,7 @@ export function afterAddGuidance(
   const core = entry?.implements
   const api = core ?? name
   const command = chalk.cyan(`${CLI_COMMAND} docs ${api}`)
-  const quickStart = registry.packages[api]?.quickStart
+  const { source: qsSource, quickStart } = selectQuickStart(name, api, installed, registry)
   const lines =
     quickStart && options.omitQuickStart
       ? declarations.length > 0
@@ -236,7 +281,7 @@ export function afterAddGuidance(
         : []
       : quickStart
         ? [
-            core
+            core && qsSource === core
               ? t('commands.add.messages.useCoreQuickStart', { core })
               : t('commands.add.messages.quickStart'),
             ...quickStart.split('\n').map((line) => (line ? `    ${line}` : '')),

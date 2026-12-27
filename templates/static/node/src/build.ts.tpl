@@ -172,15 +172,18 @@ export async function buildSite(
     `.dist-staging-${process.pid}-${Date.now().toString(36)}`,
   )
   await rm(stagingDir, { recursive: true, force: true })
-  await mkdir(stagingDir, { recursive: true })
+  const mountSubpath =
+    site.mountBasePath && site.basePath !== '/' ? site.basePath.replace(/^\/+|\/+$/g, '') : ''
+  const emitRoot = mountSubpath ? join(stagingDir, mountSubpath) : stagingDir
+  await mkdir(emitRoot, { recursive: true })
   const written = new Set<string>()
   const emit = (relPath: string, content: string): Promise<void> =>
-    writeTextFile(stagingDir, relPath, content, written)
+    writeTextFile(emitRoot, relPath, content, written)
 
   try {
     // Static public assets
     try {
-      await cp(site.publicDir, stagingDir, { recursive: true })
+      await cp(site.publicDir, emitRoot, { recursive: true })
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
     }
@@ -306,9 +309,9 @@ export async function buildSite(
       }
     }
 
-    const fileCount = await verifyStagedOutput(stagingDir)
+    const fileCount = await verifyStagedOutput(emitRoot)
     if (hooks.validateDist) {
-      await hooks.validateDist(stagingDir, { site, posts, tags })
+      await hooks.validateDist(emitRoot, { site, posts, tags })
     }
 
     // Staged swap with backup recovery: preserve previous output until the new directory is moved in.
@@ -330,6 +333,7 @@ export async function buildSite(
         } catch (rollbackError) {
           throw new Error(
             `Swap failed (${swapError instanceof Error ? swapError.message : String(swapError)}) and rollback failed (${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)})`,
+            { cause: rollbackError },
           )
         }
       }

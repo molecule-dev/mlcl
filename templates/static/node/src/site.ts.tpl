@@ -7,6 +7,11 @@ export interface SiteConfig {
   description: string
   siteUrl: string
   basePath: string
+  /**
+   * When true and `basePath` is a subpath (e.g. `/blog/`), write built output under
+   * `<outDir>/<subpath>/` instead of the root of `<outDir>/` (matching nested deployments).
+   */
+  mountBasePath: boolean
   postsPerPage: number
   rootDir: string
   postsDir: string
@@ -66,6 +71,9 @@ export function resolveSiteConfig(overrides: SiteConfigOverrides = {}): SiteConf
       'Notes, guides, and updates built with Molecule.',
     siteUrl,
     basePath,
+    mountBasePath:
+      overrides.mountBasePath ??
+      (process.env.MOUNT_BASE_PATH === '1' || process.env.MOUNT_BASE_PATH === 'true'),
     postsPerPage: overrides.postsPerPage ?? 10,
     rootDir,
     postsDir: resolve(overrides.postsDir ?? join(rootDir, 'posts')),

@@ -108,6 +108,10 @@ async function main(): Promise<void> {
   const port = Number(process.env.PORT ?? 4173) || 4173
   const host = process.env.HOST ?? '127.0.0.1'
   const baseNoTrail = site.basePath === '/' ? '' : site.basePath.replace(/\/$/, '')
+  const serveRoot =
+    site.mountBasePath && baseNoTrail
+      ? join(site.outDir, baseNoTrail.replace(/^\/+/, ''))
+      : site.outDir
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const urlPath = (req.url ?? '/').split('?')[0] ?? '/'
@@ -122,7 +126,7 @@ async function main(): Promise<void> {
       return
     }
     const relPath = baseNoTrail ? urlPath.slice(site.basePath.length) : urlPath
-    resolveAssetPath(site.outDir, relPath)
+    resolveAssetPath(serveRoot, relPath)
       .then(async (assetPath) => {
         if (assetPath) {
           const body = await readFile(assetPath)
@@ -131,7 +135,7 @@ async function main(): Promise<void> {
           res.end(body)
           return
         }
-        const notFoundPath = join(site.outDir, '404.html')
+        const notFoundPath = join(serveRoot, '404.html')
         if (existsSync(notFoundPath)) {
           const body = await readFile(notFoundPath)
           res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
