@@ -32,6 +32,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { stripPreviewBridges } from '@molecule/app-e2e-preview/vite'
 
 import {
+  appViteConfigTemplateVars,
   injectPreviewInteractBridge,
   injectPreviewLivenessBridge,
   injectPreviewNavBridge,
@@ -201,11 +202,36 @@ describe('every app takes the preview plugin from the package', () => {
   })
 
   it('the generated vite configs import it from the package too', async () => {
-    for (const template of ['app/shared/vite.config.ts.tpl', 'static/vite.config.ts.tpl']) {
-      const source = await readFile(join(TEMPLATES, template), 'utf8')
-      expect(source, template).toContain("from '@molecule/app-e2e-preview/vite'")
-      expect(source, template).not.toContain('vite-preview-bridge-plugin')
-    }
+    const vars = appViteConfigTemplateVars({
+      plugins: [],
+      svelteKit: false,
+      brandingImport: './src/branding.js',
+      warmupClientFiles: '[]',
+    })
+    const rawAppVite = await readFile(
+      join(TEMPLATES, 'app', 'shared', 'vite.config.ts.tpl'),
+      'utf8',
+    )
+    const renderedAppVite = Object.entries(vars).reduce(
+      (text, [key, value]) => text.replaceAll(`{{${key}}}`, value),
+      rawAppVite,
+    )
+    expect(renderedAppVite, 'app/shared/vite.config.ts.tpl (default)').toContain(
+      "from '@molecule/app-e2e-preview/vite'",
+    )
+    expect(renderedAppVite, 'app/shared/vite.config.ts.tpl (default)').toContain(
+      'stripPreviewBridgePlugin()',
+    )
+    expect(renderedAppVite, 'app/shared/vite.config.ts.tpl (default)').not.toContain(
+      'vite-preview-bridge-plugin',
+    )
+
+    const staticSource = await readFile(join(TEMPLATES, 'static', 'vite.config.ts.tpl'), 'utf8')
+    expect(staticSource, 'static/vite.config.ts.tpl').toContain(
+      "from '@molecule/app-e2e-preview/vite'",
+    )
+    expect(staticSource, 'static/vite.config.ts.tpl').not.toContain('vite-preview-bridge-plugin')
+
     expect(existsSync(join(TEMPLATES, 'app', 'shared', 'vite-preview-bridge-plugin.ts.tpl'))).toBe(
       false,
     )

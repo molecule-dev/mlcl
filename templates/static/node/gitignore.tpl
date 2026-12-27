@@ -1,6 +1,6 @@
 node_modules/
-dist/
+/dist/
 .dist-staging-*
 .env
 .env.local
-coverage/
+/coverage/

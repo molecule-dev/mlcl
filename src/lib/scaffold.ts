@@ -5776,10 +5776,13 @@ export async function createAppProject(
     },
   }
 
+  const withPreviewBridge = includeE2E || extraVars.IDE_PREVIEW === '1'
   await writeFile(join(projectPath, 'package.json'), JSON.stringify(packageJson, null, 2) + '\n')
   // The e2e runner + bonds the vite config's preview plugin imports (one place
   // for custom apps; templates get the same through copyTemplateInstance).
-  if (includeE2E) await ensureE2EManifest(projectPath)
+  // Always keep the preview bridge stripper whenever IDE_PREVIEW is active so a
+  // production build can never ship an injected preview bridge.
+  if (withPreviewBridge) await ensureE2EManifest(projectPath)
   await writeFile(join(projectPath, '.npmrc'), await loadTemplate('shared/npmrc.tpl'))
 
   // tsconfig.json (framework-specific)
@@ -5912,7 +5915,7 @@ export async function createAppProject(
                 (plugin): ViteConfigPlugin[] => (plugin?.usage ? [plugin] : []),
               ),
               svelteKit: htmlFile === 'app.html',
-              includeE2E,
+              includeE2E: withPreviewBridge,
               extraConfig: fwConfig.viteExtraConfig,
               brandingImport: brandingImportPath,
               warmupClientFiles: viteWarmupClientFiles(
