@@ -98,7 +98,7 @@
     "@molecule/app-utilities": "1.2.0",
     "@molecule/app-version": "1.2.0",
     "@molecule/app-virtual-scroll": "1.1.0",
-    "@molecule/app-vite-config-default": "1.14.2",
+    "@molecule/app-vite-config-default": "1.14.3",
     "dompurify": "3.5.1",
     "marked": "14.0.0",
     "marked-footnote": "1.4.0",
@@ -108,7 +108,7 @@
     "tailwind-merge": "3.7.0"
   },
   "devDependencies": {
-    "@molecule/eslint-config": "2.0.3",
+    "@molecule/eslint-config": "2.0.4",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "4.3.3",
     "@testing-library/dom": "10.4.2",
