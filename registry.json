@@ -133854,6 +133854,7 @@
         "checkbox",
         "radio",
         "switchBase",
+        "switchTrack",
         "switchThumb",
         "fieldLabelInside",
         "label",

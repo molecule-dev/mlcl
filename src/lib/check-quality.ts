@@ -2750,13 +2750,20 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         /\bcreate\s*\(/.test(stripped) &&
         /(?:from\s+|import\s*\(\s*)['"][^'"]*server(?:\.js)?['"]/.test(stripped),
     )
+    const starterTestServerRe = /[\\/]test-utils[\\/]testServer\.[cm]?[jt]sx?$/
     const scopedHttpTestFiles = helperBootsServer
       ? scannedTestFiles
       : scannedTestFiles.filter(
           ({ stripped }) => /\bcreate\s*\(/.test(stripped) && /\bfetch\s*\(/.test(stripped),
         )
     if (scopedHttpTestFiles.length > 0) {
-      const combined = allApiTestAndHelperEntries.map((e) => e.stripped).join('\n')
+      const authoredApiTests = allApiTestAndHelperEntries.filter(
+        (e) => !starterTestServerRe.test(e.file),
+      )
+      const combined = authoredApiTests.map((e) => e.stripped).join('\n')
+      const helperClosesSqlitePool = allApiTestAndHelperEntries.some((e) =>
+        /\bcloseDefaultPool\s*\(/.test(e.stripped),
+      )
       if (!/log-in/.test(combined)) {
         reportError(
           scopedHttpTestFiles[0].file,
@@ -2851,7 +2858,21 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         )
       }
       const closePoolCalls = (combined.match(/\bcloseDefaultPool\s*\(/g) ?? []).length
-      if (closePoolCalls === 0) {
+      const usesStarterRestart =
+        helperClosesSqlitePool &&
+        /\bstartTestApi\s*\(/.test(combined) &&
+        /\.restart\s*\(/.test(combined)
+      const usesStarterOnly =
+        helperClosesSqlitePool && /\bstartTestApi\s*\(/.test(combined) && !usesStarterRestart
+      if (usesStarterRestart) {
+        // Starter testServer.restart() closes the active pool and reboots against the same temp SQLite file.
+      } else if (usesStarterOnly) {
+        reportError(
+          scopedHttpTestFiles[0].file,
+          1,
+          'API SQLite HTTP tests use startTestApi() without verifying restart persistence — add a test that writes data, calls api.restart(), and verifies data survives.',
+        )
+      } else if (closePoolCalls === 0) {
         reportError(
           scopedHttpTestFiles[0].file,
           1,
@@ -2886,7 +2907,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       }
       for (const tf of scopedHttpTestFiles) {
         const touchesDbOrServer =
-          /\b(?:create\s*\(|SQLITE_PATH|runMigrations|fetch\s*\(|closeDefaultPool)\b/.test(
+          /\b(?:create\s*\(|startTestApi\s*\(|SQLITE_PATH|runMigrations|fetch\s*\(|closeDefaultPool)\b/.test(
             tf.stripped,
           )
         const caseCount = (tf.stripped.match(/\b(?:it|test)\s*(?:\.\w+\s*)?\(/g) ?? []).length
