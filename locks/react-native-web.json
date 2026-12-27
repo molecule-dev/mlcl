@@ -98,7 +98,7 @@
       "@molecule/app-ui-tailwind": "1.8.4",
       "@molecule/app-version": "1.2.0",
       "@molecule/app-vite-config-default": "1.14.2",
-      "@molecule/eslint-config": "2.0.2"
+      "@molecule/eslint-config": "2.0.3"
     }
   },
   "packages": {
@@ -2368,9 +2368,9 @@
       }
     },
     "node_modules/@molecule/eslint-config": {
-      "version": "2.0.2",
-      "resolved": "https://registry.npmjs.org/@molecule/eslint-config/-/eslint-config-2.0.2.tgz",
-      "integrity": "sha512-hO4QeO3hD09pVqD7wEzNTkc6+FS8dQAyGzqL6qoWLqEjtlI4mExWfiDcjzb8TShCNOlSqSwSipKS/eabyxjQEg==",
+      "version": "2.0.3",
+      "resolved": "https://registry.npmjs.org/@molecule/eslint-config/-/eslint-config-2.0.3.tgz",
+      "integrity": "sha512-JZrYKYgfLGsi0NpeXo7B4jb4enVNz4sWUyBLLmtNqXZV8i8sMj/CbY+T8QJno/qVvwVfVZIANXE6OIJkz2Gz0A==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {

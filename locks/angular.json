@@ -94,11 +94,11 @@
       "@molecule/app-theme": "1.0.4",
       "@molecule/app-theme-css-variables": "1.0.9",
       "@molecule/app-ui": "1.24.0",
-      "@molecule/app-ui-angular": "1.17.1",
+      "@molecule/app-ui-angular": "1.17.2",
       "@molecule/app-ui-tailwind": "1.8.4",
       "@molecule/app-version": "1.2.0",
       "@molecule/app-vite-config-default": "1.14.2",
-      "@molecule/eslint-config": "2.0.2"
+      "@molecule/eslint-config": "2.0.3"
     }
   },
   "packages": {
@@ -3736,9 +3736,9 @@
       }
     },
     "node_modules/@molecule/app-ui-angular": {
-      "version": "1.17.1",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui-angular/-/app-ui-angular-1.17.1.tgz",
-      "integrity": "sha512-aifA6JM8wwIA8cBznc8oFjMlNihCDiCoPKEALhHxDuVjK7CHlhp8bHyGyzWS0/UNOGiDq5S5hZ09SYB3ARVOJg==",
+      "version": "1.17.2",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui-angular/-/app-ui-angular-1.17.2.tgz",
+      "integrity": "sha512-o3FJbhEBeHZC8wbGz+VzTS9uhegYwBwl/F+inWRlrGeA3LaGi7VAyeOZDYTQxkyimBqNZXfnQQno83QOpwP4hg==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/app-inline-style-dom": "1.2.0",
@@ -3809,9 +3809,9 @@
       }
     },
     "node_modules/@molecule/eslint-config": {
-      "version": "2.0.2",
-      "resolved": "https://registry.npmjs.org/@molecule/eslint-config/-/eslint-config-2.0.2.tgz",
-      "integrity": "sha512-hO4QeO3hD09pVqD7wEzNTkc6+FS8dQAyGzqL6qoWLqEjtlI4mExWfiDcjzb8TShCNOlSqSwSipKS/eabyxjQEg==",
+      "version": "2.0.3",
+      "resolved": "https://registry.npmjs.org/@molecule/eslint-config/-/eslint-config-2.0.3.tgz",
+      "integrity": "sha512-JZrYKYgfLGsi0NpeXo7B4jb4enVNz4sWUyBLLmtNqXZV8i8sMj/CbY+T8QJno/qVvwVfVZIANXE6OIJkz2Gz0A==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {
