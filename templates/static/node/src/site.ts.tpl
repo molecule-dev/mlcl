@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 
 /** Resolved build and rendering configuration for this static site. */
 export interface SiteConfig {
@@ -48,12 +48,38 @@ export function loadEnvFile(rootDir: string): void {
   }
 }
 
-/** Normalize BASE_PATH so it always starts and ends with `/` (e.g. `/` or `/blog/`). */
+/** Normalize BASE_PATH so it always starts and ends with `/` (e.g. `/` or `/blog/`), rejecting traversal segments. */
 export function normalizeBasePath(raw?: string): string {
   const cleaned = (raw ?? '/').trim()
   if (!cleaned || cleaned === '/') return '/'
-  const stripped = cleaned.replace(/^\/+|\/+$/g, '')
-  return stripped ? `/${stripped}/` : '/'
+  if ([...cleaned].some((ch) => ch.charCodeAt(0) < 32 || ch === '\\')) {
+    throw new Error(`Invalid BASE_PATH "${cleaned}": control characters and backslashes are not allowed`)
+  }
+  const segments = cleaned.replace(/^\/+|\/+$/g, '').split('/')
+  if (segments.some((seg) => !seg || seg === '.' || seg === '..')) {
+    throw new Error(`Invalid BASE_PATH "${cleaned}": dot or empty path segments are not allowed`)
+  }
+  return `/${segments.join('/')}/`
+}
+
+/**
+ * Resolve the output or serve directory for `basePath`, enforcing that a mounted subpath
+ * always stays strictly inside `rootDir`.
+ */
+export function resolveMountedDir(
+  rootDir: string,
+  basePath: string,
+  mountBasePath: boolean,
+): string {
+  const canonicalRoot = resolve(rootDir)
+  const normalizedBase = normalizeBasePath(basePath)
+  if (!mountBasePath || normalizedBase === '/') return canonicalRoot
+  const subpath = normalizedBase.replace(/^\/+|\/+$/g, '')
+  const mounted = resolve(canonicalRoot, subpath)
+  if (mounted !== canonicalRoot && !mounted.startsWith(`${canonicalRoot}${sep}`)) {
+    throw new Error(`Mounted base path "${normalizedBase}" escapes root "${canonicalRoot}"`)
+  }
+  return mounted
 }
 
 /** Resolve site configuration from overrides, environment variables, and sensible defaults. */

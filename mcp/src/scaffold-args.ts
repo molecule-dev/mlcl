@@ -158,18 +158,42 @@ function extractMountedRoutes(
   files: string[] | undefined,
 ): Record<string, string[]> | undefined {
   if (!files || files.length === 0) return undefined
+  const mountPrefixes = new Map<string, string>()
+  try {
+    const indexSrc = readFileSync(join(handlersDir, 'index.ts'), 'utf8')
+    const importToFile = new Map<string, string>()
+    const importRe =
+      /import\s+([A-Za-z_$][A-Za-z0-9_$]*)\s+from\s+['"]\.\/([^'"/]+?)(?:\.[cm]?[jt]s)?['"]/g
+    let im: RegExpExecArray | null
+    while ((im = importRe.exec(indexSrc)) !== null) {
+      importToFile.set(im[1], `${im[2]}.ts`)
+    }
+    const useRe = /\brouter\.use\(\s*['"]([^'"]+)['"]\s*,\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*\)/g
+    let um: RegExpExecArray | null
+    while ((um = useRe.exec(indexSrc)) !== null) {
+      const targetFile = importToFile.get(um[2])
+      if (targetFile) mountPrefixes.set(targetFile, um[1].replace(/\/+$/, ''))
+    }
+  } catch (_error) {
+    // No readable handlers/index.ts; fall back to /api prefix.
+  }
   const mounted: Record<string, string[]> = {}
   const routePattern = /\brouter\.(get|post|put|patch|delete)\(\s*['"]([^'"]+)['"]/g
   for (const file of files) {
     if (file === 'index.ts') continue
     try {
       const src = readFileSync(join(handlersDir, file), 'utf8')
+      const mountPrefix = mountPrefixes.get(file) ?? ''
       const routes: string[] = []
       let match: RegExpExecArray | null
       while ((match = routePattern.exec(src)) !== null) {
         const method = match[1].toUpperCase()
-        const path = match[2].startsWith('/') ? `/api${match[2]}` : `/api/${match[2]}`
-        const entry = `${method} ${path}`
+        const rawSub = match[2].startsWith('/') ? match[2] : `/${match[2]}`
+        const joined =
+          mountPrefix && rawSub === '/'
+            ? `/api${mountPrefix}`
+            : `/api${mountPrefix}${rawSub}`.replace(/\/{2,}/g, '/')
+        const entry = `${method} ${joined}`
         if (!routes.includes(entry)) routes.push(entry)
       }
       if (routes.length > 0) mounted[file] = routes
@@ -383,12 +407,12 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         existsSync(join(projectPath, 'playwright.config.ts'))),
     )
     const e2ePolicyNote = hasE2E
-      ? 'Playwright E2E is installed: run browser specs via check_project({ steps: "e2e" }) when verifying rendered flows.'
+      ? 'Playwright E2E is configured: run browser specs via check_project({ steps: "e2e" }) when browser E2E verification was requested.'
       : 'No Playwright/dev-server curls.'
     const editPoints: Record<string, string> = isStaticNode
       ? {
           static:
-            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/SITE_URL/withBase/absoluteUrl), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post loader/tags/pagination), src/render.ts (semantic HTML5 shell + headExtra/bodyEndExtra + dark/light theme toggle + home/post/tags/about/404 views), src/site-hooks.ts (export siteHooks: { routes?: { postPath, postMarkdownPath, tagPath }, enrichPosts, renderPost, extraFiles, watchDirs, validateDist } consumed by both build.ts and dev.ts), src/build.ts (rollback-safe atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap already built in + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + serialized watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Batch capability discovery in ONE search_packages({ queries: [...] }) call, then batch installs in ONE add_package({ names }) call.',
+            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/MOUNT_BASE_PATH/SITE_URL/withBase/absoluteUrl/resolveMountedDir), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post loader/tags/pagination), src/render.ts (semantic HTML5 shell + headExtra/bodyEndExtra + dark/light theme toggle + home/post/tags/about/404 views), src/site-hooks.ts (export siteHooks: { routes?: { postPath, postMarkdownPath, tagPath }, enrichPosts, renderPost, extraFiles, watchDirs, validateDist } consumed by both build.ts and dev.ts), src/build.ts (rollback-safe atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap already built in + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + serialized watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Batch capability discovery in ONE search_packages({ queries: [...] }) call, then batch installs in ONE add_package({ names }) call.',
           verify:
             'Edit code + fast Vitest unit tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium, launch browsers, or take screenshots unless explicitly requested.',
         }

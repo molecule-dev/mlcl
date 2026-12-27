@@ -146,42 +146,20 @@ export function searchPackageDoc(
     const lines = file.text.split(/\r?\n/)
     return { ...file, lines, ranges: declarationRanges(lines) }
   })
-  const output: string[] = []
-  // Map `${file.path}:${start}` -> first term that delivered the COMPLETE (non-truncated, non-omitted)
-  // declaration so truncated/omitted blocks never suppress a subsequent exact-symbol lookup.
-  const deliveredDeclarations = new Map<string, string>()
-  for (const [termIndex, term] of terms.entries()) {
+  // Precompute declaration candidates for every term so later terms' exact declarations
+  // reserve their real budget before earlier terms spend space on README prose.
+  type DeclCandidate = {
+    file: (typeof files)[number]
+    start: number
+    end: number
+    match: number
+    exact: boolean
+  }
+  const termCandidates: DeclCandidate[][] = terms.map((term) => {
     const needle = term.toLowerCase()
-    const readmeHits: string[] = []
-    const declarationHits: string[] = []
-    const deliveredThisTerm: string[] = []
-    let readmeCut = false
-    let declarationCut = false
-    let hasExactSymbolHit = false
-    let readmeSize = 0
-    let declarationSize = 0
-    let last = -1
-
     const symbolName = extractSymbolTerm(term)
     const symbolNeedle = symbolName?.toLowerCase() ?? null
-    const remainingAfter = terms.length - termIndex - 1
-    const totalCap = terms.length > 1 ? 7_400 : DOC_SEARCH_TOTAL_CHARS
-    const usedSoFar = output.length > 0 ? output.join('\n\n').length + 2 : 0
-    // Reserve declaration headroom for later terms when deciding README prose budget,
-    // without shrinking an exact declaration below EXACT_DECLARATION_CHARS.
-    const reserveForLater = remainingAfter * 1_100 + 350
-    const roomForThisTerm = Math.max(1_200, totalCap - usedSoFar - reserveForLater)
-
-    // Resolve declarations first so exact symbol definitions (e.g. `export interface AppHeaderProps`
-    // or `interface MarkdownBlock`) reserve budget ahead of README prose matches and never starve
-    // later terms in a multi-term search.
-    const candidates: Array<{
-      file: (typeof files)[number]
-      start: number
-      end: number
-      match: number
-      exact: boolean
-    }> = []
+    const list: DeclCandidate[] = []
     for (const file of files) {
       for (const [start, end] of file.ranges) {
         const exact = isExactSymbolDeclaration(file.lines, start, end, term)
@@ -192,24 +170,72 @@ export function searchPackageDoc(
           while (match <= end && !file.lines[match].toLowerCase().includes(symbolNeedle)) match++
         }
         if (match > end) continue
-        candidates.push({
-          file,
-          start,
-          end,
-          match,
-          exact,
-        })
+        list.push({ file, start, end, match, exact })
       }
     }
-    candidates.sort((a, b) => Number(b.exact) - Number(a.exact))
+    list.sort((a, b) => Number(b.exact) - Number(a.exact))
+    return list
+  })
+  const reservedExactPerTerm = termCandidates.map((list, idx) => {
+    const firstExact = list.find((c) => c.exact)
+    if (!firstExact) return 0
+    const len = Math.min(
+      EXACT_DECLARATION_CHARS,
+      firstExact.file.lines
+        .slice(firstExact.start, firstExact.end + 1)
+        .join('\n')
+        .trimEnd().length +
+        firstExact.file.path.length +
+        16,
+    )
+    return len + JSON.stringify(terms[idx]).length + 24
+  })
+  const totalReservedExact = reservedExactPerTerm.reduce((sum, n) => sum + n, 0)
+  const totalCap =
+    terms.length > 1
+      ? Math.min(10_000, Math.max(7_400, totalReservedExact + 600))
+      : DOC_SEARCH_TOTAL_CHARS
+
+  const output: string[] = []
+  // Map `${file.path}:${start}` -> first term that delivered the COMPLETE (non-truncated, non-omitted)
+  // declaration so truncated/omitted blocks never suppress a subsequent exact-symbol lookup.
+  const deliveredDeclarations = new Map<string, string>()
+  for (const [termIndex, term] of terms.entries()) {
+    const needle = term.toLowerCase()
+    const readmeHits: string[] = []
+    const declarationHits: string[] = []
+    const deliveredThisTerm: string[] = []
+    const emittedKeysThisTerm = new Set<string>()
+    let readmeCut = false
+    let declarationCut = false
+    let hasExactSymbolHit = false
+    let readmeSize = 0
+    let declarationSize = 0
+    let last = -1
+
+    const symbolName = extractSymbolTerm(term)
+    const symbolNeedle = symbolName?.toLowerCase() ?? null
+    const remainingAfter = terms.length - termIndex - 1
+    const usedSoFar = output.length > 0 ? output.join('\n\n').length + 2 : 0
+    const exactReserveAfter = reservedExactPerTerm
+      .slice(termIndex + 1)
+      .reduce((sum, n) => sum + n, 0)
+    // Reserve exact declaration space for later terms (at least their actual exact declaration size,
+    // or a baseline floor when later terms have non-exact matches) before spending space on README prose.
+    const reserveForLater = Math.max(remainingAfter * 1_100 + 350, exactReserveAfter + 350)
+    const roomForThisTerm = Math.max(0, totalCap - usedSoFar - reserveForLater)
+
+    const candidates = termCandidates[termIndex]
     const termHasExact = candidates.some((c) => c.exact)
     for (const { file, start, end, match, exact } of candidates) {
       const declKey = `${file.path}:${start}`
+      if (emittedKeysThisTerm.has(declKey)) continue
       const priorTerm = deliveredDeclarations.get(declKey)
       if (priorTerm) {
         declarationHits.push(
           `${file.path}:${start + 1} (complete declaration already shown above under ${JSON.stringify(priorTerm)})`,
         )
+        emittedKeysThisTerm.add(declKey)
         continue
       }
       let text = file.lines
@@ -243,12 +269,14 @@ export function searchPackageDoc(
         break
       }
       if (!wasTruncated) deliveredThisTerm.push(declKey)
+      emittedKeysThisTerm.add(declKey)
       if (exact) hasExactSymbolHit = true
       declarationHits.push(hit)
       declarationSize += hit.length
 
       // Follow concise type aliases (e.g. `export type IconName = ComponentIconName | (string & {})`)
-      // to include the referenced local type's definition in the same response, saving a second lookup.
+      // to include the referenced type's definition in the same response, preferring the same file
+      // first to avoid cross-module name collisions and deduplicating against already-emitted hits.
       if (exact && !wasTruncated && text.length < 300) {
         const aliasMatch =
           /\btype\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(?:<[^>]*>)?\s*=\s*([A-Z][A-Za-z0-9_$]*)\b/.exec(
@@ -256,23 +284,32 @@ export function searchPackageDoc(
           )
         const targetSym = aliasMatch?.[1]
         if (targetSym && targetSym !== symbolName) {
-          for (const targetFile of files) {
+          const orderedFiles = [file, ...files.filter((f) => f !== file)]
+          let foundAlias = false
+          for (const targetFile of orderedFiles) {
             for (const [tStart, tEnd] of targetFile.ranges) {
               if (!isExactSymbolDeclaration(targetFile.lines, tStart, tEnd, targetSym)) continue
+              foundAlias = true
               const tKey = `${targetFile.path}:${tStart}`
-              if (deliveredDeclarations.has(tKey) || deliveredThisTerm.includes(tKey)) continue
+              if (deliveredDeclarations.has(tKey) || emittedKeysThisTerm.has(tKey)) break
               const tText = targetFile.lines
                 .slice(tStart, tEnd + 1)
                 .join('\n')
                 .trimEnd()
-              const tHit = `${targetFile.path}:${tStart + 1}\n${tText.length > EXACT_DECLARATION_CHARS ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n…(declaration truncated; read this path for the complete declaration)` : tText}`
+              const aliasTruncated = tText.length > EXACT_DECLARATION_CHARS
+              const tHit = `${targetFile.path}:${tStart + 1}\n${aliasTruncated ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n…(declaration truncated; read this path for the complete declaration)` : tText}`
               if (declarationSize + tHit.length <= sourceCap) {
                 declarationHits.push(tHit)
                 declarationSize += tHit.length
-                if (tText.length <= EXACT_DECLARATION_CHARS) deliveredThisTerm.push(tKey)
+                emittedKeysThisTerm.add(tKey)
+                if (aliasTruncated) declarationCut = true
+                else deliveredThisTerm.push(tKey)
+              } else {
+                declarationCut = true
               }
               break
             }
+            if (foundAlias) break
           }
         }
       }
@@ -291,7 +328,7 @@ export function searchPackageDoc(
             roomForThisTerm - declarationSize - 180,
           ),
         )
-      : Math.min(SOURCE_CHARS, Math.max(400, roomForThisTerm - declarationSize - 180))
+      : Math.max(0, Math.min(SOURCE_CHARS, Math.max(400, roomForThisTerm - declarationSize - 180)))
     let example: [number, number] | undefined
     for (const [start, end] of examples) {
       const text = readmeLines.slice(start, end + 1).join('\n')
@@ -352,9 +389,11 @@ export function searchPackageDoc(
       truncated = true
       blockTrimmed = true
     }
+    const footerReserve =
+      (!declarations.length ? 60 : 0) + (sourceNote ? Math.min(sourceNote.length, 500) + 4 : 0)
     const reserve = terms
       .slice(termIndex + 1)
-      .reduce((size, value) => size + JSON.stringify(value).length + 100, 300)
+      .reduce((size, value) => size + JSON.stringify(value).length + 100, footerReserve)
     if (output.join('\n\n').length + block.length > totalCap - reserve) {
       output.push(`### Search: ${JSON.stringify(term)}\nOmitted — total search cap reached.`)
       truncated = true

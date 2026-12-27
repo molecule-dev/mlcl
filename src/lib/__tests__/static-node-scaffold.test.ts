@@ -82,11 +82,17 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(buildTs).toContain('validateDist?:')
     expect(buildTs).toContain('.dist-backup-')
     expect(buildTs).toContain('{ cause: rollbackError }')
+    expect(buildTs).toContain('resolveMountedDir')
     expect(buildTs).toContain('site.mountBasePath')
     const devTs = readFileSync(join(dir, 'src', 'dev.ts'), 'utf8')
     expect(devTs).toContain('runSerializedRebuild')
     expect(devTs).toContain('siteHooks.watchDirs')
-    expect(devTs).toContain('site.mountBasePath')
+    expect(devTs).toContain('resolveMountedDir')
+    const envExample = readFileSync(join(dir, '.env.example'), 'utf8')
+    expect(envExample).toContain('MOUNT_BASE_PATH=false')
+    const siteTs = readFileSync(join(dir, 'src', 'site.ts'), 'utf8')
+    expect(siteTs).toContain('resolveMountedDir')
+    expect(siteTs).toContain('Invalid BASE_PATH')
     const tsconfig = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8')) as {
       compilerOptions: { lib: string[] }
     }

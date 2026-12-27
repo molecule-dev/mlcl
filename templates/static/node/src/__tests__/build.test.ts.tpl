@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { buildSite } from '../build.js'
+import { normalizeBasePath } from '../site.js'
 
 const tempDirs: string[] = []
 
@@ -73,5 +74,34 @@ describe('buildSite', () => {
       slug: string
     }>
     expect(postsJson.map((p) => p.slug)).toEqual(['hello'])
+  })
+
+  it('writes nested subpath output when mountBasePath is enabled and rejects traversal paths', async () => {
+    const root = makeTempDir()
+    const postsDir = join(root, 'posts')
+    const publicDir = join(root, 'public')
+    const outDir = join(root, 'dist')
+    mkdirSync(postsDir, { recursive: true })
+    mkdirSync(publicDir, { recursive: true })
+    writeFileSync(join(publicDir, 'styles.css'), 'body { margin: 0; }\n')
+    writeFileSync(
+      join(postsDir, 'hello.md'),
+      '---\ntitle: Hello Mounted\ndate: 2026-05-01\n---\n\nMounted body.\n',
+    )
+
+    await buildSite({
+      rootDir: root,
+      postsDir,
+      publicDir,
+      outDir,
+      siteUrl: 'https://notes.example.com',
+      basePath: '/blog/',
+      mountBasePath: true,
+    })
+
+    expect(existsSync(join(outDir, 'blog', 'index.html'))).toBe(true)
+    expect(existsSync(join(outDir, 'blog', 'styles.css'))).toBe(true)
+    expect(existsSync(join(outDir, 'blog', 'posts', 'hello', 'index.html'))).toBe(true)
+    expect(() => normalizeBasePath('/../escape/')).toThrow(/Invalid BASE_PATH/)
   })
 })

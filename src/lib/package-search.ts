@@ -633,6 +633,7 @@ export function searchPackages(
       dependsOn: readonly unknown[]
       namedCore: boolean
       namedVendor: boolean
+      implementsTarget?: string
     }
   > = []
   const named = query
@@ -664,9 +665,12 @@ export function searchPackages(
       : []
     const envVars = envVarsOf(entry.secrets)
     const exportedNames = Array.isArray(entry.exports)
-      ? entry.exports
-          .filter((n): n is string => typeof n === 'string' && n.length > 0 && !n.startsWith('_'))
-          .slice(0, 16)
+      ? rankExportsForQuery(
+          entry.exports.filter(
+            (n): n is string => typeof n === 'string' && n.length > 0 && !n.startsWith('_'),
+          ),
+          query,
+        ).slice(0, 16)
       : []
     ranked.push({
       name: entry.name,
@@ -691,6 +695,9 @@ export function searchPackages(
           .replace(/[^\p{L}\p{N}]+/gu, ' ')
           .trim() === named,
       namedVendor: namesVendorAndCapability(entry, byName, words),
+      ...(typeof entry.implements === 'string' && entry.implements
+        ? { implementsTarget: entry.implements }
+        : {}),
     })
   }
   // Equal relevance goes to the package more of the other matches build on: the core before the
@@ -720,6 +727,7 @@ export function searchPackages(
     accepted ? ranked : onePlacePerFeature(ranked, Object.keys(appFrameworks ?? {}))
   ).slice(0, limit)
   const topCategory = sliced[0]?.category
+  const topImplements = sliced[0]?.implementsTarget ?? sliced[0]?.name
   return sliced.map(
     (
       {
@@ -727,13 +735,17 @@ export function searchPackages(
         dependsOn: _dependsOn,
         namedCore: _namedCore,
         namedVendor: _namedVendor,
+        implementsTarget,
         quickStart,
         exports: exportedNames,
         ...hit
       },
       index,
     ) => {
-      const isSiblingProvider = index < 4 && Boolean(topCategory && hit.category === topCategory)
+      const isSiblingProvider =
+        index < 4 &&
+        (Boolean(topCategory && hit.category === topCategory) ||
+          Boolean(topImplements && implementsTarget === topImplements))
       const includeExports = index < EXPORTS_HITS || isSiblingProvider
       const includeQuickStart =
         (index < QUICK_START_HITS || isSiblingProvider) && Boolean(quickStart)
@@ -745,6 +757,31 @@ export function searchPackages(
       }
     },
   )
+}
+
+function rankExportsForQuery(exports: readonly string[], query: string): string[] {
+  const tokens = query
+    .toLowerCase()
+    .replace(/[()]/g, ' ')
+    .split(/[^a-z0-9_$-]+/)
+    .filter((t) => t.length >= 2)
+  if (tokens.length === 0) return [...exports]
+  const scored = exports.map((sym, idx) => {
+    const lower = sym.toLowerCase()
+    let tier = 2
+    for (const tok of tokens) {
+      if (lower === tok) {
+        tier = 0
+        break
+      }
+      if (tok.length >= 3 && (lower.includes(tok) || (lower.length >= 4 && tok.includes(lower)))) {
+        tier = Math.min(tier, 1)
+      }
+    }
+    return { sym, tier, idx }
+  })
+  scored.sort((a, b) => a.tier - b.tier || a.idx - b.idx)
+  return scored.map((entry) => entry.sym)
 }
 
 /**
@@ -781,7 +818,7 @@ export function installCommand(name: string): string {
 }
 
 /** Maximum Quick Start characters serialized per search hit before clean line truncation. */
-export const QUICK_START_MAX_CHARS = 750
+export const QUICK_START_MAX_CHARS = 1_100
 
 /**
  * Track net delimiter balance (`{}`, `()`, `[]`) across a TypeScript line,

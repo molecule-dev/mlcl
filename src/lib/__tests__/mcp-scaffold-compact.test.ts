@@ -144,12 +144,13 @@ describe('compactScaffoldResult', () => {
       mkdirSync(handlersDir, { recursive: true })
       writeFileSync(
         join(handlersDir, 'index.ts'),
-        'const router = Router()\nexport default router\n',
+        "import postsRouter from './posts.js'\nconst router = Router()\nrouter.use('/posts', postsRouter)\nexport default router\n",
       )
       writeFileSync(
         join(handlersDir, 'articles.ts'),
         "router.post('/articles', h)\nrouter.get('/articles', h)\nrouter.get('/articles/:slug', h)\n",
       )
+      writeFileSync(join(handlersDir, 'posts.ts'), "router.get('/', h)\nrouter.get('/search', h)\n")
       const typesDir = join(dir, 'api', 'src', 'types')
       mkdirSync(typesDir, { recursive: true })
       writeFileSync(
@@ -178,6 +179,7 @@ describe('compactScaffoldResult', () => {
       }
       expect(out.mountedRoutes).toEqual({
         'articles.ts': ['POST /api/articles', 'GET /api/articles', 'GET /api/articles/:slug'],
+        'posts.ts': ['GET /api/posts', 'GET /api/posts/search'],
       })
       expect(out.contractExports).toEqual([
         'Article',
@@ -636,7 +638,7 @@ describe('compactScaffoldResult', () => {
           }),
         ),
       ) as { editPoints: { verify: string } }
-      expect(withE2E.editPoints.verify).toContain('Playwright E2E is installed')
+      expect(withE2E.editPoints.verify).toContain('Playwright E2E is configured')
       expect(withE2E.editPoints.verify).not.toContain('No Playwright/dev-server curls')
     } finally {
       rmSync(e2eDir, { recursive: true, force: true })

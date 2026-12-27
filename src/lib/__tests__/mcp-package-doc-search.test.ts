@@ -414,5 +414,40 @@ describe('read_package_doc MCP search consumers', () => {
     )
     expect(aliasRes.doc).toContain('export type IconName = ComponentIconName')
     expect(aliasRes.doc).toContain("export type ComponentIconName = 'check' | 'x-mark' | 'search';")
+    expect(aliasRes.doc.split('export type ComponentIconName').length - 1).toBe(1)
+
+    // Multi-term exact declarations reserve their own budget so README prose on term 1 never starves term 3.
+    const makeIface = (name: string): string =>
+      `export interface ${name} {\n${Array.from({ length: 55 }, (_, i) => `  prop${i}: string // field ${i} for ${name}`).join('\n')}\n}`
+    const prose = `# Pkg\n\n## Overview\n\n${Array.from({ length: 24 }, (_, i) => `AlphaType example note ${i} `.repeat(3)).join('\n')}\n`
+    const threeDts = [makeIface('AlphaType'), makeIface('BetaType'), makeIface('GammaType')].join(
+      '\n\n',
+    )
+    const threeRes = searchPackageDoc(
+      prose,
+      ['AlphaType', 'BetaType', 'GammaType'],
+      [{ path: 'dist/types.d.ts', text: threeDts }],
+    )
+    expect(threeRes.doc).toContain('export interface AlphaType')
+    expect(threeRes.doc).toContain('export interface BetaType')
+    expect(threeRes.doc).toContain('export interface GammaType')
+    expect(threeRes.doc).not.toContain('Omitted — total search cap reached')
+
+    // Prefer same-file alias target and set truncated when alias target is clipped.
+    const hugeAlias = `export type HugeUnion =\n${Array.from({ length: 120 }, (_, i) => `  | 'value_${i}_long_icon_name_entry'`).join('\n')}`
+    const truncAlias = searchPackageDoc(
+      '',
+      ['AliasName'],
+      [
+        { path: 'dist/other.d.ts', text: "export type HugeUnion = 'wrong-file'" },
+        {
+          path: 'dist/index.d.ts',
+          text: `${hugeAlias}\nexport type AliasName = HugeUnion | (string & {})`,
+        },
+      ],
+    )
+    expect(truncAlias.doc).toContain('dist/index.d.ts:1')
+    expect(truncAlias.doc).not.toContain('wrong-file')
+    expect(truncAlias.truncated).toBe(true)
   })
 })

@@ -25,6 +25,7 @@ import {
 } from './render.js'
 import {
   absoluteUrl,
+  resolveMountedDir,
   resolveSiteConfig,
   type SiteConfig,
   type SiteConfigOverrides,
@@ -172,9 +173,7 @@ export async function buildSite(
     `.dist-staging-${process.pid}-${Date.now().toString(36)}`,
   )
   await rm(stagingDir, { recursive: true, force: true })
-  const mountSubpath =
-    site.mountBasePath && site.basePath !== '/' ? site.basePath.replace(/^\/+|\/+$/g, '') : ''
-  const emitRoot = mountSubpath ? join(stagingDir, mountSubpath) : stagingDir
+  const emitRoot = resolveMountedDir(stagingDir, site.basePath, site.mountBasePath)
   await mkdir(emitRoot, { recursive: true })
   const written = new Set<string>()
   const emit = (relPath: string, content: string): Promise<void> =>

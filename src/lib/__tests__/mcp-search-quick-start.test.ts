@@ -201,5 +201,26 @@ describe('withQuickStarts', () => {
     expect(bounded).not.toContain('const result = render({')
     // When only the import fits inside the budget, omit the snippet cleanly.
     expect(trimQuickStart(multiBlock, 50)).toBe('')
+
+    // Query-matching exports (e.g. Switch past index 16) rank into the surfaced 16 exports.
+    const manyExports = Array.from({ length: 30 }, (_, i) => `Helper${i}`)
+    manyExports.push('Switch')
+    const rankedHits = searchPackages(
+      [
+        {
+          name: '@molecule/app-ui-react',
+          stack: 'app',
+          type: 'provider',
+          category: 'ui',
+          implements: '@molecule/app-ui',
+          label: 'React UI',
+          description: 'React UI kit components',
+          exports: manyExports,
+          quickStart: "import { Switch } from '@molecule/app-ui-react'\nconsole.log(Switch)",
+        },
+      ],
+      'Switch react ui',
+    )
+    expect(rankedHits[0]?.exports).toContain('Switch')
   })
 })

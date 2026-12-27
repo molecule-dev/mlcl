@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, join, resolve } from 'node:path'
 
 import { buildSite } from './build.js'
-import { resolveSiteConfig } from './site.js'
+import { resolveMountedDir, resolveSiteConfig } from './site.js'
 import { siteHooks } from './site-hooks.js'
 
 const MIME_TYPES: Record<string, string> = {
@@ -108,10 +108,7 @@ async function main(): Promise<void> {
   const port = Number(process.env.PORT ?? 4173) || 4173
   const host = process.env.HOST ?? '127.0.0.1'
   const baseNoTrail = site.basePath === '/' ? '' : site.basePath.replace(/\/$/, '')
-  const serveRoot =
-    site.mountBasePath && baseNoTrail
-      ? join(site.outDir, baseNoTrail.replace(/^\/+/, ''))
-      : site.outDir
+  const serveRoot = resolveMountedDir(site.outDir, site.basePath, site.mountBasePath)
 
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const urlPath = (req.url ?? '/').split('?')[0] ?? '/'
