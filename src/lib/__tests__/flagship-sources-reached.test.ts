@@ -69,4 +69,19 @@ describe('the reachability check (known-bad copies of crm)', () => {
     expect(existsSync(join(copy, 'src', 'locales', 'fr', 'ui.ts'))).toBe(true)
     expect(unreachedSources(copy).filter((file) => file.startsWith('src/locales/'))).toEqual([])
   })
+
+  it('supports array import.meta.glob patterns with negative exclusions', () => {
+    const i18nBond = join(copy, 'src', 'bonds', 'i18n-default.ts')
+    writeFileSync(
+      i18nBond,
+      [
+        "import { ui as en } from '../locales/en/ui.js'",
+        "export const localeFiles = import.meta.glob<{ ui: Record<string, string> }>(['../locales/*/ui.ts', '!../locales/en/ui.ts', '!../locales/fr/ui.ts'])",
+        'export const defaultUi = en',
+      ].join('\n'),
+    )
+    expect(unreachedSources(copy).filter((file) => file.startsWith('src/locales/'))).toEqual([
+      'src/locales/fr/ui.ts',
+    ])
+  })
 })

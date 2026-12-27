@@ -110,10 +110,29 @@ export function unreachedSources(appDir: string): string[] {
       if (target) stack.push(target)
     }
     for (const match of text.matchAll(
-      /import\.meta\.glob(?:<[\s\S]*?>)?\(\s*['"`]([^'"`]+)['"`]/g,
+      /import\.meta\.glob(?:<[\s\S]*?>)?\(\s*(\[[\s\S]*?\]|['"`][^'"`]+['"`])/g,
     )) {
-      const pattern = globPattern(resolve(dirname(file), match[1] as string))
-      for (const candidate of files) if (pattern.test(candidate)) stack.push(candidate)
+      const arg = match[1] as string
+      const rawPatterns = arg.startsWith('[')
+        ? [...arg.matchAll(/['"`]([^'"`]+)['"`]/g)].map((m) => m[1] as string)
+        : [arg.slice(1, -1)]
+      const includes: RegExp[] = []
+      const excludes: RegExp[] = []
+      for (const raw of rawPatterns) {
+        if (raw.startsWith('!')) {
+          excludes.push(globPattern(resolve(dirname(file), raw.slice(1))))
+        } else {
+          includes.push(globPattern(resolve(dirname(file), raw)))
+        }
+      }
+      for (const candidate of files) {
+        if (
+          includes.some((re) => re.test(candidate)) &&
+          !excludes.some((re) => re.test(candidate))
+        ) {
+          stack.push(candidate)
+        }
+      }
     }
   }
   return files
