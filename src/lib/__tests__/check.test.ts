@@ -22,6 +22,7 @@ import {
   extractStepErrors,
   formatCheckReport,
   missingPlaywrightBrowsers,
+  missingPlaywrightSystemLibs,
   planCheckSteps,
   runCheckLocal,
   selectRepresentativeErrors,
@@ -1039,6 +1040,27 @@ describe('missingPlaywrightBrowsers', () => {
         `${missing('chromium_headless_shell-1248/x')}\nError: MOL_E2E_BROWSER_SETUP_FAILED: exit code 7`,
       ),
     ).toBeNull()
+  })
+})
+
+describe('missingPlaywrightSystemLibs', () => {
+  it('detects missing Linux shared libraries and names the exact install-deps command', () => {
+    const out = missingPlaywrightSystemLibs(
+      'chrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file: No such file or directory',
+    )
+    expect(out).toContain('libnspr4.so')
+    expect(out).toContain('npx playwright install-deps chromium')
+  })
+
+  it('detects Playwright host-dependencies banner and respects firefox/webkit', () => {
+    const out = missingPlaywrightSystemLibs(
+      'Host system is missing dependencies to run browsers. Missing firefox dependencies.',
+    )
+    expect(out).toContain('npx playwright install-deps firefox')
+  })
+
+  it('returns null for ordinary Playwright assertion failures', () => {
+    expect(missingPlaywrightSystemLibs('Error: expect(received).toBe(expected)')).toBeNull()
   })
 })
 

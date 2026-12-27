@@ -913,6 +913,32 @@ function browserSetupFailure(log: string): string | undefined {
 }
 
 /**
+ * Actionable diagnostic when Playwright failed to launch because the host OS is missing shared
+ * libraries (common on minimal Linux containers where `playwright install` ran without
+ * `install-deps`), or null for any other failure. Never runs `sudo` silently.
+ *
+ * @param log - The run's output.
+ * @returns One-line diagnostic naming the exact `playwright install-deps` command, or null.
+ */
+export function missingPlaywrightSystemLibs(log: string): string | null {
+  const clean = stripVTControlCharacters(log)
+  const missingLibs = [
+    ...new Set(
+      [...clean.matchAll(/error while loading shared libraries:\s*([^\s:]+)/gi)].map((m) => m[1]),
+    ),
+  ]
+  const hostDepsMsg = /Host system is missing dependencies to run browsers/i.test(clean)
+  if (missingLibs.length === 0 && !hostDepsMsg) return null
+  const browser = /\bwebkit\b/i.test(clean)
+    ? 'webkit'
+    : /\bfirefox\b/i.test(clean)
+      ? 'firefox'
+      : 'chromium'
+  const detail = missingLibs.length > 0 ? ` (${missingLibs.slice(0, 4).join(', ')})` : ''
+  return `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`npx playwright install-deps ${browser}\` and re-run e2e.`
+}
+
+/**
  * Classifies a unit run that tested nothing. An empty, unfiltered suite is skipped when the
  * runner's reported status matches the command's exit. A missing file selection or a suite
  * whose cases were all skipped or todo fails.
@@ -980,6 +1006,8 @@ export function extractStepErrors(
   }
   const setupFailure = kind === 'e2e' && failed ? browserSetupFailure(rawLog) : undefined
   if (setupFailure) push(setupFailure)
+  const missingLibs = kind === 'e2e' && failed ? missingPlaywrightSystemLibs(rawLog) : null
+  if (missingLibs) push(missingLibs)
   const nextError = (from: number): string | null => {
     for (let j = from; j < Math.min(lines.length, from + 20); j++) {
       const m = ERROR_LINE.exec(lines[j])
