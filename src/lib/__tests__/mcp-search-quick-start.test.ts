@@ -4,6 +4,10 @@
  * one or two READMEs only to copy their Quick Start; Codex took four tool calls where the agent
  * without Molecule took one.
  */
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 import { withQuickStarts } from '../../../mcp/src/search-quick-start.js'
@@ -222,5 +226,43 @@ describe('withQuickStarts', () => {
       'Switch react ui',
     )
     expect(rankedHits[0]?.exports).toContain('Switch')
+
+    // Never emit a dangling decorator without its decorated class (e.g. @molecule/app-angular).
+    const angularLike = [
+      "import { Component } from '@angular/core'",
+      "import { init } from '@molecule/app-angular'",
+      'init()',
+      '@Component({',
+      "  selector: 'app-root',",
+      "  template: '<div>hello</div>',",
+      '})',
+      `export class AppComponent { value = "${'z'.repeat(1_200)}" }`,
+    ].join('\n')
+    const trimmedAngular = trimQuickStart(angularLike)
+    expect(trimmedAngular).toContain('init()')
+    expect(trimmedAngular).not.toContain('@Component')
+
+    // Every trimmed Quick Start in registry.json that originally parsed as valid TSX must stay valid TSX.
+    const registryPath = join(process.cwd(), 'registry.json')
+    const registry = JSON.parse(readFileSync(registryPath, 'utf8')) as {
+      packages?: Record<string, { quickStart?: string }>
+    }
+    const parseErrors = (code: string): number => {
+      const sf = ts.createSourceFile('q.tsx', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      return (
+        (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics
+          ?.length ?? 0
+      )
+    }
+    const broken: string[] = []
+    for (const [name, entry] of Object.entries(registry.packages ?? {})) {
+      const raw = entry.quickStart?.trim()
+      if (!raw || raw.length <= 1_100) continue
+      if (parseErrors(raw) > 0) continue
+      const trimmed = trimQuickStart(raw)
+      if (!trimmed) continue
+      if (parseErrors(trimmed) > 0) broken.push(name)
+    }
+    expect(broken).toEqual([])
   })
 })
