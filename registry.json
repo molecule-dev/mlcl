@@ -9194,6 +9194,21 @@
         "NormalizedInput",
         "GuardOptions",
         "diffLineCount",
+        "defaultCanonicalizePath",
+        "createMultiFileTools",
+        "MAX_BATCH_WRITE_FILES",
+        "MAX_BATCH_WRITE_CHARS",
+        "WriteFileEntry",
+        "WriteFilesInput",
+        "EditFileReplacement",
+        "EditFileEntry",
+        "EditFilesInput",
+        "FileOperationError",
+        "FileOperationResult",
+        "MultiFileBatchResult",
+        "MultiFileBatchTarget",
+        "MultiFileToolsOptions",
+        "MULTI_FILE_TOOL_SCHEMAS",
         "commandRunsNoTests",
         "outputFilterAfterRunner",
         "RunnerOutputFilter",
@@ -9390,7 +9405,6 @@
         "rerunOfRunningSuite",
         "repeatingFailureNote",
         "whitespaceTolerantReplace",
-        "SAME_MODULE_MARK",
         "sameModuleNote",
         "parseCheckCommand",
         "parseCheckProblem",
@@ -9437,7 +9451,8 @@
         "FailureCause",
         "CausePageErrors",
         "RequiredLandmark",
-        "PARSE_CHECKABLE"
+        "PARSE_CHECKABLE",
+        "SAME_MODULE_MARK"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -38094,6 +38109,71 @@
         "src/__setup__/comments.sql": "CREATE TABLE IF NOT EXISTS \"comments\" (\n  \"id\" UUID PRIMARY KEY NOT NULL DEFAULT gen_random_uuid(),\n  \"resourceType\" VARCHAR(255) NOT NULL,\n  \"resourceId\" VARCHAR(255) NOT NULL,\n  \"userId\" UUID,\n  \"authorName\" VARCHAR(120),\n  \"parentId\" UUID REFERENCES \"comments\"(\"id\") ON DELETE CASCADE,\n  \"body\" TEXT NOT NULL,\n  \"editedAt\" TIMESTAMPTZ,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  \"updatedAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"idx_comments_resource_created\" ON \"comments\" (\"resourceType\", \"resourceId\", \"createdAt\");\nCREATE INDEX IF NOT EXISTS \"idx_comments_parent\" ON \"comments\" (\"parentId\");\nCREATE INDEX IF NOT EXISTS \"idx_comments_user\" ON \"comments\" (\"userId\");\n"
       },
       "setupSqlVersion": "1.7.2",
+      "responseRecord": {
+        "name": "Comment",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "number",
+            "type": "number",
+            "optional": true
+          },
+          {
+            "name": "resourceType",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "resourceId",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "userId",
+            "type": "string | null",
+            "optional": false
+          },
+          {
+            "name": "authorName",
+            "type": "string | null",
+            "optional": true
+          },
+          {
+            "name": "author",
+            "type": "{ id: string; username: string | null; name: string | null; bio: string | null; avatar: string | null } | null",
+            "optional": true
+          },
+          {
+            "name": "parentId",
+            "type": "string | null",
+            "optional": false
+          },
+          {
+            "name": "body",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "editedAt",
+            "type": "string | null",
+            "optional": false
+          },
+          {
+            "name": "createdAt",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "updatedAt",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
       "expressRouter": "import { type Request, type Response, Router } from 'express'\n\nimport {\n  getUserId,\n  queryLimit,\n  queryOffset,\n  queryString,\n  rateLimitResourceRoute,\n  sendError,\n  sendForbidden,\n  sendNotFound,\n  sendServerError,\n  sendUnauthorized,\n  sendValidationError,\n} from '@molecule/api-resource'\nimport {\n  canAccessCommentResource,\n  CommentResourceAccessError,\n  createComment,\n  createCommentSchema,\n  deleteComment,\n  getCommentById,\n  getCommentCount,\n  getCommentsByResource,\n  getReplies,\n  updateComment,\n  updateCommentSchema,\n} from '@molecule/api-resource-comment'\n\n// Edit paths, allowlisted resource types, and JSON here. Comment services own\n// persistence, sequential numbering, author hydration, and authorization:\n// comment authors may edit or delete their own comments, and parent-resource\n// owners authorized via registerResourceAccessPolicy(..., action: 'moderate')\n// may delete any comment (including guest comments) on resources they own.\n// Fail-closed access: once any sibling resource registers a policy via\n// registerResourceAccessPolicy() (e.g. articles.ts), unregistered resourceTypes\n// and private/draft parents are refused with 404.\n// Set ALLOW_GUEST_COMMENTS = true on public sites (e.g. blogs) so unauthenticated\n// readers may post comments by supplying `authorName` (rate-limited; signed-in\n// users always post under their account to prevent spoofing).\nconst ALLOW_GUEST_COMMENTS = false\nconst RESOURCE_TYPE_PATTERN = /^[a-z][a-z0-9_-]{0,63}$/i\nconst router = Router()\n\n/** Read an optional sort direction (`'asc'` or `'desc'`). */\nfunction queryOrder(value: unknown): 'asc' | 'desc' | undefined {\n  return value === 'asc' || value === 'desc' ? value : undefined\n}\n\n/** Validate `resourceType` and `resourceId` path params. */\nfunction resourceParams(\n  req: Request,\n  res: Response,\n): { resourceType: string; resourceId: string } | null {\n  const resourceType = queryString(req.params.resourceType)\n  const resourceId = queryString(req.params.resourceId)\n  if (!resourceType || !resourceId || !RESOURCE_TYPE_PATTERN.test(resourceType)) {\n    sendError(res, 400, 'comment.error.missingResource', 'Resource type and ID are required')\n    return null\n  }\n  return { resourceType, resourceId }\n}\n\nconst rateLimitComments = rateLimitResourceRoute('comment:create', getUserId)\nconst rateLimitCommentMutate = rateLimitResourceRoute('comment:mutate', getUserId)\n\nrouter.post('/:resourceType/:resourceId/comments', rateLimitComments, async (req, res) => {\n  const userId = getUserId(res)\n  if (!userId && !ALLOW_GUEST_COMMENTS) return sendUnauthorized(res)\n  const params = resourceParams(req, res)\n  if (!params) return\n\n  const parsed = createCommentSchema.safeParse(req.body)\n  if (!parsed.success) {\n    return sendValidationError(res, 'comment.error.validationFailed', parsed.error.issues)\n  }\n  if (!userId && !parsed.data.authorName) {\n    return sendValidationError(res, 'comment.error.validationFailed', [\n      { path: ['authorName'], message: 'Name is required' },\n    ])\n  }\n\n  try {\n    const payload = userId ? { ...parsed.data, authorName: undefined } : parsed.data\n    const comment = await createComment(params.resourceType, params.resourceId, userId, payload)\n    res.status(201).json(comment)\n  } catch (error) {\n    if (error instanceof CommentResourceAccessError) return sendNotFound(res)\n    sendServerError(res, 'comment.error.createFailed', 'Failed to create comment', error, {\n      ...params,\n      userId,\n    })\n  }\n})\n\nrouter.get('/:resourceType/:resourceId/comments', async (req, res) => {\n  const params = resourceParams(req, res)\n  if (!params) return\n  try {\n    if (\n      !(await canAccessCommentResource(\n        params.resourceType,\n        params.resourceId,\n        'read',\n        getUserId(res) ?? undefined,\n      ))\n    ) {\n      return sendNotFound(res)\n    }\n    res.json(\n      await getCommentsByResource(params.resourceType, params.resourceId, {\n        limit: queryLimit(req.query.limit) ?? 20,\n        offset: queryOffset(req.query.offset) ?? 0,\n        order: queryOrder(req.query.order),\n      }),\n    )\n  } catch (error) {\n    sendServerError(res, 'comment.error.listFailed', 'Failed to list comments', error, params)\n  }\n})\n\nrouter.get('/:resourceType/:resourceId/comments/count', async (req, res) => {\n  const params = resourceParams(req, res)\n  if (!params) return\n  try {\n    if (\n      !(await canAccessCommentResource(\n        params.resourceType,\n        params.resourceId,\n        'read',\n        getUserId(res) ?? undefined,\n      ))\n    ) {\n      return sendNotFound(res)\n    }\n    const count = await getCommentCount(params.resourceType, params.resourceId)\n    res.json({ count })\n  } catch (error) {\n    sendServerError(res, 'comment.error.countFailed', 'Failed to count comments', error, params)\n  }\n})\n\nrouter.get('/comments/:commentId', async (req, res) => {\n  const commentId = queryString(req.params.commentId)\n  if (!commentId) return sendError(res, 400, 'comment.error.missingId', 'Comment ID is required')\n  try {\n    const comment = await getCommentById(commentId)\n    if (!comment) return sendNotFound(res)\n    if (\n      !(await canAccessCommentResource(\n        comment.resourceType,\n        comment.resourceId,\n        'read',\n        getUserId(res) ?? undefined,\n      ))\n    ) {\n      return sendNotFound(res)\n    }\n    res.json(comment)\n  } catch (error) {\n    sendServerError(res, 'comment.error.readFailed', 'Failed to read comment', error, { commentId })\n  }\n})\n\nrouter.put('/comments/:commentId', rateLimitCommentMutate, async (req, res) => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  const commentId = queryString(req.params.commentId)\n  if (!commentId) return sendError(res, 400, 'comment.error.missingId', 'Comment ID is required')\n  const parsed = updateCommentSchema.safeParse(req.body)\n  if (!parsed.success) {\n    return sendValidationError(res, 'comment.error.validationFailed', parsed.error.issues)\n  }\n  try {\n    const existing = await getCommentById(commentId)\n    if (\n      !existing ||\n      !(await canAccessCommentResource(existing.resourceType, existing.resourceId, 'read', userId))\n    ) {\n      return sendNotFound(res)\n    }\n    if (existing.userId !== userId) {\n      return sendForbidden(\n        res,\n        'comment.error.forbidden',\n        'Only the comment author can edit this comment',\n      )\n    }\n    const updated = await updateComment(commentId, userId, parsed.data)\n    if (!updated) return sendNotFound(res)\n    res.json(updated)\n  } catch (error) {\n    sendServerError(res, 'comment.error.updateFailed', 'Failed to update comment', error, {\n      commentId,\n      userId,\n    })\n  }\n})\n\nrouter.delete('/comments/:commentId', rateLimitCommentMutate, async (req, res) => {\n  const userId = getUserId(res)\n  if (!userId) return sendUnauthorized(res)\n  const commentId = queryString(req.params.commentId)\n  if (!commentId) return sendError(res, 400, 'comment.error.missingId', 'Comment ID is required')\n  try {\n    const existing = await getCommentById(commentId)\n    if (\n      !existing ||\n      !(await canAccessCommentResource(existing.resourceType, existing.resourceId, 'read', userId))\n    ) {\n      return sendNotFound(res)\n    }\n    const isCommentAuthor = existing.userId !== null && existing.userId === userId\n    const canModerate =\n      isCommentAuthor ||\n      (await canAccessCommentResource(\n        existing.resourceType,\n        existing.resourceId,\n        'moderate',\n        userId,\n      ))\n    if (!canModerate) {\n      return sendForbidden(\n        res,\n        'comment.error.forbidden',\n        'Only the comment author or resource owner can delete this comment',\n      )\n    }\n    const deleted = await deleteComment(commentId, userId)\n    if (!deleted) return sendNotFound(res)\n    res.status(204).end()\n  } catch (error) {\n    sendServerError(res, 'comment.error.deleteFailed', 'Failed to delete comment', error, {\n      commentId,\n      userId,\n    })\n  }\n})\n\nrouter.get('/comments/:commentId/replies', async (req, res) => {\n  const commentId = queryString(req.params.commentId)\n  if (!commentId) return sendError(res, 400, 'comment.error.missingId', 'Comment ID is required')\n  try {\n    const parent = await getCommentById(commentId)\n    if (!parent) return sendNotFound(res)\n    if (\n      !(await canAccessCommentResource(\n        parent.resourceType,\n        parent.resourceId,\n        'read',\n        getUserId(res) ?? undefined,\n      ))\n    ) {\n      return sendNotFound(res)\n    }\n    res.json(\n      await getReplies(commentId, {\n        limit: queryLimit(req.query.limit) ?? 20,\n        offset: queryOffset(req.query.offset) ?? 0,\n        order: queryOrder(req.query.order),\n      }),\n    )\n  } catch (error) {\n    sendServerError(res, 'comment.error.repliesFailed', 'Failed to list replies', error, {\n      commentId,\n    })\n  }\n})\n\nexport default router\n",
       "tableWriteServices": {
         "comments": [
@@ -38157,7 +38237,7 @@
         "integer comment ids",
         "numbered comments"
       ],
-      "quickStart": "import { routes, requestHandlerMap } from '@molecule/api-resource-comment'\n\n// Wire routes into your Express app via mlcl inject\n// POST   /:resourceType/:resourceId/comments\n// GET    /:resourceType/:resourceId/comments\n// GET    /comments/:commentId\n// PUT    /comments/:commentId\n// DELETE /comments/:commentId\n// GET    /comments/:commentId/replies\n// GET    /:resourceType/:resourceId/comments/count — cheap badge counts"
+      "quickStart": "import { routes, requestHandlerMap } from '@molecule/api-resource-comment'\n\n// Wire routes into your Express app via mlcl inject\n// POST   /:resourceType/:resourceId/comments\n// GET    /:resourceType/:resourceId/comments\n// GET    /comments/:commentId\n// PUT    /comments/:commentId\n// DELETE /comments/:commentId\n// GET    /comments/:commentId/replies\n// GET    /:resourceType/:resourceId/comments/count (cheap badge counts)"
     },
     "@molecule/api-resource-course": {
       "language": "typescript",
@@ -43527,7 +43607,7 @@
         "custom signup response",
         "public author profiles"
       ],
-      "quickStart": "// The routes it mounts (under /api) answer:\n//   POST /users, POST /users/log-in → { props, accessToken, user }; bad credentials → 403, not 401\n//   GET /users/me → { props, user }; signed out → 401\n\n// Extend safely: a display field in Props, a secret in SecretProps.\n//   propsSchema:       { …, timezone: z.string().optional() }           // safe → client\n//   secretPropsSchema: { …, passwordResetToken: z.string().optional() } // server-only, usersSecrets\n\n// A custom handler returns SAFE props — never the secrets row.\nrouter.get('/me/timezone', async (req, res) => {\n  const userId = getUserId(res)\n  if (!userId) return res.status(401).json({ error: 'Authentication required.' })\n  const user = await findById('users', userId) // the users table holds Props only\n  res.json({ timezone: user?.timezone }) // never spread a secrets-table row here\n})"
+      "quickStart": "// The routes it mounts (under /api) answer:\n//   POST /users, POST /users/log-in -> { props, accessToken, user }; bad credentials -> 403, not 401\n//   GET /users/me -> { props, user }; signed out -> 401\n\n// Extend safely: a display field in Props, a secret in SecretProps.\n//   propsSchema:       { ..., timezone: z.string().optional() }           // safe -> client\n//   secretPropsSchema: { ..., passwordResetToken: z.string().optional() } // server-only, usersSecrets\n\n// A custom handler returns SAFE props (never the secrets row).\nrouter.get('/me/timezone', async (req, res) => {\n  const userId = getUserId(res)\n  if (!userId) return res.status(401).json({ error: 'Authentication required.' })\n  const user = await findById('users', userId) // the users table holds Props only\n  res.json({ timezone: user?.timezone }) // never spread a secrets-table row here\n})"
     },
     "@molecule/api-resource-version-history": {
       "language": "typescript",
@@ -46176,7 +46256,7 @@
         "seo sitemap",
         "xml sitemap"
       ],
-      "quickStart": "import { setProvider, addUrl, generate, rss } from '@molecule/api-sitemap'\nimport { provider } from '@molecule/api-sitemap-xml'\n\nsetProvider(provider)\n\naddUrl({ loc: 'https://example.com/', changefreq: 'daily', priority: 1.0 })\nconst xml = await generate()\n\nconst feed = await rss({\n  title: 'My Blog',\n  description: 'Latest posts',\n  link: 'https://example.com',\n  lastBuildDate: '2026-03-28T12:00:00Z',\n  items: [],\n})"
+      "quickStart": "import { addUrl, generate, rss, setProvider } from '@molecule/api-sitemap'\nimport { createProvider, provider } from '@molecule/api-sitemap-xml'\n\nsetProvider(provider)\n\naddUrl({ loc: 'https://example.com/', changefreq: 'daily', priority: 1.0 })\nconst xml = await generate() // drains accumulated URLs after rendering\n\nconst prettyProvider = createProvider({ pretty: true, xslUrl: '/sitemap.xsl' })\nconst feed = await prettyProvider.rss({\n  title: 'My Blog',\n  description: 'Latest posts',\n  link: 'https://example.com',\n  lastBuildDate: '2026-03-28T12:00:00Z',\n  items: [],\n})"
     },
     "@molecule/api-slug": {
       "language": "typescript",
@@ -78040,7 +78120,7 @@
         "primary navigation with native links",
         "brand and account links in top navigation"
       ],
-      "quickStart": "import { AppHeader } from '@molecule/app-header-react'\n\nfunction WorkspaceHeader({\n  account,\n  labels,\n}: {\n  account: { href: string; name: string; avatarSrc: string } | null\n  labels: { primary: string; notebooks: string; settings: string; signIn: string }\n}) {\n  return (\n    <AppHeader\n      appName=\"Bearing\"\n      brandClassName=\"wordmark\"\n      navigation={{\n        label: labels.primary,\n        links: {\n          '/notebooks': { children: labels.notebooks },\n          ...(account\n            ? {\n                [account.href]: {\n                  children: (\n                    <>\n                      <img src={account.avatarSrc} alt=\"\" />\n                      {account.name}\n                    </>\n                  ),\n                },\n                '/settings': { children: labels.settings },\n              }\n            : { '/sign-in': { children: labels.signIn } }),\n        },\n      }}\n    />\n  )\n}"
+      "quickStart": "import { AppHeader } from '@molecule/app-header-react'\n\nfunction WorkspaceHeader({\n  account,\n  labels,\n}: {\n  account: { href: string; name: string; avatarSrc: string } | null\n  labels: { primary: string; notebooks: string; settings: string; signIn: string }\n}) {\n  return (\n    <AppHeader\n      appName=\"Bearing\"\n      brandTo=\"/\"\n      brandClassName=\"wordmark\"\n      themeToggle={null}\n      navigation={{\n        label: labels.primary,\n        links: {\n          '/notebooks': { children: labels.notebooks },\n          ...(account\n            ? {\n                [account.href]: {\n                  children: (\n                    <>\n                      <img src={account.avatarSrc} alt=\"\" />\n                      {account.name}\n                    </>\n                  ),\n                },\n                '/settings': { children: labels.settings },\n              }\n            : { '/sign-in': { children: labels.signIn } }),\n        },\n      }}\n    />\n  )\n}"
     },
     "@molecule/app-header-solid": {
       "language": "typescript",
@@ -107634,15 +107714,17 @@
       "stack": "app",
       "exports": [
         "attachMarginNotes",
-        "marginNotesScript",
         "marginNotesScriptTag",
+        "marginNotesScript",
         "escapeHtml",
+        "marginNotesTargetAttrs",
         "renderMarginNotes",
+        "MarginNotesTargetAttrsOptions",
         "buildRows",
         "mergeRepeatedNotes",
         "defaultShownKinds",
-        "marginNotesCss",
         "marginNotesStyleTag",
+        "marginNotesCss",
         "MarginNotesBlock",
         "MarginNote",
         "MarginNoteKind",
@@ -107668,7 +107750,7 @@
         "sticky section notes in vanilla html",
         "web annotations that follow the reader on scroll"
       ],
-      "quickStart": "import {\n  escapeHtml,\n  marginNotesCss,\n  marginNotesScriptTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst { html, switchesHtml } = renderMarginNotes({\n  blocks: [\n    { id: 'b0', section: 'intro', html: '<p>Prose.</p>', noteIds: ['s0', 'p0'], marked: true },\n  ],\n  notes: [\n    { id: 's0', kind: 'summary', label: 'TL;DR', html: escapeHtml('Summary.'), groupKey: 's0' },\n    { id: 'p0', kind: 'prompt', label: 'Prompt', html: '<p>Prompt.</p>', merge: false },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true },\n    { id: 'prompt', label: 'Prompts', defaultOn: false, panel: 'tap' },\n  ],\n})\nconst doc = `${switchesHtml}${html}<style>${marginNotesCss}</style>${marginNotesScriptTag()}`"
+      "quickStart": "import {\n  escapeHtml,\n  marginNotesCss,\n  marginNotesScriptTag,\n  marginNotesStyleTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst layout = renderMarginNotes({\n  blocks: [\n    { id: 'b0', section: 'intro', html: '<p>Prose.</p>', noteIds: ['s0', 'p0'], marked: true },\n  ],\n  notes: [\n    { id: 's0', kind: 'summary', label: 'TL;DR', html: escapeHtml('Summary.'), groupKey: 's0' },\n    { id: 'p0', kind: 'prompt', label: 'Prompt', html: '<p>Prompt.</p>', merge: false },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true },\n    { id: 'prompt', label: 'Prompts', defaultOn: false, panel: 'tap' },\n  ],\n})\n// Always include marginNotesStyleTag() (or external marginNotesCss) on EVERY layout\n// page so annotated and note-free pages share one type scale; gate only the script on hasNotes.\nconst headExtra = marginNotesStyleTag()\nconst bodyEndExtra = layout.hasNotes ? marginNotesScriptTag() : ''\nconst doc = `${headExtra}${layout.switchesHtml}${layout.html}${bodyEndExtra}`\nvoid marginNotesCss\nvoid doc"
     },
     "@molecule/app-margin-notes-react": {
       "language": "typescript",
@@ -107968,7 +108050,7 @@
         "markdown in node",
         "static site markdown rendering"
       ],
-      "quickStart": "import { requireProvider, setProvider } from '@molecule/app-markdown'\nimport { parseMarkdownBlocks, provider } from '@molecule/app-markdown-marked'\n\nsetProvider(provider) // once, at startup (bonds.ts) — or in a build script\n\nconst { html, toc } = requireProvider().render('## Hello\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |')\n// html === '<h2 id=\"hello\">Hello</h2>\\n<table>…</table>'\n// toc  === [{ id: 'hello', text: 'Hello', level: 2 }]\n\n// Single-parse canonical top-level blocks (articles, feeds, provenance, summaries):\n// handles irregular fences, indented code, nested lists, reference links, and footnotes.\n// Each block also exposes `proseText` (excluding `<pre>` code blocks while keeping inline\n// `<code>`) and nested `pieces` (blockquote paragraphs, list items, table rows) directly\n// from `marked`'s token tree.\nconst doc = parseMarkdownBlocks(\n  '## Intro\\n\\n> Quoted line one.\\n>\\n> Quoted line two.\\n\\nSee [docs][ref].\\n\\n[ref]: https://example.com',\n)\n// doc.blocks[1].pieces => [\n//   { id: 'block-1-p0', kind: 'blockquote-paragraph', proseText: 'Quoted line one.', ... },\n//   { id: 'block-1-p1', kind: 'blockquote-paragraph', proseText: 'Quoted line two.', ... },\n// ]"
+      "quickStart": "import { requireProvider, setProvider } from '@molecule/app-markdown'\nimport { parseMarkdownBlocks, provider } from '@molecule/app-markdown-marked'\n\nsetProvider(provider) // once, at startup (bonds.ts) or in a build script\n\nconst { html, toc } = requireProvider().render('## Hello\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |')\n// html === '<h2 id=\"hello\">Hello</h2>\\n<table>...</table>'\n// toc  === [{ id: 'hello', text: 'Hello', level: 2 }]\n\n// Single-parse canonical top-level blocks with nested pieces and resolved reference links:\nconst doc = parseMarkdownBlocks(\n  '## Intro\\n\\n> Quoted line one.\\n>\\n> Quoted line two.\\n\\nSee [docs][ref].\\n\\n[ref]: https://example.com',\n)\n// doc.blocks[0] => { id: 'intro', kind: 'heading', depth: 2, text: 'Intro', proseText: 'Intro', ... }\n// doc.blocks[1].pieces => [\n//   { id: 'block-1-p0', kind: 'blockquote-paragraph', html: '<p>Quoted line one.</p>\\n', text: 'Quoted line one.', proseText: 'Quoted line one.' },\n//   { id: 'block-1-p1', kind: 'blockquote-paragraph', html: '<p>Quoted line two.</p>\\n', text: 'Quoted line two.', proseText: 'Quoted line two.' },\n// ]\n// doc.blocks[2].html => '<p>See <a href=\"https://example.com\">docs</a>.</p>\\n'"
     },
     "@molecule/app-markdown-react-markdown": {
       "language": "typescript",
@@ -124077,7 +124159,7 @@
         "header footer scaffold",
         "top-level layout"
       ],
-      "quickStart": "import { RoutedView } from '@molecule/app-react'\nimport { AppShellLayout } from '@molecule/app-shell-layout-react'\n\nimport { AppFooter } from './AppFooter.js'\nimport { AppHeader } from './AppHeader.js'\n\nexport function Shell() {\n  return (\n    <AppShellLayout header={<AppHeader />} footer={<AppFooter />} maxWidth=\"xl\">\n      <RoutedView />\n    </AppShellLayout>\n  )\n}"
+      "quickStart": "import { RoutedView } from '@molecule/app-react'\nimport { AppShellLayout } from '@molecule/app-shell-layout-react'\nimport { getClassMap } from '@molecule/app-ui'\n\nimport { AppFooter } from './AppFooter.js'\nimport { AppHeader } from './AppHeader.js'\n\nexport function Shell() {\n  const cm = getClassMap()\n  return (\n    <AppShellLayout\n      header={<AppHeader />}\n      footer={<AppFooter />}\n      maxWidth=\"xl\"\n      mainClassName={cm.sp('py', 8)}\n    >\n      <RoutedView />\n    </AppShellLayout>\n  )\n}"
     },
     "@molecule/app-shell-layout-solid": {
       "language": "typescript",
@@ -129525,7 +129607,7 @@
         "saved tags",
         "read-only tags"
       ],
-      "quickStart": "import { useState } from 'react'\n\nimport { TagInput, TagList } from '@molecule/app-tag-input-react'\n\nfunction TagEditor() {\n  const [tags, setTags] = useState<string[]>(['react'])\n  return (\n    <>\n      <TagInput value={tags} onChange={setTags} maxTags={10} aria-label=\"Tags\" />\n      <TagList value={tags} />\n    </>\n  )\n}"
+      "quickStart": "import { useState } from 'react'\n\nimport { TagInput, TagList } from '@molecule/app-tag-input-react'\n\nfunction TagEditor() {\n  const [tags, setTags] = useState<string[]>(['react'])\n  return (\n    <>\n      <TagInput\n        value={tags}\n        onChange={setTags}\n        maxTags={10}\n        placeholder=\"Add a tag\"\n        aria-label=\"Tags\"\n      />\n      <TagList value={tags} />\n    </>\n  )\n}"
     },
     "@molecule/app-tag-input-solid": {
       "language": "typescript",
