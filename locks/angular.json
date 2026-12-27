@@ -40,7 +40,7 @@
       "@molecule/api-rate-limit-memory": "1.2.0",
       "@molecule/api-resource": "1.7.2",
       "@molecule/api-resource-device": "1.7.0",
-      "@molecule/api-resource-user": "1.15.1",
+      "@molecule/api-resource-user": "1.15.2",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.4",
       "@molecule/api-testing": "1.1.0",
@@ -3029,9 +3029,9 @@
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.15.1",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.15.1.tgz",
-      "integrity": "sha512-MnsL5dXOuagBRrRCpwnCAvprapgPVYbKLMsUxR2Hye7D2WzpD+rC0uVU3zNlg82J+fVJQrbDLf/eT3YIDiboPQ==",
+      "version": "1.15.2",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.15.2.tgz",
+      "integrity": "sha512-0JvLcRhnXmH3by5sPbVxuGhzOPEuHYFwVs2VcYlnfRwLZTTBw3AvEZquGCU47w7aaEIoT4c1lvwQ7F7mS9YsBQ==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/api-uptime": "1.1.1",
@@ -7356,9 +7356,9 @@
       }
     },
     "node_modules/code-block-writer": {
-      "version": "13.0.3",
-      "resolved": "https://registry.npmjs.org/code-block-writer/-/code-block-writer-13.0.3.tgz",
-      "integrity": "sha512-Oofo0pq3IKnsFtuHqSF7TqBfr71aeyZDVJ0HpmqB7FBM2qEigL0iPONSCZSO9pE9dZTAxANe5XHG9Uy0YMv8cg==",
+      "version": "13.1.1",
+      "resolved": "https://registry.npmjs.org/code-block-writer/-/code-block-writer-13.1.1.tgz",
+      "integrity": "sha512-mi5UgLr/JdWy68ABoe7GHyukgvEeLCV4RCHv1rOaJX1++EQU+EYOKp0cxUKL+/1cOuI89zeU86DCdW9DSaN63Q==",
       "dev": true,
       "license": "MIT"
     },
