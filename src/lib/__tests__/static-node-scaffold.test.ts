@@ -50,7 +50,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
       name: string
       type: string
-      molecule: { projectType: string; framework: string }
+      molecule: { projectType: string; framework: string; devServer: string }
       scripts: Record<string, string>
       dependencies: Record<string, string>
       devDependencies: Record<string, string>
@@ -58,7 +58,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
 
     expect(pkg.name).toBe('my-notes')
     expect(pkg.type).toBe('module')
-    expect(pkg.molecule).toEqual({ projectType: 'static', framework: 'none' })
+    expect(pkg.molecule).toEqual({
+      projectType: 'static',
+      framework: 'none',
+      devServer: 'script',
+    })
     expect(pkg.scripts).toMatchObject({
       dev: 'tsx src/dev.ts',
       build: 'tsx src/build.ts',

@@ -4618,6 +4618,7 @@ export async function createStaticNodeProject(
     molecule: {
       projectType: 'static',
       framework: 'none',
+      devServer: 'script',
     },
     scripts: {
       dev: 'tsx src/dev.ts',
