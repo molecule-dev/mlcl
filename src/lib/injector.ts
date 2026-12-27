@@ -4428,15 +4428,11 @@ export function synthesizeAppProjectFiles(
  */
 ${imports.join('\n')}
 ${reExportBlock}
-let providersSetupDone = false
-
 /**
- * Initialize all providers (idempotent across repeated calls).
+ * Initialize all providers.
  * Call this during application startup, before mounting the app.
  */
 export function setupProviders(): void {
-  if (providersSetupDone) return
-  providersSetupDone = true
 ${setupCalls.join('\n') || '  // No providers configured'}
 }
 `

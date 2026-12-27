@@ -1,11 +1,14 @@
 import { act, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { hasClassMap } from '@molecule/app-ui'
+
 /** Options for {@link renderApp}. */
 export interface RenderAppOptions {
   /**
-   * Initialize Molecule providers (`setupProviders()`) once before mounting so
-   * components calling `getClassMap()`, i18n, or theme bonds work out of the box.
+   * Initialize Molecule providers (`setupProviders()`) before mounting when the
+   * UI ClassMap bond is not yet registered, so components calling `getClassMap()`,
+   * i18n, or theme bonds work out of the box without duplicating setup calls.
    * Defaults to `true`. Pass `false` to skip importing `../bonds/index.js`.
    */
   setupProviders?: boolean
@@ -22,24 +25,23 @@ let providersPromise: Promise<void> | null = null
 
 /**
  * Mount a React element into an attached jsdom container inside `act()`.
- * Lazily initializes Molecule providers once (pass `{ setupProviders: false }`
- * to opt out) so components using `getClassMap()` or bonded services render
- * cleanly without boilerplate or duplicate listener registration.
+ * Lazily initializes Molecule providers when `!hasClassMap()` (pass
+ * `{ setupProviders: false }` to opt out) so components using `getClassMap()`
+ * or bonded services render cleanly without boilerplate or duplicate setup.
  */
 export async function renderApp(
   element: ReactElement,
   options?: RenderAppOptions,
 ): Promise<MountedApp> {
-  if (options?.setupProviders !== false) {
+  if (options?.setupProviders !== false && !hasClassMap()) {
     if (!providersPromise) {
       providersPromise = (async () => {
         const bonds = await import('../bonds/index.js')
         if (typeof bonds.setupProviders === 'function') {
           await bonds.setupProviders()
         }
-      })().catch((error: unknown) => {
+      })().finally(() => {
         providersPromise = null
-        throw error
       })
     }
     await providersPromise
