@@ -1687,7 +1687,7 @@ async function runStepCapture(
               .filter((line) => line.startsWith('[molecule:unreached-source] ')),
           ),
         ]
-      : step.kind === 'lint' && !failed
+      : step.kind === 'lint'
         ? extractEslintWarnings(cleanLog, root, step.dir)
         : []
   const clippedToolWarnings = toolWarnings.slice(0, MAX_REPORTED_ERRORS).map((line) => clip(line))

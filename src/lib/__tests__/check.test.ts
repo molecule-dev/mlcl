@@ -1216,10 +1216,12 @@ describe('formatCheckReport', () => {
     expect(persistedLog).toContain(unusedWarning!)
   })
 
-  it('surfaces static quality warnings alongside errors when lint fails so callers fix both in one pass', async () => {
+  it('surfaces both ESLint and static quality warnings alongside errors when lint fails so callers fix both in one pass', async () => {
     const root = fixtureDir({
       'package.json': JSON.stringify({
-        scripts: { lint: 'echo "src/index.ts:1:1 error Broken (no-undef)" && exit 1' },
+        scripts: {
+          lint: 'printf "%s\\n  1:1  error    Broken  no-undef\\n  6:1  warning  Missing return type on function  @typescript-eslint/explicit-function-return-type\\n" "$PWD/src/index.ts" && exit 1',
+        },
         dependencies: {
           '@molecule/app-ui': '1.0.0',
           '@molecule/app-auth-ui-react': '1.0.0',
@@ -1236,6 +1238,11 @@ describe('formatCheckReport', () => {
     expect(step.buildWarnings?.some((line) => line.includes('@molecule/app-auth-ui-react'))).toBe(
       true,
     )
+    expect(
+      step.buildWarnings?.some((line) =>
+        line.includes('@typescript-eslint/explicit-function-return-type'),
+      ),
+    ).toBe(true)
   })
 
   it('groups extracted errors by cause before applying MAX_REPORTED_ERRORS so distinct error codes surface together', () => {
