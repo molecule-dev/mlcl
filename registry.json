@@ -37500,7 +37500,7 @@
         "article response envelope",
         "article request handlers"
       ],
-      "quickStart": "import { routes, requestHandlerMap } from '@molecule/api-resource-article'\n\n// Wire routes into your Express app via mlcl inject:\n// POST   /articles                   create (signed in; optional status: 'draft' | 'published', default 'published')\n// GET    /articles                   ?tag= &authorId= &favoritedBy= &status=published|draft|all &q= &limit= &offset=\n// GET    /articles/feed              authors the signed-in user follows\n// GET    /articles/tags              every tag in use, most-used first (?limit= caps it)\n// GET    /articles/:slug\n// PUT    /articles/:slug             author only; a new title gives a new slug\n// DELETE /articles/:slug             author only\n// POST   /articles/:slug/favorite    idempotent\n// DELETE /articles/:slug/favorite    idempotent"
+      "quickStart": "import { createArticle, listArticles } from '@molecule/api-resource-article'\n\n// Mounted by mlcl inject: POST/GET /articles, GET/PUT/DELETE /articles/:slug, /articles/tags.\nawait createArticle('author-id', {\n  title: 'Release Notes',\n  body: 'Article markdown body.',\n  tagList: ['updates'],\n})\nawait listArticles({ tag: 'updates', status: 'published', limit: 20 })"
     },
     "@molecule/api-resource-booking": {
       "language": "typescript",
