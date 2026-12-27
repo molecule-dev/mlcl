@@ -41,7 +41,11 @@ export interface TestApiHandle extends TestHttpClient {
     input: TestSignupInput,
     client?: TestHttpClient,
   ): Promise<{
-    response: TestResponse<{ user?: TestSignedUpUser; props?: TestSignedUpUser; accessToken?: string }>
+    response: TestResponse<{
+      user?: TestSignedUpUser
+      props?: TestSignedUpUser
+      accessToken?: string
+    }>
     user: TestSignedUpUser | undefined
     accessToken: string | undefined
   }>
