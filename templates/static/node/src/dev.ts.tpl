@@ -1,4 +1,4 @@
-import { existsSync, watch } from 'node:fs'
+import { existsSync, type FSWatcher, watch } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, join, resolve } from 'node:path'
@@ -82,25 +82,28 @@ async function main(): Promise<void> {
     }, 120)
   }
 
+  const watchers: FSWatcher[] = []
   if (!noWatch) {
     const outDirAbs = resolve(site.outDir)
     const extraDirs = siteHooks.watchDirs ? siteHooks.watchDirs(site) : []
     for (const dir of [...new Set([site.postsDir, site.publicDir, ...extraDirs])]) {
       if (existsSync(dir)) {
         const watchedRoot = resolve(dir)
-        watch(dir, { recursive: true }, (_event, filename) => {
-          if (filename) {
-            const changed = resolve(watchedRoot, String(filename))
-            if (
-              changed === outDirAbs ||
-              changed.startsWith(`${outDirAbs}/`) ||
-              /(?:^|\/)\.dist-(?:staging|backup)-/.test(changed)
-            ) {
-              return
+        watchers.push(
+          watch(dir, { recursive: true }, (_event, filename) => {
+            if (filename) {
+              const changed = resolve(watchedRoot, String(filename))
+              if (
+                changed === outDirAbs ||
+                changed.startsWith(`${outDirAbs}/`) ||
+                /(?:^|\/)\.dist-(?:staging|backup)-/.test(changed)
+              ) {
+                return
+              }
             }
-          }
-          scheduleRebuild()
-        })
+            scheduleRebuild()
+          }),
+        )
       }
     }
   }
@@ -151,6 +154,16 @@ async function main(): Promise<void> {
   server.listen(port, host, () => {
     console.log(`Serving ${site.outDir} at http://${host}:${port}${site.basePath}`)
   })
+
+  const shutdown = (): void => {
+    if (rebuildTimer) clearTimeout(rebuildTimer)
+    for (const watcher of watchers) watcher.close()
+    server.close(() => {
+      process.exit(0)
+    })
+  }
+  process.once('SIGTERM', shutdown)
+  process.once('SIGINT', shutdown)
 }
 
 main().catch((error: unknown) => {

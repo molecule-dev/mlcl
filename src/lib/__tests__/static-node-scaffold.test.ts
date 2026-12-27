@@ -64,7 +64,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       devServer: 'script',
     })
     expect(pkg.scripts).toMatchObject({
-      dev: 'tsx src/dev.ts',
+      dev: 'tsx watch --clear-screen=false --exclude dist --exclude ".dist-*" src/dev.ts',
       build: 'tsx src/build.ts',
       typecheck: 'tsc --noEmit',
       lint: 'eslint . --max-warnings 0',

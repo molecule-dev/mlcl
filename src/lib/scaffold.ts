@@ -4621,7 +4621,7 @@ export async function createStaticNodeProject(
       devServer: 'script',
     },
     scripts: {
-      dev: 'tsx src/dev.ts',
+      dev: 'tsx watch --clear-screen=false --exclude dist --exclude ".dist-*" src/dev.ts',
       build: 'tsx src/build.ts',
       preview: 'tsx src/dev.ts --no-watch',
       typecheck: 'tsc --noEmit',
