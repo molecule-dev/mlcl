@@ -25,6 +25,9 @@ export interface PageShellOptions {
   description: string
   canonicalPath: string
   activeNav?: 'home' | 'tags' | 'about'
+  /** Optional base stylesheets emitted BEFORE `site.css` so site styles override them. */
+  headStyles?: string
+  /** Optional extra `<head>` markup emitted AFTER `site.css`. */
   headExtra?: string
   bodyEndExtra?: string
   body: string
@@ -36,8 +39,17 @@ const THEME_TOGGLE_SCRIPT = `(function(){var btn=document.querySelector('[data-t
 
 /** Render the shared HTML5 document shell for any page on the site. */
 export function renderLayout(options: PageShellOptions): string {
-  const { site, title, description, canonicalPath, activeNav, headExtra, bodyEndExtra, body } =
-    options
+  const {
+    site,
+    title,
+    description,
+    canonicalPath,
+    activeNav,
+    headStyles,
+    headExtra,
+    bodyEndExtra,
+    body,
+  } = options
   const pageTitle = title === site.title ? site.title : `${title} | ${site.title}`
   const canonical = absoluteUrl(canonicalPath, site.siteUrl, site.basePath)
   const rssHref = withBase('rss.xml', site.basePath)
@@ -60,6 +72,7 @@ export function renderLayout(options: PageShellOptions): string {
   <link rel="canonical" href="${escapeHtml(canonical)}" />
   <link rel="alternate" type="application/rss+xml" title="${escapeHtml(site.title)} RSS" href="${escapeHtml(rssHref)}" />
   <link rel="alternate" type="application/atom+xml" title="${escapeHtml(site.title)} Atom" href="${escapeHtml(atomHref)}" />
+  ${headStyles ?? ''}
   <link rel="stylesheet" href="${escapeHtml(cssHref)}" />
   ${headExtra ?? ''}
   <script>${THEME_INIT_SCRIPT}</script>

@@ -12,12 +12,21 @@
  * @module
  */
 
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { format } from 'node:util'
 
 import { Config } from '@oclif/core'
+import ts from 'typescript'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { CliCommand } from '../../../mcp/src/cli-command.js'
@@ -341,7 +350,7 @@ describe('the stdio search_packages tool', () => {
     }
   })
 
-  it('keeps multi-query batches crisp (top 2 Quick Starts per query, concise configuration, never truncated mid-example)', async (ctx) => {
+  it('keeps multi-query batches <= 6,000 chars (at most 1 complete Quick Start per query, top-2 exports, compact remaining hits and seenIn refs)', async (ctx) => {
     if (!existsSync(DEPS_MARKER)) return ctx.skip()
     const root = mkdtempSync(join(tmpdir(), 'mlcl-local-batch-compact-'))
     dirs.push(root)
@@ -402,12 +411,14 @@ describe('the stdio search_packages tool', () => {
         arguments: { queries: ['alpha', 'beta'], limit: 6 },
       })) as { content?: Array<{ text?: string }>; isError?: boolean }
       expect(result.isError).toBeFalsy()
-      const grouped = JSON.parse(
-        (result.content ?? []).map((b) => b.text ?? '').join('\n'),
-      ) as Record<
+      const rawText = (result.content ?? []).map((b) => b.text ?? '').join('\n')
+      expect(rawText.length).toBeLessThanOrEqual(6_000)
+      const grouped = JSON.parse(rawText) as Record<
         string,
         Array<{
           name: string
+          label?: string
+          description?: string
           quickStart?: string
           exports?: string[]
           configuration?: string[]
@@ -416,14 +427,117 @@ describe('the stdio search_packages tool', () => {
       for (const key of ['alpha', 'beta']) {
         const hits = grouped[key]!
         expect(hits).toHaveLength(3)
+        // At most ONE complete Quick Start per query (hit #1 only).
         expect(hits[0]!.quickStart).toBe(qsFull(hits[0]!.name.replace('@molecule/', '')))
-        expect(hits[1]!.quickStart).toBe(qsFull(hits[1]!.name.replace('@molecule/', '')))
+        expect(hits[1]!.quickStart).toBeUndefined()
         expect(hits[2]!.quickStart).toBeUndefined()
+        // Selected exports on top 2 hits; compact { name, label, description } on remaining hits.
+        expect(hits[0]!.exports?.length).toBeGreaterThan(0)
+        expect(hits[0]!.exports?.length).toBeLessThanOrEqual(8)
+        expect(hits[1]!.exports?.length).toBeGreaterThan(0)
+        expect(hits[1]!.exports?.length).toBeLessThanOrEqual(8)
         expect(hits[2]!.exports).toBeUndefined()
-        expect(hits[0]!.exports?.length).toBeLessThanOrEqual(10)
-        expect(hits[0]!.configuration?.length).toBeLessThanOrEqual(2)
-        expect(hits[0]!.configuration?.[0]?.length).toBeLessThanOrEqual(180)
+        expect(hits[2]!.label).toBeTruthy()
+        expect(hits[2]!.description).toBeTruthy()
+        expect(hits[0]!.configuration?.length ?? 0).toBeLessThanOrEqual(1)
       }
+    } finally {
+      await client.close()
+      process.chdir(before)
+    }
+  })
+
+  it('enforces <= 6,000 chars on a real 4-query batch with zero truncated Quick Starts, seenIn dedupe, and exact autodetect bundled names', async (ctx) => {
+    if (!existsSync(DEPS_MARKER)) return ctx.skip()
+    const realBin = join(MLCL_ROOT, 'bin', 'run.js')
+    process.env.MOLECULE_MCP_CLI = realBin
+    vi.resetModules()
+    const before = process.cwd()
+    process.chdir(emptyDir())
+    const { moleculeServer } = await import('../../../mcp/src/server.js')
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    await moleculeServer.connect(serverTransport)
+    const client = new Client({ name: 'local-search-4q-budget', version: '0.0.0' })
+    await client.connect(clientTransport)
+    try {
+      const result = (await client.callTool({
+        name: 'search_packages',
+        arguments: {
+          queries: [
+            { query: 'blog post article tags comments publishing', stack: 'api' },
+            { query: 'blog post article tags comments editor', stack: 'app' },
+            { query: 'sqlite database search resource user', stack: 'api' },
+            { query: 'react ui form text input buttons cards', stack: 'app' },
+          ],
+          limit: 6,
+        },
+      })) as { content?: Array<{ text?: string }>; isError?: boolean }
+      expect(result.isError).toBeFalsy()
+      const rawText = (result.content ?? []).map((b) => b.text ?? '').join('\n')
+      expect(rawText.length).toBeLessThanOrEqual(6_000)
+
+      const grouped = JSON.parse(rawText) as Record<
+        string,
+        Array<{ name: string; quickStart?: string; exports?: string[]; seenIn?: string }>
+      >
+      const keys = Object.keys(grouped)
+      expect(keys).toHaveLength(4)
+      let totalQuickStarts = 0
+      const parseDiagnostics = (code: string): number => {
+        const sf = ts.createSourceFile(
+          'qs.tsx',
+          code,
+          ts.ScriptTarget.Latest,
+          true,
+          ts.ScriptKind.TSX,
+        )
+        return (
+          (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics
+            ?.length ?? 0
+        )
+      }
+      const registryJson = JSON.parse(readFileSync(REGISTRY, 'utf8')) as {
+        packages: Record<string, { quickStart?: string }>
+      }
+      for (const key of keys) {
+        const hits = grouped[key]!
+        // All 6 ranked hits per query preserved.
+        expect(hits).toHaveLength(6)
+        const withQs = hits.filter((h) => typeof h.quickStart === 'string')
+        expect(withQs.length).toBeLessThanOrEqual(1)
+        for (const h of withQs) {
+          totalQuickStarts++
+          // Never cut mid-statement: valid TSX and matches the complete registry Quick Start.
+          expect(parseDiagnostics(h.quickStart!)).toBe(0)
+          const rawQs = registryJson.packages[h.name]?.quickStart?.trim()
+          if (rawQs && rawQs.length <= 2_400) {
+            expect(h.quickStart).toBe(rawQs)
+          }
+        }
+        // Top 2 hits carry selected exports.
+        const withExp = hits
+          .slice(0, 2)
+          .filter((h) => Array.isArray(h.exports) && h.exports.length > 0)
+        expect(withExp.length).toBe(2)
+      }
+      expect(totalQuickStarts).toBeGreaterThanOrEqual(3)
+      // Cross-query duplicate (@molecule/app-tag-input-react) is deduplicated via seenIn ref.
+      const refs = Object.values(grouped)
+        .flat()
+        .filter((h) => typeof h.seenIn === 'string')
+      expect(refs.some((h) => h.name === '@molecule/app-tag-input-react')).toBe(true)
+
+      // Exact bundled package names (including @molecule/api-agent-transcript-molecule-ide) are
+      // discoverable on @molecule/api-agent-transcript-autodetect search hits.
+      const autoResult = (await client.callTool({
+        name: 'search_packages',
+        arguments: { query: 'api-agent-transcript-autodetect', limit: 3 },
+      })) as { content?: Array<{ text?: string }>; isError?: boolean }
+      const autoText = (autoResult.content ?? []).map((b) => b.text ?? '').join('\n')
+      expect(autoText).toContain('@molecule/api-agent-transcript-autodetect')
+      expect(autoText).toContain('@molecule/api-agent-transcript-molecule-ide')
     } finally {
       await client.close()
       process.chdir(before)

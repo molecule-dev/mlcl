@@ -892,4 +892,77 @@ describe('compactScaffoldResult', () => {
       expect(text).not.toContain(staleName)
     }
   })
+
+  it('attributes getQueryClient to @molecule/app-query (not @molecule/app-query-react) and keeps populated full-stack & static-node payloads compact', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-budget-'))
+    try {
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'types'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'resources'), { recursive: true })
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'articles.ts'),
+        "router.get('/articles', h)\nrouter.post('/articles', h)\n",
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'types', 'contracts.ts'),
+        'export interface Article { id: string; slug: string }\n',
+      )
+      writeFileSync(
+        join(dir, 'app', 'src', 'resources', 'articles.ts'),
+        'export function useArticles() { return null }\n',
+      )
+      const fullStackRaw = compactScaffoldResult(
+        JSON.stringify({
+          project: 'fieldnotes',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          template: null,
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-search-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-article',
+            '@molecule/api-resource-comment',
+            '@molecule/app-tag-input-react',
+            '@molecule/app-ui-react',
+            '@molecule/app-ui-tailwind',
+            '@molecule/app-query-react',
+            '@molecule/app-query-memory',
+            '@molecule/app-routing-react-router',
+            '@molecule/app-header-react',
+            '@molecule/app-shell-layout-react',
+            '@molecule/app-http-fetch',
+            '@molecule/app-i18n-i18next',
+            '@molecule/app-theme-css-variables',
+            '@molecule/app-storage-localstorage',
+            '@molecule/api-http-express',
+            '@molecule/api-jwt-jsonwebtoken',
+            '@molecule/api-password-bcrypt',
+            '@molecule/api-secrets-env',
+          ],
+          capabilityMap: [{ name: '@molecule/app-auth' }],
+        }),
+      )
+      expect(fullStackRaw).toContain("getQueryClient().invalidate(['/path']) '@molecule/app-query'")
+      expect(fullStackRaw).toContain("getQueryClient().clear() ('@molecule/app-query')")
+      expect(fullStackRaw).not.toContain('Query(@molecule/app-query-react): useQuery(')
+      expect(fullStackRaw.length).toBeLessThanOrEqual(6500)
+
+      const staticRaw = compactScaffoldResult(
+        JSON.stringify({
+          project: 'notes',
+          type: 'static',
+          framework: 'none',
+          template: null,
+          packages: ['@molecule/api-content-markdown', '@molecule/app-markdown-marked'],
+        }),
+      )
+      expect(staticRaw).toContain('headStyles')
+      expect(staticRaw).toContain('defineSiteHooks')
+      expect(staticRaw.length).toBeLessThanOrEqual(2500)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

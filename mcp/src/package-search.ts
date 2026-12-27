@@ -840,7 +840,7 @@ export function searchPackages(
         : {}),
       ...(exportedNames.length > 0 ? { exports: exportedNames } : {}),
       ...(envVars.length > 0 ? { envVars } : {}),
-      ...includesOf(entry),
+      ...includesOf(entry, byName),
       score,
       dependsOn: Array.isArray(entry.runtimeDependencies) ? entry.runtimeDependencies : [],
       namedCore:
@@ -1001,18 +1001,42 @@ function rankExportsForQuery(exports: readonly string[], query: string): string[
 
 /**
  * What one add of an entry also installs and wires: the core a provider implements (when the provider
- * declares it) and an interface's default provider (declared only when nothing in the project
- * implements the interface, as `mlcl add` decides).
+ * declares it), any sibling providers bundled by an aggregator provider (such as
+ * `@molecule/api-agent-transcript-autodetect`), and an interface's default provider (declared only
+ * when nothing in the project implements the interface, as `mlcl add` decides).
  *
  * @param entry - A registry entry.
- * @returns `{ includes }`, or nothing when the add brings neither.
+ * @param byName - Optional lookup of all registry entries by package name.
+ * @returns `{ includes }`, or nothing when the add brings none.
  */
-function includesOf(entry: SearchSourceEntry): { includes?: string } {
+function includesOf(
+  entry: SearchSourceEntry,
+  byName?: ReadonlyMap<string, SearchSourceEntry>,
+): { includes?: string } {
   const peers = Array.isArray(entry.moleculePeers) ? entry.moleculePeers : []
+  const deps = Array.isArray(entry.runtimeDependencies) ? entry.runtimeDependencies : []
+  const bundledSiblings =
+    entry.type === 'provider' && entry.implements && byName
+      ? deps.filter((dep) => {
+          if (typeof dep !== 'string' || dep === entry.name || dep === entry.implements) {
+            return false
+          }
+          const target = byName.get(dep)
+          return (
+            target !== undefined &&
+            target.implements === entry.implements &&
+            isOfferedPackage(target)
+          )
+        })
+      : []
+  const bundledSuffix = bundledSiblings.length > 0 ? `; bundles: ${bundledSiblings.join(', ')}` : ''
   if (entry.type === 'provider' && entry.implements && peers.includes(entry.implements))
     return {
-      includes: `${entry.implements}, its interface (your code imports it): one add installs both`,
+      includes: `${entry.implements}, its interface (your code imports it): one add installs both${bundledSuffix}`,
     }
+  if (bundledSiblings.length > 0) {
+    return { includes: `bundles: ${bundledSiblings.join(', ')}` }
+  }
   if (entry.defaultProvider)
     return {
       includes: `${entry.defaultProvider}, its default provider, unless the project has a provider for it: one add installs both`,
@@ -1277,6 +1301,296 @@ export function searchResultsJson(hits: readonly SearchHit[]): string {
       }
     }),
   )
+}
+
+/** Maximum serialized JSON characters across a multi-query `search_packages` batch. */
+export const BATCH_SEARCH_MAX_CHARS = 6_000
+
+/** Options for {@link formatBatchSearchResults}. */
+export interface BatchSearchOptions {
+  /** Maximum total serialized JSON characters for multi-query batches (default {@link BATCH_SEARCH_MAX_CHARS}). */
+  maxChars?: number
+}
+
+/** Trim plain prose at a clean word boundary without em-dashes. */
+function trimSearchProse(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text
+  const budget = Math.max(16, maxChars - 3)
+  const slice = text.slice(0, budget)
+  const cut = slice.lastIndexOf(' ')
+  const clean = (cut > budget / 2 ? slice.slice(0, cut) : slice).replace(/[\s,;:-]+$/, '')
+  return `${clean}...`
+}
+
+/** Extract a concise `bundles: ...` clause from `includes` when present. */
+function bundlesClauseOf(includes: unknown): string | undefined {
+  if (typeof includes !== 'string') return undefined
+  const idx = includes.indexOf('bundles:')
+  return idx >= 0 ? includes.slice(idx) : undefined
+}
+
+/**
+ * Format a grouped `search_packages` batch while preserving every ranked hit per query,
+ * deduplicating repeated packages across queries (`{ name, seenIn }`), emitting at most
+ * one complete untruncated Quick Start per query (preferring the #1 hit that has one),
+ * selected `exports` for the top 2 hits, compact `{ name, label, description }` for
+ * remaining hits, and enforcing a strict total serialized JSON budget (`<= maxChars`,
+ * default 6,000 chars) without ever cutting a Quick Start mid-statement.
+ *
+ * @param rawResults - Ordered map of query keys to parsed hit arrays (or raw error strings).
+ * @param options - Optional serialized character budget override.
+ * @returns Compact JSON string representing the grouped batch response.
+ */
+export function formatBatchSearchResults(
+  rawResults: ReadonlyMap<string, Array<Record<string, unknown>> | string>,
+  options: BatchSearchOptions = {},
+): string {
+  const isMultiQuery = rawResults.size > 1
+  const maxChars = options.maxChars ?? BATCH_SEARCH_MAX_CHARS
+  const grouped: Record<string, unknown> = Object.create(null) as Record<string, unknown>
+
+  if (!isMultiQuery) {
+    const seenQuickStarts = new Set<string>()
+    for (const [q, value] of rawResults.entries()) {
+      if (!Array.isArray(value)) {
+        grouped[q] = value
+        continue
+      }
+      grouped[q] = value.map((hit) => {
+        const qs = typeof hit.quickStart === 'string' ? hit.quickStart.trim() : ''
+        if (qs && seenQuickStarts.has(qs)) {
+          const { quickStart: _omit, ...rest } = hit
+          return rest
+        }
+        if (qs) seenQuickStarts.add(qs)
+        return hit
+      })
+    }
+    return JSON.stringify(grouped)
+  }
+
+  // Pass 1: choose the canonical owner query for each package across queries (preferring higher
+  // rank and occurrences that carry quickStart or exports).
+  const bestOwner = new Map<string, { query: string; priority: number }>()
+  for (const [q, value] of rawResults.entries()) {
+    if (!Array.isArray(value)) continue
+    for (let idx = 0; idx < value.length; idx++) {
+      const hit = value[idx]!
+      const name = typeof hit.name === 'string' ? hit.name : ''
+      if (!name) continue
+      const rankTier = idx === 0 ? 3 : idx === 1 ? 2 : 1
+      const hasQs = typeof hit.quickStart === 'string' && hit.quickStart.trim().length > 0 ? 1 : 0
+      const hasExp = Array.isArray(hit.exports) && hit.exports.length > 0 ? 1 : 0
+      const priority = rankTier * 4 + (idx === 0 ? hasQs * 2 : 0) + (idx < 2 ? hasExp : 0)
+      const prev = bestOwner.get(name)
+      if (!prev || priority > prev.priority) {
+        bestOwner.set(name, { query: q, priority })
+      }
+    }
+  }
+
+  // Pass 2: build compact hits with at most ONE complete Quick Start per query, top-2 exports,
+  // compact { name, label, description } for remaining hits, and { name, seenIn } for duplicates.
+  const seenQuickStarts = new Set<string>()
+  const emittedFull = new Set<string>()
+  const hitRows: Array<{ hit: Record<string, unknown>; idx: number; isRef: boolean }> = []
+
+  for (const [q, value] of rawResults.entries()) {
+    if (!Array.isArray(value)) {
+      grouped[q] = value
+      continue
+    }
+    let qsEmittedInQuery = false
+    const list: Array<Record<string, unknown>> = []
+    for (let idx = 0; idx < value.length; idx++) {
+      const raw = value[idx]!
+      const name = typeof raw.name === 'string' ? raw.name : ''
+      const owner = name ? bestOwner.get(name) : undefined
+      if (name && (emittedFull.has(name) || (owner && owner.query !== q))) {
+        const ref: Record<string, unknown> = { name, seenIn: owner ? owner.query : q }
+        list.push(ref)
+        hitRows.push({ hit: ref, idx, isRef: true })
+        continue
+      }
+      if (name) emittedFull.add(name)
+      const out: Record<string, unknown> = { name }
+      if (typeof raw.label === 'string' && raw.label) out.label = raw.label
+      if (typeof raw.description === 'string' && raw.description) out.description = raw.description
+      if (Array.isArray(raw.envVars) && raw.envVars.length > 0) out.envVars = raw.envVars
+
+      const bundlesClause = bundlesClauseOf(raw.includes)
+      if (idx < 2) {
+        if (Array.isArray(raw.exports) && raw.exports.length > 0) {
+          out.exports = raw.exports.slice(0, 8)
+        }
+        if (typeof raw.includes === 'string' && raw.includes) {
+          out.includes = raw.includes
+        }
+        if (idx === 0 && Array.isArray(raw.configuration)) {
+          const firstCfg = raw.configuration.find(
+            (line): line is string => typeof line === 'string' && line.length > 0,
+          )
+          if (firstCfg) out.configuration = [trimSearchProse(firstCfg, 140)]
+        }
+      } else if (bundlesClause) {
+        out.includes = bundlesClause
+      }
+
+      const qs = typeof raw.quickStart === 'string' ? raw.quickStart.trim() : ''
+      if (!qsEmittedInQuery && qs.length > 0 && !seenQuickStarts.has(qs)) {
+        out.quickStart = qs
+        qsEmittedInQuery = true
+        seenQuickStarts.add(qs)
+      }
+
+      list.push(out)
+      hitRows.push({ hit: out, idx, isRef: false })
+    }
+    grouped[q] = list
+  }
+
+  // Pass 3: enforce strict total serialized budget (<= maxChars) by progressively shedding
+  // lower-priority fields whole, never dropping a hit and never cutting a Quick Start mid-statement.
+  const serialize = (): string => JSON.stringify(grouped)
+  let serialized = serialize()
+  if (serialized.length <= maxChars) return serialized
+
+  const tighten = (step: () => void): boolean => {
+    step()
+    serialized = serialize()
+    return serialized.length <= maxChars
+  }
+
+  // 1. Drop configuration snippets.
+  if (
+    tighten(() => {
+      for (const { hit } of hitRows) delete hit.configuration
+    })
+  ) {
+    return serialized
+  }
+
+  // 2. Replace verbose includes with bundles-only (or omit when no bundled siblings).
+  if (
+    tighten(() => {
+      for (const { hit } of hitRows) {
+        if (typeof hit.includes !== 'string') continue
+        const bundlesClause = bundlesClauseOf(hit.includes)
+        if (bundlesClause) hit.includes = bundlesClause
+        else delete hit.includes
+      }
+    })
+  ) {
+    return serialized
+  }
+
+  // 3. Trim descriptions on idx >= 2 to 65 chars, then idx < 2 to 95 chars.
+  if (
+    tighten(() => {
+      for (const { hit, idx, isRef } of hitRows) {
+        if (!isRef && idx >= 2 && typeof hit.description === 'string') {
+          hit.description = trimSearchProse(hit.description, 65)
+        }
+      }
+    })
+  ) {
+    return serialized
+  }
+  if (
+    tighten(() => {
+      for (const { hit, idx, isRef } of hitRows) {
+        if (!isRef && idx < 2 && typeof hit.description === 'string') {
+          hit.description = trimSearchProse(hit.description, 95)
+        }
+      }
+    })
+  ) {
+    return serialized
+  }
+
+  // 4. Trim exports counts on top-2 hits to 5 (keeping selected exports on BOTH top 2 hits).
+  if (
+    tighten(() => {
+      for (const { hit, idx } of hitRows) {
+        if (idx === 1 && Array.isArray(hit.exports) && hit.exports.length > 5) {
+          hit.exports = hit.exports.slice(0, 5)
+        }
+      }
+    })
+  ) {
+    return serialized
+  }
+  if (
+    tighten(() => {
+      for (const { hit, idx } of hitRows) {
+        if (idx === 0 && Array.isArray(hit.exports) && hit.exports.length > 5) {
+          hit.exports = hit.exports.slice(0, 5)
+        }
+      }
+    })
+  ) {
+    return serialized
+  }
+
+  // 5. Drop the longest Quick Starts WHOLE (never cutting mid-statement) until within budget.
+  while (serialized.length > maxChars) {
+    let longest: Record<string, unknown> | null = null
+    let longestLen = 0
+    for (const { hit } of hitRows) {
+      if (typeof hit.quickStart === 'string' && hit.quickStart.length > longestLen) {
+        longest = hit
+        longestLen = hit.quickStart.length
+      }
+    }
+    if (!longest) break
+    delete longest.quickStart
+    serialized = serialize()
+  }
+  if (serialized.length <= maxChars) return serialized
+
+  // 6. Final fallback for very large batches (e.g. 6 queries x 20 hits): shed remaining non-name fields.
+  const finalSteps: Array<() => void> = [
+    () => {
+      for (const { hit, idx } of hitRows) {
+        if (idx === 1) delete hit.exports
+      }
+    },
+    () => {
+      for (const { hit, idx, isRef } of hitRows) {
+        if (!isRef && idx >= 2 && typeof hit.description === 'string') {
+          hit.description = trimSearchProse(hit.description, 50)
+        }
+      }
+    },
+    () => {
+      for (const { hit, idx, isRef } of hitRows) {
+        if (!isRef && idx >= 2) delete hit.description
+      }
+    },
+    () => {
+      for (const { hit } of hitRows) delete hit.includes
+    },
+    () => {
+      for (const { hit } of hitRows) delete hit.exports
+    },
+    () => {
+      for (const { hit } of hitRows) delete hit.envVars
+    },
+    () => {
+      for (const { hit, isRef } of hitRows) {
+        if (!isRef) delete hit.description
+      }
+    },
+    () => {
+      for (const { hit, idx, isRef } of hitRows) {
+        if (!isRef && idx >= 2) delete hit.label
+      }
+    },
+  ]
+  for (const step of finalSteps) {
+    if (tighten(step)) return serialized
+  }
+  return serialized
 }
 
 /**

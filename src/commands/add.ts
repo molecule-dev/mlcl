@@ -10,12 +10,11 @@ import { execa } from 'execa'
 
 import {
   addedDeclarations,
-  afterAddGuidance,
+  batchAfterAddGuidance,
   declaredNames,
   extractResourceClientExports,
   formatGeneratedResourceClientLine,
   installedPackageDir,
-  providerDeclarations,
   supersedesGuidanceLine,
 } from '../lib/add-guidance.js'
 import {
@@ -969,58 +968,19 @@ export default class Add extends Command {
             this.warn(`Could not update the capability map in AGENTS.md: ${error}`)
           }
         }
-        const seenApiGuides = new Set<string>()
-        const seenQuickStarts = new Set<string>()
-        const guideRegistry = getRawRegistry()
-        for (const name of staticApiTargets) {
-          const api = guideRegistry.packages[name]?.implements ?? name
-          const qs = guideRegistry.packages[api]?.quickStart?.trim()
-          const isProvider = name !== api
-          if (seenApiGuides.has(api)) {
-            if (isProvider && !flags['no-install']) {
-              const pDecls = providerDeclarations(name, workDir, guideRegistry)
-              if (pDecls.length > 0) {
-                this.log(`${name} declarations:`)
-                for (const text of pDecls) {
-                  for (const line of text.split('\n')) this.log(`    ${line}`)
-                }
-              }
-            }
-            const secrets = guideRegistry.packages[name]?.secrets ?? []
-            if (secrets.length > 0) {
-              const envNames = secrets.map((secret) =>
-                secret.required === false
-                  ? t('commands.add.messages.envVarOptional', { name: secret.name })
-                  : secret.name,
-              )
-              this.log(t('commands.add.messages.envVars', { names: envNames.join(', ') }))
-            }
-            const overlap = supersedesGuidanceLine(name, declaredNames(packageJson))
-            if (overlap) this.log(overlap)
-            continue
-          }
-          const omitQuickStart = Boolean(qs && seenQuickStarts.has(qs))
-          seenApiGuides.add(api)
-          if (qs) seenQuickStarts.add(qs)
-          if (isProvider) {
-            const providerExports = guideRegistry.packages[name]?.exports ?? []
-            const factory =
-              providerExports.find((sym) => sym === 'createProvider') ??
-              providerExports.find((sym) => /^create[A-Z]/.test(sym))
-            const factoryHint = factory ? ` (or ${factory}(...))` : ''
-            this.log(
-              `Wire ${name} into ${api} at startup: import { setProvider } from '${api}'; import { provider } from '${name}'; setProvider(provider)${factoryHint}`,
-            )
-          }
-          for (const line of afterAddGuidance(
-            name,
+        if (staticApiTargets.length > 0) {
+          const batchLines = batchAfterAddGuidance(
+            staticApiTargets,
             declaredNames(packageJson),
             undefined,
-            flags['no-install'] ? [] : addedDeclarations(name, workDir),
-            { omitQuickStart },
-          )) {
-            this.log(line)
-          }
+            (name, opts) =>
+              flags['no-install'] ? [] : addedDeclarations(name, workDir, undefined, opts),
+            {
+              includeWiringLines: true,
+              maxChars: staticApiTargets.length > 1 ? 5_200 : undefined,
+            },
+          )
+          for (const line of batchLines) this.log(line)
         }
         // When an API resource package is added to a full-stack project, generate its typed
         // app-side client (`app/src/resources/<name>.ts`) if not already present, and surface
@@ -1086,14 +1046,15 @@ export default class Add extends Command {
           `  ${t('commands.add.messages.stepInject', { num: 1, command: chalk.cyan(`${CLI_COMMAND} inject`) })}`,
         )
       }
-      for (const name of names)
-        for (const line of afterAddGuidance(
-          name,
-          declaredNames(packageJson),
-          undefined,
-          flags['no-install'] ? [] : addedDeclarations(name, workDir),
-        ))
-          this.log(line)
+      for (const line of batchAfterAddGuidance(
+        names,
+        declaredNames(packageJson),
+        undefined,
+        (name, opts) =>
+          flags['no-install'] ? [] : addedDeclarations(name, workDir, undefined, opts),
+        { maxChars: names.length > 1 ? 5_200 : undefined },
+      ))
+        this.log(line)
     } catch (error) {
       // A refusal above already stopped the spinner and said why (`this.exit` and `this.error`
       // throw oclif's CLIError), as does a refusal inside the inject handoff: a line here would

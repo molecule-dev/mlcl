@@ -241,7 +241,7 @@ describe('read_package_doc', () => {
       expect(doc).toContain('Beta call.')
     })
 
-    it('bounds large 3+ package batches under a clean total budget without leaving unclosed code fences', async (ctx) => {
+    it('bounds default multi-package batches <= 6,000 chars with zero mid-statement code fence cuts', async (ctx) => {
       if (skipped(ctx)) return
       const project = temp()
       const pkgNames = ['api-one', 'api-two', 'api-three', 'api-four', 'api-five']
@@ -253,15 +253,15 @@ describe('read_package_doc', () => {
           [
             `# @molecule/${pkg}`,
             '',
-            'Overview text.',
+            'Overview text for this package.',
             '',
             '## API',
             '',
             '```ts',
-            // ~4,800 chars per package (below DOC_VIEW_MAX_CHARS) -> ~24 KB across 5 packages before batch cap.
+            // ~2,000 chars per package (below OVERVIEW_VIEW_MAX_CHARS) -> ~10 KB across 5 packages before batch cap.
             ...Array.from(
-              { length: 75 },
-              (_, i) => `export const line_${i} = "${pkg}_${'x'.repeat(28)}"`,
+              { length: 32 },
+              (_, i) => `export const line_${i} = "${pkg}_${'x'.repeat(24)}"`,
             ),
             '```',
           ].join('\n'),
@@ -274,12 +274,33 @@ describe('read_package_doc', () => {
           packages: pkgNames.map((pkg) => `@molecule/${pkg}`),
         }),
       )
-      expect(doc.length).toBeLessThan(13_500)
+      expect(doc.length).toBeLessThanOrEqual(6_000)
       expect(doc).toContain('trimmed for batch budget')
+      expect(doc).not.toContain('—')
       for (const pkg of pkgNames) expect(doc).toContain(`## @molecule/${pkg}`)
-      // Every fenced code block opened in the trimmed output must be cleanly closed (even fence count).
+      // Never cuts mid-statement inside a fenced block: for every package, its fenced code block
+      // is either preserved in full (line_0 AND line_31 both present) or omitted whole (neither present).
       const fenceLines = doc.split('\n').filter((line) => /^\s*```/.test(line))
       expect(fenceLines.length % 2).toBe(0)
+      for (const pkg of pkgNames) {
+        const hasFirst = doc.includes(`export const line_0 = "${pkg}_`)
+        const hasLast = doc.includes(`export const line_31 = "${pkg}_`)
+        expect(hasFirst).toBe(hasLast)
+      }
+    })
+
+    it('suggests the exact closest package name when read_package_doc misses a prefix like api-agent-transcript-molecule', async (ctx) => {
+      if (skipped(ctx)) return
+      vi.stubGlobal('fetch', async () => new Response('{"error":"Not found"}', { status: 404 }))
+      const realCli = join(import.meta.dirname, '..', '..', '..', 'bin', 'run.js')
+      const call = await connect(realCli)
+      const doc = textOf(
+        await call('read_package_doc', {
+          name: '@molecule/api-agent-transcript-molecule',
+          directory: temp(),
+        }),
+      )
+      expect(doc).toContain('Closest match: @molecule/api-agent-transcript-molecule-ide')
     })
 
     it('retries once on transient HTTP 429 when reading an uninstalled package README', async (ctx) => {
@@ -350,5 +371,81 @@ describe('find_example', () => {
     const call = await connect(echoCli())
     expect((await call('find_example', { slice: '../../etc' })).isError).toBe(true)
     expect(textOf(await call('find_example', { file: 'a.ts' }))).toContain('Pass slice with file')
+  })
+})
+
+describe('add_package batch budget and chatter stripping', () => {
+  it('strips CLI progress/spinner chatter and bounds a 6-package batch <= 6,000 chars while preserving all 6 wiring lines and env vars', async (ctx) => {
+    if (skipped(ctx)) return
+    const sixPkgs = [
+      '@molecule/api-agent-transcript-autodetect',
+      '@molecule/api-text-provenance-overlap',
+      '@molecule/api-ai-deepseek',
+      '@molecule/api-ai-openai',
+      '@molecule/api-ai-summarization-llm',
+      '@molecule/app-margin-notes-html',
+    ]
+    const bigBlock = Array.from(
+      { length: 45 },
+      (_, i) => `    const step_${i} = runStep({ idx: ${i}, detail: "verbose-example-line-${i}" })`,
+    ).join('\n')
+    const simulatedCliOutput = [
+      '┌  npx mlcl add',
+      `│  Adding ${sixPkgs.join(', ')}...…`,
+      `│  Added ${sixPkgs.slice(0, 5).join(', ')} to devDependencies`,
+      '│  Added @molecule/app-margin-notes-html to dependencies',
+      '│  Installing dependencies...…',
+      '│  Dependencies installed',
+      `└  ✓ ${sixPkgs.join(', ')} added successfully!`,
+      '',
+      "Wire @molecule/api-agent-transcript-autodetect into @molecule/api-agent-transcript at startup: import { setProvider } from '@molecule/api-agent-transcript'; import { provider } from '@molecule/api-agent-transcript-autodetect'; setProvider(provider) (or createReader(...))",
+      'Your code calls it through @molecule/api-agent-transcript, as its Quick Start shows:',
+      "    import { readTranscript } from '@molecule/api-agent-transcript'",
+      bigBlock,
+      "Wire @molecule/api-text-provenance-overlap into @molecule/api-text-provenance at startup: import { setProvider } from '@molecule/api-text-provenance'; import { provider } from '@molecule/api-text-provenance-overlap'; setProvider(provider)",
+      'Your code calls it through @molecule/api-text-provenance, as its Quick Start shows:',
+      "    import { attributeText } from '@molecule/api-text-provenance'",
+      bigBlock,
+      "Wire @molecule/api-ai-deepseek into @molecule/api-ai at startup: import { setProvider } from '@molecule/api-ai'; import { provider } from '@molecule/api-ai-deepseek'; setProvider(provider) (or createProvider(...))",
+      'Your code calls it through @molecule/api-ai, as its Quick Start shows:',
+      "    import { requireProvider } from '@molecule/api-ai'",
+      bigBlock,
+      'It reads these environment variables: DEEPSEEK_API_KEY',
+      "Wire @molecule/api-ai-openai into @molecule/api-ai at startup: import { setProvider } from '@molecule/api-ai'; import { provider } from '@molecule/api-ai-openai'; setProvider(provider) (or createProvider(...))",
+      'It reads these environment variables: OPENAI_API_KEY',
+      "Wire @molecule/api-ai-summarization-llm into @molecule/api-ai-summarization at startup: import { setProvider } from '@molecule/api-ai-summarization'; import { provider } from '@molecule/api-ai-summarization-llm'; setProvider(provider) (or createProvider(...))",
+      'Your code calls it through @molecule/api-ai-summarization, as its Quick Start shows:',
+      "    import { requireProvider } from '@molecule/api-ai-summarization'",
+      bigBlock,
+      'Use it as its Quick Start shows:',
+      "    import { renderMarginNotes } from '@molecule/app-margin-notes-html'",
+      bigBlock,
+    ].join('\n')
+    expect(simulatedCliOutput.length).toBeGreaterThan(15_000)
+
+    const script = join(temp(), 'noisy-add-mlcl.mjs')
+    writeFileSync(
+      script,
+      `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(simulatedCliOutput)})\n`,
+    )
+    chmodSync(script, 0o755)
+    const dir = temp()
+    const call = await connect(script)
+    const out = textOf(await call('add_package', { names: sixPkgs, directory: dir }))
+    expect(out.length).toBeLessThanOrEqual(6_000)
+    expect(out).not.toContain('—')
+    // Noisy spinner/progress chatter stripped.
+    expect(out).not.toContain('Adding @molecule/')
+    expect(out).not.toContain('Installing dependencies')
+    expect(out).not.toContain('Dependencies installed')
+    expect(out).not.toContain('added successfully!')
+    // Authoritative summary + ALL 6 packages' wiring and env vars preserved.
+    expect(out).toContain('Added @molecule/app-margin-notes-html to dependencies')
+    for (const pkg of sixPkgs) {
+      expect(out).toContain(pkg)
+    }
+    expect(out).toContain('DEEPSEEK_API_KEY')
+    expect(out).toContain('OPENAI_API_KEY')
+    expect(out).toContain('read_package_doc')
   })
 })

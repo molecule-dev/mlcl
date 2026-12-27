@@ -18,20 +18,23 @@
  * @module
  */
 
-/** A README this long or shorter is returned whole. */
+/** Maximum characters for an explicit single-section view (`section: "..."`). */
 export const DOC_VIEW_MAX_CHARS = 5_500
 
-/** The longest overview printed above the index of a long README. */
-const OVERVIEW_MAX_CHARS = 1_500
+/** A README this long or shorter is returned whole; longer READMEs return a bounded overview within this budget. */
+export const OVERVIEW_VIEW_MAX_CHARS = 2_500
 
-/** The longest section index printed for a long README. */
-const INDEX_MAX_CHARS = 2_500
+/** Maximum total characters for a default multi-package `read_package_doc` batch. */
+export const BATCH_DOC_DEFAULT_MAX_CHARS = 6_000
 
-/**
- * The longest Quick Start printed in a long README's view. Every Codex run of the harness evals
- * asked for that section in a second call (add, 2026-11-25); 90% of the fleet's are under 2 KB.
- */
-const QUICK_START_MAX_CHARS = 2_200
+/** Maximum total characters for an explicit section/search multi-package `read_package_doc` batch. */
+export const BATCH_DOC_EXPLICIT_MAX_CHARS = 7_800
+
+/** The longest overview printed above the Quick Start and index of a long README. */
+const OVERVIEW_MAX_CHARS = 600
+
+/** The longest section index printed for a missing-section fallback. */
+const INDEX_MAX_CHARS = 1_400
 
 /**
  * The most a request that names no heading prints of the sections or passages found for it
@@ -153,36 +156,241 @@ function sectionText(readme: string, headings: DocHeading[], index: number): str
   return readme.slice(heading.start, next?.start ?? readme.length).trimEnd()
 }
 
-/**
- * Cut a text to a length, saying so.
- *
- * @param text - The text.
- * @param max - The longest text to return.
- * @param rest - What the reader can do for the rest.
- * @returns The text, or its first `max` characters and a note.
- */
-function bounded(text: string, max: number, rest: string): string {
-  return text.length <= max
-    ? text
-    : `${closeFence(text.slice(0, max).trimEnd())}\n\n…(cut at ${max} characters — ${rest})`
+/** One top-level Markdown block: an atomic fenced code block, a heading, or a prose paragraph. */
+interface MarkdownBlock {
+  text: string
+  start: number
+  end: number
+  isFence: boolean
+  isHeading: boolean
 }
 
 /**
- * Close a code fence a cut left open, so the note and the index after it are not read as code
- * (17 of the 18 Quick Starts over the bound were cut inside their ```ts fence).
- *
- * @param text - The cut text.
- * @returns The text, with the open fence's marker appended on its own line.
+ * Split Markdown into atomic top-level blocks so fenced code blocks are never sliced mid-statement.
  */
-function closeFence(text: string): string {
-  let fence: string | null = null
-  for (const line of text.split('\n')) {
-    const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
-    if (!marker) continue
-    if (fence === null) fence = marker
-    else if (marker[0] === fence[0] && marker.length >= fence.length) fence = null
+function splitMarkdownBlocks(text: string): MarkdownBlock[] {
+  const lines = text.split('\n')
+  const blocks: MarkdownBlock[] = []
+  let i = 0
+  let offset = 0
+  const lineStart = (idx: number): number => {
+    let pos = 0
+    for (let k = 0; k < idx; k++) pos += lines[k]!.length + 1
+    return pos
   }
-  return fence === null ? text : `${text}\n${fence}`
+  while (i < lines.length) {
+    const line = lines[i]!
+    if (!line.trim()) {
+      offset += line.length + 1
+      i++
+      continue
+    }
+    const openMarker = line.match(/^\s*(```+|~~~+)/)?.[1]
+    if (openMarker) {
+      const start = offset
+      const chunk: string[] = [line]
+      offset += line.length + 1
+      i++
+      while (i < lines.length) {
+        const nextLine = lines[i]!
+        chunk.push(nextLine)
+        offset += nextLine.length + 1
+        i++
+        const closeMarker = nextLine.match(/^\s*(```+|~~~+)/)?.[1]
+        if (
+          closeMarker &&
+          closeMarker[0] === openMarker[0] &&
+          closeMarker.length >= openMarker.length
+        ) {
+          break
+        }
+      }
+      blocks.push({
+        text: chunk.join('\n'),
+        start,
+        end: Math.min(text.length, offset),
+        isFence: true,
+        isHeading: false,
+      })
+      continue
+    }
+    if (/^#{1,6}\s/.test(line)) {
+      const start = offset
+      offset += line.length + 1
+      i++
+      blocks.push({
+        text: line,
+        start,
+        end: Math.min(text.length, offset),
+        isFence: false,
+        isHeading: true,
+      })
+      continue
+    }
+    const start = lineStart(i)
+    const chunk: string[] = []
+    while (i < lines.length) {
+      const nextLine = lines[i]!
+      if (!nextLine.trim() || /^\s*(```+|~~~+)/.test(nextLine) || /^#{1,6}\s/.test(nextLine)) {
+        break
+      }
+      chunk.push(nextLine)
+      offset += nextLine.length + 1
+      i++
+    }
+    blocks.push({
+      text: chunk.join('\n'),
+      start,
+      end: Math.min(text.length, offset),
+      isFence: false,
+      isHeading: false,
+    })
+  }
+  return blocks
+}
+
+/**
+ * Cut Markdown text to at most `max` characters at a clean block, paragraph, heading, or
+ * complete-fenced-block boundary. NEVER cuts inside a fenced code block mid-statement.
+ * Includes a clear continuation note naming omitted sections when present.
+ *
+ * @param text - The Markdown text to bound.
+ * @param max - Maximum characters of the returned text (including continuation note).
+ * @param rest - Guidance on how the caller can request omitted content.
+ * @returns The original text if within `max`, otherwise a cleanly bounded view plus note.
+ */
+export function boundedAtCleanBoundary(text: string, max: number, rest: string): string {
+  if (text.length <= max) return text
+  const blocks = splitMarkdownBlocks(text)
+  const makeNote = (omittedTail: string, reason: string, maxSections = 8): string => {
+    const omittedHeadings = docHeadings(omittedTail)
+      .filter((h) => h.level >= 2)
+      .map((h) => headingName(h.title))
+    const unique: string[] = []
+    for (const name of omittedHeadings) {
+      if (name && !unique.includes(name)) unique.push(name)
+    }
+    const listed =
+      unique.length > 0 && maxSections > 0
+        ? ` omitted sections: ${unique.slice(0, maxSections).join(', ')}${unique.length > maxSections ? ', ...' : ''};`
+        : ''
+    return `...(${reason};${listed} ${rest})`
+  }
+
+  const kept: MarkdownBlock[] = []
+  let omittedFrom = 0
+  let hitFenceOverflow = false
+
+  // Reserve room for the continuation note while accumulating whole blocks.
+  const baseNote = makeNote('', 'truncated at clean block boundary', 0)
+  const reserve = Math.min(Math.floor(max * 0.45), baseNote.length + 80)
+  const contentLimit = Math.max(0, max - reserve - 2)
+
+  let keptChars = 0
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i]!
+    const sep = kept.length > 0 ? 2 : 0
+    if (keptChars + sep + block.text.length <= contentLimit) {
+      kept.push(block)
+      keptChars += sep + block.text.length
+      omittedFrom = block.end
+      continue
+    }
+    if (block.isFence) {
+      hitFenceOverflow = true
+      omittedFrom = block.start
+      break
+    }
+    if (!block.isHeading) {
+      // Non-fenced prose block: include complete lines that fit, or cleanly trim a single giant line.
+      const avail = contentLimit - keptChars - sep
+      if (avail > 20) {
+        const proseLines = block.text.split('\n')
+        const fitLines: string[] = []
+        let used = 0
+        for (const line of proseLines) {
+          const add = (fitLines.length > 0 ? 1 : 0) + line.length
+          if (used + add <= avail) {
+            fitLines.push(line)
+            used += add
+          } else {
+            break
+          }
+        }
+        if (fitLines.length > 0) {
+          const joined = fitLines.join('\n')
+          kept.push({
+            text: joined,
+            start: block.start,
+            end: block.start + joined.length,
+            isFence: false,
+            isHeading: false,
+          })
+          omittedFrom = block.start + joined.length
+        } else if (!kept.some((b) => !b.isHeading)) {
+          const raw = proseLines[0]!.slice(0, avail)
+          const ws = raw.lastIndexOf(' ')
+          const clean = (ws > avail / 2 ? raw.slice(0, ws) : raw).trimEnd()
+          if (clean.length > 0) {
+            kept.push({
+              text: clean,
+              start: block.start,
+              end: block.start + clean.length,
+              isFence: false,
+              isHeading: false,
+            })
+            omittedFrom = block.start + clean.length
+          } else {
+            omittedFrom = block.start
+          }
+        } else {
+          omittedFrom = block.start
+        }
+      } else {
+        omittedFrom = block.start
+      }
+    } else {
+      omittedFrom = block.start
+    }
+    break
+  }
+
+  // Drop trailing dangling sub-headings that have no body after them, except keep a sole leading
+  // section heading when it introduces an omitted code block.
+  while (kept.length > 1 && kept[kept.length - 1]!.isHeading) {
+    const popped = kept.pop()!
+    omittedFrom = popped.start
+  }
+
+  const reason = hitFenceOverflow
+    ? 'code block omitted to avoid mid-statement truncation'
+    : 'truncated at clean block boundary'
+
+  const renderWith = (items: MarkdownBlock[], cutAt: number, maxSections: number): string => {
+    const note = makeNote(text.slice(cutAt), reason, maxSections)
+    if (items.length === 0) return note
+    return `${items.map((b) => b.text).join('\n\n')}\n\n${note}`
+  }
+
+  let result = renderWith(kept, omittedFrom, 8)
+  if (result.length <= max) return result
+  result = renderWith(kept, omittedFrom, 3)
+  if (result.length <= max) return result
+  result = renderWith(kept, omittedFrom, 0)
+  while (result.length > max && kept.length > 0) {
+    const popped = kept.pop()!
+    omittedFrom = popped.start
+    while (kept.length > 1 && kept[kept.length - 1]!.isHeading) {
+      const h = kept.pop()!
+      omittedFrom = h.start
+    }
+    result = renderWith(kept, omittedFrom, 0)
+  }
+  return result
+}
+
+function bounded(text: string, max: number, rest: string): string {
+  return boundedAtCleanBoundary(text, max, rest)
 }
 
 /**
@@ -326,14 +534,14 @@ function guessedNoun(section: string): string | null {
 }
 
 /**
- * The README's section index: each `##` and `###` heading on its own line, and the `####`
+ * The README's section index lines: each `##` and `###` heading on its own line, and the `####`
  * headings under one (the exported functions, types and components the generated READMEs
  * document) as one line of names.
  *
  * @param headings - The README's headings.
- * @returns The index, bounded.
+ * @returns The index lines.
  */
-function sectionIndex(headings: DocHeading[]): string {
+function sectionIndexLines(headings: DocHeading[]): string[] {
   const lines: string[] = []
   for (const heading of headings) {
     if (heading.level === 2) lines.push(`- ${heading.title}`)
@@ -345,7 +553,15 @@ function sectionIndex(headings: DocHeading[]): string {
       else lines.push(`    ${headingName(heading.title)}`)
     }
   }
-  return bounded(lines.join('\n'), INDEX_MAX_CHARS, 'ask for a section above to see its part')
+  return lines
+}
+
+function sectionIndex(headings: DocHeading[], maxChars: number = INDEX_MAX_CHARS): string {
+  return bounded(
+    sectionIndexLines(headings).join('\n'),
+    maxChars,
+    'ask for a section above to see its part',
+  )
 }
 
 /**
@@ -422,33 +638,101 @@ export function packageDocView(
       ),
     }
   }
-  if (readme.length <= DOC_VIEW_MAX_CHARS) return { found: true, text: readme }
+  if (readme.length <= OVERVIEW_VIEW_MAX_CHARS) return { found: true, text: readme }
   const firstSection = headings.find((heading) => heading.level >= 2)
-  const overview = readme.slice(0, firstSection?.start ?? readme.length).trimEnd()
-  // The Quick Start is the section a reader asks for next: print it here.
+  const rawOverview = readme.slice(0, firstSection?.start ?? readme.length).trimEnd()
+  const cleanedOverview = rawOverview
+    .replace(/\n?>\s*\*\*Auto-generated, AI-first package reference\*\*[\s\S]*?(?:\n(?!>)|$)/, '\n')
+    .trimEnd()
+  const overview = bounded(cleanedOverview, OVERVIEW_MAX_CHARS, 'the index below lists the rest')
+  const footer = `This README is ${Math.max(1, Math.round(readme.length / 1000))} KB. Read one section, a heading or an exported name below, with ${options.sectionHint}:`
+  const fullIndex = sectionIndexLines(headings).join('\n')
+  const baseUsed = overview.length + 2 + footer.length + 2
+  const remaining = Math.max(0, OVERVIEW_VIEW_MAX_CHARS - baseUsed)
+
+  // Include a concise Quick Start only if it fits completely (or cleanly before a second overflowing
+  // fenced block) without ever cutting inside a fenced code block mid-statement.
   const quick = headings.findIndex(
     (heading) => heading.level === 2 && plain(heading.title) === 'quick start',
   )
-  const quickStart =
-    quick === -1
-      ? []
-      : [
-          bounded(
-            sectionText(readme, headings, quick),
-            QUICK_START_MAX_CHARS,
-            `read it whole with ${options.sectionHint.split('<heading>').join('Quick Start')}`,
-          ),
-          '',
-        ]
+  let quickStartPart: string | null = null
+  if (quick !== -1) {
+    const qsRaw = sectionText(readme, headings, quick)
+    const qsHint = options.sectionHint.split('<heading>').join('Quick Start')
+    const minIndexRoom = Math.min(fullIndex.length, 650)
+    const qsRoom = remaining - minIndexRoom - 2
+    const hasFence = /^\s*(```+|~~~+)/m.test(qsRaw)
+    if (qsRoom >= 200) {
+      const candidate = boundedAtCleanBoundary(qsRaw, qsRoom, `read it whole with ${qsHint}`)
+      // If the Quick Start contains fenced code and NOT EVEN ONE complete fenced block fit,
+      // emit a crisp 1-line pointer instead of a barren heading.
+      const keptCompleteFence = (candidate.match(/^\s*(```+|~~~+)/gm)?.length ?? 0) >= 2
+      if (!hasFence || keptCompleteFence) {
+        quickStartPart = candidate
+      } else {
+        quickStartPart = `Quick Start omitted from overview (exceeds overview budget): read it whole with ${qsHint}`
+      }
+    } else {
+      quickStartPart = `Quick Start omitted from overview (exceeds overview budget): read it whole with ${qsHint}`
+    }
+  }
+
+  const indexRoom = Math.max(
+    180,
+    OVERVIEW_VIEW_MAX_CHARS -
+      (overview.length + 2 + (quickStartPart ? quickStartPart.length + 2 : 0) + footer.length + 2),
+  )
+  const index = sectionIndex(headings, indexRoom)
+  const parts = [overview, ...(quickStartPart ? [quickStartPart] : []), footer, index]
   return {
     found: true,
-    text: [
-      bounded(overview, OVERVIEW_MAX_CHARS, 'the index below lists the rest'),
-      '',
-      ...quickStart,
-      `This README is ${Math.round(readme.length / 1000)} KB. Read one section, a heading or an exported name below, with ${options.sectionHint}:`,
-      '',
-      sectionIndex(headings),
-    ].join('\n'),
+    text: parts.join('\n\n'),
   }
+}
+
+/**
+ * Format a multi-package `read_package_doc` batch within a strict total character budget using
+ * fair water-filling allocation and {@link boundedAtCleanBoundary} so no fenced code block is
+ * ever cut mid-statement.
+ *
+ * @param entries - Ordered package short names and rendered bodies.
+ * @param maxTotalChars - Maximum total characters across the joined batch output.
+ * @returns Joined multi-package output strictly within `maxTotalChars`.
+ */
+export function formatBatchPackageDocs(
+  entries: ReadonlyArray<{ short: string; body: string }>,
+  maxTotalChars: number = BATCH_DOC_DEFAULT_MAX_CHARS,
+): string {
+  const sep = '\n\n===\n\n'
+  const headerOf = (short: string): string => `## @molecule/${short}\n\n`
+  const render = (items: ReadonlyArray<{ short: string; body: string }>): string =>
+    items.map((item) => `${headerOf(item.short)}${item.body}`).join(sep)
+  const full = render(entries)
+  if (entries.length < 2 || full.length <= maxTotalChars) return full
+
+  const overhead =
+    entries.reduce((sum, entry) => sum + headerOf(entry.short).length, 0) +
+    Math.max(0, entries.length - 1) * sep.length
+  const bodyBudget = Math.max(0, maxTotalChars - overhead)
+  const order = entries
+    .map((entry, index) => ({ index, len: entry.body.length }))
+    .sort((a, b) => a.len - b.len)
+
+  const trimmed = entries.map((entry) => ({ ...entry }))
+  let remainingBudget = bodyBudget
+  for (let i = 0; i < order.length; i++) {
+    const { index } = order[i]!
+    const remainingCount = order.length - i
+    const share = Math.floor(remainingBudget / remainingCount)
+    const entry = trimmed[index]!
+    if (entry.body.length <= share) {
+      remainingBudget -= entry.body.length
+      continue
+    }
+    const hint = `trimmed for batch budget: call read_package_doc({ name: "@molecule/${entry.short}", search: ["<symbol>"] }) for the rest`
+    const boundedBody = boundedAtCleanBoundary(entry.body, Math.max(120, share), hint)
+    entry.body = boundedBody
+    remainingBudget = Math.max(0, remainingBudget - boundedBody.length)
+  }
+  return render(trimmed)
 }

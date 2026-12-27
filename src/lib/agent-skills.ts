@@ -118,6 +118,36 @@ function forProjectLayout(content: string, sides: ReadonlyArray<'api' | 'app'>):
 }
 
 /**
+ * Static HTML (`--type static --framework none`) security skill delivered instead of the
+ * React/Express/SQL persistence skill, focusing on HTML escaping, URL/path safety, and
+ * keeping secrets out of generated `dist/` output.
+ */
+export const STATIC_NODE_SECURITY_SKILL = `---
+name: security
+description: Security rules for static HTML generation. Read before interpolating text, Markdown, URLs, attributes, or external data into generated HTML, feeds, or dist/ files.
+---
+
+# Security (Static HTML Generator)
+
+## 1. Escape all untrusted text and attributes
+
+- Escape every interpolated string (titles, descriptions, tags, author names, URLs, attributes, RSS/Atom fields) with \`escapeHtml(...)\` from \`@molecule/app-markdown-marked\`.
+- Never concatenate raw front matter, filenames, or external data directly into HTML templates or attribute values (\`href="..."\`, \`title="..."\`, \`content="..."\`).
+- Avoid raw HTML passthrough in Markdown renderers unless input is strictly author-owned or sanitized with a parser-backed allowlist (never a regex sanitizer).
+
+## 2. Validate URLs and output paths
+
+- Allow only safe URL schemes (\`http:\`, \`https:\`, \`mailto:\`, or validated relative paths via \`withBase(...)\`) in generated \`href\` and \`src\` attributes; reject \`javascript:\`, \`data:\`, and \`vbscript:\` URLs.
+- Keep \`BASE_PATH\` and every emitted file path inside the staging / \`dist/\` root (use \`normalizeBasePath\`, \`resolveMountedDir\`, and path containment checks so \`..\` segments or symlinks cannot escape \`dist/\`).
+- Guard JSON embedded inside \`<script>\` tags by escaping \`<\` (for example \`.replace(/</g, '\\\\u003c')\`).
+
+## 3. Keep secrets out of static output
+
+- Never write \`.env\` values, API keys, tokens, private keys, or local filesystem paths into generated HTML, JSON, RSS/Atom feeds, \`llms.txt\`, or \`public/\` assets.
+- Preserve \`verifyStagedOutput()\` in \`src/build.ts\` so every build scans staged files for leaked keys and empty HTML before swapping into \`dist/\`.
+`
+
+/**
  * Read the project skills that fit a project.
  *
  * @param templatesDir - An mlcl `templates/` directory.
@@ -134,6 +164,7 @@ export function loadProjectSkills(
   if (!existsSync(root)) return {}
   const sides = projectSides(project.projectType)
   const framework = project.framework ?? 'react'
+  const isStaticNode = project.projectType === 'static' && framework === 'none'
   const out: Record<string, string> = {}
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     const file = join(root, entry.name, 'SKILL.md')
@@ -143,7 +174,10 @@ export function loadProjectSkills(
       throw new Error(`project skill "${entry.name}" has no PROJECT_SKILL_SCOPE entry`)
     if (!scope.sides.some((side) => sides.includes(side))) continue
     if (scope.frameworks && sides.includes('app') && !scope.frameworks.includes(framework)) continue
-    out[`${entry.name}/SKILL.md`] = forProjectLayout(readFileSync(file, 'utf-8'), sides)
+    out[`${entry.name}/SKILL.md`] =
+      isStaticNode && entry.name === 'security'
+        ? STATIC_NODE_SECURITY_SKILL
+        : forProjectLayout(readFileSync(file, 'utf-8'), sides)
   }
   return out
 }
@@ -174,7 +208,7 @@ exports first; read full docs with \`${CLI_COMMAND} docs @molecule/<name>\` (or
 \`read_package_doc\`) only when a detail is unclear or behaves unexpectedly.
 
 **Prefer a @molecule/* package over writing custom code.** If a package exists
-for the feature, use it — unless the user named a specific library or asked for
+for the feature, use it, unless the user named a specific library or asked for
 their own version, which is their call.
 
 `

@@ -34,9 +34,15 @@ import {
 } from './instructions.js'
 import { fetchPublishedReadme, localPackageDoc } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
-import { packageDocView } from './package-doc-view.js'
+import {
+  BATCH_DOC_DEFAULT_MAX_CHARS,
+  BATCH_DOC_EXPLICIT_MAX_CHARS,
+  formatBatchPackageDocs,
+  packageDocView,
+} from './package-doc-view.js'
 import {
   type AppFrameworkInstalls,
+  formatBatchSearchResults,
   searchPackages,
   searchResultsJson,
   type SearchSourceEntry,
@@ -634,46 +640,14 @@ export function buildRemoteServer(): McpServer {
       }
       if (cleanQueries?.length) {
         const perLimit = limit ?? 6
-        const rawResults = new Map<string, Array<Record<string, unknown>>>()
-        const bestOwner = new Map<string, { query: string; richness: number }>()
+        const rawResults = new Map<string, Array<Record<string, unknown>> | string>()
         for (const item of cleanQueries) {
           const parsed = JSON.parse(
             await runOne(item.query, perLimit, item.stack, item.framework),
           ) as Array<Record<string, unknown>>
           rawResults.set(item.key, parsed)
-          for (const hit of parsed) {
-            const name = typeof hit.name === 'string' ? hit.name : ''
-            if (!name) continue
-            const richness =
-              (typeof hit.quickStart === 'string' && hit.quickStart.trim() ? 2 : 0) +
-              (Array.isArray(hit.exports) && hit.exports.length > 0 ? 1 : 0)
-            const prev = bestOwner.get(name)
-            if (!prev || richness > prev.richness)
-              bestOwner.set(name, { query: item.key, richness })
-          }
         }
-        const seenQuickStarts = new Set<string>()
-        const emittedFull = new Set<string>()
-        const grouped: Record<string, unknown> = Object.create(null) as Record<string, unknown>
-        for (const [q, hits] of rawResults.entries()) {
-          grouped[q] = hits.map((hit) => {
-            const name = typeof hit.name === 'string' ? hit.name : ''
-            const owner = name ? bestOwner.get(name) : undefined
-            if (name && (emittedFull.has(name) || (owner && owner.query !== q))) {
-              return { name, label: hit.label, category: hit.category, install: hit.install }
-            }
-            if (name) emittedFull.add(name)
-            const qs = typeof hit.quickStart === 'string' ? hit.quickStart.trim() : ''
-            const dupQs = Boolean(qs && seenQuickStarts.has(qs))
-            if (qs) seenQuickStarts.add(qs)
-            if (dupQs) {
-              const { quickStart: _omit, ...rest } = hit
-              return rest
-            }
-            return hit
-          })
-        }
-        return text(JSON.stringify(grouped))
+        return text(formatBatchSearchResults(rawResults))
       }
       return text(await runOne(cleanQuery!, limit))
     }),
@@ -691,7 +665,7 @@ export function buildRemoteServer(): McpServer {
     // begin with `.` — `..` is a relative path, and this value is
     // interpolated into an outbound URL and echoed back.
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(short)) {
-      return `Invalid package name "${short}" — expected @molecule/<name>.`
+      return `Invalid package name "${short}": expected @molecule/<name>.`
     }
     const hasSection = req.section !== undefined || (req.sections?.length ?? 0) > 0
     const terms = typeof req.search === 'string' ? [req.search] : req.search
@@ -757,7 +731,7 @@ export function buildRemoteServer(): McpServer {
       kind: 'search_miss',
       packageName: `@molecule/${short}`,
     })
-    return `Doc not fetched for @molecule/${short} — browse https://www.molecule.dev/packages/${short}`
+    return `Doc not fetched for @molecule/${short}: browse https://www.molecule.dev/packages/${short}`
   }
 
   server.registerTool(
@@ -785,20 +759,32 @@ export function buildRemoteServer(): McpServer {
         if (name !== undefined) {
           return text('Use either `name` or `packages` batch, not both.')
         }
-        const results: string[] = new Array(packages.length)
+        const entries: Array<{ short: string; body: string }> = new Array(packages.length)
+        let hasExplicitSelector =
+          search !== undefined || section !== undefined || (sections?.length ?? 0) > 0
         let next = 0
         const worker = async (): Promise<void> => {
           while (next < packages.length) {
             const i = next++
             const raw = packages[i]!
             const req = typeof raw === 'string' ? { name: raw, search, section, sections } : raw
+            if (
+              req.search !== undefined ||
+              req.section !== undefined ||
+              (req.sections?.length ?? 0) > 0
+            ) {
+              hasExplicitSelector = true
+            }
             const short = req.name.replace(/^@molecule\//, '')
             const body = await readOneRemotePackageDoc(req)
-            results[i] = `## @molecule/${short}\n\n${body}`
+            entries[i] = { short, body }
           }
         }
         await Promise.all(Array.from({ length: Math.min(2, packages.length) }, () => worker()))
-        return text(results.join('\n\n===\n\n'))
+        const budget = hasExplicitSelector
+          ? BATCH_DOC_EXPLICIT_MAX_CHARS
+          : BATCH_DOC_DEFAULT_MAX_CHARS
+        return text(formatBatchPackageDocs(entries, budget))
       }
       if (name === undefined) {
         return text('Provide `name` (a package) or `packages` (a batch of up to 8 packages).')

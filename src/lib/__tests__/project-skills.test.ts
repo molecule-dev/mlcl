@@ -76,6 +76,13 @@ describe('loadProjectSkills', () => {
     expect(names(files)).toEqual(['bond-system', 'fix-build', 'i18n', 'security'])
   })
 
+  it('gives a static Node HTML site static-appropriate security guidance', () => {
+    const files = loadProjectSkills(TEMPLATES, { projectType: 'static', framework: 'none' })
+    expect(names(files)).toEqual(['bond-system', 'fix-build', 'i18n', 'security'])
+    expect(files['security/SKILL.md']).toContain('escapeHtml')
+    expect(files['security/SKILL.md']).not.toContain('dangerouslySetInnerHTML')
+  })
+
   it('gives a status page none: the skills describe the API and app layout it does not have', () => {
     expect(loadProjectSkills(TEMPLATES, { projectType: 'status-page-edge' })).toEqual({})
   })

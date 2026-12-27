@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addedDeclarations,
   afterAddGuidance,
+  BATCH_ADD_GUIDANCE_MAX_CHARS,
   batchAfterAddGuidance,
   DECLARATIONS_MAX_CHARS,
   extractResourceClientExports,
@@ -602,5 +603,81 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
       'Note: @molecule/api-resource-project already includes overlapping built-in functionality (@molecule/api-resource-tag already installed). If you do not need that standalone resource, remove the overlap with: npx mlcl remove @molecule/api-resource-tag',
     )
     expect(resourceLine).not.toContain('—')
+  })
+
+  it('bounds a 6-package batchAfterAddGuidance output <= 6,000 chars while preserving all 6 packages wiring, env vars, and read_package_doc pointers', () => {
+    const registry = structuredClone(getRawRegistry())
+    const sixPkgs = [
+      '@molecule/api-agent-transcript-autodetect',
+      '@molecule/api-text-provenance-overlap',
+      '@molecule/api-ai-deepseek',
+      '@molecule/api-ai-openai',
+      '@molecule/api-ai-summarization-llm',
+      '@molecule/app-margin-notes-html',
+    ]
+    // Give every core/package a realistic multi-KB Quick Start + heavy declarations totaling > 15 KB unbudgeted.
+    const bigQuickStart = (pkg: string): string =>
+      [
+        `import { run } from '${pkg}'`,
+        ...Array.from(
+          { length: 30 },
+          (_, i) => `const res_${i} = run({ step: ${i}, pkg: '${pkg}' })`,
+        ),
+      ].join('\n')
+    for (const pkg of sixPkgs) {
+      const api = registry.packages[pkg]?.implements ?? pkg
+      registry.packages[api]!.quickStart = bigQuickStart(api)
+    }
+    const declsFor = (name: string, opts: { includeCore: boolean }): string[] => {
+      const out: string[] = []
+      if (opts.includeCore) {
+        out.push(
+          `function primaryCall_${name.replace(/[^a-z0-9]/gi, '_')}(input: PrimaryInput): Promise<PrimaryResult>;`,
+        )
+        out.push(
+          `interface PrimaryInput { ${Array.from({ length: 20 }, (_, i) => `field_${i}?: string`).join('; ')} }`,
+        )
+        out.push(
+          `interface DeepNestedType { ${Array.from({ length: 30 }, (_, i) => `nested_${i}?: number`).join('; ')} }`,
+        )
+      }
+      const core = registry.packages[name]?.implements
+      if (core) {
+        out.push(`// from ${name}`)
+        out.push('function createProvider(config?: ProviderConfig): unknown;')
+        out.push('interface ProviderConfig { apiKey?: string; baseUrl?: string; model?: string }')
+        out.push('function secondaryHelper(input: string): string;')
+      }
+      return out
+    }
+    const rendered = plain(
+      batchAfterAddGuidance(sixPkgs, sixPkgs, registry, declsFor, { includeWiringLines: true }),
+    ).join('\n')
+
+    expect(rendered.length).toBeLessThanOrEqual(BATCH_ADD_GUIDANCE_MAX_CHARS)
+    expect(rendered).not.toContain('—')
+    // All 5 providers preserve startup wiring lines + standalone package is covered.
+    for (const pkg of sixPkgs) {
+      expect(rendered).toContain(pkg)
+    }
+    expect(rendered).toContain(
+      'Wire @molecule/api-agent-transcript-autodetect into @molecule/api-agent-transcript',
+    )
+    expect(rendered).toContain(
+      'Wire @molecule/api-text-provenance-overlap into @molecule/api-text-provenance',
+    )
+    expect(rendered).toContain('Wire @molecule/api-ai-deepseek into @molecule/api-ai')
+    expect(rendered).toContain('Wire @molecule/api-ai-openai into @molecule/api-ai')
+    expect(rendered).toContain(
+      'Wire @molecule/api-ai-summarization-llm into @molecule/api-ai-summarization',
+    )
+    // Both provider env vars preserved.
+    expect(rendered).toContain('DEEPSEEK_API_KEY')
+    expect(rendered).toContain('OPENAI_API_KEY')
+    // Overflowing Quick Starts replaced whole with read_package_doc pointers (never cut mid-statement).
+    expect(rendered).toContain('read_package_doc')
+    expect(rendered).not.toContain('const res_0 = run')
+    // Concise callable signatures preserved for every package.
+    expect(rendered).toContain('function createProvider(config?: ProviderConfig): unknown;')
   })
 })

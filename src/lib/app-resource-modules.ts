@@ -61,10 +61,32 @@ interface Route {
 
 const SEGMENT = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/
+const ITEM_METHODS = new Set(['get', 'put', 'patch', 'delete'])
+const WRITE_METHODS = new Set(['post', 'put', 'patch', 'delete'])
+const RESERVED_PARENT_ARGS = new Set([
+  'id',
+  'viewer',
+  'params',
+  'options',
+  'record',
+  'input',
+  'response',
+  'body',
+  'rows',
+  'page',
+  'client',
+  'collectionPath',
+  'itemBase',
+  'toItemPath',
+])
+
+const isParamSegment = (segment: string): boolean =>
+  segment.startsWith(':') && IDENTIFIER.test(segment.slice(1))
 
 const pascal = (name: string): string =>
   name
-    .split('-')
+    .split(/[-_]/)
+    .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('')
 const camel = (name: string): string => {
@@ -72,7 +94,7 @@ const camel = (name: string): string => {
   return value.charAt(0).toLowerCase() + value.slice(1)
 }
 
-/** `addresses` → `address`, `properties` → `property`, `room-types` → `room-type`. */
+/** `addresses` -> `address`, `properties` -> `property`, `room-types` -> `room-type`. */
 const singular = (name: string): string =>
   name.endsWith('ies')
     ? `${name.slice(0, -3)}y`
@@ -82,52 +104,119 @@ const singular = (name: string): string =>
         ? name.slice(0, -1)
         : name
 
+/** A plain or nested collection described by a resource's declared routes. */
+export interface ResourceCollection {
+  /** Collection base path, e.g. `/articles` or `/:resourceType/:resourceId/comments`. */
+  base: string
+  /** Item base path for `${itemBase}/:${param}`; matches `base` unless items use a shallow prefix like `/comments`. */
+  itemBase: string
+  /** Parent path parameter names in route order, e.g. `[]` or `['resourceType', 'resourceId']`. */
+  parents: string[]
+  /** Item identifier path parameter name, e.g. `'id'`, `'slug'`, or `'commentId'`. */
+  param: string
+  /** Whether a single-record `GET ${itemBase}/:${param}` route is declared. */
+  detail: boolean
+  /** Whether `POST ${base}` is declared. */
+  create: boolean
+  /** Item update method when `PUT` or `PATCH ${itemBase}/:${param}` is declared. */
+  update: 'put' | 'patch' | null
+  /** Whether `DELETE ${itemBase}/:${param}` is declared. */
+  remove: boolean
+  /** Action names with paired `POST` + `DELETE` at `${itemBase}/:${param}/${action}`. */
+  toggles: string[]
+  /** Read-only static subresource segments directly under `base`, e.g. `['tags']` or `['count']`. */
+  subresources: string[]
+}
+
 /**
- * The plain collection a resource's routes describe: a static base path with a list read and a
- * detail read addressed by one parameter. A resource nested under another record
- * (`/:resourceType/:resourceId/comments`) or with no list is not one, and gets no module.
+ * The plain or nested collection a resource's routes describe: a collection list read (`GET`)
+ * paired with an item route addressed by one parameter (either nested under `base` or under
+ * a shallow `/<collection>/:param` prefix), plus any read-only static subresources under `base`.
  *
  * @param routes - The resource's declared routes.
  * @returns The collection, or null when the routes do not describe one.
  */
-export function resourceCollection(routes: readonly Route[]): {
-  base: string
-  param: string
-  create: boolean
-  update: 'put' | 'patch' | null
-  remove: boolean
-  toggles: string[]
-} | null {
+export function resourceCollection(routes: readonly Route[]): ResourceCollection | null {
   const has = (method: string, path: string): boolean =>
     routes.some((route) => route.method.toLowerCase() === method && route.path === path)
-  const bases = routes
-    .filter((route) => route.method.toLowerCase() === 'get')
-    .map((route) => route.path)
-    .filter((path) =>
-      path
-        .split('/')
-        .slice(1)
-        .every((segment) => SEGMENT.test(segment)),
-    )
-    .sort((a, b) => a.length - b.length)
-  for (const base of bases) {
-    const detail = routes.find((route) => {
-      const rest = route.path.startsWith(`${base}/:`) ? route.path.slice(base.length + 2) : null
-      return route.method.toLowerCase() === 'get' && rest !== null && IDENTIFIER.test(rest)
+  const candidates = [
+    ...new Set(
+      routes.filter((route) => route.method.toLowerCase() === 'get').map((route) => route.path),
+    ),
+  ]
+    .map((path) => {
+      const segments = path.split('/').filter(Boolean)
+      const name = segments.at(-1) ?? ''
+      if (segments.length === 0 || !SEGMENT.test(name)) return null
+      const prefix = segments.slice(0, -1)
+      if (!prefix.every((segment) => SEGMENT.test(segment) || isParamSegment(segment))) return null
+      const parents = prefix.filter(isParamSegment).map((segment) => segment.slice(1))
+      if (new Set(parents).size !== parents.length) return null
+      return { base: path, name, parents }
     })
-    if (!detail) continue
-    const item = detail.path
+    .filter((entry): entry is { base: string; name: string; parents: string[] } => entry !== null)
+    .sort((a, b) => a.parents.length - b.parents.length || a.base.length - b.base.length)
+
+  const findItemUnder = (
+    prefix: string,
+  ): { itemBase: string; item: string; param: string } | null => {
+    const matches = routes
+      .filter((route) => {
+        if (!ITEM_METHODS.has(route.method.toLowerCase())) return false
+        if (!route.path.startsWith(`${prefix}/:`)) return false
+        const rest = route.path.slice(prefix.length + 2)
+        return IDENTIFIER.test(rest)
+      })
+      .sort(
+        (a, b) =>
+          (a.method.toLowerCase() === 'get' ? 0 : 1) - (b.method.toLowerCase() === 'get' ? 0 : 1),
+      )
+    const chosen = matches[0]
+    if (!chosen) return null
+    return {
+      itemBase: prefix,
+      item: chosen.path,
+      param: chosen.path.slice(prefix.length + 2),
+    }
+  }
+
+  for (const { base, name, parents } of candidates) {
+    const matched = findItemUnder(base) ?? (parents.length > 0 ? findItemUnder(`/${name}`) : null)
+    if (!matched) continue
+    const { itemBase, item, param } = matched
     const toggles = routes
       .filter((route) => route.method.toLowerCase() === 'post' && route.path.startsWith(`${item}/`))
       .map((route) => route.path.slice(item.length + 1))
       .filter((action) => SEGMENT.test(action) && has('delete', `${item}/${action}`))
+    const subresources = [
+      ...new Set(
+        routes
+          .filter(
+            (route) => route.method.toLowerCase() === 'get' && route.path.startsWith(`${base}/`),
+          )
+          .map((route) => route.path.slice(base.length + 1))
+          .filter(
+            (segment) =>
+              SEGMENT.test(segment) &&
+              !routes.some(
+                (route) =>
+                  WRITE_METHODS.has(route.method.toLowerCase()) &&
+                  route.path === `${base}/${segment}`,
+              ),
+          ),
+      ),
+    ]
     return {
       base,
-      param: item.slice(base.length + 2),
+      itemBase,
+      parents,
+      param,
+      detail: has('get', item),
       create: has('post', base),
       update: has('put', item) ? 'put' : has('patch', item) ? 'patch' : null,
       remove: has('delete', item),
       toggles: [...new Set(toggles)],
+      subresources,
     }
   }
   return null
@@ -251,24 +340,47 @@ export function planAppResourceModule(
   // is typed wrong. With no declared record the type is open, which contradicts nothing.
   const record = entry.responseRecord?.name === typeName ? entry.responseRecord : null
   const idField =
-    collection.param === 'id' ||
-    (record && !record.fields.some((field) => field.name === collection.param))
-      ? 'id'
-      : collection.param
+    record && record.fields.some((field) => field.name === collection.param)
+      ? collection.param
+      : 'id'
   const path = [workspace, factory.directory, `${name}.ts`].filter(Boolean).join('/')
   const operations = [
     'list',
-    'detail',
+    ...(collection.detail ? ['detail'] : []),
+    ...collection.subresources.map((sub) => `subresource(${sub})`),
     ...(collection.create ? ['create'] : []),
     ...(collection.update ? ['update'] : []),
     ...(collection.remove ? ['remove'] : []),
     ...collection.toggles.map((action) => `toggle(${idField}, '${action}', on)`),
   ]
+  const itemPath = `${collection.itemBase}/:${collection.param}`
   const documentedRoutes = activeRoutes
     .filter(
-      (route) => route.path === collection.base || route.path.startsWith(`${collection.base}/`),
+      (route) =>
+        route.path === collection.base ||
+        route.path.startsWith(`${collection.base}/`) ||
+        route.path === itemPath ||
+        route.path.startsWith(`${itemPath}/`),
     )
     .map((route) => `${route.method.toUpperCase()} ${route.path}`)
+  const usedParentArgs = new Set<string>()
+  const parentArgs = collection.parents.map((key) => {
+    let candidate = camel(key)
+    if (RESERVED_PARENT_ARGS.has(candidate)) candidate = `parent${pascal(key)}`
+    let unique = candidate
+    let n = 2
+    while (usedParentArgs.has(unique)) unique = `${candidate}${n++}`
+    usedParentArgs.add(unique)
+    return unique
+  })
+  const renderPath = (template: string, suffix = ''): string => {
+    const rendered = template.replace(/:([A-Za-z_$][\w$]*)/g, (_m, key: string) => {
+      const idx = collection.parents.indexOf(key)
+      const argName = idx >= 0 ? parentArgs[idx]! : camel(key)
+      return `\${encodeURIComponent(${argName}${suffix})}`
+    })
+    return rendered.includes('${') ? `\`${rendered}\`` : `'${rendered}'`
+  }
   const httpNames = [factory.http.client, factory.http.readList, factory.http.readOne].sort(
     (a, b) => a.toLowerCase().localeCompare(b.toLowerCase()),
   )
@@ -283,28 +395,66 @@ export function planAppResourceModule(
   )
   const listHook = `use${pascal(name)}${pascal(name) === typeName ? 'Collection' : ''}`
   const pageHook = `use${pascal(name)}Page`
+  const detailHook = `use${typeName}`
+  const usedHookNames = new Set<string>([
+    listHook,
+    pageHook,
+    ...(collection.detail ? [detailHook] : []),
+  ])
+  const subresourceHooks = collection.subresources.map((segment) => {
+    let hookName = `use${typeName}${pascal(segment)}`
+    while (usedHookNames.has(hookName)) hookName += 'Query'
+    usedHookNames.add(hookName)
+    return { segment, name: hookName }
+  })
   const pageType = reusePaginatedType
     ? `PaginatedResponse<${typeName}>`
     : `{ data: ${typeName}[]; total: number; limit: number; offset: number }`
+  const parentHookArgs = parentArgs.map((arg) => ({
+    name: arg,
+    type: 'string | null | undefined',
+  }))
+  const parentGuards = parentArgs.map((arg) => `${arg}Value == null || ${arg}Value === ''`)
+  const resourceCall = `${exportName}(${['viewerValue', ...parentArgs.map((arg) => `${arg}Value`)].join(', ')})`
   const hooks = resourceHooks(factory, [
     {
       name: listHook,
-      args: [{ name: 'params', type: 'Record<string, unknown> | null', default: '{}' }],
+      args: [
+        ...parentHookArgs,
+        { name: 'params', type: 'Record<string, unknown> | null', default: '{}' },
+      ],
       result: `${typeName}[]`,
-      read: `viewerValue === null || paramsValue === null ? null : ${exportName}(viewerValue).list(viewerValue, paramsValue)`,
+      read: `${['viewerValue === null', ...parentGuards, 'paramsValue === null'].join(' || ')} ? null : ${resourceCall}.list(viewerValue, paramsValue)`,
     },
     {
       name: pageHook,
-      args: [{ name: 'params', type: 'Record<string, unknown> | null', default: '{}' }],
+      args: [
+        ...parentHookArgs,
+        { name: 'params', type: 'Record<string, unknown> | null', default: '{}' },
+      ],
       result: pageType,
-      read: `viewerValue === null || paramsValue === null ? null : ${exportName}(viewerValue).listPage(viewerValue, paramsValue, (response) => { const body = response.data as Partial<${pageType}> | ${typeName}[]; const rows = Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : ${factory.http.readList}<${typeName}>(response); return { data: rows, total: !Array.isArray(body) && typeof body?.total === 'number' ? body.total : rows.length, limit: !Array.isArray(body) && typeof body?.limit === 'number' ? body.limit : rows.length, offset: !Array.isArray(body) && typeof body?.offset === 'number' ? body.offset : 0 } }, undefined, (page, id) => { const rows = page.data.filter((row) => String(row.${idField}) !== id); return { ...page, data: rows, total: Math.max(0, page.total - (page.data.length - rows.length)) } })`,
+      read: `${['viewerValue === null', ...parentGuards, 'paramsValue === null'].join(' || ')} ? null : ${resourceCall}.listPage(viewerValue, paramsValue, (response) => { const body = response.data as Partial<${pageType}> | ${typeName}[]; const rows = Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : ${factory.http.readList}<${typeName}>(response); return { data: rows, total: !Array.isArray(body) && typeof body?.total === 'number' ? body.total : rows.length, limit: !Array.isArray(body) && typeof body?.limit === 'number' ? body.limit : rows.length, offset: !Array.isArray(body) && typeof body?.offset === 'number' ? body.offset : 0 } }, undefined, (page, id) => { const rows = page.data.filter((row) => String(row.${idField}) !== id); return { ...page, data: rows, total: Math.max(0, page.total - (page.data.length - rows.length)) } })`,
     },
-    {
-      name: `use${typeName}`,
-      args: [{ name: 'id', type: 'string | number | null | undefined' }],
-      result: `${typeName} | null`,
-      read: `viewerValue === null ? null : ${exportName}(viewerValue).detail(viewerValue, idValue == null ? null : String(idValue))`,
-    },
+    ...(collection.detail
+      ? [
+          {
+            name: detailHook,
+            args: [...parentHookArgs, { name: 'id', type: 'string | number | null | undefined' }],
+            result: `${typeName} | null`,
+            read: `${['viewerValue === null', ...parentGuards].join(' || ')} ? null : ${resourceCall}.detail(viewerValue, idValue == null ? null : String(idValue))`,
+          },
+        ]
+      : []),
+    ...subresourceHooks.map(({ segment, name: subHook }) => ({
+      name: subHook,
+      generics: '<T = unknown>',
+      args: [
+        ...parentHookArgs,
+        { name: 'params', type: 'Record<string, unknown> | null', default: '{}' },
+      ],
+      result: 'T',
+      read: `${['viewerValue === null', ...parentGuards, 'paramsValue === null'].join(' || ')} ? null : ${resourceCall}.listPage<T>(viewerValue, paramsValue, (response) => response.data as T, ${renderPath(`${collection.base}/${segment}`, 'Value')})`,
+    })),
   ])
   const updateType =
     resource === '@molecule/api-resource-article'
@@ -313,21 +463,21 @@ export function planAppResourceModule(
   const namedWrites = resourceWrites({
     resource: exportName,
     type: typeName,
-    parents: [],
+    parents: parentArgs,
     create: collection.create,
     update: collection.update !== null,
     updateType,
     remove: collection.remove,
     toggles: collection.toggles.map((action) => ({ action })),
   })
-  const itemPath = `${collection.base}/:${collection.param}`
   const clientRoutes: ResourceClientRoute[] = []
   const route = (path: string, methods: string, exportName: string | undefined): void => {
     if (exportName) clientRoutes.push({ path, methods, exportName })
   }
   if (hooks.source) {
     route(collection.base, 'GET', listHook)
-    route(itemPath, 'GET', `use${typeName}`)
+    if (collection.detail) route(itemPath, 'GET', detailHook)
+    for (const sub of subresourceHooks) route(`${collection.base}/${sub.segment}`, 'GET', sub.name)
   }
   const { calls } = namedWrites
   route(collection.base, 'POST', calls.create)
@@ -342,6 +492,8 @@ export function planAppResourceModule(
   }
   if (hooks.storePackage) addImport(hooks.storePackage, ['derived', 'type Readable', 'readable'])
   if (hooks.wrap) addImport(hooks.wrap.package, [hooks.wrap.name])
+  if (collection.itemBase !== collection.base)
+    addImport('@molecule/app-query', ['type ResourceHttp'])
   if (reuseContractType && sharedContracts) {
     addImport(sharedContracts.importPath, [
       `type ${typeName}`,
@@ -367,13 +519,72 @@ export function planAppResourceModule(
 export interface ${typeName} {
 ${fields}
 }`
+  const hookDocsArgs = (tail: string): string => [...parentArgs, tail].join(', ')
+  const hookDocs = [
+    `\`${listHook}(${hookDocsArgs('params')})\``,
+    `\`${pageHook}(${hookDocsArgs('params')})\``,
+    ...(collection.detail ? [`\`${detailHook}(${hookDocsArgs(idField)})\``] : []),
+    ...subresourceHooks.map(({ name: subHook }) => `\`${subHook}(${hookDocsArgs('params')})\``),
+  ]
+  const formattedHookDocs =
+    hookDocs.length > 1
+      ? `${hookDocs.slice(0, -1).join(', ')}, and ${hookDocs.at(-1)}`
+      : (hookDocs[0] ?? '')
+  const scopeParams = [
+    auth ? 'viewer' : '_viewer',
+    ...parentArgs.map((arg) => `${arg}: string`),
+  ].join(', ')
+  const resourceNameExpr =
+    parentArgs.length > 0
+      ? `\`${name}:${parentArgs.map((arg) => `\${encodeURIComponent(${arg})}`).join(':')}\``
+      : `'${name}'`
+  const collectionPathExpr = renderPath(collection.base)
+  const resourceBody =
+    collection.itemBase !== collection.base
+      ? `{
+  const collectionPath = ${collectionPathExpr}
+  const itemBase = '${collection.itemBase}'
+  const toItemPath = (path: string): string =>
+    path.startsWith(\`\${collectionPath}/\`)
+      ? \`\${itemBase}/\${path.slice(collectionPath.length + 1)}\`
+      : path
+  return ${factory.factory}<${typeName}>({
+    name: ${resourceNameExpr},
+    path: collectionPath,${idField === 'id' ? '' : `\n    id: '${idField}',`}${
+      collection.update === 'patch' ? `\n    updateMethod: 'patch',` : ''
+    }
+    http: () => {
+      const client: ResourceHttp = ${auth ? 'resourceHttp(viewer)' : `${factory.http.client}()`}
+      return {
+        get: (path, options) =>
+          client.get(options?.params === undefined ? toItemPath(path) : path, options),
+        post: (path, body) =>
+          client.post(path === collectionPath ? path : toItemPath(path), body),
+        put: (path, body) => client.put(toItemPath(path), body),
+        patch: (path, body) => client.patch(toItemPath(path), body),
+        delete: (path) => client.delete(toItemPath(path)),
+      }
+    },
+    readList: (response) => ${factory.http.readList}<${typeName}>(response),
+    readOne: (response) => ${factory.http.readOne}<${typeName}>(response),
+  })
+}`
+      : `${factory.factory}<${typeName}>({
+  name: ${resourceNameExpr},
+  path: ${collectionPathExpr},${idField === 'id' ? '' : `\n  id: '${idField}',`}${
+    collection.update === 'patch' ? `\n  updateMethod: 'patch',` : ''
+  }
+  http: ${session.http},
+  readList: (response) => ${factory.http.readList}<${typeName}>(response),
+  readOne: (response) => ${factory.http.readOne}<${typeName}>(response),
+})`
   const source = `/**
  * ${typeName} records on the app's shared query cache.
  *
  * Generated by mlcl for ${resource}. This module is the supported client for its routes.
  * If the app serves a separate API contract, generate from it with \`${CLI_COMMAND} resources --contract <path>\`.
  *
-${hooks.source ? ` * Pages import \`${listHook}(params)\`, \`${pageHook}(params)\`, and \`use${typeName}(${idField})\` from this file.\n * Read data, status and error from the query and retry with refetch().\n` : ''}${namedWrites.names.length ? ` * Named writes: ${namedWrites.names.map((name) => `\`${name}\``).join(', ')}.\n * Writes publish the saved detail and refresh recently read lists for this resource and session.\n` : ''} *
+${hooks.source ? ` * Pages import ${formattedHookDocs} from this file.\n * Read data, status and error from the query and retry with refetch().\n` : ''}${namedWrites.names.length ? ` * Named writes: ${namedWrites.names.map((name) => `\`${name}\``).join(', ')}.\n * Writes publish the saved detail and refresh recently read lists for this resource and session.\n` : ''} *
  * ${auth ? 'Reads and writes use the current auth session automatically. Reads pause until auth settles.' : 'Reads and writes share the public cache.'}
  *
  * Routes: ${documentedRoutes.join(', ')}
@@ -388,15 +599,7 @@ ${session.source}
 
 ${scopedResources}
 
-const ${exportName} = scopeResource((${auth ? 'viewer' : '_viewer'}) => ${factory.factory}<${typeName}>({
-  name: '${name}',
-  path: '${collection.base}',${idField === 'id' ? '' : `\n  id: '${idField}',`}${
-    collection.update === 'patch' ? `\n  updateMethod: 'patch',` : ''
-  }
-  http: ${session.http},
-  readList: (response) => ${factory.http.readList}<${typeName}>(response),
-  readOne: (response) => ${factory.http.readOne}<${typeName}>(response),
-}))
+const ${exportName} = scopeResource((${scopeParams}) => ${resourceBody})
 
 ${hooks.source}
 

@@ -1,34 +1,34 @@
 ---
 name: security
-description: Security must-dos when handling user-supplied content. READ THIS before rendering any user-authored HTML / rich text, before storing a *_html field, or whenever you reach for dangerouslySetInnerHTML.
+description: Security rules for user-supplied content. Read before rendering user-authored HTML or rich text, storing a *_html field, or using dangerouslySetInnerHTML.
 ---
 
 # Security
 
 ## User-Supplied HTML & Markdown (Stored XSS Prevention)
 
-Prefer rendering plain text, escaped `{value}`, or safe React Markdown elements (`<MarkdownContent markdown={body} />` imported from `'../bonds/index.js'` or `<ReactMarkdown remarkPlugins={[remarkGfm]}>` without `rehype-raw`) so you never need `dangerouslySetInnerHTML`. Whenever an app must store or render raw user-authored HTML (`*_html`, rich text), enforce BOTH layers below (a Zod `.max()` cap or `{ sanitize: true }` alone is NOT sufficient for raw HTML sinks; always pin `dompurify` `>= 3.5.1`):
+Prefer plain text, escaped `{value}`, or safe Markdown rendering (`<MarkdownContent markdown={body} />` from `'../bonds/index.js'` or `<ReactMarkdown remarkPlugins={[remarkGfm]}>` without `rehype-raw`) so you never need `dangerouslySetInnerHTML`. Whenever an app stores or renders raw user-authored HTML (`*_html`, rich text), enforce BOTH layers below (a Zod `.max()` cap or `{ sanitize: true }` alone is NOT sufficient for raw HTML sinks; pin `dompurify` `>= 3.5.1`):
 
 ### 1. Sanitize on persist (`@molecule/api-utilities-validation`)
 
-Use the parser-backed allowlist `sanitizeHtml(html, policy?)` from `@molecule/api-utilities-validation` (backed by `parse5`, supporting `'rich-text'` default, `'signature'`, `'plain'`, or a custom policy) — never hand-write a regular-expression HTML sanitizer. Call `sanitizeHtml(...)` in both the create and the update handler, before the write:
+Use the parser-backed allowlist `sanitizeHtml(html, policy?)` from `@molecule/api-utilities-validation` (`'rich-text'` default, `'signature'`, `'plain'`, or custom policy). Never hand-write a regular-expression HTML sanitizer. Call `sanitizeHtml(...)` in both create and update handlers before writing:
 
 ```typescript
 import { sanitizeHtml } from '@molecule/api-utilities-validation'
 
-// create: sanitize the field as it is written
+// create
 body_html: sanitizeHtml(parsed.data.body_html ?? '')
 
-// update: sanitize whenever the patch carries the field
+// update
 if (typeof updates.body_html === 'string') updates.body_html = sanitizeHtml(updates.body_html)
 
-// compact signature subset
+// signature subset
 signature_html: sanitizeHtml(parsed.data.signature_html ?? '', 'signature')
 ```
 
 ### 2. Render only through `SafeHtml` (`app/src/components/SafeHtml.tsx`)
 
-The ONLY permitted `dangerouslySetInnerHTML` sink in the app (uses `dompurify`):
+The ONLY permitted `dangerouslySetInnerHTML` sink in the app:
 
 ```tsx
 import DOMPurify from 'dompurify'
@@ -53,4 +53,4 @@ export function SafeHtml({
 }
 ```
 
-**Backstop, optional:** a strict `Content-Security-Policy` response header from the API (e.g. `default-src 'self'; script-src 'self'`) blocks inline scripts and event handlers even if a sink is missed. It adds to the two layers above; it never replaces them.
+**Optional backstop:** a strict `Content-Security-Policy` response header (`default-src 'self'; script-src 'self'`) adds defense in depth; it never replaces the two layers above.

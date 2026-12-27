@@ -180,5 +180,11 @@ describe('hosted search_packages framework filter', () => {
     })
     expect(bad.isError).toBe(true)
     expect(textOf(bad)).toContain('Unknown framework "qwik"')
+
+    // Cross-query duplicate (@molecule/app-probe) is deduplicated via seenIn ref on hosted transport too.
+    const dupRef = grouped['useProbeWidget [framework=vue]']?.find(
+      (h) => h.name === '@molecule/app-probe',
+    ) as { name: string; seenIn?: string } | undefined
+    expect(dupRef?.seenIn).toBe('useProbeWidget [framework=react]')
   })
 })

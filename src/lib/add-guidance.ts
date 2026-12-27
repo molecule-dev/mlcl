@@ -518,16 +518,70 @@ export function afterAddGuidance(
   return lines
 }
 
+/** Aggregate character budget for multi-package `batchAfterAddGuidance` output. */
+export const BATCH_ADD_GUIDANCE_MAX_CHARS = 6_000
+
+/** Options controlling aggregate batch guidance rendering in {@link batchAfterAddGuidance}. */
+export interface BatchAfterAddGuidanceOptions {
+  /** Aggregate character budget across multi-package batches (default {@link BATCH_ADD_GUIDANCE_MAX_CHARS}). */
+  maxChars?: number
+  /** Emit a 1-line startup wiring hint for every provider package (also on single-package calls). */
+  includeWiringLines?: boolean
+}
+
+/**
+ * Crisp 1-line startup wiring hint for a provider package implementing a core interface.
+ *
+ * @param name - The provider package name.
+ * @param registry - Registry to inspect.
+ * @returns Wiring line, or undefined when `name` is not a provider.
+ */
+export function providerWiringLine(
+  name: string,
+  registry: Registry = getRawRegistry(),
+): string | undefined {
+  const entry = registry.packages[name]
+  const api = entry?.implements
+  if (!api || api === name) return undefined
+  const providerExports = entry.exports ?? []
+  const factory =
+    providerExports.find((sym) => sym === 'createProvider') ??
+    providerExports.find((sym) => /^create[A-Z]/.test(sym))
+  const factoryHint = factory ? ` (or ${factory}(...))` : ''
+  return `Wire ${name} into ${api} at startup: import { setProvider } from '${api}'; import { provider } from '${name}'; setProvider(provider)${factoryHint}`
+}
+
+interface BatchGuidanceItem {
+  name: string
+  core?: string
+  api: string
+  coreFirstTime: boolean
+  wiringLine?: string
+  quickStart?: string
+  qsDroppedForBudget: boolean
+  coreDecls: string[]
+  providerGroups: Array<{ pkg: string; items: string[] }>
+  needsProviderLine?: string
+  envLine?: string
+  supersedesLine?: string
+  noQuickStartFallback?: string
+  showDocPointer: boolean
+}
+
 /**
  * Render after-add guidance for a batch of added packages while deduplicating shared core
  * Quick Starts and core declarations across providers that implement the same core interface
- * (e.g. `@molecule/api-ai-deepseek` + `@molecule/api-ai-openai` print `@molecule/api-ai` once).
+ * (e.g. `@molecule/api-ai-deepseek` + `@molecule/api-ai-openai` print `@molecule/api-ai` once),
+ * preserving every package's wiring and environment variables, and enforcing a clean aggregate
+ * budget (`<= maxChars`, default 6,000 chars) on multi-package batches without cutting code blocks
+ * or declarations mid-statement.
  *
  * @param names - Added packages in batch order.
  * @param installed - Packages declared in the project manifest after the add.
  * @param registry - Registry to read (default: CLI's own).
  * @param declarationsFor - Optional callback returning declarations for a given package name.
- * @returns Combined guidance lines with shared core blocks emitted once.
+ * @param options - Optional aggregate budget and wiring-line controls.
+ * @returns Combined guidance lines bounded cleanly within the batch budget.
  */
 export function batchAfterAddGuidance(
   names: readonly string[],
@@ -537,20 +591,273 @@ export function batchAfterAddGuidance(
     name: string,
     options: { includeCore: boolean },
   ) => readonly string[] = () => [],
+  options: BatchAfterAddGuidanceOptions = {},
 ): string[] {
+  const uniqueNames = [...new Set(names)]
+  if (uniqueNames.length === 0) return []
+  if (uniqueNames.length === 1) {
+    const only = uniqueNames[0]!
+    const out: string[] = []
+    if (options.includeWiringLines) {
+      const wiring = providerWiringLine(only, registry)
+      if (wiring) out.push(wiring)
+    }
+    const declarations = declarationsFor(only, { includeCore: true })
+    out.push(...afterAddGuidance(only, installed, registry, declarations))
+    return out
+  }
+
+  const maxChars = options.maxChars ?? BATCH_ADD_GUIDANCE_MAX_CHARS
+  const envOmitted = new Set(
+    (process.env.MLCL_OMIT_QUICK_STARTS ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+  )
   const seenApis = new Set<string>()
   const seenQuickStarts = new Set<string>()
-  const out: string[] = []
-  for (const name of names) {
-    const api = registry.packages[name]?.implements ?? name
-    const includeCore = !seenApis.has(api)
-    const declarations = declarationsFor(name, { includeCore })
-    out.push(
-      ...afterAddGuidance(name, installed, registry, declarations, {
-        seenApis,
-        seenQuickStarts,
-      }),
+  const items: BatchGuidanceItem[] = []
+
+  for (const name of uniqueNames) {
+    const entry = registry.packages[name]
+    const core = entry?.implements
+    const api = core ?? name
+    const coreFirstTime = !seenApis.has(api)
+    if (coreFirstTime) seenApis.add(api)
+
+    const declarations = declarationsFor(name, { includeCore: coreFirstTime })
+    const rawGroups = groupDeclarationsByOwner(declarations, api)
+    const coreDecls: string[] = []
+    const providerGroups: Array<{ pkg: string; items: string[] }> = []
+    for (const group of rawGroups) {
+      if (group.pkg === api) {
+        if (coreFirstTime) coreDecls.push(...group.items)
+      } else {
+        providerGroups.push({ pkg: group.pkg, items: [...group.items] })
+      }
+    }
+
+    const { source, quickStart: rawQs } = selectQuickStart(name, api, installed, registry)
+    const trimmedQs = rawQs?.trim() ?? ''
+    let quickStart: string | undefined
+    if (coreFirstTime && trimmedQs && !envOmitted.has(source) && !seenQuickStarts.has(trimmedQs)) {
+      quickStart = rawQs
+      seenQuickStarts.add(trimmedQs)
+    }
+
+    const command = chalk.cyan(`${CLI_COMMAND} docs ${api}`)
+    const noQuickStartFallback =
+      coreFirstTime && !rawQs
+        ? core
+          ? t('commands.add.messages.useCore', { core, command })
+          : t('commands.add.messages.readDocs', { command })
+        : undefined
+
+    const providers = Object.entries(registry.packages).filter(
+      ([, other]) => other.implements === name && isOfferedPackage(other),
     )
+    const needsProviderLine =
+      providers.length > 0 && !providers.some(([provider]) => installed.includes(provider))
+        ? t('commands.add.messages.needsProvider', {
+            command: chalk.cyan(`${CLI_COMMAND} add <provider> --inject`),
+            providers: providers
+              .map(([provider, other]) => `${provider} (${other.label})`)
+              .join(', '),
+          })
+        : undefined
+
+    const secrets = entry?.secrets ?? []
+    const envLine =
+      secrets.length > 0
+        ? t('commands.add.messages.envVars', {
+            names: secrets
+              .map((secret) =>
+                secret.required === false
+                  ? t('commands.add.messages.envVarOptional', { name: secret.name })
+                  : secret.name,
+              )
+              .join(', '),
+          })
+        : undefined
+
+    items.push({
+      name,
+      core,
+      api,
+      coreFirstTime,
+      wiringLine: providerWiringLine(name, registry),
+      quickStart,
+      qsDroppedForBudget: false,
+      coreDecls,
+      providerGroups,
+      needsProviderLine,
+      envLine,
+      supersedesLine: supersedesGuidanceLine(name, installed, registry),
+      noQuickStartFallback,
+      showDocPointer: true,
+    })
   }
-  return out
+
+  const renderLines = (): string[] => {
+    const out: string[] = []
+    for (const item of items) {
+      if (item.wiringLine) out.push(item.wiringLine)
+      const hasAnyDecls =
+        item.coreDecls.length > 0 || item.providerGroups.some((g) => g.items.length > 0)
+      if (item.quickStart) {
+        out.push(
+          item.core
+            ? t('commands.add.messages.useCoreQuickStart', { core: item.core })
+            : t('commands.add.messages.quickStart'),
+          ...item.quickStart.split('\n').map((line) => (line ? `    ${line}` : '')),
+        )
+        if (!hasAnyDecls) {
+          out.push(
+            t('commands.add.messages.fullApi', {
+              command: chalk.cyan(`${CLI_COMMAND} docs ${item.api}`),
+            }),
+          )
+        }
+      } else if (item.qsDroppedForBudget && item.showDocPointer) {
+        out.push(
+          `Quick Start omitted for batch budget (${item.api}): call read_package_doc({ name: "${item.api}" }) or ${CLI_COMMAND} docs ${item.api}`,
+        )
+      } else if (item.noQuickStartFallback) {
+        out.push(item.noQuickStartFallback)
+      }
+
+      if (item.coreDecls.length > 0) {
+        const header = item.quickStart
+          ? t('commands.add.messages.declarations')
+          : `${item.api} declarations:`
+        out.push(
+          header,
+          ...item.coreDecls.flatMap((text) => text.split('\n')).map((line) => `    ${line}`),
+        )
+      }
+      for (const group of item.providerGroups) {
+        if (group.items.length === 0) continue
+        out.push(
+          `${group.pkg} declarations:`,
+          ...group.items.flatMap((text) => text.split('\n')).map((line) => `    ${line}`),
+        )
+      }
+      if (item.needsProviderLine) out.push(item.needsProviderLine)
+      if (item.envLine) out.push(item.envLine)
+      if (item.supersedesLine) out.push(item.supersedesLine)
+    }
+    return out
+  }
+
+  let lines = renderLines()
+  const measure = (ls: readonly string[]): number => ls.join('\n').length
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 1: drop overflowing Quick Starts WHOLE (longest first), replacing each with a 1-line
+  // read_package_doc pointer rather than cutting mid-code-block.
+  while (measure(lines) > maxChars) {
+    let pick: BatchGuidanceItem | null = null
+    let bestLen = 0
+    for (const item of items) {
+      if (item.quickStart && item.quickStart.length > bestLen) {
+        pick = item
+        bestLen = item.quickStart.length
+      }
+    }
+    if (!pick) break
+    pick.quickStart = undefined
+    pick.qsDroppedForBudget = true
+    lines = renderLines()
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 2: trim trailing deeply-nested core declarations whole (largest list first), keeping at
+  // least the leading callable signature while any other core declaration list has > 1 item.
+  const totalLenOf = (list: readonly string[]): number =>
+    list.reduce((sum, text) => sum + text.length, 0)
+  while (measure(lines) > maxChars) {
+    let pick: BatchGuidanceItem | null = null
+    let bestSize = 0
+    for (const item of items) {
+      if (item.coreDecls.length > 1) {
+        const size = totalLenOf(item.coreDecls)
+        if (size > bestSize) {
+          pick = item
+          bestSize = size
+        }
+      }
+    }
+    if (!pick) break
+    pick.coreDecls.pop()
+    lines = renderLines()
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 3: trim trailing secondary provider declarations whole (largest group first), keeping at
+  // least the leading factory/config declaration while any provider group has > 1 item.
+  while (measure(lines) > maxChars) {
+    let pickGroup: { pkg: string; items: string[] } | null = null
+    let bestSize = 0
+    for (const item of items) {
+      for (const group of item.providerGroups) {
+        if (group.items.length > 1) {
+          const size = totalLenOf(group.items)
+          if (size > bestSize) {
+            pickGroup = group
+            bestSize = size
+          }
+        }
+      }
+    }
+    if (!pickGroup) break
+    pickGroup.items.pop()
+    lines = renderLines()
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 4: drop remaining single declarations (core first, then provider, longest first) while
+  // always keeping every package's wiring line, env vars, needs-provider, and overlap notes.
+  while (measure(lines) > maxChars) {
+    let pickCore: BatchGuidanceItem | null = null
+    let bestCore = 0
+    for (const item of items) {
+      if (item.coreDecls.length > 0) {
+        const size = totalLenOf(item.coreDecls)
+        if (size > bestCore) {
+          pickCore = item
+          bestCore = size
+        }
+      }
+    }
+    if (pickCore) {
+      pickCore.coreDecls.pop()
+      lines = renderLines()
+      continue
+    }
+    let pickGroup: { pkg: string; items: string[] } | null = null
+    let bestGroup = 0
+    for (const item of items) {
+      for (const group of item.providerGroups) {
+        if (group.items.length > 0) {
+          const size = totalLenOf(group.items)
+          if (size > bestGroup) {
+            pickGroup = group
+            bestGroup = size
+          }
+        }
+      }
+    }
+    if (!pickGroup) break
+    pickGroup.items.pop()
+    lines = renderLines()
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 5: for huge batches (e.g. 15+ packages), drop optional doc-pointer lines while still
+  // preserving every package's wiring line and env vars.
+  for (let i = items.length - 1; i >= 0 && measure(lines) > maxChars; i--) {
+    items[i]!.showDocPointer = false
+    lines = renderLines()
+  }
+  return lines
 }

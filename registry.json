@@ -40716,6 +40716,66 @@
         "src/__setup__/payment_methods.sql": "CREATE TABLE IF NOT EXISTS \"payment_methods\" (\n  \"id\" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n  \"userId\" UUID NOT NULL,\n  \"provider\" TEXT NOT NULL,\n  \"providerCustomerId\" TEXT NOT NULL,\n  \"providerPaymentMethodId\" TEXT NOT NULL,\n  \"last4\" TEXT NOT NULL,\n  \"brand\" TEXT NOT NULL,\n  \"expMonth\" INTEGER NOT NULL CHECK (\"expMonth\" BETWEEN 1 AND 12),\n  \"expYear\" INTEGER NOT NULL CHECK (\"expYear\" > 0),\n  \"isDefault\" BOOLEAN NOT NULL DEFAULT false,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE INDEX IF NOT EXISTS \"payment_methods_userId_idx\" ON \"payment_methods\" (\"userId\");\nCREATE INDEX IF NOT EXISTS \"payment_methods_provider_idx\" ON \"payment_methods\" (\"provider\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"payment_methods_providerPaymentMethodId_idx\"\n  ON \"payment_methods\" (\"providerPaymentMethodId\");\nCREATE UNIQUE INDEX IF NOT EXISTS \"payment_methods_userId_default_idx\"\n  ON \"payment_methods\" (\"userId\") WHERE \"isDefault\" = true;\n"
       },
       "setupSqlVersion": "1.0.8",
+      "responseRecord": {
+        "name": "PaymentMethod",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "userId",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "provider",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "providerCustomerId",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "providerPaymentMethodId",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "last4",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "brand",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "expMonth",
+            "type": "number",
+            "optional": false
+          },
+          {
+            "name": "expYear",
+            "type": "number",
+            "optional": false
+          },
+          {
+            "name": "isDefault",
+            "type": "boolean",
+            "optional": false
+          },
+          {
+            "name": "createdAt",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
       "path": "packages/api/resources/payment-method",
       "declare": [
         "createSetupIntent",
@@ -41710,6 +41770,61 @@
         "src/__setup__/reviews.sql": "CREATE TABLE IF NOT EXISTS \"reviews\" (\n  \"id\" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n  \"resourceType\" VARCHAR(255) NOT NULL,\n  \"resourceId\" VARCHAR(255) NOT NULL,\n  \"userId\" UUID NOT NULL,\n  \"rating\" INTEGER NOT NULL CHECK (\"rating\" >= 1 AND \"rating\" <= 5),\n  \"title\" VARCHAR(200) NOT NULL,\n  \"body\" TEXT NOT NULL,\n  \"helpful\" INTEGER NOT NULL DEFAULT 0 CHECK (\"helpful\" >= 0),\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  \"updatedAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  UNIQUE (\"resourceType\", \"resourceId\", \"userId\")\n);\n\nCREATE INDEX IF NOT EXISTS \"idx_reviews_user\" ON \"reviews\" (\"userId\");\nCREATE INDEX IF NOT EXISTS \"idx_reviews_rating\" ON \"reviews\" (\"resourceType\", \"resourceId\", \"rating\");\n\nCREATE TABLE IF NOT EXISTS \"review_helpful\" (\n  \"reviewId\" UUID NOT NULL REFERENCES \"reviews\"(\"id\") ON DELETE CASCADE,\n  \"userId\" UUID NOT NULL,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  PRIMARY KEY (\"reviewId\", \"userId\")\n);\n\nCREATE INDEX IF NOT EXISTS \"idx_review_helpful_user\" ON \"review_helpful\" (\"userId\");\n"
       },
       "setupSqlVersion": "1.0.9",
+      "responseRecord": {
+        "name": "Review",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "resourceType",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "resourceId",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "userId",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "rating",
+            "type": "number",
+            "optional": false
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "body",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "helpful",
+            "type": "number",
+            "optional": false
+          },
+          {
+            "name": "createdAt",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "updatedAt",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
       "expressRouter": "import { Router } from 'express'\n\nimport { t } from '@molecule/api-i18n'\nimport { logger } from '@molecule/api-logger'\nimport {\n  getUserId as getRateLimitUserId,\n  type MoleculeRequest,\n  type MoleculeResponse,\n  rateLimitResourceRoute,\n} from '@molecule/api-resource'\nimport {\n  createReview,\n  createReviewSchema,\n  deleteReview,\n  getAverageRating,\n  getReviewById,\n  getReviewsByResource,\n  markHelpful,\n  type ReviewQuery,\n  updateReview,\n  updateReviewSchema,\n} from '@molecule/api-resource-review'\n\n// Edit paths, request fields and JSON here. The services in @molecule/api-resource-review own storage.\n\n/**\n * Creates a new review on a resource.\n *\n * @param req - The request with `resourceType` and `resourceId` params and review body.\n * @param res - The response object.\n */\nexport async function create(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { resourceType, resourceId } = req.params\n  if (!resourceType || !resourceId) {\n    res.status(400).json({\n      error: t('review.error.missingResource', undefined, {\n        defaultValue: 'Resource type and ID are required',\n      }),\n      errorKey: 'review.error.missingResource',\n    })\n    return\n  }\n\n  const parsed = createReviewSchema.safeParse(req.body)\n  if (!parsed.success) {\n    const errors = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')\n    res.status(400).json({ error: errors, errorKey: 'review.error.validationFailed' })\n    return\n  }\n\n  try {\n    const review = await createReview(resourceType, resourceId, userId, parsed.data)\n    res.status(201).json(review)\n  } catch (error) {\n    logger.error('Failed to create review', { resourceType, resourceId, userId, error })\n    res.status(500).json({\n      error: t('review.error.createFailed', undefined, {\n        defaultValue: 'Failed to create review',\n      }),\n      errorKey: 'review.error.createFailed',\n    })\n  }\n}\n\n/** Upper bound for the list page size — an uncapped `limit` is a table-dump primitive (e.g. `?limit=999999999`). */\nconst MAX_LIST_LIMIT = 500\n\nconst VALID_SORT_FIELDS = ['createdAt', 'rating', 'helpful'] as const\n\nconst VALID_SORT_DIRECTIONS = ['asc', 'desc'] as const\n\n/**\n * Lists paginated reviews for a resource with optional sorting.\n *\n * @param req - The request with `resourceType` and `resourceId` params.\n * @param res - The response object.\n */\nexport async function list(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const { resourceType, resourceId } = req.params\n  if (!resourceType || !resourceId) {\n    res.status(400).json({\n      error: t('review.error.missingResource', undefined, {\n        defaultValue: 'Resource type and ID are required',\n      }),\n      errorKey: 'review.error.missingResource',\n    })\n    return\n  }\n\n  const limit = Math.min(MAX_LIST_LIMIT, Math.max(1, parseInt(req.query.limit as string, 10) || 20))\n  const offset = parseInt(req.query.offset as string, 10) || 0\n\n  const options: ReviewQuery = { limit, offset }\n\n  const sortBy = req.query.sortBy as string | undefined\n  if (sortBy && VALID_SORT_FIELDS.includes(sortBy as ReviewQuery['sortBy'] & string)) {\n    options.sortBy = sortBy as ReviewQuery['sortBy']\n  }\n\n  const sortDirection = req.query.sortDirection as string | undefined\n  if (\n    sortDirection &&\n    VALID_SORT_DIRECTIONS.includes(sortDirection as ReviewQuery['sortDirection'] & string)\n  ) {\n    options.sortDirection = sortDirection as ReviewQuery['sortDirection']\n  }\n\n  try {\n    const result = await getReviewsByResource(resourceType, resourceId, options)\n    res.json(result)\n  } catch (error) {\n    logger.error('Failed to list reviews', { resourceType, resourceId, error })\n    res.status(500).json({\n      error: t('review.error.listFailed', undefined, {\n        defaultValue: 'Failed to list reviews',\n      }),\n      errorKey: 'review.error.listFailed',\n    })\n  }\n}\n\n/**\n * Returns aggregate rating statistics for a resource.\n *\n * @param req - The request with `resourceType` and `resourceId` params.\n * @param res - The response object.\n */\nexport async function averageRating(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const { resourceType, resourceId } = req.params\n  if (!resourceType || !resourceId) {\n    res.status(400).json({\n      error: t('review.error.missingResource', undefined, {\n        defaultValue: 'Resource type and ID are required',\n      }),\n      errorKey: 'review.error.missingResource',\n    })\n    return\n  }\n\n  try {\n    const stats = await getAverageRating(resourceType, resourceId)\n    res.json(stats)\n  } catch (error) {\n    logger.error('Failed to get average rating', { resourceType, resourceId, error })\n    res.status(500).json({\n      error: t('review.error.ratingFailed', undefined, {\n        defaultValue: 'Failed to get rating statistics',\n      }),\n      errorKey: 'review.error.ratingFailed',\n    })\n  }\n}\n\n/**\n * Retrieves a single review by ID.\n *\n * @param req - The request with `reviewId` param.\n * @param res - The response object.\n */\nexport async function read(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const { reviewId } = req.params\n  if (!reviewId) {\n    res.status(400).json({\n      error: t('review.error.missingId', undefined, { defaultValue: 'Review ID is required' }),\n      errorKey: 'review.error.missingId',\n    })\n    return\n  }\n\n  try {\n    const review = await getReviewById(reviewId)\n    if (!review) {\n      res.status(404).json({\n        error: t('resource.error.notFound', undefined, { defaultValue: 'Not found.' }),\n        errorKey: 'resource.error.notFound',\n      })\n      return\n    }\n    res.json(review)\n  } catch (error) {\n    logger.error('Failed to read review', { reviewId, error })\n    res.status(500).json({\n      error: t('review.error.readFailed', undefined, { defaultValue: 'Failed to read review' }),\n      errorKey: 'review.error.readFailed',\n    })\n  }\n}\n\n/**\n * Updates an existing review. Only the review owner can update.\n *\n * @param req - The request with `reviewId` param and update body.\n * @param res - The response object.\n */\nexport async function update(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { reviewId } = req.params\n  if (!reviewId) {\n    res.status(400).json({\n      error: t('review.error.missingId', undefined, { defaultValue: 'Review ID is required' }),\n      errorKey: 'review.error.missingId',\n    })\n    return\n  }\n\n  const parsed = updateReviewSchema.safeParse(req.body)\n  if (!parsed.success) {\n    const errors = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')\n    res.status(400).json({ error: errors, errorKey: 'review.error.validationFailed' })\n    return\n  }\n\n  try {\n    const review = await updateReview(reviewId, userId, parsed.data)\n    if (!review) {\n      res.status(404).json({\n        error: t('resource.error.notFound', undefined, { defaultValue: 'Not found.' }),\n        errorKey: 'resource.error.notFound',\n      })\n      return\n    }\n    res.json(review)\n  } catch (error) {\n    logger.error('Failed to update review', { reviewId, userId, error })\n    res.status(500).json({\n      error: t('review.error.updateFailed', undefined, {\n        defaultValue: 'Failed to update review',\n      }),\n      errorKey: 'review.error.updateFailed',\n    })\n  }\n}\n\n/**\n * Deletes a review. Only the review owner can delete.\n *\n * @param req - The request with `reviewId` param.\n * @param res - The response object.\n */\nexport async function del(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { reviewId } = req.params\n  if (!reviewId) {\n    res.status(400).json({\n      error: t('review.error.missingId', undefined, { defaultValue: 'Review ID is required' }),\n      errorKey: 'review.error.missingId',\n    })\n    return\n  }\n\n  try {\n    const deleted = await deleteReview(reviewId, userId)\n    if (!deleted) {\n      res.status(404).json({\n        error: t('resource.error.notFound', undefined, { defaultValue: 'Not found.' }),\n        errorKey: 'resource.error.notFound',\n      })\n      return\n    }\n    res.status(204).end()\n  } catch (error) {\n    logger.error('Failed to delete review', { reviewId, userId, error })\n    res.status(500).json({\n      error: t('review.error.deleteFailed', undefined, {\n        defaultValue: 'Failed to delete review',\n      }),\n      errorKey: 'review.error.deleteFailed',\n    })\n  }\n}\n\n/**\n * Marks a review as helpful. Idempotent — duplicate votes are silently ignored.\n *\n * @param req - The request with `reviewId` param.\n * @param res - The response object.\n */\nexport async function helpful(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { reviewId } = req.params\n  if (!reviewId) {\n    res.status(400).json({\n      error: t('review.error.missingId', undefined, { defaultValue: 'Review ID is required' }),\n      errorKey: 'review.error.missingId',\n    })\n    return\n  }\n\n  try {\n    await markHelpful(reviewId, userId)\n    res.status(204).end()\n  } catch (error) {\n    logger.error('Failed to mark review helpful', { reviewId, userId, error })\n    res.status(500).json({\n      error: t('review.error.helpfulFailed', undefined, {\n        defaultValue: 'Failed to mark review as helpful',\n      }),\n      errorKey: 'review.error.helpfulFailed',\n    })\n  }\n}\n\nconst router = Router()\nconst rateLimitWrite = rateLimitResourceRoute('review:write', getRateLimitUserId)\n\nrouter.post('/:resourceType/:resourceId/reviews', rateLimitWrite, create)\nrouter.get('/:resourceType/:resourceId/reviews', list)\nrouter.get('/:resourceType/:resourceId/reviews/rating', averageRating)\nrouter.get('/reviews/:reviewId', read)\nrouter.put('/reviews/:reviewId', rateLimitWrite, update)\nrouter.delete('/reviews/:reviewId', rateLimitWrite, del)\nrouter.post('/reviews/:reviewId/helpful', rateLimitWrite, helpful)\n\nexport default router\n",
       "tableWriteServices": {
         "reviews": [
@@ -43736,6 +43851,56 @@
         "src/__setup__/versions.sql": "CREATE TABLE IF NOT EXISTS \"versions\" (\n  \"id\" UUID PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,\n  \"resourceType\" VARCHAR(255) NOT NULL,\n  \"resourceId\" VARCHAR(255) NOT NULL,\n  \"version\" INTEGER NOT NULL CHECK (\"version\" >= 1),\n  \"userId\" UUID,\n  \"snapshot\" JSONB NOT NULL,\n  \"changes\" JSONB,\n  \"reason\" TEXT,\n  \"createdAt\" TIMESTAMPTZ NOT NULL DEFAULT now(),\n  CONSTRAINT \"uq_versions_resource_version\" UNIQUE (\"resourceType\", \"resourceId\", \"version\")\n);\n\nCREATE INDEX IF NOT EXISTS \"idx_versions_created\" ON \"versions\" (\"createdAt\");\nCREATE INDEX IF NOT EXISTS \"idx_versions_user\" ON \"versions\" (\"userId\");\n"
       },
       "setupSqlVersion": "1.0.11",
+      "responseRecord": {
+        "name": "Version",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "resourceType",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "resourceId",
+            "type": "string",
+            "optional": false
+          },
+          {
+            "name": "version",
+            "type": "number",
+            "optional": false
+          },
+          {
+            "name": "userId",
+            "type": "string | null",
+            "optional": false
+          },
+          {
+            "name": "snapshot",
+            "type": "string | number | boolean | null | unknown[] | unknown",
+            "optional": false
+          },
+          {
+            "name": "changes",
+            "type": "Record<string, { before?: string | number | boolean | null | unknown[] | unknown; after?: string | number | boolean | null | unknown[] | unknown }> | null",
+            "optional": false
+          },
+          {
+            "name": "reason",
+            "type": "string | null",
+            "optional": false
+          },
+          {
+            "name": "createdAt",
+            "type": "string",
+            "optional": false
+          }
+        ]
+      },
       "expressRouter": "import { Router } from 'express'\n\nimport { t } from '@molecule/api-i18n'\nimport { logger } from '@molecule/api-logger'\nimport {\n  getUserId as getRateLimitUserId,\n  type MoleculeRequest,\n  type MoleculeResponse,\n  rateLimitResourceRoute,\n} from '@molecule/api-resource'\nimport {\n  createVersion,\n  createVersionSchema,\n  diffVersions,\n  getVersionById,\n  getVersionByNumber,\n  getVersionCount,\n  getVersionsForResource,\n  isVersionAuthorized,\n  restoreVersion,\n  restoreVersionSchema,\n} from '@molecule/api-resource-version-history'\n\n// Edit paths, request fields and JSON here. The services in @molecule/api-resource-version-history own storage.\n\n/**\n * Captures a new version of a resource.\n *\n * Secure by default: returns 401 with no session, and 404 (no existence leak)\n * when the caller is not authorized for the parent resource — a caller can only\n * capture versions of a resource they own, never inject snapshots into another\n * tenant's resource.\n *\n * @param req - The request with `resourceType` / `resourceId` params and a snapshot body.\n * @param res - The response object (reads `locals.session`/`locals.versionHistoryAdmin`).\n */\nexport async function create(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { resourceType, resourceId } = req.params\n  if (!resourceType || !resourceId) {\n    res.status(400).json({\n      error: t('versionHistory.error.missingResource', undefined, {\n        defaultValue: 'Resource type and ID are required',\n      }),\n      errorKey: 'versionHistory.error.missingResource',\n    })\n    return\n  }\n\n  if (!(await isVersionAuthorized(res, { resourceType, resourceId, userId }))) {\n    res.status(404).json({\n      error: t('versionHistory.error.notFound', undefined, { defaultValue: 'Version not found' }),\n      errorKey: 'versionHistory.error.notFound',\n    })\n    return\n  }\n\n  const parsed = createVersionSchema.safeParse(req.body)\n  if (!parsed.success) {\n    const errors = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')\n    res.status(400).json({ error: errors, errorKey: 'versionHistory.error.validationFailed' })\n    return\n  }\n\n  try {\n    const version = await createVersion({\n      resourceType,\n      resourceId,\n      userId,\n      snapshot: parsed.data.snapshot as Parameters<typeof createVersion>[0]['snapshot'],\n      reason: parsed.data.reason ?? null,\n    })\n    res.status(201).json(version)\n  } catch (error) {\n    logger.error('Failed to create version', { resourceType, resourceId, userId, error })\n    res.status(500).json({\n      error: t('versionHistory.error.createFailed', undefined, {\n        defaultValue: 'Failed to create version',\n      }),\n      errorKey: 'versionHistory.error.createFailed',\n    })\n  }\n}\n\n/** Upper bound for the list page size — an uncapped `limit` is a table-dump primitive (e.g. `?limit=999999999`). */\nconst MAX_LIST_LIMIT = 500\n\n/**\n * Lists paginated versions for a resource, newest version first.\n *\n * Secure by default: returns 401 with no session, and 404 (no existence leak)\n * when the caller is not authorized for the parent resource — only the parent\n * resource's owner (or an opt-in {@link versionHistoryAdmin}) sees its versions.\n *\n * @param req - The request with `resourceType` and `resourceId` params.\n * @param res - The response object (reads `locals.session`/`locals.versionHistoryAdmin`).\n */\nexport async function list(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { resourceType, resourceId } = req.params\n  if (!resourceType || !resourceId) {\n    res.status(400).json({\n      error: t('versionHistory.error.missingResource', undefined, {\n        defaultValue: 'Resource type and ID are required',\n      }),\n      errorKey: 'versionHistory.error.missingResource',\n    })\n    return\n  }\n\n  if (!(await isVersionAuthorized(res, { resourceType, resourceId, userId }))) {\n    res.status(404).json({\n      error: t('versionHistory.error.notFound', undefined, { defaultValue: 'Version not found' }),\n      errorKey: 'versionHistory.error.notFound',\n    })\n    return\n  }\n\n  const limit = Math.min(MAX_LIST_LIMIT, Math.max(1, parseInt(req.query.limit as string, 10) || 20))\n  const offset = parseInt(req.query.offset as string, 10) || 0\n\n  try {\n    const result = await getVersionsForResource(resourceType, resourceId, { limit, offset })\n    res.json(result)\n  } catch (error) {\n    logger.error('Failed to list versions', { resourceType, resourceId, error })\n    res.status(500).json({\n      error: t('versionHistory.error.listFailed', undefined, {\n        defaultValue: 'Failed to list versions',\n      }),\n      errorKey: 'versionHistory.error.listFailed',\n    })\n  }\n}\n\n/**\n * Returns the total number of versions for a resource.\n *\n * Secure by default: returns 401 with no session, and 404 (no existence leak)\n * when the caller is not authorized for the parent resource.\n *\n * @param req - The request with `resourceType` and `resourceId` params.\n * @param res - The response object (reads `locals.session`/`locals.versionHistoryAdmin`).\n */\nexport async function versionCount(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { resourceType, resourceId } = req.params\n  if (!resourceType || !resourceId) {\n    res.status(400).json({\n      error: t('versionHistory.error.missingResource', undefined, {\n        defaultValue: 'Resource type and ID are required',\n      }),\n      errorKey: 'versionHistory.error.missingResource',\n    })\n    return\n  }\n\n  if (!(await isVersionAuthorized(res, { resourceType, resourceId, userId }))) {\n    res.status(404).json({\n      error: t('versionHistory.error.notFound', undefined, { defaultValue: 'Version not found' }),\n      errorKey: 'versionHistory.error.notFound',\n    })\n    return\n  }\n\n  try {\n    const total = await getVersionCount(resourceType, resourceId)\n    res.json({ total })\n  } catch (error) {\n    logger.error('Failed to count versions', { resourceType, resourceId, error })\n    res.status(500).json({\n      error: t('versionHistory.error.countFailed', undefined, {\n        defaultValue: 'Failed to count versions',\n      }),\n      errorKey: 'versionHistory.error.countFailed',\n    })\n  }\n}\n\n/**\n * Reads a single version of a resource by 1-based version number.\n *\n * Secure by default: returns 401 with no session, and 404 (no existence leak)\n * when the caller is not authorized for the parent resource.\n *\n * @param req - The request with `resourceType`, `resourceId`, and `version` params.\n * @param res - The response object (reads `locals.session`/`locals.versionHistoryAdmin`).\n */\nexport async function readByNumber(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { resourceType, resourceId, version } = req.params\n  if (!resourceType || !resourceId) {\n    res.status(400).json({\n      error: t('versionHistory.error.missingResource', undefined, {\n        defaultValue: 'Resource type and ID are required',\n      }),\n      errorKey: 'versionHistory.error.missingResource',\n    })\n    return\n  }\n\n  if (!(await isVersionAuthorized(res, { resourceType, resourceId, userId }))) {\n    res.status(404).json({\n      error: t('versionHistory.error.notFound', undefined, { defaultValue: 'Version not found' }),\n      errorKey: 'versionHistory.error.notFound',\n    })\n    return\n  }\n\n  const versionNumber = parseInt(version ?? '', 10)\n  if (!Number.isInteger(versionNumber) || versionNumber < 1) {\n    res.status(400).json({\n      error: t('versionHistory.error.invalidVersion', undefined, {\n        defaultValue: 'Version number must be a positive integer',\n      }),\n      errorKey: 'versionHistory.error.invalidVersion',\n    })\n    return\n  }\n\n  try {\n    const result = await getVersionByNumber(resourceType, resourceId, versionNumber)\n    if (!result) {\n      res.status(404).json({\n        error: t('versionHistory.error.notFound', undefined, { defaultValue: 'Version not found' }),\n        errorKey: 'versionHistory.error.notFound',\n      })\n      return\n    }\n    res.json(result)\n  } catch (error) {\n    logger.error('Failed to read version by number', {\n      resourceType,\n      resourceId,\n      versionNumber,\n      error,\n    })\n    res.status(500).json({\n      error: t('versionHistory.error.readFailed', undefined, {\n        defaultValue: 'Failed to read version',\n      }),\n      errorKey: 'versionHistory.error.readFailed',\n    })\n  }\n}\n\n/**\n * Reads a single version by ID.\n *\n * Secure by default: returns 401 with no session, and 404 (no existence leak)\n * when the version is missing OR the caller is not authorized for its parent\n * resource — a non-owner cannot tell the two apart, so another tenant's\n * snapshot is never disclosed. An opt-in {@link versionHistoryAdmin} may read\n * any version.\n *\n * @param req - The request with `versionId` param.\n * @param res - The response object (reads `locals.session`/`locals.versionHistoryAdmin`).\n */\nexport async function read(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { versionId } = req.params\n  if (!versionId) {\n    res.status(400).json({\n      error: t('versionHistory.error.missingId', undefined, {\n        defaultValue: 'Version ID is required',\n      }),\n      errorKey: 'versionHistory.error.missingId',\n    })\n    return\n  }\n\n  try {\n    const version = await getVersionById(versionId)\n    // Treat \"not found\" and \"not authorized for the parent resource\"\n    // identically so the existence of another tenant's snapshot is not leaked.\n    if (\n      !version ||\n      !(await isVersionAuthorized(res, {\n        resourceType: version.resourceType,\n        resourceId: version.resourceId,\n        userId,\n      }))\n    ) {\n      res.status(404).json({\n        error: t('versionHistory.error.notFound', undefined, { defaultValue: 'Version not found' }),\n        errorKey: 'versionHistory.error.notFound',\n      })\n      return\n    }\n    res.json(version)\n  } catch (error) {\n    logger.error('Failed to read version', { versionId, error })\n    res.status(500).json({\n      error: t('versionHistory.error.readFailed', undefined, {\n        defaultValue: 'Failed to read version',\n      }),\n      errorKey: 'versionHistory.error.readFailed',\n    })\n  }\n}\n\n/**\n * Restores a prior version by appending a new version whose snapshot\n * matches it. Append-only — the existing rows are never mutated.\n *\n * Secure by default: returns 401 with no session, and 404 (no existence leak)\n * when the version is missing OR the caller is not authorized for its parent\n * resource — a non-owner can neither restore another tenant's version nor learn\n * that it exists. An opt-in {@link versionHistoryAdmin} may restore any version.\n *\n * @param req - The request with `versionId` param.\n * @param res - The response object (reads `locals.session`/`locals.versionHistoryAdmin`).\n */\nexport async function restore(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { versionId } = req.params\n  if (!versionId) {\n    res.status(400).json({\n      error: t('versionHistory.error.missingId', undefined, {\n        defaultValue: 'Version ID is required',\n      }),\n      errorKey: 'versionHistory.error.missingId',\n    })\n    return\n  }\n\n  const parsed = restoreVersionSchema.safeParse(req.body ?? {})\n  if (!parsed.success) {\n    const errors = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')\n    res.status(400).json({ error: errors, errorKey: 'versionHistory.error.validationFailed' })\n    return\n  }\n\n  // Verify the caller is authorized for the version's PARENT resource before\n  // restoring. Treat \"not found\" and \"not authorized\" identically so a\n  // non-owner can neither restore another tenant's version nor learn it exists.\n  const target = await getVersionById(versionId)\n  if (\n    !target ||\n    !(await isVersionAuthorized(res, {\n      resourceType: target.resourceType,\n      resourceId: target.resourceId,\n      userId,\n    }))\n  ) {\n    res.status(404).json({\n      error: t('versionHistory.error.notFound', undefined, { defaultValue: 'Version not found' }),\n      errorKey: 'versionHistory.error.notFound',\n    })\n    return\n  }\n\n  try {\n    const restored = await restoreVersion(versionId, userId, parsed.data.reason ?? null)\n    if (!restored) {\n      res.status(404).json({\n        error: t('versionHistory.error.notFound', undefined, { defaultValue: 'Version not found' }),\n        errorKey: 'versionHistory.error.notFound',\n      })\n      return\n    }\n    res.status(201).json(restored)\n  } catch (error) {\n    logger.error('Failed to restore version', { versionId, userId, error })\n    res.status(500).json({\n      error: t('versionHistory.error.restoreFailed', undefined, {\n        defaultValue: 'Failed to restore version',\n      }),\n      errorKey: 'versionHistory.error.restoreFailed',\n    })\n  }\n}\n\n/**\n * Returns the shallow diff between two versions of the same resource.\n *\n * Secure by default: returns 401 with no session, and 404 (no existence leak)\n * when either version is missing OR the caller is not authorized for the parent\n * resource the two versions share. An opt-in {@link versionHistoryAdmin} may\n * diff any versions.\n *\n * @param req - The request with `fromVersionId` and `toVersionId` params.\n * @param res - The response object (reads `locals.session`/`locals.versionHistoryAdmin`).\n */\nexport async function diff(req: MoleculeRequest, res: MoleculeResponse): Promise<void> {\n  const userId = (res.locals.session as { userId?: string } | undefined)?.userId\n  if (!userId) {\n    res.status(401).json({\n      error: t('resource.error.unauthorized', undefined, { defaultValue: 'Unauthorized.' }),\n      errorKey: 'resource.error.unauthorized',\n    })\n    return\n  }\n\n  const { fromVersionId, toVersionId } = req.params\n  if (!fromVersionId || !toVersionId) {\n    res.status(400).json({\n      error: t('versionHistory.error.missingId', undefined, {\n        defaultValue: 'Version ID is required',\n      }),\n      errorKey: 'versionHistory.error.missingId',\n    })\n    return\n  }\n\n  try {\n    const result = await diffVersions(fromVersionId, toVersionId)\n    // `diffVersions` already guarantees both versions share one resource; treat\n    // \"not found\" and \"not authorized for that parent resource\" identically so\n    // another tenant's snapshot/diff is never disclosed.\n    if (\n      !result ||\n      !(await isVersionAuthorized(res, {\n        resourceType: result.from.resourceType,\n        resourceId: result.from.resourceId,\n        userId,\n      }))\n    ) {\n      res.status(404).json({\n        error: t('versionHistory.error.diffNotFound', undefined, {\n          defaultValue: 'One or both versions not found, or they belong to different resources',\n        }),\n        errorKey: 'versionHistory.error.diffNotFound',\n      })\n      return\n    }\n    res.json(result)\n  } catch (error) {\n    logger.error('Failed to diff versions', { fromVersionId, toVersionId, error })\n    res.status(500).json({\n      error: t('versionHistory.error.diffFailed', undefined, {\n        defaultValue: 'Failed to diff versions',\n      }),\n      errorKey: 'versionHistory.error.diffFailed',\n    })\n  }\n}\n\nconst router = Router()\nconst rateLimitWrite = rateLimitResourceRoute('version-history:write', getRateLimitUserId)\n\nrouter.post('/:resourceType/:resourceId/versions', rateLimitWrite, create)\nrouter.get('/:resourceType/:resourceId/versions', list)\nrouter.get('/:resourceType/:resourceId/versions/count', versionCount)\nrouter.get('/:resourceType/:resourceId/versions/:version', readByNumber)\nrouter.get('/versions/:versionId', read)\nrouter.post('/versions/:versionId/restore', rateLimitWrite, restore)\nrouter.get('/versions/:fromVersionId/diff/:toVersionId', diff)\n\nexport default router\n",
       "path": "packages/api/resources/version-history",
       "declare": [

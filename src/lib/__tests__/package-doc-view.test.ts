@@ -5,7 +5,15 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { DOC_VIEW_MAX_CHARS, docHeadings, packageDocView } from '../package-doc-view.js'
+import {
+  BATCH_DOC_DEFAULT_MAX_CHARS,
+  boundedAtCleanBoundary,
+  DOC_VIEW_MAX_CHARS,
+  docHeadings,
+  formatBatchPackageDocs,
+  OVERVIEW_VIEW_MAX_CHARS,
+  packageDocView,
+} from '../package-doc-view.js'
 
 const HINT = 'npx mlcl docs @molecule/api-demo --section "<heading>"'
 
@@ -102,14 +110,82 @@ describe('packageDocView', () => {
     }
   })
 
-  it('closes a code fence a cut leaves open, before the note', () => {
-    const doc = `# pkg\n\nOverview.\n\n## Quick Start\n\n\`\`\`ts\n${'const x = 1\n'.repeat(400)}\`\`\`\n\n## API\n\n${'y'.repeat(DOC_VIEW_MAX_CHARS)}\n`
-    const text = packageDocView(doc, { sectionHint: HINT }).text
-    const note = text.indexOf('…(cut at 2200 characters')
-    expect(note).toBeGreaterThan(0)
-    const before = text.slice(0, note)
-    expect(before.match(/^```/gm)?.length).toBe(2)
-    expect(before.trimEnd().endsWith('```')).toBe(true)
+  it('NEVER cuts inside a fenced code block mid-statement (explicit 3 KB TS fence negative test)', () => {
+    const bigTsBlock = [
+      '```ts',
+      ...Array.from(
+        { length: 70 },
+        (_, i) => `if (span.origin === 'ai' && span.prompt_${i}) { notes.push(span.prompt_${i}) }`,
+      ),
+      '```',
+    ].join('\n')
+    expect(bigTsBlock.length).toBeGreaterThan(3_000)
+
+    // 1. Direct boundedAtCleanBoundary on a section with a 3 KB fenced TS block stops BEFORE the fence.
+    const section = `## Quick Start\n\n${bigTsBlock}\n\n## API\n\n### Functions\n\nDetails.`
+    const bounded = boundedAtCleanBoundary(
+      section,
+      1_200,
+      'read it whole with --section "Quick Start"',
+    )
+    expect(bounded.length).toBeLessThanOrEqual(1_200)
+    expect(bounded).not.toContain('span.origin')
+    expect(bounded.match(/^\s*```/gm)?.length ?? 0).toBe(0)
+    expect(bounded).toContain('omitted sections: API, Functions')
+    expect(bounded).not.toContain('—')
+
+    // 2. packageDocView overview on a README whose Quick Start is a 3 KB fenced TS block keeps overview <= 2,500 chars and emits zero partial fences.
+    const doc = `# pkg\n\nOverview.\n\n## Quick Start\n\n${bigTsBlock}\n\n## API\n\n${'y'.repeat(DOC_VIEW_MAX_CHARS)}\n`
+    const overview = packageDocView(doc, { sectionHint: HINT }).text
+    expect(overview.length).toBeLessThanOrEqual(OVERVIEW_VIEW_MAX_CHARS)
+    expect(overview).not.toContain('span.origin')
+    expect(overview.match(/^\s*```/gm)?.length ?? 0).toBe(0)
+    expect(overview).toContain(
+      'read it whole with npx mlcl docs @molecule/api-demo --section "Quick Start"',
+    )
+    expect(overview).not.toContain('—')
+
+    // 3. Multi-fence Quick Start (short runnable block + 3 KB second block) keeps Block 1 intact and stops cleanly before Block 2.
+    const twoFences = `# pkg\n\nOverview.\n\n## Quick Start\n\n\`\`\`ts\nconst ok = run()\n\`\`\`\n\n${bigTsBlock}\n\n## API\n\n${'y'.repeat(DOC_VIEW_MAX_CHARS)}\n`
+    const twoView = packageDocView(twoFences, { sectionHint: HINT }).text
+    expect(twoView.length).toBeLessThanOrEqual(OVERVIEW_VIEW_MAX_CHARS)
+    expect(twoView).toContain('const ok = run()')
+    expect(twoView).not.toContain('span.origin')
+    expect(twoView.match(/^\s*```/gm)?.length).toBe(2)
+    expect(twoView).not.toContain('—')
+
+    // 4. Explicit single-section retrieval preserves the full 3 KB Quick Start intact.
+    const explicit = packageDocView(doc, { section: 'Quick Start', sectionHint: HINT })
+    expect(explicit.found).toBe(true)
+    expect(explicit.text).toContain('span.prompt_69')
+    expect(explicit.text.match(/^\s*```/gm)?.length).toBe(2)
+  })
+
+  it('bounds default multi-package read_package_doc batches <= 6,000 chars with zero mid-statement fence cuts', () => {
+    const makeBlock = (pkg: string): string =>
+      [
+        `# @molecule/${pkg}`,
+        '',
+        'Short overview for the package.',
+        '',
+        '```ts',
+        ...Array.from({ length: 40 }, (_, i) => `export const entry_${i} = "${pkg}_value_${i}"`),
+        '```',
+      ].join('\n')
+    const entries = ['api-a', 'api-b', 'api-c', 'api-d', 'api-e'].map((short) => ({
+      short,
+      body: makeBlock(short),
+    }))
+    const batch = formatBatchPackageDocs(entries)
+    expect(batch.length).toBeLessThanOrEqual(BATCH_DOC_DEFAULT_MAX_CHARS)
+    expect(batch).toContain('trimmed for batch budget')
+    expect(batch).not.toContain('—')
+    for (const { short } of entries) {
+      expect(batch).toContain(`## @molecule/${short}`)
+    }
+    // Never slices inside a fenced code block (every fence is either complete or omitted whole).
+    const fenceLines = batch.split('\n').filter((line) => /^\s*```/.test(line))
+    expect(fenceLines.length % 2).toBe(0)
   })
 
   it('bounds a 12 KB README to overview + Quick Start + index instead of dumping it whole', () => {

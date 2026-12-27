@@ -11,6 +11,8 @@ export interface ResourceHookArgument {
 /** A read whose request inputs and result are already described by the owning generator. */
 export interface ResourceHook {
   name: string
+  /** Optional type parameter list, e.g. `'<T = unknown>'`. */
+  generics?: string
   args: ResourceHookArgument[]
   result: string
   /** Expression using the arguments' names, each suffixed with `Value`. */
@@ -87,7 +89,7 @@ export function resourceHooks(
     const { signature, call } = reactiveOptions(binding, hook.args, hook.read, true)
     return (
       `/** Observe this read; null inputs pause it. Writes below publish the saved record and refresh lists. */\n` +
-      `export function ${hook.name}(${signature}): ReturnType<typeof ${binding.name}<${hook.result}>> {\n` +
+      `export function ${hook.name}${hook.generics ?? ''}(${signature}): ReturnType<typeof ${binding.name}<${hook.result}>> {\n` +
       `  const viewer = useResourceViewer()\n` +
       `  return ${binding.name}(${call})\n}`
     )

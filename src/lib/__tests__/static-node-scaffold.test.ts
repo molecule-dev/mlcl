@@ -117,8 +117,21 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     const agentsMd = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
     expect(agentsMd).toContain('--type static --framework none')
     expect(agentsMd).not.toContain('prerender.mjs')
+    expect(agentsMd).toContain('headStyles')
+    expect(agentsMd).toContain('playwright.config.ts')
+    expect(agentsMd).toContain('npm run test:e2e')
+    expect(agentsMd).toContain('--no-e2e')
+    expect(agentsMd).not.toContain('—')
     const readmeMd = readFileSync(join(dir, 'README.md'), 'utf8')
     expect(readmeMd).toContain('http://127.0.0.1:4173')
+
+    // Generated build.test.ts verifies site.css (the actual linked stylesheet), not styles.css.
+    const buildTestTs = readFileSync(join(dir, 'src', '__tests__', 'build.test.ts'), 'utf8')
+    expect(buildTestTs).toContain("join(publicDir, 'site.css')")
+    expect(buildTestTs).toContain("join(outDir, 'site.css')")
+    expect(buildTestTs).toContain("join(outDir, 'blog', 'site.css')")
+    expect(buildTestTs).toContain("expect(homeHtml).toContain('/blog/site.css')")
+    expect(buildTestTs).not.toContain('styles.css')
   })
 
   it('includes extra --packages in root dependencies alongside defaults', async () => {
@@ -156,6 +169,79 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(existsSync(join(dir, 'e2e', 'smoke.spec.ts'))).toBe(true)
     const pwConfig = readFileSync(join(dir, 'playwright.config.ts'), 'utf8')
     expect(pwConfig).toContain('npm run build && npx tsx src/dev.ts --no-watch')
+    expect(pwConfig).toContain("import { resolveSiteConfig } from './src/site.js'")
+    expect(pwConfig).toContain('url: serverUrl')
+    expect(pwConfig).toContain('resolveBaseURL')
+  })
+
+  it('derives Playwright baseURL and webServer.url from resolveSiteConfig (BASE_PATH, PORT, APP_BASE)', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'pw-basepath')
+    await ensureE2EManifest(dir)
+    await ensureStaticNodeE2EFiles(dir)
+
+    const pwConfigSrc = readFileSync(join(dir, 'playwright.config.ts'), 'utf8')
+    const ts = await import('typescript')
+    const loadConfig = async (
+      env: Record<string, string | undefined>,
+    ): Promise<{ use?: { baseURL?: string }; webServer?: { url?: string } }> => {
+      const saved: Record<string, string | undefined> = {}
+      for (const key of ['BASE_PATH', 'PORT', 'APP_BASE', 'MOL_E2E_PROVIDER']) {
+        saved[key] = process.env[key]
+        if (env[key] === undefined) delete process.env[key]
+        else process.env[key] = env[key]
+      }
+      const prevCwd = process.cwd()
+      process.chdir(dir)
+      try {
+        const siteMod = await import(
+          `${pathToFileURL(join(dir, 'src', 'site.ts')).href}?t=${Date.now()}`
+        )
+        const { outputText } = ts.transpileModule(pwConfigSrc, {
+          compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+        })
+        const exports: { default?: { use?: { baseURL?: string }; webServer?: { url?: string } } } =
+          {}
+        new Function('require', 'exports', outputText)((spec: string) => {
+          if (spec === '@playwright/test') {
+            return { defineConfig: (cfg: unknown) => cfg, devices: { 'Desktop Chrome': {} } }
+          }
+          if (spec === '@molecule/app-e2e') {
+            return { e2eRunnerDefaults: () => ({}), resolveE2EProviderName: () => 'playwright' }
+          }
+          if (spec === './src/site.js') return siteMod
+          throw new Error(`Unexpected import: ${spec}`)
+        }, exports)
+        return exports.default!
+      } finally {
+        process.chdir(prevCwd)
+        for (const [key, value] of Object.entries(saved)) {
+          if (value === undefined) delete process.env[key]
+          else process.env[key] = value
+        }
+      }
+    }
+
+    const rootCfg = await loadConfig({})
+    expect(rootCfg.use?.baseURL).toBe('http://127.0.0.1:4173/')
+    expect(rootCfg.webServer?.url).toBe('http://127.0.0.1:4173/')
+
+    const subpathCfg = await loadConfig({ BASE_PATH: '/blog/', PORT: '4321' })
+    expect(subpathCfg.use?.baseURL).toBe('http://127.0.0.1:4321/blog/')
+    expect(subpathCfg.webServer?.url).toBe('http://127.0.0.1:4321/blog/')
+
+    const originAppBase = await loadConfig({
+      BASE_PATH: '/blog/',
+      APP_BASE: 'http://127.0.0.1:5000',
+    })
+    expect(originAppBase.use?.baseURL).toBe('http://127.0.0.1:5000/blog/')
+    expect(originAppBase.webServer).toBeUndefined()
+
+    const explicitAppBase = await loadConfig({
+      BASE_PATH: '/blog/',
+      APP_BASE: 'http://127.0.0.1:5000/blog',
+    })
+    expect(explicitAppBase.use?.baseURL).toBe('http://127.0.0.1:5000/blog')
   })
 
   it('applies siteHooks by default in programmatic buildSite() and merges partial hook overrides without dropping defaults', async () => {
@@ -284,8 +370,37 @@ export const provider = {
     const postHtml1 = readFileSync(join(out1, 'articles', 'alpha', 'index.html'), 'utf8')
     expect(postHtml1).toContain('Alpha [enriched]')
     expect(postHtml1).toContain('<!-- default-hook-render -->')
+    expect(existsSync(join(out1, 'site.css'))).toBe(true)
+    expect(postHtml1).toContain('/site.css')
     expect(existsSync(join(out1, 'provenance.json'))).toBe(true)
     expect(validatedByDefault).toHaveLength(1)
+
+    // 1b. renderLayout emits headStyles BEFORE site.css and headExtra AFTER site.css.
+    const renderMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'render.ts')).href}?t=${Date.now()}`
+    )) as {
+      renderLayout: (options: Record<string, unknown>) => string
+    }
+    const siteMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'site.ts')).href}?t=${Date.now()}`
+    )) as {
+      resolveSiteConfig: (overrides?: Record<string, unknown>) => Record<string, unknown>
+    }
+    const layoutHtml = renderMod.renderLayout({
+      site: siteMod.resolveSiteConfig({ rootDir: dir, basePath: '/blog/' }),
+      title: 'Ordering Check',
+      description: 'Checks head style ordering.',
+      canonicalPath: 'posts/alpha/',
+      headStyles: '<style id="base-notes">.mn { color: gray; }</style>',
+      headExtra: '<meta name="x-after-css" content="1" />',
+      body: '<p>Content</p>',
+    })
+    const headStylesAt = layoutHtml.indexOf('<style id="base-notes">')
+    const siteCssAt = layoutHtml.indexOf('<link rel="stylesheet" href="/blog/site.css" />')
+    const headExtraAt = layoutHtml.indexOf('<meta name="x-after-css" content="1" />')
+    expect(headStylesAt).toBeGreaterThan(-1)
+    expect(siteCssAt).toBeGreaterThan(headStylesAt)
+    expect(headExtraAt).toBeGreaterThan(siteCssAt)
 
     // 2. Partial hook override (nested routes.tagPath + custom validateDist) preserves all other siteHooks!
     const customValidated: string[] = []

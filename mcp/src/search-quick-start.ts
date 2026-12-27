@@ -33,6 +33,7 @@ export async function withQuickStarts(
   json: string,
   readReadme: (short: string) => Promise<string | undefined>,
   waitMs: number = QUICK_START_WAIT_MS,
+  maxHits: number = QUICK_START_HITS,
 ): Promise<string> {
   let hits: unknown
   try {
@@ -43,7 +44,7 @@ export async function withQuickStarts(
   }
   if (!Array.isArray(hits)) return json
   const first = hits
-    .slice(0, QUICK_START_HITS)
+    .slice(0, maxHits)
     .filter(
       (hit): hit is { name: string } & Record<string, unknown> =>
         typeof hit === 'object' &&

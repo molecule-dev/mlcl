@@ -150,19 +150,21 @@ describe('the contract a P317 project was handed', () => {
   })
 
   it('is what the package-derived generator could not write', () => {
-    // The old generator, on the same project: modules for the PACKAGES' own collections, typed
-    // and enveloped as the packages answer. No comments or profiles (the contract's are nested
-    // or have no list), a device module the contract never mentions, no `{ articles,
-    // articlesCount }`.
+    // The package-derived generator, on the same project: modules for the PACKAGES' own routes,
+    // typed and enveloped as the packages answer. No profiles (the contract's has no list), a
+    // device module the contract never mentions, comments on `/:resourceType/:resourceId/comments`
+    // rather than `/articles/{slug}/comments`, and no `{ articles, articlesCount }`.
     const old = planAppResourceModules(registry, P317_DECLARED)
     expect(old.map((module) => module.path)).toEqual([
       'app/src/resources/articles.ts',
+      'app/src/resources/comments.ts',
       'app/src/resources/devices.ts',
       'app/src/resources/tags.ts',
     ])
     expect(old[0].source).not.toContain('articlesCount')
     expect(old[0].source).not.toContain('{ articles: Article[] }')
     expect(old[0].source).not.toContain('author: Profile')
+    expect(old[1].source).not.toContain('/articles/${encodeURIComponent(slug)}/comments')
   })
 })
 

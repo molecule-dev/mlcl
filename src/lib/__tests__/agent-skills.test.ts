@@ -195,6 +195,36 @@ describe('buildLocalAgentSkillFiles', () => {
     expect(files['capability-first/SKILL.md']).toBeUndefined()
     expect(files[PACKAGE_CATALOG_SKILL_FILE]).toContain('name: molecule-packages')
   })
+
+  it('delivers static HTML security guidance for static/none projects instead of React/Express rules', () => {
+    const files = buildLocalAgentSkillFiles({
+      templatesDir: TEMPLATES_DIR,
+      registry: getRawRegistry(),
+      projectType: 'static',
+      framework: 'none',
+    })
+    const security = files['security/SKILL.md']
+    expect(security).toMatch(/^---\nname: security\ndescription: .+\n---/)
+    expect(security).toContain('escapeHtml')
+    expect(security).toContain('javascript:')
+    expect(security).toContain('verifyStagedOutput')
+    expect(security).not.toContain('dangerouslySetInnerHTML')
+    expect(security).not.toContain('SafeHtml')
+    expect(security).not.toContain('DOMPurify')
+    expect(security).not.toContain('@molecule/api-utilities-validation')
+    expect(security).not.toContain('—')
+    expect(files['capability-first/SKILL.md']).not.toContain('—')
+
+    // Counterexample: a React static site still keeps the React SafeHtml guidance.
+    const reactStatic = buildLocalAgentSkillFiles({
+      templatesDir: TEMPLATES_DIR,
+      registry: getRawRegistry(),
+      projectType: 'static',
+      framework: 'react',
+    })
+    expect(reactStatic['security/SKILL.md']).toContain('SafeHtml')
+    expect(reactStatic['security/SKILL.md']).not.toContain('—')
+  })
 })
 
 describe('the gap this owner closes — AGENTS.md alone is prose, not skills', () => {

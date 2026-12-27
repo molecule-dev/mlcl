@@ -30,7 +30,7 @@ describe('buildSite', () => {
     const outDir = join(root, 'dist')
     mkdirSync(postsDir, { recursive: true })
     mkdirSync(publicDir, { recursive: true })
-    writeFileSync(join(publicDir, 'styles.css'), 'body { margin: 0; }\n')
+    writeFileSync(join(publicDir, 'site.css'), 'body { margin: 0; }\n')
     writeFileSync(
       join(postsDir, 'hello.md'),
       '---\ntitle: Hello World\ndate: 2026-05-01\ndescription: First post\ntags: [intro]\n---\n\n## Section\n\nBody text.\n',
@@ -51,7 +51,7 @@ describe('buildSite', () => {
 
     expect(summary.postCount).toBe(1)
     expect(existsSync(join(outDir, 'index.html'))).toBe(true)
-    expect(existsSync(join(outDir, 'styles.css'))).toBe(true)
+    expect(existsSync(join(outDir, 'site.css'))).toBe(true)
     expect(existsSync(join(outDir, 'posts', 'hello', 'index.html'))).toBe(true)
     expect(existsSync(join(outDir, 'posts', 'secret-draft', 'index.html'))).toBe(false)
     expect(existsSync(join(outDir, '404.html'))).toBe(true)
@@ -60,6 +60,7 @@ describe('buildSite', () => {
     expect(homeHtml).toContain('Hello World')
     expect(homeHtml).not.toContain('Secret Draft')
     expect(homeHtml).toContain('/blog/posts/hello/')
+    expect(homeHtml).toContain('/blog/site.css')
 
     const rssXml = readFileSync(join(outDir, 'rss.xml'), 'utf8')
     expect(rssXml).toContain('https://notes.example.com/blog/posts/hello/')
@@ -83,7 +84,7 @@ describe('buildSite', () => {
     const outDir = join(root, 'dist')
     mkdirSync(postsDir, { recursive: true })
     mkdirSync(publicDir, { recursive: true })
-    writeFileSync(join(publicDir, 'styles.css'), 'body { margin: 0; }\n')
+    writeFileSync(join(publicDir, 'site.css'), 'body { margin: 0; }\n')
     writeFileSync(
       join(postsDir, 'hello.md'),
       '---\ntitle: Hello Mounted\ndate: 2026-05-01\n---\n\nMounted body.\n',
@@ -100,7 +101,7 @@ describe('buildSite', () => {
     })
 
     expect(existsSync(join(outDir, 'blog', 'index.html'))).toBe(true)
-    expect(existsSync(join(outDir, 'blog', 'styles.css'))).toBe(true)
+    expect(existsSync(join(outDir, 'blog', 'site.css'))).toBe(true)
     expect(existsSync(join(outDir, 'blog', 'posts', 'hello', 'index.html'))).toBe(true)
     expect(() => normalizeBasePath('/../escape/')).toThrow(/Invalid BASE_PATH/)
   })

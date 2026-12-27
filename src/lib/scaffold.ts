@@ -3856,7 +3856,9 @@ export async function createApiProject(
       // the plain flag made `npm run dev` exit with only "node: .env: not found"
       // while the API runs without it (harness smoke run, 2026-11-27).
       dev: "tsx watch --include 'src/**/*' --include 'migrations/*.sql' --exclude 'src/**/__tests__/**' --exclude 'src/**/*.test.*' --exclude 'src/**/*.spec.*' --env-file-if-exists=.env src/server.ts",
-      build: 'tsc',
+      build: !runtime
+        ? "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json"
+        : 'tsc',
       start: 'node --env-file-if-exists=.env dist/server.js',
       test: 'vitest run',
       'db:setup': 'tsx --env-file-if-exists=.env src/scripts/migrate.ts',
@@ -3897,7 +3899,7 @@ export async function createApiProject(
       target: 'ES2022',
       module: 'NodeNext',
       moduleResolution: 'NodeNext',
-      ...(runtime ? { types: ['node'] } : {}),
+      types: ['node'],
       declaration: true,
       outDir: './dist',
       rootDir: './src',
@@ -3914,6 +3916,20 @@ export async function createApiProject(
   }
 
   await writeFile(join(projectPath, 'tsconfig.json'), formatJson(tsconfig))
+  if (!runtime) {
+    const tsconfigBuild = {
+      extends: './tsconfig.json',
+      exclude: [
+        'node_modules',
+        'dist',
+        'src/test-utils/**',
+        'src/**/__tests__/**',
+        'src/**/*.test.ts',
+        'src/**/*.spec.ts',
+      ],
+    }
+    await writeFile(join(projectPath, 'tsconfig.build.json'), formatJson(tsconfigBuild))
+  }
 
   // Create directory structure
   await mkdir(join(projectPath, 'src', 'App', 'Resource'), { recursive: true })

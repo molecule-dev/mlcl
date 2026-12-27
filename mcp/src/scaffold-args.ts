@@ -139,15 +139,14 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
   const buildList = buildExports.length > 0 ? buildExports.join(', ') : 'buildSite'
 
   return (
-    `Exported contracts (verified from src/): ` +
-    `src/site.ts exports ${siteList}; ` +
-    `src/content.ts exports ${contentList} (Post fields: ${postList}; uses @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, deterministic date-desc then slug-asc sort] + @molecule/app-markdown-marked); ` +
-    `src/render.ts exports ${renderList}; ` +
-    `src/site-hooks.ts exports ${hooksList} (BuildSiteHooks: routes, enrichPosts, renderPost, extraFiles, watchDirs, validateDist); ` +
-    `src/build.ts exports ${buildList} (atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/empty-HTML validation); ` +
-    `src/dev.ts runs local HTTP server + serialized watch; public/site.css, posts/*.md, vitest.config.ts (excludes dist/ and e2e/), src/__tests__/build.test.ts. ` +
-    `For margin-note or side-column HTML layouts, @molecule/app-margin-notes-html is available via search_packages. ` +
-    `Batch discovery in ONE search_packages({ queries: [...] }) call, then batch installs in ONE add_package({ names }) call.`
+    `Contracts (from src/): ` +
+    `src/site.ts: ${siteList} (mountBasePath mounts dist/<basePath>/); ` +
+    `src/content.ts: ${contentList} (Post fields: ${postList}; @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, date-desc then slug-asc] + @molecule/app-markdown-marked); ` +
+    `src/render.ts: ${renderList} (renderLayout accepts headStyles [BEFORE site.css; always pass base CSS like marginNotesStyleTag() on both noted and note-free pages], headExtra, bodyEndExtra); ` +
+    `src/site-hooks.ts: ${hooksList} via defineSiteHooks (routes?: Partial<SiteRoutePolicy>; enrichPosts(posts,site)=>Post[]; renderPost({site,post,neighbors,routes,defaultRender})=>string; extraFiles({site,posts,tags,routes})=>Record<string,string>; watchDirs(site)=>string[]; validateDist(emitRoot,ctx)=>void); ` +
+    `src/build.ts: ${buildList} (atomic staging -> emitRoot + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/asset checks); ` +
+    `src/dev.ts, public/site.css, posts/*.md, vitest.config.ts (excludes dist/ and e2e/), src/__tests__/build.test.ts. ` +
+    `Margin-note HTML layouts: @molecule/app-margin-notes-html. Batch search_packages({ queries }) and add_package({ names }).`
   )
 }
 
@@ -472,13 +471,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const hasSearch =
       pkgs.includes('@molecule/api-search-sqlite') || pkgs.includes('@molecule/api-search')
     const searchContract = hasSearch
-      ? ' Search(@molecule/api-search: bonded,persistent;NEVER import @molecule/api-search-sqlite/boot re-index/process.env/module indexReady or resetSearchIndexCache): call await createIndex(idx,{fields:{name:"text",...}}) directly(memoized per DB pool,auto-resets on pool swap;NOT searchableFields);index/deleteDocument AFTER commit;search(idx,{text:q,page,perPage})->{hits:[{id}],total}(NO 1000 cap)+1 IN query in hit order(NO LIKE);skip if !q.'
+      ? ' Search(@molecule/api-search: bonded;never import sqlite/boot/reset): await createIndex(idx,{fields:{name:"text",...}})(memoized per DB pool);index/deleteDocument after commit;search(idx,{text:q,page,perPage})->{hits:[{id}],total}+1 IN query(no LIKE);skip if !q.'
       : ' Search: skip WHERE if !q; LOWER("col") LIKE %_\\ ESCAPE \'\\\'.'
     const articleContract = hasArticle
-      ? ' Articles: GET /api/articles?q=&tag=&author=&authorId=&status=draft|published|all&limit=&offset= -> {data:Article[],total,limit,offset}; GET /api/articles/tags -> Array<{tag,count}>; POST /api/articles {title,description?,body,tagList?,status?:"draft"|"published"} (default "published", blank body->400; publicCreateArticleSchema/publicUpdateArticleSchema in api/src/handlers/articles.ts omit metadata by default, extend them to allowlist keys)->201 Article; GET/PUT/DELETE /api/articles/:slug (preserveSlug:true preserves slug on title edit; DELETE->204 cascades comments).'
+      ? ' Articles: GET /api/articles?q=&tag=&author=&authorId=&status=draft|published|all&limit=&offset=->{data:Article[],total,limit,offset}; GET /api/articles/tags -> Array<{tag,count}>; POST {title,description?,body,tagList?,status?}("published",blank body->400;extend public*ArticleSchema for metadata)->201; GET/PUT/DELETE /:slug(preserveSlug:true;DELETE->204 cascades).'
       : ''
     const commentContract = hasComment
-      ? ' Comments(guest: flip ALLOW_GUEST_COMMENTS=true in api/src/handlers/comments.ts; guest authorName REQUIRED->400): GET /api/:resourceType/:resourceId/comments?limit=&offset=&order=asc|desc -> {data:Comment[],total,limit,offset}; POST->201(/api/article/:id/comments; c.author?.name||c.author?.username||c.authorName); DELETE allows comment OR parent resource author.'
+      ? ' Comments(ALLOW_GUEST_COMMENTS=true;guest authorName->400): GET /api/:resourceType/:resourceId/comments?limit=&offset=&order=asc|desc->{data:Comment[],total,limit,offset}; POST /api/article/:id/comments->201; DELETE allows comment/parent author.'
       : ''
     const isStatic = type === 'static'
     const isStaticNode = isStatic && parsed.framework === 'none'
@@ -546,37 +545,37 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const hasE2E = hasPlaywrightConfig && hasPlaywrightDep
     const verifySteps = hasE2E ? 'typecheck,lint,build,unit,e2e' : 'typecheck,lint,build,unit'
     const trust = isStaticNode
-      ? `Lean 1-workspace Node + TypeScript static-site generator (no React/Vite/API). Built on @molecule/api-content, @molecule/app-markdown, and @molecule/api-sitemap. Trust the editMap + editPoints below and edit src/ files directly (skip reading untouched scaffold files), then run check_project({ steps: "${verifySteps}", fix: true }).`
+      ? `Lean 1-workspace Node + TypeScript static-site generator (no React/Vite/API). Built on @molecule/api-content, @molecule/app-markdown, and @molecule/api-sitemap. Trust editMap + editPoints below and edit src/ directly (skip reading untouched scaffold files), then run check_project({ steps: "${verifySteps}", fix: true }).`
       : isStatic
         ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
         : isTemplate
           ? `Complete template app${templateVerifiedSuffix}. Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).`
           : hasAuth
-            ? `${scaffoldState}. 2 batches(1:API+migrations+tests;2:app+ui.ts+tests+README). Scripts: npm run dev (:3000/:4000),test,build,npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/browser-only CSRF),JWT,migrations(${dbMigrationsReady};users(id,email,username,name,bio,avatar,createdAt,updatedAt)),auth(POST /users, POST /users/log-in flat {email,password,username?,name?}->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200),Login/Signup/Header/UserMenu/AuthGuard,UI/i18n/query/vitest. Never auto-seed demo rows on boot.`
-            : `${scaffoldState}. 2 batches(1:API+migrations+tests;2:app+ui.ts+tests+README). Scripts: npm run dev (:3000/:4000),test,build,npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout,UI/i18n/query/vitest(no auth/login scaffolded). Never auto-seed demo rows on boot.`
+            ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build,npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/browser-only CSRF),JWT,migrations(${dbMigrationsReady};users(id,email,username,name,bio,avatar,createdAt,updatedAt)),auth(POST /users, POST /users/log-in flat {email,password,username?,name?}->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200),Login/Signup/Header/UserMenu/AuthGuard,UI/i18n/query/vitest. Never auto-seed demo rows on boot.`
+            : `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build,npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout,UI/i18n/query/vitest(no auth/login scaffolded). Never auto-seed demo rows on boot.`
     const uiApiCheatSheet =
       "cm.flex({direction:'row'|'col',align,justify,wrap})/grid/cm.container({size})/sp/w/h/textSize/textColor/bgColor/borderColor; Icon('pencil'|'trash'|'plus'|'search'|'x-mark'|'check'|'user',NOT 'edit'); Button/Input(leftElement,rightElement)/Textarea/Select(onValueChange,options;Textarea supports rows,maxLength)/Card/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)/Modal/Pagination/FormField."
     const e2ePolicyNote = hasE2E
-      ? 'Playwright E2E is configured: run browser specs via check_project({ steps: "e2e" }) when browser E2E verification was requested.'
+      ? 'Playwright E2E is configured: run via check_project({ steps: "e2e" }).'
       : 'No Playwright/dev-server curls.'
     const contracts =
       !isStatic && hasApp
         ? {
             header: hasAuth
-              ? "Use <AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{ label, links }} userMenu={<UserMenu />} /> from '@molecule/app-header-react' (never put custom <nav> in children; no /login|/signup links; omit themeToggle rather than passing themeToggle={null} unless dark theme CSS is removed)."
-              : "Use <AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{ label, links }} /> from '@molecule/app-header-react' (never put custom <nav> in children; omit themeToggle rather than passing themeToggle={null} unless dark theme CSS is removed).",
+              ? "<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{ label, links }} userMenu={<UserMenu />} /> ('@molecule/app-header-react'; no custom <nav>, no /login|/signup; omit themeToggle rather than themeToggle={null} unless dark CSS removed)."
+              : "<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{ label, links }} /> ('@molecule/app-header-react'; no custom <nav>; omit themeToggle rather than themeToggle={null} unless dark CSS removed).",
             forms:
-              'Use <Form noValidate onFormSubmit={...}> from \'@molecule/app-ui-react\' (never raw <form> with HTML5 required; search forms use role="search" + Input type="search").',
+              '<Form noValidate onFormSubmit={...}> (\'@molecule/app-ui-react\'; no raw <form> required; search: role="search"+Input type="search").',
             pagination:
-              'Bind <Pagination page={page} totalPages={totalPages} onChange={setPage} /> to URL state with useListRoute (const { page, setPage } = useListRoute()), never useState(1).',
+              '<Pagination page={page} totalPages={totalPages} onChange={setPage} /> bound to useListRoute() (never useState(1)).',
           }
         : undefined
     const editPoints: Record<string, string> = isStaticNode
       ? {
           static: buildStaticNodeContractsNote(projectPath),
           verify: hasE2E
-            ? `Edit code + Vitest unit tests (src/__tests__/) + Playwright browser specs (e2e/*.spec.ts) + README.md, then run check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). Playwright is already configured against built dist/.`
-            : `Edit code + fast Vitest unit tests + README.md, then run check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium, launch browsers, or take screenshots unless explicitly requested.`,
+            ? `Edit code + Vitest (src/__tests__/) + Playwright (e2e/*.spec.ts) + README.md, then check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). Playwright is already configured against built dist/.`
+            : `Edit code + Vitest + README.md, then check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium unless requested.`,
         }
       : isStatic
         ? {
@@ -592,20 +591,20 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                     ? `api/migrations/${nextMigrationPrefix}_<name>.sql(>users;portable,no FTS5;"camelCase";uuid PK/FK+REFERENCES "users"("id") ON DELETE CASCADE;ISO+updatedAt;CHECK+partial UNIQUE;("createdAt" DESC,"id") idx;@molecule/api-search-sqlite).`
                     : `api/migrations/${nextMigrationPrefix}_<name>.sql(portable,no FTS5;"camelCase";uuid PK/FK;ISO+updatedAt;CHECK+partial UNIQUE;("createdAt" DESC,"id") idx;@molecule/api-search-sqlite).`,
                   api: hasAuth
-                    ? `DTOs: api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as). Layers: handlers/<name>.ts(Router;Zod;uuid()->404;no authz/SQL)->services/<name>.ts(authz+atomic SQL,no TOCTOU)->repositories/<name>.ts(SQL+search);handlers/index.ts(router.use('/<path>',r);router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId(res),requireUser(res)->string|null '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> & provisionUser(resource,input) '@molecule/api-resource-user'(COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}${apiTestRule}`
-                    : `DTOs: api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as). Layers: handlers/<name>.ts(Router;Zod;uuid()->404;no SQL)->services/<name>.ts(domain+atomic SQL,no TOCTOU)->repositories/<name>.ts(SQL+search);handlers/index.ts(router.use('/<path>',r);router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}${apiTestRule}`,
+                    ? `DTOs: api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *). handlers/<name>.ts(Router;Zod;uuid()->404)->services/<name>.ts(authz+atomic SQL)->repositories/<name>.ts;handlers/index.ts(router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId/requireUser(res)->string|null '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> & provisionUser(resource,input) '@molecule/api-resource-user'(COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}${apiTestRule}`
+                    : `DTOs: api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *). handlers/<name>.ts(Router;Zod;uuid()->404)->services/<name>.ts(atomic SQL)->repositories/<name>.ts;handlers/index.ts(router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}${apiTestRule}`,
                 }
               : {}),
             ...(!isTemplate && hasApp
               ? {
                   app: hasAuth
-                    ? `Compose: resources/*.ts,PageHeader,QueryContent,useListQuery,createQueryResource,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton,ConfirmDialog. Pages(<section>,1 <h1>,key={record?.id??'new'});App.tsx(routes: AppRoute[],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} navigation={{label,links}} userMenu={<UserMenu />} />:text,NO <Link>,no /login|/signup). Hooks(@molecule/app-react): useAuth<UserProfile>()(NEVER bare useAuth()),useHttpClient()(baseURL='/api';HttpError->err.message),useTranslation()(add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query(@molecule/app-query-react): useQuery(handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch();getQueryClient().invalidate(['/path'])); useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}. Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};NO raw Tailwind/hex/bg-white/bg-neutral-*/window.confirm/<Link><Button>). ${uiApiCheatSheet}`
-                    : `Compose: resources/*.ts,PageHeader,QueryContent,useListQuery,createQueryResource,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton,ConfirmDialog. Pages(<section>,1 <h1>,key={record?.id??'new'});App.tsx(routes: AppRoute[],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} navigation={{label,links}} />:text,NO <Link>). Hooks(@molecule/app-react): useHttpClient()(baseURL='/api';HttpError->err.message),useTranslation()(add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query(@molecule/app-query-react): useQuery(principal:'public';handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch();getQueryClient().invalidate(['/path'])); useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}. Routing: MemoryRouter(signInPath={false}), useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};NO raw Tailwind/hex/bg-white/bg-neutral-*/window.confirm/<Link><Button>). ${uiApiCheatSheet}`,
+                    ? `Compose: resources/*.ts,PageHeader,QueryContent,useListQuery,createQueryResource,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton,ConfirmDialog. Pages(<section>,1 <h1>,key={record?.id??'new'});App.tsx(routes: AppRoute[],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} navigation={{label,links}} userMenu={<UserMenu />} />). Hooks(@molecule/app-react): useAuth<UserProfile>()(NEVER bare useAuth()),useHttpClient()(baseURL='/api'),useTranslation()(add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query: useQuery '@molecule/app-query-react'(handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch()); getQueryClient().invalidate(['/path']) '@molecule/app-query'. Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router': useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}); Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};NO raw Tailwind/hex/bg-white/bg-neutral-*/window.confirm/<Link><Button>). ${uiApiCheatSheet}`
+                    : `Compose: resources/*.ts,PageHeader,QueryContent,useListQuery,createQueryResource,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton,ConfirmDialog. Pages(<section>,1 <h1>,key={record?.id??'new'});App.tsx(routes: AppRoute[],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} navigation={{label,links}} />). Hooks(@molecule/app-react): useHttpClient()(baseURL='/api'),useTranslation()(add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query: useQuery '@molecule/app-query-react'(principal:'public';handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch()); getQueryClient().invalidate(['/path']) '@molecule/app-query'. Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router': useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}; signInPath={false}); Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};NO raw Tailwind/hex/bg-white/bg-neutral-*/window.confirm/<Link><Button>). ${uiApiCheatSheet}`,
                 }
               : {}),
             verify: hasAuth
-              ? `Code+ui.ts+tests+README(Node>=22.22.2;NODE_ENV=production npm start;JWT_PRIVATE_KEY/JWT_PUBLIC_KEY/${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests(jsdom): setupProviders(),getQueryClient().clear(),await authClient.logout();import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App /></RouteAccess></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
-              : `Code+ui.ts+tests+README(Node>=22.22.2;NODE_ENV=production npm start;${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests(jsdom): setupProviders(),getQueryClient().clear();import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App /></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`,
+              ? `README(Node>=22.22.2;NODE_ENV=production npm start;JWT_PRIVATE_KEY/JWT_PUBLIC_KEY/${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests(jsdom): setupProviders(),getQueryClient().clear() ('@molecule/app-query'),await authClient.logout();import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App /></RouteAccess></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
+              : `README(Node>=22.22.2;NODE_ENV=production npm start;${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests(jsdom): setupProviders(),getQueryClient().clear() ('@molecule/app-query');import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App /></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`,
           }
     const {
       packages: _p,
@@ -621,6 +620,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     } = parsed
     const configuredCapabilities = map.map((e) => e.name).filter((n): n is string => Boolean(n))
     const configuredSet = new Set(configuredCapabilities)
+    const corePlumbingRe =
+      /^@molecule\/(?:api-(?:bond|database|http|logger|secrets|jwt|password|middleware|resource|i18n|config|cors|rate-limit|testing|utilities)|app-(?:bond|http|i18n|theme|storage|logger|state|routing|query|ui|react|forms|version|window|header|shell-layout|auth|config|utilities|icons))(?:$|-(?:default|memory|express|tailwind|css-variables|localstorage|react|react-router|env|bcrypt|jsonwebtoken|sqlite|postgresql|cors|helmet|lucide|heroicons|zod|fetch|axios|tanstack|clsx))/
     const installedFeatures =
       !isTemplate && pkgs.length > 12
         ? pkgs.filter(
@@ -631,12 +632,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
               pkg !== '@molecule/api-bond' &&
               pkg !== '@molecule/app-bond' &&
               pkg !== '@molecule/eslint-config' &&
-              !configuredSet.has(pkg),
+              !configuredSet.has(pkg) &&
+              (pkgs.length <= 20 || !corePlumbingRe.test(pkg)),
           )
         : []
     const compactInstalledFeatures =
-      installedFeatures.length > 40
-        ? [...installedFeatures.slice(0, 40), `... (+${installedFeatures.length - 40} more)`]
+      installedFeatures.length > 12
+        ? [...installedFeatures.slice(0, 12), `... (+${installedFeatures.length - 12} more)`]
         : installedFeatures
     const hasEnvToSet =
       envToSet !== null &&
