@@ -678,32 +678,6 @@ const registerResource: McpServer['registerResource'] = ((
 
 const server = { registerTool, registerResource }
 
-const sessionDeliveredQuickStarts = new Set<string>()
-
-function recordDeliveredQuickStarts(rawJson: string): void {
-  try {
-    const parsed = JSON.parse(rawJson) as unknown
-    const list: Array<Record<string, unknown>> = Array.isArray(parsed)
-      ? (parsed as Array<Record<string, unknown>>)
-      : parsed && typeof parsed === 'object'
-        ? Object.values(parsed as Record<string, unknown>).flatMap((v) =>
-            Array.isArray(v) ? (v as Array<Record<string, unknown>>) : [],
-          )
-        : []
-    for (const hit of list) {
-      if (
-        typeof hit?.name === 'string' &&
-        typeof hit.quickStart === 'string' &&
-        hit.quickStart.trim()
-      ) {
-        sessionDeliveredQuickStarts.add(hit.name)
-      }
-    }
-  } catch (_error) {
-    // Non-JSON text output — nothing to record.
-  }
-}
-
 server.registerTool(
   'search_packages',
   {
@@ -896,11 +870,9 @@ server.registerTool(
         })
       }
       const serialized = JSON.stringify(grouped)
-      recordDeliveredQuickStarts(serialized)
       return text(serialized)
     }
     const singleOut = await runOne(cleanQuery!, limit)
-    recordDeliveredQuickStarts(singleOut)
     return text(singleOut)
   }),
 )
@@ -1108,16 +1080,10 @@ server.registerTool(
       throw new Error(
         'add_package takes one of `name`, `names`, or `query` (a capability in words).',
       )
-    const rawOut = await runCli(args, directory, {
-      env:
-        sessionDeliveredQuickStarts.size > 0
-          ? { MLCL_OMIT_QUICK_STARTS: [...sessionDeliveredQuickStarts].join(',') }
-          : undefined,
-    })
-    if (hasName && name) sessionDeliveredQuickStarts.add(name)
-    if (hasNames && names) {
-      for (const n of names) sessionDeliveredQuickStarts.add(n)
-    }
+    // Always deliver the authoritative installed-version contract + Quick Start
+    // when adding a package — never suppress it because an earlier search preview
+    // or truncated tool response happened to mention the package name.
+    const rawOut = await runCli(args, directory)
     const out = rawOut
       // Strip ANSI escapes and decorative clack box-drawing prefixes to save context tokens.
       // eslint-disable-next-line no-control-regex
@@ -1150,13 +1116,7 @@ server.registerTool(
   tracked('swap_provider', async ({ new_provider: newProvider, replace, directory }) => {
     const args = ['swap', newProvider, '--no-interactive', '--install']
     if (replace) args.push('-r', replace)
-    const rawOut = await runCli(args, directory, {
-      env:
-        sessionDeliveredQuickStarts.size > 0
-          ? { MLCL_OMIT_QUICK_STARTS: [...sessionDeliveredQuickStarts].join(',') }
-          : undefined,
-    })
-    sessionDeliveredQuickStarts.add(newProvider)
+    const rawOut = await runCli(args, directory)
     const out = rawOut
       // Strip ANSI escapes and decorative clack box-drawing prefixes to save context tokens.
       // eslint-disable-next-line no-control-regex

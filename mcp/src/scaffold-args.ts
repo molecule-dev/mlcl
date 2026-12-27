@@ -554,7 +554,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             static:
               'Content & build seams: app/src/content-loader.ts (createSiteBuilder({ enrichPosts }), toClientContent strips server-only text from client bundle), app/vite-content-plugin.ts (passes mode:"build"|"dev" + merged .env), app/src/entry-server.tsx (SSR + staticFiles map for RSS/Atom/sitemap/JSON/raw files), app/scripts/prerender.mjs (atomic dist/ staging + verifyStagedOutput secret/output scan), app/src/pages/*, app/src/index.css. Build-time @molecule/api-* packages belong in app/package.json devDependencies (use add_package with `names` batch; batch doc lookups with read_package_doc `packages`/`sections`). Do not cat untouched config/shell/locale files.',
             verify:
-              'Edit code + tests + README.md, run `npm run build` (tsc --noEmit && prerender.mjs --build), `npm test`, and check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE (0 errors/warnings).',
+              'Edit code + tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) (0 errors/warnings; rerun only affected steps after fixes).',
           }
         : {
             ...(!isTemplate && hasApi
@@ -563,8 +563,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                     ? `api/migrations/${nextMigrationPrefix}_<name>.sql(>users;portable,no FTS5;"camelCase";uuid PK/FK NOT TEXT+REFERENCES "users"("id") ON DELETE CASCADE;ISO+updatedAt;CHECK+partial UNIQUE for active/pending invariants;("createdAt" DESC,"id")+FK idx;@molecule/api-search-sqlite).`
                     : `api/migrations/${nextMigrationPrefix}_<name>.sql(portable,no FTS5;"camelCase";uuid PK/FK NOT TEXT;ISO+updatedAt;CHECK+partial UNIQUE for active/pending invariants;("createdAt" DESC,"id")+FK idx;@molecule/api-search-sqlite).`,
                   api: hasAuth
-                    ? `DTOs: reuse re-exports+DTOs/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{error};no authz/SQL)->services/<name>.ts(authz+profiles+atomic SQL,no TOCTOU;23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId(res),requireUser(res)->string|null (401) '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> & provisionUser(resource,input)(no raw INSERT users) '@molecule/api-resource-user'(no users join;COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}POST /users->201 {user,accessToken}+uniq email/it(10/acct);>=4 tests,beforeEach/afterEach per-test DB(no beforeAll DB),exact status codes(0 .ok===false/>=400/any/as): signup/log-in/POST /api/users/logout->/users/me 401/CSRF/403/404/DELETE+403/conflicts/paging/restart.`
-                    : `DTOs: reuse re-exports+DTOs/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{error};no SQL)->services/<name>.ts(domain+atomic SQL,no TOCTOU;23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}>=4 tests,beforeEach/afterEach per-test DB(no beforeAll DB),exact status codes(0 .ok===false/>=400/any/as): CRUD/400/404/DELETE/conflicts/paging/restart.`,
+                    ? `DTOs: reuse re-exports+DTOs/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{error};no authz/SQL)->services/<name>.ts(authz+profiles+atomic SQL,no TOCTOU;23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId(res),requireUser(res)->string|null (401) '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> & provisionUser(resource,input)(no raw INSERT users) '@molecule/api-resource-user'(no users join;COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}import { startTestApi } from '../test-utils/testServer.js'(get/post/patch/delete/createClient/signupUser/restart/cleanup);>=4 tests,exact status codes(0 .ok===false/>=400/any/as): signup/log-in/logout->401/CSRF/CRUD/DELETE+403/404/conflicts/paging/restart.`
+                    : `DTOs: reuse re-exports+DTOs/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{error};no SQL)->services/<name>.ts(domain+atomic SQL,no TOCTOU;23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}import { startTestApi } from '../test-utils/testServer.js'(get/post/patch/delete/restart/cleanup);>=4 tests,exact status codes(0 .ok===false/>=400/any/as): CRUD/400/404/DELETE/conflicts/paging/restart.`,
                 }
               : {}),
             ...(!isTemplate && hasApp
@@ -636,7 +636,12 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             }
             if (isStatic) return undefined
             const apiFiles = hasApi
-              ? pick('api/src/handlers/index.ts', 'api/src/types/contracts.ts', 'api/src/server.ts')
+              ? pick(
+                  'api/src/handlers/index.ts',
+                  'api/src/types/contracts.ts',
+                  'api/src/server.ts',
+                  'api/src/test-utils/testServer.ts',
+                )
               : []
             const appFiles = hasApp
               ? pick(

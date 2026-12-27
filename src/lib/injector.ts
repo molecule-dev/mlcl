@@ -3438,6 +3438,39 @@ export function setup${pascal}(): void {
     }
   }
 
+  const reExportSetup = meta?.appBondSetup as
+    | { exportName?: string; reExport?: boolean; reExportSubpath?: string; componentOnly?: boolean }
+    | undefined
+  const reExportFrom = reExportSetup?.reExportSubpath
+    ? `${pkg.name}${reExportSetup.reExportSubpath}`
+    : pkg.name
+
+  if (
+    reExportSetup?.componentOnly &&
+    reExportSetup.reExport &&
+    reExportSetup.exportName &&
+    bondExports.includes(reExportSetup.exportName)
+  ) {
+    const componentExports = [`export { ${reExportSetup.exportName} } from '${reExportFrom}'`]
+    const propsName = `${reExportSetup.exportName}Props`
+    if (bondExports.includes(propsName)) {
+      componentExports.push(`export type { ${propsName} } from '${reExportFrom}'`)
+    }
+    return `/**
+ * ${pascal} bond setup
+ *
+ * Re-exports ${reExportSetup.exportName} from ${reExportFrom} so pages consume it
+ * through bonds without eagerly bundling the synchronous root provider.
+ */
+
+${componentExports.join('\n')}
+
+export function setup${pascal}(): void {
+  // Component-only bond: no eager root provider registration required.
+}
+`
+  }
+
   // Wrapped as prettier wraps them: three body-parser setters overran the print width.
   const setterImports = importStatement(
     [setter, ...additionalPairs.map((p) => p.setter)],
@@ -3467,18 +3500,16 @@ export function setup${pascal}(): void {
     .map((call) => `  ${call}`)
     .join('\n')
 
-  const reExportSetup = meta?.appBondSetup as
-    { exportName?: string; reExport?: boolean } | undefined
   const bondReExports: string[] = []
   if (
     reExportSetup?.reExport &&
     reExportSetup.exportName &&
     bondExports.includes(reExportSetup.exportName)
   ) {
-    bondReExports.push(`export { ${reExportSetup.exportName} } from '${pkg.name}'`)
+    bondReExports.push(`export { ${reExportSetup.exportName} } from '${reExportFrom}'`)
     const propsName = `${reExportSetup.exportName}Props`
     if (bondExports.includes(propsName)) {
-      bondReExports.push(`export type { ${propsName} } from '${pkg.name}'`)
+      bondReExports.push(`export type { ${propsName} } from '${reExportFrom}'`)
     }
   }
   const bondReExportBlock = bondReExports.length > 0 ? `\n${bondReExports.join('\n')}\n` : ''

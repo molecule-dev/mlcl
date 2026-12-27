@@ -3765,6 +3765,9 @@ export async function createApiProject(
       ...getApiFrameworkDeps(apiFramework).devDeps,
       ...toolchain.shared,
       ...toolchain.api,
+      ...(!runtime && apiFramework === 'express'
+        ? { '@molecule/api-testing': getMoleculeVersion('@molecule/api-testing') }
+        : {}),
       ...runtime?.devDependencies,
     },
     ...(Object.keys(npmOverrides).length > 0 ? { overrides: npmOverrides } : {}),
@@ -3822,6 +3825,13 @@ export async function createApiProject(
     join(projectPath, 'src', 'server.ts'),
     await loadTemplate(runtime?.serverTemplate ?? 'api/server.ts.tpl'),
   )
+  if (!runtime && apiFramework === 'express') {
+    await mkdir(join(projectPath, 'src', 'test-utils'), { recursive: true })
+    await writeFile(
+      join(projectPath, 'src', 'test-utils', 'testServer.ts'),
+      await loadTemplate('api/test-utils/testServer.ts.tpl'),
+    )
+  }
   if (runtime) {
     const settings = join(projectPath, runtime.settingsFile)
     try {

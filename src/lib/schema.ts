@@ -627,6 +627,18 @@ export const MoleculeMetadata = z.object({
         .boolean()
         .optional()
         .describe('Whether bonds/index.js should re-export this for framework templates'),
+      reExportSubpath: z
+        .string()
+        .optional()
+        .describe(
+          'Optional package subpath (e.g. "/lazy") to re-export exportName from instead of the package root, keeping heavy dependencies out of the initial entry chunk.',
+        ),
+      componentOnly: z
+        .boolean()
+        .optional()
+        .describe(
+          'When true with reExport + exportName, generate a component-only bond module that re-exports exportName from reExportSubpath without eagerly importing the root provider.',
+        ),
       generatorType: z
         .enum(['theme', 'i18n', 'http', 'generic'])
         .optional()
@@ -1077,6 +1089,18 @@ export const RegistryEntry = z.object({
         .boolean()
         .optional()
         .describe('Whether bonds/index.js should re-export this for framework templates'),
+      reExportSubpath: z
+        .string()
+        .optional()
+        .describe(
+          'Optional package subpath (e.g. "/lazy") to re-export exportName from instead of the package root, keeping heavy dependencies out of the initial entry chunk.',
+        ),
+      componentOnly: z
+        .boolean()
+        .optional()
+        .describe(
+          'When true with reExport + exportName, generate a component-only bond module that re-exports exportName from reExportSubpath without eagerly importing the root provider.',
+        ),
       generatorType: z
         .enum(['theme', 'i18n', 'http', 'generic'])
         .optional()
