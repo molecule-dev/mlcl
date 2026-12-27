@@ -321,18 +321,22 @@ export async function writeAppLocaleTypes(
       }
     }),
   )
+  const sharedKeysList = [...shared].sort()
+  const bondKeysFile = join(dir, 'bond-keys.generated.d.ts')
+  const bondKeysContents = `// Generated from installed locale bonds by mlcl. Do not edit manually.
+export type SharedBondKeys = ${sharedKeysList.map((key) => JSON.stringify(key)).join(' | ') || 'never'}
+`
+  const nextBondKeys = await formatGeneratedSource(bondKeysContents, bondKeysFile)
+  if (!existsSync(bondKeysFile) || readFileSync(bondKeysFile, 'utf-8') !== nextBondKeys)
+    await writeFile(bondKeysFile, nextBondKeys)
+
   const file = join(dir, 'catalogs.d.ts')
   const contents = `// Generated from the app catalogs and installed locale bonds by mlcl.
 import '${i18n}'
 ${catalogs.flatMap(({ imports }) => imports).join('\n')}
+import type { SharedBondKeys } from './bond-keys.generated.js'
 
 type CatalogKeys<T> = string extends keyof T ? never : Extract<keyof T, string>
-type SharedBondKeys = ${
-    [...shared]
-      .sort()
-      .map((key) => JSON.stringify(key))
-      .join(' | ') || 'never'
-  }
 
 declare module '${i18n}' {
   interface TranslationCatalogs {

@@ -3,12 +3,30 @@ import { escapeHtml } from '@molecule/app-markdown-marked'
 import type { Post } from './content.js'
 import { absoluteUrl, type SiteConfig, withBase } from './site.js'
 
-interface PageShellOptions {
+/** Shared URL/output-path policy consumed by both `render.ts` and `build.ts`. */
+export interface SiteRoutePolicy {
+  /** Relative URL path (ending with `/`) for a post page, e.g. `posts/<slug>/` or `blog/<slug>/`. */
+  postPath: (slug: string) => string
+  /** Relative URL path for a post's raw Markdown copy, e.g. `posts/<slug>.md`. */
+  postMarkdownPath: (slug: string) => string
+  /** Relative URL path (ending with `/`) for a tag archive page, e.g. `tags/<tag>/`. */
+  tagPath: (tag: string) => string
+}
+
+export const DEFAULT_SITE_ROUTES: SiteRoutePolicy = {
+  postPath: (slug) => `posts/${encodeURIComponent(slug)}/`,
+  postMarkdownPath: (slug) => `posts/${encodeURIComponent(slug)}.md`,
+  tagPath: (tag) => `tags/${encodeURIComponent(tag)}/`,
+}
+
+export interface PageShellOptions {
   site: SiteConfig
   title: string
   description: string
   canonicalPath: string
   activeNav?: 'home' | 'tags' | 'about'
+  headExtra?: string
+  bodyEndExtra?: string
   body: string
 }
 
@@ -18,7 +36,8 @@ const THEME_TOGGLE_SCRIPT = `(function(){var btn=document.querySelector('[data-t
 
 /** Render the shared HTML5 document shell for any page on the site. */
 export function renderLayout(options: PageShellOptions): string {
-  const { site, title, description, canonicalPath, activeNav, body } = options
+  const { site, title, description, canonicalPath, activeNav, headExtra, bodyEndExtra, body } =
+    options
   const pageTitle = title === site.title ? site.title : `${title} | ${site.title}`
   const canonical = absoluteUrl(canonicalPath, site.siteUrl, site.basePath)
   const rssHref = withBase('rss.xml', site.basePath)
@@ -42,6 +61,7 @@ export function renderLayout(options: PageShellOptions): string {
   <link rel="alternate" type="application/rss+xml" title="${escapeHtml(site.title)} RSS" href="${escapeHtml(rssHref)}" />
   <link rel="alternate" type="application/atom+xml" title="${escapeHtml(site.title)} Atom" href="${escapeHtml(atomHref)}" />
   <link rel="stylesheet" href="${escapeHtml(cssHref)}" />
+  ${headExtra ?? ''}
   <script>${THEME_INIT_SCRIPT}</script>
 </head>
 <body>
@@ -71,24 +91,33 @@ export function renderLayout(options: PageShellOptions): string {
     </div>
   </footer>
   <script>${THEME_TOGGLE_SCRIPT}</script>
+  ${bodyEndExtra ?? ''}
 </body>
 </html>
 `
 }
 
-function renderTagList(tags: readonly string[], basePath: string): string {
+function renderTagList(
+  tags: readonly string[],
+  basePath: string,
+  routes: SiteRoutePolicy = DEFAULT_SITE_ROUTES,
+): string {
   if (tags.length === 0) return ''
   const links = tags
     .map(
       (tag) =>
-        `<a class="tag-pill" href="${escapeHtml(withBase(`tags/${encodeURIComponent(tag)}/`, basePath))}">#${escapeHtml(tag)}</a>`,
+        `<a class="tag-pill" href="${escapeHtml(withBase(routes.tagPath(tag), basePath))}">#${escapeHtml(tag)}</a>`,
     )
     .join(' ')
   return `<div class="tag-list">${links}</div>`
 }
 
-function renderPostCard(post: Post, basePath: string): string {
-  const href = withBase(`posts/${encodeURIComponent(post.slug)}/`, basePath)
+function renderPostCard(
+  post: Post,
+  basePath: string,
+  routes: SiteRoutePolicy = DEFAULT_SITE_ROUTES,
+): string {
+  const href = withBase(routes.postPath(post.slug), basePath)
   return `<article class="post-card">
     <h2 class="post-card-title"><a href="${escapeHtml(href)}">${escapeHtml(post.title)}</a></h2>
     <p class="post-meta">
@@ -96,7 +125,7 @@ function renderPostCard(post: Post, basePath: string): string {
       <span>${post.readingMinutes} min read</span>
     </p>
     <p class="post-excerpt">${escapeHtml(post.description)}</p>
-    ${renderTagList(post.tags, basePath)}
+    ${renderTagList(post.tags, basePath, routes)}
   </article>`
 }
 
@@ -106,11 +135,12 @@ export function renderHomePage(
   posts: readonly Post[],
   pageNumber: number,
   totalPages: number,
+  routes: SiteRoutePolicy = DEFAULT_SITE_ROUTES,
 ): string {
   const canonicalPath = pageNumber === 1 ? '' : `page/${pageNumber}/`
   const listHtml =
     posts.length > 0
-      ? `<section class="post-list">${posts.map((p) => renderPostCard(p, site.basePath)).join('\n')}</section>`
+      ? `<section class="post-list">${posts.map((p) => renderPostCard(p, site.basePath, routes)).join('\n')}</section>`
       : '<p class="empty-state">No posts published yet.</p>'
 
   const prevHref =
@@ -143,11 +173,12 @@ export function renderHomePage(
   })
 }
 
-/** Render an individual post page (`/posts/<slug>/`). */
+/** Render an individual post page. */
 export function renderPostPage(
   site: SiteConfig,
   post: Post,
   neighbors: { newer?: Post; older?: Post } = {},
+  routes: SiteRoutePolicy = DEFAULT_SITE_ROUTES,
 ): string {
   const tocHtml =
     post.toc.length >= 2
@@ -167,12 +198,12 @@ export function renderPostPage(
       ? `<nav class="post-pager" aria-label="Adjacent posts">
           ${
             neighbors.newer
-              ? `<a href="${escapeHtml(withBase(`posts/${encodeURIComponent(neighbors.newer.slug)}/`, site.basePath))}">Newer: ${escapeHtml(neighbors.newer.title)}</a>`
+              ? `<a href="${escapeHtml(withBase(routes.postPath(neighbors.newer.slug), site.basePath))}">Newer: ${escapeHtml(neighbors.newer.title)}</a>`
               : '<span></span>'
           }
           ${
             neighbors.older
-              ? `<a href="${escapeHtml(withBase(`posts/${encodeURIComponent(neighbors.older.slug)}/`, site.basePath))}">Older: ${escapeHtml(neighbors.older.title)}</a>`
+              ? `<a href="${escapeHtml(withBase(routes.postPath(neighbors.older.slug), site.basePath))}">Older: ${escapeHtml(neighbors.older.title)}</a>`
               : '<span></span>'
           }
         </nav>`
@@ -182,7 +213,7 @@ export function renderPostPage(
     site,
     title: post.title,
     description: post.description,
-    canonicalPath: `posts/${encodeURIComponent(post.slug)}/`,
+    canonicalPath: routes.postPath(post.slug),
     activeNav: 'home',
     body: `<article class="prose">
       <header class="post-header">
@@ -190,9 +221,9 @@ export function renderPostPage(
         <p class="post-meta">
           <time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>
           <span>${post.readingMinutes} min read</span>
-          <a href="${escapeHtml(withBase(`posts/${encodeURIComponent(post.slug)}.md`, site.basePath))}">Markdown</a>
+          <a href="${escapeHtml(withBase(routes.postMarkdownPath(post.slug), site.basePath))}">Markdown</a>
         </p>
-        ${renderTagList(post.tags, site.basePath)}
+        ${renderTagList(post.tags, site.basePath, routes)}
       </header>
       ${tocHtml}
       <div class="post-body">${post.html}</div>
@@ -202,11 +233,15 @@ export function renderPostPage(
 }
 
 /** Render the tags directory page (`/tags/`). */
-export function renderTagsPage(site: SiteConfig, tags: Map<string, Post[]>): string {
+export function renderTagsPage(
+  site: SiteConfig,
+  tags: Map<string, Post[]>,
+  routes: SiteRoutePolicy = DEFAULT_SITE_ROUTES,
+): string {
   const items = [...tags.entries()]
     .map(
       ([tag, list]) =>
-        `<li><a class="tag-pill" href="${escapeHtml(withBase(`tags/${encodeURIComponent(tag)}/`, site.basePath))}">#${escapeHtml(tag)} (${list.length})</a></li>`,
+        `<li><a class="tag-pill" href="${escapeHtml(withBase(routes.tagPath(tag), basePathOf(site)))}">#${escapeHtml(tag)} (${list.length})</a></li>`,
     )
     .join('\n')
 
@@ -223,18 +258,27 @@ export function renderTagsPage(site: SiteConfig, tags: Map<string, Post[]>): str
   })
 }
 
-/** Render a single tag archive page (`/tags/<tag>/`). */
-export function renderTagPage(site: SiteConfig, tag: string, posts: readonly Post[]): string {
+function basePathOf(site: SiteConfig): string {
+  return site.basePath
+}
+
+/** Render a single tag archive page. */
+export function renderTagPage(
+  site: SiteConfig,
+  tag: string,
+  posts: readonly Post[],
+  routes: SiteRoutePolicy = DEFAULT_SITE_ROUTES,
+): string {
   return renderLayout({
     site,
     title: `Tag: #${tag}`,
     description: `Posts tagged #${tag} on ${site.title}.`,
-    canonicalPath: `tags/${encodeURIComponent(tag)}/`,
+    canonicalPath: routes.tagPath(tag),
     activeNav: 'tags',
     body: `<section>
       <h1>#${escapeHtml(tag)}</h1>
       <p><a href="${escapeHtml(withBase('tags/', site.basePath))}">All tags</a></p>
-      <div class="post-list">${posts.map((p) => renderPostCard(p, site.basePath)).join('\n')}</div>
+      <div class="post-list">${posts.map((p) => renderPostCard(p, site.basePath, routes)).join('\n')}</div>
     </section>`,
   })
 }

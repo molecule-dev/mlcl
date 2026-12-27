@@ -435,6 +435,24 @@ describe('compactScaffoldResult', () => {
       expect(out.appResources).toEqual({
         'articles.ts': ['Article', 'useArticles', 'useArticlesPage', 'createArticle'],
       })
+      writeFileSync(
+        join(resDir, 'comments.ts'),
+        'export async function createComment(body: string): Promise<Comment> { return {} as Comment }\n',
+      )
+      const typedOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            path: dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+          }),
+        ),
+      ) as { appResources?: Record<string, string[]> }
+      expect(typedOut.appResources?.['comments.ts']).toEqual([
+        'createComment(body: string): Promise<Comment>',
+      ])
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

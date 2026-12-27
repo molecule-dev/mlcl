@@ -609,4 +609,60 @@ describe('search capability and symbol relevance', () => {
       '@molecule/app-margin-notes-html',
     )
   })
+
+  it('does not let short tokens like ide match provider or promote unrelated molecule-vendor packages', () => {
+    const hits = names(
+      'transcript parse Claude Code export Codex CLI Markdown Molecule IDE transcript provenance paragraph attribution',
+    ).slice(0, 6)
+    expect(hits).not.toContain('@molecule/app-icons-molecule')
+    expect(hits).not.toContain('@molecule/api-image-molecule')
+    expect(hits).not.toContain('@molecule/api-pdf-molecule')
+    expect(hits.slice(0, 4)).toContain('@molecule/api-agent-transcript-claude-code')
+    expect(hits.slice(0, 4)).toContain('@molecule/api-agent-transcript-molecule-ide')
+  })
+
+  it('keeps URLs inside quoted strings intact in trimQuickStart and never emits incomplete JSX or import-only snippets', async () => {
+    const { trimQuickStart } = await import('../package-search.js')
+    const urlSnippet = [
+      "import { parseMarkdownBlocks } from '@molecule/app-markdown-marked'",
+      "const doc = parseMarkdownBlocks('## Intro\\n\\nSee [docs][ref].\\n\\n[ref]: https://example.com')",
+      '// trailing extra commentary ' + 'x'.repeat(700),
+    ].join('\n')
+    const trimmed = trimQuickStart(urlSnippet, 220)
+    expect(trimmed).toContain("parseMarkdownBlocks('## Intro")
+    // A single unclosed multi-line block larger than maxChars is omitted rather than broken.
+    const giantSingleBlock = 'const cfg = {\n' + '  a: 1,\n'.repeat(120) + '}'
+    expect(trimQuickStart(giantSingleBlock, 120)).toBe('')
+    // Unclosed multi-line JSX opening tag must not be emitted broken.
+    const brokenJsx = [
+      "import { TraceWaterfall } from '@molecule/app-trace-waterfall-react'",
+      'export function Demo() {',
+      '  return (',
+      '    <TraceWaterfall',
+      '      spans={spans}',
+      '      selectedId={id}',
+      '    />',
+      '  )',
+      '}',
+      '// extra ' + 'x'.repeat(700),
+    ].join('\n')
+    const jsxOut = trimQuickStart(brokenJsx, 120)
+    expect(jsxOut).not.toContain('<TraceWaterfall')
+    // Import-only truncation must return empty string.
+    const importOnly = [
+      "import { a, b } from '@molecule/app-http'",
+      'const huge = {\n' + '  k: 1,\n'.repeat(100) + '}',
+    ].join('\n')
+    expect(trimQuickStart(importOnly, 90)).toBe('')
+  })
+
+  it('preserves ordinary query winners (XML feeds, SQL, stripe billing, logs)', () => {
+    expect(names('XML feeds')[0]).toBe('@molecule/api-sitemap-xml')
+    expect(names('SQL')[0]).toBe('@molecule/api-database-sqlite')
+    expect(names('stripe billing')[0]).toBe('@molecule/api-payments-stripe')
+    expect(names('logs').slice(0, 2).sort()).toEqual([
+      '@molecule/api-logger',
+      '@molecule/app-logger',
+    ])
+  })
 })

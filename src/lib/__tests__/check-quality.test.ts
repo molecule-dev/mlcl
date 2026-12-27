@@ -2205,4 +2205,55 @@ describe('envExampleLines & server log path', () => {
     const res = runStaticQualityChecks(root, join(root, 'api'))
     expect(res.errors.some((e) => e.includes('api/src/types/contracts.ts is unused'))).toBe(false)
   })
+
+  it('flags shared beforeAll() DB setup on the first check even with 2-3 API tests', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/handlers/posts.ts': "import { Router } from 'express'\nexport const r = Router()\n",
+      'api/src/__tests__/api.test.ts': `
+        import { beforeAll, it, expect } from 'vitest'
+        beforeAll(async () => { await create(0) })
+        it('a', async () => { const res = await fetch('/api/posts'); expect(res.status).toBe(200) })
+        it('b', async () => { const res = await fetch('/api/posts'); expect(res.status).toBe(200) })
+        it('c', async () => { const res = await fetch('/api/posts'); expect(res.status).toBe(200) })
+      `,
+    })
+    const res = runStaticQualityChecks(root, join(root, 'api'))
+    expect(res.errors.some((e) => e.includes('shares one beforeAll() database/server'))).toBe(true)
+  })
+
+  it('recognizes routed helper calls like open("/route") wrapping initialEntries in UI route coverage', () => {
+    const root = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '1.0.0' },
+      }),
+      'app/src/pages/Home.tsx': 'export function Home() { return <section /> }\n',
+      'app/src/pages/ArticleDetail.tsx': 'export function ArticleDetail() { return <section /> }\n',
+      'app/src/pages/Editor.tsx': 'export function Editor() { return <section /> }\n',
+      'app/src/pages/Tags.tsx': 'export function Tags() { return <section /> }\n',
+      'app/src/pages/Search.tsx': 'export function Search() { return <section /> }\n',
+      'app/src/__tests__/app.test.tsx': `
+        import { it, expect } from 'vitest'
+        import { MemoryRouter } from '@molecule/app-routing-react-router'
+        import { App } from '../App.js'
+        import { renderApp } from '../test-utils/renderApp.js'
+        async function open(path: string) {
+          return renderApp(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+        }
+        it('a', async () => { await open('/articles/hello'); expect(1).toBe(1) })
+        it('b', async () => { await open('/editor'); expect(1).toBe(1) })
+        it('c', async () => { await open('/tags'); expect(1).toBe(1) })
+        it('d', async () => { await open('/search'); expect(1).toBe(1) })
+      `,
+    })
+    const res = runStaticQualityChecks(root, join(root, 'app'))
+    expect(res.errors.some((e) => e.includes('Frontend unit tests cover only'))).toBe(false)
+  })
 })

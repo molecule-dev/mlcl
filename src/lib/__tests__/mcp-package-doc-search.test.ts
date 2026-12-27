@@ -344,4 +344,38 @@ describe('read_package_doc MCP search consumers', () => {
       }
     }
   })
+
+  it('prioritizes exact symbol declarations without truncating >2KB interfaces and never false-negatives on truncated hits', () => {
+    const longProps =
+      'export interface AppHeaderProps {\n' +
+      Array.from({ length: 60 }, (_, i) => `  headerPropertyName${i}?: string | undefined;\n`).join(
+        '',
+      ) +
+      '  navigation?: AppHeaderNavigation;\n}\n' +
+      'export interface AppHeaderNavigation {\n  label?: string;\n  links?: Record<string, { children?: string }>;\n}\n'
+    expect(longProps.length).toBeGreaterThan(2200)
+    const result = searchPackageDoc(
+      '',
+      ['AppHeaderProps', 'AppHeaderNavigation', 'children'],
+      [{ path: 'dist/AppHeader.d.ts', text: longProps }],
+    )
+    expect(result.doc).toContain('navigation?: AppHeaderNavigation;')
+    expect(result.doc).not.toContain('declaration truncated')
+    // AppHeaderNavigation is referenced rather than repeated verbatim under "children".
+    expect(result.doc.match(/export interface AppHeaderNavigation/g)).toHaveLength(1)
+    expect(result.doc).toContain('already shown above under "AppHeaderNavigation"')
+
+    // A huge 110-field interface truncated under field0 must NOT return "No matches" for DeviceOptions or tailOnly.
+    const huge =
+      'export interface DeviceOptions {\n' +
+      Array.from({ length: 110 }, (_, i) => `  field${i}?: string;\n`).join('') +
+      '  tailOnly?: boolean;\n}\n'
+    const hugeRes = searchPackageDoc(
+      '',
+      ['field0', 'DeviceOptions', 'tailOnly'],
+      [{ path: 'dist/device.d.ts', text: huge }],
+    )
+    expect(hugeRes.doc).not.toContain('No matches')
+    expect(hugeRes.doc).toContain('tailOnly?: boolean;')
+  })
 })

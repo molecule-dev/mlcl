@@ -367,8 +367,13 @@ export const strings: Record<string, string> = { ...authLocales, ...fileUploadLo
     expect(refreshed).not.toContain('@molecule/app-locales-file-upload')
 
     const catalogs = readFileSync(join(dir, 'app', 'src', 'locales', 'catalogs.d.ts'), 'utf8')
-    expect(catalogs).toContain("'auth.login'")
-    expect(catalogs).not.toContain('upload.drop')
+    const bondKeys = readFileSync(
+      join(dir, 'app', 'src', 'locales', 'bond-keys.generated.d.ts'),
+      'utf8',
+    )
+    expect(catalogs).toContain("import type { SharedBondKeys } from './bond-keys.generated.js'")
+    expect(bondKeys).toContain("'auth.login'")
+    expect(bondKeys).not.toContain('upload.drop')
   })
 
   it('falls back to AST-pruning app/src/locales/packages.en.ts when node_modules is absent', async () => {

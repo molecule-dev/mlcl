@@ -69,11 +69,21 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(existsSync(join(dir, 'src', 'site.ts'))).toBe(true)
     expect(existsSync(join(dir, 'src', 'content.ts'))).toBe(true)
     expect(existsSync(join(dir, 'src', 'render.ts'))).toBe(true)
+    expect(existsSync(join(dir, 'src', 'site-hooks.ts'))).toBe(true)
     expect(existsSync(join(dir, 'src', 'build.ts'))).toBe(true)
     expect(existsSync(join(dir, 'src', 'dev.ts'))).toBe(true)
     expect(existsSync(join(dir, 'public', 'site.css'))).toBe(true)
     expect(existsSync(join(dir, 'posts', 'welcome.md'))).toBe(true)
     expect(existsSync(join(dir, 'src', '__tests__', 'build.test.ts'))).toBe(true)
+
+    const buildTs = readFileSync(join(dir, 'src', 'build.ts'), 'utf8')
+    expect(buildTs).toContain('routes?: Partial<SiteRoutePolicy>')
+    expect(buildTs).toContain('renderPost?:')
+    expect(buildTs).toContain('validateDist?:')
+    expect(buildTs).toContain('.dist-backup-')
+    const devTs = readFileSync(join(dir, 'src', 'dev.ts'), 'utf8')
+    expect(devTs).toContain('runSerializedRebuild')
+    expect(devTs).toContain('siteHooks.watchDirs')
 
     // Compact static-node AGENTS.md and README.md.
     const agentsMd = readFileSync(join(dir, 'AGENTS.md'), 'utf8')

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,12 +14,14 @@ import { provider as xmlSitemapProvider } from '@molecule/api-sitemap-xml'
 
 import { collectTags, loadPosts, paginate, type Post } from './content.js'
 import {
+  DEFAULT_SITE_ROUTES,
   renderAboutPage,
   renderHomePage,
   renderNotFoundPage,
   renderPostPage,
   renderTagPage,
   renderTagsPage,
+  type SiteRoutePolicy,
 } from './render.js'
 import {
   absoluteUrl,
@@ -28,16 +31,34 @@ import {
 } from './site.js'
 import { siteHooks } from './site-hooks.js'
 
-/** Optional hooks to enrich posts or emit extra static files without rewriting {@link buildSite}. */
+/** Optional hooks to customize routes, rendering, extra outputs, watched dirs, and validation without rewriting {@link buildSite}. */
 export interface BuildSiteHooks {
+  /** Override URL/output path templates (`postPath`, `postMarkdownPath`, `tagPath`). */
+  routes?: Partial<SiteRoutePolicy>
   /** Transform or augment parsed posts before rendering HTML, feeds, and indexes. */
   enrichPosts?: (posts: Post[], site: SiteConfig) => Promise<Post[]> | Post[]
+  /** Override individual post HTML rendering while keeping feeds, sitemap, and staging intact. */
+  renderPost?: (ctx: {
+    site: SiteConfig
+    post: Post
+    neighbors: { newer?: Post; older?: Post }
+    routes: SiteRoutePolicy
+    defaultRender: () => string
+  }) => Promise<string> | string
   /** Emit additional files into staging (`relPath -> content`, e.g. `posts/<slug>/provenance.json`). */
   extraFiles?: (ctx: {
     site: SiteConfig
     posts: readonly Post[]
     tags: ReadonlyMap<string, Post[]>
+    routes: SiteRoutePolicy
   }) => Promise<Record<string, string>> | Record<string, string>
+  /** Additional directories for `src/dev.ts` to watch for rebuilds (e.g. transcripts/data). */
+  watchDirs?: (site: SiteConfig) => string[]
+  /** Optional custom validation run on the staging directory before atomic swap into `dist/`. */
+  validateDist?: (
+    stagingDir: string,
+    ctx: { site: SiteConfig; posts: readonly Post[]; tags: ReadonlyMap<string, Post[]> },
+  ) => Promise<void> | void
 }
 
 /** Summary returned by {@link buildSite}. */
@@ -55,8 +76,22 @@ const SECRET_PATTERNS: readonly RegExp[] = [
   /\bAKIA[0-9A-Z]{16}\b/,
 ]
 
-async function writeTextFile(outDir: string, relPath: string, content: string): Promise<void> {
-  const fullPath = join(outDir, relPath)
+async function writeTextFile(
+  outDir: string,
+  relPath: string,
+  content: string,
+  written: Set<string>,
+): Promise<void> {
+  const normalized = relPath.replace(/\\/g, '/').replace(/^\/+/, '')
+  const root = resolve(outDir)
+  const fullPath = resolve(root, normalized)
+  if (fullPath !== root && !fullPath.startsWith(`${root}/`)) {
+    throw new Error(`Refusing to write static output outside staging directory: ${relPath}`)
+  }
+  if (written.has(fullPath)) {
+    throw new Error(`Duplicate static output path collision: ${normalized}`)
+  }
+  written.add(fullPath)
   await mkdir(dirname(fullPath), { recursive: true })
   await writeFile(fullPath, content, 'utf8')
 }
@@ -94,6 +129,7 @@ function buildLlmsTxt(
   siteUrl: string,
   basePath: string,
   posts: readonly Post[],
+  routes: SiteRoutePolicy,
 ): string {
   const lines = [
     `# ${title}`,
@@ -104,22 +140,28 @@ function buildLlmsTxt(
     '',
     ...posts.map(
       (post) =>
-        `- [${post.title}](${absoluteUrl(`posts/${encodeURIComponent(post.slug)}.md`, siteUrl, basePath)}): ${post.description}`,
+        `- [${post.title}](${absoluteUrl(routes.postMarkdownPath(post.slug), siteUrl, basePath)}): ${post.description}`,
     ),
     '',
   ]
   return lines.join('\n')
 }
 
+function toIndexRelPath(urlPath: string): string {
+  const trimmed = urlPath.replace(/^\/+/, '').replace(/\/+$/, '')
+  return trimmed ? `${trimmed}/index.html` : 'index.html'
+}
+
 /**
  * Build the complete static site atomically into `dist/` (or `overrides.outDir`).
- * Uses a staging directory so a failed build never leaves partial output behind.
+ * Uses a staging directory and rollback-safe swap so a failed build never loses previous output.
  */
 export async function buildSite(
   overrides: SiteConfigOverrides = {},
   hooks: BuildSiteHooks = {},
 ): Promise<BuildSummary> {
   const site = resolveSiteConfig(overrides)
+  const routes: SiteRoutePolicy = { ...DEFAULT_SITE_ROUTES, ...hooks.routes }
   const loadedPosts = await loadPosts(site.postsDir)
   const posts = hooks.enrichPosts ? await hooks.enrichPosts(loadedPosts, site) : loadedPosts
   const tags = collectTags(posts)
@@ -131,6 +173,9 @@ export async function buildSite(
   )
   await rm(stagingDir, { recursive: true, force: true })
   await mkdir(stagingDir, { recursive: true })
+  const written = new Set<string>()
+  const emit = (relPath: string, content: string): Promise<void> =>
+    writeTextFile(stagingDir, relPath, content, written)
 
   try {
     // Static public assets
@@ -144,7 +189,7 @@ export async function buildSite(
     for (let i = 0; i < pages.length; i++) {
       const pageNum = i + 1
       const rel = pageNum === 1 ? 'index.html' : `page/${pageNum}/index.html`
-      await writeTextFile(stagingDir, rel, renderHomePage(site, pages[i]!, pageNum, pages.length))
+      await emit(rel, renderHomePage(site, pages[i]!, pageNum, pages.length, routes))
     }
 
     // Post HTML pages and raw Markdown copies
@@ -154,25 +199,27 @@ export async function buildSite(
         newer: i > 0 ? posts[i - 1] : undefined,
         older: i + 1 < posts.length ? posts[i + 1] : undefined,
       }
-      await writeTextFile(
-        stagingDir,
-        `posts/${post.slug}/index.html`,
-        renderPostPage(site, post, neighbors),
+      const defaultRender = (): string => renderPostPage(site, post, neighbors, routes)
+      const html = hooks.renderPost
+        ? await hooks.renderPost({ site, post, neighbors, routes, defaultRender })
+        : defaultRender()
+      await emit(toIndexRelPath(decodeURIComponent(routes.postPath(post.slug))), html)
+      await emit(
+        decodeURIComponent(routes.postMarkdownPath(post.slug)).replace(/^\/+/, ''),
+        post.rawMarkdown,
       )
-      await writeTextFile(stagingDir, `posts/${post.slug}.md`, post.rawMarkdown)
     }
 
     // Tags, About, and 404
-    await writeTextFile(stagingDir, 'tags/index.html', renderTagsPage(site, tags))
+    await emit('tags/index.html', renderTagsPage(site, tags, routes))
     for (const [tag, tagPosts] of tags) {
-      await writeTextFile(
-        stagingDir,
-        `tags/${tag}/index.html`,
-        renderTagPage(site, tag, tagPosts),
+      await emit(
+        toIndexRelPath(decodeURIComponent(routes.tagPath(tag))),
+        renderTagPage(site, tag, tagPosts, routes),
       )
     }
-    await writeTextFile(stagingDir, 'about/index.html', renderAboutPage(site))
-    await writeTextFile(stagingDir, '404.html', renderNotFoundPage(site))
+    await emit('about/index.html', renderAboutPage(site))
+    await emit('404.html', renderNotFoundPage(site))
 
     // Feeds and Sitemap via @molecule/api-sitemap + @molecule/api-sitemap-xml
     setSitemapProvider(xmlSitemapProvider)
@@ -182,7 +229,7 @@ export async function buildSite(
     addUrl({ loc: absoluteUrl('tags/', site.siteUrl, site.basePath), changefreq: 'weekly' })
     for (const post of posts) {
       addUrl({
-        loc: absoluteUrl(`posts/${encodeURIComponent(post.slug)}/`, site.siteUrl, site.basePath),
+        loc: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
         lastmod: post.date || undefined,
         changefreq: 'monthly',
         priority: 0.8,
@@ -190,13 +237,13 @@ export async function buildSite(
     }
     for (const tag of tags.keys()) {
       addUrl({
-        loc: absoluteUrl(`tags/${encodeURIComponent(tag)}/`, site.siteUrl, site.basePath),
+        loc: absoluteUrl(routes.tagPath(tag), site.siteUrl, site.basePath),
         changefreq: 'weekly',
         priority: 0.5,
       })
     }
     const sitemapXml = await generateSitemap()
-    await writeTextFile(stagingDir, 'sitemap.xml', sitemapXml)
+    await emit('sitemap.xml', sitemapXml)
 
     const rssXml = await buildRssFeed({
       title: site.title,
@@ -206,12 +253,12 @@ export async function buildSite(
       items: posts.map((post) => ({
         title: post.title,
         description: post.description,
-        link: absoluteUrl(`posts/${encodeURIComponent(post.slug)}/`, site.siteUrl, site.basePath),
+        link: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
         pubDate: post.date || undefined,
         categories: post.tags,
       })),
     })
-    await writeTextFile(stagingDir, 'rss.xml', rssXml)
+    await emit('rss.xml', rssXml)
 
     const atomXml = await buildAtomFeed({
       title: site.title,
@@ -221,23 +268,21 @@ export async function buildSite(
       updated: posts[0]?.date || undefined,
       entries: posts.map((post) => ({
         title: post.title,
-        link: absoluteUrl(`posts/${encodeURIComponent(post.slug)}/`, site.siteUrl, site.basePath),
+        link: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
         updated: post.date || undefined,
         summary: post.description,
         content: post.html,
         categories: post.tags,
       })),
     })
-    await writeTextFile(stagingDir, 'atom.xml', atomXml)
+    await emit('atom.xml', atomXml)
 
     // Machine-readable indexes
-    await writeTextFile(
-      stagingDir,
+    await emit(
       'llms.txt',
-      buildLlmsTxt(site.title, site.description, site.siteUrl, site.basePath, posts),
+      buildLlmsTxt(site.title, site.description, site.siteUrl, site.basePath, posts, routes),
     )
-    await writeTextFile(
-      stagingDir,
+    await emit(
       'posts.json',
       JSON.stringify(
         posts.map((post) => ({
@@ -247,7 +292,7 @@ export async function buildSite(
           description: post.description,
           tags: post.tags,
           readingMinutes: post.readingMinutes,
-          url: absoluteUrl(`posts/${encodeURIComponent(post.slug)}/`, site.siteUrl, site.basePath),
+          url: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
         })),
         null,
         2,
@@ -255,16 +300,46 @@ export async function buildSite(
     )
 
     if (hooks.extraFiles) {
-      const extras = await hooks.extraFiles({ site, posts, tags })
+      const extras = await hooks.extraFiles({ site, posts, tags, routes })
       for (const [relPath, content] of Object.entries(extras)) {
-        await writeTextFile(stagingDir, relPath, content)
+        await emit(relPath, content)
       }
     }
 
     const fileCount = await verifyStagedOutput(stagingDir)
+    if (hooks.validateDist) {
+      await hooks.validateDist(stagingDir, { site, posts, tags })
+    }
 
-    await rm(site.outDir, { recursive: true, force: true })
-    await rename(stagingDir, site.outDir)
+    // Staged swap with backup recovery: preserve previous output until the new directory is moved in.
+    const backupDir = join(
+      dirname(site.outDir),
+      `.dist-backup-${process.pid}-${Date.now().toString(36)}`,
+    )
+    const hadPrevious = existsSync(site.outDir)
+    if (hadPrevious) {
+      await rm(backupDir, { recursive: true, force: true })
+      await rename(site.outDir, backupDir)
+    }
+    try {
+      await rename(stagingDir, site.outDir)
+    } catch (swapError) {
+      if (hadPrevious && existsSync(backupDir)) {
+        try {
+          await rename(backupDir, site.outDir)
+        } catch (rollbackError) {
+          throw new Error(
+            `Swap failed (${swapError instanceof Error ? swapError.message : String(swapError)}) and rollback failed (${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)})`,
+          )
+        }
+      }
+      throw swapError
+    }
+    if (hadPrevious) {
+      await rm(backupDir, { recursive: true, force: true }).catch(() => {
+        // Best-effort cleanup after successful publication.
+      })
+    }
 
     return {
       outDir: site.outDir,

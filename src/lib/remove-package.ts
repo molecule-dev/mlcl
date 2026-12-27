@@ -738,7 +738,9 @@ export function planPackageRemoval(
       for (const entry of readdirSync(localesDir, { withFileTypes: true })) {
         if (
           entry.isFile() &&
-          /^(?:packages\.[^/]+\.[cm]?[jt]s|catalogs\.d\.ts)$/i.test(entry.name)
+          /^(?:packages\.[^/]+\.[cm]?[jt]s|(?:catalogs|bond-keys\.generated)\.d\.ts)$/i.test(
+            entry.name,
+          )
         ) {
           appLocaleFilesToRefresh.push(join(localesDir, entry.name))
         }

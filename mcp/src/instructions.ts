@@ -38,7 +38,7 @@ export const LIST_TEMPLATES_SLUG_DESCRIPTION =
   'Template slug: return its catalog (data model, API handlers, screens) to judge whether it fits'
 
 const WHEN = [
-  'Molecule (molecule.dev) provides uniform, snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Every bond follows the same pattern (`setProvider(provider)` or `createProvider(config)` -> call the core interface) and works as its name/exports imply. Trust `search_packages` (`exports` + `quickStart`) and compose packages directly without auditing READMEs; dig deeper only if `tsc` or tests hit a surprise.',
+  'Molecule (molecule.dev) provides uniform, snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Every bond follows the same pattern (`setProvider(provider)` or `createProvider(config)` -> call the core interface) and works as its name/exports imply. Trust `search_packages` (`exports` + `quickStart`) and compose packages directly without auditing READMEs; call `read_package_doc` whenever a specific signature is missing.',
 ]
 
 const ADD =
@@ -48,7 +48,7 @@ const GAPS = `- Gaps: when \`search_packages\` has no fit for a reusable package
 
 const LOCAL_BASE = [
   ...WHEN,
-  `- Packages: \`search_packages\` (\`limit: 6\`; hits carry \`exports\` + Quick Starts, usually enough to code directly); \`add_package\` (\`names\` batch/\`name\`/\`query\`) installs, wires & prints Quick Starts/types; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (\`packages\`/\`sections\`/\`search\`) ONLY if \`tsc\` or tests hit a missing signature. ${ADD}`,
+  `- Packages: \`search_packages\` (\`queries\` batch up to 6 or \`query\`, \`limit: 6\`; hits carry \`exports\` + Quick Starts, usually enough to code directly); \`add_package\` (\`names\` batch/\`name\`/\`query\`) installs, wires & prints Quick Starts/types; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (\`packages\`/\`sections\`/\`search\`) whenever a specific signature is missing. ${ADD}`,
   '- New app: call `scaffold_project` (`name: "."`) right away. For static sites with no React SPA, pass `type: "static", framework: "none"` (lean 1-workspace Node + HTML/CSS generator). For local SQLite full-stack apps, pass `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (if auth), `@molecule/api-search-sqlite` (if searchable), plus matching `@molecule/*` packages (`framework: "react"`). Use `list_templates` (`query`) only when a flagship template covers the core of the request. Trust `scaffold_project` (`mountedRoutes`, `resourceModels`, `editPoints`) and code directly without reading untouched scaffold files or installed dependencies; verify ONCE with `check_project`.',
   GAPS,
 ]
@@ -60,7 +60,7 @@ const LOCAL_COMPACT = [
 
 const HOSTED = [
   ...WHEN,
-  `- Packages: \`search_packages\` compares (top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (batch with \`packages\`/\`sections\`, or \`search\`) only if a compiler or test error names a missing signature. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\`, swap via \`${CLI_COMMAND} swap\`, remove unused via \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
+  `- Packages: \`search_packages\` compares (\`queries\` batch up to 6 or \`query\`; top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (batch with \`packages\`/\`sections\`, or \`search\`) whenever a specific signature is missing. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\`, swap via \`${CLI_COMMAND} swap\`, remove unused via \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
   `- New app: \`list_templates\` with \`query\` (at most 1-2 \`slug\`s); use a template only when it covers the core of the request, otherwise \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (or \`--template <slug>\`). Full rules: \`molecule://conventions\`.`,
   GAPS,
 ]

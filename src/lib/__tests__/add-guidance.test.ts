@@ -204,4 +204,20 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
     )
     expect(lines.at(-1)).toBe('The rest of its API: npx mlcl docs @molecule/api-uploads')
   })
+
+  it('omits only the duplicate Quick Start while preserving unique declarations when omitQuickStart is true', async () => {
+    await withInstalled((project) => {
+      const registry = registryWith({ '@molecule/api-uploads': QUICK_START })
+      registry.packages['@molecule/api-uploads']!.exports = EXPORTS
+      const declarations = addedDeclarations('@molecule/api-uploads-filesystem', project, registry)
+      const lines = plain(
+        afterAddGuidance('@molecule/api-uploads-filesystem', [], registry, declarations, {
+          omitQuickStart: true,
+        }),
+      )
+      expect(lines.join('\n')).not.toContain('Quick Start shows:')
+      expect(lines.join('\n')).toContain('@molecule/api-uploads declarations:')
+      expect(lines.join('\n')).toContain('filename: string;')
+    })
+  })
 })

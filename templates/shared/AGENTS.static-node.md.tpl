@@ -7,7 +7,7 @@ This static site generator was scaffolded with [mlcl](https://molecule.dev) (`--
 ## The Molecule way
 
 - **Snap-together packages**: every `@molecule/*` bond follows one pattern (`setProvider(provider)` or `createProvider(config)` -> call the core interface). Content parsing uses `@molecule/api-content` + `@molecule/api-content-markdown`, Markdown rendering uses `@molecule/app-markdown` + `@molecule/app-markdown-marked`, and feeds/sitemap use `@molecule/api-sitemap` + `@molecule/api-sitemap-xml`.
-- **Adding capabilities**: batch all needed packages in ONE `add_package({ names })` (or `{{CLI_COMMAND}} add ... --inject`) call after searching (`search_packages` with `limit: 6`). `add_package` auto-declares each provider's core interface + peers and prints Quick Starts and TypeScript declarations; call `read_package_doc` (`packages`/`sections`) only if `tsc` or tests hit a missing signature.
+- **Adding capabilities**: batch up to 6 capability queries in ONE `search_packages({ queries: [...] })` call, then batch all needed packages in ONE `add_package({ names })` (or `{{CLI_COMMAND}} add ... --inject`) call. `add_package` auto-declares each provider's core interface + peers and prints Quick Starts and TypeScript declarations; call `read_package_doc` (`packages`/`search`/`sections`) whenever a specific signature is missing instead of reading `node_modules/` directly.
 
 ## Project layout
 
@@ -16,13 +16,14 @@ This static site generator was scaffolded with [mlcl](https://molecule.dev) (`--
 - `src/site.ts`: Site config, `.env` loader, `BASE_PATH`, `SITE_URL`, `withBase`, `absoluteUrl`.
 - `src/content.ts`: Bond wiring + post loading, Markdown rendering, tag grouping, pagination.
 - `src/render.ts`: Semantic HTML5 templates (`renderLayout`, home, post, tags, about, 404).
-- `src/build.ts`: Atomic staging build into `dist/` with secret/empty-HTML verification + RSS/Atom/sitemap/`llms.txt`/`posts.json`.
-- `src/dev.ts`: Local HTTP preview server (`127.0.0.1:4173`) with `BASE_PATH` support and live rebuild on edits.
+- `src/site-hooks.ts`: Typed customization hooks (`routes?: { postPath, postMarkdownPath, tagPath }`, `enrichPosts`, `renderPost`, `extraFiles`, `watchDirs`, `validateDist`) consumed by both `src/build.ts` and `src/dev.ts`.
+- `src/build.ts`: Atomic staging build into `dist/` (with rollback on swap failure) + secret/empty-HTML verification + RSS/Atom/sitemap/`llms.txt`/`posts.json`.
+- `src/dev.ts`: Local HTTP preview server (`127.0.0.1:4173`) with `BASE_PATH` support and serialized live rebuilds on edits.
 - `src/__tests__/build.test.ts`: Fast Vitest build suite.
 - Use `.js` extensions on relative ESM imports.
 
 ## Verifying a change
 
-- Run `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit` ONCE before hand-back (0 errors, 0 warnings).
+- Run `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit --fix` ONCE before hand-back (0 errors, 0 warnings).
 - Test build outputs, HTML/CSS/feeds/sitemap, and edge cases with fast Node Vitest unit tests (`npm test`); do NOT install Playwright/Chromium (`npx playwright install`), write browser E2E specs, or take screenshots unless explicitly requested.
 - `npm run dev` builds and serves `dist/` with live rebuild; `npm run build` writes `dist/`; `npm test` runs Vitest.

@@ -13,6 +13,7 @@ import {
   afterAddGuidance,
   declaredNames,
   installedPackageDir,
+  providerDeclarations,
 } from '../lib/add-guidance.js'
 import {
   apiRuntimeFlag,
@@ -957,8 +958,17 @@ export default class Add extends Command {
         for (const name of staticApiTargets) {
           const api = guideRegistry.packages[name]?.implements ?? name
           const qs = guideRegistry.packages[api]?.quickStart?.trim()
-          const duplicateGuide = seenApiGuides.has(api) || (qs ? seenQuickStarts.has(qs) : false)
-          if (duplicateGuide) {
+          const isProvider = name !== api
+          if (seenApiGuides.has(api)) {
+            if (isProvider && !flags['no-install']) {
+              const pDecls = providerDeclarations(name, workDir, guideRegistry)
+              if (pDecls.length > 0) {
+                this.log(`${name} declarations:`)
+                for (const text of pDecls) {
+                  for (const line of text.split('\n')) this.log(`    ${line}`)
+                }
+              }
+            }
             const secrets = guideRegistry.packages[name]?.secrets ?? []
             if (secrets.length > 0) {
               const envNames = secrets.map((secret) =>
@@ -970,13 +980,20 @@ export default class Add extends Command {
             }
             continue
           }
+          const omitQuickStart = Boolean(qs && seenQuickStarts.has(qs))
           seenApiGuides.add(api)
           if (qs) seenQuickStarts.add(qs)
+          if (isProvider) {
+            this.log(
+              `Wire ${name} into ${api} at startup: import { setProvider } from '${api}'; import { provider } from '${name}'; setProvider(provider) (or createProvider(config))`,
+            )
+          }
           for (const line of afterAddGuidance(
             name,
             declaredNames(packageJson),
             undefined,
             flags['no-install'] ? [] : addedDeclarations(name, workDir),
+            { omitQuickStart },
           )) {
             this.log(line)
           }

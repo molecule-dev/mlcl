@@ -1209,6 +1209,21 @@ describe('formatCheckReport', () => {
     expect(selected.some((e) => e.includes('TS2322'))).toBe(true)
     expect(selected.some((e) => e.includes('TS2307'))).toBe(true)
     expect(selected.some((e) => e.includes('TS2554'))).toBe(true)
+
+    // Distinct TS2322 causes (e.g. aria-current vs IconName vs CardVariant) surface together.
+    const sameCodeDistinctCauses = [
+      "src/Header.tsx:10: TS2322 Types of property 'aria-current' are incompatible",
+      "src/Header.tsx:11: TS2322 Types of property 'aria-current' are incompatible",
+      "src/Header.tsx:12: TS2322 Types of property 'aria-current' are incompatible",
+      "src/Header.tsx:13: TS2322 Types of property 'aria-current' are incompatible",
+      "src/Header.tsx:14: TS2322 Types of property 'aria-current' are incompatible",
+      "src/Home.tsx:22: TS2322 Type '\"pen\"' is not assignable to type 'IconName'",
+      "src/Card.tsx:40: TS2322 Type '\"subtle\"' is not assignable to type 'CardVariant'",
+    ]
+    const distinct = selectRepresentativeErrors(sameCodeDistinctCauses, 5)
+    expect(distinct.some((e) => e.includes('aria-current'))).toBe(true)
+    expect(distinct.some((e) => e.includes('IconName'))).toBe(true)
+    expect(distinct.some((e) => e.includes('CardVariant'))).toBe(true)
   })
 
   it('passes -- --fix to simple eslint scripts when fix=true and leaves compound scripts untouched', () => {

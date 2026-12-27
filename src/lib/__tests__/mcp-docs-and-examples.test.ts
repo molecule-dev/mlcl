@@ -93,11 +93,12 @@ describe('read_package_doc', () => {
       await call('read_package_doc', {
         name: 'api-demo',
         directory: root,
-        section: 'API',
+        section: 'demoQuery',
         search: 'demo',
       }),
     )
-    expect(both).toBe('Use either search or section, not both.')
+    expect(both).toContain('Runs the demo query.')
+    expect(both).toContain('### Search: "demo"')
   })
 
   // Harness eval `docs`, 2026-11-23: in a project without the package, the tool answered "No local

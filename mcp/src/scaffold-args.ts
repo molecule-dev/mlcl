@@ -80,7 +80,40 @@ function extractContractExports(contractsPath: string | undefined): string[] | u
   }
 }
 
-/** Extract exported hooks, mutations, and record types from generated app/src/resources/*.ts clients. */
+/** Extract return type text up to the function body `{` without cutting object/generic return types. */
+function trimReturnType(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  let angle = 0
+  let paren = 0
+  let brace = 0
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]
+    if (ch === '<') angle++
+    else if (ch === '>') angle = Math.max(0, angle - 1)
+    else if (ch === '(') paren++
+    else if (ch === ')') paren = Math.max(0, paren - 1)
+    else if (ch === '{') {
+      // A `{` at top-level after a non-empty type prefix starts the function body,
+      // unless it immediately follows `=>` or `|` or `&` or starts the return type itself.
+      const before = raw.slice(0, i).trimEnd()
+      if (
+        angle === 0 &&
+        paren === 0 &&
+        brace === 0 &&
+        before.length > 0 &&
+        !/(?:=>|\||&)$/.test(before)
+      ) {
+        return before.replace(/\s+/g, ' ').trim()
+      }
+      brace++
+    } else if (ch === '}') {
+      brace = Math.max(0, brace - 1)
+    }
+  }
+  return raw.replace(/\s+/g, ' ').trim() || undefined
+}
+
+/** Extract exported hooks, mutations (with compact signatures when annotated), and record types from generated app/src/resources/*.ts clients. */
 function extractAppResources(
   resourcesDir: string | undefined,
 ): Record<string, string[]> | undefined {
@@ -91,10 +124,27 @@ function extractAppResources(
   for (const file of files) {
     try {
       const src = readFileSync(join(resourcesDir, file), 'utf8')
-      const names = [
-        ...src.matchAll(/^export\s+(?:async\s+function|function|interface|type|const)\s+(\w+)/gm),
-      ].map((m) => m[1])
-      if (names.length > 0) out[file] = [...new Set(names)]
+      const items: string[] = []
+      for (const m of src.matchAll(/^export\s+type\s*\{([^}]+)\}/gm)) {
+        for (const raw of m[1].split(',')) {
+          const cleaned = raw.trim().replace(/^type\s+/, '')
+          if (!cleaned) continue
+          const alias = /\bas\s+(\w+)$/.exec(cleaned)
+          items.push(alias ? alias[1] : cleaned.split(/\s+/)[0]!)
+        }
+      }
+      for (const m of src.matchAll(
+        /^export\s+(?:(?:interface|type)\s+(\w+)|const\s+(\w+)|(?:async\s+)?function\s+(\w+)(?:<[^>\n]+>)?\s*\(([^)]*)\)(?:\s*:\s*([^\n]+))?)/gm,
+      )) {
+        if (m[1]) items.push(m[1])
+        else if (m[2]) items.push(m[2])
+        else if (m[3]) {
+          const params = m[4].replace(/\s+/g, ' ').trim()
+          const rawRet = trimReturnType(m[5])
+          items.push(params || rawRet ? `${m[3]}(${params})${rawRet ? `: ${rawRet}` : ''}` : m[3])
+        }
+      }
+      if (items.length > 0) out[file] = [...new Set(items)]
     } catch (_error) {
       // Non-fatal orientation helper: skip unreadable resource file.
     }
@@ -326,11 +376,11 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             ? `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/X-Request-Id/DB ready/browser-only CSRF/no-store),JWT,migrations(${dbMigrationsReady};users(id,email,username,name,bio,avatar,createdAt,updatedAt)),auth(POST /users, POST /users/log-in->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200,Bearer+cookie),Login/Signup/Header/UserMenu/AuthGuard,UI/i18n/query/vitest. Never auto-seed demo rows on boot.`
             : `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/X-Request-Id/DB ready/browser-only CSRF/no-store),migrations(${dbMigrationsReady}),Header/AppLayout,UI/i18n/query/vitest(no auth/login scaffolded). Never auto-seed demo rows on boot.`
     const uiApiCheatSheet =
-      "cm.flex/cm.grid/cm.container({size})/cm.sp/cm.textSize/cm.fontWeight/cm.textColor/cm.bgColor/cm.cornerRadius; Button(variant,color,size,loading)/Input(leftElement,rightElement)/Textarea/Select(onValueChange,options;Textarea supports rows,maxLength)/Card(variant,padding)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)/Modal(open,onClose,title,footer)/Pagination(page,totalPages,onChange)/FormField(label,error,required)."
+      "cm.flex/cm.grid/cm.container({size})/cm.sp/cm.w/cm.h/cm.textSize/cm.fontWeight/cm.textColor/cm.bgColor/cm.borderColor/cm.borderWidth/cm.cornerRadius/cm.when; Button(variant,color,size,loading)/Input(leftElement,rightElement)/Textarea/Select(onValueChange,options;Textarea supports rows,maxLength)/Card(variant:'elevated'|'outlined'|'filled',padding)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)/Modal(open,onClose,title,footer)/Pagination(page,totalPages,onChange)/FormField(label,error,required)."
     const editPoints: Record<string, string> = isStaticNode
       ? {
           static:
-            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/SITE_URL/withBase/absoluteUrl), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post loader/tags/pagination), src/render.ts (semantic HTML5 shell + dark/light theme toggle + home/post/tags/about/404 views), src/site-hooks.ts (export siteHooks: { enrichPosts, extraFiles } consumed by both build.ts and dev.ts), src/build.ts (atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Batch all needed packages in ONE add_package({ names }) call (auto-declares cores + prints Quick Starts/types).',
+            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/SITE_URL/withBase/absoluteUrl), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post loader/tags/pagination), src/render.ts (semantic HTML5 shell + headExtra/bodyEndExtra + dark/light theme toggle + home/post/tags/about/404 views), src/site-hooks.ts (export siteHooks: { routes?: { postPath, postMarkdownPath, tagPath }, enrichPosts, renderPost, extraFiles, watchDirs, validateDist } consumed by both build.ts and dev.ts), src/build.ts (rollback-safe atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap already built in + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + serialized watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Batch capability discovery in ONE search_packages({ queries: [...] }) call, then batch installs in ONE add_package({ names }) call.',
           verify:
             'Edit code + fast Vitest unit tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium, launch browsers, or take screenshots unless explicitly requested.',
         }
@@ -348,15 +398,15 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                     ? `api/migrations/${nextMigrationPrefix}_<name>.sql(>users;portable,no FTS5;"camelCase";uuid PK/FK NOT TEXT+REFERENCES "users"("id") ON DELETE CASCADE;ISO+updatedAt;CHECK+partial UNIQUE for active/pending invariants;("createdAt" DESC,"id")+FK idx;@molecule/api-search-sqlite).`
                     : `api/migrations/${nextMigrationPrefix}_<name>.sql(portable,no FTS5;"camelCase";uuid PK/FK NOT TEXT;ISO+updatedAt;CHECK+partial UNIQUE for active/pending invariants;("createdAt" DESC,"id")+FK idx;@molecule/api-search-sqlite).`,
                   api: hasAuth
-                    ? `DTOs: reuse re-exports+domain req/res/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 duplicates/any/as;Number(x)===1;Number() COUNT). Layers(typed returns): handlers/<name>.ts(Router();Zod;uuid()->404;{ error };no authz/SQL)->services/<name>.ts(authz+profiles+atomic SQL,no TOCTOU;ONLY 23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId(res),requireUser(res)->string|null (401) '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> '@molecule/api-resource-user'(no users join;COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}POST /users->201 {user,accessToken}+uniq email/it(10/acct);exact status codes(0 .ok===false/>=400/any/as/eslint-disable);cover signup/log-in/logout/CSRF/403/404/DELETE/conflicts/races/paging/restart;cleanup.`
-                    : `DTOs: reuse re-exports+domain req/res/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 duplicates/any/as;Number(x)===1;Number() COUNT). Layers(typed returns): handlers/<name>.ts(Router();Zod;uuid()->404;{ error };no SQL)->services/<name>.ts(domain logic+atomic SQL,no TOCTOU;ONLY 23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}exact status codes(0 .ok===false/>=400/any/as/eslint-disable);cover CRUD/400/404/DELETE/conflicts/races/paging/restart;cleanup.`,
+                    ? `DTOs: reuse re-exports+domain req/res/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{ error };no authz/SQL)->services/<name>.ts(authz+profiles+atomic SQL,no TOCTOU;ONLY 23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId(res),requireUser(res)->string|null (401) '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> '@molecule/api-resource-user'(no users join;COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}POST /users->201 {user,accessToken}+uniq email/it(10/acct);>=4 tests,beforeEach/afterEach per-test DB(no beforeAll DB),exact status codes(0 .ok===false/>=400/any/as): signup/log-in/POST /api/users/logout->/users/me 401/CSRF/403/404/DELETE+403/conflicts/paging/restart.`
+                    : `DTOs: reuse re-exports+domain req/res/PaginatedResponse<T> in api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *;0 dup/any/as;Number(x)===1;Number() COUNT). Layers: handlers/<name>.ts(Router();Zod;uuid()->404;{ error };no SQL)->services/<name>.ts(domain+atomic SQL,no TOCTOU;ONLY 23505/SQLITE_CONSTRAINT_UNIQUE)->repositories/<name>.ts(SQL+search,$n LIMIT/OFFSET);handlers/index.ts(router.use('/<path>',r);export default router;router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}>=4 tests,beforeEach/afterEach per-test DB(no beforeAll DB),exact status codes(0 .ok===false/>=400/any/as): CRUD/400/404/DELETE/conflicts/paging/restart.`,
                 }
               : {}),
             ...(!isTemplate && hasApp
               ? {
                   app: hasAuth
-                    ? `Compose Molecule pieces first (avoid hand-rolling boilerplate): import generated resource hooks/mutations from app/src/resources/*.ts when listed in appResources; use PageHeader, QueryContent(query,pending,error,missing,empty,getRecordId,recordKey), useListQuery, createQueryResource, LoadErrorBanner(message,onRetry), EmptyState(title,description,action), ConfirmButton(onConfirm,aria-label), ConfirmDialog, Form(async onFormSubmit), Pagination. Pages: 1/file app/src/pages/(<section>,no <main>;1 <h1>;key={record?.id??'new'} on edit forms);App.tsx(AppRoot,routes: AppRoute[] [{path,access:'public'|'private',element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?'page':undefined}}}} userMenu={<UserMenu />} />: text only,NO <Link>;hide private if !isAuthenticated). import type '../types/api.js';encodeURIComponent;catch(err);author?.name||author?.username||'Member'. Hooks(@molecule/app-react): useAuth<UserProfile>()->{user,isAuthenticated,logout}(NEVER bare useAuth()),useHttpClient()(0 args;baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;no disabled empty submit: error={fieldErrors.x}),useTranslation()(0 args;add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query('@molecule/app-query-react'): useQuery({key,principal,enabled,fetch:(s)=>...})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry;useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};query.refetch();getQueryClient().invalidate(['/path']) '@molecule/app-query'). Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(NO *.css/hex/bg-white/bg-neutral-*/text-neutral-*/border-neutral-*/inline/window.confirm/aria-label on <div>|<li>/<Link><Button>). ${uiApiCheatSheet}`
-                    : `Compose Molecule pieces first (avoid hand-rolling boilerplate): import generated resource hooks/mutations from app/src/resources/*.ts when listed in appResources; use PageHeader, QueryContent(query,pending,error,missing,empty,getRecordId,recordKey), useListQuery, createQueryResource, LoadErrorBanner(message,onRetry), EmptyState(title,description,action), ConfirmButton(onConfirm,aria-label), ConfirmDialog, Form(async onFormSubmit), Pagination. Pages: 1/file app/src/pages/(<section>,no <main>;1 <h1>;key={record?.id??'new'} on edit forms);App.tsx(AppRoot,routes: AppRoute[] [{path,element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?'page':undefined}}}} />: text only,NO <Link>). import type '../types/api.js';encodeURIComponent;catch(err). Hooks(@molecule/app-react): useHttpClient()(0 args;baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;no disabled empty submit: error={fieldErrors.x}),useTranslation()(0 args;add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query('@molecule/app-query-react'): useQuery({key,principal:'public',enabled,fetch:(s)=>...})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry;useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};query.refetch();getQueryClient().invalidate(['/path']) '@molecule/app-query'). Routing: MemoryRouter(signInPath={false}), useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(NO *.css/hex/bg-white/bg-neutral-*/text-neutral-*/border-neutral-*/inline/window.confirm/aria-label on <div>|<li>/<Link><Button>). ${uiApiCheatSheet}`,
+                    ? `Compose Molecule first: import app/src/resources/*.ts when in appResources; PageHeader,QueryContent(query,pending,error,missing,empty,getRecordId,recordKey),useListQuery,createQueryResource,LoadErrorBanner(message,onRetry),EmptyState(title,description,action),ConfirmButton(onConfirm,aria-label),ConfirmDialog,Form(async onFormSubmit),Pagination. Pages: 1/file app/src/pages/(<section>,no <main>;1 <h1>;key={record?.id??'new'} on edit forms);App.tsx(AppRoot,routes: AppRoute[] [{path,access:'public'|'private',element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?('page' as const):undefined}}}} userMenu={<UserMenu />} />: text only,NO <Link>;hide private if !isAuthenticated). import type { T } from '../types/api.js';encodeURIComponent;catch(err);author?.name||author?.username||'Member'. Hooks(@molecule/app-react): useAuth<UserProfile>()->{user,isAuthenticated,logout}(NEVER bare useAuth()),useHttpClient()(0 args;baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;no disabled empty submit: error={fieldErrors.x}),useTranslation()(0 args;add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query('@molecule/app-query-react'): useQuery({key,principal,enabled,fetch:(s)=>...})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry;useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};query.refetch()(refresh active; getQueryClient().invalidate(['/path']) marks stale only)). Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(ESLint rejects ALL raw Tailwind classes px-*/size-*/bg-*/text-*/font-*/sm:*/!* in className;NO *.css/hex/bg-white/bg-neutral-*/text-neutral-*/border-neutral-*/inline/window.confirm/aria-label on <div>|<li>/<Link><Button>). ${uiApiCheatSheet}`
+                    : `Compose Molecule first: import app/src/resources/*.ts when in appResources; PageHeader,QueryContent(query,pending,error,missing,empty,getRecordId,recordKey),useListQuery,createQueryResource,LoadErrorBanner(message,onRetry),EmptyState(title,description,action),ConfirmButton(onConfirm,aria-label),ConfirmDialog,Form(async onFormSubmit),Pagination. Pages: 1/file app/src/pages/(<section>,no <main>;1 <h1>;key={record?.id??'new'} on edit forms);App.tsx(AppRoot,routes: AppRoute[] [{path,element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?('page' as const):undefined}}}} />: text only,NO <Link>). import type { T } from '../types/api.js';encodeURIComponent;catch(err). Hooks(@molecule/app-react): useHttpClient()(0 args;baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;no disabled empty submit: error={fieldErrors.x}),useTranslation()(0 args;add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query('@molecule/app-query-react'): useQuery({key,principal:'public',enabled,fetch:(s)=>...})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry;useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};query.refetch()(refresh active; getQueryClient().invalidate(['/path']) marks stale only)). Routing: MemoryRouter(signInPath={false}), useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(ESLint rejects ALL raw Tailwind classes px-*/size-*/bg-*/text-*/font-*/sm:*/!* in className;NO *.css/hex/bg-white/bg-neutral-*/text-neutral-*/border-neutral-*/inline/window.confirm/aria-label on <div>|<li>/<Link><Button>). ${uiApiCheatSheet}`,
                 }
               : {}),
             verify: hasAuth

@@ -820,16 +820,50 @@ function displayPath(file: string, root: string, dir: string): string {
   return base ? `${base}/${clean}` : clean
 }
 
-/** Classify an extracted diagnostic line into a coarse cause key (TS code, ESLint rule, or FAIL file). */
+/**
+ * Classify an extracted diagnostic line into a specific cause key so unrelated errors
+ * sharing a generic TS code (e.g. `TS2322` for `IconName` vs `CardVariant` vs `aria-current`)
+ * or distinct static quality checks never hide behind one another.
+ */
 function errorCauseKey(line: string): string {
-  const ts = /:\s+(TS\d+)\b/.exec(line)
-  if (ts) return ts[1]
+  const ts = /:\s+(TS\d+)\b[:\s]*(.*)$/.exec(line)
+  if (ts) {
+    const code = ts[1]
+    const msg = ts[2] ?? ''
+    if (code === 'TS2322' || code === 'TS2345') {
+      const prop = /Types of property '([^']{1,60})' are incompatible/.exec(msg)
+      if (prop) return `${code}:prop:${prop[1]}`
+      const target = /is not assignable to (?:type|parameter of type) '([^']{1,95})'/.exec(msg)
+      if (target) return `${code}:to:${target[1]}`
+    }
+    if (code === 'TS2339') {
+      const prop = /Property '([^']{1,40})' does not exist on type '([^']{1,40})'/.exec(msg)
+      if (prop) return `${code}:${prop[1]}@${prop[2]}`
+    }
+    if (code === 'TS2305' || code === 'TS2307') {
+      const mod = /module '([^']{1,60})'/i.exec(msg)
+      if (mod) return `${code}:${mod[1]}`
+    }
+    return code
+  }
   const eslint = /\(([^()\s]+)\)$/.exec(line)
   if (eslint) return eslint[1]
   const fail = /^FAIL\s+([^\s>]+)/.exec(line)
   if (fail) return `FAIL:${fail[1]}`
+  const msgOnly = /^[^:]+:\d+:\s+(.+)$/.exec(line)
+  if (msgOnly) return msgOnly[1].replace(/\d+/g, 'N').slice(0, 60)
   return line.slice(0, 60)
 }
+
+/** Count distinct error causes in a list of diagnostics. */
+function countDistinctCauses(errors: readonly string[]): number {
+  const keys = new Set<string>()
+  for (const err of errors) keys.add(errorCauseKey(err))
+  return keys.size
+}
+
+/** Maximum distinct error causes surfaced inline when many independent root causes fail at once. */
+const MAX_DISTINCT_CAUSES_INLINE = 12
 
 /**
  * Pick up to `limit` errors so every distinct error class gets one representative
@@ -940,7 +974,7 @@ export function extractStepErrors(
   root: string,
   dir: string,
   failed: boolean,
-): { errors: string[]; total: number; summary?: string } {
+): { errors: string[]; allErrors?: string[]; total: number; summary?: string } {
   const lines = rawLog.split('\n').map((l) => stripAnsi(l).replace(/\r$/, ''))
   const found: string[] = []
   const seen = new Set<string>()
@@ -975,7 +1009,19 @@ export function extractStepErrors(
     const line = lines[i]
     let m = TSC_PAREN.exec(line) ?? TSC_PRETTY.exec(line)
     if (m) {
-      push(`${displayPath(m[1], root, dir)}:${m[2]}: ${m[3]} ${m[4]}`)
+      let detail = m[4]
+      // Preserve indented TypeScript continuation lines (e.g. `Types of property 'aria-current' are incompatible`)
+      // so root-cause classification sees the actual incompatible property instead of only the outer type.
+      for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+        const cont = lines[j]
+        if (!/^\s{2,}\S/.test(cont)) break
+        const trimmed = cont.trim()
+        if (/^(?:Types of property|Property |Type )/.test(trimmed)) {
+          detail += ` (${trimmed})`
+          break
+        }
+      }
+      push(`${displayPath(m[1], root, dir)}:${m[2]}: ${m[3]} ${detail}`)
       continue
     }
     m = GO_DIAGNOSTIC.exec(line)
@@ -1089,6 +1135,7 @@ export function extractStepErrors(
   }
   return {
     errors: selectRepresentativeErrors(found, MAX_REPORTED_ERRORS),
+    allErrors: found,
     total: found.length,
     summary,
   }
@@ -1595,10 +1642,15 @@ async function runStepCapture(
     exitCode !== 0 || (step.kind === 'e2e' && Boolean(browserSetupFailure(cleanLog)))
   const failed = stepFailed || quality.errors.length > 0
   const extracted = extractStepErrors(step.kind, cleanLog, root, step.dir, stepFailed)
-  const combinedErrors =
+  const rawCombined =
     quality.errors.length > 0
-      ? selectRepresentativeErrors([...extracted.errors, ...quality.errors], MAX_REPORTED_ERRORS)
-      : extracted.errors
+      ? [...(extracted.allErrors ?? extracted.errors), ...quality.errors]
+      : (extracted.allErrors ?? extracted.errors)
+  const inlineCap = Math.min(
+    MAX_DISTINCT_CAUSES_INLINE,
+    Math.max(MAX_REPORTED_ERRORS, countDistinctCauses(rawCombined)),
+  )
+  const combinedErrors = selectRepresentativeErrors(rawCombined, inlineCap)
   const errors = combinedErrors
   const total = extracted.total + quality.errors.length
   const summary = extracted.summary

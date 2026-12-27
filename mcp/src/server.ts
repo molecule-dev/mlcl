@@ -678,12 +678,22 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Search @molecule packages',
     description:
-      'Search @molecule/* packages by capability or name. Top 6 hits include exports and top 3 include Quick Starts (enough to compose directly). Pass limit: 6.',
+      'Search @molecule/* packages by capability or name. Batch up to 6 independent capability queries via `queries` in ONE call (deduplicates Quick Starts across results), or pass `query` with limit: 6.',
     inputSchema: {
       // Bounded, and passed to the CLI as an argv word: an unbounded query is a
       // scoring pass over the whole fleet per whitespace-separated token, and a
       // long enough one is an argv too large for the child process to spawn.
-      query: z.string().max(200).describe('Capability or package-name query'),
+      query: z
+        .string()
+        .max(200)
+        .optional()
+        .describe('Capability or package-name query (or use `queries` batch)'),
+      queries: z
+        .array(z.string().min(1).max(200))
+        .min(1)
+        .max(6)
+        .optional()
+        .describe('Batch 1-6 independent capability queries in one call'),
       stack: z.enum(['api', 'app']).optional(),
       // Without it the CLI reads the framework of the project it runs in.
       // The CLI checks it against the registry's appFrameworks; the pattern keeps
@@ -694,46 +704,122 @@ server.registerTool(
         .max(40)
         .optional()
         .describe('App framework (react, vue, svelte, solid, angular, react-native)'),
-      limit: z.number().int().min(1).max(100).optional().describe('Max results (pass 5-8)'),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('Max results per query (pass 5-6)'),
     },
   },
-  tracked('search_packages', async ({ query, stack, framework, limit }) => {
-    // In process over the CLI's own registry file: the same answer without a CLI start-up per
-    // search (./local-search.ts). Spawned only when the command is not an mlcl package.
-    const registry = cliRegistryPath(await cliCommand())
-    let json: string
-    if (registry) {
-      json = searchLocalRegistry(registry, { query, stack, framework, limit }, process.cwd())
-      try {
-        const parsed = JSON.parse(json) as unknown
-        if (Array.isArray(parsed) && parsed.length === 0) {
-          trackCapabilityGap({
-            surface: 'search_packages',
-            kind: 'search_miss',
-            query,
-            stack,
-            framework,
-          })
-        }
-      } catch (_error) {
-        // Non-JSON error text — not a confirmed zero-hit search.
-      }
-    } else {
-      const args = ['search', query, '--json']
-      if (stack) args.push('--stack', stack)
-      if (framework) args.push('--framework', framework)
-      if (limit) args.push('--limit', String(limit))
-      json = await runCli(args)
+  tracked('search_packages', async ({ query, queries, stack, framework, limit }) => {
+    if (query !== undefined && queries !== undefined) {
+      return text('Pass either `query` or `queries`, not both.')
     }
-    // The first hits' Quick Start, read as read_package_doc reads a README (./search-quick-start.ts).
-    return text(
-      await withQuickStarts(
+    const cleanQuery = query?.trim()
+    const cleanQueries = queries
+      ? [...new Set(queries.map((q) => q.trim()).filter(Boolean))]
+      : undefined
+    if (!cleanQuery && (!cleanQueries || cleanQueries.length === 0)) {
+      return text('Pass a non-empty `query` or `queries` (1-6 capability queries).')
+    }
+    const registry = cliRegistryPath(await cliCommand())
+    const runOne = async (q: string, perQueryLimit?: number): Promise<string> => {
+      let json: string
+      if (registry) {
+        json = searchLocalRegistry(
+          registry,
+          { query: q, stack, framework, limit: perQueryLimit },
+          process.cwd(),
+        )
+        try {
+          const parsed = JSON.parse(json) as unknown
+          if (Array.isArray(parsed) && parsed.length === 0) {
+            trackCapabilityGap({
+              surface: 'search_packages',
+              kind: 'search_miss',
+              query: q,
+              stack,
+              framework,
+            })
+          }
+        } catch (_error) {
+          // Non-JSON error text — not a confirmed zero-hit search.
+        }
+      } else {
+        const args = ['search', q, '--json']
+        if (stack) args.push('--stack', stack)
+        if (framework) args.push('--framework', framework)
+        if (perQueryLimit) args.push('--limit', String(perQueryLimit))
+        json = await runCli(args)
+      }
+      return withQuickStarts(
         json,
         async (short) =>
           localPackageDoc(short, process.cwd())?.readme ??
           fetchPackageReadme(short, undefined, npmRegistryUrl(process.env, process.cwd())),
-      ),
-    )
+      )
+    }
+    if (cleanQueries?.length) {
+      const perLimit = limit ?? 6
+      const rawResults = new Map<string, Array<Record<string, unknown>> | string>()
+      // Pass 1: collect all query hits and find the richest occurrence of each package (prefers
+      // the occurrence that carries quickStart + exports so an earlier low-ranked hit never hides
+      // a later #1 hit's Quick Start).
+      const bestOwner = new Map<string, { query: string; richness: number }>()
+      for (const q of cleanQueries) {
+        const raw = await runOne(q, perLimit)
+        try {
+          const parsed = JSON.parse(raw) as Array<Record<string, unknown>>
+          if (Array.isArray(parsed)) {
+            rawResults.set(q, parsed)
+            for (const hit of parsed) {
+              const name = typeof hit.name === 'string' ? hit.name : ''
+              if (!name) continue
+              const richness =
+                (typeof hit.quickStart === 'string' && hit.quickStart.trim() ? 2 : 0) +
+                (Array.isArray(hit.exports) && hit.exports.length > 0 ? 1 : 0)
+              const prev = bestOwner.get(name)
+              if (!prev || richness > prev.richness) bestOwner.set(name, { query: q, richness })
+            }
+          } else {
+            rawResults.set(q, raw)
+          }
+        } catch (_error) {
+          rawResults.set(q, raw)
+        }
+      }
+      // Pass 2: emit full details at each package's richest occurrence and compact refs elsewhere,
+      // deduplicating identical Quick Start snippets across distinct packages.
+      const seenQuickStarts = new Set<string>()
+      const emittedFull = new Set<string>()
+      const grouped: Record<string, unknown> = Object.create(null) as Record<string, unknown>
+      for (const [q, value] of rawResults.entries()) {
+        if (!Array.isArray(value)) {
+          grouped[q] = value
+          continue
+        }
+        grouped[q] = value.map((hit) => {
+          const name = typeof hit.name === 'string' ? hit.name : ''
+          const owner = name ? bestOwner.get(name) : undefined
+          if (name && (emittedFull.has(name) || (owner && owner.query !== q))) {
+            return { name, label: hit.label, category: hit.category, install: hit.install }
+          }
+          if (name) emittedFull.add(name)
+          const qs = typeof hit.quickStart === 'string' ? hit.quickStart.trim() : ''
+          const dupQs = Boolean(qs && seenQuickStarts.has(qs))
+          if (qs) seenQuickStarts.add(qs)
+          if (dupQs) {
+            const { quickStart: _omit, ...rest } = hit
+            return rest
+          }
+          return hit
+        })
+      }
+      return text(JSON.stringify(grouped))
+    }
+    return text(await runOne(cleanQuery!, limit))
   }),
 )
 
@@ -759,9 +845,6 @@ async function readOnePackageDoc(
     return `Invalid package name "${short}" — expected a plain @molecule/<name>.`
   }
   const hasSection = req.section !== undefined || (req.sections?.length ?? 0) > 0
-  if (req.search !== undefined && hasSection) {
-    return 'Use either search or section, not both.'
-  }
   // Walks UP from the given directory like Node's module resolution: in a full-stack scaffold the
   // packages hoist to the project root's node_modules while the user points the tool at api/ or
   // app/.
@@ -804,7 +887,7 @@ async function readOnePackageDoc(
     const shown = (registry ?? '').replace(/\/\/[^/@]*@/, '//')
     return `No README found for @molecule/${short}: it is not installed near ${echoOf(base)}, and ${failure ? `the registry ${shown} could not be read (${failure})` : `the registry ${shown} has no README for it`}. Run search_packages to find the package, or browse https://www.molecule.dev/packages/${short}`
   }
-  if (req.search !== undefined) {
+  if (req.search !== undefined && !hasSection) {
     return searchPackageDoc(
       readme,
       typeof req.search === 'string' ? [req.search] : req.search,
@@ -813,6 +896,7 @@ async function readOnePackageDoc(
     ).doc
   }
   const sectionList = [...(req.section !== undefined ? [req.section] : []), ...(req.sections ?? [])]
+  let sectionOutput = ''
   if (sectionList.length > 1) {
     const parts = sectionList.map(
       (sec) =>
@@ -822,13 +906,24 @@ async function readOnePackageDoc(
         }).text,
     )
     const joined = parts.join('\n\n---\n\n')
-    return local ? joined : `${note}\n\n${joined}`
+    sectionOutput = local ? joined : `${note}\n\n${joined}`
+  } else {
+    const view = packageDocView(readme, {
+      section: sectionList[0],
+      sectionHint: `read_package_doc with section: "<heading>"`,
+    }).text
+    sectionOutput = local ? view : `${note}\n\n${view}`
   }
-  const view = packageDocView(readme, {
-    section: sectionList[0],
-    sectionHint: `read_package_doc with section: "<heading>"`,
-  }).text
-  return local ? view : `${note}\n\n${view}`
+  if (req.search !== undefined) {
+    const searchOutput = searchPackageDoc(
+      readme,
+      typeof req.search === 'string' ? [req.search] : req.search,
+      local?.declarations ?? [],
+      note,
+    ).doc
+    return `${sectionOutput}\n\n---\n\n${searchOutput}`
+  }
+  return sectionOutput
 }
 
 server.registerTool(

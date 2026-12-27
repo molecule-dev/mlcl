@@ -110,9 +110,51 @@ export function quickStartDeclarations(
   return [...shown.values()]
 }
 
+/** Maximum provider-specific declaration text appended alongside core declarations. */
+const PROVIDER_DECLARATIONS_MAX_CHARS = 800
+
+/**
+ * Extract a provider package's own factory (`createProvider`) and config/options declarations
+ * so adding multiple providers for the same core still surfaces each provider's configuration.
+ */
+export function providerDeclarations(
+  name: string,
+  from: string,
+  registry: Registry = getRawRegistry(),
+): string[] {
+  const api = registry.packages[name]?.implements ?? name
+  if (name === api) return []
+  const out: string[] = []
+  try {
+    const providerDir = installedPackageDir(name, from)
+    const providerEntry = registry.packages[name]
+    if (providerDir && providerEntry?.exports?.length) {
+      const providerSources = readDocDeclarations(providerDir, fs).declarations
+      const targets = providerEntry.exports.filter(
+        (sym) => sym === 'createProvider' || /(?:Config|Options)$/.test(sym),
+      )
+      if (targets.length > 0) {
+        const found = declarationsIn(providerSources, targets)
+        let used = 0
+        for (const sym of targets) {
+          const text = found[sym]
+          if (!text || out.includes(text) || used + text.length > PROVIDER_DECLARATIONS_MAX_CHARS)
+            continue
+          out.push(text)
+          used += text.length
+        }
+      }
+    }
+  } catch (_error) {
+    // Non-fatal: core declarations remain sufficient when provider types are absent.
+  }
+  return out
+}
+
 /**
  * {@link quickStartDeclarations} for a package `mlcl add` just installed: its API's (the core a
- * provider implements), when the registry records a Quick Start for it.
+ * provider implements), when the registry records a Quick Start for it, plus any provider-specific
+ * `createProvider` / config option declarations when `name` is a provider.
  *
  * @param name - The added package.
  * @param from - The directory it was installed from.
@@ -126,14 +168,19 @@ export function addedDeclarations(
 ): string[] {
   const api = registry.packages[name]?.implements ?? name
   const entry = registry.packages[api]
-  if (!entry?.quickStart) return []
-  try {
-    const dir = installedPackageDir(api, from)
-    return dir ? quickStartDeclarations(entry.quickStart, api, entry.exports ?? [], dir) : []
-  } catch (_error) {
-    // Unreadable types: the guidance points at the doc instead.
-    return []
+  const out: string[] = []
+  if (entry?.quickStart) {
+    try {
+      const dir = installedPackageDir(api, from)
+      if (dir) out.push(...quickStartDeclarations(entry.quickStart, api, entry.exports ?? [], dir))
+    } catch (_error) {
+      // Unreadable types: the guidance points at the doc instead.
+    }
   }
+  for (const text of providerDeclarations(name, from, registry)) {
+    if (!out.includes(text)) out.push(text)
+  }
+  return out
 }
 
 /**
@@ -172,30 +219,39 @@ export function afterAddGuidance(
   installed: readonly string[] = [],
   registry: Registry = getRawRegistry(),
   declarations: readonly string[] = [],
+  options: { omitQuickStart?: boolean } = {},
 ): string[] {
   const entry = registry.packages[name]
   const core = entry?.implements
   const api = core ?? name
   const command = chalk.cyan(`${CLI_COMMAND} docs ${api}`)
   const quickStart = registry.packages[api]?.quickStart
-  const lines = quickStart
-    ? [
-        core
-          ? t('commands.add.messages.useCoreQuickStart', { core })
-          : t('commands.add.messages.quickStart'),
-        ...quickStart.split('\n').map((line) => (line ? `    ${line}` : '')),
-        ...(declarations.length > 0
-          ? [
-              t('commands.add.messages.declarations'),
-              ...declarations.flatMap((text) => text.split('\n')).map((line) => `    ${line}`),
-            ]
-          : [t('commands.add.messages.fullApi', { command })]),
-      ]
-    : [
-        core
-          ? t('commands.add.messages.useCore', { core, command })
-          : t('commands.add.messages.readDocs', { command }),
-      ]
+  const lines =
+    quickStart && options.omitQuickStart
+      ? declarations.length > 0
+        ? [
+            `${api} declarations:`,
+            ...declarations.flatMap((text) => text.split('\n')).map((line) => `    ${line}`),
+          ]
+        : []
+      : quickStart
+        ? [
+            core
+              ? t('commands.add.messages.useCoreQuickStart', { core })
+              : t('commands.add.messages.quickStart'),
+            ...quickStart.split('\n').map((line) => (line ? `    ${line}` : '')),
+            ...(declarations.length > 0
+              ? [
+                  t('commands.add.messages.declarations'),
+                  ...declarations.flatMap((text) => text.split('\n')).map((line) => `    ${line}`),
+                ]
+              : [t('commands.add.messages.fullApi', { command })]),
+          ]
+        : [
+            core
+              ? t('commands.add.messages.useCore', { core, command })
+              : t('commands.add.messages.readDocs', { command }),
+          ]
   const providers = Object.entries(registry.packages).filter(
     ([, other]) => other.implements === name && isOfferedPackage(other),
   )

@@ -52,21 +52,55 @@ async function main(): Promise<void> {
   }
 
   let rebuildTimer: ReturnType<typeof setTimeout> | null = null
+  let building = false
+  let pendingRebuild = false
+
+  const runSerializedRebuild = async (): Promise<void> => {
+    if (building) {
+      pendingRebuild = true
+      return
+    }
+    building = true
+    try {
+      const s = await buildSite({}, siteHooks)
+      console.log(`[rebuild] ${s.fileCount} files (${s.postCount} posts)`)
+    } catch (err: unknown) {
+      console.error('[rebuild failed]', err instanceof Error ? err.message : String(err))
+    } finally {
+      building = false
+      if (pendingRebuild) {
+        pendingRebuild = false
+        void runSerializedRebuild()
+      }
+    }
+  }
+
   const scheduleRebuild = (): void => {
     if (rebuildTimer) clearTimeout(rebuildTimer)
     rebuildTimer = setTimeout(() => {
-      buildSite({}, siteHooks)
-        .then((s) => console.log(`[rebuild] ${s.fileCount} files (${s.postCount} posts)`))
-        .catch((err: unknown) =>
-          console.error('[rebuild failed]', err instanceof Error ? err.message : String(err)),
-        )
+      void runSerializedRebuild()
     }, 120)
   }
 
   if (!noWatch) {
-    for (const dir of [site.postsDir, site.publicDir]) {
+    const outDirAbs = resolve(site.outDir)
+    const extraDirs = siteHooks.watchDirs ? siteHooks.watchDirs(site) : []
+    for (const dir of [...new Set([site.postsDir, site.publicDir, ...extraDirs])]) {
       if (existsSync(dir)) {
-        watch(dir, { recursive: true }, scheduleRebuild)
+        const watchedRoot = resolve(dir)
+        watch(dir, { recursive: true }, (_event, filename) => {
+          if (filename) {
+            const changed = resolve(watchedRoot, String(filename))
+            if (
+              changed === outDirAbs ||
+              changed.startsWith(`${outDirAbs}/`) ||
+              /(?:^|\/)\.dist-(?:staging|backup)-/.test(changed)
+            ) {
+              return
+            }
+          }
+          scheduleRebuild()
+        })
       }
     }
   }

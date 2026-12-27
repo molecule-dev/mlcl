@@ -487,13 +487,23 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
   // job), are all words of the name counts as the name, and its words then weigh among the packages
   // it names as a word of the query does.
   const fieldScore = (forms: string[], tok: string): number => {
-    const found = (text: string | undefined): boolean =>
-      text !== undefined && forms.some((form) => text.includes(form))
+    const found = (text: string | undefined): boolean => {
+      if (text === undefined) return false
+      const lower = text.toLowerCase()
+      const textWords = lower.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+      return forms.some((form) => {
+        if (form.includes('-')) return lower.includes(form)
+        if (form.length < 3) return textWords.includes(form)
+        // Word-start prefix (len >= 3) preserves `sql`->`sqlite` and `log`->`logger`
+        // while preventing mid-word false matches like `ide` inside `provider`/`server-side`.
+        return textWords.some((word) => word === form || word.startsWith(form))
+      })
+    }
     return (
       (found(entry.category) ? 8 : 0) +
       (entry.intentHints?.some((h) => found(h) || tok.includes(h)) ? 6 : 0) +
-      (found(entry.description?.toLowerCase()) ? 3 : 0) +
-      (found(entry.label?.toLowerCase()) ? 3 : 0)
+      (found(entry.description) ? 3 : 0) +
+      (found(entry.label) ? 3 : 0)
     )
   }
   for (const tok of tokens) {
@@ -558,12 +568,14 @@ function namesVendorAndCapability(
   const sameWord = (a: string, b: string): boolean =>
     wordForms(a).includes(b) || wordForms(b).includes(a)
   const coreCapWords = base[0] === 'api' || base[0] === 'app' ? base.slice(1) : base
-  if (coreCapWords.length > 1) {
-    // Multi-word sub-capabilities (e.g. `api-ai-image-generation`, `api-ai-embeddings`,
-    // `api-ai-speech`, `api-content-moderation`) must not be promoted as vendor+capability
-    // matches merely because one broad prefix word (`ai`, `content`) appeared in a query
-    // aimed at the parent capability. Require every core capability word or a full intentHint.
-    const allCoreWordsMatched = coreCapWords.every((cw) =>
+  // Require meaningful capability evidence against the core's own name words,
+  // category words, or intentHints before granting vendor promotion.
+  // Multi-word sub-capabilities require ALL core words or a full hint; single-word
+  // cores also accept any matching hint word (e.g. "billing" for payments, "feeds" for sitemap)
+  // while blocking unrelated vendor matches triggered only by incidental description words.
+  const allCoreWordsMatched =
+    coreCapWords.length > 0 &&
+    coreCapWords.every((cw) =>
       rest.some(
         (rw) =>
           sameWord(cw, rw) ||
@@ -571,17 +583,35 @@ function namesVendorAndCapability(
           (cw.length >= 4 && rw.startsWith(cw)),
       ),
     )
-    const hintMatched = (core.intentHints ?? []).some((hint) => {
-      const hintWords = hint
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}]+/gu, ' ')
-        .trim()
-        .split(' ')
-        .filter(Boolean)
-      return hintWords.length > 0 && hintWords.every((hw) => rest.some((rw) => sameWord(hw, rw)))
-    })
-    if (!allCoreWordsMatched && !hintMatched) return false
-  }
+  const categoryWords =
+    typeof core.category === 'string'
+      ? core.category
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}]+/gu, ' ')
+          .trim()
+          .split(' ')
+          .filter(Boolean)
+      : []
+  const categoryMatched =
+    categoryWords.length > 0 && categoryWords.every((cw) => rest.some((rw) => sameWord(cw, rw)))
+  const hintMatched = (core.intentHints ?? []).some((hint) => {
+    const hintWords = hint
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+      .split(' ')
+      .filter(Boolean)
+    if (hintWords.length === 0) return false
+    if (hintWords.every((hw) => rest.some((rw) => sameWord(hw, rw)))) return true
+    // On short focused queries (e.g. "stripe billing", "XML feeds"), allow a single-word core
+    // to match when EVERY non-vendor query word matches a substantive hint word, while long
+    // multi-capability queries cannot trigger vendor promotion from one incidental word ("export").
+    if (coreCapWords.length === 1 && rest.length <= 2) {
+      return rest.every((rw) => hintWords.some((hw) => hw.length >= 4 && sameWord(hw, rw)))
+    }
+    return false
+  })
+  if (!allCoreWordsMatched && !categoryMatched && !hintMatched) return false
   return scoreSearchEntry(core, rest.join(' ')) > 0
 }
 
@@ -786,15 +816,72 @@ function lineDelimiterDelta(line: string): number {
   return delta
 }
 
+/** Strip an unquoted `//` line comment without cutting `https://...` URLs inside strings. */
+function stripLineComment(line: string): string {
+  let quote: string | null = null
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (quote) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '/' && line[i + 1] === '/') return line.slice(0, i)
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch
+  }
+  return line
+}
+
+/** True when a trimmed snippet has at least one executable statement beyond imports and comments. */
+function hasExecutableCode(lines: readonly string[]): boolean {
+  let inBlockComment = false
+  let inImport = false
+  for (const raw of lines) {
+    let line = raw.trim()
+    if (!line) continue
+    if (inBlockComment) {
+      const end = line.indexOf('*/')
+      if (end === -1) continue
+      inBlockComment = false
+      line = line.slice(end + 2).trim()
+      if (!line) continue
+    }
+    if (line.startsWith('/*')) {
+      const end = line.indexOf('*/', 2)
+      if (end === -1) {
+        inBlockComment = true
+        continue
+      }
+      line = line.slice(end + 2).trim()
+      if (!line) continue
+    }
+    if (line.startsWith('//')) continue
+    if (inImport) {
+      if (/\bfrom\s+['"]/.test(line) || line.endsWith(';')) inImport = false
+      continue
+    }
+    if (/^import\b/.test(line)) {
+      if (!/\bfrom\s+['"]/.test(line) && !/^import\s+['"]/.test(line)) inImport = true
+      continue
+    }
+    return true
+  }
+  return false
+}
+
 /**
- * Bound a Quick Start snippet without slicing mid-identifier or mid-block.
+ * Bound a Quick Start snippet without slicing mid-identifier, mid-block, or mid-JSX tag.
  * Snippets within `maxChars` stay verbatim; longer ones break cleanly at the
- * last complete top-level statement (`depth === 0`) within `maxChars` so callers
- * never receive syntactically broken code.
+ * last complete top-level statement (`depth === 0`) within `maxChars`. If no
+ * complete executable statement fits (or only imports remain), returns `''` so
+ * callers omit broken or empty snippets instead of advertising truncated syntax.
  *
  * @param quickStart - The raw Quick Start code snippet.
  * @param maxChars - Soft character budget before top-level statement truncation.
- * @returns The full or syntactically complete bounded Quick Start snippet.
+ * @returns The full or syntactically complete bounded Quick Start snippet, or `''`.
  */
 export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CHARS): string {
   if (quickStart.length <= maxChars) return quickStart
@@ -802,6 +889,7 @@ export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CH
   const kept: string[] = []
   let used = 0
   let depth = 0
+  let openJsxTag = false
   let lastBalancedLen = 0
   for (const line of lines) {
     const add = (kept.length > 0 ? 1 : 0) + line.length
@@ -809,13 +897,25 @@ export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CH
     kept.push(line)
     used += add
     depth = Math.max(0, depth + lineDelimiterDelta(line))
-    if (depth === 0 && !/[,=:+?&|]\s*$/.test(line.replace(/\/\/.*$/, '').trimEnd())) {
+    const code = stripLineComment(line).trimEnd()
+    if (!openJsxTag && /<[A-Za-z][A-Za-z0-9._-]*(?:\s+[^>]*)?$/.test(code) && !/>$/.test(code)) {
+      openJsxTag = true
+    } else if (openJsxTag && />/.test(code)) {
+      openJsxTag = false
+    }
+    if (
+      depth === 0 &&
+      !openJsxTag &&
+      !/[,=:+?&|<]\s*$/.test(code) &&
+      !/^\s*return\s*$/.test(code)
+    ) {
       lastBalancedLen = kept.length
     }
   }
-  const finalLines = lastBalancedLen > 0 ? kept.slice(0, lastBalancedLen) : kept
+  if (lastBalancedLen === 0) return ''
+  const finalLines = kept.slice(0, lastBalancedLen)
   while (finalLines.length > 0 && finalLines[finalLines.length - 1].trim() === '') finalLines.pop()
-  if (finalLines.length === 0) return `${quickStart.slice(0, maxChars).trimEnd()}\n// ...`
+  if (finalLines.length === 0 || !hasExecutableCode(finalLines)) return ''
   return `${finalLines.join('\n')}\n// ... (full example: read_package_doc)`
 }
 
@@ -827,12 +927,15 @@ export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CH
  */
 export function searchResultsJson(hits: readonly SearchHit[]): string {
   return JSON.stringify(
-    hits.map(({ includes, quickStart, ...hit }) => ({
-      ...hit,
-      ...(quickStart ? { quickStart: trimQuickStart(quickStart) } : {}),
-      install: installCommand(hit.name),
-      ...(includes ? { includes } : {}),
-    })),
+    hits.map(({ includes, quickStart, ...hit }) => {
+      const trimmed = quickStart ? trimQuickStart(quickStart) : ''
+      return {
+        ...hit,
+        ...(trimmed ? { quickStart: trimmed } : {}),
+        install: installCommand(hit.name),
+        ...(includes ? { includes } : {}),
+      }
+    }),
   )
 }
 

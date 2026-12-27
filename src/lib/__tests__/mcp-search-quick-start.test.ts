@@ -179,10 +179,12 @@ describe('withQuickStarts', () => {
     ) as Array<{ quickStart?: string }>
     expect(serialized[0]?.quickStart).toBe(trimQuickStart(long))
 
-    // Never slice inside an open `{ ... }` block (regression: margin-notes-html `'}' expected`).
+    // Never slice inside an open `{ ... }` block (regression: margin-notes-html `'}' expected`),
+    // and omit import-only truncation rather than emitting a snippet with zero executable code.
     const multiBlock = [
       "import { render } from '@molecule/demo'",
       '',
+      'const ok = render()',
       'const result = render({',
       '  a: 1,',
       '  b: 2,',
@@ -191,10 +193,12 @@ describe('withQuickStarts', () => {
       '  e: 5,',
       '})',
     ].join('\n')
-    const bounded = trimQuickStart(multiBlock, 70)
+    const bounded = trimQuickStart(multiBlock, 90)
     expect(bounded).toBe(
-      "import { render } from '@molecule/demo'\n// ... (full example: read_package_doc)",
+      "import { render } from '@molecule/demo'\n\nconst ok = render()\n// ... (full example: read_package_doc)",
     )
     expect(bounded).not.toContain('const result = render({')
+    // When only the import fits inside the budget, omit the snippet cleanly.
+    expect(trimQuickStart(multiBlock, 50)).toBe('')
   })
 })

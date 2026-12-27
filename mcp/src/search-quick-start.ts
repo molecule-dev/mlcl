@@ -63,7 +63,8 @@ export async function withQuickStarts(
       const readme = await Promise.race([read, deadline])
       const quickStart = readme && quickStartOf(readme)
       if (quickStart) {
-        hit.quickStart = trimQuickStart(quickStart)
+        const trimmed = trimQuickStart(quickStart)
+        if (trimmed) hit.quickStart = trimmed
       }
     }),
   )

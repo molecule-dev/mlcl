@@ -2441,10 +2441,25 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
         const covered = domainPages.filter((n) => new RegExp(`\\b${n}\\b`).test(mountedUiTests))
         if (mountsRoutedApp) {
-          const navSnippets =
-            mountedUiTests.match(
-              /(?:initialEntries\s*[:=]\s*\[[^\]]*\]|(?:pushState|replaceState|navigate)\s*\([^)]*\))/g,
-            ) ?? []
+          const navSnippets: string[] = [
+            ...(mountedUiTests.match(
+              /(?:initialEntries\s*[:=]\s*\{?\s*\[[^\]]*\]|(?:pushState|replaceState|navigate)\s*\([^)]*\))/g,
+            ) ?? []),
+          ]
+          // Resolve per-file helper functions wrapping `initialEntries={[param]}` (block or arrow body).
+          for (const entry of uiTestEntries) {
+            const fileHelpers = new Set<string>()
+            for (const hm of entry.src.matchAll(
+              /(?:(?:async\s+)?function\s+(\w+)|(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?)\s*\(\s*(\w+)[^)]*\)(?:[^{=>]*=>|[^{]*\{)[\s\S]{0,600}?initialEntries\s*[:=]\s*\{?\s*\[\s*\3\b/g,
+            )) {
+              const fnName = hm[1] ?? hm[2]
+              if (fnName) fileHelpers.add(fnName)
+            }
+            for (const fnName of fileHelpers) {
+              const callRe = new RegExp(`\\b${fnName}\\s*\\([^)]*\\)`, 'g')
+              navSnippets.push(...(entry.src.match(callRe) ?? []))
+            }
+          }
           const testedRoutes = new Set(
             (
               navSnippets
@@ -2720,7 +2735,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             scopedHttpTestFiles[0].file,
             1,
-            'API HTTP integration tests never exercise logout and server-side token revocation — call POST /api/users/log-out and send the revoked Bearer token/cookie to GET /api/users/me asserting 401.',
+            'API HTTP integration tests never exercise logout and server-side token revocation — call POST /api/users/logout and send the revoked Bearer token/cookie to GET /api/users/me asserting 401.',
           )
         }
       }
@@ -2798,11 +2813,16 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
       }
       for (const tf of scopedHttpTestFiles) {
+        const touchesDbOrServer =
+          /\b(?:create\s*\(|SQLITE_PATH|runMigrations|fetch\s*\(|closeDefaultPool)\b/.test(
+            tf.stripped,
+          )
         const caseCount = (tf.stripped.match(/\b(?:it|test)\s*(?:\.\w+\s*)?\(/g) ?? []).length
         if (
+          touchesDbOrServer &&
           /\bbeforeAll\s*\(/.test(tf.stripped) &&
           !/\bbeforeEach\s*\(/.test(tf.stripped) &&
-          caseCount >= 4
+          caseCount >= 2
         ) {
           reportError(
             tf.file,

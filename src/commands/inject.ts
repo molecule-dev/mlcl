@@ -8,7 +8,12 @@ import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
 import { execa } from 'execa'
 
-import { addedDeclarations, afterAddGuidance, declaredNames } from '../lib/add-guidance.js'
+import {
+  addedDeclarations,
+  afterAddGuidance,
+  declaredNames,
+  providerDeclarations,
+} from '../lib/add-guidance.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { unitRunWithoutTests } from '../lib/check.js'
 import { assertDdlCompatibility, providerSqlCapabilities } from '../lib/database-compatibility.js'
@@ -1312,7 +1317,16 @@ export default class Inject extends Command {
       for (const name of flags.guide) {
         const api = guideRegistry.packages[name]?.implements ?? name
         const qs = guideRegistry.packages[api]?.quickStart?.trim()
-        if (seenApis.has(api) || (qs && seenQuickStarts.has(qs))) {
+        if (seenApis.has(api)) {
+          if (name !== api) {
+            const pDecls = providerDeclarations(name, projectPath, guideRegistry)
+            if (pDecls.length > 0) {
+              this.log(`${name} declarations:`)
+              for (const text of pDecls) {
+                for (const line of text.split('\n')) this.log(`    ${line}`)
+              }
+            }
+          }
           const secrets = guideRegistry.packages[name]?.secrets ?? []
           if (secrets.length > 0) {
             const envNames = secrets.map((secret) =>
@@ -1324,6 +1338,7 @@ export default class Inject extends Command {
           }
           continue
         }
+        const omitQuickStart = Boolean(qs && seenQuickStarts.has(qs))
         seenApis.add(api)
         if (qs) seenQuickStarts.add(qs)
         for (const line of afterAddGuidance(
@@ -1331,6 +1346,7 @@ export default class Inject extends Command {
           declaredNames(wired),
           undefined,
           addedDeclarations(name, projectPath),
+          { omitQuickStart },
         ))
           this.log(line)
       }

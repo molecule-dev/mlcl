@@ -1,6 +1,16 @@
 import { act, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 
+/** Options for {@link renderApp}. */
+export interface RenderAppOptions {
+  /**
+   * Initialize Molecule providers (`setupProviders()`) once before mounting so
+   * components calling `getClassMap()`, i18n, or theme bonds work out of the box.
+   * Defaults to `true`. Pass `false` to skip importing `../bonds/index.js`.
+   */
+  setupProviders?: boolean
+}
+
 /** Handle returned by {@link renderApp} for rerendering and cleanup. */
 export interface MountedApp {
   container: HTMLDivElement
@@ -8,12 +18,32 @@ export interface MountedApp {
   unmount: () => Promise<void>
 }
 
+let providersPromise: Promise<void> | null = null
+
 /**
  * Mount a React element into an attached jsdom container inside `act()`.
- * Reuse this helper across frontend tests instead of repeating `createRoot()`
- * boilerplate in every test file.
+ * Lazily initializes Molecule providers once (pass `{ setupProviders: false }`
+ * to opt out) so components using `getClassMap()` or bonded services render
+ * cleanly without boilerplate or duplicate listener registration.
  */
-export async function renderApp(element: ReactElement): Promise<MountedApp> {
+export async function renderApp(
+  element: ReactElement,
+  options?: RenderAppOptions,
+): Promise<MountedApp> {
+  if (options?.setupProviders !== false) {
+    if (!providersPromise) {
+      providersPromise = (async () => {
+        const bonds = await import('../bonds/index.js')
+        if (typeof bonds.setupProviders === 'function') {
+          await bonds.setupProviders()
+        }
+      })().catch((error: unknown) => {
+        providersPromise = null
+        throw error
+      })
+    }
+    await providersPromise
+  }
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
   const container = document.createElement('div')
   document.body.append(container)

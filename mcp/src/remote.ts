@@ -499,7 +499,17 @@ export function buildRemoteServer(): McpServer {
         // the 1 MB body limit) pinned a core of this public, single-threaded
         // server for minutes — a per-address rate budget does not bound the
         // work a single allowed request may do. A capability query is a phrase.
-        query: z.string().max(200).describe('Capability or package-name query'),
+        query: z
+          .string()
+          .max(200)
+          .optional()
+          .describe('Capability or package-name query (or use `queries` batch)'),
+        queries: z
+          .array(z.string().min(1).max(200))
+          .min(1)
+          .max(6)
+          .optional()
+          .describe('Batch 1-6 independent capability queries in one call'),
         // Same contract as the stdio server and `mlcl search --stack`, and
         // applied by the shared owner BEFORE ranking/truncation: an api-only
         // caller on a crowded query must not lose its matches to app packages
@@ -513,10 +523,26 @@ export function buildRemoteServer(): McpServer {
           .max(40)
           .optional()
           .describe('App framework (react, vue, svelte, solid, angular, react-native)'),
-        limit: z.number().int().min(1).max(100).optional().describe('Max results (pass 5-8)'),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('Max results per query (pass 5-6)'),
       },
     },
-    tracked('search_packages', async ({ query, stack, framework, limit }) => {
+    tracked('search_packages', async ({ query, queries, stack, framework, limit }) => {
+      if (query !== undefined && queries !== undefined) {
+        return text('Pass either `query` or `queries`, not both.')
+      }
+      const cleanQuery = query?.trim()
+      const cleanQueries = queries
+        ? [...new Set(queries.map((q) => q.trim()).filter(Boolean))]
+        : undefined
+      if (!cleanQuery && (!cleanQueries || cleanQueries.length === 0)) {
+        return text('Pass a non-empty `query` or `queries` (1-6 capability queries).')
+      }
       // `isRegistryPayload` is the gate the type below cannot provide on its
       // own: without it a body carrying no `packages` map reached
       // `Object.entries(undefined)` and the client was told "Cannot convert
@@ -531,24 +557,69 @@ export function buildRemoteServer(): McpServer {
         : {}
       const unknown = framework && unknownFrameworkMessage(framework, appFrameworks)
       if (unknown) throw new Error(unknown)
-      const hits = searchPackages(
-        Object.entries(packages).map(([name, entry]): SearchSourceEntry => ({ ...entry, name })),
-        query,
-        { stack, framework, appFrameworks, limit },
-      )
-      if (hits.length === 0) {
-        trackCapabilityGap({
-          surface: 'search_packages',
-          kind: 'search_miss',
-          query,
+      const entries = Object.entries(packages).map(([name, entry]): SearchSourceEntry => ({
+        ...entry,
+        name,
+      }))
+      const runOne = async (q: string, perLimit?: number): Promise<string> => {
+        const hits = searchPackages(entries, q, {
           stack,
           framework,
+          appFrameworks,
+          limit: perLimit,
         })
+        if (hits.length === 0) {
+          trackCapabilityGap({
+            surface: 'search_packages',
+            kind: 'search_miss',
+            query: q,
+            stack,
+            framework,
+          })
+        }
+        return withQuickStarts(searchResultsJson(hits), (short) => fetchPackageReadme(short))
       }
-      // The first hits' Quick Start (./search-quick-start.ts), from the README cache read_package_doc fills.
-      return text(
-        await withQuickStarts(searchResultsJson(hits), (short) => fetchPackageReadme(short)),
-      )
+      if (cleanQueries?.length) {
+        const perLimit = limit ?? 6
+        const rawResults = new Map<string, Array<Record<string, unknown>>>()
+        const bestOwner = new Map<string, { query: string; richness: number }>()
+        for (const q of cleanQueries) {
+          const parsed = JSON.parse(await runOne(q, perLimit)) as Array<Record<string, unknown>>
+          rawResults.set(q, parsed)
+          for (const hit of parsed) {
+            const name = typeof hit.name === 'string' ? hit.name : ''
+            if (!name) continue
+            const richness =
+              (typeof hit.quickStart === 'string' && hit.quickStart.trim() ? 2 : 0) +
+              (Array.isArray(hit.exports) && hit.exports.length > 0 ? 1 : 0)
+            const prev = bestOwner.get(name)
+            if (!prev || richness > prev.richness) bestOwner.set(name, { query: q, richness })
+          }
+        }
+        const seenQuickStarts = new Set<string>()
+        const emittedFull = new Set<string>()
+        const grouped: Record<string, unknown> = Object.create(null) as Record<string, unknown>
+        for (const [q, hits] of rawResults.entries()) {
+          grouped[q] = hits.map((hit) => {
+            const name = typeof hit.name === 'string' ? hit.name : ''
+            const owner = name ? bestOwner.get(name) : undefined
+            if (name && (emittedFull.has(name) || (owner && owner.query !== q))) {
+              return { name, label: hit.label, category: hit.category, install: hit.install }
+            }
+            if (name) emittedFull.add(name)
+            const qs = typeof hit.quickStart === 'string' ? hit.quickStart.trim() : ''
+            const dupQs = Boolean(qs && seenQuickStarts.has(qs))
+            if (qs) seenQuickStarts.add(qs)
+            if (dupQs) {
+              const { quickStart: _omit, ...rest } = hit
+              return rest
+            }
+            return hit
+          })
+        }
+        return text(JSON.stringify(grouped))
+      }
+      return text(await runOne(cleanQuery!, limit))
     }),
   )
 
@@ -567,44 +638,46 @@ export function buildRemoteServer(): McpServer {
       return `Invalid package name "${short}" — expected @molecule/<name>.`
     }
     const hasSection = req.section !== undefined || (req.sections?.length ?? 0) > 0
-    if (req.search !== undefined && hasSection) {
-      return 'Use either search or section, not both.'
-    }
     const terms = typeof req.search === 'string' ? [req.search] : req.search
     const local = terms ? localPackageDoc(short, import.meta.dirname) : null
+    const renderSections = (doc: string): string => {
+      const sectionList = [
+        ...(req.section !== undefined ? [req.section] : []),
+        ...(req.sections ?? []),
+      ]
+      if (sectionList.length > 1) {
+        return sectionList
+          .map(
+            (sec) =>
+              packageDocView(doc, {
+                section: sec,
+                sectionHint: `read_package_doc with sections: ["<heading>"]`,
+              }).text,
+          )
+          .join('\n\n---\n\n')
+      }
+      return packageDocView(doc, {
+        section: sectionList[0],
+        sectionHint: `read_package_doc with section: "<heading>"`,
+      }).text
+    }
     if (local && terms) {
-      return searchPackageDoc(local.readme, terms, local.declarations, local.note).doc
+      const searched = searchPackageDoc(local.readme, terms, local.declarations, local.note).doc
+      return hasSection ? `${renderSections(local.readme)}\n\n---\n\n${searched}` : searched
     }
     try {
       const doc = await fetchPackageReadme(short)
       if (doc) {
         if (terms) {
-          return searchPackageDoc(
+          const searched = searchPackageDoc(
             doc,
             terms,
             [],
             'Published README; declaration files are unavailable on this host.',
           ).doc
+          return hasSection ? `${renderSections(doc)}\n\n---\n\n${searched}` : searched
         }
-        const sectionList = [
-          ...(req.section !== undefined ? [req.section] : []),
-          ...(req.sections ?? []),
-        ]
-        if (sectionList.length > 1) {
-          return sectionList
-            .map(
-              (sec) =>
-                packageDocView(doc, {
-                  section: sec,
-                  sectionHint: `read_package_doc with sections: ["<heading>"]`,
-                }).text,
-            )
-            .join('\n\n---\n\n')
-        }
-        return packageDocView(doc, {
-          section: sectionList[0],
-          sectionHint: `read_package_doc with section: "<heading>"`,
-        }).text
+        return renderSections(doc)
       }
     } catch (_error) {
       // fall through to the pointer below
