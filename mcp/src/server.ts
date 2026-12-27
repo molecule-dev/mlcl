@@ -710,7 +710,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Search @molecule packages',
     description:
-      'Search @molecule/* packages by capability or name. Batch up to 6 independent capability queries via `queries` in ONE call (deduplicates Quick Starts across results), or pass `query` with limit: 6.',
+      'Search @molecule/* packages. Batch 1-6 queries via `queries` (deduplicates Quick Starts), or pass `query` with limit: 6.',
     inputSchema: {
       // Bounded, and passed to the CLI as an argv word: an unbounded query is a
       // scoring pass over the whole fleet per whitespace-separated token, and a
@@ -738,9 +738,7 @@ server.registerTool(
         .min(1)
         .max(6)
         .optional()
-        .describe(
-          'Batch 1-6 independent capability queries (strings or `{ query, stack?, framework? }`) in one call',
-        ),
+        .describe('Batch 1-6 queries (strings or `{ query, stack?, framework? }`)'),
       stack: z.enum(['api', 'app']).optional(),
       // Without it the CLI reads the framework of the project it runs in.
       // The CLI checks it against the registry's appFrameworks; the pattern keeps
@@ -1337,7 +1335,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Run the project’s checks',
     description:
-      'Run project checks (default: typecheck,lint,build; optional: unit, e2e, serve with ready+run) and return one compact pass/fail report.',
+      'Run checks (default: typecheck,lint,build; optional: unit, e2e, serve with ready+run) and return one compact report.',
     inputSchema: {
       directory: z.string().optional().describe('Project root (default cwd)'),
       steps: z
@@ -1472,7 +1470,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Scaffold a molecule project',
     description:
-      'Create a Molecule project unattended (`template` when a flagship covers the core, else custom `packages`; pass `type: "static", framework: "none"` for lean Node static sites). Returns compact JSON with ports, routes, and edit points.',
+      'Create a Molecule project (`template` if a flagship fits, else `packages`; `type: "static", framework: "none"` for Node static sites). Returns compact ports, routes, and edit points.',
     inputSchema: {
       name: z.string().describe('Project slug, or "." to scaffold in an empty directory'),
       project_name: z
