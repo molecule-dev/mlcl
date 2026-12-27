@@ -136,6 +136,17 @@ export async function scanResourceRouter(
   }
   if (!usesService) return undefined
 
+  const hasWriteRoute = routes.some((route) => /^(?:post|put|patch|delete)$/i.test(route.method))
+  const alreadyRateLimited = bodies.some((body) => /\brateLimit/.test(body))
+  const addWriteRateLimit = hasWriteRoute && !alreadyRateLimited
+  if (addWriteRateLimit) {
+    const resourceModule = modules.get('@molecule/api-resource') ?? new Set<string>()
+    resourceModule.add('getUserId as getRateLimitUserId')
+    resourceModule.add('rateLimitResourceRoute')
+    modules.set('@molecule/api-resource', resourceModule)
+  }
+  const rateLimitScope = name.replace(/^@molecule\/api-(?:resource-)?/, '')
+
   const imports = [...modules].map(([from, names]) => {
     const bindings = [...names]
     if (bindings.every((name) => name.startsWith('type ')))
@@ -144,13 +155,21 @@ export async function scanResourceRouter(
   })
   const mounts = routes.map((route) => {
     const functions = [...route.middlewares, route.handler].map((key) => handlers.get(key)!.local)
-    return `router.${route.method}(${[JSON.stringify(route.path), ...functions].join(', ')})`
+    const isWrite = addWriteRateLimit && /^(?:post|put|patch|delete)$/i.test(route.method)
+    const args = [JSON.stringify(route.path), ...(isWrite ? ['rateLimitWrite'] : []), ...functions]
+    return `router.${route.method}(${args.join(', ')})`
   })
+  const routerDecls = addWriteRateLimit
+    ? [
+        'const router = Router()',
+        `const rateLimitWrite = rateLimitResourceRoute(${JSON.stringify(`${rateLimitScope}:write`)}, getRateLimitUserId)`,
+      ]
+    : ['const router = Router()']
   const source = [
     imports.join('\n'),
     `// Edit paths, request fields and JSON here. The services in ${name} own storage.`,
     ...bodies,
-    ['const router = Router()', '', ...mounts, '', 'export default router'].join('\n'),
+    [...routerDecls, '', ...mounts, '', 'export default router'].join('\n'),
   ].join('\n\n')
   return formatGeneratedSource(sortImportStatements(source, 'router.ts'), 'router.ts')
 }

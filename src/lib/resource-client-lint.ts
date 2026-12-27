@@ -215,7 +215,7 @@ function isUntouchedGeneratedResourceClient(content: string, packageName: string
   let match: RegExpExecArray | null
   while ((match = relImportRe.exec(stripped)) !== null) {
     const spec = match[1]
-    if (!/\bcontracts(?:\.[cm]?[jt]s)?$/i.test(spec)) return false
+    if (!/(?:\bcontracts|\/types\/api)(?:\.[cm]?[jt]s)?$/i.test(spec)) return false
   }
   return true
 }

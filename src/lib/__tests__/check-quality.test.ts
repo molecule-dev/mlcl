@@ -2788,4 +2788,45 @@ describe('envExampleLines & server log path', () => {
       expect(err).not.toContain('—')
     }
   })
+
+  it('points missing API test diagnostics at startTestApi() when test-utils/testServer.ts exists', () => {
+    const withHelper = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/test-utils/testServer.ts': 'export async function startTestApi() { return {} }\n',
+      'api/src/handlers/articles.ts': "import { Router } from 'express'\nexport default Router()\n",
+    })
+    const errWithHelper = runStaticQualityChecks(withHelper, join(withHelper, 'api')).errors.find(
+      (e) => e.includes('No API unit/integration test files found'),
+    )
+    expect(errWithHelper).toBeDefined()
+    expect(errWithHelper).toContain('startTestApi() from ../test-utils/testServer.js')
+    expect(errWithHelper).not.toContain('create(0)')
+    expect(errWithHelper).not.toContain('—')
+
+    const withoutHelper = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/handlers/articles.ts': "import { Router } from 'express'\nexport default Router()\n",
+    })
+    const errWithoutHelper = runStaticQualityChecks(
+      withoutHelper,
+      join(withoutHelper, 'api'),
+    ).errors.find((e) => e.includes('No API unit/integration test files found'))
+    expect(errWithoutHelper).toBeDefined()
+    expect(errWithoutHelper).toContain('create(0) from ../server.js')
+    expect(errWithoutHelper).not.toContain('—')
+  })
 })

@@ -213,6 +213,21 @@ describe('registry', () => {
       expect(drifted, 'Run mlcl sync-registry --scan-routes').toEqual([])
     })
 
+    it('every generated expressRouter with write routes wires rate limiting', () => {
+      const registry = getRawRegistry()
+      const unrated: string[] = []
+      for (const [name, entry] of Object.entries(registry.packages)) {
+        if (
+          typeof entry.expressRouter === 'string' &&
+          /router\.(?:post|put|patch|delete)\s*\(/i.test(entry.expressRouter) &&
+          !/\brateLimit/.test(entry.expressRouter)
+        ) {
+          unrated.push(name)
+        }
+      }
+      expect(unrated).toEqual([])
+    })
+
     // Regression guard for registry `routes` drift. `routes` was written once at
     // `mlcl init` and then only hand-edited, so it drifted from `src/routes.ts`:
     // project's entry carried `authenticate` — for project the GLOBAL auth marker

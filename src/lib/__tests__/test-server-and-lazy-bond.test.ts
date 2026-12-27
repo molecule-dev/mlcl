@@ -309,6 +309,8 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
     const helperSrc = readFileSync(failHelperPath, 'utf8')
     expect(helperSrc).toContain('assertLogoutRevokes')
     expect(helperSrc).toContain('TestResponse<T>')
+    expect(helperSrc).not.toContain('as typeof db')
+    expect(helperSrc).toContain('type DbModule =')
 
     const prevSqlite = process.env.SQLITE_PATH
     const prevNodeEnv = process.env.NODE_ENV

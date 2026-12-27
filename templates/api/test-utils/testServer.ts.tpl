@@ -137,12 +137,13 @@ async function closeActiveDatabasePool(): Promise<void> {
   }
 
   const dbPkg = '@molecule/api-database'
-  let db: {
+  type DbModule = {
     hasPool?: () => boolean
     getPool?: () => { end?: () => Promise<void> }
-  } | null = null
+  }
+  let db: DbModule | null = null
   try {
-    db = (await import(dbPkg)) as typeof db
+    db = (await import(dbPkg)) as DbModule
   } catch (error) {
     if (!isModuleNotFound(error)) throw error
   }

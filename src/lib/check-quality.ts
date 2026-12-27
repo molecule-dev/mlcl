@@ -2758,10 +2758,13 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       (_, name) => /\.[cm]?[jt]sx?$/.test(name) && TEST_FILE_RE.test(name),
     )
     if (apiHasTestScript && allApiCustomHandlers.length > 0 && allApiTestFiles.length === 0) {
+      const hasTestServerHelper = existsSync(join(srcDir, 'test-utils', 'testServer.ts'))
       reportError(
         allApiCustomHandlers[0],
         1,
-        'No API unit/integration test files found in api/src/ (vitest exits 0 vacuously when passWithNoTests is enabled) — add real HTTP + temp SQLite integration tests in api/src/__tests__/ booting create(0) from ../server.js.',
+        hasTestServerHelper
+          ? 'No API unit/integration test files found in api/src/ (vitest exits 0 vacuously when passWithNoTests is enabled). Add real HTTP + temp SQLite integration tests in api/src/__tests__/ using startTestApi() from ../test-utils/testServer.js.'
+          : 'No API unit/integration test files found in api/src/ (vitest exits 0 vacuously when passWithNoTests is enabled). Add real HTTP + temp SQLite integration tests in api/src/__tests__/ booting create(0) from ../server.js.',
       )
     }
   }
