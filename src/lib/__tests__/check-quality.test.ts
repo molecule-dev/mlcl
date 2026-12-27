@@ -2286,6 +2286,21 @@ describe('envExampleLines & server log path', () => {
     })
     const badRes = runStaticQualityChecks(badRoot, join(badRoot, 'app'))
     expect(badRes.errors.some((e) => e.includes('duplicates auth links'))).toBe(true)
+
+    // Mutually exclusive signed-in UserMenu vs signed-out /login & /signup links must NOT false-positive.
+    const gatedRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '1.0.0' },
+      }),
+      'app/src/components/Header.tsx': `
+        export function Header({ isAuthenticated }: { isAuthenticated: boolean }) {
+          return <header><nav>{isAuthenticated ? <UserMenu /> : <Link to="/login">Log in</Link>}</nav></header>
+        }
+      `,
+    })
+    const gatedRes = runStaticQualityChecks(gatedRoot, join(gatedRoot, 'app'))
+    expect(gatedRes.errors.some((e) => e.includes('duplicates auth links'))).toBe(false)
   })
 
   it('recognizes routed test helpers imported from app/src/test-utils without matching unimported same-name helpers', () => {

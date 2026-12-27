@@ -55,12 +55,12 @@ describe('withQuickStarts', () => {
         },
       ),
     ) as { name: string; quickStart?: string }[]
-    expect(QUICK_START_HITS).toBe(2)
-    expect(asked).toEqual(['api-email-templates', 'api-emails'])
+    expect(QUICK_START_HITS).toBe(3)
+    expect(asked).toEqual(['api-email-templates', 'api-emails', 'api-emails-resend'])
     expect(out.map((hit) => hit.quickStart)).toEqual([
       'call(api-email-templates)',
       'call(api-emails)',
-      undefined,
+      'call(api-emails-resend)',
       undefined,
     ])
     expect(out[3]).toEqual({
@@ -116,7 +116,7 @@ describe('withQuickStarts', () => {
   })
 
   it('includes compact exports and Quick Start on top hits and sibling-category providers while keeping lower unrelated hits compact', () => {
-    expect(EXPORTS_HITS).toBe(2)
+    expect(EXPORTS_HITS).toBe(3)
     const entries = Array.from({ length: 8 }, (_, idx) => ({
       name: `@molecule/api-widget-${idx + 1}`,
       stack: 'api' as const,

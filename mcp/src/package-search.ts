@@ -158,7 +158,7 @@ export function envVarsOf(secrets: SearchSourceEntry['secrets']): string[] {
  * read one or two READMEs only to copy their Quick Start: a model turn per README (harness eval
  * `find`, 2026-11-23).
  */
-export const QUICK_START_HITS = 2
+export const QUICK_START_HITS = 3
 
 /**
  * How many of the first hits carry their compact exported symbol list (`exports`) by default.
@@ -166,7 +166,7 @@ export const QUICK_START_HITS = 2
  * `exports` + `quickStart` so multi-provider queries stay complete while lower-ranked noise hits
  * stay compact.
  */
-export const EXPORTS_HITS = 2
+export const EXPORTS_HITS = 3
 
 /**
  * The code of a README's Quick Start: the first fenced block under its `## Quick Start` heading.
