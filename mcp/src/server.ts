@@ -1375,7 +1375,12 @@ server.registerTool(
         .optional()
         .describe('Frontend framework (default react; "none" for lean Node static sites)'),
       locales: z.array(z.string()).min(1).optional().describe('Locale codes (default ["en"])'),
-      packages: z.string().optional().describe('Comma-separated @molecule/* packages'),
+      packages: z
+        .string()
+        .optional()
+        .describe(
+          'Comma-separated @molecule/* packages (@molecule/api-resource-user already scaffolds Login/Signup pages; add @molecule/app-auth-ui-* only for OAuth buttons or custom auth forms)',
+        ),
       api_contract: z.string().optional().describe('OpenAPI 3.1 JSON path for app auth config'),
       skip_install: z.boolean().optional().describe('Skip npm install and wiring'),
       e2e: z

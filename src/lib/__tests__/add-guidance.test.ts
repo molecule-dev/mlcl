@@ -256,4 +256,73 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
     expect(lines.join('\n')).toContain('@molecule/api-uploads-filesystem')
     expect(lines.join('\n')).not.toContain('@molecule/api-uploads-s3')
   })
+
+  it('falls back to provider Quick Start when core has none and labels provider declarations under the provider package', async () => {
+    const project = await mkdtemp(join(tmpdir(), 'mlcl-add-owner-'))
+    try {
+      const coreDir = join(project, 'node_modules', '@molecule', 'api-text-provenance')
+      const provDir = join(project, 'node_modules', '@molecule', 'api-text-provenance-overlap')
+      await mkdir(join(coreDir, 'dist'), { recursive: true })
+      await mkdir(join(provDir, 'dist'), { recursive: true })
+      await writeFile(
+        join(coreDir, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-text-provenance' }),
+      )
+      await writeFile(
+        join(coreDir, 'dist', 'index.d.ts'),
+        'export declare function attribute(doc: string): unknown;\n',
+      )
+      await writeFile(
+        join(provDir, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-text-provenance-overlap' }),
+      )
+      await writeFile(
+        join(provDir, 'dist', 'index.d.ts'),
+        [
+          'export declare function words(text: string): string[];',
+          'export declare function shingles(tokens: string[]): Set<string>;',
+        ].join('\n'),
+      )
+      const registry = {
+        packages: {
+          '@molecule/api-text-provenance': {
+            exports: ['attribute'],
+          },
+          '@molecule/api-text-provenance-overlap': {
+            implements: '@molecule/api-text-provenance',
+            exports: ['words', 'shingles', 'provider'],
+            quickStart:
+              "import { words } from '@molecule/api-text-provenance-overlap'\nwords('hello world')",
+          },
+        },
+      } as unknown as Registry
+      const decls = addedDeclarations('@molecule/api-text-provenance-overlap', project, registry)
+      const lines = plain(
+        afterAddGuidance(
+          '@molecule/api-text-provenance-overlap',
+          ['@molecule/api-text-provenance', '@molecule/api-text-provenance-overlap'],
+          registry,
+          decls,
+          { omitQuickStart: true },
+        ),
+      )
+      const rendered = lines.join('\n')
+      expect(rendered).toContain('@molecule/api-text-provenance-overlap declarations:')
+      expect(rendered).toContain('function words(text: string): string[];')
+      expect(rendered).not.toContain('@molecule/api-text-provenance declarations:')
+
+      const fullLines = plain(
+        afterAddGuidance(
+          '@molecule/api-text-provenance-overlap',
+          ['@molecule/api-text-provenance', '@molecule/api-text-provenance-overlap'],
+          registry,
+          decls,
+        ),
+      ).join('\n')
+      expect(fullLines).toContain("import { words } from '@molecule/api-text-provenance-overlap'")
+      expect(fullLines).toContain('@molecule/api-text-provenance-overlap declarations:')
+    } finally {
+      await rm(project, { recursive: true, force: true })
+    }
+  })
 })

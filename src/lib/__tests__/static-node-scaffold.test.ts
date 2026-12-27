@@ -8,8 +8,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   createStaticNodeProject,
   ensureAgentsMd,
+  ensureE2EManifest,
   ensureMoleculePeerClosure,
   ensureReadmeMd,
+  ensureStaticNodeE2EFiles,
   STATIC_NODE_PACKAGES,
 } from '../scaffold.js'
 
@@ -114,5 +116,31 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     }
     expect(pkg.dependencies['@molecule/api-ai-openai']).toBeDefined()
     expect(pkg.dependencies['@molecule/api-content-markdown']).toBeDefined()
+  })
+
+  it('exposes typed Post.blocks/sourcePath and scaffolds runnable Playwright E2E files when enabled', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'e2e-notes')
+    await ensureE2EManifest(dir)
+    await ensureStaticNodeE2EFiles(dir)
+
+    const contentTs = readFileSync(join(dir, 'src', 'content.ts'), 'utf8')
+    expect(contentTs).toContain('parseMarkdownBlocks')
+    expect(contentTs).toContain('blocks: MarkdownBlock[]')
+    expect(contentTs).toContain('sourcePath: string')
+
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>
+      devDependencies: Record<string, string>
+    }
+    expect(pkg.scripts['test:e2e']).toBe('playwright test')
+    expect(pkg.devDependencies['@playwright/test']).toBeDefined()
+    expect(pkg.devDependencies['@molecule/app-e2e']).toBeDefined()
+    expect(existsSync(join(dir, 'playwright.config.ts'))).toBe(true)
+    expect(existsSync(join(dir, 'e2e', 'bonds.ts'))).toBe(true)
+    expect(existsSync(join(dir, 'e2e', 'global-setup.ts'))).toBe(true)
+    expect(existsSync(join(dir, 'e2e', 'smoke.spec.ts'))).toBe(true)
+    const pwConfig = readFileSync(join(dir, 'playwright.config.ts'), 'utf8')
+    expect(pwConfig).toContain('npm run build && npx tsx src/dev.ts --no-watch')
   })
 })

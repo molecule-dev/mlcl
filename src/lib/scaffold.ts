@@ -3139,6 +3139,32 @@ export async function ensureE2EFiles(
 }
 
 /**
+ * Give a static Node site (`--type static --framework none`) a runnable `e2e/`
+ * directory and a `playwright.config.ts` that builds and previews `dist/`.
+ * Idempotent.
+ */
+export async function ensureStaticNodeE2EFiles(projectPath: string): Promise<void> {
+  const e2eDir = join(projectPath, 'e2e')
+  const fresh = !existsSync(e2eDir)
+  await mkdir(e2eDir, { recursive: true })
+  const bonds = join(e2eDir, 'bonds.ts')
+  if (!existsSync(bonds)) await writeFile(bonds, await loadTemplate('app/shared/e2e/bonds.ts.tpl'))
+  const setup = join(e2eDir, 'global-setup.ts')
+  if (!existsSync(setup))
+    await writeFile(setup, await loadTemplate('app/shared/e2e/global-setup.ts.tpl'))
+  if (fresh) {
+    await writeFile(
+      join(e2eDir, 'smoke.spec.ts'),
+      await loadTemplateUnsorted('app/shared/e2e/smoke.spec.ts.tpl'),
+    )
+  }
+  const config = join(projectPath, 'playwright.config.ts')
+  if (!existsSync(config)) {
+    await writeFile(config, await loadTemplate('static/node/playwright.config.ts.tpl'))
+  }
+}
+
+/**
  * Add the full registry `moleculePeers` + `defaultProvider` closure of each
  * manifest's `@molecule/*` dependencies as DIRECT pinned dependencies.
  *

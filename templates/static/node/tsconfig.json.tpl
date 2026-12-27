@@ -12,6 +12,6 @@
     "resolveJsonModule": true,
     "isolatedModules": true
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "e2e/**/*", "playwright.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

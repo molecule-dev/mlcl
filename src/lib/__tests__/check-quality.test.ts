@@ -2358,5 +2358,133 @@ describe('envExampleLines & server log path', () => {
     expect(unimportedRes.errors.some((e) => e.includes('Frontend unit tests cover only'))).toBe(
       true,
     )
+
+    // Unrelated file exporting a same-named non-routed helper must not satisfy coverage;
+    // aliased import from the real helper file must satisfy it.
+    const aliasedRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Feed.tsx': 'export const Feed = () => <section><h1>Feed</h1></section>\n',
+      'app/src/pages/Editor.tsx':
+        'export const Editor = () => <section><h1>Editor</h1></section>\n',
+      'app/src/pages/Tags.tsx': 'export const Tags = () => <section><h1>Tags</h1></section>\n',
+      'app/src/test-utils/renderApp.tsx': `
+        import { MemoryRouter } from '@molecule/app-routing-react-router'
+        import { createRoot } from 'react-dom/client'
+        import { App } from '../App.js'
+        export async function openRoute(path: string) {
+          const root = createRoot(document.createElement('div'))
+          root.render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+          return root
+        }
+      `,
+      'app/src/test-utils/unrelated.tsx': 'export const openRoute = (p: string) => p\n',
+      'app/src/__tests__/routes.test.tsx': `
+        import { openRoute as go } from '../test-utils/renderApp.js'
+        it('feed', async () => { await go('/feed'); document.body.click(); expect(1).toBe(1) })
+        it('editor', async () => { await go('/editor'); expect(1).toBe(1) })
+        it('tags', async () => { await go('/tags'); expect(1).toBe(1) })
+        it('err', async () => { await fetch('/api/feed'); expect(500).toBe(500) })
+      `,
+    })
+    const aliasedRes = runStaticQualityChecks(aliasedRoot, join(aliasedRoot, 'app'))
+    expect(aliasedRes.errors.some((e) => e.includes('Frontend unit tests cover only'))).toBe(false)
+
+    const wrongModuleRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Feed.tsx': 'export const Feed = () => <section><h1>Feed</h1></section>\n',
+      'app/src/pages/Editor.tsx':
+        'export const Editor = () => <section><h1>Editor</h1></section>\n',
+      'app/src/pages/Tags.tsx': 'export const Tags = () => <section><h1>Tags</h1></section>\n',
+      'app/src/test-utils/renderApp.tsx': `
+        import { MemoryRouter } from '@molecule/app-routing-react-router'
+        import { createRoot } from 'react-dom/client'
+        import { App } from '../App.js'
+        export async function openRoute(path: string) {
+          const root = createRoot(document.createElement('div'))
+          root.render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+          return root
+        }
+      `,
+      'app/src/test-utils/unrelated.tsx': 'export const openRoute = (p: string) => p\n',
+      'app/src/__tests__/routes.test.tsx': `
+        import { openRoute } from '../test-utils/unrelated.js'
+        it('feed', async () => { openRoute('/feed'); document.body.click(); expect(1).toBe(1) })
+        it('editor', async () => { openRoute('/editor'); expect(1).toBe(1) })
+        it('tags', async () => { openRoute('/tags'); expect(1).toBe(1) })
+        it('err', async () => { await fetch('/api/feed'); expect(500).toBe(500) })
+      `,
+    })
+    const wrongModuleRes = runStaticQualityChecks(wrongModuleRoot, join(wrongModuleRoot, 'app'))
+    expect(wrongModuleRes.errors.some((e) => e.includes('Frontend unit tests cover only'))).toBe(
+      true,
+    )
+  })
+
+  it('checks every TagInput occurrence and accepts useId() htmlFor associations', () => {
+    const okRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-tag-input-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Editor.tsx': `
+        import { useId } from 'react'
+        import { Label } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Editor() {
+          const tagId = useId()
+          return <section><Label htmlFor={tagId}>Tags</Label><TagInput id={tagId} value={[]} onChange={() => {}} /></section>
+        }
+      `,
+    })
+    expect(
+      runStaticQualityChecks(okRoot, join(okRoot, 'app')).errors.some((e) =>
+        e.includes('<TagInput> omits an accessible label'),
+      ),
+    ).toBe(false)
+
+    const secondMissingRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-tag-input-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Editor.tsx': `
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Editor() {
+          return (
+            <section>
+              <TagInput aria-label="Primary tags" value={[]} onChange={() => {}} />
+              <TagInput value={[]} onChange={() => {}} />
+            </section>
+          )
+        }
+      `,
+    })
+    expect(
+      runStaticQualityChecks(secondMissingRoot, join(secondMissingRoot, 'app')).errors.some((e) =>
+        e.includes('<TagInput> omits an accessible label'),
+      ),
+    ).toBe(true)
   })
 })

@@ -18,7 +18,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
-import { basename, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
 
@@ -921,19 +921,20 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             scm = selfClosingConfirmRe.exec(afterMap)
           }
         }
-        const tagInputMatch = /<TagInput\b((?:[^>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\/?>/.exec(
-          stripped,
-        )
-        if (tagInputMatch) {
+        for (const tagInputMatch of stripped.matchAll(
+          /<TagInput\b((?:[^>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\/?>/g,
+        )) {
           const tiProps = tagInputMatch[1] ?? ''
-          const idMatch = /\bid\s*=\s*['"]([a-zA-Z0-9_-]+)['"]/.exec(tiProps)
+          const literalId = /\bid\s*=\s*['"]([a-zA-Z0-9_-]+)['"]/.exec(tiProps)?.[1]
+          const exprId = /\bid\s*=\s*\{\s*([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\}/.exec(tiProps)?.[1]
           const hasLabelFor = Boolean(
-            idMatch?.[1] && new RegExp(`\\bhtmlFor\\s*=\\s*['"]${idMatch[1]}['"]`).test(stripped),
+            (literalId && new RegExp(`\\bhtmlFor\\s*=\\s*['"]${literalId}['"]`).test(stripped)) ||
+            (exprId && new RegExp(`\\bhtmlFor\\s*=\\s*\\{\\s*${exprId}\\s*\\}`).test(stripped)),
           )
           if (!/\baria-label(?:ledby)?\s*=/.test(tiProps) && !hasLabelFor) {
             reportError(
               file,
-              lineAt(stripped, tagInputMatch.index),
+              lineAt(stripped, tagInputMatch.index ?? 0),
               '<TagInput> omits an accessible label — pass aria-label={...} (or associate id with a <Label htmlFor>) so assistive technology identifies the tag input.',
             )
           }
@@ -2451,39 +2452,75 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               /(?:initialEntries\s*[:=]\s*\{?\s*\[[^\]]*\]|(?:pushState|replaceState|navigate)\s*\([^)]*\))/g,
             ) ?? []),
           ]
-          // Resolve local and cross-file imported helper functions wrapping `initialEntries={[param]}`.
+          // Resolve local and cross-file imported helper functions wrapping `initialEntries={[param]}`,
+          // matching exact relative module paths and named/aliased/default bindings.
           const helperRe =
             /(?:(?:async\s+)?function\s+(\w+)|(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?)\s*\(\s*(\w+)[^)]*\)(?:[^{=>]*=>|[^{]*\{)[\s\S]{0,600}?initialEntries\s*[:=]\s*\{?\s*\[\s*\3\b/g
-          const exportedHelpers = new Set<string>()
+          const normalizeModuleKey = (filePath: string): string =>
+            filePath.replace(/\\/g, '/').replace(/\.(?:[cm]?[jt]sx?)$/, '')
+          const exportedHelpersByModule = new Map<
+            string,
+            { named: Set<string>; hasDefault: boolean }
+          >()
           const localHelpersByFile = new Map<string, Set<string>>()
           for (const entry of uiTestEntries) {
             const fileHelpers = new Set<string>()
+            const named = new Set<string>()
+            let hasDefault = false
             for (const hm of entry.src.matchAll(helperRe)) {
               const fnName = hm[1] ?? hm[2]
               if (!fnName) continue
               fileHelpers.add(fnName)
               const before = entry.src.slice(Math.max(0, (hm.index ?? 0) - 24), hm.index ?? 0)
-              if (
-                /\bexport\s+(?:default\s+)?$/.test(before) ||
-                new RegExp(`\\bexport\\s*\\{[^}]*\\b${fnName}\\b`).test(entry.src)
-              ) {
-                exportedHelpers.add(fnName)
+              if (/\bexport\s+default\s+$/.test(before)) {
+                hasDefault = true
+              } else if (/\bexport\s+$/.test(before)) {
+                named.add(fnName)
+              }
+              for (const expBlock of entry.src.matchAll(/\bexport\s*\{([^}]+)\}/g)) {
+                for (const rawItem of expBlock[1]!.split(',')) {
+                  const item = rawItem.trim()
+                  const alias = new RegExp(`^${fnName}\\s+as\\s+(\\w+)$`).exec(item)
+                  if (alias?.[1]) {
+                    if (alias[1] === 'default') hasDefault = true
+                    else named.add(alias[1])
+                  } else if (item === fnName) {
+                    named.add(fnName)
+                  }
+                }
+              }
+              if (new RegExp(`\\bexport\\s+default\\s+${fnName}\\b`).test(entry.src)) {
+                hasDefault = true
               }
             }
             localHelpersByFile.set(entry.file, fileHelpers)
+            if (named.size > 0 || hasDefault) {
+              exportedHelpersByModule.set(normalizeModuleKey(entry.file), { named, hasDefault })
+            }
           }
+          const importRe =
+            /\bimport\s+(?:(\w+)\s*,\s*)?(?:(\w+)|\{([^}]+)\})\s+from\s+['"](\.[^'"]+)['"]/g
           for (const entry of uiTestEntries) {
             const activeHelpers = new Set(localHelpersByFile.get(entry.file) ?? [])
-            for (const fnName of exportedHelpers) {
-              const aliasMatch = new RegExp(
-                `\\bimport\\s*\\{[^}]*\\b${fnName}\\s+as\\s+(\\w+)`,
-              ).exec(entry.src)
-              if (aliasMatch?.[1]) {
-                activeHelpers.add(aliasMatch[1])
-              } else if (
-                new RegExp(`\\bimport\\s+(?:\\{[^}]*\\b${fnName}\\b|${fnName}\\b)`).test(entry.src)
-              ) {
-                activeHelpers.add(fnName)
+            const baseDir = dirname(entry.file)
+            for (const im of entry.src.matchAll(importRe)) {
+              const spec = im[4]
+              if (!spec) continue
+              const targetKey = normalizeModuleKey(resolve(baseDir, spec))
+              const mod = exportedHelpersByModule.get(targetKey)
+              if (!mod) continue
+              const defaultAlias = im[1] ?? im[2]
+              if (defaultAlias && mod.hasDefault) activeHelpers.add(defaultAlias)
+              if (im[3]) {
+                for (const rawSpec of im[3].split(',')) {
+                  const cleaned = rawSpec.trim().replace(/^type\s+/, '')
+                  const asMatch = /^(\w+)\s+as\s+(\w+)$/.exec(cleaned)
+                  if (asMatch) {
+                    if (mod.named.has(asMatch[1]!)) activeHelpers.add(asMatch[2]!)
+                  } else if (cleaned && mod.named.has(cleaned)) {
+                    activeHelpers.add(cleaned)
+                  }
+                }
               }
             }
             for (const fnName of activeHelpers) {

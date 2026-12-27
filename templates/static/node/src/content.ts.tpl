@@ -7,11 +7,14 @@ import {
 } from '@molecule/api-content'
 import { provider as markdownContentProvider } from '@molecule/api-content-markdown'
 import {
-  requireProvider as requireMarkdownProvider,
   setProvider as setMarkdownProvider,
   type TocEntry,
 } from '@molecule/app-markdown'
-import { provider as markedProvider } from '@molecule/app-markdown-marked'
+import {
+  type MarkdownBlock,
+  parseMarkdownBlocks,
+  provider as markedProvider,
+} from '@molecule/app-markdown-marked'
 
 /** A parsed and rendered content post ready for HTML and feed generation. */
 export interface Post {
@@ -23,7 +26,9 @@ export interface Post {
   body: string
   html: string
   toc: TocEntry[]
+  blocks: MarkdownBlock[]
   readingMinutes: number
+  sourcePath: string
   rawMarkdown: string
   frontMatter: Record<string, unknown>
 }
@@ -60,7 +65,7 @@ function estimateReadingMinutes(body: string): number {
 }
 
 async function toPost(record: ContentRecord): Promise<Post> {
-  const rendered = requireMarkdownProvider().render(record.body, { gfm: true })
+  const rendered = parseMarkdownBlocks(record.body, { gfm: true })
   const rawMarkdown = await readFile(record.path, 'utf8')
   const fmDescription =
     typeof record.frontMatter.description === 'string' && record.frontMatter.description.trim()
@@ -75,7 +80,9 @@ async function toPost(record: ContentRecord): Promise<Post> {
     body: record.body,
     html: rendered.html,
     toc: rendered.toc,
+    blocks: rendered.blocks,
     readingMinutes: estimateReadingMinutes(record.body),
+    sourcePath: record.path,
     rawMarkdown,
     frontMatter: record.frontMatter,
   }

@@ -107662,7 +107662,7 @@
         "sticky section notes in vanilla html",
         "web annotations that follow the reader on scroll"
       ],
-      "quickStart": "import {\n  escapeHtml,\n  marginNotesCss,\n  marginNotesScriptTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst { html, switchesHtml } = renderMarginNotes({\n  blocks: [{ id: 'b0', html: '<p>Prose.</p>', noteIds: ['s0', 'p0'], marked: true }],\n  notes: [\n    { id: 's0', kind: 'summary', label: 'TL;DR', html: escapeHtml('Summary.'), groupKey: 's0' },\n    { id: 'p0', kind: 'prompt', label: 'Prompt', html: '<p>Prompt.</p>', merge: false },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true },\n    { id: 'prompt', label: 'Prompts', defaultOn: false, panel: 'tap' },\n  ],\n})\nconst doc = `${switchesHtml}${html}<style>${marginNotesCss}</style>${marginNotesScriptTag()}`"
+      "quickStart": "import {\n  escapeHtml,\n  marginNotesCss,\n  marginNotesScriptTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst { html, switchesHtml } = renderMarginNotes({\n  blocks: [\n    { id: 'b0', section: 'intro', html: '<p>Prose.</p>', noteIds: ['s0', 'p0'], marked: true },\n  ],\n  notes: [\n    { id: 's0', kind: 'summary', label: 'TL;DR', html: escapeHtml('Summary.'), groupKey: 's0' },\n    { id: 'p0', kind: 'prompt', label: 'Prompt', html: '<p>Prompt.</p>', merge: false },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true },\n    { id: 'prompt', label: 'Prompts', defaultOn: false, panel: 'tap' },\n  ],\n})\nconst doc = `${switchesHtml}${html}<style>${marginNotesCss}</style>${marginNotesScriptTag()}`"
     },
     "@molecule/app-margin-notes-react": {
       "language": "typescript",

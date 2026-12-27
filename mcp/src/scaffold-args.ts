@@ -433,7 +433,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             ? `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/DB/browser-only CSRF/no-store),JWT,migrations(${dbMigrationsReady};users(id,email,username,name,bio,avatar,createdAt,updatedAt)),auth(POST /users, POST /users/log-in->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200,Bearer+cookie),Login/Signup/Header/UserMenu/AuthGuard,UI/i18n/query/vitest. Never auto-seed demo rows on boot.`
             : `${scaffoldState}(use rm). 2 write batches(1:API+migrations+tests;2:app+ui.ts+tests+README;0 ls/cat/sed/grep/read_package_doc). Scripts: npm run dev (:3000/:4000), test, build, npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/DB/browser-only CSRF/no-store),migrations(${dbMigrationsReady}),Header/AppLayout,UI/i18n/query/vitest(no auth/login scaffolded). Never auto-seed demo rows on boot.`
     const uiApiCheatSheet =
-      "cm.flex/cm.grid/cm.container({size})/cm.sp/cm.w/cm.h/cm.textSize/cm.fontWeight/cm.textColor/cm.bgColor/cm.borderColor/cm.borderWidth/cm.cornerRadius/cm.when; Button(variant,color,size,loading)/Input(leftElement,rightElement)/Textarea/Select(onValueChange,options;Textarea supports rows,maxLength)/Card(variant:'elevated'|'outlined'|'filled',padding)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)/Modal(open,onClose,title,footer)/Pagination(page,totalPages,onChange)/FormField(label,error,required)."
+      "cm.flex/grid/cm.container({size})/sp/w/h/textSize/fontWeight/textColor/bgColor/borderColor/borderWidth/cornerRadius/when; Icon(name:'pencil'|'trash'|'plus'|'search'|'x-mark'|'check'|'filter'|'user',NOT 'edit'); Button(variant,color,size,loading)/Input(leftElement,rightElement)/Textarea/Select(onValueChange,options;Textarea supports rows,maxLength)/Card(variant:'elevated'|'outlined'|'filled',padding)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)/Modal(open,onClose,title,footer)/Pagination(page,totalPages,onChange)/FormField(label,error,required)."
     const hasPlaywrightConfig = Boolean(
       projectPath &&
       (existsSync(join(projectPath, 'app', 'playwright.config.ts')) ||
@@ -450,9 +450,10 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const editPoints: Record<string, string> = isStaticNode
       ? {
           static:
-            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/MOUNT_BASE_PATH/SITE_URL/withBase/absoluteUrl/resolveMountedDir), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post loader/tags/pagination), src/render.ts (semantic HTML5 shell + headExtra/bodyEndExtra + dark/light theme toggle + home/post/tags/about/404 views), src/site-hooks.ts (export siteHooks: { routes?: { postPath, postMarkdownPath, tagPath }, enrichPosts, renderPost, extraFiles, watchDirs, validateDist } consumed by both build.ts and dev.ts), src/build.ts (rollback-safe atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap already built in + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + serialized watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Batch capability discovery in ONE search_packages({ queries: [...] }) call, then batch installs in ONE add_package({ names }) call.',
-          verify:
-            'Edit code + fast Vitest unit tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium, launch browsers, or take screenshots unless explicitly requested.',
+            'Single-workspace files: src/site.ts (config/.env/BASE_PATH/MOUNT_BASE_PATH/SITE_URL/withBase/absoluteUrl/resolveMountedDir), src/content.ts (@molecule/api-content-markdown + @molecule/app-markdown-marked, Post exposes blocks:MarkdownBlock[], sourcePath, html, toc, rawMarkdown, frontMatter), src/render.ts (semantic HTML5 shell + headExtra/bodyEndExtra + dark/light theme toggle + home/post/tags/about/404 views), src/site-hooks.ts (export siteHooks: { routes?: { postPath, postMarkdownPath, tagPath }, enrichPosts, renderPost, extraFiles, watchDirs, validateDist } consumed by both build.ts and dev.ts), src/build.ts (rollback-safe atomic dist/ staging + @molecule/api-sitemap-xml RSS/Atom/sitemap already built in + llms.txt + posts.json + secret/empty-HTML check), src/dev.ts (local HTTP server + serialized watch), public/site.css, posts/*.md, src/__tests__/build.test.ts. Batch capability discovery in ONE search_packages({ queries: [...] }) call, then batch installs in ONE add_package({ names }) call.',
+          verify: hasE2E
+            ? 'Edit code + Vitest unit tests (src/__tests__/) + Playwright browser specs (e2e/*.spec.ts) + README.md, then run check_project({ steps: "typecheck,lint,build,unit,e2e", fix: true }) (0 errors/warnings). Playwright is already configured against built dist/.'
+            : 'Edit code + fast Vitest unit tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium, launch browsers, or take screenshots unless explicitly requested.',
         }
       : isStatic
         ? {
@@ -475,8 +476,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             ...(!isTemplate && hasApp
               ? {
                   app: hasAuth
-                    ? `Compose Molecule first: import app/src/resources/*.ts when in appResources; PageHeader,QueryContent(query,pending,error,missing,empty,getRecordId,recordKey),useListQuery,createQueryResource,LoadErrorBanner(message,onRetry),EmptyState(title,description,action),ConfirmButton(onConfirm,aria-label),ConfirmDialog,Form(noValidate,async onFormSubmit;role="search"+Input type="search"),Pagination. Pages: 1/file app/src/pages/(<section>,no <main>;1 <h1>;alt on <img>;key={record?.id??'new'} on edit);App.tsx(AppRoot,routes: AppRoute[] [{path,access:'public'|'private',element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?('page' as const):undefined}}}} userMenu={<UserMenu />} />: text only,NO <Link>;hide private if !isAuthenticated). import type { T } from '../types/api.js';encodeURIComponent;catch(err);author?.name||author?.username||'Member'. Hooks(@molecule/app-react): useAuth<UserProfile>()->{user,isAuthenticated,logout}(NEVER bare useAuth()),useHttpClient()(0 args;baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;no disabled empty submit: error={fieldErrors.x}),useTranslation()(0 args;add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query('@molecule/app-query-react'): useQuery({key,principal,enabled,fetch:(s)=>...})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry;useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};query.refetch()(refresh active; getQueryClient().invalidate(['/path']) marks stale only)). Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(NO raw Tailwind/css/hex/bg-white/bg-neutral-*/inline/window.confirm/aria-label on <div>|<li>/<Link><Button>). ${uiApiCheatSheet}`
-                    : `Compose Molecule first: import app/src/resources/*.ts when in appResources; PageHeader,QueryContent(query,pending,error,missing,empty,getRecordId,recordKey),useListQuery,createQueryResource,LoadErrorBanner(message,onRetry),EmptyState(title,description,action),ConfirmButton(onConfirm,aria-label),ConfirmDialog,Form(noValidate,async onFormSubmit;role="search"+Input type="search"),Pagination. Pages: 1/file app/src/pages/(<section>,no <main>;1 <h1>;alt on <img>;key={record?.id??'new'} on edit);App.tsx(AppRoot,routes: AppRoute[] [{path,element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?('page' as const):undefined}}}} />: text only,NO <Link>). import type { T } from '../types/api.js';encodeURIComponent;catch(err). Hooks(@molecule/app-react): useHttpClient()(0 args;baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;no disabled empty submit: error={fieldErrors.x}),useTranslation()(0 args;add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query('@molecule/app-query-react'): useQuery({key,principal:'public',enabled,fetch:(s)=>...})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry;useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};query.refetch()(refresh active; getQueryClient().invalidate(['/path']) marks stale only)). Routing: MemoryRouter(signInPath={false}), useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(NO raw Tailwind/css/hex/bg-white/bg-neutral-*/inline/window.confirm/aria-label on <div>|<li>/<Link><Button>). ${uiApiCheatSheet}`,
+                    ? `Compose Molecule: import app/src/resources/*.ts; PageHeader,QueryContent(query,pending,error,missing,empty,getRecordId,recordKey),useListQuery,createQueryResource,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState(title,description,action),ConfirmButton(onConfirm,aria-label),ConfirmDialog,Form(noValidate,async onFormSubmit;role="search"+Input type="search"),Pagination. Pages: app/src/pages/(<section>,no <main>;1 <h1>;alt on <img>;key={record?.id??'new'});App.tsx(AppRoot,routes: AppRoute[] [{path,access:'public'|'private',element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?('page' as const):undefined}}}} userMenu={<UserMenu />} />: text,NO <Link>;hide private if !isAuthenticated). import type { T } from '../types/api.js';encodeURIComponent;author?.name||author?.username||'Member'. Hooks(@molecule/app-react): useAuth<UserProfile>()->{user,isAuthenticated,logout}(NEVER bare useAuth()),useHttpClient()(baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;error={fieldErrors.x}),useTranslation()(add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query('@molecule/app-query-react'): useQuery({key,principal,enabled,fetch:(s)=>...})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry;useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};query.refetch();getQueryClient().invalidate(['/path'])). Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(tokens in app/src/index.css; NO raw Tailwind/extra .css/hex/bg-white/bg-neutral-*/inline/window.confirm/aria-label on <div>|<li>/<Link><Button>). ${uiApiCheatSheet}`
+                    : `Compose Molecule: import app/src/resources/*.ts; PageHeader,QueryContent(query,pending,error,missing,empty,getRecordId,recordKey),useListQuery,createQueryResource,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState(title,description,action),ConfirmButton(onConfirm,aria-label),ConfirmDialog,Form(noValidate,async onFormSubmit;role="search"+Input type="search"),Pagination. Pages: app/src/pages/(<section>,no <main>;1 <h1>;alt on <img>;key={record?.id??'new'});App.tsx(AppRoot,routes: AppRoute[] [{path,element}],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{label,links:{'/p':{children:t('nav.p'),'aria-current':pathname==='/p'?('page' as const):undefined}}}} />: text,NO <Link>). import type { T } from '../types/api.js';encodeURIComponent. Hooks(@molecule/app-react): useHttpClient()(baseURL='/api';get/post/put/patch/delete<T>->{data:T};HttpError('@molecule/app-http')->err.message;error={fieldErrors.x}),useTranslation()(add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query('@molecule/app-query-react'): useQuery({key,principal:'public',enabled,fetch:(s)=>...})->{data,status,isFetching,error,refetch}(handle status==='idle'||status==='loading', status==='error'+Retry;useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};query.refetch();getQueryClient().invalidate(['/path'])). Routing: MemoryRouter(signInPath={false}), useListRoute ('@molecule/app-routing-react-router');Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(tokens in app/src/index.css; NO raw Tailwind/extra .css/hex/bg-white/bg-neutral-*/inline/window.confirm/aria-label on <div>|<li>/<Link><Button>). ${uiApiCheatSheet}`,
                 }
               : {}),
             verify: hasAuth
@@ -518,6 +519,35 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       envToSet !== null &&
       typeof envToSet === 'object' &&
       Object.keys(envToSet as Record<string, unknown>).length > 0
+    const editMap =
+      projectPath && !isTemplate && !isStatic
+        ? (() => {
+            const pick = (...rels: string[]): string[] =>
+              rels.filter((rel) => existsSync(join(projectPath, rel)))
+            const apiFiles = hasApi
+              ? pick('api/src/handlers/index.ts', 'api/src/types/contracts.ts', 'api/src/server.ts')
+              : []
+            const appFiles = hasApp
+              ? pick(
+                  'app/src/App.tsx',
+                  'app/src/routes.tsx',
+                  'app/src/components/Header.tsx',
+                  'app/src/components/AppLayout.tsx',
+                  'app/src/brand.ts',
+                  'app/src/index.css',
+                  'app/src/locales/en/ui.ts',
+                  'app/src/test-utils/renderApp.ts',
+                  'app/src/test-utils/renderApp.tsx',
+                  'app/src/bonds/index.ts',
+                )
+              : []
+            if (apiFiles.length === 0 && appFiles.length === 0) return undefined
+            return {
+              ...(apiFiles.length > 0 ? { api: apiFiles } : {}),
+              ...(appFiles.length > 0 ? { app: appFiles } : {}),
+            }
+          })()
+        : undefined
     const compact = {
       ...rest,
       ...(hasEnvToSet ? { envToSet } : {}),
@@ -533,6 +563,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         : {}),
       ...(configuredCapabilities.length > 0 ? { configuredCapabilities } : {}),
       ...(existingFiles ? { existingFiles } : {}),
+      ...(editMap ? { editMap } : {}),
       ...(mountedRoutes ? { mountedRoutes } : {}),
       ...(appResources ? { appResources } : {}),
       ...(contractExports ? { contractExports } : {}),

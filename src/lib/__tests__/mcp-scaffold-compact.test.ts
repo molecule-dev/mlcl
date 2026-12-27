@@ -711,4 +711,60 @@ describe('compactScaffoldResult', () => {
     expect(pg.editPoints.verify).toContain('DATABASE_URL')
     expect(pg.editPoints.verify).not.toContain('SQLITE_PATH')
   })
+
+  it('emits editMap for existing scaffold files, valid IconName hints, and static Node E2E truth', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-editmap-'))
+    try {
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'components'), { recursive: true })
+      writeFileSync(join(dir, 'api', 'src', 'handlers', 'index.ts'), 'export default {}\n')
+      writeFileSync(join(dir, 'app', 'src', 'App.tsx'), 'export const App = () => null\n')
+      writeFileSync(join(dir, 'app', 'src', 'index.css'), ':root {}\n')
+      const out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            path: dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+        ),
+      ) as {
+        editMap?: { api?: string[]; app?: string[] }
+        editPoints: { app: string }
+      }
+      expect(out.editMap?.api).toContain('api/src/handlers/index.ts')
+      expect(out.editMap?.app).toContain('app/src/App.tsx')
+      expect(out.editMap?.app).toContain('app/src/index.css')
+      expect(out.editPoints.app).toContain("NOT 'edit'")
+      expect(out.editPoints.app).toContain('LoadErrorBanner(message,onRetry={query.refetch})')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+
+    const staticDir = mkdtempSync(join(tmpdir(), 'scaffold-compact-static-e2e-'))
+    try {
+      writeFileSync(join(staticDir, 'playwright.config.ts'), 'export default {}\n')
+      writeFileSync(
+        join(staticDir, 'package.json'),
+        JSON.stringify({ name: 'site', devDependencies: { '@playwright/test': '1.50.0' } }),
+      )
+      const staticOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'site',
+            path: staticDir,
+            type: 'static',
+            framework: 'none',
+            packages: ['@molecule/api-content-markdown'],
+          }),
+        ),
+      ) as { editPoints: { static: string; verify: string } }
+      expect(staticOut.editPoints.static).toContain('blocks:MarkdownBlock[]')
+      expect(staticOut.editPoints.verify).toContain('Playwright is already configured')
+    } finally {
+      rmSync(staticDir, { recursive: true, force: true })
+    }
+  })
 })

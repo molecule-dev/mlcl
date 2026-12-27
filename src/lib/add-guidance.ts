@@ -183,8 +183,14 @@ function selectQuickStart(
   registry: Registry,
 ): { source: string; quickStart?: string } {
   const coreQs = registry.packages[api]?.quickStart
-  if (!coreQs) return { source: api, quickStart: undefined }
   const providerQs = name !== api ? registry.packages[name]?.quickStart : undefined
+  if (!coreQs) {
+    // Only fall back to a provider Quick Start when it is a self-contained runnable example
+    // importing the provider (never bare `setProvider(provider)` wiring stubs).
+    return providerQs && moleculeImportsIn(providerQs).includes(name)
+      ? { source: name, quickStart: providerQs }
+      : { source: api, quickStart: undefined }
+  }
   if (!providerQs) return { source: api, quickStart: coreQs }
   const installedSet = new Set([...installed, name, api])
   const coreImports = moleculeImportsIn(coreQs)
@@ -204,15 +210,39 @@ function selectQuickStart(
   return { source: api, quickStart: coreQs }
 }
 
+/** Marker line emitted in {@link addedDeclarations} to preserve owning package boundaries. */
+const DECLARATION_OWNER_RE = /^\/\/\s*from\s+(@molecule\/[a-z0-9-]+)\s*$/
+
+/** Group a flat declaration list by its owning package name (`// from @molecule/...`). */
+function groupDeclarationsByOwner(
+  declarations: readonly string[],
+  defaultPkg: string,
+): Array<{ pkg: string; items: string[] }> {
+  const groups: Array<{ pkg: string; items: string[] }> = []
+  let current = { pkg: defaultPkg, items: [] as string[] }
+  for (const raw of declarations) {
+    const ownerMatch = DECLARATION_OWNER_RE.exec(raw.trim())
+    if (ownerMatch?.[1]) {
+      if (current.items.length > 0) groups.push(current)
+      current = { pkg: ownerMatch[1], items: [] }
+      continue
+    }
+    if (!current.items.includes(raw)) current.items.push(raw)
+  }
+  if (current.items.length > 0) groups.push(current)
+  return groups
+}
+
 /**
  * {@link quickStartDeclarations} for a package `mlcl add` just installed: its API's (the core a
  * provider implements), when the registry records a Quick Start for it, plus any provider-specific
- * `createProvider` / config option declarations when `name` is a provider.
+ * `createProvider` / helper / config option declarations clearly attributed to `name` when `name`
+ * is a provider.
  *
  * @param name - The added package.
  * @param from - The directory it was installed from.
  * @param registry - The registry to read (default: the CLI's own).
- * @returns Declaration texts, or none when the API is not installed or cannot be read.
+ * @returns Declaration texts (with `// from <provider>` markers before provider-owned entries).
  */
 export function addedDeclarations(
   name: string,
@@ -230,8 +260,39 @@ export function addedDeclarations(
       // Unreadable types: the guidance points at the doc instead.
     }
   }
-  for (const text of providerDeclarations(name, from, registry)) {
-    if (!out.includes(text)) out.push(text)
+  const providerDecls = providerDeclarations(name, from, registry)
+  const uniqueProviderDecls: string[] = []
+  if (name !== api) {
+    const providerEntry = registry.packages[name]
+    if (providerEntry?.quickStart) {
+      try {
+        const providerDir = installedPackageDir(name, from)
+        if (providerDir) {
+          for (const text of quickStartDeclarations(
+            providerEntry.quickStart,
+            name,
+            providerEntry.exports ?? [],
+            providerDir,
+          )) {
+            if (!out.includes(text) && !uniqueProviderDecls.includes(text)) {
+              uniqueProviderDecls.push(text)
+            }
+          }
+        }
+      } catch (_error) {
+        // Non-fatal: fall through to providerDeclarations.
+      }
+    }
+  }
+  for (const text of providerDecls) {
+    if (!out.includes(text) && !uniqueProviderDecls.includes(text)) {
+      uniqueProviderDecls.push(text)
+    }
+  }
+  if (uniqueProviderDecls.length > 0 && name !== api) {
+    out.push(`// from ${name}`, ...uniqueProviderDecls)
+  } else {
+    out.push(...uniqueProviderDecls)
   }
   return out
 }
@@ -279,13 +340,26 @@ export function afterAddGuidance(
   const api = core ?? name
   const command = chalk.cyan(`${CLI_COMMAND} docs ${api}`)
   const { source: qsSource, quickStart } = selectQuickStart(name, api, installed, registry)
+  const groups = groupDeclarationsByOwner(declarations, api)
+  const formatGroups = (forOmittedQuickStart: boolean): string[] => {
+    const rendered: string[] = []
+    for (let i = 0; i < groups.length; i++) {
+      const group = groups[i]!
+      const header =
+        !forOmittedQuickStart && i === 0 && group.pkg === api
+          ? t('commands.add.messages.declarations')
+          : `${group.pkg} declarations:`
+      rendered.push(
+        header,
+        ...group.items.flatMap((text) => text.split('\n')).map((line) => `    ${line}`),
+      )
+    }
+    return rendered
+  }
   const lines =
     quickStart && options.omitQuickStart
-      ? declarations.length > 0
-        ? [
-            `${api} declarations:`,
-            ...declarations.flatMap((text) => text.split('\n')).map((line) => `    ${line}`),
-          ]
+      ? groups.length > 0
+        ? formatGroups(true)
         : []
       : quickStart
         ? [
@@ -293,17 +367,15 @@ export function afterAddGuidance(
               ? t('commands.add.messages.useCoreQuickStart', { core })
               : t('commands.add.messages.quickStart'),
             ...quickStart.split('\n').map((line) => (line ? `    ${line}` : '')),
-            ...(declarations.length > 0
-              ? [
-                  t('commands.add.messages.declarations'),
-                  ...declarations.flatMap((text) => text.split('\n')).map((line) => `    ${line}`),
-                ]
+            ...(groups.length > 0
+              ? formatGroups(false)
               : [t('commands.add.messages.fullApi', { command })]),
           ]
         : [
             core
               ? t('commands.add.messages.useCore', { core, command })
               : t('commands.add.messages.readDocs', { command }),
+            ...formatGroups(true),
           ]
   const providers = Object.entries(registry.packages).filter(
     ([, other]) => other.implements === name && isOfferedPackage(other),

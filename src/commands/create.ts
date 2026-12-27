@@ -1488,10 +1488,12 @@ export default class Create extends Command {
         createStaticNodeProject,
         ensureAgentSkills,
         ensureAgentsMd,
+        ensureE2EManifest,
         ensureMoleculePeerClosure,
         ensureReadmeMd,
         ensureRootNpmrc,
         ensureScaffoldNodeEngines,
+        ensureStaticNodeE2EFiles,
         scaffoldSecurityWorkflow,
         stampMoleculeMetadata,
       } = await import('../lib/scaffold.js')
@@ -1507,6 +1509,10 @@ export default class Create extends Command {
 
       staticSpinner?.start(t('commands.create.spinners.creating'))
       await createStaticNodeProject(projectPath, projectName, extraPackages, npmOverrides)
+      if (flags.e2e !== false) {
+        await ensureE2EManifest(projectPath)
+        await ensureStaticNodeE2EFiles(projectPath)
+      }
       await ensureMoleculePeerClosure(projectPath)
       // Static Node sites read env vars directly (.env / process.env) without Express secrets bond.
       if (!extraPackages.includes('@molecule/api-secrets-env')) {
