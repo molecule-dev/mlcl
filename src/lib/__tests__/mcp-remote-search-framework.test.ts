@@ -155,4 +155,30 @@ describe('hosted search_packages framework filter', () => {
     const result = await callTool('search_packages', { query: 'probe', framework: '--json' })
     expect(result.isError).toBe(true)
   })
+
+  it('supports object-shaped { query, stack, framework } items inside queries[] and validates per-item frameworks', async (ctx) => {
+    if (skipped(ctx)) return
+    const result = await callTool('search_packages', {
+      queries: [
+        { query: 'useProbeWidget', framework: 'react' },
+        { query: 'useProbeWidget', framework: 'vue' },
+      ],
+    })
+    expect(result.isError, textOf(result)).toBeFalsy()
+    const grouped = JSON.parse(textOf(result)) as Record<string, Array<{ name: string }>>
+    expect(grouped['useProbeWidget [framework=react]']?.map((h) => h.name).sort()).toEqual([
+      '@molecule/app-probe',
+      '@molecule/app-probe-react',
+    ])
+    expect(grouped['useProbeWidget [framework=vue]']?.map((h) => h.name).sort()).toEqual([
+      '@molecule/app-probe',
+      '@molecule/app-probe-vue',
+    ])
+
+    const bad = await callTool('search_packages', {
+      queries: [{ query: 'useProbeWidget', framework: 'qwik' }],
+    })
+    expect(bad.isError).toBe(true)
+    expect(textOf(bad)).toContain('Unknown framework "qwik"')
+  })
 })

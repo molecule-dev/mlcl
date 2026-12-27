@@ -339,7 +339,7 @@ export function afterAddGuidance(
   const core = entry?.implements
   const api = core ?? name
   const command = chalk.cyan(`${CLI_COMMAND} docs ${api}`)
-  const { quickStart } = selectQuickStart(name, api, installed, registry)
+  const { source, quickStart } = selectQuickStart(name, api, installed, registry)
   const groups = groupDeclarationsByOwner(declarations, api)
   const formatGroups = (forOmittedQuickStart: boolean): string[] => {
     const rendered: string[] = []
@@ -356,8 +356,15 @@ export function afterAddGuidance(
     }
     return rendered
   }
+  const envOmitted = new Set(
+    (process.env.MLCL_OMIT_QUICK_STARTS ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+  )
+  const omitQuickStart = options.omitQuickStart === true || envOmitted.has(source)
   const lines =
-    quickStart && options.omitQuickStart
+    quickStart && omitQuickStart
       ? groups.length > 0
         ? formatGroups(true)
         : []

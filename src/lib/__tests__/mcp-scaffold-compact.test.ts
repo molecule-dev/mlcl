@@ -717,8 +717,12 @@ describe('compactScaffoldResult', () => {
     try {
       mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
       mkdirSync(join(dir, 'app', 'src', 'components'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'locales'), { recursive: true })
       writeFileSync(join(dir, 'api', 'src', 'handlers', 'index.ts'), 'export default {}\n')
       writeFileSync(join(dir, 'app', 'src', 'App.tsx'), 'export const App = () => null\n')
+      writeFileSync(join(dir, 'app', 'src', 'branding.ts'), 'export const APP_NAME = "Blog"\n')
+      writeFileSync(join(dir, 'app', 'src', 'locales', 'brand.ts'), 'export default {}\n')
+      writeFileSync(join(dir, 'app', 'src', 'theme.css'), ':root {}\n')
       writeFileSync(join(dir, 'app', 'src', 'index.css'), ':root {}\n')
       const out = JSON.parse(
         compactScaffoldResult(
@@ -731,12 +735,19 @@ describe('compactScaffoldResult', () => {
           }),
         ),
       ) as {
+        trust: string
         editMap?: { api?: string[]; app?: string[] }
         editPoints: { app: string }
       }
       expect(out.editMap?.api).toContain('api/src/handlers/index.ts')
       expect(out.editMap?.app).toContain('app/src/App.tsx')
+      expect(out.editMap?.app).toContain('app/src/branding.ts')
+      expect(out.editMap?.app).toContain('app/src/locales/brand.ts')
+      expect(out.editMap?.app).toContain('app/src/theme.css')
       expect(out.editMap?.app).toContain('app/src/index.css')
+      expect(out.trust).toContain('flat {email,password,username?,name?}')
+      expect(out.editPoints.app).toContain("cm.flex({direction:'row'|'col'")
+      expect(out.editPoints.app).toContain('theme.css:--color-{background,')
       expect(out.editPoints.app).toContain("NOT 'edit'")
       expect(out.editPoints.app).toContain('LoadErrorBanner(message,onRetry={query.refetch})')
     } finally {
@@ -745,6 +756,9 @@ describe('compactScaffoldResult', () => {
 
     const staticDir = mkdtempSync(join(tmpdir(), 'scaffold-compact-static-e2e-'))
     try {
+      mkdirSync(join(staticDir, 'src'), { recursive: true })
+      writeFileSync(join(staticDir, 'src', 'site.ts'), 'export const siteConfig = {}\n')
+      writeFileSync(join(staticDir, 'vitest.config.ts'), 'export default {}\n')
       writeFileSync(join(staticDir, 'playwright.config.ts'), 'export default {}\n')
       writeFileSync(
         join(staticDir, 'package.json'),
@@ -760,9 +774,19 @@ describe('compactScaffoldResult', () => {
             packages: ['@molecule/api-content-markdown'],
           }),
         ),
-      ) as { editPoints: { static: string; verify: string } }
+      ) as {
+        trust: string
+        editMap?: { static?: string[] }
+        editPoints: { static: string; verify: string }
+      }
+      expect(staticOut.editMap?.static).toContain('src/site.ts')
+      expect(staticOut.editMap?.static).toContain('vitest.config.ts')
+      expect(staticOut.editMap?.static).toContain('playwright.config.ts')
+      expect(staticOut.trust).toContain('typecheck,lint,build,unit,e2e')
       expect(staticOut.editPoints.static).toContain('blocks:MarkdownBlock[]')
+      expect(staticOut.editPoints.static).toContain('vitest.config.ts (excludes dist/ and e2e/)')
       expect(staticOut.editPoints.verify).toContain('Playwright is already configured')
+      expect(staticOut.editPoints.verify).toContain('typecheck,lint,build,unit,e2e')
     } finally {
       rmSync(staticDir, { recursive: true, force: true })
     }

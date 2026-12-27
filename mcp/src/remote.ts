@@ -490,7 +490,7 @@ export function buildRemoteServer(): McpServer {
       _meta: LOAD_UP_FRONT,
       title: 'Search @molecule packages',
       description:
-        'Search @molecule/* packages by capability or name. Top 6 hits include exports and top 3 include Quick Starts (enough to compose directly). Pass limit: 6.',
+        'Search @molecule/* packages by capability or name. Top 3 hits include exports and Quick Starts (enough to compose directly). Batch up to 6 queries (strings or `{ query, stack?, framework? }`) via `queries`, or pass `query` with limit: 6.',
       inputSchema: {
         // Bounded: the scorer splits the query on whitespace and runs one pass
         // over EVERY fleet package (~900) for each token, so the work one
@@ -505,11 +505,26 @@ export function buildRemoteServer(): McpServer {
           .optional()
           .describe('Capability or package-name query (or use `queries` batch)'),
         queries: z
-          .array(z.string().min(1).max(200))
+          .array(
+            z.union([
+              z.string().min(1).max(200),
+              z.object({
+                query: z.string().min(1).max(200),
+                stack: z.enum(['api', 'app']).optional(),
+                framework: z
+                  .string()
+                  .regex(/^[a-z][a-z0-9-]*$/)
+                  .max(40)
+                  .optional(),
+              }),
+            ]),
+          )
           .min(1)
           .max(6)
           .optional()
-          .describe('Batch 1-6 independent capability queries in one call'),
+          .describe(
+            'Batch 1-6 independent capability queries (strings or `{ query, stack?, framework? }`) in one call',
+          ),
         // Same contract as the stdio server and `mlcl search --stack`, and
         // applied by the shared owner BEFORE ranking/truncation: an api-only
         // caller on a crowded query must not lose its matches to app packages
@@ -537,8 +552,35 @@ export function buildRemoteServer(): McpServer {
         return text('Pass either `query` or `queries`, not both.')
       }
       const cleanQuery = query?.trim()
-      const cleanQueries = queries
-        ? [...new Set(queries.map((q) => q.trim()).filter(Boolean))]
+      type RemoteBatchItem = {
+        key: string
+        query: string
+        stack?: 'api' | 'app'
+        framework?: string
+      }
+      const cleanQueries: RemoteBatchItem[] | undefined = queries
+        ? (() => {
+            const seen = new Set<string>()
+            const out: RemoteBatchItem[] = []
+            for (const raw of queries) {
+              const item = typeof raw === 'string' ? { query: raw } : raw
+              const q = item.query.trim()
+              if (!q) continue
+              const itemStack = item.stack ?? stack
+              const itemFramework = item.framework ?? framework
+              const dedupeKey = `${q.toLowerCase()}|${itemStack ?? ''}|${itemFramework ?? ''}`
+              if (seen.has(dedupeKey)) continue
+              seen.add(dedupeKey)
+              const label =
+                itemStack && itemStack !== stack
+                  ? `${q} [stack=${itemStack}${itemFramework && itemFramework !== framework ? `, framework=${itemFramework}` : ''}]`
+                  : itemFramework && itemFramework !== framework
+                    ? `${q} [framework=${itemFramework}]`
+                    : q
+              out.push({ key: label, query: q, stack: itemStack, framework: itemFramework })
+            }
+            return out
+          })()
         : undefined
       if (!cleanQuery && (!cleanQueries || cleanQueries.length === 0)) {
         return text('Pass a non-empty `query` or `queries` (1-6 capability queries).')
@@ -555,16 +597,27 @@ export function buildRemoteServer(): McpServer {
       const appFrameworks = isRecord(registry.appFrameworks)
         ? (registry.appFrameworks as Record<string, AppFrameworkInstalls>)
         : {}
-      const unknown = framework && unknownFrameworkMessage(framework, appFrameworks)
-      if (unknown) throw new Error(unknown)
+      const frameworksToCheck = new Set<string>([
+        ...(framework ? [framework] : []),
+        ...(cleanQueries?.flatMap((item) => (item.framework ? [item.framework] : [])) ?? []),
+      ])
+      for (const fw of frameworksToCheck) {
+        const unknown = unknownFrameworkMessage(fw, appFrameworks)
+        if (unknown) throw new Error(unknown)
+      }
       const entries = Object.entries(packages).map(([name, entry]): SearchSourceEntry => ({
         ...entry,
         name,
       }))
-      const runOne = async (q: string, perLimit?: number): Promise<string> => {
+      const runOne = async (
+        q: string,
+        perLimit?: number,
+        itemStack: 'api' | 'app' | undefined = stack,
+        itemFramework: string | undefined = framework,
+      ): Promise<string> => {
         const hits = searchPackages(entries, q, {
-          stack,
-          framework,
+          stack: itemStack,
+          framework: itemFramework,
           appFrameworks,
           limit: perLimit,
         })
@@ -573,8 +626,8 @@ export function buildRemoteServer(): McpServer {
             surface: 'search_packages',
             kind: 'search_miss',
             query: q,
-            stack,
-            framework,
+            stack: itemStack,
+            framework: itemFramework,
           })
         }
         return withQuickStarts(searchResultsJson(hits), (short) => fetchPackageReadme(short))
@@ -583,9 +636,11 @@ export function buildRemoteServer(): McpServer {
         const perLimit = limit ?? 6
         const rawResults = new Map<string, Array<Record<string, unknown>>>()
         const bestOwner = new Map<string, { query: string; richness: number }>()
-        for (const q of cleanQueries) {
-          const parsed = JSON.parse(await runOne(q, perLimit)) as Array<Record<string, unknown>>
-          rawResults.set(q, parsed)
+        for (const item of cleanQueries) {
+          const parsed = JSON.parse(
+            await runOne(item.query, perLimit, item.stack, item.framework),
+          ) as Array<Record<string, unknown>>
+          rawResults.set(item.key, parsed)
           for (const hit of parsed) {
             const name = typeof hit.name === 'string' ? hit.name : ''
             if (!name) continue
@@ -593,7 +648,8 @@ export function buildRemoteServer(): McpServer {
               (typeof hit.quickStart === 'string' && hit.quickStart.trim() ? 2 : 0) +
               (Array.isArray(hit.exports) && hit.exports.length > 0 ? 1 : 0)
             const prev = bestOwner.get(name)
-            if (!prev || richness > prev.richness) bestOwner.set(name, { query: q, richness })
+            if (!prev || richness > prev.richness)
+              bestOwner.set(name, { query: item.key, richness })
           }
         }
         const seenQuickStarts = new Set<string>()
@@ -646,15 +702,29 @@ export function buildRemoteServer(): McpServer {
         ...(req.sections ?? []),
       ]
       if (sectionList.length > 1) {
-        return sectionList
-          .map(
-            (sec) =>
-              packageDocView(doc, {
-                section: sec,
-                sectionHint: `read_package_doc with sections: ["<heading>"]`,
-              }).text,
+        const foundParts: string[] = []
+        const missingSections: string[] = []
+        let firstMissingText = ''
+        for (const sec of sectionList) {
+          const view = packageDocView(doc, {
+            section: sec,
+            sectionHint: `read_package_doc with sections: ["<heading>"]`,
+          })
+          if (view.found) {
+            foundParts.push(view.text)
+          } else {
+            missingSections.push(sec)
+            if (!firstMissingText) firstMissingText = view.text
+          }
+        }
+        if (missingSections.length > 0) {
+          const nl = firstMissingText.indexOf('\n')
+          const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
+          foundParts.push(
+            `No section ${missingSections.map((s) => JSON.stringify(s)).join(', ')} in this README. Its sections:\n\n${indexBody}`,
           )
-          .join('\n\n---\n\n')
+        }
+        return foundParts.join('\n\n---\n\n')
       }
       return packageDocView(doc, {
         section: sectionList[0],

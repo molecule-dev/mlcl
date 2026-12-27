@@ -302,4 +302,42 @@ describe('the stdio search_packages tool', () => {
     const bin = standIn('wrapper', 'SPAWNED')
     expect(await searchThroughServer(bin, 'file uploads')).toBe('SPAWNED')
   })
+
+  it('supports object-shaped { query, stack, framework } items inside queries[] on stdio', async (ctx) => {
+    if (!existsSync(DEPS_MARKER)) return ctx.skip()
+    const bin = standIn('mlcl', 'SPAWNED')
+    process.env.MOLECULE_MCP_CLI = bin
+    vi.resetModules()
+    const before = process.cwd()
+    process.chdir(emptyDir())
+    const { moleculeServer } = await import('../../../mcp/src/server.js')
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    await moleculeServer.connect(serverTransport)
+    const client = new Client({ name: 'local-search-batch-test', version: '0.0.0' })
+    await client.connect(clientTransport)
+    try {
+      const result = (await client.callTool({
+        name: 'search_packages',
+        arguments: {
+          queries: [
+            { query: 'file uploads', stack: 'api' },
+            { query: 'file uploads', stack: 'app' },
+          ],
+        },
+      })) as { content?: Array<{ text?: string }>; isError?: boolean }
+      expect(result.isError).toBeFalsy()
+      const grouped = JSON.parse(
+        (result.content ?? []).map((b) => b.text ?? '').join('\n'),
+      ) as Record<string, Array<{ name: string }>>
+      expect(grouped['file uploads [stack=api]']?.map((h) => h.name)).toEqual([
+        '@molecule/api-uploads',
+      ])
+      expect(grouped['file uploads [stack=app]']).toEqual([])
+    } finally {
+      await client.close()
+      process.chdir(before)
+    }
+  })
 })

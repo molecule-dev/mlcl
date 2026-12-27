@@ -325,4 +325,38 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
       await rm(project, { recursive: true, force: true })
     }
   })
+
+  it('honors MLCL_OMIT_QUICK_STARTS only for the selected Quick Start source while preserving declarations and env vars', async () => {
+    const prev = process.env.MLCL_OMIT_QUICK_STARTS
+    try {
+      await withInstalled((project) => {
+        const registry = registryWith({ '@molecule/api-uploads': QUICK_START })
+        registry.packages['@molecule/api-uploads']!.exports = EXPORTS
+        const declarations = addedDeclarations(
+          '@molecule/api-uploads-filesystem',
+          project,
+          registry,
+        )
+
+        // Listing only the provider must NOT suppress the core Quick Start that was selected.
+        process.env.MLCL_OMIT_QUICK_STARTS = '@molecule/api-uploads-filesystem'
+        const kept = plain(
+          afterAddGuidance('@molecule/api-uploads-filesystem', [], registry, declarations),
+        ).join('\n')
+        expect(kept).toContain('Quick Start shows:')
+
+        // Listing the actual Quick Start source suppresses the duplicate Quick Start while keeping declarations.
+        process.env.MLCL_OMIT_QUICK_STARTS = '@molecule/api-uploads'
+        const omitted = plain(
+          afterAddGuidance('@molecule/api-uploads-filesystem', [], registry, declarations),
+        ).join('\n')
+        expect(omitted).not.toContain('Quick Start shows:')
+        expect(omitted).toContain('@molecule/api-uploads declarations:')
+        expect(omitted).toContain('filename: string;')
+      })
+    } finally {
+      if (prev === undefined) delete process.env.MLCL_OMIT_QUICK_STARTS
+      else process.env.MLCL_OMIT_QUICK_STARTS = prev
+    }
+  })
 })

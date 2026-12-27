@@ -155,7 +155,12 @@ function echoOf(value: string): string {
 async function runCli(
   args: string[],
   cwd?: string,
-  options: { redactOutput?: boolean; label?: string; account?: boolean } = {},
+  options: {
+    redactOutput?: boolean
+    label?: string
+    account?: boolean
+    env?: Record<string, string>
+  } = {},
 ): Promise<string> {
   // The label built from argv is caller-sized (transcript paths, SQL
   // statements), so the echo is bounded here where every message below is
@@ -188,6 +193,7 @@ async function runCli(
     // process-group leader and signals the GROUP (execa 10; a no-op on Windows,
     // which has no process groups).
     killDescendants: true,
+    ...(options.env ? { env: { ...process.env, ...options.env } } : {}),
   } as const
   let cli: CliCommand = await cliCommand()
   let result = await execa(cli.file, [...cli.prefix, ...args], spawnOptions)
@@ -672,6 +678,32 @@ const registerResource: McpServer['registerResource'] = ((
 
 const server = { registerTool, registerResource }
 
+const sessionDeliveredQuickStarts = new Set<string>()
+
+function recordDeliveredQuickStarts(rawJson: string): void {
+  try {
+    const parsed = JSON.parse(rawJson) as unknown
+    const list: Array<Record<string, unknown>> = Array.isArray(parsed)
+      ? (parsed as Array<Record<string, unknown>>)
+      : parsed && typeof parsed === 'object'
+        ? Object.values(parsed as Record<string, unknown>).flatMap((v) =>
+            Array.isArray(v) ? (v as Array<Record<string, unknown>>) : [],
+          )
+        : []
+    for (const hit of list) {
+      if (
+        typeof hit?.name === 'string' &&
+        typeof hit.quickStart === 'string' &&
+        hit.quickStart.trim()
+      ) {
+        sessionDeliveredQuickStarts.add(hit.name)
+      }
+    }
+  } catch (_error) {
+    // Non-JSON text output — nothing to record.
+  }
+}
+
 server.registerTool(
   'search_packages',
   {
@@ -689,11 +721,26 @@ server.registerTool(
         .optional()
         .describe('Capability or package-name query (or use `queries` batch)'),
       queries: z
-        .array(z.string().min(1).max(200))
+        .array(
+          z.union([
+            z.string().min(1).max(200),
+            z.object({
+              query: z.string().min(1).max(200),
+              stack: z.enum(['api', 'app']).optional(),
+              framework: z
+                .string()
+                .regex(/^[a-z][a-z0-9-]*$/)
+                .max(40)
+                .optional(),
+            }),
+          ]),
+        )
         .min(1)
         .max(6)
         .optional()
-        .describe('Batch 1-6 independent capability queries in one call'),
+        .describe(
+          'Batch 1-6 independent capability queries (strings or `{ query, stack?, framework? }`) in one call',
+        ),
       stack: z.enum(['api', 'app']).optional(),
       // Without it the CLI reads the framework of the project it runs in.
       // The CLI checks it against the registry's appFrameworks; the pattern keeps
@@ -718,19 +765,51 @@ server.registerTool(
       return text('Pass either `query` or `queries`, not both.')
     }
     const cleanQuery = query?.trim()
-    const cleanQueries = queries
-      ? [...new Set(queries.map((q) => q.trim()).filter(Boolean))]
+    type BatchSearchItem = {
+      key: string
+      query: string
+      stack?: 'api' | 'app'
+      framework?: string
+    }
+    const cleanQueries: BatchSearchItem[] | undefined = queries
+      ? (() => {
+          const seen = new Set<string>()
+          const out: BatchSearchItem[] = []
+          for (const raw of queries) {
+            const item = typeof raw === 'string' ? { query: raw } : raw
+            const q = item.query.trim()
+            if (!q) continue
+            const itemStack = item.stack ?? stack
+            const itemFramework = item.framework ?? framework
+            const dedupeKey = `${q.toLowerCase()}|${itemStack ?? ''}|${itemFramework ?? ''}`
+            if (seen.has(dedupeKey)) continue
+            seen.add(dedupeKey)
+            const label =
+              itemStack && itemStack !== stack
+                ? `${q} [stack=${itemStack}${itemFramework && itemFramework !== framework ? `, framework=${itemFramework}` : ''}]`
+                : itemFramework && itemFramework !== framework
+                  ? `${q} [framework=${itemFramework}]`
+                  : q
+            out.push({ key: label, query: q, stack: itemStack, framework: itemFramework })
+          }
+          return out
+        })()
       : undefined
     if (!cleanQuery && (!cleanQueries || cleanQueries.length === 0)) {
       return text('Pass a non-empty `query` or `queries` (1-6 capability queries).')
     }
     const registry = cliRegistryPath(await cliCommand())
-    const runOne = async (q: string, perQueryLimit?: number): Promise<string> => {
+    const runOne = async (
+      q: string,
+      perQueryLimit?: number,
+      itemStack: 'api' | 'app' | undefined = stack,
+      itemFramework: string | undefined = framework,
+    ): Promise<string> => {
       let json: string
       if (registry) {
         json = searchLocalRegistry(
           registry,
-          { query: q, stack, framework, limit: perQueryLimit },
+          { query: q, stack: itemStack, framework: itemFramework, limit: perQueryLimit },
           process.cwd(),
         )
         try {
@@ -740,8 +819,8 @@ server.registerTool(
               surface: 'search_packages',
               kind: 'search_miss',
               query: q,
-              stack,
-              framework,
+              stack: itemStack,
+              framework: itemFramework,
             })
           }
         } catch (_error) {
@@ -749,8 +828,8 @@ server.registerTool(
         }
       } else {
         const args = ['search', q, '--json']
-        if (stack) args.push('--stack', stack)
-        if (framework) args.push('--framework', framework)
+        if (itemStack) args.push('--stack', itemStack)
+        if (itemFramework) args.push('--framework', itemFramework)
         if (perQueryLimit) args.push('--limit', String(perQueryLimit))
         json = await runCli(args)
       }
@@ -768,12 +847,12 @@ server.registerTool(
       // the occurrence that carries quickStart + exports so an earlier low-ranked hit never hides
       // a later #1 hit's Quick Start).
       const bestOwner = new Map<string, { query: string; richness: number }>()
-      for (const q of cleanQueries) {
-        const raw = await runOne(q, perLimit)
+      for (const item of cleanQueries) {
+        const raw = await runOne(item.query, perLimit, item.stack, item.framework)
         try {
           const parsed = JSON.parse(raw) as Array<Record<string, unknown>>
           if (Array.isArray(parsed)) {
-            rawResults.set(q, parsed)
+            rawResults.set(item.key, parsed)
             for (const hit of parsed) {
               const name = typeof hit.name === 'string' ? hit.name : ''
               if (!name) continue
@@ -781,13 +860,14 @@ server.registerTool(
                 (typeof hit.quickStart === 'string' && hit.quickStart.trim() ? 2 : 0) +
                 (Array.isArray(hit.exports) && hit.exports.length > 0 ? 1 : 0)
               const prev = bestOwner.get(name)
-              if (!prev || richness > prev.richness) bestOwner.set(name, { query: q, richness })
+              if (!prev || richness > prev.richness)
+                bestOwner.set(name, { query: item.key, richness })
             }
           } else {
-            rawResults.set(q, raw)
+            rawResults.set(item.key, raw)
           }
         } catch (_error) {
-          rawResults.set(q, raw)
+          rawResults.set(item.key, raw)
         }
       }
       // Pass 2: emit full details at each package's richest occurrence and compact refs elsewhere,
@@ -817,9 +897,13 @@ server.registerTool(
           return hit
         })
       }
-      return text(JSON.stringify(grouped))
+      const serialized = JSON.stringify(grouped)
+      recordDeliveredQuickStarts(serialized)
+      return text(serialized)
     }
-    return text(await runOne(cleanQuery!, limit))
+    const singleOut = await runOne(cleanQuery!, limit)
+    recordDeliveredQuickStarts(singleOut)
+    return text(singleOut)
   }),
 )
 
@@ -898,14 +982,29 @@ async function readOnePackageDoc(
   const sectionList = [...(req.section !== undefined ? [req.section] : []), ...(req.sections ?? [])]
   let sectionOutput: string
   if (sectionList.length > 1) {
-    const parts = sectionList.map(
-      (sec) =>
-        packageDocView(readme, {
-          section: sec,
-          sectionHint: `read_package_doc with sections: ["<heading>"]`,
-        }).text,
-    )
-    const joined = parts.join('\n\n---\n\n')
+    const foundParts: string[] = []
+    const missingSections: string[] = []
+    let firstMissingText = ''
+    for (const sec of sectionList) {
+      const view = packageDocView(readme, {
+        section: sec,
+        sectionHint: `read_package_doc with sections: ["<heading>"]`,
+      })
+      if (view.found) {
+        foundParts.push(view.text)
+      } else {
+        missingSections.push(sec)
+        if (!firstMissingText) firstMissingText = view.text
+      }
+    }
+    if (missingSections.length > 0) {
+      const nl = firstMissingText.indexOf('\n')
+      const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
+      foundParts.push(
+        `No section ${missingSections.map((s) => JSON.stringify(s)).join(', ')} in this README. Its sections:\n\n${indexBody}`,
+      )
+    }
+    const joined = foundParts.join('\n\n---\n\n')
     sectionOutput = local ? joined : `${note}\n\n${joined}`
   } else {
     const view = packageDocView(readme, {
@@ -1011,7 +1110,16 @@ server.registerTool(
       throw new Error(
         'add_package takes one of `name`, `names`, or `query` (a capability in words).',
       )
-    const rawOut = await runCli(args, directory)
+    const rawOut = await runCli(args, directory, {
+      env:
+        sessionDeliveredQuickStarts.size > 0
+          ? { MLCL_OMIT_QUICK_STARTS: [...sessionDeliveredQuickStarts].join(',') }
+          : undefined,
+    })
+    if (hasName && name) sessionDeliveredQuickStarts.add(name)
+    if (hasNames && names) {
+      for (const n of names) sessionDeliveredQuickStarts.add(n)
+    }
     const out = rawOut
       // Strip ANSI escapes and decorative clack box-drawing prefixes to save context tokens.
       // eslint-disable-next-line no-control-regex
@@ -1044,7 +1152,13 @@ server.registerTool(
   tracked('swap_provider', async ({ new_provider: newProvider, replace, directory }) => {
     const args = ['swap', newProvider, '--no-interactive', '--install']
     if (replace) args.push('-r', replace)
-    const rawOut = await runCli(args, directory)
+    const rawOut = await runCli(args, directory, {
+      env:
+        sessionDeliveredQuickStarts.size > 0
+          ? { MLCL_OMIT_QUICK_STARTS: [...sessionDeliveredQuickStarts].join(',') }
+          : undefined,
+    })
+    sessionDeliveredQuickStarts.add(newProvider)
     const out = rawOut
       // Strip ANSI escapes and decorative clack box-drawing prefixes to save context tokens.
       // eslint-disable-next-line no-control-regex

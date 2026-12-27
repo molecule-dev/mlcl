@@ -4516,7 +4516,7 @@ export async function createStaticNodeProject(
   )
   await writeFile(
     join(projectPath, 'vitest.config.ts'),
-    await loadTemplate('api/vitest.config.ts.tpl'),
+    await loadTemplate('static/node/vitest.config.ts.tpl'),
   )
   await writeFile(join(projectPath, '.gitignore'), await loadTemplate('static/node/gitignore.tpl'))
   await writeFile(

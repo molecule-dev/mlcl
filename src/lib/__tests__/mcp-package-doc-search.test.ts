@@ -449,5 +449,31 @@ describe('read_package_doc MCP search consumers', () => {
     expect(truncAlias.doc).toContain('dist/index.d.ts:1')
     expect(truncAlias.doc).not.toContain('wrong-file')
     expect(truncAlias.truncated).toBe(true)
+
+    // Multi-term README deduplication: overlapping README lines are shown once without falsely claiming No matches.
+    const overlapReadme =
+      '# Notes\n\n## Styling\n```ts\nconst theme = { accent: "--mn-accent", surface: "--mn-surface" }\n```\n'
+    const overlapRes = searchPackageDoc(overlapReadme, ['--mn-accent', '--mn-surface'])
+    expect(overlapRes.doc.match(/const theme = /g)).toHaveLength(1)
+    expect(overlapRes.doc).toContain('already shown above under "--mn-accent"')
+    expect(overlapRes.doc).not.toContain('No matches')
+  })
+
+  it('emits the missing-section README index once when multiple requested sections are absent', async () => {
+    const missingRes = await call({
+      name: 'api-storage-example',
+      sections: ['Styling', 'CSS variables', 'Browser Behavior'],
+    })
+    const text = (missingRes.content ?? []).map((b) => b.text ?? '').join('\n')
+    expect(text).toContain('No section "Styling", "CSS variables", "Browser Behavior"')
+    expect(text.match(/Its sections:/g)).toHaveLength(1)
+
+    const remoteMissing = await remoteCall({
+      name: 'api-storage-example',
+      sections: ['Styling', 'CSS variables', 'Browser Behavior'],
+    })
+    const remoteText = (remoteMissing.content ?? []).map((b) => b.text ?? '').join('\n')
+    expect(remoteText).toContain('No section "Styling", "CSS variables", "Browser Behavior"')
+    expect(remoteText.match(/Its sections:/g)).toHaveLength(1)
   })
 })

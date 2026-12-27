@@ -76,7 +76,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(existsSync(join(dir, 'src', 'dev.ts'))).toBe(true)
     expect(existsSync(join(dir, 'public', 'site.css'))).toBe(true)
     expect(existsSync(join(dir, 'posts', 'welcome.md'))).toBe(true)
+    expect(existsSync(join(dir, 'vitest.config.ts'))).toBe(true)
     expect(existsSync(join(dir, 'src', '__tests__', 'build.test.ts'))).toBe(true)
+    const vitestConfig = readFileSync(join(dir, 'vitest.config.ts'), 'utf8')
+    expect(vitestConfig).toContain('**/dist/**')
+    expect(vitestConfig).toContain('**/e2e/**')
 
     const buildTs = readFileSync(join(dir, 'src', 'build.ts'), 'utf8')
     expect(buildTs).toContain('routes?: Partial<SiteRoutePolicy>')

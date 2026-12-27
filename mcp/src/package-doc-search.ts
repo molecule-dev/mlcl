@@ -207,11 +207,16 @@ export function searchPackageDoc(
   // Map `${file.path}:${start}` -> first term that delivered the COMPLETE (non-truncated, non-omitted)
   // declaration so truncated/omitted blocks never suppress a subsequent exact-symbol lookup.
   const deliveredDeclarations = new Map<string, string>()
+  // Track README line indexes already delivered by earlier terms so multi-term searches never
+  // repeat the same example block or prose passage while never falsely reporting "No matches".
+  const deliveredReadmeLines = new Map<number, string>()
   for (const [termIndex, term] of terms.entries()) {
     const needle = term.toLowerCase()
     const readmeHits: string[] = []
     const declarationHits: string[] = []
     const deliveredThisTerm: string[] = []
+    const deliveredReadmeThisTerm: number[] = []
+    let alreadyShownReadme: { line: number; term: string } | undefined
     const emittedKeysThisTerm = new Set<string>()
     let readmeCut = false
     let declarationCut = false
@@ -343,6 +348,11 @@ export function searchPackageDoc(
       const match = readmeLines.findIndex(
         (line, i) => i >= start && i <= end && line.toLowerCase().includes(needle),
       )
+      const priorTerm = deliveredReadmeLines.get(start)
+      if (priorTerm) {
+        alreadyShownReadme ??= { line: match + 1, term: priorTerm }
+        continue
+      }
       const hit =
         `README.md:${match + 1} — section ${JSON.stringify(headings[match])}\n` +
         readmeLines
@@ -353,12 +363,18 @@ export function searchPackageDoc(
         readmeHits.push(hit)
         readmeSize += hit.length
         example = [start, end]
+        for (let lineIdx = start; lineIdx <= end; lineIdx++) deliveredReadmeThisTerm.push(lineIdx)
         break
       }
     }
     for (let i = 0; i < readmeLines.length; i++) {
       if (!readmeLines[i].toLowerCase().includes(needle)) continue
       if (example && i >= example[0] && i <= example[1]) continue
+      const priorTerm = deliveredReadmeLines.get(i)
+      if (priorTerm) {
+        alreadyShownReadme ??= { line: i + 1, term: priorTerm }
+        continue
+      }
       const start = Math.max(last + 1, i - 1, 0)
       const end = Math.min(readmeLines.length - 1, i + 1)
       if (start > end) continue
@@ -378,7 +394,13 @@ export function searchPackageDoc(
       }
       readmeHits.push(hit)
       readmeSize += hit.length
+      for (let lineIdx = start; lineIdx <= end; lineIdx++) deliveredReadmeThisTerm.push(lineIdx)
       last = end
+    }
+    if (!readmeHits.length && alreadyShownReadme) {
+      readmeHits.push(
+        `README.md:${alreadyShownReadme.line} (already shown above under ${JSON.stringify(alreadyShownReadme.term)})`,
+      )
     }
 
     const chunks = hasExactSymbolHit
@@ -409,6 +431,9 @@ export function searchPackageDoc(
       truncated ||= readmeCut || declarationCut
       if (!blockTrimmed) {
         for (const declKey of deliveredThisTerm) deliveredDeclarations.set(declKey, term)
+        for (const lineIdx of deliveredReadmeThisTerm) {
+          if (!deliveredReadmeLines.has(lineIdx)) deliveredReadmeLines.set(lineIdx, term)
+        }
       }
     }
   }
