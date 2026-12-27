@@ -9076,7 +9076,7 @@
         "build time summaries",
         "cache summaries by hash"
       ],
-      "quickStart": "import { createProvider as createOpenai } from '@molecule/api-ai-openai'\nimport {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  summarizeCached,\n} from '@molecule/api-ai-summarization-llm'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizer = apiKey ? createSummarizer({ aiProvider: createOpenai({ apiKey }) }) : undefined\nconst cache = createFileSummaryCache('.cache/summaries.json')\nconst text = 'Long section prose to summarize.'\nconst res = await summarizeCached(\n  { text, format: 'tldr', maxWords: 25 },\n  { cache, summarizer, offline: !apiKey, strictCap: true },\n)\ncache.save()"
+      "quickStart": "import { createProvider as createOpenai } from '@molecule/api-ai-openai'\nimport {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  summarizeCached,\n} from '@molecule/api-ai-summarization-llm'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst baseUrl = process.env.OPENAI_BASE_URL?.trim()\nconst online = Boolean(apiKey || baseUrl)\nconst summarizer = online\n  ? createSummarizer({\n      aiProvider: createOpenai({ apiKey: apiKey ?? '', ...(baseUrl ? { baseUrl } : {}) }),\n    })\n  : undefined\nconst cache = createFileSummaryCache('.cache/summaries.json')\nconst text = 'Long section prose to summarize.'\nconst res = await summarizeCached(\n  { text, format: 'tldr', maxWords: 25 },\n  { cache, summarizer, offline: !online, strictCap: true },\n)\ncache.save()"
     },
     "@molecule/api-ai-summarization-molecule": {
       "language": "typescript",
@@ -37500,7 +37500,7 @@
         "article response envelope",
         "article request handlers"
       ],
-      "quickStart": "import { createArticle, listArticles } from '@molecule/api-resource-article'\n\n// Mounted by mlcl inject: POST/GET /articles, GET/PUT/DELETE /articles/:slug, /articles/tags.\nawait createArticle('author-id', {\n  title: 'Release Notes',\n  body: 'Article markdown body.',\n  tagList: ['updates'],\n})\nawait listArticles({ tag: 'updates', status: 'published', limit: 20 })"
+      "quickStart": "import { randomUUID } from 'node:crypto'\nimport { createArticle, listArticles } from '@molecule/api-resource-article'\n\n// Mounted by mlcl inject: POST/GET /articles, GET/PUT/DELETE /articles/:slug, /articles/tags.\nawait createArticle(randomUUID(), {\n  title: 'Release Notes',\n  body: 'Article markdown body.',\n  tagList: ['updates'],\n})\nawait listArticles({ tag: 'updates', status: 'published', limit: 20 })"
     },
     "@molecule/api-resource-booking": {
       "language": "typescript",
