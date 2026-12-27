@@ -5,6 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 let currentUserId: string | null = 'author-1'
 const paramId = 'post-1'
+let summarizationProvider: { summarize: ReturnType<typeof vi.fn> } | null = null
+
+vi.mock('@molecule/api-ai-summarization', () => ({
+  getProvider: () => summarizationProvider,
+}))
 
 vi.mock('@molecule/api-bonds-default-express', () => ({
   getUserId: () => currentUserId,
@@ -117,6 +122,7 @@ describe('posts GET /:id visibility scoping', () => {
   beforeEach(async () => {
     vi.resetAllMocks()
     currentUserId = 'author-1'
+    summarizationProvider = null
     const mod = await import('../handlers/posts.js')
     router = mod.default as unknown as typeof router
   })
@@ -150,5 +156,42 @@ describe('posts GET /:id visibility scoping', () => {
     const res = await dispatch(router, 'GET', `/${paramId}`)
     expect(res.statusCode).toBe(200)
     expect((res.body as { id: string }).id).toBe(paramId)
+  })
+
+  it('POST /:id/summarize uses the bonded @molecule/api-ai-summarization provider when available', async () => {
+    const summarize = vi.fn().mockResolvedValue({ summary: 'Concise AI summary.' })
+    summarizationProvider = { summarize }
+    db.findById.mockResolvedValue({
+      id: paramId,
+      author_id: 'author-1',
+      content: 'Long post body explaining how modular architecture works across teams.',
+    })
+    db.updateById.mockResolvedValue({ data: { id: paramId, excerpt: 'Concise AI summary.' } })
+    const res = await dispatch(router, 'POST', `/${paramId}/summarize`)
+    expect(res.statusCode).toBe(200)
+    expect(summarize).toHaveBeenCalledWith({
+      text: 'Long post body explaining how modular architecture works across teams.',
+      maxWords: 35,
+      format: 'tldr',
+    })
+    expect(db.updateById).toHaveBeenCalledWith(
+      'posts',
+      paramId,
+      expect.objectContaining({ excerpt: 'Concise AI summary.' }),
+    )
+  })
+
+  it('POST /:id/summarize falls back to deterministic sentence truncation when no provider is bonded', async () => {
+    summarizationProvider = null
+    const content = `${'First sentence with detailed context about software architecture and testing. '.repeat(2)}Second trailing sentence that pushes the post past two hundred characters easily.`
+    db.findById.mockResolvedValue({ id: paramId, author_id: 'author-1', content })
+    db.updateById.mockImplementation((_table: string, _id: string, data: { excerpt: string }) =>
+      Promise.resolve({ data: { id: paramId, excerpt: data.excerpt } }),
+    )
+    const res = await dispatch(router, 'POST', `/${paramId}/summarize`)
+    expect(res.statusCode).toBe(200)
+    const excerpt = (res.body as { excerpt: string }).excerpt
+    expect(excerpt.length).toBeLessThanOrEqual(203)
+    expect(excerpt.startsWith('First sentence')).toBe(true)
   })
 })
