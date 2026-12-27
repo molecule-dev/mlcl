@@ -855,13 +855,6 @@ function errorCauseKey(line: string): string {
   return line.slice(0, 60)
 }
 
-/** Count distinct error causes in a list of diagnostics. */
-function countDistinctCauses(errors: readonly string[]): number {
-  const keys = new Set<string>()
-  for (const err of errors) keys.add(errorCauseKey(err))
-  return keys.size
-}
-
 /** Maximum distinct error causes surfaced inline when many independent root causes fail at once. */
 const MAX_DISTINCT_CAUSES_INLINE = 12
 
@@ -1648,7 +1641,7 @@ async function runStepCapture(
       : (extracted.allErrors ?? extracted.errors)
   const inlineCap = Math.min(
     MAX_DISTINCT_CAUSES_INLINE,
-    Math.max(MAX_REPORTED_ERRORS, countDistinctCauses(rawCombined)),
+    Math.max(MAX_REPORTED_ERRORS, rawCombined.length),
   )
   const combinedErrors = selectRepresentativeErrors(rawCombined, inlineCap)
   const errors = combinedErrors

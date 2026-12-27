@@ -400,5 +400,19 @@ describe('read_package_doc MCP search consumers', () => {
     expect(multiRes.doc).toContain('export declare function parseMarkdownBlocks')
     expect(multiRes.doc).toContain('export interface MarkdownBlock')
     expect(multiRes.doc).not.toContain('Omitted')
+
+    // Concise type aliases (e.g. `export type IconName = ComponentIconName | (string & {})`)
+    // follow through to the local referenced type in the same call.
+    const aliasDts = [
+      "export type ComponentIconName = 'check' | 'x-mark' | 'search';",
+      'export type IconName = ComponentIconName | (string & {});',
+    ].join('\n')
+    const aliasRes = searchPackageDoc(
+      '',
+      ['IconName'],
+      [{ path: 'dist/types.d.ts', text: aliasDts }],
+    )
+    expect(aliasRes.doc).toContain('export type IconName = ComponentIconName')
+    expect(aliasRes.doc).toContain("export type ComponentIconName = 'check' | 'x-mark' | 'search';")
   })
 })

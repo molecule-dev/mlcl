@@ -146,13 +146,15 @@ export function envVarsOf(secrets: SearchSourceEntry['secrets']): string[] {
  * read one or two READMEs only to copy their Quick Start: a model turn per README (harness eval
  * `find`, 2026-11-23).
  */
-export const QUICK_START_HITS = 3
+export const QUICK_START_HITS = 2
 
 /**
- * How many of the first hits carry their compact exported symbol list (`exports`): covers a
- * multi-capability query's core + provider hits without needing separate `read_package_doc` calls.
+ * How many of the first hits carry their compact exported symbol list (`exports`) by default.
+ * Sibling providers sharing the top hit's category or `implements` target also keep their
+ * `exports` + `quickStart` so multi-provider queries stay complete while lower-ranked noise hits
+ * stay compact.
  */
-export const EXPORTS_HITS = 6
+export const EXPORTS_HITS = 2
 
 /**
  * The code of a README's Quick Start: the first fenced block under its `## Quick Start` heading.
@@ -714,29 +716,35 @@ export function searchPackages(
       nameLength(a) - nameLength(b) ||
       a.name.localeCompare(b.name),
   )
-  return (accepted ? ranked : onePlacePerFeature(ranked, Object.keys(appFrameworks ?? {})))
-    .slice(0, limit)
-    .map(
-      (
-        {
-          score: _score,
-          dependsOn: _dependsOn,
-          namedCore: _namedCore,
-          namedVendor: _namedVendor,
-          quickStart,
-          exports: exportedNames,
-          ...hit
-        },
-        index,
-      ) =>
-        index < EXPORTS_HITS
-          ? {
-              ...hit,
-              ...(index < QUICK_START_HITS && quickStart ? { quickStart } : {}),
-              ...(exportedNames ? { exports: exportedNames } : {}),
-            }
-          : hit,
-    )
+  const sliced = (
+    accepted ? ranked : onePlacePerFeature(ranked, Object.keys(appFrameworks ?? {}))
+  ).slice(0, limit)
+  const topCategory = sliced[0]?.category
+  return sliced.map(
+    (
+      {
+        score: _score,
+        dependsOn: _dependsOn,
+        namedCore: _namedCore,
+        namedVendor: _namedVendor,
+        quickStart,
+        exports: exportedNames,
+        ...hit
+      },
+      index,
+    ) => {
+      const isSiblingProvider = index < 4 && Boolean(topCategory && hit.category === topCategory)
+      const includeExports = index < EXPORTS_HITS || isSiblingProvider
+      const includeQuickStart =
+        (index < QUICK_START_HITS || isSiblingProvider) && Boolean(quickStart)
+      if (!includeExports && !includeQuickStart) return hit
+      return {
+        ...hit,
+        ...(includeQuickStart ? { quickStart } : {}),
+        ...(includeExports && exportedNames ? { exports: exportedNames } : {}),
+      }
+    },
+  )
 }
 
 /**

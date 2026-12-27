@@ -2256,4 +2256,35 @@ describe('envExampleLines & server log path', () => {
     const res = runStaticQualityChecks(root, join(root, 'app'))
     expect(res.errors.some((e) => e.includes('Frontend unit tests cover only'))).toBe(false)
   })
+
+  it('does not flag pathname === "/login" comparisons in Header.tsx as duplicate auth links, while still flagging real auth links beside UserMenu', () => {
+    const cleanRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '1.0.0' },
+      }),
+      'app/src/components/Header.tsx': `
+        export function Header({ pathname }: { pathname: string }) {
+          const onAuthPage = pathname === '/login' || pathname === '/signup'
+          return <AppHeader userMenu={<UserMenu />} actions={onAuthPage ? null : <button>Write</button>} />
+        }
+      `,
+    })
+    const cleanRes = runStaticQualityChecks(cleanRoot, join(cleanRoot, 'app'))
+    expect(cleanRes.errors.some((e) => e.includes('duplicates auth links'))).toBe(false)
+
+    const badRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '1.0.0' },
+      }),
+      'app/src/components/Header.tsx': `
+        export function Header() {
+          return <AppHeader userMenu={<UserMenu />} navigation={{ label: 'Main', links: { '/login': { children: 'Log in' } } }} />
+        }
+      `,
+    })
+    const badRes = runStaticQualityChecks(badRoot, join(badRoot, 'app'))
+    expect(badRes.errors.some((e) => e.includes('duplicates auth links'))).toBe(true)
+  })
 })

@@ -618,6 +618,29 @@ describe('compactScaffoldResult', () => {
       ),
     ) as { trust: string; editPoints: { api: string; verify: string } }
     expect(pg.trust).toContain('DATABASE_URL')
+    expect(pg.editPoints.verify).toContain('503 retries x2')
+    expect(pg.editPoints.api).toContain('provisionUser(resource,input)')
+
+    const e2eDir = mkdtempSync(join(tmpdir(), 'scaffold-compact-e2e-'))
+    try {
+      mkdirSync(join(e2eDir, 'app'), { recursive: true })
+      writeFileSync(join(e2eDir, 'app', 'playwright.config.ts'), 'export default {}\n')
+      const withE2E = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'blog',
+            path: e2eDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+        ),
+      ) as { editPoints: { verify: string } }
+      expect(withE2E.editPoints.verify).toContain('Playwright E2E is installed')
+      expect(withE2E.editPoints.verify).not.toContain('No Playwright/dev-server curls')
+    } finally {
+      rmSync(e2eDir, { recursive: true, force: true })
+    }
     expect(pg.trust).not.toContain('SQLITE_PATH')
     expect(pg.editPoints.api).not.toContain('SQLite rejects NOW()')
     expect(pg.editPoints.api).not.toContain('@molecule/api-database-sqlite')

@@ -246,6 +246,36 @@ export function searchPackageDoc(
       if (exact) hasExactSymbolHit = true
       declarationHits.push(hit)
       declarationSize += hit.length
+
+      // Follow concise type aliases (e.g. `export type IconName = ComponentIconName | (string & {})`)
+      // to include the referenced local type's definition in the same response, saving a second lookup.
+      if (exact && !wasTruncated && text.length < 300) {
+        const aliasMatch =
+          /\btype\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(?:<[^>]*>)?\s*=\s*([A-Z][A-Za-z0-9_$]*)\b/.exec(
+            text,
+          )
+        const targetSym = aliasMatch?.[1]
+        if (targetSym && targetSym !== symbolName) {
+          for (const targetFile of files) {
+            for (const [tStart, tEnd] of targetFile.ranges) {
+              if (!isExactSymbolDeclaration(targetFile.lines, tStart, tEnd, targetSym)) continue
+              const tKey = `${targetFile.path}:${tStart}`
+              if (deliveredDeclarations.has(tKey) || deliveredThisTerm.includes(tKey)) continue
+              const tText = targetFile.lines
+                .slice(tStart, tEnd + 1)
+                .join('\n')
+                .trimEnd()
+              const tHit = `${targetFile.path}:${tStart + 1}\n${tText.length > EXACT_DECLARATION_CHARS ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n…(declaration truncated; read this path for the complete declaration)` : tText}`
+              if (declarationSize + tHit.length <= sourceCap) {
+                declarationHits.push(tHit)
+                declarationSize += tHit.length
+                if (tText.length <= EXACT_DECLARATION_CHARS) deliveredThisTerm.push(tKey)
+              }
+              break
+            }
+          }
+        }
+      }
     }
 
     // Keep the first copyable matching example together before spending the README

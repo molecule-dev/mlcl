@@ -28,6 +28,8 @@ let providersPromise: Promise<void> | null = null
  * Lazily initializes Molecule providers when `!hasClassMap()` (pass
  * `{ setupProviders: false }` to opt out) so components using `getClassMap()`
  * or bonded services render cleanly without boilerplate or duplicate setup.
+ * Note: `@molecule/app-http` retries eligible 503 responses twice, so error-state
+ * `fetch` stubs should keep returning 500/503 until the Retry button is clicked.
  */
 export async function renderApp(
   element: ReactElement,

@@ -896,7 +896,7 @@ async function readOnePackageDoc(
     ).doc
   }
   const sectionList = [...(req.section !== undefined ? [req.section] : []), ...(req.sections ?? [])]
-  let sectionOutput = ''
+  let sectionOutput: string
   if (sectionList.length > 1) {
     const parts = sectionList.map(
       (sec) =>
@@ -1378,7 +1378,12 @@ server.registerTool(
       packages: z.string().optional().describe('Comma-separated @molecule/* packages'),
       api_contract: z.string().optional().describe('OpenAPI 3.1 JSON path for app auth config'),
       skip_install: z.boolean().optional().describe('Skip npm install and wiring'),
-      e2e: z.boolean().optional().describe('Include Playwright E2E config and smoke spec'),
+      e2e: z
+        .boolean()
+        .optional()
+        .describe(
+          'Set true ONLY when browser Playwright E2E tests were explicitly requested (default false; unit tests use Vitest + jsdom)',
+        ),
       directory: z.string().optional().describe('Parent directory (default cwd)'),
     },
   },

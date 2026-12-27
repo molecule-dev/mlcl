@@ -734,7 +734,12 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             `Header.tsx mounts ${navMatches.length} <nav> landmarks simultaneously — render a single <nav> (or use AppHeader's navigation prop) so assistive technology does not see duplicate navigation landmarks.`,
           )
         }
-        if (/<UserMenu\b/.test(stripped) && /['"]\/(?:login|signup)['"]/.test(stripped)) {
+        if (
+          /<UserMenu\b/.test(stripped) &&
+          /(?:(?:to|href|path)\s*[:=]\s*(?:\{\s*)?['"]\/(?:login|signup)['"]|['"]\/(?:login|signup)['"]\s*:\s*\{|\bnavigate\s*\(\s*['"]\/(?:login|signup)['"])/.test(
+            stripped,
+          )
+        ) {
           reportError(
             file,
             1,

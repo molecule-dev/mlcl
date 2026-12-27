@@ -51,12 +51,12 @@ describe('withQuickStarts', () => {
         },
       ),
     ) as { name: string; quickStart?: string }[]
-    expect(QUICK_START_HITS).toBe(3)
-    expect(asked).toEqual(['api-email-templates', 'api-emails', 'api-emails-resend'])
+    expect(QUICK_START_HITS).toBe(2)
+    expect(asked).toEqual(['api-email-templates', 'api-emails'])
     expect(out.map((hit) => hit.quickStart)).toEqual([
       'call(api-email-templates)',
       'call(api-emails)',
-      'call(api-emails-resend)',
+      undefined,
       undefined,
     ])
     expect(out[3]).toEqual({
@@ -111,12 +111,12 @@ describe('withQuickStarts', () => {
     expect(await withQuickStarts('[]', async () => readme('x', 'y'))).toBe('[]')
   })
 
-  it('includes compact exports on top EXPORTS_HITS (6) search hits while Quick Start stays on top 3', () => {
-    expect(EXPORTS_HITS).toBe(6)
+  it('includes compact exports and Quick Start on top hits and sibling-category providers while keeping lower unrelated hits compact', () => {
+    expect(EXPORTS_HITS).toBe(2)
     const entries = Array.from({ length: 8 }, (_, idx) => ({
       name: `@molecule/api-widget-${idx + 1}`,
       stack: 'api' as const,
-      category: 'widgets',
+      category: idx < 3 ? 'widgets' : `other-${idx}`,
       label: `Widget ${idx + 1}`,
       description: 'widget helper',
       quickStart: `runWidget${idx + 1}()`,
@@ -124,6 +124,7 @@ describe('withQuickStarts', () => {
     }))
     const found = searchPackages(entries, 'widget', { limit: 8 })
     expect(found).toHaveLength(8)
+    // Top 2 + 3rd sibling sharing rank-0 category get quickStart & exports; unrelated ranks 4..8 stay compact.
     expect(found.map((h) => Boolean(h.quickStart))).toEqual([
       true,
       true,
@@ -138,9 +139,9 @@ describe('withQuickStarts', () => {
       true,
       true,
       true,
-      true,
-      true,
-      true,
+      false,
+      false,
+      false,
       false,
       false,
     ])
